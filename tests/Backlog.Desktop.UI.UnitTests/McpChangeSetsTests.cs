@@ -62,6 +62,29 @@ public sealed class McpChangeSetsTests
         Assert.Equal("transition on Ship the journal", changeSet.Label);
     }
 
+    /// <summary><c>create_item</c> names no target: the entry it files does not exist yet. Its
+    /// change set is named by the title the text gives the new entry (PR #2009).</summary>
+    [Fact]
+    public async Task A_create_item_change_set_is_named_by_the_new_entry_s_title()
+    {
+        var changeSet = await WriteAsync(
+            new McpChangeSets(_clock), Grant, "create_item",
+            """{"rawText":"# Ship the journal\n`task` `!ready`\n\nWhy it matters.","repository":"o/r"}""");
+
+        Assert.Equal("create_item on Ship the journal", changeSet.Label);
+    }
+
+    [Theory]
+    [InlineData("""{"rawText":""}""")]
+    [InlineData("""{"rawText":42}""")]
+    [InlineData("""{"repository":"o/r"}""")]
+    public async Task A_create_item_with_no_title_to_read_is_named_by_its_tool(string json)
+    {
+        var changeSet = await WriteAsync(new McpChangeSets(_clock), Grant, "create_item", json);
+
+        Assert.Equal("create_item", changeSet.Label);
+    }
+
     [Fact]
     public async Task A_write_more_than_thirty_minutes_after_the_previous_one_starts_a_new_change_set()
     {

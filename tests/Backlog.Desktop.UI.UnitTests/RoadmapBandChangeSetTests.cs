@@ -1,6 +1,8 @@
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Roadmap.Abstractions.DataTransferObjects;
+using Backlog.Modules.Roadmap.Abstractions;
 using Backlog.Modules.Roadmap.UI;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Roadmap;
 
@@ -58,6 +60,54 @@ public sealed class RoadmapBandChangeSetTests : RoadmapBandHarness
         Assert.DoesNotContain(rows, row => row.Actor == "unknown");
         Assert.All(rows, row => Assert.Equal("system", row.Actor));
     }
+
+    /// <summary>
+    /// A task written inside a person's change set raises the work change on that flow.
+    /// The keep-up it triggers is still the system's own pass, in a set of its own: the
+    /// person's set holds the task, never the plan the projection moved, so restoring the
+    /// person's gesture does not take back the roadmap's keeping up.
+    /// </summary>
+    [Fact]
+    public async Task A_keep_up_a_persons_task_write_triggers_files_the_plan_under_its_own_system_set()
+    {
+        Configure("JSdotNet/Backlog");
+        var entries = TasksTestHost.EntriesFor(Settings);
+        Assert.IsNotType<Error>((await entries.ImportPlanAsync(
+            "# One\n`task` `+plan-a` `effort:7`\n\n# Two\n`task` `+plan-a` `effort:7`\n", cancellationToken: Ct)).Value);
+        Assert.IsNotType<Error>((await Planning.ImportPlanItemsAsync(
+            [new PlanImportEntryDto("Plan A", "plan-a", RepositoryAliases: ["backlog"])], cancellationToken: Ct)).Value);
+
+        var item = Assert.Single((await Planning.GetPlanAsync(Ct)).Items);
+
+        using var context = Context();
+        var band = context.Render<RoadmapBand>(parameters => parameters.Add(component => component.Today, new DateOnly(2026, 10, 12)));
+        band.WaitForAssertion(() => Assert.Equal(new DateOnly(2026, 10, 23), DrawnEnd(band, item.Id)));
+        var before = (await ReadAsync()).Select(row => row.Sequence).DefaultIfEmpty(0).Max();
+
+        var person = ChangeSet.Start(ChangeActor.Person, "marking One done");
+        using (ChangeContext.Enter(person))
+        {
+            var one = Assert.Single(await entries.ListAsync(Ct), task => task.Title == "One");
+            Assert.IsNotType<Error>((await entries.SaveFromTextAsync(
+                one.Id, "# One\n`task` `+plan-a` `effort:7` `!done` `completed:2026-10-12`\n", one.Order, cancellationToken: Ct)).Value);
+            WorkChanges.Raise();
+        }
+
+        // The band stores before it reads the plan it draws, so a drawn window is a stored one.
+        band.WaitForAssertion(() => Assert.Equal(new DateOnly(2026, 10, 16), DrawnEnd(band, item.Id)));
+        var rows = (await ReadAsync()).Where(row => row.Sequence > before).ToList();
+        var plan = Assert.Single(rows, row => row.DocumentKind == "roadmap-plan");
+        Assert.Equal("system", plan.Actor);
+        Assert.Equal("keeping the roadmap up with the work", plan.Label);
+        Assert.All(rows.Where(row => row.Label == "marking One done"), row => Assert.Equal("task", row.DocumentKind));
+    }
+
+    private static DateOnly DrawnEnd(IRenderedComponent<RoadmapBand> band, Guid itemId) =>
+        band.FindComponent<RoadmapTimeline>().Instance.Bars
+            .Where(bar => RoadmapPlanView.NodeIdOf(bar.Id) == itemId)
+            .Select(bar => bar.End)
+            .DefaultIfEmpty(DateOnly.MinValue)
+            .Max();
 
     private sealed record JournalRow(long Sequence, string Actor, string? Label, string DocumentKind);
 

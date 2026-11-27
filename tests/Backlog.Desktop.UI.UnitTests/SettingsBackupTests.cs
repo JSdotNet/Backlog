@@ -373,14 +373,15 @@ public sealed class SettingsBackupTests
         Assert.Equal(1L, await CountAsync(settings.Store.DatabasePath, "tasks"));
     }
 
-    /// <summary>The Backup card warns once the copy the last backup uploaded is past
-    /// 50 MB; at exactly 50 MB it says nothing. It reads the copy, which leaves the
-    /// change journal out (local ADR 0071 §6), so it no longer offers clearing the
-    /// history as the way to shrink it.</summary>
+    /// <summary>The Backup card warns once the last backup's base64 upload is past
+    /// 80 MiB of GitHub's 100 MiB file limit. A 60 MiB copy encodes to exactly
+    /// 80 MiB and says nothing; one byte more warns. It reads the copy, which leaves
+    /// the change journal out (local ADR 0071 §6), so it no longer offers clearing
+    /// the history as the way to shrink it.</summary>
     [Theory]
-    [InlineData(50L * 1024 * 1024, false)]
-    [InlineData((50L * 1024 * 1024) + 1, true)]
-    public void The_backup_card_warns_when_the_last_backup_copy_is_larger_than_50_MB(long bytes, bool warns)
+    [InlineData(60L * 1024 * 1024, false)]
+    [InlineData((60L * 1024 * 1024) + 1, true)]
+    public void The_backup_card_warns_when_the_last_backup_uploads_more_than_80_MiB(long bytes, bool warns)
     {
         var at = new DateTimeOffset(2026, 11, 25, 9, 0, 0, TimeSpan.Zero);
         using var settings = RenderSettings(new BackupState(at, at, true, null) { LastCopyBytes = bytes });
@@ -396,6 +397,9 @@ public sealed class SettingsBackupTests
 
         var warning = Assert.Single(warnings);
         Assert.Contains("last backup", warning.TextContent, StringComparison.Ordinal);
+        Assert.Contains("80 MiB", warning.TextContent, StringComparison.Ordinal);
+        Assert.Contains("100 MiB", warning.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(" MB", warning.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("change history", warning.TextContent, StringComparison.Ordinal);
         Assert.NotNull(settings.Component.Find("[data-testid='storage-backup-settings']").QuerySelector("[data-testid='storage-backup-size-warning']"));
     }

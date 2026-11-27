@@ -613,7 +613,7 @@ internal static class StorybookIndex
             // Straight after Section comparison: an opened change set draws each
             // document with MarkdownCompareView, so the comparison is met first.
             new("change-sets", "Change sets",
-                "ChangeSetList: the change journal read back — who changed what and when, filtered by who, and each document's text before beside its text now."),
+                "ChangeSetList, ChangeSetRestorePanel and ChangeSetRestoreOutcome: the change journal read back — who changed what and when, filtered by who, each document's text before beside its text now — and a restore confirmed in the row, then what it restored, kept and could not write."),
 
             // Last: the Devbook pane's Technology page is a whole surface made of
             // chapters from every group above — the metric tiles from Dashboard,

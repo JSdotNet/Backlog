@@ -63,7 +63,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
     /// <summary>Every <c>RecordUsageAsync</c>, in order.</summary>
     public List<UsageCall> Usages { get; } = [];
 
-    /// <summary>When set, every text save and link answers with this error instead
+    /// <summary>When set, every text save, link and reference write answers with this error instead
     /// of writing — the way the real port answers a save the store refused, such as
     /// <c>tasks.stale_write</c>. Still recorded, so a test can see it was asked.</summary>
     public Error? RefuseWritesWith { get; set; }
@@ -233,9 +233,9 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return Task.FromResult<Result<SavedTaskDto>>(new SavedTaskDto(saved));
     }
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw Written(nameof(DeleteAsync));
+    public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw Written(nameof(DeleteAsync));
 
-    public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+    public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
         throw Written(nameof(ReorderAsync));
 
     public Task<Result<TaskItemDto>> LinkToIssueAsync(
@@ -291,6 +291,8 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
     {
         cancellationToken.ThrowIfCancellationRequested();
         DevbookReferenceWrites.Add(new DevbookReferencesCall(id, [.. references]));
+
+        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<TaskItemDto>>(refusal);
 
         var existing = _entries.FirstOrDefault(entry => entry.Id == id);
 

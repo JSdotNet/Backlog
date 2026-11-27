@@ -88,7 +88,7 @@ public sealed class TasksSaveStateBandTests : IDisposable
     [Fact]
     public async Task A_failure_stays_up()
     {
-        var (state, _) = Build(entries => new ImportThrows(entries));
+        var (state, _) = Build(entries => new Faulting(entries) { ImportThrows = true });
         await state.InitializeAsync();
 
         await state.ImportPlanAsync("# One\n`prompt`\n");
@@ -254,6 +254,218 @@ public sealed class TasksSaveStateBandTests : IDisposable
         Assert.Null(row.StaleWriteNotice);
         Assert.Contains("Agent's note.", row.RawText, StringComparison.Ordinal);
         Assert.Single(toasts.Visible, toast => toast.Message.Contains(TasksDesktopState.StaleWriteMessage, StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A delete the store refused because the entry changed somewhere else keeps
+    /// the row, reloads the entry as the store holds it and says so — the band
+    /// reads Error, not Saved, as the editor's own stale save does
+    /// (<c>.devbook/design/interaction-guidelines.md#conflict-handling</c>).
+    /// </summary>
+    [Fact]
+    public async Task A_delete_refused_as_stale_keeps_the_row_and_says_so()
+    {
+        var toasts = new ToastChannel();
+        Interleaving? interleaving = null;
+        var (state, _) = Build(toasts: toasts, wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var row = await WriteEntryAsync(state, "# Shared entry");
+        interleaving!.NextSaveOf = row.Id;
+
+        await state.DeleteRowAsync(row);
+
+        Assert.Equal(AppSaveState.Error, state.SaveState);
+        Assert.Contains(row, state.Rows);
+        Assert.Equal(TasksDesktopState.StaleWriteMessage, row.StaleWriteNotice);
+        Assert.Contains("Agent's note.", row.RawText, StringComparison.Ordinal);
+
+        var toast = Assert.Single(toasts.Visible);
+        Assert.Equal(TasksDesktopState.StaleWriteTestId, toast.TestId);
+        Assert.Equal(ToastSeverity.Error, toast.Severity);
+    }
+
+    /// <summary>
+    /// A delete refused as stale while the row is being typed in leaves its editor
+    /// and the detail pane open on it, so the typing merged onto the reloaded entry
+    /// still has a save to go out with: ending the edit writes it.
+    /// </summary>
+    [Fact]
+    public async Task A_delete_refused_as_stale_mid_typing_keeps_the_editor_and_saves_on_its_close()
+    {
+        Interleaving? interleaving = null;
+        var (state, store) = Build(toasts: new ToastChannel(), wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var row = await WriteEntryAsync(state, "# Shared entry");
+        await state.SelectAsync(row);
+        state.BeginEdit(row);
+        state.OnRawTextInput(row, "# Shared entry, as I typed it");
+        interleaving!.NextSaveOf = row.Id;
+
+        await state.DeleteRowAsync(row);
+
+        Assert.Equal(AppSaveState.Error, state.SaveState);
+        Assert.Same(row, state.EditingRow);
+        Assert.Same(row, state.SelectedRow);
+        Assert.Contains("as I typed it", row.RawText, StringComparison.Ordinal);
+
+        await state.EndEditAsync(row);
+
+        Assert.Equal(AppSaveState.Saved, state.SaveState);
+        var stored = Assert.Single(
+            await TasksTestHost.EntriesFor(store).ListAsync(TestContext.Current.CancellationToken),
+            entry => entry.Id == row.Id);
+        Assert.Contains("as I typed it", stored.Title, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// A bulk delete one of whose rows was refused as stale ends on Error, even when
+    /// a later row's delete landed: a row on screen was not deleted, and the band
+    /// says so as the toast does.
+    /// </summary>
+    [Fact]
+    public async Task A_bulk_delete_with_a_stale_row_ends_on_error()
+    {
+        Interleaving? interleaving = null;
+        var (state, _) = Build(toasts: new ToastChannel(), wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var first = await WriteEntryAsync(state, "# First");
+        var second = await WriteEntryAsync(state, "# Second");
+        state.SetSelection([first.TaskId, second.TaskId]);
+        interleaving!.NextSaveOf = first.Id;
+
+        var outcome = await state.BulkDeleteAsync();
+
+        Assert.Single(outcome.Failures);
+        Assert.Contains(first, state.Rows);
+        Assert.DoesNotContain(second, state.Rows);
+        Assert.Equal(AppSaveState.Error, state.SaveState);
+    }
+
+    /// <summary>
+    /// Undoing an add whose delete the store refused as stale took nothing back, so
+    /// the step stays where Ctrl+Z finds it rather than moving to redo — where redo
+    /// would make a second entry beside the one never deleted — and no toast claims
+    /// the undo. The next Ctrl+Z, on the reloaded entry, lands.
+    /// </summary>
+    [Fact]
+    public async Task Undoing_an_add_refused_as_stale_keeps_the_step_to_undo()
+    {
+        var toasts = new ToastChannel();
+        Interleaving? interleaving = null;
+        var (state, _) = Build(toasts: toasts, wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var row = await WriteEntryAsync(state, "# Shared entry");
+        interleaving!.NextSaveOf = row.Id;
+
+        Assert.False(await state.UndoAsync());
+
+        Assert.Contains(row, state.Rows);
+        Assert.True(state.CanUndo);
+        Assert.False(state.CanRedo);
+        Assert.DoesNotContain(toasts.Visible, shown => shown.Message.StartsWith("Undid", StringComparison.Ordinal));
+
+        Assert.True(await state.UndoAsync());
+
+        Assert.DoesNotContain(row, state.Rows);
+        Assert.True(state.CanRedo);
+        Assert.Contains(toasts.Visible, shown => shown.Message.StartsWith("Undid adding", StringComparison.Ordinal));
+    }
+
+    /// <summary>The mirror on redo: redoing a delete the store refused as stale
+    /// keeps the step to redo, so undo cannot recreate an entry never deleted.</summary>
+    [Fact]
+    public async Task Redoing_a_delete_refused_as_stale_keeps_the_step_to_redo()
+    {
+        var toasts = new ToastChannel();
+        Interleaving? interleaving = null;
+        var (state, _) = Build(toasts: toasts, wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var row = await WriteEntryAsync(state, "# Shared entry");
+        await state.DeleteRowAsync(row);
+        Assert.True(await state.UndoAsync());
+        var back = Assert.Single(state.Rows);
+        interleaving!.NextSaveOf = back.Id;
+
+        Assert.False(await state.RedoAsync());
+
+        Assert.Single(state.Rows);
+        Assert.True(state.CanRedo);
+        Assert.DoesNotContain(toasts.Visible, shown => shown.Message.StartsWith("Redid", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A reorder the store refused puts the order the store holds back on screen,
+    /// says so, and records no undo step — there is no move to take back.
+    /// </summary>
+    [Fact]
+    public async Task A_reorder_refused_as_stale_puts_the_stored_order_back_and_says_so()
+    {
+        var toasts = new ToastChannel();
+        Interleaving? interleaving = null;
+        var (state, _) = Build(toasts: toasts, wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var first = await WriteEntryAsync(state, "# First");
+        var second = await WriteEntryAsync(state, "# Second");
+        interleaving!.NextSaveOf = second.Id;
+
+        await state.MoveEntryAsync(second, first);
+
+        Assert.Equal(AppSaveState.Error, state.SaveState);
+        Assert.Equal([first.Id, second.Id], state.Rows.Select(row => row.Id));
+
+        var toast = Assert.Single(toasts.Visible);
+        Assert.Equal(TasksDesktopState.StaleWriteTestId, toast.TestId);
+        Assert.Equal(ToastSeverity.Error, toast.Severity);
+        Assert.Contains(TasksDesktopState.StaleOrderMessage, toast.Message, StringComparison.Ordinal);
+
+        await state.UndoAsync();
+        Assert.DoesNotContain(toasts.Visible, shown => shown.Message.Contains("reordering", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// A reorder refused as stale whose re-read of the store fails leaves the list
+    /// and the order it knows as stored alone. The next drag that lands is then a
+    /// reorder of the same entries, so Ctrl+Z can take it back; forgetting the
+    /// stored order would have made it look like entries arriving, which records
+    /// no step.
+    /// </summary>
+    [Fact]
+    public async Task A_stale_reorder_whose_re_read_fails_keeps_the_next_drag_undoable()
+    {
+        var toasts = new ToastChannel();
+        Interleaving? interleaving = null;
+        Faulting? faulting = null;
+        var (state, _) = Build(
+            decorate: entries => faulting = new Faulting(entries),
+            toasts: toasts,
+            wrapRepository: inner => interleaving = new Interleaving(inner));
+        await state.InitializeAsync();
+
+        var first = await WriteEntryAsync(state, "# First");
+        var second = await WriteEntryAsync(state, "# Second");
+        var third = await WriteEntryAsync(state, "# Third");
+
+        interleaving!.NextSaveOf = third.Id;
+        faulting!.ListThrows = true;
+        await state.MoveEntryAsync(third, first);
+        faulting.ListThrows = false;
+
+        Assert.Equal(AppSaveState.Error, state.SaveState);
+        Assert.Equal([third.Id, first.Id, second.Id], state.Rows.Select(row => row.Id));
+
+        await state.MoveEntryAsync(second, third);
+
+        Assert.Equal([second.Id, third.Id, first.Id], state.Rows.Select(row => row.Id));
+
+        Assert.True(await state.UndoAsync());
+        Assert.Contains(toasts.Visible, shown => shown.Message.Contains("Undid reordering", StringComparison.Ordinal));
+        Assert.Equal([first.Id, second.Id, third.Id], state.Rows.Select(row => row.Id));
     }
 
     /// <summary>
@@ -478,21 +690,26 @@ public sealed class TasksSaveStateBandTests : IDisposable
             inner.ListChangedSinceAsync(since, cancellationToken);
     }
 
-    /// <summary>The module, with its import replaced by a throw. Everything else
-    /// delegates, so the state under test is otherwise the real one.</summary>
-    // Differs from RecordingTaskItems: wraps the real module and throws on import.
-    private sealed class ImportThrows(ITaskItems inner) : ITaskItems
+    /// <summary>The module, with its import or its list replaced by a throw while
+    /// armed. Everything else delegates, so the state under test is otherwise the
+    /// real one.</summary>
+    // Differs from RecordingTaskItems: wraps the real module and throws on import or list when armed.
+    private sealed class Faulting(ITaskItems inner) : ITaskItems
     {
+        public bool ImportThrows { get; set; }
+
+        public bool ListThrows { get; set; }
+
         public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-            inner.ListAsync(cancellationToken);
+            ListThrows ? throw new InvalidOperationException("The store is not reachable.") : inner.ListAsync(cancellationToken);
 
         public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             inner.SaveFromTextAsync(id, rawText, order, sourceInboxId, cancellationToken);
 
-        public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
             inner.DeleteAsync(id, cancellationToken);
 
-        public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
             inner.ReorderAsync(idsInOrder, cancellationToken);
 
         public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
@@ -524,7 +741,9 @@ public sealed class TasksSaveStateBandTests : IDisposable
             IReadOnlyDictionary<string, string>? sourceInboxIds = null,
             bool layOutOnRoadmap = false,
             CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("The store is not reachable.");
+            ImportThrows
+                ? throw new InvalidOperationException("The store is not reachable.")
+                : inner.ImportPlanAsync(rawText, defaultRepo, repoMatches, sourceInboxId, sourceInboxIds, layOutOnRoadmap, cancellationToken);
     }
 
     private sealed class SilentCopilotCliLauncher : ICopilotCliLauncher

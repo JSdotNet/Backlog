@@ -502,9 +502,11 @@
     {
         try
         {
-            // The projection's own pass, not a person's gesture (local ADR 0071 §3): it is
-            // run outside every gesture's change set, so it names the system.
-            using var change = ChangeContext.BeginIfNone(ChangeActor.System, "keeping the roadmap up with the work");
+            // The projection's own pass, not a person's gesture (local ADR 0071 §3), so it
+            // always opens a system set of its own. Joining a current one would file the
+            // plan under the task write that happened to trigger it, and restoring that
+            // gesture would then take back the roadmap's keeping up.
+            using var change = ChangeContext.Begin(ChangeActor.System, "keeping the roadmap up with the work");
             await Planning.KeepUpWithWorkAsync(Today ?? DateOnly.FromDateTime(DateTime.Today));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -1492,7 +1494,21 @@
     /// only reads again, so nothing loops.
     /// </para>
     /// </summary>
-    private void ReloadForOutsideChange(bool keepUp = false) => InvokeAsync(async () =>
+    private void ReloadForOutsideChange(bool keepUp = false)
+    {
+        // Heard on the writer's flow: a task saved inside a person's change set raises
+        // the work change there. The reload is the band's own, so it starts with none
+        // (local ADR 0071 §2). The detach covers only a raise off the dispatcher: on the
+        // renderer's own thread InvokeAsync runs the lambda inline, writer's set and all.
+        // What guarantees the keep-up's system set is KeepUpWithWorkAsync's Begin, never
+        // BeginIfNone, so keep it that way.
+        using (ChangeContext.Detach())
+        {
+            _ = ReloadAsync(keepUp);
+        }
+    }
+
+    private Task ReloadAsync(bool keepUp) => InvokeAsync(async () =>
     {
         _keepUpAgain |= keepUp;
 

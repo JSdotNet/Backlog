@@ -45,6 +45,9 @@ public sealed class ReturnToInboxCommandHandler(
                 new InvalidInboxTransitionException(item.Status, "returned from the backlog").Message));
         }
 
+        // The entries taken back and the item reopened are one change set.
+        using var change = TriageChangeSet.Begin(item.Title);
+
         if (command.DeleteTasks && command.TakeBackPlan)
         {
             var plan = new InboxLaidOutPlanDto(InboxPlanTag.For(item.Title, item.Id), item.Title, routing.RepoIds);

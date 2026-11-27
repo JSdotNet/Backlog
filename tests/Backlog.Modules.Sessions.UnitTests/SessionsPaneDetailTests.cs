@@ -63,6 +63,27 @@ public sealed class SessionsPaneDetailTests
         Assert.Equal(Copilot.Id, opened);
     }
 
+    /// <summary>Every row offers Changes for its own session, without picking it first;
+    /// pressing it opens that session's changes and leaves the selection where it was.</summary>
+    [Fact]
+    public void Each_rows_changes_action_opens_that_sessions_changes_without_selecting_it()
+    {
+        using var context = Context([Claude, Copilot], []);
+        string? opened = null;
+
+        var pane = context.Render<SessionsPane>(parameters => parameters
+            .Add(p => p.OnOpenChanges, (string session) => opened = session));
+
+        pane.WaitForAssertion(() => Assert.Equal(2, pane.FindAll("[data-testid='sessions-row-changes']").Count));
+        Assert.Equal(["true", "false"], pane.FindAll("[data-testid='sessions-row']").Select(row => row.GetAttribute("aria-pressed")));
+
+        pane.FindAll("[data-testid='sessions-row-changes']")[1].Click();
+
+        Assert.Equal(Copilot.Id, opened);
+        Assert.Equal(["true", "false"], pane.FindAll("[data-testid='sessions-row']").Select(row => row.GetAttribute("aria-pressed")));
+        Assert.Equal("keen-bose-667825", pane.Find("[data-testid='sessions-detail-title']").TextContent.Trim());
+    }
+
     /// <summary>Without a way to open the view, no session offers the action.</summary>
     [Fact]
     public void Without_a_changes_view_no_session_offers_the_action()
@@ -73,6 +94,7 @@ public sealed class SessionsPaneDetailTests
 
         pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='sessions-detail']")));
         Assert.Empty(pane.FindAll("[data-testid='sessions-open-changes']"));
+        Assert.Empty(pane.FindAll("[data-testid='sessions-row-changes']"));
     }
 
     /// <summary>A panel about a row the filters hide would contradict the list, so a

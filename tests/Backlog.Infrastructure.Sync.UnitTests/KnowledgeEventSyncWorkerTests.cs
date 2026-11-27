@@ -8,6 +8,7 @@ using Backlog.Infrastructure.Sync.Sessions;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -189,6 +190,46 @@ public sealed class KnowledgeEventSyncWorkerTests
         Assert.Null(thrown);
         Assert.True(stillSuppressed, "Arming the timer handed the writer its flow back.");
         Assert.Equal([true], clock.Created.Skip(before));
+    }
+
+    /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs with no
+    /// change set, so what it writes outside a page is not filed under the person's (local
+    /// ADR 0071 §2).</summary>
+    [Fact]
+    public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
+    {
+        using var fixture = Fixture.Create(syncOn: true, eventsOn: true, paired: true);
+
+        Task dispatched;
+        using (ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "A gesture")))
+        {
+            dispatched = fixture.Worker.RequestSyncAsync();
+        }
+
+        await dispatched.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, fixture.SessionsResolved);
+        Assert.Null(fixture.ChangeSetDuringCycle);
+    }
+
+    /// <summary>A pairing saved inside a gesture starts the loop's timer on that call; the
+    /// timer must not take the gesture's execution context, or every cycle after would run in
+    /// its change set for the app's life.</summary>
+    [Fact]
+    public void A_timer_started_inside_a_change_set_does_not_take_its_execution_context()
+    {
+        var clock = new FlowRecordingClock(Noon);
+        using var fixture = Fixture.Create(syncOn: true, eventsOn: true, paired: false, clock: clock);
+        var before = clock.Created.Count;
+
+        using (ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "Pairing")))
+        {
+            fixture.Credentials.Save(Paired);
+        }
+
+        var created = clock.Created.Skip(before).ToList();
+        Assert.NotEmpty(created);
+        Assert.All(created, suppressed => Assert.True(suppressed, "A timer created inside a change set took its execution context."));
     }
 
     [Fact]
@@ -461,19 +502,6 @@ public sealed class KnowledgeEventSyncWorkerTests
         Assert.Equal(new EventsAreaSwitch(false, Noon, Sent: true), off.State.Current.Area);
     }
 
-    /// <summary>A fake clock that records, for each timer created on it, whether the execution
-    /// context's flow was suppressed at the time.</summary>
-    private sealed class FlowRecordingClock(DateTimeOffset start) : FakeTimeProvider(start)
-    {
-        public List<bool> Created { get; } = [];
-
-        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
-        {
-            Created.Add(ExecutionContext.IsFlowSuppressed());
-            return base.CreateTimer(callback, state, dueTime, period);
-        }
-    }
-
     private sealed class Fixture : IDisposable
     {
         public static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
@@ -491,6 +519,7 @@ public sealed class KnowledgeEventSyncWorkerTests
         private readonly HttpClient _http;
         private readonly bool _compose;
         private int _sessionsResolved;
+        private ChangeSet? _changeSetDuringCycle;
 
         private Fixture(
             HttpClient http,
@@ -535,6 +564,9 @@ public sealed class KnowledgeEventSyncWorkerTests
         public FakeTimeProvider Clock { get; }
 
         public int SessionsResolved => Volatile.Read(ref _sessionsResolved);
+
+        /// <summary>The change set current when the last cycle resolved its session.</summary>
+        public ChangeSet? ChangeSetDuringCycle => Volatile.Read(ref _changeSetDuringCycle);
 
         public static HttpResponseMessage Ordinary(HttpRequestMessage request) =>
             request.Method == HttpMethod.Post
@@ -614,6 +646,7 @@ public sealed class KnowledgeEventSyncWorkerTests
 
         private KnowledgeEventSyncSession? BuildSession()
         {
+            Volatile.Write(ref _changeSetDuringCycle, ChangeContext.Current);
             Interlocked.Increment(ref _sessionsResolved);
 
             if (!_compose) return null;

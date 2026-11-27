@@ -3,6 +3,7 @@ using System.Net;
 using Backlog.Infrastructure.Sync.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -27,6 +28,8 @@ namespace Backlog.Infrastructure.Sync.UnitTests;
 public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
 {
     private protected override IGateFixture CreateUnpaired() => Fixture.Create(featureOn: true, paired: false);
+
+    private protected override IGateFixture CreatePaired() => Fixture.Create(featureOn: true, paired: true);
 
     private protected override TimeSpan FirstCycleDelay => SessionSyncWorker.FirstCycleDelay;
 
@@ -297,7 +300,9 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
         private readonly bool _compose;
         private readonly AgentSession[] _sessions;
         private readonly TokenPipeline? _tokens;
+        private readonly FlowRecordingClock _clock;
         private int _sessionsResolved;
+        private ChangeSet? _changeSetDuringCycle;
 
         private Fixture(
             HttpClient http,
@@ -305,12 +310,13 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
             InMemorySessionSyncStateStore state,
             StubFeatureSettings features,
             InMemoryDeviceCredentialStore credentials,
-            FakeTimeProvider clock,
+            FlowRecordingClock clock,
             bool compose,
             AgentSession[] sessions,
             TokenPipeline? tokens)
         {
             _http = http;
+            _clock = clock;
             _compose = compose;
             _sessions = sessions;
             _tokens = tokens;
@@ -343,6 +349,12 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
 
         public int SessionsResolved => Volatile.Read(ref _sessionsResolved);
 
+        /// <summary>The change set current when the last cycle resolved its session.</summary>
+        public ChangeSet? ChangeSetDuringCycle => Volatile.Read(ref _changeSetDuringCycle);
+
+        /// <summary>Per timer the worker created, whether the flow was suppressed.</summary>
+        public IReadOnlyList<bool> TimersCreated => _clock.Created;
+
         /// <summary>How many tokens were minted, where the fixture was composed
         /// <c>authenticated</c>.</summary>
         public int TokenRequests => _tokens?.Endpoint.Requests.Count ?? 0;
@@ -374,7 +386,7 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
                     : respond is not null ? respond(request, index) : Ordinary(request));
 
             var credentials = paired ? new InMemoryDeviceCredentialStore(Paired) : new InMemoryDeviceCredentialStore();
-            var clock = new FakeTimeProvider(Noon);
+            var clock = new FlowRecordingClock(Noon);
 
             // Authenticated, the wire is the one a host composes; see
             // TaskSyncWorkerTests for why.
@@ -398,6 +410,8 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
                 sessions ?? [],
                 tokens);
         }
+
+        public Task RequestSyncAsync() => Worker.RequestSyncAsync();
 
         /// <summary>
         /// A signal that completes when the worker next finishes a cycle. Taken
@@ -434,6 +448,7 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
 
         private SessionSyncSession? BuildSession()
         {
+            Volatile.Write(ref _changeSetDuringCycle, ChangeContext.Current);
             Interlocked.Increment(ref _sessionsResolved);
 
             if (!_compose) return null;

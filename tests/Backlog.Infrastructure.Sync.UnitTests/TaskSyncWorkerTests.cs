@@ -11,6 +11,7 @@ using Backlog.Modules.Tasks;
 using Backlog.Modules.Tasks.Abstractions.DataTransferObjects;
 using Backlog.Modules.Tasks.Services;
 using Backlog.Modules.Tasks.DomainModels;
+using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -35,6 +36,8 @@ namespace Backlog.Infrastructure.Sync.UnitTests;
 public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
 {
     private protected override IGateFixture CreateUnpaired() => Fixture.Create(featureOn: true, paired: false);
+
+    private protected override IGateFixture CreatePaired() => Fixture.Create(featureOn: true, paired: true);
 
     private protected override TimeSpan FirstCycleDelay => TaskSyncWorker.FirstCycleDelay;
 
@@ -1334,7 +1337,9 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         private readonly HttpClient _http;
         private readonly ITaskRepository _repository;
         private readonly TokenPipeline? _tokens;
+        private readonly FlowRecordingClock _clock;
         private int _sessionsResolved;
+        private ChangeSet? _changeSetDuringCycle;
 
         private Fixture(
             HttpClient http,
@@ -1344,7 +1349,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
             InMemoryTaskSyncStateStore state,
             StubFeatureSettings features,
             InMemoryDeviceCredentialStore credentials,
-            FakeTimeProvider clock,
+            FlowRecordingClock clock,
             RepositoryGate gate,
             List<string> pushedBodies,
             RecordingRoadmapReplication? roadmap,
@@ -1358,6 +1363,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
             _http = http;
             _repository = repository;
             _tokens = tokens;
+            _clock = clock;
             Roadmap = roadmap;
             GitHub = github;
             MyDay = myDay;
@@ -1445,6 +1451,12 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
 
         public int SessionsResolved => Volatile.Read(ref _sessionsResolved);
 
+        /// <summary>The change set current when the last cycle resolved its session.</summary>
+        public ChangeSet? ChangeSetDuringCycle => Volatile.Read(ref _changeSetDuringCycle);
+
+        /// <summary>Per timer the worker created, whether the flow was suppressed.</summary>
+        public IReadOnlyList<bool> TimersCreated => _clock.Created;
+
         /// <summary>How many tokens were minted, where the fixture was composed
         /// <c>authenticated</c>.</summary>
         public int TokenRequests => _tokens?.Endpoint.Requests.Count ?? 0;
@@ -1503,7 +1515,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
             });
 
             var credentials = paired ? new InMemoryDeviceCredentialStore(Paired) : new InMemoryDeviceCredentialStore();
-            var clock = new FakeTimeProvider(Noon);
+            var clock = new FlowRecordingClock(Noon);
 
             // Authenticated, the wire is the one a host composes: the real
             // handler in front of the scripted service, and the real provider
@@ -1563,6 +1575,8 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// </summary>
         public Task NextCycle() => NextCycles(1);
 
+        public Task RequestSyncAsync() => Worker.RequestSyncAsync();
+
         /// <summary>
         /// The same signal, for <paramref name="count"/> cycles rather than one.
         /// <para>
@@ -1601,6 +1615,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
 
         private TaskSyncSession BuildSession()
         {
+            Volatile.Write(ref _changeSetDuringCycle, ChangeContext.Current);
             Interlocked.Increment(ref _sessionsResolved);
 
             return new TaskSyncSession(

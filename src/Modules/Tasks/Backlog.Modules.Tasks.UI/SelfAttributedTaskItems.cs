@@ -106,18 +106,18 @@ internal sealed class SelfAttributedTaskItems(ITaskItems inner, AsyncLocal<bool>
         return await inner.SaveFromTextAsync(id, rawText, order, sourceInboxId, cancellationToken);
     }
 
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         _writingHere.Value = true;
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "deleting an entry");
-        await inner.DeleteAsync(id, cancellationToken);
+        return await inner.DeleteAsync(id, cancellationToken);
     }
 
-    public async Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default)
+    public async Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default)
     {
         _writingHere.Value = true;
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "reordering");
-        await inner.ReorderAsync(idsInOrder, cancellationToken);
+        return await inner.ReorderAsync(idsInOrder, cancellationToken);
     }
 
     public async Task<Result<TaskItemDto>> LinkToIssueAsync(

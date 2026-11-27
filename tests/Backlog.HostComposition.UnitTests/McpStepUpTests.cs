@@ -11,6 +11,7 @@ using Backlog.Modules.Progress.DomainModels;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.SharedKernel.Results;
+using Backlog.Tests;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;

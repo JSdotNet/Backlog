@@ -2,6 +2,7 @@ using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -195,19 +196,23 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
     {
         Interlocked.Increment(ref _pendingRequests);
 
-        return Task.Run(
-            async () =>
-            {
-                try
+        // A cycle is nobody's gesture: it must not run under the caller's change set.
+        using (ChangeContext.Detach())
+        {
+            return Task.Run(
+                async () =>
                 {
-                    await RunGuardedAsync(settledOnly).ConfigureAwait(false);
-                }
-                finally
-                {
-                    Interlocked.Decrement(ref _pendingRequests);
-                }
-            },
-            CancellationToken.None);
+                    try
+                    {
+                        await RunGuardedAsync(settledOnly).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref _pendingRequests);
+                    }
+                },
+                CancellationToken.None);
+        }
     }
 
     /// <summary>
@@ -281,19 +286,10 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
             {
                 // Created on the writer's call, so without this the timer would hold the
                 // writer's execution context, and every cycle after would run in it for the
-                // app's life: the Events pane's self-write mark, a window's scope. A writer whose
-                // flow is suppressed already is left as it is: suppressing twice is documented
-                // to throw, and undoing it here would hand the writer its flow back.
-                if (ExecutionContext.IsFlowSuppressed())
+                // app's life: the Events pane's self-write mark, a window's scope.
+                using (ChangeContext.Detach())
                 {
                     _settle = CreateSettleTimer();
-                }
-                else
-                {
-                    using (ExecutionContext.SuppressFlow())
-                    {
-                        _settle = CreateSettleTimer();
-                    }
                 }
             }
             else
@@ -327,7 +323,13 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
                 return;
             }
 
-            _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            // Detached because a gate can change on a writer's call — a pairing saved
+            // inside a gesture — and a timer created there would hold its change set for
+            // the app's life.
+            using (ChangeContext.Detach())
+            {
+                _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            }
         }
     }
 

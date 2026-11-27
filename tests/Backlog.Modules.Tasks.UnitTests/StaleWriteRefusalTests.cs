@@ -48,6 +48,34 @@ public sealed class StaleWriteRefusalTests
         AssertStale(commented.Value);
     }
 
+    /// <summary>A delete the store refuses answers the refusal rather than throwing
+    /// it: the Tasks pane reloads the entry on it, and nothing else that deletes
+    /// through the port has to catch an exception to learn the delete did not land.</summary>
+    [Fact]
+    public async Task A_delete_the_store_refuses_answers_stale_write()
+    {
+        var (entries, store, id) = Port();
+
+        var deleted = await entries.DeleteAsync(id, Token);
+
+        AssertStale(deleted.Value);
+        Assert.Equal(0, store.Writes);
+    }
+
+    /// <summary>A reorder the store refuses answers the refusal too, so the pane can
+    /// put the order the store holds back on screen instead of reporting a move.</summary>
+    [Fact]
+    public async Task A_reorder_the_store_refuses_answers_stale_write()
+    {
+        var (entries, store, id) = Port();
+        var second = (await entries.ListAsync(Token)).Single(entry => entry.Id != id).Id;
+
+        var reordered = await entries.ReorderAsync([second, id], Token);
+
+        AssertStale(reordered.Value);
+        Assert.Equal(0, store.Writes);
+    }
+
     /// <summary>A usage record refused because somebody saved the entry in between is
     /// recorded on the version read again — the comment tool records usage after its
     /// comment landed, and must not report the comment as failed.</summary>
@@ -72,7 +100,9 @@ public sealed class StaleWriteRefusalTests
     private static (ITaskItems Entries, InMemoryTaskRepository Store, Guid Id) Port(int refusals = int.MaxValue)
     {
         var entry = new TaskItem("Shared entry", string.Empty, EntryType.Task);
-        var store = new InMemoryTaskRepository(entry);
+        var neighbour = new TaskItem("Its neighbour", string.Empty, EntryType.Task);
+        neighbour.SetOrder(1);
+        var store = new InMemoryTaskRepository(entry, neighbour);
 
         var services = new ServiceCollection();
         services.AddTasksModule();

@@ -35,7 +35,8 @@ namespace Backlog.Infrastructure.Mcp;
 /// assembly. A session that has misunderstood an instruction can undo a status
 /// change, a comment and a link by making the opposite request; a deleted entry
 /// is gone from every device the moment the tombstone replicates, and no
-/// sequence of tool calls brings it back. <c>TrackerToolsTests</c> holds the
+/// sequence of tool calls brings it back — only a person restoring the change
+/// set in the Changes surface does. <c>TrackerToolsTests</c> holds the
 /// absence rather than leaving it to be noticed.
 /// </para>
 /// <para>

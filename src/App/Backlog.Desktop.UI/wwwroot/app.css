@@ -6149,6 +6149,25 @@ h1, h2, h3 {
     outline-offset: 2px;
 }
 
+/* A row that offers Changes: the row and whatever is stacked over it keep the first
+   column, and the Changes button, their sibling, takes a column of its own at the
+   end, centred on the row. Beside the row rather than over it, so it covers none of
+   the facts and is never pressed as part of the row. */
+.sessions-group__item--changes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.sessions-group__item--changes > * {
+    grid-area: 1 / 1;
+}
+
+.sessions-group__item--changes > .sessions-row__changes {
+    grid-area: 1 / 2;
+}
+
 /* What the title's prefix said, as a small pill before the title. Each purpose wears
    its own edge; the word is always drawn, so the hue is never the only carrier. A
    skill-written title (a plan run, an entry) is outlined dashed: nobody typed it. */

@@ -109,11 +109,11 @@ internal sealed class TaskItems(
         CancellationToken cancellationToken = default) =>
         RefuseStale(() => createIfAbsent.Handle(new CreateTaskIfAbsentCommand(id, rawText, order), cancellationToken));
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
-        delete.Handle(new DeleteTaskCommand(id), cancellationToken);
+    public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        RefuseStale(() => delete.Handle(new DeleteTaskCommand(id), cancellationToken));
 
-    public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
-        reorder.Handle(new ReorderTasksCommand(idsInOrder), cancellationToken);
+    public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+        RefuseStale(() => reorder.Handle(new ReorderTasksCommand(idsInOrder), cancellationToken));
 
     public Task<Result<TaskItemDto>> LinkToIssueAsync(
         Guid id,
@@ -201,6 +201,21 @@ internal sealed class TaskItems(
         try
         {
             return await write().ConfigureAwait(false);
+        }
+        catch (StaleTaskWriteException)
+        {
+            return StaleWrite;
+        }
+    }
+
+    /// <summary>The same, for a write whose handler answers nothing — delete and
+    /// reorder: landing is <see cref="Result.Success()"/>.</summary>
+    private static async Task<Result> RefuseStale(Func<Task> write)
+    {
+        try
+        {
+            await write().ConfigureAwait(false);
+            return Result.Success();
         }
         catch (StaleTaskWriteException)
         {

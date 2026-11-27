@@ -528,8 +528,9 @@ else
            the row keeps a slot of the same width for it. *@
         var ask = AskOf(row);
         var answerable = ask?.NotificationId is not null && OnAnswerQuestion.HasDelegate;
+        var changesSession = OnOpenChanges.HasDelegate ? row.Session : null;
 
-        <li @key="row.Key" class="@ItemClass(reading.PlanTag is not null, answerable)">
+        <li @key="row.Key" class="@ItemClass(reading.PlanTag is not null, answerable, changesSession is not null)">
             @RowButton(row, reading, ask, answerable)
             @if (reading.PlanTag is { } tag)
             {
@@ -550,6 +551,22 @@ else
                            aria-label="@($"Answer: {ask.Question}")"
                            title="@($"Open this question in the notification centre: {ask.Question}")"
                            OnClick="() => OnAnswerQuestion.InvokeAsync(notification)">Answer</AppButton>
+            }
+            @if (changesSession is not null)
+            {
+                @* What this session's agent wrote to the backlog, from the row as from
+                   the detail panel (local ADR 0071). A sibling of the row button like the
+                   tag chip, in a column of its own at the row's end, so pressing it never
+                   selects the row too. *@
+                <AppButton Variant="ButtonVariant.Secondary"
+                           Size="ButtonSize.Small"
+                           CssClass="sessions-row__changes"
+                           TestId="sessions-row-changes"
+                           Title="What this session changed in the backlog"
+                           aria-label="@($"Changes made in {row.Title}")"
+                           OnClick="() => OnOpenChanges.InvokeAsync(changesSession.Id)">
+                    Changes
+                </AppButton>
             }
         </li>
     };
@@ -1130,13 +1147,17 @@ else
             ? ask
             : null;
 
-    private static string? ItemClass(bool tagged, bool answerable) => (tagged, answerable) switch
+    private static string? ItemClass(bool tagged, bool answerable, bool offersChanges)
     {
-        (false, false) => null,
-        (true, false) => "sessions-group__item sessions-group__item--tagged",
-        (false, true) => "sessions-group__item sessions-group__item--asking",
-        _ => "sessions-group__item sessions-group__item--tagged sessions-group__item--asking"
-    };
+        var modifiers = new[]
+        {
+            tagged ? "sessions-group__item--tagged" : null,
+            answerable ? "sessions-group__item--asking" : null,
+            offersChanges ? "sessions-group__item--changes" : null,
+        }.OfType<string>().ToList();
+
+        return modifiers.Count == 0 ? null : $"sessions-group__item {string.Join(' ', modifiers)}";
+    }
 
     private static string MoreLabel(int more) => more == 1 ? "+1 more" : $"+{more} more";
 

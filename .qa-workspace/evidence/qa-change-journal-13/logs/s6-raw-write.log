@@ -1,0 +1,4 @@
+rows updated 1 2026-11-25T04:36:49.857575+00:00
+change_sets: ['id', 'actor_kind', 'caller', 'session_id', 'correlation_id', 'label', 'started_at', 'undone_by']
+{'id': '17e0ada8-2a64-487b-b56b-10b55924a9ec', 'actor_kind': 'unknown', 'caller': None, 'session_id': None, 'correlation_id': None, 'label': None, 'started_at': '2026-11-25T04:36:49.8580000+00:00', 'undone_by': None}
+   rev task e0710daa-ccfa-483a-9c36-940e7557adeb before-image after 2026-11-25T04:36:49.857575+00:00 | now ('QA13 journal probe B', 'ready', '2026-11-25T04:36:49.857575+00:00')

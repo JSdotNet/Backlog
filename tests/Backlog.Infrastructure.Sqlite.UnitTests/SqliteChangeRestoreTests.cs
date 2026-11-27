@@ -1,6 +1,9 @@
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Infrastructure.Sqlite.Progress;
+using Backlog.Infrastructure.Sqlite.Roadmap;
 using Backlog.Modules.Progress.DomainModels;
+using Backlog.Modules.Roadmap.DomainModels;
+using Backlog.Modules.Tasks;
 using Backlog.Modules.Tasks.Abstractions;
 using Backlog.Modules.Tasks.DomainModels;
 using Backlog.SharedKernel.Changes;
@@ -285,6 +288,145 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_roadmap_plan_gets_its_prior_document_back_stamped_later()
+    {
+        var plans = new SqliteRoadmapPlanRepository(_temp.Path);
+        var planned = RoadmapPlan.Empty();
+        planned.AddItem("Ship sync", PlannedWindow.Of(new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 9)));
+        using (ChangeContext.Begin(ChangeActor.Person, "planning"))
+        {
+            await plans.SaveAsync(planned, Token);
+        }
+
+        var before = (await plans.ReadAsync(Token))!;
+        var agent = await AgentAsync("import_plan", async () =>
+        {
+            var held = await plans.LoadAsync(Token);
+            held.AddItem("Added by the agent", PlannedWindow.Of(new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 19)));
+            await plans.SaveAsync(held, Token);
+        });
+        var changed = (await plans.ReadAsync(Token))!;
+        Assert.NotEqual(before.Content, changed.Content);
+
+        var plan = Assert.IsType<RestorePlan>(await _restore.PlanAsync(agent.Id, Token));
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal(new DocumentKey("roadmap-plan", SqliteRoadmapPlanRepository.PlanRowId), step.Key);
+        Assert.Equal(RestoreAction.Revert, step.Action);
+        Assert.False(step.Conflict);
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal((1, 0, 0), (outcome.Restored, outcome.Kept, outcome.Failed));
+        var restored = (await plans.ReadAsync(Token))!;
+        Assert.Equal(before.Content, restored.Content);
+        Assert.True(restored.UpdatedAt > changed.UpdatedAt, "A restore is a later save, never a rewind.");
+        Assert.Equal(["Ship sync"], (await plans.LoadAsync(Token)).Items.Select(item => item.Title));
+    }
+
+    [Fact]
+    public async Task A_roadmap_plan_changed_since_is_a_conflict_kept_as_it_is()
+    {
+        var plans = new SqliteRoadmapPlanRepository(_temp.Path);
+        using (ChangeContext.Begin(ChangeActor.Person, "planning"))
+        {
+            await plans.SaveAsync(RoadmapPlan.Empty(), Token);
+        }
+
+        var agent = await AgentAsync("import_plan", async () =>
+        {
+            var held = await plans.LoadAsync(Token);
+            held.AddItem("Added by the agent", PlannedWindow.Of(new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 19)));
+            await plans.SaveAsync(held, Token);
+        });
+        using (ChangeContext.Begin(ChangeActor.Person, "planning again"))
+        {
+            var held = await plans.LoadAsync(Token);
+            held.AddItem("Mine", PlannedWindow.Of(new DateOnly(2026, 12, 20), new DateOnly(2026, 12, 29)));
+            await plans.SaveAsync(held, Token);
+        }
+
+        var mine = (await plans.ReadAsync(Token))!;
+        Assert.True(Assert.Single((await _restore.PlanAsync(agent.Id, Token))!.Steps).Conflict);
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal((0, 1, 0), (outcome.Restored, outcome.Kept, outcome.Failed));
+        Assert.Null(outcome.RestoreChangeSetId);
+        Assert.Equal(mine.Content, (await plans.ReadAsync(Token))!.Content);
+    }
+
+    /// <summary>The check passed but the conditional write landed no row: the row moved
+    /// off the held stamp in between, so it is a conflict, kept — the same as a task saved
+    /// in between — and never a failure.</summary>
+    [Fact]
+    public async Task A_document_write_that_lands_no_row_is_kept_not_failed()
+    {
+        var plans = new SqliteRoadmapPlanRepository(_temp.Path);
+        var agent = await PlanEditedByAgentAsync(plans);
+        var changed = (await plans.ReadAsync(Token))!;
+        await RawAsync("CREATE TRIGGER test_swallow_plan_writes BEFORE UPDATE ON roadmap_plan BEGIN SELECT RAISE(IGNORE); END;");
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal((0, 1, 0), (outcome.Restored, outcome.Kept, outcome.Failed));
+        Assert.Null(outcome.RestoreChangeSetId);
+        Assert.Equal(changed.Content, (await plans.ReadAsync(Token))!.Content);
+        Assert.Null((await _restore.PlanAsync(agent.Id, Token))!.UndoneBy);
+    }
+
+    /// <summary>A write that throws is a failure too, and the documents beside it are
+    /// still restored and recorded.</summary>
+    [Fact]
+    public async Task A_write_that_throws_counts_as_failed_and_the_rest_are_still_restored()
+    {
+        var plans = new SqliteRoadmapPlanRepository(_temp.Path);
+        var task = await AddAsync("Plan the trip", string.Empty);
+        using (ChangeContext.Begin(ChangeActor.Person, "planning"))
+        {
+            await plans.SaveAsync(RoadmapPlan.Empty(), Token);
+        }
+
+        var agent = await AgentAsync("agent run", async () =>
+        {
+            var held = await ReloadAsync(task);
+            held.Rename("Plan the trip (agent)");
+            await _tasks.SaveAsync(held, Token);
+
+            var plan = await plans.LoadAsync(Token);
+            plan.AddItem("Added by the agent", PlannedWindow.Of(new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 19)));
+            await plans.SaveAsync(plan, Token);
+        });
+        await RawAsync("CREATE TRIGGER test_refuse_plan_writes BEFORE UPDATE ON roadmap_plan BEGIN SELECT RAISE(ABORT, 'refused by the test'); END;");
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal((1, 0, 1), (outcome.Restored, outcome.Kept, outcome.Failed));
+        Assert.NotNull(outcome.RestoreChangeSetId);
+        Assert.Equal("Plan the trip", (await ReloadAsync(task)).Title);
+        Assert.Equal(outcome.RestoreChangeSetId, (await _restore.PlanAsync(agent.Id, Token))!.UndoneBy);
+    }
+
+    /// <summary>A task saved by somebody else between the check and the write is a
+    /// conflict, kept — never a failure.</summary>
+    [Fact]
+    public async Task A_task_saved_between_the_check_and_the_write_is_kept_not_failed()
+    {
+        var task = await AddAsync("Raced", string.Empty);
+        var agent = await AgentAsync("agent run", async () =>
+        {
+            var held = await ReloadAsync(task);
+            held.Rename("Raced (agent)");
+            await _tasks.SaveAsync(held, Token);
+        });
+        var restore = new SqliteChangeRestore(_temp.Path, new StaleOnSave(_tasks));
+
+        var outcome = await restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal((0, 1, 0), (outcome.Restored, outcome.Kept, outcome.Failed));
+        Assert.Equal("Raced (agent)", (await ReloadAsync(task)).Title);
+    }
+
+    [Fact]
     public async Task A_change_set_the_journal_does_not_hold_has_no_plan()
     {
         Assert.Null(await _restore.PlanAsync(Guid.NewGuid(), Token));
@@ -330,6 +472,51 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         await using var connection = await SqliteTaskRepository.OpenForJournalAsync(_tasks.DatabasePath, Token);
         return await SqliteTaskRepository.ReadCurrentAsync(connection, id.ToString(), Token)
             ?? throw new InvalidOperationException($"Task {id} has no row.");
+    }
+
+    private static async Task<ChangeSet> PlanEditedByAgentAsync(SqliteRoadmapPlanRepository plans)
+    {
+        using (ChangeContext.Begin(ChangeActor.Person, "planning"))
+        {
+            await plans.SaveAsync(RoadmapPlan.Empty(), Token);
+        }
+
+        return await AgentAsync("import_plan", async () =>
+        {
+            var held = await plans.LoadAsync(Token);
+            held.AddItem("Added by the agent", PlannedWindow.Of(new DateOnly(2026, 12, 10), new DateOnly(2026, 12, 19)));
+            await plans.SaveAsync(held, Token);
+        });
+    }
+
+    /// <summary>Runs <paramref name="sql"/> on the database outside every repository, the
+    /// way a fault the restore cannot foresee would reach it.</summary>
+    private async Task RawAsync(string sql)
+    {
+        await using var raw = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_tasks.DatabasePath};Pooling=False");
+        await raw.OpenAsync(Token);
+        await using var command = raw.CreateCommand();
+        command.CommandText = sql;
+        await command.ExecuteNonQueryAsync(Token);
+    }
+
+    /// <summary>A task store somebody else always saves first: every save is refused as
+    /// stale, as one landing between the restore's check and its write would be.</summary>
+    // Differs from InMemoryTaskRepository: refuses every save as stale and reads through to the real store.
+    private sealed class StaleOnSave(ITaskRepository inner) : ITaskRepository
+    {
+        public Task SaveAsync(TaskItem task, CancellationToken cancellationToken = default) =>
+            Task.FromException(new StaleTaskWriteException(task.Id));
+
+        public Task<TaskItem?> GetAsync(Guid id, CancellationToken cancellationToken = default) => inner.GetAsync(id, cancellationToken);
+
+        public Task<TaskItem?> GetIncludingDeletedAsync(Guid id, CancellationToken cancellationToken = default) =>
+            inner.GetIncludingDeletedAsync(id, cancellationToken);
+
+        public Task<IReadOnlyList<TaskItem>> ListAsync(CancellationToken cancellationToken = default) => inner.ListAsync(cancellationToken);
+
+        public Task<IReadOnlyList<TaskItem>> ListChangedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) =>
+            inner.ListChangedSinceAsync(since, cancellationToken);
     }
 
     public void Dispose() => _temp.Dispose();

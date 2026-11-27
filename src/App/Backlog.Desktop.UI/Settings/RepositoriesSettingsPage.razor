@@ -1367,6 +1367,12 @@
         // Busy from the press, so Enter pressed again while the entries and
         // inbox items are being carried across applies nothing twice.
         _renaming = true;
+
+        // One rename is one change set (local ADR 0071 §2). Opened before the
+        // registry save, because the save raises the alias move whose re-key of the
+        // replicated documents joins the set that is current as it is raised.
+        var newName = GitHubRepositoryRef.TryParse(_renameDraft, out _)?.FullName ?? _renameDraft.Trim();
+        using var change = ChangeContext.Begin(ChangeActor.Person, $"renaming {repository.FullName} to {newName}");
         try
         {
             // Read before the call: a merge is a rename onto an id another row
@@ -1441,8 +1447,8 @@
         var inbox = Services.GetService<IInboxItems>();
 
         // One rename is one change set (local ADR 0071 §2), every entry and inbox
-        // item it moves included.
-        using var change = ChangeContext.Begin(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
+        // item it moves included: the one ApplyRenameAsync opened when it is current.
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
 
         var entries = tasks is null ? 0 : await CountOrReport(tasks.RenameRepositoryAsync(rename.OldId, rename.NewId), "Entries");
         var items = inbox is null ? 0 : await CountOrReport(inbox.RenameRepositoryAsync(rename.OldId, rename.NewId), "Inbox items");

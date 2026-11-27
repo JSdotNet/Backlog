@@ -541,8 +541,13 @@ public sealed partial class TaskSyncWorker : IDisposable
             // because a real timer is driven by the machine's clock and nothing
             // in a test can move it: the schedule would then only be assertable
             // by waiting for it. Through the provider, FakeTimeProvider fires the
-            // same callback on demand.
-            _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            // same callback on demand. Detached because a gate can change on a
+            // writer's call — a pairing saved inside a gesture — and a timer created
+            // there would hold its change set for the app's life.
+            using (ChangeContext.Detach())
+            {
+                _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            }
         }
     }
 

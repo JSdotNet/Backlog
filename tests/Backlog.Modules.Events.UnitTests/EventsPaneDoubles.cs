@@ -1,6 +1,7 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
@@ -63,6 +64,18 @@ internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository
     /// <summary>When set, the next save throws, as a store that could not be written would.</summary>
     public bool FailNextSave { get; set; }
 
+    private readonly List<ChangeSet?> _saveChangeSets = [];
+
+    /// <summary>The change set current at each save that was written, in order (local ADR
+    /// 0071 §2): lookups save from the thread pool, so a copy.</summary>
+    public IReadOnlyList<ChangeSet?> SaveChangeSets
+    {
+        get
+        {
+            lock (_lock) return [.. _saveChangeSets];
+        }
+    }
+
     public async Task SaveAsync(KnowledgeEvent knowledgeEvent, CancellationToken cancellationToken = default)
     {
         if (FailNextSave)
@@ -77,6 +90,7 @@ internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository
         lock (_lock)
         {
             Saves++;
+            _saveChangeSets.Add(ChangeContext.Current);
             var at = _saved.FindIndex(saved => saved.Id == knowledgeEvent.Id);
             if (at >= 0) _saved[at] = written;
             else _saved.Add(written);

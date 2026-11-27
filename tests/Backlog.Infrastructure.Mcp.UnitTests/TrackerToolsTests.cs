@@ -1064,7 +1064,11 @@ public class TrackerToolsTests
         "This entry changed somewhere else while the change was being made, so nothing was written. "
         + "Read the entry again, then retry the change on the version you read.");
 
-    public static TheoryData<string> StaleWriteTools => [TrackerTools.Transition, TrackerTools.SetBlocked, TrackerTools.Comment, TrackerTools.LinkChange];
+    public static TheoryData<string> StaleWriteTools =>
+    [
+        TrackerTools.Transition, TrackerTools.SetBlocked, TrackerTools.Comment,
+        TrackerTools.LinkChange, TrackerTools.LinkSession, TrackerTools.SetDevbookReferences,
+    ];
 
     /// <summary>A write the store refused as stale reaches the agent as a refusal
     /// naming <c>tasks.stale_write</c> and telling it to read the entry again and
@@ -1078,15 +1082,7 @@ public class TrackerToolsTests
         var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
         var token = TestContext.Current.CancellationToken;
 
-        Func<Task> call = tool switch
-        {
-            TrackerTools.Transition => () => tools.TransitionAsync(id, "in-progress", cancellationToken: token),
-            TrackerTools.SetBlocked => () => tools.SetBlockedAsync(id, blocked: true, cancellationToken: token),
-            TrackerTools.Comment => () => tools.CommentAsync(id, "A note.", cancellationToken: token),
-            _ => () => tools.LinkChangeAsync(id, "JSdotNet/Backlog", "12", cancellationToken: token),
-        };
-
-        var failure = await Assert.ThrowsAsync<McpException>(call);
+        var failure = await Assert.ThrowsAsync<McpException>(() => Call(tools, tool, id, expectedUpdatedAt: null, token));
 
         Assert.Contains(TaskEntryErrorCodes.StaleWrite, failure.Message, StringComparison.Ordinal);
         Assert.Contains("Read the entry again", failure.Message, StringComparison.Ordinal);

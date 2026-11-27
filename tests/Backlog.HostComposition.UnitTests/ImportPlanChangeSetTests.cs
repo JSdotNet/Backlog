@@ -5,6 +5,7 @@ using Backlog.Modules.Tasks.Abstractions.DataTransferObjects;
 using Backlog.Modules.Tasks.Abstractions.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
+using Backlog.Tests;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ namespace Backlog.HostComposition.UnitTests;
 /// the journal under the one change set labelled "Import of +tag", so a restore takes
 /// them back together.
 /// </summary>
+[Collection(RoadmapImportCollection.Name)]
 public sealed class ImportPlanChangeSetTests
 {
     private const string Document =
@@ -42,36 +44,28 @@ public sealed class ImportPlanChangeSetTests
         Assert.Equal(2, imported.Created);
         Assert.Equal(1, imported.Roadmap?.Created);
 
-        var rows = (await JournalRows.ReadAsync(databasePath, Ct)).Where(row => row.Sequence > before).ToList();
+        // The harness's own background passes write beside the import, so the rows after the
+        // snapshot are not all the import's: its set is the one the revisions of the entries
+        // it created name, and a background pass's task write under a set of its own is not it.
+        var after = (await JournalRows.ReadAsync(databasePath, Ct)).Where(row => row.Sequence > before).ToList();
+        var created = imported.Entries.Select(entry => entry.Id.ToString("D")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var createdRows = after.Where(row => row.DocumentKind == "task" && created.Contains(row.DocumentId)).ToList();
+        Assert.Equal(created.Count, createdRows.Count);
+        var changeSet = Assert.Single(createdRows.Select(row => row.ChangeSetId).Distinct());
+        var rows = after.Where(row => row.ChangeSetId == changeSet).ToList();
 
-        var changeSet = Assert.Single(rows.Select(row => row.ChangeSetId).Distinct());
         Assert.All(rows, row => Assert.Equal("Import of +journalplan", row.Label));
         Assert.Equal(2, rows.Count(row => row.DocumentKind == "task"));
         Assert.Single(rows, row => row.DocumentKind == "roadmap-plan");
+        Assert.Equal(3, rows.Count);
         Assert.All(rows.Where(row => row.DocumentKind == "task"), row => Assert.Null(row.Before));
-        Assert.NotEmpty(changeSet);
+        // No other set carries the import's label: it is one change set, not one per write.
+        Assert.All(after.Where(row => row.Label == "Import of +journalplan"), row => Assert.Equal(changeSet, row.ChangeSetId));
     }
 
     private sealed class Harness : IsolatedHarnessFactory<DesktopHarness::Program>
     {
         protected override void ConfigureHarness(IWebHostBuilder builder) =>
             builder.ConfigureServices(services => services.AddSingleton<IAppFeatureSettings>(new AllFeaturesOn()));
-    }
-
-    private sealed class AllFeaturesOn : IAppFeatureSettings
-    {
-        public event Action? Changed;
-
-        public AppFeatureSettings Current { get; } = new();
-
-        public string SettingsPath => "(replaced for this test)";
-
-        public bool IsEnabled(string key) => true;
-
-        public string? SetEnabled(string key, bool enabled)
-        {
-            Changed?.Invoke();
-            return null;
-        }
     }
 }
