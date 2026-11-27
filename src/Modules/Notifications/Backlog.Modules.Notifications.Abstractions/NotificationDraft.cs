@@ -235,6 +235,10 @@ public sealed record AnswerSpec(
 /// <param name="Actions">What an alert offers to open in Backlog beside Acknowledge — "Open run",
 /// "Open Sessions" — at most <see cref="NotificationAction.MaxActions"/>; null or empty for none.
 /// Refused on a question, whose answers are its controls.</param>
+/// <param name="Images">The screenshots the body opens with on the other devices (local ADR
+/// 0039 §7), at most <see cref="NotificationImage.MaxImages"/>; null or empty for none. Named
+/// only: the owner's exchange uploads them outside the call that publishes, and puts the image
+/// references ahead of <paramref name="BodyMarkdown"/> when it pushes.</param>
 public sealed record NotificationDraft(
     NotificationSource Source,
     NotificationSubject? Subject,
@@ -248,7 +252,8 @@ public sealed record NotificationDraft(
     bool IsPrivate = false,
     NotificationOrigin? Origin = null,
     Guid? Id = null,
-    IReadOnlyList<NotificationAction>? Actions = null);
+    IReadOnlyList<NotificationAction>? Actions = null,
+    IReadOnlyList<NotificationImage>? Images = null);
 
 /// <summary>
 /// One thing an alert offers to open in Backlog: a label a person reads on the button, and the

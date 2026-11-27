@@ -23,6 +23,13 @@ public sealed record PushNotificationsCommand(OwnerScope Scope, IReadOnlyList<No
 /// <see cref="PushNotificationsResponse.NotOwned"/> rather than refusing the batch, so one
 /// colliding id never holds the owner's other notifications back.
 /// <para>
+/// A notification that names screenshots (ADR 0039 §7) is written only once every one of them
+/// is in the attachment store under the token's owner with the size and digest it claims — the
+/// rule a capture is held to (ADR 0014). One that is not comes back in
+/// <see cref="PushNotificationsResponse.AttachmentsMissing"/> and the rest of the batch is
+/// written, so the replica never hands a viewer an image reference it cannot fetch.
+/// </para>
+/// <para>
 /// A batch that wrote anything nudges the owner's desktops (ADR 0039 §4) — after the write, so
 /// a desktop that pulls on the nudge finds what caused it. The nudge names the kind of change
 /// and nothing of it.
@@ -38,6 +45,7 @@ public sealed record PushNotificationsCommand(OwnerScope Scope, IReadOnlyList<No
 /// </summary>
 public sealed partial class PushNotificationsCommandHandler(
     INotificationReplica replica,
+    IAttachmentStore attachments,
     INotificationNudgeChannel nudges,
     INotificationPushChannel pushes,
     TimeProvider time,
@@ -57,11 +65,17 @@ public sealed partial class PushNotificationsCommandHandler(
         activity?.SetTag(SyncTelemetry.DeviceIdTag, command.Scope.DeviceId.ToString());
         activity?.SetTag(SyncTelemetry.BatchSizeTag, command.Changes.Count);
 
-        var result = await replica.Upsert(command.Scope, command.Changes, cancellationToken);
+        var (complete, missing) = await SplitOnAttachments(command.Scope.OwnerId, command.Changes, cancellationToken);
+
+        var result = await replica.Upsert(command.Scope, complete, cancellationToken);
 
         if (result.NotOwned.Count > 0)
         {
             activity?.SetTag(SyncTelemetry.ReasonTag, SyncErrorCodes.NotificationNotOwner);
+        }
+        else if (missing.Count > 0)
+        {
+            activity?.SetTag(SyncTelemetry.ReasonTag, SyncErrorCodes.NotificationAttachmentMissing);
         }
 
         if (result.Accepted > 0)
@@ -71,7 +85,52 @@ public sealed partial class PushNotificationsCommandHandler(
 
         await PushToPhonesAsync(command.Scope.OwnerId, result.Transitions, cancellationToken);
 
-        return new PushNotificationsResponse(result.Accepted, result.NotOwned);
+        return new PushNotificationsResponse(result.Accepted, result.NotOwned, missing.Count > 0 ? missing : null);
+    }
+
+    /// <summary>The changes whose every named attachment is stored under <paramref name="owner"/>
+    /// as claimed, and the ids of those that name one absent or held with another size or
+    /// digest.</summary>
+    private async Task<(IReadOnlyList<NotificationChange> Complete, IReadOnlyList<Guid> Missing)> SplitOnAttachments(
+        OwnerId owner,
+        IReadOnlyList<NotificationChange> changes,
+        CancellationToken cancellationToken)
+    {
+        if (!changes.Any(change => change.Attachments is { Count: > 0 })) return (changes, []);
+
+        var complete = new List<NotificationChange>(changes.Count);
+        var missing = new List<Guid>();
+
+        foreach (var change in changes)
+        {
+            if (await AllStored(owner, change.Attachments ?? [], cancellationToken))
+            {
+                complete.Add(change);
+            }
+            else
+            {
+                missing.Add(change.Id);
+            }
+        }
+
+        return (complete, missing);
+    }
+
+    private async Task<bool> AllStored(OwnerId owner, IReadOnlyList<AttachmentMetadata> named, CancellationToken cancellationToken)
+    {
+        foreach (var attachment in named)
+        {
+            var stored = await attachments.Find(owner, attachment.Id, cancellationToken);
+
+            if (stored is null
+                || stored.SizeBytes != attachment.SizeBytes
+                || !string.Equals(stored.Sha256, attachment.Sha256, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private async Task PushToPhonesAsync(OwnerId owner, IReadOnlyList<NotificationChange> transitions, CancellationToken cancellationToken)

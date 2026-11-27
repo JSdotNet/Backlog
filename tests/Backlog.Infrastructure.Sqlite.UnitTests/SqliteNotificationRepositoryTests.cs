@@ -118,6 +118,29 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         Assert.Empty((await _repository.GetAsync((await SavedQuestionIdAsync()), Cancellation))!.Actions);
     }
 
+    /// <summary>The screenshots a question opens with live in its document, so the exchange
+    /// finds them after a restart (local ADR 0039 §7).</summary>
+    [Fact]
+    public async Task A_questions_stored_screenshots_read_back_in_order()
+    {
+        NotificationImage[] images =
+        [
+            new("board.png", "image/png", 120_000, Path.Combine(_dir, "board.png")),
+            new("detail.webp", "image/webp", 40_000, Path.Combine(_dir, "detail.webp"))
+        ];
+        var question = Question();
+        var withImages = Notification.Restore(
+            question.Id, question.OwnerInstanceId, question.Source, question.Subject, question.Kind, question.Severity,
+            question.Title, question.Summary, question.BodyMarkdown, question.AnswerSpec, question.DeepLink, question.IsPrivate,
+            question.CreatedAt, question.State, question.SettledAt, question.CloseReason, question.Answer, question.AnswerDeliveredAt,
+            question.Origin, question.Actions, images);
+
+        await _repository.SaveAsync(withImages, Cancellation);
+
+        Assert.Equal(images, (await _repository.GetAsync(question.Id, Cancellation))!.Images);
+        Assert.Empty((await _repository.GetAsync((await SavedQuestionIdAsync()), Cancellation))!.Images);
+    }
+
     private async Task<Guid> SavedQuestionIdAsync()
     {
         var question = Question();

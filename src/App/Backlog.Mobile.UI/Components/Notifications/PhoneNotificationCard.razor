@@ -1,7 +1,10 @@
 @namespace Backlog.Mobile.UI.Components.Notifications
 @using Backlog.Mobile.UI.Notifications
 @using Backlog.Modules.Notifications.Abstractions
+@using Backlog.Infrastructure.Sync.Notifications
+@using Backlog.UI.Components.Markdown
 @inject TimeProvider Clock
+@inject IServiceProvider Services
 
 @*
     One notification on the phone, as the proposal's phone mockup draws it: the
@@ -78,7 +81,7 @@
     @if (!string.IsNullOrWhiteSpace(Item.BodyMarkdown))
     {
         <div class="phone-notification__body" data-testid="notification-body">
-            <MarkdownView Blocks="@MarkdownPreview.ParseDocument(Item.BodyMarkdown)" Source="@Item.BodyMarkdown" />
+            <MarkdownView Blocks="@MarkdownPreview.ParseDocument(Item.BodyMarkdown)" Source="@Item.BodyMarkdown" HostInlineTarget="@Screenshots" />
         </div>
     }
 
@@ -136,6 +139,30 @@
     public EventCallback<Guid> OnRetry { get; set; }
 
     private NotificationSnapshot Item => Notification.Notification;
+
+    /// <summary>How old a notification may be and still show its screenshots: the attachment
+    /// store's lifecycle rule removes them 30 days after upload (local ADR 0039 §7).</summary>
+    internal static readonly TimeSpan ScreenshotLifetime = TimeSpan.FromDays(30);
+
+    /// <summary>
+    /// The body's image hook: a <c>backlog-attachment:</c> reference the notification lists is
+    /// fetched with this device's credential and checked against its digest; one it does not
+    /// list, one on a notification past <see cref="ScreenshotLifetime"/>, or one whose fetch or
+    /// check fails, shows the file name in its place. Every other target is Markdown's, so
+    /// <c>LinkSchemes</c> still refuses the scheme wherever this hook is not.
+    /// </summary>
+    private MarkdownRender.MarkdownInlineTarget Screenshots => (target, text, kind) =>
+    {
+        if (kind is not MarkdownInlineKind.Image || !NotificationAttachments.TryParse(target, out var id)) return null;
+
+        var listed = Notification.Attachments?.FirstOrDefault(attachment => attachment.Id == id);
+        var source = Services.GetService(typeof(INotificationAttachmentSource)) as INotificationAttachmentSource;
+        var fresh = Clock.GetUtcNow() - Item.CreatedAt <= ScreenshotLifetime;
+
+        return listed is not null && source is not null && fresh
+            ? HostedImage.For(listed.Name, target, cancellationToken => source.LoadAsync(listed, cancellationToken))
+            : HostedImage.For(listed?.Name ?? text, target, null);
+    };
 
     private string TitleId => _titleId;
 

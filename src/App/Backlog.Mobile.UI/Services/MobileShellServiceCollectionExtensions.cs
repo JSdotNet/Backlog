@@ -199,6 +199,7 @@ public static class MobileShellServiceCollectionExtensions
         // so a reply made with no signal is kept.
         services.AddSingleton<INotificationViewStore>(_ => new SqliteNotificationViewStore(databasePath));
         services.AddSingleton<NotificationViewProjection>();
+        services.TryAddSingleton<INotificationAttachmentSource, NotificationAttachmentSource>();
         services.AddSingleton<IOutboxKind, ReplyOutboxKind>();
 
         // Knowledge events as a reader (local ADR 0050 §2): the owner's knowledge event feed
