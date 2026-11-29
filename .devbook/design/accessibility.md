@@ -53,7 +53,7 @@ related: [".devbook/design/design-principles.md#keyboard-first", ".devbook/desig
 |---|---|
 | Full operability | Every interactive element and command MUST be operable by keyboard alone, with no keyboard traps. |
 | Logical order | Tab order MUST follow visual/reading order. |
-| Standard keys | Enter/Space activate; Escape closes menus/dialogs and cancels a reorder; arrow keys navigate composite widgets. |
+| Standard keys | Enter/Space activate; Escape closes menus/dialogs and cancels a reorder; arrow keys navigate composite widgets; T on a focused roadmap bar or milestone toggles a pinned trace, and Escape releases it unless a grab or a JS gesture takes Escape first (see `interaction-guidelines.md#timelines-and-roadmaps`). |
 | Reorder without a mouse | Reordering items and chapters MUST be fully possible by keyboard (grab/move model + explicit Move up/down/top/bottom commands); see `interaction-guidelines.md#keyboard-accessible-reordering`. |
 | Editing without a mouse | The Markdown editor, slash menu, raw-Markdown toggle, and all block insertions MUST be keyboard-operable (see `content-editing.md`). |
 | Shortcuts discoverable | Keyboard shortcuts MUST be discoverable via the command palette and documented; they MUST NOT clobber platform/assistive-tech shortcuts. |
