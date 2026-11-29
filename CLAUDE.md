@@ -28,7 +28,7 @@ write, not the first action, so orienting yourself does not consume it.
 Apply the gate literally:
 
 - **Size is not a criterion.** A one-control UI tweak and a multi-service feature route
-  the same way. Do not reason about whether a request is "big enough" for a flow.
+  the same way.
 - **A missing specification is not an exemption.** Ad-hoc requests with no story,
   acceptance criteria, or approved design still route through `flow-code`; its Scope
   Discovery stage derives the missing scope.
