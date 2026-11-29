@@ -227,7 +227,7 @@
       Pinning applies it to every project, so it is at least what
       Aspire.Hosting.AppHost asks for.
     -->
-    <PackageVersion Include="Polly.Core" Version="8.7.0" />
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
     <!--
       The sync service's API reference (org ADR 0004): it renders the OpenAPI
       document in Development, the only environment that maps the document.
