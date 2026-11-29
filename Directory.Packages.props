@@ -232,7 +232,7 @@
       The sync service's API reference (org ADR 0004): it renders the OpenAPI
       document in Development, the only environment that maps the document.
     -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.2.1" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
     <!--
       The phone's talk note shrinks a slide photo to 1600 px JPEG before it
       enters the outbox. MIT, with the Android and Windows natives in the box, so
