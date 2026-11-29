@@ -282,23 +282,23 @@ rating: adopted
 type: plugin
 depends-on: [".devbook/tech/ai-development.md#claude-code-plugins", ".devbook/tech/ai-development.md#agent-skills", ".devbook/tech/ai-development.md#claude-code-hooks"]
 related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md"]
-version: "0.39.0"
+version: "0.47.2"
 ```
 
 This repository's own plugin, `plugins/backlog-tools`, with a Claude Code manifest.
 
-- **Used for** — thirteen skills:
+- **Used for** — fourteen skills:
   - plans: `import-plan`, `run-plan-item`, `execute-plan`, `final-check`,
     `close-merged`
   - the Inbox: `import-inbox`
   - the devbook: `handle-remarks`, `devbook-sweep`
-  - sessions: `dispatch-sessions`
+  - sessions: `dispatch-sessions`, `catch-up`
   - goals: `track-goals`
   - the Brain: `tend-brain`
   - reviews: `weekly-review`, `weekly-cost-analysis`
 
-  It also ships three hooks: the plan-item nudge, the telemetry forwarder, and
-  `hooks/register.tsx`, which draws the plan-progress band and pane. It is installed
+  It also ships four hooks: the plan-item nudge, the telemetry forwarder, the
+  scheduled-run reporter, and `hooks/register.tsx`, which draws the plan-progress band and pane. It is installed
   on demand from this repository as a marketplace; see its `README.md`.
 - **Why** — the skills speak Backlog's entry grammar and MCP tools, so they ship
   with the product, not in a general-purpose marketplace.
