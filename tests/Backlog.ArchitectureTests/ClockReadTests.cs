@@ -36,7 +36,7 @@ public partial class ClockReadTests
         // Aggregate stamped by 4 Touch() calls; a clock through every mutator is a domain redesign.
         "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxList.cs",
         // Aggregate stamped by 40 Touch() calls and ~250 test constructions: a domain redesign.
-        "src/Modules/Tasks/Backlog.Modules.Tasks/DomainModels/TaskItem.cs",
+        "src/Modules/Work/Backlog.Modules.Work/Tasks/DomainModels/TaskItem.cs",
     ];
 
     [Fact]
