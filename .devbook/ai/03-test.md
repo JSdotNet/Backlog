@@ -28,10 +28,10 @@ flowchart LR
     pass["Build and tests pass"] --> handed["QA agent takes the change"] --> start["Start the application"] --> drive["Drive the harnesses"] --> evidence["Return the evidence"]
 ```
 
-The agent starts the application on Aspire through the `run` procedure, drives the Blazor
-harnesses with Playwright, and monitors Aspire's resource state, logs and traces throughout
-through the Aspire CLI — `aspire describe`, `aspire logs` and `aspire otel`, each naming this
-worktree's AppHost with `--apphost`. `.mcp.json` configures no Aspire MCP server (org ADR
+The agent starts the application on Aspire through the `run` procedure and drives the
+Blazor harnesses with Playwright. Throughout, it monitors Aspire's resource state, logs and
+traces with the Aspire CLI: `aspire describe`, `aspire logs` and `aspire otel`, each naming
+this worktree's AppHost with `--apphost`. `.mcp.json` configures no Aspire MCP server (org ADR
 0013, CLI first). Each harness
 also sends its browser console to the dashboard through `.WithBrowserLogs()`, so a
 client-side error shows beside the server's. It returns an evidence path for every
