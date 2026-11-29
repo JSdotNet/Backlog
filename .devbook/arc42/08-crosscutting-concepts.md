@@ -814,7 +814,7 @@ return await handler.Handle(command, ct) switch
   };
   ```
 
-Every project reads results this way; the class-based members `IsSuccess`, `Error`,
+Every project reads results this way. The class-based members `IsSuccess`, `Error`,
 `Unwrap()` and `TryGetValue` are gone, and so are the `switch` statements the sync workers
 and the MCP connector settings page used to branch with.
 
