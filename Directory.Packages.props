@@ -238,7 +238,7 @@
       enters the outbox. MIT, with the Android and Windows natives in the box, so
       the MAUI head, the browser harness and the unit tests run one codec.
     -->
-    <PackageVersion Include="SkiaSharp" Version="4.153.1" />
+    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
     <!--
       The Android push (local ADR 0039 §4): Firebase Cloud Messaging's token and
