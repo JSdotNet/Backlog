@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/10-quality-requir
 ```meta
 rating: adopted
 type: framework
-version: "4.0.2"
+version: "4.0.3"
 depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-language"]
 related: [".devbook/tech/testing.md#microsofttestingplatform"]
 ```
@@ -59,7 +59,7 @@ The test host that replaces VSTest for this solution.
 ```meta
 rating: adopted
 type: package
-version: "18.11.0"
+version: "18.12.0"
 depends-on: [".devbook/tech/testing.md#microsofttestingplatform"]
 ```
 
@@ -89,7 +89,7 @@ The test adapter that surfaces xUnit tests to IDE test explorers.
 ```meta
 rating: adopted
 type: package
-version: "2.5.2"
+version: "2.5.3"
 depends-on: [".devbook/tech/testing.md#microsofttestingplatform"]
 related: [".devbook/tech/tooling.md#github-actions"]
 ```
@@ -124,7 +124,7 @@ The code-coverage collector, referenced from `tests/Directory.Build.props`.
 ```meta
 rating: adopted
 type: framework
-version: "2.14.0"
+version: "2.15.2"
 depends-on: [".devbook/tech/shared.md#razor-components", ".devbook/tech/testing.md#xunit-v3"]
 related: [".devbook/design/component-libraries.md"]
 ```
@@ -163,7 +163,7 @@ In-memory hosting of an ASP.NET Core app under test.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```
 
@@ -182,7 +182,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```meta
 rating: adopted
 type: tool
-version: "1.63.0"
+version: "1.65.1"
 depends-on: [".devbook/tech/shared.md#blazor-server", ".devbook/tech/desktop.md#webview2"]
 related: [".devbook/tech/ai-development.md#model-context-protocol-servers", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/tech/shared.md#net-aspire", ".devbook/tech/testing.md#xunit-v3"]
 ```

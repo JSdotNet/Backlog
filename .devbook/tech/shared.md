@@ -330,7 +330,7 @@ flowchart LR
 ```meta
 rating: adopted
 type: library
-version: "1.19.1"
+version: "1.21.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md", ".devbook/tech/shared.md#net-aspire"]
 ```
@@ -432,7 +432,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
 related: [".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md"]
 ```
@@ -479,7 +479,7 @@ The resilience pipeline library under the HTTP resilience handlers.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#net-aspire"]
 ```
 
