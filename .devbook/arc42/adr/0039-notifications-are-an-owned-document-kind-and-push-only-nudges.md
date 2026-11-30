@@ -1,8 +1,8 @@
 # ADR 0039: Notifications are an owned document kind on their own replica container, and the realtime channel only nudges
 
 ```meta
-date: 2026-11-24
-related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
+date: 2026-11-30
+related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
 ```
 
 A notification is a document one desktop instance owns and alone writes. It
@@ -41,6 +41,10 @@ built.
 accepted by the repository owner at its Personal Validation gate: a
 notification's images travel as attachments the owner desktop uploads. It
 is built by flow-code run `run-mwy3bo2q-bp42ba`.
+
+§7 was levelled with that build, and §8 proposed, in place on 2026-11-30 by flow-spec run
+`run-mx3okqe5-5bscll`: an agent attaches images to `notify` and `ask` by path, from
+registered checkouts only. §8 amends §4 of local ADR 0058. It is not yet accepted or built.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It **extends** ADR 0005 with a fourth replica container,
@@ -250,6 +254,10 @@ sequenceDiagram
   participant Phone
   Owner->>Sync: PUT /api/sync/attachments/{id}, each image
   Owner->>Sync: push the notification, listing the attachments
+  opt An attachment is missing or differs
+    Sync-->>Owner: AttachmentsMissing, this notification not stored
+    Owner->>Sync: next cycle, upload again and push again
+  end
   Sync-->>Phone: pull now
   Phone->>Sync: pull the notification
   Phone->>Sync: GET /api/sync/attachments/{id}, each image the body names
@@ -262,7 +270,10 @@ sequenceDiagram
 - **Never inside the run gate.** The Sessions handler that asks the question only
   names the images. The owner's notification exchange uploads them and pushes the
   notification after the last upload succeeds, as the phone's outbox orders a
-  capture's files before the capture. A stage report never waits on an upload.
+  capture's files before the capture. A stage report never waits on an upload. An upload
+  that fails in a way that may pass holds the notification for the next cycle. The owner
+  leaves out an image that is gone from disk or that the store refuses
+  for good.
 - **The id is derived, so a repeat is free.** The owner derives each attachment
   id from the notification id and the image's sha256. A gate reported twice, or an
   exchange retried, names the same id with the same hash, which ADR 0014's `PUT`
@@ -271,21 +282,32 @@ sequenceDiagram
   `attachments` list on the `NotificationChange` envelope, as §4's push preview
   does, so the sync service reads it without opening the document. Per
   attachment: `id`, file `name`, `contentType`, `sizeBytes` and `sha256`, the
-  names ADR 0014 uses for a capture. The service refuses a change that lists an
-  attachment missing under the owner's prefix or differing in size or hash, as it
-  refuses such a capture. The owner leaves an image whose upload was refused off
+  names ADR 0014 uses for a capture. The owner leaves an image whose upload was refused off
   the list and out of the body.
-- **The body names an image as `![name](backlog-attachment:<id>)`.** The scheme
-  is never a link. `LinkSchemes` stays as it is, so the scheme is neither
-  navigable nor a bare URL. The Markdown renderer hands an image source in this
-  scheme to its render hook. The hook looks the id up in the notification's
-  list, fetches the bytes with `GET /api/sync/attachments/{id}` behind the device
-  token, checks the hash, and shows them from memory. An `<img>` cannot send the
-  bearer token, and `data:` sources stay refused, so the hook fetches the bytes
-  itself. An id the list does not hold, a failed fetch or a hash mismatch shows
-  the image's name as text in its place. A reader on an older build shows the
-  same alt text.
-- **Images go first.** The body puts its images before the text, so the 32 KiB
+- **A missing attachment refuses one change, not the batch.** The service stores no change
+  that lists an attachment missing under the owner's prefix or differing in size or hash.
+  It answers that change's id in `AttachmentsMissing`, beside `NotOwned`, and stores the
+  rest of the batch. The owner keeps the notification waiting and forgets what it had
+  uploaded for it. Its next cycle uploads the files again, under the same ids while their
+  bytes are unchanged, and pushes again.
+- **The pushed body names an image as `![name](backlog-attachment:<id>)`.** The owner's
+  exchange writes these references when it pushes, so the body in the owner's own store
+  names no image. The scheme is never a link. `LinkSchemes` stays as it is, so the scheme
+  is neither navigable nor a bare URL.
+- **Each device draws the images its own way:**
+
+  | Device | Draws |
+  | --- | --- |
+  | Owner desktop | The files on its own disk, ahead of the body. It fetches nothing. |
+  | Phone | The bytes its render hook fetches with `GET /api/sync/attachments/{id}`. |
+  | Any other desktop, or an older build | Each image's file name, as alt text. |
+
+  An `<img>` cannot send the bearer token, and `data:` sources stay refused, so the phone's
+  hook fetches the bytes itself. It checks them against the listed size and hash and shows
+  them from memory. It shows the file name for an id the list does not hold, a failed fetch,
+  a mismatch, or a notification more than 30 days old. The owner shows the file name for a
+  file gone from disk. Two images with the same bytes are shown once on both.
+- **Images go first.** The pushed body puts its images before the text, so the 32 KiB
   cut of the body never removes an image reference.
 - **The blob store's backstop is the whole lifecycle.** Nothing releases a
   notification's attachments. ADR 0014's 30-day lifecycle rule deletes them, which
@@ -300,6 +322,85 @@ run's own screenshots: every stage's `scenarios[].evidence` entry that is a
 It sends each file's bytes as they are, with no re-encoding and no resizing, so
 the person sees what the run captured. An evidence file of another type, a larger
 one, and any beyond the sixth stay in the run's own panel at the desktop.
+
+### 8. An agent attaches images by path, and only registered checkouts are read
+
+**Proposed 2026-11-30.** The MCP tools `notify` and `ask` take an optional `images`
+argument. It is a list of full paths of files on the owner's desktop. The desktop app reads
+each file and sends it through §7, unchanged from there on. Any MCP client could otherwise
+have the app read and upload any file the person can read, so the app decides what a path
+may name.
+
+```mermaid
+flowchart TD
+  Call["notify or ask with images"] --> Scope{"notify:ask and runs:write?"}
+  Scope -- no --> Refuse["Refused whole: nothing published"]
+  Scope -- yes --> Text{"Plain local path, by its text?"}
+  Text -- no --> Refuse
+  Text -- yes --> Root{"Inside a registered checkout, through no link?"}
+  Root -- no --> Refuse
+  Root -- yes --> File{"Type, size and signature fit?"}
+  File -- no --> Refuse
+  File -- yes --> Publish["Published with the resolved paths, then §7"]
+```
+
+**Two scopes.** A call with images needs `runs:write` as well as `notify:ask`. A call
+without images needs `notify:ask` alone, as now. Reporting a run already lets a caller send
+evidence screenshots (§7), so `runs:write` gains no new reach. The Question hook
+grant holds `notify:ask` alone and cannot attach. A call with no token may attach only where
+the person opened both scopes on the Unauthenticated row of
+[local ADR 0059](0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md).
+
+**Which paths are allowed.** A registered checkout is the clone folder of a registered
+repository, or a worktree of that clone. A worktree counts only when the clone's git
+metadata and the worktree's own `.git` file name each other. The checks run in this order:
+
+1. **The text of the path, before any file system call.** The path is full and names a
+   letter of a local fixed drive. A relative, UNC, device (`\\?\`, `\\.\`) or mapped
+   network path is refused, and so is a colon after the drive letter. `.` and `..` are
+   resolved first. Opening a UNC path would send the person's credentials to the host it
+   names.
+2. **Containment.** The path lies inside a registered checkout, compared by whole segments,
+   and has no `.git` segment. A path outside gets the same answer whether or not the file
+   exists.
+3. **No link below the checkout.** A symbolic link or junction at the file or at any folder
+   between it and the checkout's folder is refused, wherever it points. The checkout's own
+   folder may sit behind a link the person made. A folder that cannot be inspected counts as
+   a link.
+4. **The opened file.** The app opens the file once and asks the file system for the real
+   path of that handle. The real path must lie inside the real path of the same checkout.
+   Type, size and signature are read from that same handle.
+
+The notification keeps the real path. Each later read, for the upload and for the owner's
+card, opens the file again and accepts it only when its handle has that same real path and
+the checks of step 4 still hold. So a folder swapped for a junction after the call gets
+nothing uploaded.
+
+**Limits.** They are §7's: six images of at most 5 MB each, `png`, `jpeg` or `webp`. The
+file's first bytes must also be the signature of the type its extension names, so a renamed
+or hard-linked secret is refused. The body and its image references together stay within
+32 KB. A longer one is refused instead of cut, because the caller can shorten it.
+
+**What happens to a refused file.** Before publishing, one refused image refuses the whole
+call, and nothing is published. The caller sees the error at once and can call again without
+the image.
+
+| Refused because | Code |
+| --- | --- |
+| The caller lacks `runs:write` | The scope refusal of ADR 0058 §4 |
+| The path fails steps 1 to 3, or its real path is outside | `notification.image_not_allowed` |
+| A file inside a checkout is absent or unreadable | `notification.image_not_found` |
+| Type, signature, size, count or name | `notification.image_invalid` |
+| Body and references pass 32 KB | `notification.content_too_long` |
+
+The message names the image by its place in the list and the rule, never a resolved path.
+After publishing, §7 applies: a file that can no longer be read, or that the store refuses,
+is left out, and the notification is still pushed. The call never waits on an upload.
+
+**`ask` takes images too.** A question such as "Which of these two layouts?" needs them most,
+and the same checks cover it. A relayed question, one with `toolUseId`, `questions` or
+`kind`, refuses images with `notification.image_invalid`, because its content is the
+session's own dialog.
 
 ## Consequences
 
@@ -351,8 +452,19 @@ Negative, and accepted:
 - **The alias is one desktop's name.** Two owner desktops may alias the same
   repository differently, and the phone then shows two repository choices for it.
 - **An image lives 30 days from its upload.** A question still open after that,
-  or a closed one read late, shows the image's name in its place. A re-push does
-  not renew it, since a repeated `PUT` writes nothing.
+  or a closed one read late, shows the image's name in its place on the phone. A re-push
+  while the bytes are stored renews nothing, since a repeated `PUT` writes nothing. A re-push
+  after the rule deleted them is answered `AttachmentsMissing`, so the owner uploads them
+  again if the files are still there.
+- **A file moved or deleted after the call is lost.** The app keeps no copy of an agent's
+  image, so a worktree removed before the upload leaves the notification without it. The
+  owner's card shows the file name from then on.
+- **An agent copies a screenshot into its checkout first.** A scratch folder outside every
+  registered checkout is refused.
+- **An alert with images reaches the phone after its uploads.** An urgent alert goes
+  without images.
+- **Nothing caps how many images a caller sends in all.** Each call is bounded to 30 MB, and
+  the 30-day rule bounds what is kept.
 - **Screenshots transit the sync service twice,** up from the desktop and down to
   each viewer. Six images of at most 5 MB bound one question to 30 MB each way.
 - **A question waits for its uploads.** A slow or failing upload delays the push
@@ -402,6 +514,21 @@ Negative, and accepted:
   the service could act on. The 30-day backstop already ends no later.
 - **Re-encoding or resizing screenshots to save bytes.** The person validates what
   the run captured; a lossy copy can hide the defect they look for.
+- **Image bytes in the MCP call, as base64.** One 5 MB screenshot would fill the calling
+  model's context.
+- **Any path the person can read.** The app would then read for a caller that may not read
+  the file itself, such as a sandboxed or tokenless client.
+- **A folder the caller names as its root.** A caller could name the whole drive.
+- **The caller's session folder as the only root.** The session id is the caller's own
+  claim, so it would narrow nothing for a caller that lies.
+- **Following a link whose target is inside a checkout.** Refusing every link is simpler to
+  prove, and the target has a path of its own to name.
+- **A copy of each image in the app's storage at the call.** It would survive a removed
+  worktree, at the price of a second store with its own lifecycle and release rules.
+- **A scope of its own, `notify:attach`.** A holder of `runs:write` can already have
+  screenshots uploaded, so a third scope would separate nothing.
+- **Publishing without the refused image.** The agent would believe the person saw a
+  picture that never left the desktop.
 
 ## Verification
 
@@ -482,6 +609,11 @@ entered, so no test or device check has yet seen a push reach a phone.
   hook. `NotificationExchangeTests.A_questions_screenshot_reaches_the_phone_byte_for_byte`
   proves the whole path against a real sync service. No FCM push has carried one to a
   device yet.
+- §8 is not yet built. The flow-code run that builds it names its tests on the
+  [requirements](../../domain/notifications/requirements.md#attaching-images-from-an-agent).
+  One test per refusal uses a real junction and a real symbolic link. One swaps a folder for
+  a junction between the call and the upload. One proves that a refused path touches no file
+  system before step 3.
 
 ## History
 
@@ -490,6 +622,8 @@ entered, so no test or device check has yet seen a push reach a phone.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-11-30 | §8 proposed: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
+| 2026-11-30 | §7 levelled with the build: the owner's centre draws from its own files and other desktops show names; a push answers a change with missing attachments in `AttachmentsMissing`, stores the rest, and the owner uploads again under the same ids. | PR #2108 built it so, and the decision text still described one render hook and a refused push. |
 | 2026-11-24 | §2: the owner rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §2): a revoked device must not answer, and a paired one still can. |
 | 2026-11-18 | §7 added: a notification's images travel as ADR 0014 attachments the owner desktop uploads outside the run gate, listed beside the document and named in the body as `backlog-attachment:<id>`, which the phone's render hook fetches; the blob backstop is their only release. The Personal Validation question carries up to six of the run's evidence screenshots. | The person reviews runs from the phone, where the evidence paths open nothing. |
 | 2026-11-05 | §6 added: the owner publishes the repository each notification is about, as an optional field on the document, resolved at push time to its alias or the Brain, and absent when unknown. | The phone's Notifications tab filters by repository, and the phone cannot work the repository out alone. |
