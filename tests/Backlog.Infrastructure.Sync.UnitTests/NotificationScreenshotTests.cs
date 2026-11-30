@@ -237,6 +237,77 @@ public sealed class NotificationScreenshotTests : IDisposable
         Assert.Single(service.Uploads);
     }
 
+    /// <summary>A folder swapped for a link after the question was asked leads somewhere the
+    /// worktree check never saw: the screenshot is gone, and nothing behind the link is read.</summary>
+    [Fact]
+    public async Task A_screenshot_whose_folder_became_a_link_after_it_was_named_is_left_out()
+    {
+        var shots = Directory.CreateDirectory(Path.Combine(_folder, "shots")).FullName;
+        var elsewhere = Directory.CreateDirectory(Path.Combine(_folder, "elsewhere")).FullName;
+        File.WriteAllBytes(Path.Combine(elsewhere, "board.png"), Encoding.UTF8.GetBytes("other"));
+        var question = Question(Guid.CreateVersion7()) with { Images = [Shot(Path.Combine("shots", "board.png"), "board") with { Name = "board.png" }] };
+        var service = new ScriptedService();
+        var exchange = Exchange(service, question);
+
+        Directory.Delete(shots, recursive: true);
+        DirectoryLinks.Create(shots, elsewhere);
+        await exchange.Session.SyncAsync(Cancellation);
+
+        Assert.Empty(service.Uploads);
+        Assert.Empty(Assert.Single(service.Pushed).Attachments ?? []);
+    }
+
+    /// <summary>A file another program holds open is not gone: the notification waits for it.</summary>
+    [Fact]
+    public async Task A_screenshot_held_open_by_another_program_holds_the_notification_until_it_is_free()
+    {
+        var service = new ScriptedService();
+        var question = Question(Guid.CreateVersion7()) with { Images = [Shot("board.png", "board")] };
+        var exchange = Exchange(service, question);
+
+        using (Hold("board.png"))
+        {
+            await exchange.Session.SyncAsync(Cancellation);
+
+            Assert.Empty(service.Pushed);
+            Assert.True(exchange.State.Current.Tracked[question.Id].Dirty);
+        }
+
+        await exchange.Session.SyncAsync(Cancellation);
+
+        Assert.Equal(["board.png"], Assert.Single(service.Pushed).Attachments!.Select(attachment => attachment.Name));
+    }
+
+    /// <summary>One locked file never keeps a question from the phone: ten minutes after it was
+    /// asked the question goes without it — and not a moment sooner.</summary>
+    [Fact]
+    public async Task A_screenshot_still_held_ten_minutes_after_the_question_was_asked_is_left_out_and_the_question_goes()
+    {
+        var service = new ScriptedService();
+        var question = Question(Guid.CreateVersion7()) with { Images = [Shot("board.png", "board"), Shot("detail.png", "detail")] };
+        var exchange = Exchange(service, question);
+        using var held = Hold("board.png");
+
+        exchange.Clock.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1));
+        await exchange.Session.SyncAsync(Cancellation);
+        Assert.Empty(service.Pushed);
+
+        exchange.Clock.Advance(TimeSpan.FromSeconds(2));
+        await exchange.Session.SyncAsync(Cancellation);
+
+        Assert.Equal(["detail.png"], Assert.Single(service.Pushed).Attachments!.Select(attachment => attachment.Name));
+    }
+
+    /// <summary>The owner's centre gets no bytes for a held file, and draws its name.</summary>
+    [Fact]
+    public async Task Reading_a_held_screenshot_answers_nothing()
+    {
+        var image = Shot("board.png", "board");
+        using var held = Hold("board.png");
+
+        Assert.Null(await new NotificationImageFiles().ReadAsync(image, Cancellation));
+    }
+
     [Fact]
     public async Task Retrying_after_the_service_lost_a_screenshot_uploads_it_again_under_the_same_id()
     {
@@ -281,6 +352,10 @@ public sealed class NotificationScreenshotTests : IDisposable
         File.WriteAllBytes(path, Encoding.UTF8.GetBytes(content));
         return new NotificationImage(name, contentType, content.Length, path);
     }
+
+    /// <summary>The screenshot held open the way another program writing it would.</summary>
+    private FileStream Hold(string name) =>
+        new(Path.Combine(_folder, name), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
     private static string Sha256Of(string content) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));

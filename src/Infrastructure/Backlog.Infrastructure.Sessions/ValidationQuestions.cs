@@ -5,6 +5,7 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Infrastructure.Sessions;
@@ -341,20 +342,34 @@ internal static partial class ValidationQuestions
     /// <summary>
     /// The screenshots the question opens with: from every stage's <c>scenarios[].evidence</c>,
     /// the stages newest report first — <c>completedAt</c>, else <c>startedAt</c>, else the later
-    /// stage — and within a stage the reverse of the order sent; each a png, jpeg or webp by its
-    /// extension, of at most <see cref="NotificationImage.MaxBytes"/>, inside
-    /// <paramref name="worktree"/>, and present now; each path once; at most
-    /// <see cref="NotificationImage.MaxImages"/>. A path is resolved against the worktree, as
-    /// the stage sent it, and looked at by a stat only: no byte of a file is read here.
+    /// stage — and within a stage the reverse of the order sent; each a png, jpeg or webp of at
+    /// most <see cref="NotificationImage.MaxBytes"/>, with a name a notification takes
+    /// (<see cref="NotificationImage.IsAllowedName"/>), inside <paramref name="worktree"/>, and
+    /// present now; each file once; at most <see cref="NotificationImage.MaxImages"/>. A file
+    /// skipped for any of these takes no place among them.
+    /// <para>
+    /// A path is resolved against the worktree as the stage sent it, and must stay inside it as
+    /// spelled — that stops a network path sent as evidence before anything looks at it — and
+    /// then as it really is (<see cref="LocalPaths.RealPath"/>, which refuses a worktree, or a
+    /// link, on a network share): a link that leads outside the worktree is skipped,
+    /// and one that stays inside is taken as the file it leads to, whose type, name, size and
+    /// path are the ones named. The worktree itself may be reached through a link. Each file is
+    /// looked at by a stat only: no byte of it is read here.
+    /// </para>
     /// </summary>
     internal static IReadOnlyList<NotificationImage> Images(JsonObject run, string worktree)
     {
         if (run["stages"] is not JsonArray stages || string.IsNullOrWhiteSpace(worktree)) return [];
 
         string root;
+        string realRoot;
         try
         {
-            root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(worktree)) + Path.DirectorySeparatorChar;
+            var full = Path.GetFullPath(worktree);
+            root = Path.TrimEndingDirectorySeparator(full) + Path.DirectorySeparatorChar;
+
+            if (LocalPaths.RealPath(full) is not { } real) return [];
+            realRoot = Path.TrimEndingDirectorySeparator(real) + Path.DirectorySeparatorChar;
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
         {
@@ -368,7 +383,7 @@ internal static partial class ValidationQuestions
             .ThenByDescending(stage => stage.Index);
 
         var images = new List<NotificationImage>(NotificationImage.MaxImages);
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(LocalPaths.Comparer);
 
         foreach (var (stage, _) in newestFirst)
         {
@@ -381,7 +396,7 @@ internal static partial class ValidationQuestions
                 foreach (var sent in evidence.Reverse())
                 {
                     if (sent is not JsonValue value || !value.TryGetValue<string>(out var relative) || string.IsNullOrWhiteSpace(relative)) continue;
-                    if (Image(root, relative.Trim()) is not { } image || !seen.Add(image.Path)) continue;
+                    if (Image(root, realRoot, relative.Trim()) is not { } image || !seen.Add(image.Path)) continue;
 
                     images.Add(image);
                     if (images.Count == NotificationImage.MaxImages) return images;
@@ -392,18 +407,25 @@ internal static partial class ValidationQuestions
         return images;
     }
 
-    /// <summary>The screenshot at <paramref name="sent"/> under <paramref name="root"/>, or null
-    /// for a path outside it, a type off the list, or a file absent, empty or past its bound.</summary>
-    private static NotificationImage? Image(string root, string sent)
+    /// <summary>The screenshot at <paramref name="sent"/> under <paramref name="root"/>, as the file
+    /// it really is under <paramref name="realRoot"/>; or null for a path outside either, a type
+    /// off the list or a name a notification refuses — of the sent path or the real file — or a
+    /// file absent, empty or past its bound.</summary>
+    private static NotificationImage? Image(string root, string realRoot, string sent)
     {
-        if (NotificationImage.ContentTypeFor(sent) is not { } contentType) return null;
+        // A cheap first look, so evidence that is no image is never looked at on disk.
+        if (NotificationImage.ContentTypeFor(sent) is null) return null;
 
         try
         {
+            // As spelled first: a sent network path stops here, before any stat reaches it.
             var path = Path.GetFullPath(Path.Combine(root, sent));
-            if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase)) return null;
+            if (!path.StartsWith(root, LocalPaths.Comparison)) return null;
 
-            var file = new FileInfo(path);
+            if (LocalPaths.RealPath(path) is not { } real || !real.StartsWith(realRoot, LocalPaths.Comparison)) return null;
+
+            var file = new FileInfo(real);
+            if (NotificationImage.ContentTypeFor(file.Name) is not { } contentType || !NotificationImage.IsAllowedName(file.Name)) return null;
             if (!file.Exists || file.Length is <= 0 or > NotificationImage.MaxBytes) return null;
 
             return new NotificationImage(file.Name, contentType, file.Length, file.FullName);

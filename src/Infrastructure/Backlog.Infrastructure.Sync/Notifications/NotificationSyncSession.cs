@@ -57,7 +57,8 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// file is read, hashed and uploaded under the id <see cref="NotificationAttachments.IdFor"/>
 /// derives, then the push names them. A failure that may pass holds the notification for the next
 /// cycle; an image the store refuses, or that is gone from disk, is left out and the notification
-/// still goes.
+/// still goes. So is a file another program holds open, which holds the notification too — until
+/// <see cref="BusyScreenshotWait"/> after the question was asked, when it goes without that image.
 /// </para>
 /// </summary>
 public sealed partial class NotificationSyncSession
@@ -86,6 +87,11 @@ public sealed partial class NotificationSyncSession
     /// reads the owner as offline: one <see cref="PresenceRefresh"/>, a cycle of the worker
     /// that pushes it, and a margin for a slow pull.</summary>
     public static readonly TimeSpan PresenceWindow = TimeSpan.FromMinutes(15);
+
+    /// <summary>How long after a notification was published a screenshot another program holds
+    /// open keeps it from being pushed. Past this the notification goes without that image, so
+    /// one locked file never keeps a question from the phone.</summary>
+    internal static readonly TimeSpan BusyScreenshotWait = TimeSpan.FromMinutes(10);
 
     /// <summary>The most rejections one notification carries. More is a viewer replying in a
     /// loop; the oldest drop off.</summary>
@@ -375,7 +381,9 @@ public sealed partial class NotificationSyncSession
     /// <c>Waiting</c> when an upload failed in a way that may pass: the notification then waits
     /// for the next cycle rather than going without an image the person would have seen. An image
     /// gone from disk, past its bound, or refused by the store is left out, by its place in the
-    /// list and never its path.
+    /// list and never its path. One another program holds open waits like a failed upload, until
+    /// <see cref="BusyScreenshotWait"/> after <see cref="NotificationSnapshot.CreatedAt"/>; then it
+    /// is left out too.
     /// </summary>
     private async Task<(bool Waiting, IReadOnlyList<AttachmentMetadata>? Attachments)> AttachmentsOfAsync(
         NotificationSnapshot snapshot,
@@ -391,9 +399,21 @@ public sealed partial class NotificationSyncSession
         for (var index = 0; index < images.Count; index++)
         {
             var image = images[index];
-            var bytes = await NotificationImageFiles.Read(image, cancellationToken).ConfigureAwait(false);
+            var read = await NotificationImageFiles.Read(image, cancellationToken).ConfigureAwait(false);
 
-            if (bytes is null)
+            if (read.Busy)
+            {
+                if (_time.GetUtcNow() - snapshot.CreatedAt < BusyScreenshotWait)
+                {
+                    LogScreenshotBusy(_log, snapshot.Id, index);
+                    return (true, null);
+                }
+
+                LogScreenshotBusyLeftOut(_log, snapshot.Id, index);
+                continue;
+            }
+
+            if (read.Bytes is not { } bytes)
             {
                 LogScreenshotUnreadable(_log, snapshot.Id, index);
                 continue;
@@ -735,6 +755,12 @@ public sealed partial class NotificationSyncSession
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Screenshot {Index} of notification {NotificationId} is gone from disk, unreadable or past its bound; it is left out of the push.")]
     private static partial void LogScreenshotUnreadable(ILogger logger, Guid notificationId, int index);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Screenshot {Index} of notification {NotificationId} is held open by another program; the notification waits for the next cycle.")]
+    private static partial void LogScreenshotBusy(ILogger logger, Guid notificationId, int index);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Screenshot {Index} of notification {NotificationId} is still held open by another program; it is left out of the push.")]
+    private static partial void LogScreenshotBusyLeftOut(ILogger logger, Guid notificationId, int index);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The attachment store refused screenshot {Index} of notification {NotificationId} ({Code}); it is left out of the push.")]
     private static partial void LogScreenshotRefused(ILogger logger, Guid notificationId, int index, string code);

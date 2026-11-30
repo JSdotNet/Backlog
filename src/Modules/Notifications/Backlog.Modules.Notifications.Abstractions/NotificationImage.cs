@@ -66,6 +66,13 @@ public sealed record NotificationImage(string Name, string ContentType, long Siz
             ? 0
             : images.Sum(image => System.Text.Encoding.UTF8.GetByteCount(ReferenceLine(image.Name, Guid.Empty))) + 1;
 
+    /// <summary>Whether <paramref name="name"/> is a name a notification takes: trimmed, one line
+    /// (<see cref="NotificationText.IsOneLine"/>) of 1 to <see cref="MaxNameLength"/> characters.
+    /// A file system takes more — a line separator (U+2028) is legal on NTFS — so a source checks
+    /// a file's name with this before it names the file.</summary>
+    public static bool IsAllowedName(string? name) =>
+        name?.Trim() is { Length: > 0 and <= MaxNameLength } trimmed && NotificationText.IsOneLine(trimmed);
+
     /// <summary>Whether <paramref name="contentType"/> is one of <see cref="ContentTypes"/>.</summary>
     public static bool IsAllowedType(string? contentType) =>
         contentType is not null && ContentTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase);

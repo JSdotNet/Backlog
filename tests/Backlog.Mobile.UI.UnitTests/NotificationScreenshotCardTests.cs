@@ -35,7 +35,7 @@ public sealed class NotificationScreenshotCardTests : IDisposable
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         _context.Services.AddSingleton<ISpeechTranscriber>(new ScriptedSpeechTranscriber { Supported = true });
-        _context.Services.AddSingleton<INotificationAttachmentSource>(new NotificationAttachmentSource((id, _) =>
+        _context.Services.AddSingleton<INotificationAttachmentSource>(new NotificationAttachmentSource((id, _, _) =>
         {
             _fetched.Add(id);
             return Task.FromResult(_store.TryGetValue(id, out var bytes) ? bytes : null);

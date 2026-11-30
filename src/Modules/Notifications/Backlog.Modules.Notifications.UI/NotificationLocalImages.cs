@@ -114,7 +114,11 @@ internal static class NotificationLocalImages
 
             var shot = read[index];
             HostedImageContent? content = shot.Bytes is { } bytes ? new HostedImageContent(shot.Image.ContentType.ToLowerInvariant(), bytes) : null;
-            return HostedImage.For(text, notification.Id.ToString("N", CultureInfo.InvariantCulture) + "/read/" + target, _ => Task.FromResult(content));
+
+            // The picture loads once per source, so a read that got the bytes after one that did
+            // not names another source: the name in its place is then replaced by the picture.
+            var source = notification.Id.ToString("N", CultureInfo.InvariantCulture) + (content is null ? "/unread/" : "/read/") + target;
+            return HostedImage.For(text, source, _ => Task.FromResult(content));
         };
     }
 

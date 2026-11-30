@@ -85,4 +85,14 @@
     <Compile Include="$(MSBuildThisFileDirectory)Shared\TemporaryDirectory.cs" Link="Shared\TemporaryDirectory.cs" />
   </ItemGroup>
 
+  <!--
+    The one folder link a test makes without elevation — a junction on Windows,
+    a symbolic link elsewhere — so a test about where a link leads runs rather
+    than skips. Linked everywhere for the same reason as TemporaryDirectory.
+    See tests/Shared/DirectoryLinks.cs.
+  -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\DirectoryLinks.cs" Link="Shared\DirectoryLinks.cs" />
+  </ItemGroup>
+
 </Project>
