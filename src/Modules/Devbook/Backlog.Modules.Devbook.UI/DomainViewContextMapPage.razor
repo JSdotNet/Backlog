@@ -2,8 +2,11 @@
 @inject IServiceProvider Services
 
 @*
-    The Domain view's Context map page (local ADR 0047). It reads context-map.md and
-    every context's dependency tables through the domain store and hands them to the
+    The Domain view's Context map page (local ADR 0047). It reads the bounded
+    contexts from the C4 workspace — each context.md's c4 element, its tag and its
+    relationships (devbook contract 39) — or, before a repository has migrated, from
+    context-map.md (DomainContextMapSource), and every context's dependency tables
+    through the domain store, and hands them to the
     library's ContextMapView: Map draws the contexts on an ellipse with a line per
     pair, each line worded by the source context's dependency row; List names them
     in reading order. A card opens its context's page, by following that
@@ -47,6 +50,7 @@ else if (_read?.Problem is { } problem)
     public EventCallback<DevbookChapterLink> OnNavigateToChapter { get; set; }
 
     private DomainDevbookStore? _store;
+    private C4DevbookStore? _c4;
     private ContextMapReading? _read;
     private (string? Alias, string? Path)? _loaded;
     private bool _disposed;
@@ -58,6 +62,9 @@ else if (_read?.Problem is { } problem)
         // composing no domain store gets a sentence, not a render failure.
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
+        // Not subscribed: its Changed comes from the same folder source the domain
+        // store already reloads on.
+        _c4 = Services.GetService<C4DevbookStore>();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -83,10 +90,12 @@ else if (_read?.Problem is { } problem)
         {
             var view = await _store.LoadAsync(alias);
             if (_disposed || version != _version) return;
+            var catalog = await DomainContextMapSource.CatalogAsync(_c4, alias);
+            if (_disposed || version != _version) return;
 
             // On the pool: every context's dependency tables are read from disk,
             // and the desktop host's dispatcher is the UI thread.
-            read = await Task.Run(() => Read(view));
+            read = await Task.Run(() => Read(view, catalog));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -135,16 +144,15 @@ else if (_read?.Problem is { } problem)
         return null;
     }
 
-    /// <summary>The domain folder's context map, its lines worded from each
-    /// context's dependency tables: <c>dependencies.md</c>, or failing that
-    /// <c>context.md</c>'s <c>## Dependencies</c> chapter.</summary>
-    internal static ContextMapReading Read(DomainDevbookView view)
+    /// <summary>The domain folder's context map — the C4 workspace's, else
+    /// <c>context-map.md</c>'s — its lines worded from each context's dependency
+    /// tables: <c>dependencies.md</c>, or failing that <c>context.md</c>'s
+    /// <c>## Dependencies</c> chapter.</summary>
+    internal static ContextMapReading Read(DomainDevbookView view, C4Catalog? catalog = null)
     {
         if (view.Error is { } error) return ContextMapReading.Failed(error);
 
-        var mapPath = view.ContextMap.Path;
-        var markdown = string.IsNullOrEmpty(mapPath) ? null : DomainDevbookStore.ReadText(view, mapPath);
-        if (markdown is null) return ContextMapReading.Failed("The domain folder has no context-map.md.");
+        var mapPath = string.IsNullOrEmpty(view.ContextMap.Path) ? null : view.ContextMap.Path;
 
         var sources = new List<ContextMapSource>();
         var models = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -176,7 +184,10 @@ else if (_read?.Problem is { } problem)
         }
 
         // Laid out here, on the pool with the reading, rather than on the render.
-        var map = ContextMaps.Read(markdown, sources);
+        if (DomainContextMapSource.Read(view, catalog, sources) is not { } map)
+        {
+            return ContextMapReading.Failed("No context.md names its element in the C4 workspace, and the domain folder has no context-map.md.");
+        }
         return new ContextMapReading(map, ContextMapLayout.Arrange(map), mapPath, null) { Models = models, Events = events };
     }
 

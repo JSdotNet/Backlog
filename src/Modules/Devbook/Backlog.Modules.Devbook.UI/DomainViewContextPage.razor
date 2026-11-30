@@ -57,6 +57,7 @@ else if (_read?.Problem is { } problem)
     public EventCallback<DomainAlwaysTrueLink> OnOpenAlwaysTrue { get; set; }
 
     private DomainDevbookStore? _store;
+    private C4DevbookStore? _c4;
     private ContextReading? _read;
     private (string? Alias, string? Path)? _loaded;
     private bool _disposed;
@@ -68,6 +69,7 @@ else if (_read?.Problem is { } problem)
         // composing no domain store gets a sentence, not a render failure.
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
+        _c4 = Services.GetService<C4DevbookStore>();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -94,10 +96,12 @@ else if (_read?.Problem is { } problem)
         {
             var view = await _store.LoadAsync(alias);
             if (_disposed || version != _version) return;
+            var catalog = await DomainContextMapSource.CatalogAsync(_c4, alias);
+            if (_disposed || version != _version) return;
 
             // On the pool: a context's documents are read on first access, and
             // the desktop host's dispatcher is the UI thread.
-            read = await Task.Run(() => Read(view, path));
+            read = await Task.Run(() => Read(view, path, catalog));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -124,7 +128,7 @@ else if (_read?.Problem is { } problem)
 
     /// <summary>The context the menu path names, read into its neighbours and its
     /// Overview.</summary>
-    internal static ContextReading Read(DomainDevbookView view, string? selectedPath)
+    internal static ContextReading Read(DomainDevbookView view, string? selectedPath, C4Catalog? catalog = null)
     {
         if (view.Error is { } error) return ContextReading.Failed(error);
 
@@ -141,9 +145,10 @@ else if (_read?.Problem is { } problem)
             .OfType<DomainContextFile>();
 
         // Each neighbour that is a context is named as its context.md heads it and
-        // tagged Core when the context map's Subdomain landscape says so; a row that
+        // tagged Core when its C4 element's tag, or before contract 39 the context
+        // map's Subdomain landscape, says so; a row that
         // names one without linking it is that context too.
-        var kinds = Kinds(view);
+        var kinds = Kinds(view, catalog);
         var named = view.Contexts.ToDictionary(
             c => c.Slug,
             c => new DomainNeighbourContext(c.DisplayName, kinds.TryGetValue(c.Slug, out var mapped) && mapped.IsCore),
@@ -168,17 +173,16 @@ else if (_read?.Problem is { } problem)
             Summary(kind, overview.Host, status: null));
     }
 
-    /// <summary>Each context folder as the context map classifies it, its subdomain
-    /// type from the Subdomain landscape table. Empty when there is no map.</summary>
-    internal static IReadOnlyDictionary<string, ContextMapContext> Kinds(DomainDevbookView view)
+    /// <summary>Each context folder as the context map classifies it: its subdomain
+    /// type from its C4 element's tag, or before devbook contract 39 from the
+    /// Subdomain landscape table. Empty when neither names one.</summary>
+    internal static IReadOnlyDictionary<string, ContextMapContext> Kinds(DomainDevbookView view, C4Catalog? catalog = null)
     {
         var kinds = new Dictionary<string, ContextMapContext>(StringComparer.OrdinalIgnoreCase);
-        var mapPath = view.ContextMap.Path;
-        var markdown = string.IsNullOrEmpty(mapPath) ? null : DomainDevbookStore.ReadText(view, mapPath);
-        if (markdown is null) return kinds;
-
         var sources = view.Contexts.Select(c => new ContextMapSource(c.Slug, c.DisplayName, null, string.Empty)).ToList();
-        foreach (var mapped in ContextMaps.Read(markdown, sources).Contexts)
+        if (DomainContextMapSource.Read(view, catalog, sources) is not { } map) return kinds;
+
+        foreach (var mapped in map.Contexts)
         {
             // A folder the map names nowhere has no subdomain type of its own.
             if (mapped.Slug is { } slug && mapped.Named) kinds.TryAdd(slug, mapped);

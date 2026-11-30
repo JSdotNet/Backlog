@@ -107,8 +107,11 @@ public sealed class DomainDevbookStore : IDisposable
         }
 
         var root = location.FullPath;
+        // Devbook contract 39 drops context-map.md for the C4 workspace, so a folder
+        // without one is a migrated folder, not a broken one: its contexts still load,
+        // and the view's ContextMap is the empty document.
         var contextMapPath = Path.Combine(root, "context-map.md");
-        if (!File.Exists(contextMapPath)) return DomainDevbookView.Unavailable($"Domain devbook folder at {root} has no context-map.md.");
+        var hasContextMap = File.Exists(contextMapPath);
 
         // On the pool: the caller is a component whose continuation is the
         // dispatcher, and in the desktop host that is the UI thread.
@@ -117,7 +120,9 @@ public sealed class DomainDevbookStore : IDisposable
             // The context map is what the panel opens on, so it is the one document
             // worth reading up front. Everything else waits until a context is
             // selected — see ReadContextsFromIndex.
-            var contextMap = ReadDocument(contextMapPath, root, DomainDevbookDocumentKind.ContextMap);
+            var contextMap = hasContextMap
+                ? ReadDocument(contextMapPath, root, DomainDevbookDocumentKind.ContextMap)
+                : DomainDevbookDocument.Empty;
             // The index answers the fuller question — what is in the folder, in
             // the order the writer derived, and what does it already know about
             // each context — so the files behind the answer never have to be

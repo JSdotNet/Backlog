@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 
+using Backlog.SharedKernel.C4;
 using Backlog.SharedKernel.Markdown;
 using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;
@@ -40,6 +41,11 @@ public sealed record ContextMapContext(string Id, string Name, string Kind, stri
 /// dependency tables, or the empty string when no row names the other context.</param>
 public sealed record ContextMapLine(string From, string To, bool BothWays, bool Built, string Wording)
 {
+    /// <summary>The DDD pattern a workspace relationship's description opens with —
+    /// <c>Customer/Supplier</c>, <c>ACL</c> — or the empty string. A line read from
+    /// <c>context-map.md</c> keeps none.</summary>
+    public string Pattern { get; init; } = string.Empty;
+
     /// <summary>Whether the line touches the context <paramref name="id"/>.</summary>
     public bool Touches(string id) =>
         string.Equals(From, id, StringComparison.Ordinal) || string.Equals(To, id, StringComparison.Ordinal);
@@ -77,11 +83,21 @@ public sealed record ContextMapRule(string Title, string Body);
 /// resolve against.</param>
 public sealed record ContextMapSource(string Slug, string Name, string? Dependencies, string Path);
 
+/// <summary>The C4 element a context's <c>context.md</c> names in <c>c4</c>
+/// (devbook contract 39): where the context lives in the workspace.</summary>
+/// <param name="Slug">The context's folder: <c>work</c>.</param>
+/// <param name="ElementId">The element's identifier as the workspace spells it:
+/// <c>backlog.desktop.work</c>.</param>
+public sealed record ContextMapElement(string Slug, string ElementId);
+
 /// <summary>
-/// A <c>context-map.md</c> as the Domain view's Context map page reads it (local ADR
-/// 0047): the contexts of its Mermaid fence, classified by the Subdomain landscape
-/// table, the lines between them, and the published-languages and strategic-rules
-/// chapters as written. No pattern name from an edge label is kept.
+/// The context map as the Domain view's Context map page reads it (local ADR 0047):
+/// from the C4 workspace (<see cref="ContextMaps.FromWorkspace"/>, devbook contract
+/// 39), each line keeping the DDD pattern its relationship names; or from a
+/// <c>context-map.md</c> (<see cref="ContextMaps.Read"/>): the contexts of its Mermaid
+/// fence, classified by the Subdomain landscape table, the lines between them, and the
+/// published-languages and strategic-rules chapters as written, with no pattern name
+/// from an edge label kept.
 /// </summary>
 /// <param name="Contexts">Every context in reading order: the Subdomain landscape
 /// table's rows as written, then each node of the fence the table does not list —
@@ -139,12 +155,15 @@ public sealed record ContextMap(
         var from = Context(line.From)?.Name ?? line.From;
         var to = Context(line.To)?.Name ?? line.To;
         var who = line.BothWays ? $"{from} and {to}" : $"{from} to {to}";
+        if (line.Pattern.Length > 0) who += $" ({line.Pattern})";
         if (!line.Built) who += " (not built yet)";
         return line.Wording.Length == 0 ? who : $"{who}: {line.Wording}";
     }
 }
 
-/// <summary>Reads <see cref="ContextMap"/> out of a <c>context-map.md</c>.</summary>
+/// <summary>Reads <see cref="ContextMap"/> out of the C4 workspace
+/// (<see cref="FromWorkspace"/>), or out of a <c>context-map.md</c> from before
+/// devbook contract 39 (<see cref="Read"/>).</summary>
 public static partial class ContextMaps
 {
     /// <summary>The map <paramref name="markdown"/> writes. <paramref name="sources"/>
@@ -229,6 +248,161 @@ public static partial class ContextMaps
             RuleCards = RulesOf(rules)
         };
     }
+
+    /// <summary>The DDD patterns a relationship's description may open with
+    /// (devbook contract 39), keyed by their spelling with spaces dropped.</summary>
+    private static readonly Dictionary<string, string> Patterns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ACL"] = "ACL",
+        ["Anti-CorruptionLayer"] = "ACL",
+        ["AnticorruptionLayer"] = "ACL",
+        ["Customer/Supplier"] = "Customer/Supplier",
+        ["Customer-Supplier"] = "Customer/Supplier",
+        ["Conformist"] = "Conformist",
+        ["Partnership"] = "Partnership",
+        ["SharedKernel"] = "Shared Kernel",
+        ["Shared-Kernel"] = "Shared Kernel",
+        ["OpenHostService"] = "OHS",
+        ["OHS/PublishedLanguage"] = "OHS + Published Language",
+        ["OpenHostService+PublishedLanguage"] = "OHS + Published Language",
+        ["OHS+PublishedLanguage"] = "OHS + Published Language",
+        ["OHS"] = "OHS",
+        ["PublishedLanguage"] = "Published Language"
+    };
+
+    /// <summary>The subdomain classes an element carries as a tag.</summary>
+    private static readonly string[] Classes = ["core", "supporting", "generic"];
+
+    /// <summary>
+    /// The map the C4 workspace draws (devbook contract 39): one context per folder in
+    /// <paramref name="sources"/>, in their order, standing for the element its
+    /// <c>context.md</c> names in <c>c4</c> and classed by that element's
+    /// <c>Core</c>, <c>Supporting</c> or <c>Generic</c> tag; and one line per pair of
+    /// contexts the workspace's relationships join, an endpoint inside a context's
+    /// element counting as that context. A relationship's description opens with its
+    /// DDD pattern — <c>"Customer/Supplier: reads the order total"</c> — which the
+    /// line keeps; the rest words the line unless a dependency table already does.
+    /// A context with no element is listed, unnamed, with no line.
+    /// </summary>
+    /// <param name="contextMap">A <c>context-map.md</c> still beside the workspace,
+    /// whose title, published languages and strategic rules are kept; its contexts
+    /// and lines are not read. <see langword="null"/> once it is gone.</param>
+    public static ContextMap FromWorkspace(
+        C4Workspace workspace,
+        IReadOnlyList<ContextMapElement> elements,
+        IReadOnlyList<ContextMapSource> sources,
+        string? contextMap = null)
+    {
+        ArgumentNullException.ThrowIfNull(workspace);
+        ArgumentNullException.ThrowIfNull(elements);
+        ArgumentNullException.ThrowIfNull(sources);
+
+        var contexts = new List<ContextMapContext>();
+        var byElement = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in sources)
+        {
+            if (contexts.Any(c => string.Equals(c.Slug, source.Slug, StringComparison.OrdinalIgnoreCase))) continue;
+            // A context may name several elements; the first that resolves classes it,
+            // and a relationship on any of them is the context's.
+            var named = elements
+                .Where(e => string.Equals(e.Slug, source.Slug, StringComparison.OrdinalIgnoreCase))
+                .Select(e => workspace.Element(e.ElementId))
+                .OfType<C4Element>()
+                .Where(e => !byElement.ContainsKey(e.Id))
+                .ToList();
+            var element = named.FirstOrDefault();
+            var name = !string.IsNullOrWhiteSpace(source.Name) ? source.Name : element?.Name ?? source.Slug;
+            var id = UnusedId(Slugify(source.Slug), [], contexts);
+            if (element is null)
+            {
+                contexts.Add(new ContextMapContext(id, name, "supporting", string.Empty, source.Slug) { Named = false });
+                continue;
+            }
+
+            var kind = element.Tags.Select(t => t.Trim().ToLowerInvariant()).FirstOrDefault(t => Classes.Contains(t));
+            contexts.Add(new ContextMapContext(id, name, kind ?? "supporting", element.Description ?? string.Empty, source.Slug) { Named = kind is not null });
+            foreach (var each in named) byElement.TryAdd(each.Id, id);
+        }
+
+        var rowsBySlug = new Dictionary<string, IReadOnlyList<DomainNeighbourRow>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var source in sources) rowsBySlug.TryAdd(source.Slug, DomainNeighbours.Rows(source.Dependencies, source.Path));
+
+        var lines = new List<ContextMapLine>();
+        foreach (var relationship in workspace.Relationships)
+        {
+            if (ContextOf(relationship.SourceId) is not { } from || ContextOf(relationship.DestinationId) is not { } to) continue;
+            if (string.Equals(from, to, StringComparison.Ordinal)) continue;
+
+            var (pattern, rest) = SplitPattern(relationship.Description);
+            var built = !NotBuiltSuffix().IsMatch(relationship.Description ?? string.Empty);
+            if (!built) rest = NotBuiltSuffix().Replace(rest, string.Empty);
+            var index = lines.FindIndex(l => (l.From == from && l.To == to) || (l.From == to && l.To == from));
+            if (index >= 0)
+            {
+                var seen = lines[index];
+                lines[index] = seen with
+                {
+                    BothWays = seen.BothWays || seen.From != from,
+                    Built = seen.Built || built,
+                    Wording = seen.Wording.Length > 0 ? seen.Wording : rest,
+                    Pattern = Merge(seen.Pattern, pattern)
+                };
+                continue;
+            }
+
+            var wording = Wording(contexts.First(c => c.Id == from), contexts.First(c => c.Id == to), rowsBySlug);
+            lines.Add(new ContextMapLine(from, to, false, built, wording.Length > 0 ? wording : rest) { Pattern = pattern });
+        }
+
+        var map = new ContextMap(contexts, lines, string.Empty, string.Empty);
+        if (string.IsNullOrWhiteSpace(contextMap)) return map;
+
+        var written = Read(contextMap, sources);
+        return map with
+        {
+            Languages = written.Languages,
+            Rules = written.Rules,
+            Title = written.Title,
+            LanguagesTitle = written.LanguagesTitle,
+            ContractColumns = written.ContractColumns,
+            Contracts = written.Contracts,
+            RuleCards = written.RuleCards
+        };
+
+        // The context an endpoint stands in: the nearest element up its ancestry
+        // that a context names. A relationship from a component inside a context's
+        // container is that context's.
+        string? ContextOf(string elementId)
+        {
+            foreach (var element in workspace.Ancestry(elementId))
+            {
+                if (byElement.TryGetValue(element.Id, out var id)) return id;
+            }
+            return null;
+        }
+    }
+
+    /// <summary>A relationship description split at the DDD pattern it opens with:
+    /// <c>"ACL: reads the total"</c> is <c>("ACL", "reads the total")</c>. With no
+    /// known pattern before the first colon, the whole description is the rest.</summary>
+    internal static (string Pattern, string Remainder) SplitPattern(string? description)
+    {
+        var text = description?.Trim() ?? string.Empty;
+        var colon = text.IndexOf(':', StringComparison.Ordinal);
+        if (colon <= 0) return (string.Empty, text);
+
+        var head = text[..colon].Replace(" ", string.Empty, StringComparison.Ordinal);
+        return Patterns.TryGetValue(head, out var pattern)
+            ? (pattern, text[(colon + 1)..].Trim())
+            : (string.Empty, text);
+    }
+
+    /// <summary>A pair's patterns, one per direction when they differ:
+    /// <c>Customer/Supplier · ACL</c>.</summary>
+    private static string Merge(string seen, string pattern) =>
+        pattern.Length == 0 || string.Equals(seen, pattern, StringComparison.Ordinal) ? seen
+        : seen.Length == 0 ? pattern
+        : $"{seen} · {pattern}";
 
     /// <summary>The first heading at <paramref name="marker"/>'s level outside a
     /// fence, as plain text, or the empty string.</summary>
@@ -638,6 +812,12 @@ public static partial class ContextMaps
     // A -- text --> B, A -. text .-> B, A == text ==> B.
     [GeneratedRegex(@"(?<open>--|-\.|==)\s+(?<text>[^|>]+?)\s+(?<arrow>-{2,}>|\.+->|={2,}>)")]
     private static partial Regex InlineText();
+
+    /// <summary>How a workspace description says a relationship is named and not
+    /// built — it ends on <c>"; not built"</c> or <c>"(not built yet)"</c> — which the
+    /// dashed line already says, so the wording drops it.</summary>
+    [GeneratedRegex(@"\s*[;,(]\s*not built(?: yet)?\)?\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex NotBuiltSuffix();
 
     [GeneratedRegex(@"<br\s*/?>", RegexOptions.IgnoreCase)]
     private static partial Regex BreakTag();
