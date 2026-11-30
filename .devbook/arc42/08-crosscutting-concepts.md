@@ -124,7 +124,7 @@ The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, whic
   every container. Service code confines a device: it reads the `ownerId` out of
   that device's JWT and refuses to issue a query outside the partition it names.
   The isolation is one check in one service, not a property of the storage layer.
-- **Never file-sync the local store.** The workspace root is a local folder. A SQLite database in a file-sync product is unmergeable and its WAL sidecars sync out of step, so committed transactions silently roll back. Multi-device use goes through the sync service. See `.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`.
+- **Never file-sync the local store.** The workspace root is a local folder, and multi-device use goes through the sync service, because a file-sync product corrupts the database ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
 - **Desktop works fully standalone.** The cloud connection is purely additive. The one qualification is a repository configured to read its knowledge from a branch rather than a clone. It needs the network to list the branch and the first time each area is opened, and reads offline afterwards. A repository with a clone is unaffected, and is what an install with no stored preference reads. See
   `.devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md`.
 - **Local credential handling includes Copilot sessions** — desktop workers and
@@ -171,17 +171,15 @@ sequenceDiagram
   first on each mutation. The second marks a tombstone
   (`.devbook/domain/work/domain.md#tombstone`), because a deletion has to
   replicate and a row that is simply gone cannot.
-- **The server orders, the device does not.** Two machines' clocks disagree, and
-  last-write-wins decided by a skewed clock discards real edits. The Cosmos `_ts`
-  assigned on write orders the feed. `updated_at` breaks ties, and the device id
-  breaks those, so two devices never flap.
+- **The server orders, the device does not.** The Cosmos `_ts` assigned on write
+  orders the feed, `updated_at` breaks ties, and the device id breaks those, so a
+  skewed clock discards no edit ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
 - **Nothing moves a document backwards.** Whether a copy *replaces* one already
   held has one answer at both ends. The replica on a push and the device on a pull
   take only a later version by `updated_at`, or a tombstone of the very version
   held (local ADR 0005).
-- **Resolution is per whole document.** That matches how the aggregate is already persisted
-  everywhere else. A per-field merge would invent a reconciliation the domain has
-  no rule for.
+- **Resolution is per whole document**, as the aggregate is persisted everywhere
+  else ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
 - **A local write is pushed within seconds, not on the next tick.** The
   five-minute schedule is the budget for a quiet machine. It is also the whole
   window in which two machines can edit one task without either knowing, and
@@ -209,7 +207,7 @@ sequenceDiagram
   Cosmos as well, so a pairing survives a restart of the service.
 - **The partition key authorizes nothing.** The service confines a device ([Storage and Sync](#storage-and-sync)), because Cosmos cannot authorize a device-session principal it has never heard of.
 - **Tombstones expire after 180 days** ([Storage and Sync](#storage-and-sync)).
-  The number is chosen against how long a device may plausibly stay offline. A tombstone that expired first would let a returning device push its still-live copy and resurrect a deleted task. The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
+  The number outlasts how long a device may stay offline, so no returning device resurrects a deleted task ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#retention-is-cosmos-ttl-not-code)). The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
 - **A cycle against a newer service sends nothing.** While the service reports a
   version above the app's (local ADR 0005 §Version compatibility), each cycle stops
   before its first request, and the person reads why. The push watermark and the
@@ -457,10 +455,10 @@ These parts are built:
   notification is published or changes state. While a desktop's socket is down, its
   two-minute reply poll is the fallback.
 
-- **One writer per document.** Only the owner instance writes a notification. A
-  viewer writes a reply document once, and the owner accepts or rejects it. The
-  first valid reply the owner processes wins. A reply addressed to an alert is an
-  acknowledgement, and the owner takes it by moving the alert to Acknowledged.
+- **One writer per document.** Only the owner instance writes a notification
+  ([invariant](../domain/notifications/domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification)).
+  A viewer writes a reply document once, and the owner accepts or rejects it, by
+  [Answering from another device](../domain/notifications/requirements.md#answering-from-another-device).
 - **Push payloads hold no body.** A push carries the id, kind, severity, state,
   title, summary and origin, from the push preview the owner writes on the
   envelope, and never the body. An OS notification shows the title and the
@@ -479,10 +477,9 @@ These parts are built:
   `backlog.sync.push_failed`, tagged with the call that failed. No log line holds
   an FCM token.
 - **Who may answer.** The sync API accepts a reply only from a device under the
-  same owner, and the owner checks again. The owner also rejects a reply from a
-  device not paired now (`reply.unpaired_device`), and the notification stays Open.
-  Any paired viewer may answer, critical questions included, unless the question
-  says `answerOn: owner`.
+  same owner, and the owner checks again, by the
+  [reply invariants](../domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-the-same-owner);
+  a reply from a device not paired now is `reply.unpaired_device`.
 - **The flag is per device.** Off on a phone means no push and no Notifications tab. Off on a
   desktop means its sources fall back to toasts, and an MCP `ask` answers that
   notifications are not available.
