@@ -68,6 +68,25 @@ Debt that belongs to no single decision:
 | D4 | ~~**Archify artifacts are invisible on a branch-sourced repository.**~~ — **resolved by retiring Archify.** | None: every diagram is drawn by Mermaid, from a branch or a clone. |
 | D5 | **The devbook check still prints warnings, and a set of prose findings stands deliberately** (2026-09-26). | The check is not a zero-warning signal, and agents read the deferred prose as current. |
 | D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0042 named). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
+| D7 | **The save indicator builds three of the five states, under different words** (2026-11-30, [TDR 0005](tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md)). | The words a person reads differ from the vocabulary the design states, and a reader of the code and of the guideline meets two names for the failed state. |
+| D8 | **The save indicator has no Offline or Conflict state** (2026-11-30, [TDR 0006](tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md)). | A save that cannot reach the sync service, or meets a concurrent edit, has no state of its own to show. |
+| D9 | **The icon set has no size tokens and lacks the status icons** (2026-11-30, [TDR 0007](tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md)). | Icon sizes are set per component rather than from the scale, the save indicator falls back to a dot, and emoji glyphs render differently per platform. |
+| D10 | **Chapter reorder is unbuilt** (2026-11-30, [TDR 0008](tdr/0008-chapter-reorder-is-unbuilt.md)). | A person moves a chapter only by cutting and pasting its source, and the keyboard and announcement rules for chapters have nothing to apply to. |
+| D11 | **The roadmap drag does not autoscroll** (2026-11-30, [TDR 0009](tdr/0009-the-roadmap-drag-does-not-autoscroll.md)). | Moving a bar to a date outside the visible range takes two steps: scroll, then drag. |
+| D12 | **A dashboard part's first load does not yield** (2026-11-30, [TDR 0010](tdr/0010-a-dashboard-parts-first-load-does-not-yield.md)). | None today; a future provider with synchronous work up front would delay the takeover's first frame. |
+| D13 | **Some settings confirmations close their dialog before the work** (2026-11-30, [TDR 0011](tdr/0011-some-settings-confirmations-close-before-the-work.md)). | Should either act become slow, the dialog would vanish before the work is done and give no sign that it is still running. |
+| D14 | **The storage move's change check relies on write times** (2026-11-30, [TDR 0012](tdr/0012-the-storage-moves-change-check-relies-on-write-times.md)). | On a FAT32 or exFAT volume, an edit made during the copy could be left behind in the old folder. |
+| D15 | **The editing model edits fields, and is not yet WYSIWYG** (2026-11-30, [TDR 0013](tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md)). | A person edits the body as Markdown source rather than as rendered text, and a step reads as source rather than as an indented, struck-through sub-item. |
+| D16 | **The escape hatch has a shortcut but not yet a command** (2026-11-30, [TDR 0014](tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md)). | The raw view is undiscoverable to anyone who does not know the shortcut. |
+| D17 | **The escape hatch shortcut does not reach the pane from the heading rename** (2026-11-30, [TDR 0015](tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md)). | From the heading rename, the shortcut does nothing. |
+| D18 | **Document body text renders in the chrome colour** (2026-11-30, [TDR 0016](tdr/0016-document-body-text-renders-in-the-chrome-colour.md)). | Long documents read washed-out against the guideline's own content colour. |
+| D19 | **The live editor's undo stops at a task checkbox** (2026-11-30, [TDR 0017](tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md)). | A tick made by mistake needs a focus move before it can be undone. |
+| D20 | **The fonts are declared but not loaded** (2026-11-30, [TDR 0018](tdr/0018-the-fonts-are-declared-but-not-loaded.md)). | Every surface renders in the system stack, so type metrics differ from what the design states and per platform. |
+| D21 | **The z-index scale is not materialized** (2026-11-30, [TDR 0019](tdr/0019-the-z-index-scale-is-not-materialized.md)). | Two overlays from different components can stack in an order no one chose. |
+| D22 | **`color-border` misses the 3:1 boundary contrast** (2026-11-30, [TDR 0020](tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)). | Control boundaries drawn in `color-border` fall short of WCAG AA for non-text contrast. |
+| D23 | **Reorder announcements are polite during a grab** (2026-11-30, [TDR 0021](tdr/0021-reorder-announcements-are-polite-during-a-grab.md)). | A screen reader may queue a move's announcement behind other speech while the item is held. |
+| D24 | **Target sizes are unverified** (2026-11-30, [TDR 0022](tdr/0022-target-sizes-are-unverified.md)). | A target below the minimum can ship without anything noticing. |
+| D25 | **The per-stack token mapping is web-only** (2026-11-30, [TDR 0023](tdr/0023-the-per-stack-token-mapping-is-web-only.md)). | None while every channel renders the web components; a native MAUI view or an IDE webview would have no tokens to read. |
 
 - **D1:** The conventions cover C# style and testing (unit, integration, e2e, architecture). They also cover object calisthenics, validation strategy, logging and audit logging (`.devbook/arc42/adr/guidelines/README.md`). They belong in `.agents/rules/`, where they load while code is edited. See
   [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
@@ -89,6 +108,8 @@ Debt that belongs to no single decision:
   side panel reads the session record straight from the Sessions adapter in the shell.
   See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md)
   for the evidence and the options, none chosen.
+
+- **D7–D25:** The design guidelines' known gaps, each recorded where the guideline that states the rule falls short of what is built: [TDRs 0005–0023](tdr/README.md#records). The guidelines keep their copy until the folder-ownership cleanup removes it.
 
 New concrete debt is recorded as a TDR under `tdr/` and linked here; `tdr/README.md` is the index.
 
