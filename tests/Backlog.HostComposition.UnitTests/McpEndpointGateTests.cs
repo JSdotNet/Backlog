@@ -21,6 +21,7 @@ using Backlog.Tests;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -64,6 +65,7 @@ public class McpEndpointGateTests
         IMcpAuditLog? audit = null,
         IScheduleRegister? schedules = null,
         ILoopRegister? loops = null,
+        TimeProvider? time = null,
         ILoggerProvider? logs = null)
         : IsolatedHarnessFactory<DesktopHarness::Program>
     {
@@ -95,6 +97,9 @@ public class McpEndpointGateTests
 
                 // And an in-memory Loop Register, for the same reason.
                 if (loops is not null) services.AddSingleton(loops);
+
+                // And a pinned clock where a test reads one off a record.
+                if (time is not null) services.AddSingleton(time);
 
                 // And a provider that keeps what the host logs, beside its own.
                 if (logs is not null) services.AddSingleton(logs);
@@ -424,7 +429,7 @@ public class McpEndpointGateTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = JsonNode.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))!;
         Assert.Equal(request.Id.ToString("D"), body["id"]!.GetValue<string>());
-        Assert.Equal("/backlog-tools:execute-plan +session-dispatch branch", body["brief"]!.GetValue<string>());
+        Assert.Equal("/backlog-desktop:execute-plan +session-dispatch branch", body["brief"]!.GetValue<string>());
     }
 
     /// <summary>The harness's wait route records dispatcher contact where its Tasks pane
@@ -749,6 +754,21 @@ public class McpEndpointGateTests
         Assert.Null(call.TargetId);
         Assert.False(string.IsNullOrWhiteSpace(call.CorrelationId));
         Assert.InRange(call.At, DateTimeOffset.UtcNow.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
+    }
+
+    /// <summary>A call's record is stamped from the host's clock (app-defaults ADR 0005),
+    /// not the machine's, so a pinned <see cref="TimeProvider"/> is the moment it carries.</summary>
+    [Fact]
+    public async Task A_call_is_recorded_at_the_moment_the_injected_clock_says()
+    {
+        var audit = new RecordingAuditLog();
+        var at = new DateTimeOffset(2026, 10, 5, 12, 0, 0, TimeSpan.Zero);
+        await using var harness = new Harness(audit: audit, time: new FakeTimeProvider(at));
+        using var client = harness.CreateClient();
+
+        await CallToolAsync(client, "open_window", new { surface = "tasks", target = "desktop" });
+
+        Assert.Equal(at, Assert.Single(audit.Records).At);
     }
 
     /// <summary>

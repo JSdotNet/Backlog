@@ -720,7 +720,7 @@ Aspire. The browser suite, `tests/Backlog.EndToEndTests`, is the only one that r
 | --- | --- |
 | Before the first test | `aspire start --isolated`, detached, then `aspire wait` until `cosmos`, `storage`, `sync` and the three frontends are healthy, then until `sync` answers from Cosmos rather than 503 |
 | Each test | reads a frontend's URL from `aspire describe`; no port is written down |
-| After the last test | fails on any `aspire otel logs --severity Error` entry of any resource that no test declared, then `aspire stop` |
+| After the last test | fails on any `aspire otel logs --severity Error` entry of any resource, and on any error line in `aspire logs <frontend>-browser-logs` of the three frontends, that no test declared, then `aspire stop` |
 
 - **Isolated:** Aspire picks the ports and keeps the user secrets apart, so two worktrees
   can run the suite at once.
@@ -730,8 +730,9 @@ Aspire. The browser suite, `tests/Backlog.EndToEndTests`, is the only one that r
   harnesses' retries on the 503 `sync` answers before Cosmos is ready.
 - **Gated:** nothing starts without `BACKLOG_E2E=1`. With `BACKLOG_E2E_ATTACH=1` the suite
   uses this worktree's running AppHost, counts only new errors, and leaves it running.
-- **Not yet:** the browser logs that `.WithBrowserLogs()` sends are not checked. The suite
-  is C# `Microsoft.Playwright` under xUnit, not `@playwright/test`.
+- **Not yet:** only the tracked browser that a `-browser-logs` child opens writes to its
+  stream, and the suite drives its own Chromium, so the browser-log check reads empty
+  streams. The suite is C# `Microsoft.Playwright` under xUnit, not `@playwright/test`.
 
 ## Observability
 
@@ -796,10 +797,13 @@ return await handler.Handle(command, ct) switch
 - **Reading:** an exhaustive `switch` expression over the cases, with no `_` arm.
   **Why:** CS8509 is a build error here, so a new case breaks every switch that does
   not handle it.
-- **Guarding:** a multi-step method returns early with
-  `if (step is not Ok<T>(var value)) return (Error)step.Value!;`. A union's own
-  `Value` is the case it holds, typed `object?`, so it is never read as the success
-  value.
+- **Guarding:** a multi-step method switches on each step and goes on from the `Ok` arm
+  in a local function:
+  `return step switch { Ok<T>(var value) => await RestAsync(value), Error error => error };`.
+  Inside a loop, the `Ok` arm's local function answers `null` and the loop returns the
+  `Error?` the switch gave, when there is one. A union's own `Value` is the case it holds,
+  typed `object?`, so it is never cast to a case. `ResultPayloadCastTests` fails on a cast
+  such as `(Error)step.Value!` anywhere in `src/`.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
   guideline ADR 0017 defines. See **Errors at the sync edge** below.
 

@@ -120,10 +120,15 @@ public sealed class NotificationCentreScreenTests : IDisposable
             _context.Services.AddSingleton<INotificationImageFiles>(new DiskImageFiles());
             var pane = _context.Render<NotificationCentrePane>();
 
-            pane.WaitForAssertion(() => Assert.Equal(
-                ["board.png", "detail.png"],
-                pane.FindAll("[data-testid='notification-card-body'] img.md-image").Select(image => image.GetAttribute("alt"))));
-            Assert.Empty(pane.FindAll("[data-testid='notification-card-body'] .md-image--inert"));
+            // Both in one wait: the inert placeholders go once the images have loaded, which can
+            // land a render after the images themselves.
+            pane.WaitForAssertion(() =>
+            {
+                Assert.Equal(
+                    ["board.png", "detail.png"],
+                    pane.FindAll("[data-testid='notification-card-body'] img.md-image").Select(image => image.GetAttribute("alt")));
+                Assert.Empty(pane.FindAll("[data-testid='notification-card-body'] .md-image--inert"));
+            });
         }
         finally
         {
