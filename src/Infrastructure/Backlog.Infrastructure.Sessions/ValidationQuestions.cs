@@ -139,20 +139,28 @@ internal static partial class ValidationQuestions
 
                 var published = await port.PublishAsync(Draft(run, runId, worktree, handoff, shown, repositories), cancellationToken).ConfigureAwait(false);
 
-                if (published is not Ok<Guid>(var notificationId))
+                // Nothing follows in this branch, so a refusal that leaves the run as it was ends
+                // the step as the early return it replaces did.
+                var question = published switch
                 {
-                    QuestionNotPublished(logger, runId, ((Error)published.Value!).Message);
-                    return;
-                }
-
-                run[Key] = new JsonObject
-                {
-                    ["notificationId"] = notificationId.ToString("D"),
-                    ["askedAt"] = Stamp(DateTimeOffset.UtcNow),
-                    ["answered"] = false,
-                    ["closed"] = false,
-                    ["armed"] = false
+                    Ok<Guid>(var notificationId) => new JsonObject
+                    {
+                        ["notificationId"] = notificationId.ToString("D"),
+                        ["askedAt"] = Stamp((clock ?? TimeProvider.System).GetUtcNow()),
+                        ["answered"] = false,
+                        ["closed"] = false,
+                        ["armed"] = false
+                    },
+                    Error error => NotPublished(error),
                 };
+
+                if (question is not null) run[Key] = question;
+
+                JsonObject? NotPublished(Error error)
+                {
+                    QuestionNotPublished(logger, runId, error.Message);
+                    return null;
+                }
             }
             else
             {
@@ -205,7 +213,7 @@ internal static partial class ValidationQuestions
     /// moved past, changes nothing; one the desktop decided first only marks the question
     /// answered; Dismiss writes nothing on the approval and only marks the question dismissed.
     /// </summary>
-    internal static ValidationRecord Record(JsonObject run, NotificationAnswer answer, Guid? followUpEntryId = null)
+    internal static ValidationRecord Record(JsonObject run, NotificationAnswer answer, Guid? followUpEntryId = null, TimeProvider? clock = null)
     {
         if (!Waiting(run, answer, out var asked)) return ValidationRecord.Unchanged;
 
@@ -223,7 +231,7 @@ internal static partial class ValidationQuestions
 
             // When it was withdrawn, for whoever reads the run file; re-asking compares the
             // approval with askedAt instead, because a phone may deliver the dismiss late.
-            asked["dismissedAt"] = Stamp(DateTimeOffset.UtcNow);
+            asked["dismissedAt"] = Stamp((clock ?? TimeProvider.System).GetUtcNow());
             return ValidationRecord.Dismissed;
         }
 
