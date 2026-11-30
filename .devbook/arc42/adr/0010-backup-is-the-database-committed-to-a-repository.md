@@ -1,8 +1,8 @@
 # ADR 0010: A backup is the database committed to a GitHub repository, one way, on a schedule
 
 ```meta
-date: 2026-09-16
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/domain/work/features.md#backup-to-a-repository"]
+date: 2026-11-30
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/domain/work/features.md#backup-to-a-repository"]
 c4: [backlog.taskStore, github]
 ```
 
@@ -62,6 +62,10 @@ file on disk is behind whatever the write-ahead log still holds; a raw read is a
 database missing its newest writes. The worker copies into a temporary file
 through `SqliteDatabaseFile.CopyTo` — the same call `TryMoveRoot` makes for the
 same reason — reads that, and deletes it.
+
+**The copy leaves the change journal out.** Before reading the copy, the worker empties
+its `revisions` and `change_sets` tables and runs `VACUUM` on it (local ADR 0071 §6). The
+live database keeps its journal, and a restored backup has no change history.
 
 **An unchanged database makes no commit.** The Contents API reports the blob id
 of what it holds, and that id is git's own SHA-1 over the bytes, so the worker
@@ -140,3 +144,13 @@ was set for. Both desktop heads resolve it once after `Build()`.
 - **Restore from the app.** Deliberately absent. If it is ever offered it needs
   its own record, because it is the one-way property above being given up on
   purpose.
+
+## History
+
+```meta
+```
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-11-30 | The backup copy leaves the change journal of local ADR 0071 out: `revisions` and `change_sets` are emptied and the copy vacuumed before it is read. A restored backup has no change history. | 90 days of journal take the file past GitHub's 100 MiB limit (local ADR 0071, History, 2026-11-25). |
+| 2026-09-16 | A backup is one consistent copy of `backlog.db`, committed one way, on a schedule, to `backlog/backlog.db` in a repository the person names. | The backlog had no copy anywhere but the machine. |

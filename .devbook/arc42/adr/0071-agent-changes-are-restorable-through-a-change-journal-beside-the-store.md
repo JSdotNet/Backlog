@@ -1,7 +1,7 @@
 # ADR 0071: Agent changes are restorable through a change journal beside the store
 
 ```meta
-date: 2026-11-27
+date: 2026-11-30
 related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.work, backlog.cloud, github]
@@ -17,9 +17,13 @@ later save; an agent can only propose one.
 ```meta
 ```
 
-Proposed, 2026-11-24. Built on the `plan/agent-change-journal` branch, 2026-11-25, and
-validated end to end there; History lists what each part built and what stays outside
-the journal.
+Proposed, 2026-11-24. Built in PR #2011 from the `plan/agent-change-journal` branch,
+merged 2026-11-25, and validated end to end. PR #2115 closed the gaps its final check
+found, merged 2026-11-30. History lists what each part built and what stays outside the
+journal.
+
+Keeping a deleted inbox item's attachment files until the journal prunes its revision (§6) is not
+yet built: a delete removes the files today.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one.
@@ -123,8 +127,12 @@ in one change set leave one revision per document.
   name and id, or `unauthenticated` under ADR 0059.
 - **An optional `sessionId` argument on every write tool names the session,** the way
   `notify` already takes one.
-- **Writes join one change set** when they come from one session, or from one grant
-  without a session id, within 30 minutes of the previous write.
+- **Writes join one change set per caller and session** within 30 minutes of the
+  previous write. The same session id from another caller opens a set of its own. A
+  write without a session id joins its caller's set.
+- **`mark_session_request` and `start_run` keep their own `sessionId`:** the started
+  session and the run's session. Their writes join the change set of the session they
+  name.
 - **Each change set keeps the correlation id of its first call,** so it can be read
   beside the MCP audit log. That log stays in its own file with its 30-day retention.
   The journal lives in `backlog.db` because it is backlog data.
@@ -166,6 +174,9 @@ Both join ADR 0058 §4's scope table.
 - **The journal is local to the device that took the write** and is not replicated. An
   agent writes through the desktop MCP server only, so that device holds its journal.
 - **Revisions are kept 90 days by default,** with an action that clears the history.
+- **A hard-deleted inbox item keeps its attachment files** until the journal prunes the
+  revision that holds its before-image, by retention or by clearing the history.
+  Restoring the delete brings the attachments back; pruning the revision removes them.
 - **They stay out of the backup of ADR 0010.** The backup worker empties `revisions`
   and `change_sets` in its temporary copy and runs `VACUUM` on it before reading the
   bytes; the live database keeps its journal. The journal would take the file past
@@ -180,10 +191,12 @@ Both join ADR 0058 §4's scope table.
 ```meta
 ```
 
-- **A checkpoint copy of the database is taken before an agent's first write,** as a
-  stopgap until the journal ships, and for the files the journal does not cover.
-- **A task save refuses a write based on an older `updated_at`,** so two sessions cannot
-  silently overwrite each other (R11).
+- **A checkpoint copy of the database is taken before an agent's first write,** for
+  the files the journal does not cover.
+- **A task save, delete or reorder refuses a write based on an older `updated_at`** as
+  `tasks.stale_write`, so two sessions cannot silently overwrite each other (R11).
+- **MCP write tools take an optional `expectedUpdatedAt`,** the `updatedAt` that
+  `read_item` answered, so a write built on an older read is refused too.
 
 ### 8. Out of scope
 
@@ -207,6 +220,8 @@ Both join ADR 0058 §4's scope table.
 - **Ctrl+Z still covers the pane only.** The journal is longer-term version history,
   which the design guidelines left open.
 - **Deleted text is retained** until the 90 days pass or the person clears the history.
+- **A deleted inbox item's attachment files take disk space** until its revision is
+  pruned.
 - **Backups do not grow with the journal.** Measured on a real database, 90 days of
   revisions take the file past GitHub's 100 MiB limit (History, 2026-11-25), so the
   backup leaves them out (§6) and a restored backup has no change history.
@@ -229,7 +244,7 @@ Both join ADR 0058 §4's scope table.
 - **A domain-event log beside the tables.** It serves audit as well as the journal, but
   restoring needs inverse logic per event type; whole-document revisions need none.
 - **A checkpoint alone.** It restores the whole file or nothing, so it cannot keep the
-  edits made since the run. It stays as the stopgap of §7.
+  edits made since the run. It stays for the files of §7.
 - **Recording revisions in the repositories rather than in triggers.** It would miss a
   write from any other process.
 - **Keeping the journal in the MCP audit file.** The journal is backlog data beside the
@@ -245,6 +260,8 @@ Both join ADR 0058 §4's scope table.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-11-30 | §6 decides the pending question of 2026-11-27: a hard-deleted inbox item keeps its attachment files until the journal prunes the revision holding its before-image, by the 90-day retention or "Clear change history". Restoring the delete brings them back, and pruning removes them. Not yet built. | A restored item without its attachments is only half restored. |
+| 2026-11-30 | The record brought level with the build: Status names PRs #2011 and #2115; §3 states the grouping per caller and session and the two tools whose `sessionId` names another session; §7 names deletes, reorders and `expectedUpdatedAt`, and its checkpoint is no longer a stopgap. | The rows of 2026-11-24 to 2026-11-27 built these, and the standing text still read as before them. |
 | 2026-11-27 | The end-to-end validation of 2026-11-25 is committed as evidence under `.qa-workspace/evidence/qa-change-journal-13/`. Its journal, audit, raw-write and stale-write logs sit in `logs/` and its screenshots in `screenshots/`, keyed `s1-` to `s7-` by step. | The validation row cited evidence that only an ignored worktree held. |
 | 2026-11-27 | The address look-up an Events save queues saves under the change set that queued it, captured when it is queued. A later place change on the same event moves a waiting look-up to its own set. With none captured, the look-up opens a `system` set, "looking up an address". | An agent's `add_knowledge_event` with an address restored with a conflict, because its look-up saved after it under a fresh person set. |
 | 2026-11-27 | An expected MCP refusal, `tasks.stale_write` among them, is answered as an error result with the same text, audited `Refused` and logged at Information. The SDK no longer logs it as an unhandled exception. `propose_restore` names its origin by the calling grant, else the client's name, else "MCP client". A `create_item` change set is labelled `create_item on <title>` from its entry text. | A refusal is the tool working, a proposal must name who asked, and a label must say what was made. |
