@@ -496,16 +496,24 @@ The system SHALL, when the branch listing is refused, say why beside the source 
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_branch_shows_no_version_control, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_behind_offers_the_pull_without_a_check_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Only_a_scope_reading_its_clone_has_a_clone_to_update, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.The_overviews_look_at_the_clone_is_the_state_a_check_would_give, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Nothing_loaded_seeds_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.A_pull_leaves_the_overview_holding_the_clone_it_left]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_branch_shows_no_version_control, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_behind_warns_a_pull_is_needed_and_offers_it_without_a_check_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_behind_with_local_changes_warns_with_gits_reason, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_not_behind_says_nothing_on_opening, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.The_warning_shows_before_the_branch_comparisons_land, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.A_behind_clone_wears_the_warning_modifier_whether_or_not_a_pull_would_work, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBranchOverviewTests.The_clones_answer_is_handed_out_before_the_comparisons_land, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Only_a_scope_reading_its_clone_has_a_clone_to_update, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.The_overviews_look_at_the_clone_is_the_state_a_check_would_give, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Nothing_loaded_seeds_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.A_pull_leaves_the_overview_holding_the_clone_it_left]
 ```
 
-The system SHALL show the version control only while the pane reads the local clone, start it from the clone's currency the session's branch load found, offering "Pull latest" at once for a clone found behind and announcing nothing, and pull only when the reader presses it.
+The system SHALL show the version control only while the pane reads the local clone, start it from the clone's currency the session's branch load found as soon as the clone's check lands, warn that a pull is needed whenever the clone is behind its upstream, offer "Pull latest" at once when a pull would work, announce nothing for a clone that is not behind, and pull only when the reader presses it.
 
 #### Scenario: A clone found behind on opening
 
 - **Given** the clone of `backlog` is 2 commits behind its upstream
 - **When** the pane opens on `backlog` and the branch load lands
-- **Then** the version control offers "Pull latest" without "Check now" pressed first, and nothing is pulled
+- **Then** a warning says the local devbook is 2 commits behind its upstream and a pull is needed
+- **And** the version control offers "Pull latest" without "Check now" pressed first, and nothing is pulled
+
+#### Scenario: A clone found behind with local changes on opening
+
+- **Given** the clone of `backlog` is 2 commits behind its upstream and holds uncommitted edits
+- **When** the pane opens on `backlog` and the clone's check lands
+- **Then** a warning says a pull is needed, followed by git's reason to commit or discard the edits first
+- **And** the version control still offers "Check now", not "Pull latest"
 
 #### Scenario: Reading a branch
 
