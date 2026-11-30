@@ -2,10 +2,11 @@
     The mark of a domain type: what a `.domain` file is, and what each chapter
     in it describes.
 
-    Thirty-two glyphs on one 16x16 grid — the thirty-one distinct values of the
-    contract-16 `.domain` sets, and one generic sheet for an additional page whose
-    type is its own filename — built from three primitives so the set reads as a
-    family rather than as thirty-two drawings. `requirements` and `invariants`
+    Thirty glyphs on one 16x16 grid — the twenty-nine distinct values of the
+    `.domain` sets, contract 39 having retired `context-map` and `bounded-context`,
+    and one generic sheet for an additional page whose type is its own filename —
+    built from three primitives so the set reads as a family rather than as thirty
+    drawings. `requirements` and `invariants`
     are in both the chapter and the file set and mean the same thing at both
     levels, so each is one glyph. The relationships are the point and they have
     to survive any edit here:
@@ -43,7 +44,7 @@
     not with a third.
 
     Monochrome, and that is a rule rather than an omission. The set groups into
-    families — Boundary, Structure, Behaviour, Capability, Rules, Actors,
+    families — Structure, Behaviour, Capability, Rules, Actors,
     Language, and the files — and it is
     tempting to tint them. `.devbook/design/color-scheme.md` forbids it: a new language
     MUST map onto the existing tokens and MUST NOT add a colour, badge families
@@ -115,17 +116,10 @@
         {
             <title>@Label</title>
         }
-        @* Boundary — the context itself, as the map addresses it. *@
-        @if (Slug is "bounded-context")
-        {
-            @* The dashed boundary the domain file draws, with nothing modelled in
-               it yet and one identity dot: the context as one addressable thing
-               on the map. *@
-            <rect x="1.5" y="2.4" width="13" height="11.2" rx="2.8" stroke-dasharray="2.4 2.2"
-            /><circle cx="8" cy="8" r="1.7" fill="currentColor" stroke="none" />
-        }
-        @* Structure — what the model is made of. *@
-        else if (Slug is "aggregate")
+        @* Structure — what the model is made of. The context itself has no chapter
+           type since devbook contract 39: it is the C4 element its context.md
+           names, so the `context` file is its one mark. *@
+        @if (Slug is "aggregate")
         {
             @* A boundary holding an identified thing and the two plain ones it
                owns: the consistency unit, drawn as exactly that. *@
@@ -297,17 +291,8 @@
             /><path d="M4.6 7.4h4.6M4.6 9.6h2.6" />
         }
         @* The files a bounded context is written across. requirements and
-           invariants are drawn above, once for both levels. *@
-        else if (Slug is "context-map")
-        {
-            @* Three contexts and the relationships between them. *@
-            <circle cx="3.6" cy="4" r="1.9"
-            /><circle cx="12.4" cy="4" r="1.9"
-            /><circle cx="8" cy="12" r="1.9"
-            /><path d="M5.5 4h5"
-            /><path d="M4.6 5.7l2.4 4.6"
-            /><path d="M11.4 5.7 9 10.3" />
-        }
+           invariants are drawn above, once for both levels. The context map
+           joined the C4 workspace in devbook contract 39 and has no mark. *@
         else if (Slug is "domain")
         {
             @* A dashed boundary — the context — with the model inside it. *@

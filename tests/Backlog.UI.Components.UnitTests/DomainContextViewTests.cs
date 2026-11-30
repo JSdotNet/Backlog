@@ -186,7 +186,7 @@ public sealed class DomainContextViewTests
             .Add(v => v.Overview, Board()));
 
         Assert.Equal("Core subdomain", view.Find("[data-testid='domain-context-page-subdomain']").TextContent);
-        Assert.Equal("Module", view.Find("[data-testid='domain-context-page-deployment']").TextContent);
+        Assert.Equal("backlog.desktop.tasks", view.Find("[data-testid='domain-context-page-host']").TextContent);
         Assert.Equal("Tasks", view.Find("[data-testid='domain-context-page-title']").TextContent);
         Assert.StartsWith("Tasks keeps a personal backlog.", view.Find("[data-testid='domain-context-page-lead']").TextContent.Trim(), StringComparison.Ordinal);
         Assert.Contains("Inside — Tasks decides", view.Find("[data-testid='domain-context-page-inside']").TextContent, StringComparison.Ordinal);
@@ -255,17 +255,15 @@ public sealed class DomainContextViewTests
         Assert.Equal("1 of 2 linked to a test", invariants.QuerySelector(".domain-context-page__proof-caption")!.TextContent.Trim());
     }
 
-    [Theory]
-    [InlineData("module", "Module")]
-    [InlineData("service", "Service")]
-    [InlineData("library", "Library")]
-    public void The_deployment_badge_is_the_chapters_own_word(string deployment, string badge)
+    [Fact]
+    public void The_host_badge_is_the_element_context_md_names_in_c4()
     {
         using var context = Context();
 
-        var view = context.Render<DomainContextView>(p => p.Add(v => v.Overview, Board() with { Deployment = deployment }));
+        var view = context.Render<DomainContextView>(p => p.Add(v => v.Overview, Board() with { Host = "backlog.desktop.tasks" }));
 
-        Assert.Equal(badge, view.Find("[data-testid='domain-context-page-deployment']").TextContent);
+        Assert.Equal("backlog.desktop.tasks", view.Find("[data-testid='domain-context-page-host']").TextContent);
+        Assert.Empty(view.FindAll("[data-testid='domain-context-page-deployment']"));
     }
 
     [Fact]

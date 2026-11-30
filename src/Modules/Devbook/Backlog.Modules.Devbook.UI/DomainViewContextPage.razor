@@ -164,8 +164,8 @@ else if (_read?.Problem is { } problem)
             neighbours.Describe(named),
             root?.Path,
             null,
-            Summary(kind, overview.Deployment, context.Status),
-            Summary(kind, overview.Deployment, status: null));
+            Summary(kind, overview.Host, context.Status),
+            Summary(kind, overview.Host, status: null));
     }
 
     /// <summary>Each context folder as the context map classifies it, its subdomain
@@ -186,14 +186,14 @@ else if (_read?.Problem is { } problem)
         return kinds;
     }
 
-    /// <summary>The middle card's line: the subdomain type, the deployment the
-    /// Overview's badge reads (<c>context.md</c>'s <c>deployment</c>) and the
-    /// context's status, <c>Core · module · draft</c>, each left out when unknown.</summary>
-    internal static string? Summary(string? kind, string? deployment, string? status)
+    /// <summary>The middle card's line: the subdomain type, the host element the
+    /// Overview's badge reads (<c>context.md</c>'s <c>c4</c>) and the context's
+    /// status, <c>Core · backlog.desktop · draft</c>, each left out when unknown.</summary>
+    internal static string? Summary(string? kind, string? host, string? status)
     {
         var parts = new List<string>(3);
         if (!string.IsNullOrWhiteSpace(kind)) parts.Add(char.ToUpperInvariant(kind[0]) + kind[1..]);
-        if (!string.IsNullOrWhiteSpace(deployment)) parts.Add(deployment.Trim().ToLowerInvariant());
+        if (!string.IsNullOrWhiteSpace(host)) parts.Add(host.Trim());
         if (!string.IsNullOrWhiteSpace(status) && !string.Equals(status, "none", StringComparison.OrdinalIgnoreCase)) parts.Add(status);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }

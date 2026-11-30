@@ -260,6 +260,86 @@ public class DevbookBuilderParityTests : IDisposable
         Assert.All(Rows(app, "node", "id"), row => Assert.Contains("status=NULL", row, StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// An image view (devbook contract 39): a component's code, its source a
+    /// generated Mermaid file under <c>c4/generated/</c>, embedded in its building
+    /// block's <c>## Structure</c>. The app writes it as a <c>view</c> node of kind
+    /// <c>image</c> with the file as its <c>source</c> attribute, the shape devbook
+    /// 1.38.0's <c>c4-graph.mjs</c> gives it and <c>build-database.mjs</c> writes
+    /// (<c>build-database.test.mjs</c> pins that side). Built by the app alone: the
+    /// generator this repository has installed predates contract 39 and reads no
+    /// image view, so the two writers are compared on one only once
+    /// <c>devbook:update</c> installs 1.38.0.
+    /// </summary>
+    [Fact]
+    public void The_app_writes_an_image_view_with_its_generated_source()
+    {
+        var fixture = _temp.Combine("image");
+        foreach (var (path, text) in ImageCase)
+        {
+            var file = Path.Combine(fixture, path.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        var fromApp = _temp.Combine("image-app.db");
+        Assert.True(DevbookDatabaseBuilder.Build(fixture, fromApp, TestContext.Current.CancellationToken));
+
+        using var app = Open(fromApp);
+        var nodes = Rows(app, "node", "id");
+        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4-view:orders-code |", StringComparison.Ordinal)
+            && row.Contains("type=TEXT:view", StringComparison.Ordinal)
+            && row.Contains("kind=TEXT:image", StringComparison.Ordinal)
+            && row.Contains("label=TEXT:Orders code", StringComparison.Ordinal));
+        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4-view:gone |", StringComparison.Ordinal) && row.Contains("kind=TEXT:image", StringComparison.Ordinal));
+
+        // The missing generated file leaves its view without a source.
+        var attributes = Rows(app, "node_attribute", "node_id, name, value");
+        var source = Assert.Single(attributes, row => row.Contains("name=TEXT:source", StringComparison.Ordinal));
+        Assert.Contains("node_id=TEXT:c4-view:orders-code", source, StringComparison.Ordinal);
+        Assert.Contains("value=TEXT:.devbook/arc42/c4/generated/code/orders.mmd", source, StringComparison.Ordinal);
+
+        Assert.Contains(Rows(app, "edge", "id"), row => row.StartsWith("id=TEXT:embeds:.devbook/arc42/building-blocks/orders.md", StringComparison.Ordinal)
+            && row.Contains("->c4-view:orders-code |", StringComparison.Ordinal));
+    }
+
+    private static readonly (string Path, string Text)[] ImageCase =
+    [
+        (".devbook/arc42/workspace.dsl", """
+            workspace "Image" {
+                !identifiers hierarchical
+                model {
+                    shop = softwareSystem "Shop" "Sells things." {
+                        api = container "API" "Takes orders." {
+                            orders = component "Orders" "Order handling."
+                        }
+                    }
+                }
+                views {
+                    image shop.api.orders orders-code {
+                        title "Orders code"
+                        mermaid c4/generated/code/orders.mmd
+                    }
+                    image shop.api.orders gone {
+                        mermaid c4/generated/code/gone.mmd
+                    }
+                }
+            }
+            """),
+        (".devbook/arc42/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n"),
+        (".devbook/arc42/building-blocks/orders.md", """
+            # Orders
+
+            ```meta
+            c4: [shop.api.orders]
+            ```
+
+            ## Structure
+
+            ![Orders code](c4:orders-code)
+            """),
+    ];
+
     private static readonly (string Path, string Text)[] BrainCases =
     [
         ("README.md", "# My Brain\n\n```meta\nindex: root\n```\n"),

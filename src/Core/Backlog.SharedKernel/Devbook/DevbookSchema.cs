@@ -64,8 +64,39 @@ public static class DevbookSchema
     /// </summary>
     public static IReadOnlyList<string> StateFields { get; } = [.. DecisionRecordFields, .. ReviewFields];
 
-    /// <summary>The two ways a bounded context ships.</summary>
-    public static IReadOnlyList<string> DeploymentValues { get; } = ["service", "module"];
+    /// <summary>
+    /// The migration devbook contract 39 (devbook 1.38.0) ships for what it retired
+    /// in favour of the C4 workspace: the <c>context-map</c> file type, the
+    /// <c>bounded-context</c> chapter type and the <c>deployment</c> field. A context
+    /// is the C4 element its <c>context.md</c> names in <c>c4</c>, and how it ships is
+    /// that element's kind. A leftover is an error naming this migration.
+    /// </summary>
+    public const string ContextMapMigration = "039-context-map-joins-c4";
+
+    /// <summary>The <c>domain/</c> file type contract 39 retired.</summary>
+    public const string RetiredFileType = "context-map";
+
+    /// <summary>The <c>domain/</c> chapter type contract 39 retired.</summary>
+    public const string RetiredChapterType = "bounded-context";
+
+    /// <summary>The field contract 39 retired.</summary>
+    public const string RetiredDeploymentField = "deployment";
+
+    /// <summary>The fields whose entries name C4 workspace elements: <c>c4</c>, what
+    /// a chapter or file is about, and <c>c4-touches</c>, what its consequences name.
+    /// <c>arc42/</c> and <c>domain/</c> only, at either level — a <c>context.md</c>
+    /// names the element that hosts its context in <c>c4</c>.</summary>
+    public static IReadOnlyList<string> C4Fields { get; } = ["c4", "c4-touches"];
+
+    /// <summary>Whether the folder takes <see cref="C4Fields"/>.</summary>
+    public static bool AllowsC4(DevbookFolder folder) => folder is DevbookFolder.Arc42 or DevbookFolder.Domain;
+
+    /// <summary>Whether a <c>type</c> is the one contract 39 retired at this level in
+    /// this folder.</summary>
+    public static bool IsRetiredType(DevbookFolder folder, DevbookMetadataLevel level, string? value) =>
+        folder == DevbookFolder.Domain
+        && value is not null
+        && string.Equals(value.Trim(), level == DevbookMetadataLevel.File ? RetiredFileType : RetiredChapterType, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The values <c>sync</c> may take — contract 25, ahead of the rest
     /// of this class; <see cref="DevbookSync"/> holds the field's levels.</summary>
@@ -80,7 +111,7 @@ public static class DevbookSchema
 
     private static readonly string[] DomainChapterTypes =
     [
-        "bounded-context", "aggregate", "entity", "value-object", "enum",
+        "aggregate", "entity", "value-object", "enum",
         "shared-value-objects", "shared-enums", "ubiquitous-language",
         "domain-service", "domain-event", "feature", "sub-feature",
         "requirements", "requirement", "invariants", "invariant",
@@ -89,7 +120,7 @@ public static class DevbookSchema
 
     private static readonly string[] DomainFileTypes =
     [
-        "context-map", "context", "domain", "actors", "features", "skills",
+        "context", "domain", "actors", "features", "skills",
         "requirements", "invariants", "model", "flow", "dependencies"
     ];
 
@@ -151,6 +182,10 @@ public static class DevbookSchema
     public static bool IsKnownType(DevbookFolder folder, DevbookMetadataLevel level, string? value, string? fileName = null)
     {
         if (string.IsNullOrWhiteSpace(value)) return false;
+
+        // A retired type is not a page's own filename either: `context-map.md`
+        // stating `type: context-map` is the map contract 39 retired.
+        if (IsRetiredType(folder, level, value)) return false;
 
         var normalised = value.Trim();
         var set = level == DevbookMetadataLevel.File ? FileTypes(folder) : ChapterTypes(folder);
@@ -217,21 +252,6 @@ public static class DevbookSchema
     /// here.</summary>
     public static bool IsExtensionKey(string? key) =>
         key is not null && key.TrimStart().StartsWith(ExtensionPrefix, StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Whether a bounded context's two <c>deployment</c> statements disagree — the
-    /// <c>bounded-context</c> chapter in <c>context-map.md</c> and the file-level
-    /// block of its <c>context.md</c>. A value on one side only is a disagreement
-    /// too; neither side stating one is not.
-    /// </summary>
-    public static bool DeploymentDisagrees(string? chapterValue, string? contextValue)
-    {
-        var chapter = string.IsNullOrWhiteSpace(chapterValue) ? null : chapterValue.Trim();
-        var context = string.IsNullOrWhiteSpace(contextValue) ? null : contextValue.Trim();
-        if (chapter is null && context is null) return false;
-
-        return !string.Equals(chapter, context, StringComparison.OrdinalIgnoreCase);
-    }
 }
 
 /// <summary>Which block a metadata record came from: a file's, under its
