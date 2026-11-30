@@ -21,6 +21,35 @@ public sealed class DevbookFolderOpenService(IDevbookFolderSource source, IFolde
             throw new DevbookFolderOpenException($"The devbook folder was not found at {folderPath}.");
         }
 
+        await LaunchAsync(folderPath, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Opens the whole Brain folder, whichever tab is on screen: the Brain is one
+    /// workspace with its rules at its root, so that is the folder worth an editor
+    /// window, not the one area the menu happens to show.
+    /// </summary>
+    public async Task OpenBrainAsync(IDevbookPersonalSource brain, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(brain);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var location = brain.Resolve(brain.FolderKey);
+        if (!location.Available || string.IsNullOrWhiteSpace(location.FullPath))
+        {
+            throw new DevbookFolderOpenException(location.Message ?? "The Brain folder is not set.");
+        }
+
+        if (!Directory.Exists(location.FullPath))
+        {
+            throw new DevbookFolderOpenException($"The Brain folder was not found at {location.FullPath}.");
+        }
+
+        await LaunchAsync(location.FullPath, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task LaunchAsync(string folderPath, CancellationToken cancellationToken)
+    {
         try
         {
             await launcher.OpenFolderAsync(folderPath, cancellationToken).ConfigureAwait(false);

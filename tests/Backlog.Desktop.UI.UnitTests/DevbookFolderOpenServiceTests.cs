@@ -83,6 +83,42 @@ public sealed class DevbookFolderOpenServiceTests : IDisposable
         Assert.Same(failure, error.InnerException);
     }
 
+    [Fact]
+    public async Task Opens_the_brain_root_folder()
+    {
+        var brainFolder = TempDir();
+        var launcher = new RecordingFolderEditorLauncher();
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), launcher);
+
+        await service.OpenBrainAsync(new BrainFolderSource(() => brainFolder), TestContext.Current.CancellationToken);
+
+        Assert.Equal(Path.GetFullPath(brainFolder), Path.GetFullPath(launcher.OpenedFolder!));
+    }
+
+    [Fact]
+    public async Task Refuses_to_open_a_brain_with_no_folder_set()
+    {
+        var launcher = new RecordingFolderEditorLauncher();
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), launcher);
+
+        await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenBrainAsync(new BrainFolderSource(() => null), TestContext.Current.CancellationToken));
+        Assert.Null(launcher.OpenedFolder);
+    }
+
+    [Fact]
+    public async Task Reports_a_launcher_failure_on_the_brain_without_rewording_it()
+    {
+        const string launcherMessage = "Couldn't open VS Code. Install the 'code' command.";
+        var brainFolder = TempDir();
+        var failure = new FolderEditorLaunchException(launcherMessage);
+        var service = new DevbookFolderOpenService(new DevbookFolderSource(NewSettingsStore(TempDir())), new ThrowingFolderEditorLauncher(failure));
+
+        var error = await Assert.ThrowsAsync<DevbookFolderOpenException>(() => service.OpenBrainAsync(new BrainFolderSource(() => brainFolder), TestContext.Current.CancellationToken));
+
+        Assert.Equal(launcherMessage, error.Message);
+        Assert.Same(failure, error.InnerException);
+    }
+
     public void Dispose()
     {
         foreach (var temp in _temps) temp.Dispose();
