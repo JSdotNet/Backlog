@@ -586,7 +586,7 @@ The Context map's lines between two core contexts take `#F0A33A`, an amber of
 their own. `color-primary` is the gold that says a thing is followable, and a
 line is not a control; every other line on the map takes
 `color-border-strong`. The card says core in words, in the same amber, and so
-does the heading over List's Core group; the legend names both colours, so the
+does the heading over List's Core group. The legend names both colours, so the
 amber is never the only thing that says which contexts are core. The card a pick
 would open says *zoom in* in `color-primary`, because that is followable.
 
@@ -600,9 +600,9 @@ The Context map and a context's Neighbours never show at once, so amber's two
 meanings never meet on one screen. It is one token, not a second row.
 
 The Requirements page marks the requirement kind in `#8FB4F0`, a soft blue of
-its own: the top edge of the card that says what a requirement is, the word
-*SHALL* in each requirement's sentence, the edge of the open feature in the
-feature list and the tested part of each feature's bar. The Features page spends
+its own. It colours the top edge of the card that says what a requirement is, the
+word *SHALL* in each requirement's sentence, the edge of the open feature in the
+feature list, and the tested part of each feature's bar. The Features page spends
 it the same way: a card's *n req · m tested* tally, and the tested part of the
 bar in the picked feature's *What it promises* pane. It is not gold, because
 none of these is followable, and not teal, which is the Brain's. Each sits beside
