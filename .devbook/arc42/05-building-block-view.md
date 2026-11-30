@@ -6,10 +6,10 @@
 ## Container View
 
 ```meta
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/domain/context-map.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
 ```
 
-Container boundaries below are the deployable and runtime split. The domains they serve are in `.devbook/domain/context-map.md#subdomain-landscape` and each context's `.devbook/domain/<context>/domain.md`.
+Container boundaries below are the deployable and runtime split. The domains they serve are the components tagged `Core`, `Supporting` or `Generic` in the C4 workspace, and each context's `.devbook/domain/<context>/domain.md`.
 
 The desktop's canonical store is one SQLite database, `backlog.db` (local ADR 0003);
 a task's content is markdown text held in it. The cloud keeps the replica in Cosmos DB
@@ -266,7 +266,7 @@ Capture sources and background workers run inside the desktop process, so extern
 ### MCP channel
 
 ```meta
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/domain/context-map.md"]
+related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/05-building-block-view.md"]
 ```
 
 The MCP server is a channel, like the desktop shell, and not a context (local ADR 0073 §6). It owns no domain data. Each tool group is one `[McpServerToolType]` class, listed in `BacklogMcpTools.Groups` with the feature key that switches it, and passes a call to one context's Abstractions. Each context chapter's **Over MCP** section names its groups, or says it has none.
@@ -459,7 +459,7 @@ The GitHub, Claude and Azure Foundry settings stores seal their keys with the sa
 
 On the desktop the Sync Client also carries the capture path. `TaskReplicaMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
 
-`InboxCaptureDelivery` in `Backlog.Infrastructure.Capture` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/domain/context-map.md#strategic-rules`).
+`InboxCaptureDelivery` in `Backlog.Infrastructure.Capture` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
 
 **The Settings screen** is the shell's: `Settings.razor` in `Backlog.Desktop.UI/Settings`, drawn in the component library's `SettingsFrame`. The frame holds:
 

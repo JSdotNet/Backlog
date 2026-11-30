@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/domain/context-map.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or modules, and

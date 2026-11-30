@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.devbook]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md]
 ```
 

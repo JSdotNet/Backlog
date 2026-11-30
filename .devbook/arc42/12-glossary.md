@@ -1,10 +1,10 @@
 # 12. Glossary
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#shared-data-types", ".devbook/domain/context-map.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#shared-data-types", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md"]
 ```
 
-`.devbook/domain` owns domain vocabulary (context names, aggregates, events): see `.devbook/domain/context-map.md#subdomain-landscape` for the landscape and the `## Ubiquitous Language` section of a context's `.devbook/domain/<context>/domain.md`. This glossary lists only system-wide architecture terms.
+`.devbook/domain` owns domain vocabulary (context names, aggregates, events): see the tagged context elements in the C4 workspace for the landscape and the `## Ubiquitous Language` section of a context's `.devbook/domain/<context>/domain.md`. This glossary lists only system-wide architecture terms.
 
 ## Terms
 

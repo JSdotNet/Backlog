@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.goals]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
 ```
 

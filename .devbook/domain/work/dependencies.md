@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/domain/context-map.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/domain/calendar/context.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0050-events-is-its-own-bounded-context.md, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/domain/calendar/context.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or

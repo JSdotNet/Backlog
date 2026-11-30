@@ -162,7 +162,7 @@ public sealed class DevbookLobesTests : IDisposable
     {
         var graph = await ReadAsync();
 
-        Assert.Equal(DevbookLobe.Stem, Chapter(graph, ".devbook/domain/context-map.md").Lobe);
+        Assert.Equal(DevbookLobe.Stem, Chapter(graph, ".devbook/tech/technology-graph.md").Lobe);
     }
 
     [Fact]
@@ -536,7 +536,6 @@ public sealed class DevbookLobesTests : IDisposable
         Write(root, ".devbook/arc42/01-introduction-and-goals.md", "# Introduction\n\nGoals.\n");
         Write(root, ".devbook/arc42/adr/README.md", "# Decisions\n\nThe records.\n");
         Write(root, ".devbook/arc42/adr/0001-use-sqlite.md", "# Use SQLite\n\nDecided.\n");
-        Write(root, ".devbook/domain/context-map.md", "# Context map\n\nContexts.\n");
         Write(root, ".devbook/domain/inbox/context.md", "# Inbox\n\nThe context.\n");
         Write(root, ".devbook/domain/inbox/domain.md", """
             # Inbox domain

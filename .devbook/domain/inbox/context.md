@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.inbox]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 ```
 
