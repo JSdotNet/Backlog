@@ -496,6 +496,286 @@ While the search has text, the menu lists only matching pages, drops an empty gr
 
 Each group of the page is a card, and its headline says whether this device is paired. The section declares all seven card titles, both states' among them, for the settings search. The shell lists the page under Product areas and keeps it alive across moves to other pages. While the Sync feature is off, it is marked `Off`, with only the Features-page note.
 
+### UI Components
+
+```meta
+related: [".devbook/arc42/tdr/README.md#records", ".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/arc42/adr/guidelines/0011-centralized-frontend-styling-variables.md"]
+```
+
+`Backlog.UI.Components` (`src/Core/Backlog.UI.Components`) is the shared control library every
+screen renders through, on the desktop and, through `Backlog.Mobile.UI`, on the phone. It holds
+the controls, the design tokens in `wwwroot/components.css`, and the pointer and scroll scripts in
+`wwwroot/components.js`. The module UIs and the shell are its hosts: they place its controls and
+hand them data, and own no control of their own. The storybook renders every control in
+isolation, and is the review surface each map below names. The rules the controls follow are the
+design guidelines'; where a control falls short of one, a debt record says so
+(`tdr/`, records 0005–0023).
+
+#### Interaction
+
+```meta
+related: [".devbook/design/interaction-guidelines.md#materialization"]
+```
+
+Where the interaction rules (`design/interaction-guidelines.md`) live in code.
+
+| Rule area | Where it lives | Review surface |
+|---|---|---|
+| Auto-save, debounce, indicator | `SaveIndicator` in the shared library; `TasksDesktopState` in the desktop app | Storybook → *Feedback* → **SaveIndicator**; *Entry edit* |
+| Toasts and feedback | `Toast`, `ToastHost`, `Alert`, `EmptyState`, `Spinner` | Storybook → *Feedback* |
+| Inline confirmation | `CopyButton` in the shared library | Storybook → *Buttons* → **CopyButton** |
+| Focus and selection | Every interactive component declares its own `:focus-visible` outline at `border-width-2` with a 2 px offset | Storybook → every page |
+| Empty / loading / error states | `EmptyState`, `Spinner`, `Alert` | Storybook → *Feedback* |
+| Popover button | `PopoverButton` in `Backlog.UI.Components/Overlays` | Storybook → *Overlays* → **PopoverButton** |
+| Press feedback, busy actions, scoped loading | `src/Core/Backlog.UI.Components`: `AppButton`, `TaskAction`, `ConfirmDialog` and more, below | Storybook → *Buttons*, *Overlays*, *Feedback* → **A region refreshing in place**, *File view* |
+| Drag-and-drop reordering (items) | The **shared library**, in two halves: `taskListDrag` and `TaskListView.razor` | Storybook → *Task list*, *Prompt tasks* and *Roadmap*, listed below; the Calendar in the desktop web harness |
+
+- **Auto-save, debounce, indicator:** *Entry edit* shows a debounced text save
+  while typing, an immediate save on a task toggle, and nothing while idle.
+- **Inline confirmation:** the line is a `role="status"` line beside the button.
+  The glyph cross-fades into a check for the same few seconds, at
+  `transition-base`/`ease-out`, the same pairing and recorded deviation from
+  `ease-bounce` as the saved-confirmation flash.
+- **Popover button:** a transparent full-screen backdrop, drawn only while the
+  panel is open as `ContextMenu` does it, catches the outside click, so no
+  document listener outlives the panel. It covers the trigger too, which is how
+  a second press closes it.
+- **Press feedback, busy actions, scoped loading:**
+  - `AppButton`'s `Busy` keeps the button focusable through `aria-disabled`.
+    `TaskAction` has `Busy` and `Blocked`, and `ConfirmDialog` is busy until its
+    act lands.
+  - The rest are `Modal.CloseDisabled`, `FileView.Refreshing`, `Spinner` and
+    `Skeleton`. The generic `:active` and `[aria-busy]` rules sit in
+    `components.css`.
+  - Hosts copy the dashboard's pattern: each part loads on its own, and a
+    refresh keeps its figures under the frame's busy mark.
+- **Drag-and-drop reordering (items):**
+  - `taskListDrag` in `Backlog.UI.Components/wwwroot/components.js` carries the
+    pointer gesture and the edge autoscroll. `TaskListView.razor` carries the
+    grip, the drop preview, the keyboard move and the announcement.
+    `RoadmapTimeline` runs the same gesture against a time axis.
+  - The edge autoscroll is one frame loop for every pointer drag. The Board's
+    card drag and the Calendar's drag (a chip, a shelf plan) hand themselves to
+    it, the Calendar through `window.backlogDragAutoscroll`.
+  - The module screens are hosts, not owners: `TasksPane.razor` passes
+    `Reorderable`/`OnReorder` and applies the move it is handed.
+  - The review surfaces are:
+    - *Task list* → **Reordering, by pointer and by key**;
+    - *Prompt tasks*, for the link gesture the same pointer machinery drives;
+    - *Roadmap* → **Moving a bar, and moving it without a mouse**;
+    - the Calendar in the desktop web harness, for a drag to a day scrolled out
+      of view. Its grid is the Calendar module's, so it has no story (local
+      [ADR 0056](adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §1).
+
+#### Content editing
+
+```meta
+related: [".devbook/design/content-editing.md#materialization"]
+```
+
+Where the editing model (`design/content-editing.md`) lives in code. The body and the escape
+hatch rows are the Backlog pane's, which hosts these controls in `Backlog.Modules.Work.UI`.
+
+| Piece | Where | Review surface |
+|---|---|---|
+| Parser | `MarkdownPreview` (`src/Core/Backlog.SharedKernel/Markdown/MarkdownPreview.cs`) | Storybook → *Markdown* → **Blocks the parser produces**, which lists what the source in the first story parsed to |
+| Read view | `MarkdownView` | Storybook → *Markdown*; *Markdown document* |
+| Live block editing | `MarkdownLiveEditor` over `MarkdownSourceBlocks` and `MarkdownLiveState`; no product screen adopts it | Storybook → *Markdown* → *Live editing* |
+| Document surface | `FileView`: a file's header and its body, the body scrolling under a fixed header | Storybook → *File view*; *Markdown document* → **Reading a knowledge chapter** for a chapter's records in the body |
+| What a file says it is for | A file opening with YAML frontmatter can state it above the body instead of through it | Storybook → *File content* → **What the file says it is for** |
+| Comparison surface | `MarkdownCompare` and `MarkdownCompareView`, aligned by heading and never by line | Storybook → *Section comparison*, and *File view* → **Two versions, aligned by the pane** |
+| Chapter remarks | `MarkdownView` comments, anchored to a block index, drawn inline or in a margin column. In the margin a block's row never grows to fit its remarks: they run on down the column, the next block's remarks start below them, a chapter insert moves below them, and only the end of the chapter grows; without the margin script, or below the narrow breakpoint, rows stack as before. An orphaned remark or proposal stands beside its remembered block, marked approximate, and a remark is counted there; hovering or focusing a remark highlights its block, and the reverse | Storybook → *Markdown document* → **The same comments, in the margin**; **A crowded margin** |
+| Code blocks | `CodeView` — line numbers, copy button, per-language highlighting on the tokens in `color-scheme.md#syntax-highlighting-tokens` | Storybook → *Code* |
+| Metadata sigils | `MetadataBadge`, `StatusBadge`, `PriorityBadge`, `TagChip` | Storybook → *Badges* |
+| Task lists | `MarkdownView` checkbox, toggling straight back into the source | Storybook → *Entry edit* → **A checkbox writes back to the source** |
+| Scheduling and dependency tokens | Read and written by `EntryTextParser`; `TaskAction` is the shape a control over one takes | Storybook → *Inputs* → **A date, a time and a repeat**, **TaskAction — set it, see it, clear it** |
+| Entry list and detail pane | `SplitPane` over a `TaskListView` of entries and one open entry | Storybook → *Task list*; *Layout* → **SplitPane**, **SplitPane, anchored to the end** |
+| The body | One `MarkdownEditor` over the prose and the `##` chapters together | Backlog pane → the open entry's body |
+| Raw-Markdown escape hatch | The whole entry's canonical text in a mono `TextArea`, with the live "reads as" hint under it | Backlog pane → Ctrl+Shift+M |
+
+- **Read view:** *Markdown* covers every block and inline. *Markdown document*
+  covers a section with copy, remarks and a way into the editor.
+- **Live block editing:** `MarkdownSourceBlocks` cuts the body into verbatim
+  segments along `MdBlock.Source` and splices an edited one back with `Replace`.
+  Every block is rendered except the one holding the caret, which opens as its
+  own source; lines no block claims show as a labelled raw passthrough. Undo and
+  redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y and the Edit menu) cover the whole
+  document, not the open block. Typing is grouped per word, ticks and joins are
+  steps of their own, and the newest 500 steps are kept until the host sets a
+  new document.
+- **Document surface:** the header also carries what a reader does to the file
+  (copy, edit, compare). It carries the file's own `meta` record too, with the
+  status beside the name, where it stays while the body moves
+  (`design/content-editing.md#knowledge-metadata-blocks`). A Markdown body is read whole: each chapter's
+  `meta` status beside its heading, each diagram where its fence is, a copy
+  button per chapter, and remarks in the margin.
+- **What a file says it is for:** the block shows the description as prose,
+  `applyTo` and `tools` as badges, and every other key as a label and a value.
+  A view must not hide what it does not show. It is asked for, never
+  assumed, and leaves the read view when shown. `---` parses as a divider, so
+  frontmatter otherwise reads as two rules around a run-together paragraph. A
+  buffer being edited keeps the block verbatim, since a save without those lines
+  would drop them.
+- **Comparison surface:** `MarkdownCompare` is a pure function over two texts.
+  `Bare` gives up its frame so `FileView` can show it without a second header or
+  scroll region.
+- **Entry list and detail pane:** the `SplitPane` is anchored to the end, so the
+  open entry is the fixed half and the list flexes. The open entry holds:
+  - its own row (the title as a field);
+  - its body (one `MarkdownEditor` over the whole text with no label above it);
+  - the `TaskAction` rows;
+  - the selectors;
+  - the raw hatch.
+- **The body:** a step is a `##` chapter written in the body as text. A person edits it there as text;
+  `[x]` in its heading or `!done` on its line ticks it. There is no step list and no Steps / Markdown switch. A
+  `view:` token is kept and not read (`design/content-editing.md#scheduling-and-dependency-tokens`).
+
+
+#### Type, spacing and layout tokens
+
+```meta
+related: [".devbook/design/typography-and-layout.md#materialization"]
+```
+
+Which of the scales in `design/typography-and-layout.md` the stylesheet declares.
+
+Declared in `src/Core/Backlog.UI.Components/wwwroot/components.css`; shown in the
+storybook's *Foundations* page, which measures each token in the live document
+rather than transcribing it.
+
+| Scale | Materialized | Not yet declared in code |
+|---|---|---|
+| Font families | all three | — |
+| Font sizes | `xs`–`4xl` | `5xl` |
+| Line heights | `tight`, `normal` | `none`, `relaxed` |
+| Weights, letter spacing | weights `normal`–`bold`; letter spacing `widest` | weight `light`; the other letter-spacing steps |
+| Spacing | `xs`–`xl` | `0`, `2xl`, `3xl`, `4xl` |
+| Border radius | `none`, `sm`, `md`, `lg`, `full` | `xl` |
+| Border width | all three | — |
+| Shadows | `sm`, `md`, `lg` | `none`, `xl`, `inner` |
+| Motion | `fast`, `base`, `slow` (duration and easing bundled into one token each) | `instant`, `page`; easing is not separately tokenized |
+| Z-index | — | the whole scale |
+| Icon sizes | — | the whole scale |
+
+- A scale being **partly** declared is not a violation — the rule is that no size
+  outside the scale may be introduced. A component needing `font-size-5xl` adds
+  the token from the table above; it MUST NOT invent a value.
+- **Fonts are declared but not loaded.** Nothing in the repository ships Inter,
+- **Shadow values in code are the dark-reduced ones.** `shadow-md` is declared at
+  `0.07` and `shadow-lg` at `0.11`. The table above lists the raw values, and the
+  stylesheet already applies the ~30% dark-mode reduction. `shadow-sm` is
+  declared unreduced, because it is subtle enough that the reduction would not
+  show.
+- One layout token exists in code that is not a design-system token:
+  `--pane-min-width` (22 rem), how little room a pane resizer must leave the
+  content beside it. It is a component measurement, named for the split rather
+  than for what a host puts in it.
+
+#### Accessibility semantics
+
+```meta
+related: [".devbook/design/accessibility.md#materialization"]
+```
+
+How the controls carry the accessibility rules (`design/accessibility.md`).
+
+The storybook is the review surface. Every component renders there in isolation
+with the semantics it ships with. Roles, labels, focus order and focus
+visibility can therefore be checked one component at a time.
+
+What holds today:
+
+| Rule | Materialized as |
+|---|---|
+| Names & roles | Composite widgets declare their roles. |
+| Live regions | Each transient status has its live region. |
+| Focus visibility | Every interactive component sets its own `:focus-visible` outline. |
+| Non-native focus targets | Scrollable regions that take focus say so and show it (`FileView` body, `CodeView` body) |
+| Reduced motion | Honored per component. |
+| Not by colour alone | Each state carries more than colour. |
+
+**Names & roles** by widget:
+
+- `role="tree"`/`treeitem` (TreeView)
+- `role="tablist"`/`tab` (Tabs)
+- `role="menu"`/`menuitem` (MenuList)
+- `role="switch"` (Toggle, because a checkbox role would announce the wrong
+  control)
+- `role="separator"` (SplitPane resizer)
+- `role="search"` (SearchBox)
+- `role="region"` with a label (FileView, CodeView, GraphView)
+
+**Live regions** by component:
+
+- `SaveIndicator` is `role="status"` + `aria-live="polite"`. `ToastHost` is one
+  polite live region for the page, with warnings and errors raised to
+  `role="alert"` inside it.
+- `CodeView`'s copy result is a `role="status"` line rather than a changed
+  button label. `CopyButton` draws it as a glyph as well, because a task row and
+  the task panel hide the line and keep only its announcement.
+- `TaskListView` and `RoadmapTimeline` each carry one for reorder, per
+  `design/accessibility.md#reorder-announcements`.
+
+**Reduced motion** by component:
+
+- The fold chevron and toggle drop their transitions.
+- The spinner stops turning and becomes an opacity-only pulse.
+- The skeleton stops altogether rather than substituting one.
+- Graph cards keep colour transitions only.
+- The copy confirmation keeps its cross-fade but stops scaling.
+
+**Not by colour alone:** save state carries text, not just a dot, and badges
+carry their label. The inert-link style is a dotted underline as well as a
+colour. An address in a task title, which a pointer follows though it is no
+anchor, wears the link colour, the same dotted underline and a pointer cursor.
+It keeps them on a finished task, whose title colour it takes.
+
+- **Both app channels are web-rendered.** The desktop and the Android head each
+  host Razor components in a WebView (the phone's from `Backlog.Mobile.UI` over
+  the shared library). Every accessibility rule therefore applies as written. MAUI's
+  `SemanticProperties` govern only a popped-out window's two caption toggles,
+  which are native (`design/component-libraries.md`). The IDE webviews have no
+  implementation to check.
+
+#### Colour tokens
+
+```meta
+related: [".devbook/design/color-scheme.md#materialization"]
+```
+
+Where the palette in `design/color-scheme.md` is declared, and what checks it.
+
+| Aspect | Where |
+|---|---|
+| Declaration | `src/Core/Backlog.UI.Components/wwwroot/components.css`, `:root`, the only place these values exist in code. |
+| Review surface | Storybook → *Foundations* → **Colour** |
+
+The desktop's `app.css` links that declaration and adds app-specific values
+only.
+
+The Foundations page does not transcribe `design/color-scheme.md`. It reads the tokens out of
+the live document, computes each ratio, and scores it against the thresholds in
+[Contrast Rules](../design/color-scheme.md#contrast-rules-wcag-aa-minimum). A value edited in
+`components.css` and not there therefore shows up as a mismatch rather than
+passing unnoticed. The measured pairs in
+[Surface and Border Deviation](../design/color-scheme.md#surface-and-border-deviation) come from the same
+page, so the evidence the customization guide asks of an override is generated
+rather than asserted.
+
+`DesignTokenTests.Every_colour_the_library_declares_matches_the_value_in_dotdesign`
+closes the same loop at build time. It fails when:
+
+- a value in `design/color-scheme.md` and a value in `components.css` disagree;
+- that file's own tables disagree with each other;
+- the stylesheet declares a colour that file does not name.
+
+The deviation chapter is excluded from that comparison, because its second column
+is deliberately a value the product does not use.
+
+Materialized: every palette token, every code-theme token, and every band
+identity token. Each band reuses a value the palette or the code theme already
+carries.
+
 ## Mobile App
 
 ```meta
