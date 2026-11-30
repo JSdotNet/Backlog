@@ -1753,6 +1753,11 @@ any of its repositories.
   The move is a [hand move](domain.plan.md#roadmap-item), so the item is no longer
   placed by its effort. Every part draws over its one moved window
   ([Placing a plan in time](features.md#placing-a-plan-in-time)).
+- Each part [says which part it is](requirements.md#requirement-each-part-says-which-part-it-is):
+  an `N/M` chip on its bar, and "Part N of M · also in" the other drawn bands in
+  its detail. Pointing at one part
+  [marks its sibling parts](requirements.md#requirement-pointing-at-one-part-marks-its-siblings),
+  so one plan drawn several times reads as one plan.
 
 Work that names no repository, or only unconfigured ones, sits in a last band of
 its own. That band takes no colour and shows no name, and a screen reader hears it
@@ -1833,10 +1838,27 @@ Inbox and the Devbook take the screen over it as over the task list, and closing
 either returns to the roadmap.
 
 Escape does not leave the roadmap: it puts a grabbed bar back and dismisses the
-planning dialogs. A narrower window never closes it. Opening the Dashboard, Tools,
+planning dialogs. Pressed in the chart with no grab or gesture to cancel, it
+[releases a pinned trace](requirements.md#requirement-escape-releases-a-pin-once-nothing-is-grabbed).
+A narrower window never closes it. Opening the Dashboard, Tools,
 the session list or the pull requests list from it and closing them again returns
 to it. A roadmap left open from before the view switch reopens as the roadmap
 view.
+
+A long plan is read along its arrows, and one arrow at a time loses the thread.
+Pointing at a bar or a milestone, or giving it focus,
+[traces its whole chain](requirements.md#requirement-pointing-at-something-traces-its-whole-chain)
+upstream and downstream and dims the rest, its sibling parts aside. To follow a chain that runs off
+screen, the reader pins the trace with the
+[arrow-count badge](requirements.md#requirement-the-arrow-count-badge-pins-the-trace)
+or [T](requirements.md#requirement-t-pins-the-trace-of-what-has-focus), and it
+stays while the pointer moves on. A pin
+[ends when what it is on leaves the chart](requirements.md#requirement-a-pin-is-let-go-when-its-bar-leaves-the-chart).
+Arrows that would run over each other
+[are drawn apart where there is room](requirements.md#requirement-arrows-sharing-a-corridor-are-drawn-apart),
+and an arrow that doubles back within its row
+[never runs through its bar](requirements.md#requirement-a-detour-under-its-own-row-steps-down-only),
+so a traced chain reads as one line per link.
 
 ### Rescheduling without a mouse
 
