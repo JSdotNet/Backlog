@@ -42,9 +42,10 @@ accepted by the repository owner at its Personal Validation gate: a
 notification's images travel as attachments the owner desktop uploads. It
 is built by flow-code run `run-mwy3bo2q-bp42ba`.
 
-§7 was levelled with that build, and §8 proposed, in place on 2026-11-30 by flow-spec run
-`run-mx3okqe5-5bscll`: an agent attaches images to `notify` and `ask` by path, from
-registered checkouts only. §8 amends §4 of local ADR 0058. It is not yet accepted or built.
+§7 was levelled with that build, and §8 added, in place on 2026-11-30 by flow-spec run
+`run-mx3okqe5-5bscll`, accepted by the repository owner at its Personal Validation gate: an
+agent attaches images to `notify` and `ask` by path, from registered checkouts only. §8
+amends §4 of local ADR 0058. It is not yet built.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It **extends** ADR 0005 with a fourth replica container,
@@ -325,7 +326,7 @@ one, and any beyond the sixth stay in the run's own panel at the desktop.
 
 ### 8. An agent attaches images by path, and only registered checkouts are read
 
-**Proposed 2026-11-30.** The MCP tools `notify` and `ask` take an optional `images`
+**Amended 2026-11-30.** The MCP tools `notify` and `ask` take an optional `images`
 argument. It is a list of full paths of files on the owner's desktop. The desktop app reads
 each file and sends it through §7, unchanged from there on. Any MCP client could otherwise
 have the app read and upload any file the person can read, so the app decides what a path
@@ -622,7 +623,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-11-30 | §8 proposed: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
+| 2026-11-30 | §8 added: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
 | 2026-11-30 | §7 levelled with the build: the owner's centre draws from its own files and other desktops show names; a push answers a change with missing attachments in `AttachmentsMissing`, stores the rest, and the owner uploads again under the same ids. | PR #2108 built it so, and the decision text still described one render hook and a refused push. |
 | 2026-11-24 | §2: the owner rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §2): a revoked device must not answer, and a paired one still can. |
 | 2026-11-18 | §7 added: a notification's images travel as ADR 0014 attachments the owner desktop uploads outside the run gate, listed beside the document and named in the body as `backlog-attachment:<id>`, which the phone's render hook fetches; the blob backstop is their only release. The Personal Validation question carries up to six of the run's evidence screenshots. | The person reviews runs from the phone, where the evidence paths open nothing. |
