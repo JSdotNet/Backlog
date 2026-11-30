@@ -117,8 +117,7 @@ entry card, a body is rendered on a deliberately compact ramp. A 48 px
 secondary labels.
 
 Both ramps are legitimate, and the surface decides which one
-applies. A document surface MUST use the table above. See
-`content-editing.md#materialization`.
+applies. A document surface MUST use the table above.
 
 ## Spacing Scale
 
@@ -346,58 +345,12 @@ Storybook → *Integrations* → **References** shows the same line.
 ## Materialization
 
 ```meta
-related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/color-scheme.md#materialization"]
+related: [".devbook/arc42/05-building-block-view.md#type-spacing-and-layout-tokens", ".devbook/arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/arc42/tdr/0018-the-fonts-are-declared-but-not-loaded.md", ".devbook/arc42/tdr/0019-the-z-index-scale-is-not-materialized.md"]
 ```
 
-Declared in `src/Core/Backlog.UI.Components/wwwroot/components.css`; shown in the
-storybook's *Foundations* page, which measures each token in the live document
-rather than transcribing it.
-
-| Scale | Materialized | Not yet declared in code |
-|---|---|---|
-| Font families | all three | — |
-| Font sizes | `xs`–`4xl` | `5xl` |
-| Line heights | `tight`, `normal` | `none`, `relaxed` |
-| Weights, letter spacing | weights `normal`–`bold`; letter spacing `widest` | weight `light`; the other letter-spacing steps |
-| Spacing | `xs`–`xl` | `0`, `2xl`, `3xl`, `4xl` |
-| Border radius | `none`, `sm`, `md`, `lg`, `full` | `xl` |
-| Border width | all three | — |
-| Shadows | `sm`, `md`, `lg` | `none`, `xl`, `inner` |
-| Motion | `fast`, `base`, `slow` (duration and easing bundled into one token each) | `instant`, `page`; easing is not separately tokenized |
-| Z-index | — | the whole scale |
-| Icon sizes | — | the whole scale |
-
-Rules and known gaps:
-
-- A scale being **partly** declared is not a violation — the rule is that no size
-  outside the scale may be introduced. A component needing `font-size-5xl` adds
-  the token from the table above; it MUST NOT invent a value.
-- **Fonts are declared but not loaded.** Nothing in the repository ships Inter,
-  Poppins or Fira Code. No host has an `@font-face` rule or a webfont link, so
-  text falls through to the system stack. The type tokens therefore describe an
-  intention rather than a fact. The storybook's **Typography** story measures this
-  and says so on the page. Closing the gap is a product decision between two
-  options:
-  - ship the `woff2` files from the library's own `wwwroot`, since the shipping
-    heads are offline-capable MAUI apps and a CDN is not an option;
-  - rewrite these tokens to name the system stack in use.
-
-  `[TODO: clarify]`
-- **The z-index scale is not materialized.** `components.css` uses small local
-  values (1–30) per stacking context instead. Those are not arbitrary in the
-  `9999` sense the rule was written against, but they are not the scale either.
-  Until the tokens are declared and adopted, the "use only the scale" rule is
-  aspirational for the web surfaces.
-- **Shadow values in code are the dark-reduced ones.** `shadow-md` is declared at
-  `0.07` and `shadow-lg` at `0.11`. The table above lists the raw values, and the
-  stylesheet already applies the ~30% dark-mode reduction. `shadow-sm` is
-  declared unreduced, because it is subtle enough that the reduction would not
-  show.
-- **Icon sizes are not tokenized.** `src/Core/Backlog.UI.Components/Icons/` holds
-  a set of Lucide-idiom outline glyphs, each hidden from assistive technology,
-  but no `icon-*` size token is declared. The status icons the save-state
-  vocabulary names are not in the set yet.
-- One layout token exists in code that is not a design-system token:
-  `--pane-min-width` (22 rem), how little room a pane resizer must leave the
-  content beside it. It is a component measurement, named for the split rather
-  than for what a host puts in it.
+Which of these scales the stylesheet declares is in the
+[building block view](../arc42/05-building-block-view.md#type-spacing-and-layout-tokens).
+The gaps are debt records
+[0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
+[0018](../arc42/tdr/0018-the-fonts-are-declared-but-not-loaded.md) and
+[0019](../arc42/tdr/0019-the-z-index-scale-is-not-materialized.md).
