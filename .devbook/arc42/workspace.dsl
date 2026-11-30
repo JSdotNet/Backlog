@@ -15,7 +15,14 @@
  * Editing: open this folder in c4hero, which writes the file back and keeps node
  * positions in a c4hero sidecar file beside it. The app does not read
  * that sidecar and does not need it. A large model may split into files under
- * `c4/`, which this workspace includes; none exist yet.
+ * `c4/`, which this workspace includes.
+ *
+ * The containers, the components a building block names in `code`, and each
+ * component's Code level are generated from the code into `c4/generated/` by
+ * devbook:c4-update, and included below; never edit a file there. The AppHost
+ * mapping the container level reads, `c4/aspire-map.json`, is hand-written and
+ * holds each container's name and description. A generated component takes its
+ * description from its project's <Description>.
  *
  * See tools/diagrams/C4.md.
  */
@@ -30,45 +37,53 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         backlog = softwareSystem "Prompt Backlog" "Local-first personal productivity system: capture, triage, tasks, roadmap, devbook and monitoring." {
 
-            desktop = container "Desktop App" "Windows client, and the only channel that runs the capture sources and manages every domain." ".NET MAUI Blazor Hybrid" {
-                shell = component "Shell" "Hosts the panes, the settings screen and the Ask AI panel, and decides which areas are offered." "Blazor"
-                work = component "Work" "Tasks and plans (local ADR 0073 §1): entries, sub-items and the entry text language, the Tasks pane, and the Roadmap view over planned work." "Class Library, Razor Class Library" "Core"
-                inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." "Class Library, Razor Class Library" "Core"
-                capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
-                goals = component "Goals" "Goals and impediments, and the pull requests that move them." "Class Library, Razor Class Library" "Supporting"
-                events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." "Class Library, Razor Class Library" "Supporting"
-                calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library"
-                devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." "Razor Class Library" "Core"
-                brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
-                insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library" "Supporting"
-                devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
-                sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
-                notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." "Class Library, Razor Class Library" "Generic"
-                repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
-                sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library" "Generic"
-                mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"
-                components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
-                workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
-                persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON"
-            }
-
-            mobile = container "Mobile App" "Capture-first client with offline storage." ".NET MAUI Blazor Hybrid"
-
-            ide = container "IDE Extension" "VS Code extension that captures into the inbox as a paired device." "TypeScript"
-
-            cloud = container "Cloud Service" "Thin optional sync layer: device sync, attachments, dictation transcription and push." "ASP.NET Core" {
-                gateway = component "API Gateway & Auth" "Minimal REST surface, device sessions and rate limiting." "ASP.NET Core"
-                syncService = component "Sync Service" "The only domain-aware service: stores sync state and serves the delta feeds." "ASP.NET Core"
-                transcription = component "Dictation Transcription" "Relays dictation audio to Foundry and keeps none of it." "ASP.NET Core"
-                webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
-                notificationService = component "Notification Service" "Tells a device to pull notifications, and carries no document itself." "Web PubSub, Notification Hubs"
-            }
-
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
-
-            cloudDb = container "Cloud Database" "Sync state, the replica containers and the device registry." "Cosmos DB" "Database"
-            attachments = container "Attachments" "Capture attachments, owner-scoped, beside the replica." "Azure Blob Storage" "Database"
         }
+
+        # --- generated from the AppHost: the containers the AppHost runs ---------
+
+        !include c4/generated/containers.dsl
+
+        !element backlog.desktop {
+            shell = component "Shell" "Hosts the panes, the settings screen and the Ask AI panel, and decides which areas are offered." "Blazor"
+            work = component "Work" "Tasks and plans (local ADR 0073 §1): entries, sub-items and the entry text language, the Tasks pane, and the Roadmap view over planned work." "Class Library, Razor Class Library" "Core"
+            inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." "Class Library, Razor Class Library" "Core"
+            capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
+            goals = component "Goals" "Goals and impediments, and the pull requests that move them." "Class Library, Razor Class Library" "Supporting"
+            events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." "Class Library, Razor Class Library" "Supporting"
+            calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library"
+            brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
+            insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library" "Supporting"
+            devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
+            sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
+            notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." "Class Library, Razor Class Library" "Generic"
+            repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
+            sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library" "Generic"
+            mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"
+            components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
+            workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
+            persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON"
+        }
+
+        !element backlog.cloud {
+            gateway = component "API Gateway & Auth" "Minimal REST surface, device sessions and rate limiting." "ASP.NET Core"
+            syncService = component "Sync Service" "The only domain-aware service: stores sync state and serves the delta feeds." "ASP.NET Core"
+            transcription = component "Dictation Transcription" "Relays dictation audio to Foundry and keeps none of it." "ASP.NET Core"
+            webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
+            notificationService = component "Notification Service" "Tells a device to pull notifications, and carries no document itself." "Web PubSub, Notification Hubs"
+        }
+
+        !element backlog.cloudDb {
+            tags "Database"
+        }
+
+        !element backlog.attachments {
+            tags "Database"
+        }
+
+        # --- generated from the project graph: the components building blocks name ---
+
+        !include c4/generated/components.dsl
 
         group "Capture sources" {
             youtube = softwareSystem "YouTube" "Subscription feed for content capture." "External"
@@ -287,6 +302,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             include *
             autolayout tb
         }
+
+        !include c4/generated/code.dsl
 
         dynamic backlog "capture-to-issue" "Capturing an item and pushing it to GitHub" {
             me -> backlog.desktop "Captures an entry"
