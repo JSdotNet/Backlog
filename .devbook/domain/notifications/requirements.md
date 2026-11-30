@@ -93,6 +93,122 @@ The system SHALL keep a Question Open until it is answered or closed, however mu
 - **When** a day passes
 - **Then** it is still Open, with no answer
 
+## Attaching images from an agent
+
+```meta
+type: requirements
+related: [.devbook/domain/notifications/features.md#attaching-images-from-an-agent, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#8-an-agent-attaches-images-by-path-and-only-registered-checkouts-are-read]
+```
+
+> What an agent gets when it names images on `notify` or `ask`, and what it can never read.
+
+### Requirement: An agent attaches images to an alert or a question
+
+```meta
+type: requirement
+```
+
+The system SHALL open the body of a notification that `notify` or `ask` publishes with the up to six images the call names by full path, SHALL answer the call without waiting for an upload, and SHALL refuse images on a relayed question.
+
+#### Scenario: An alert with a screenshot
+
+- **Given** an agent saved a 1 MB `after.png` in its worktree of a registered repository
+- **When** it calls `notify` with the full path of `after.png`
+- **Then** the call answers the notification's id before any upload
+- **And** the owner's centre and the phone show the image ahead of the body
+
+#### Scenario: A question about two layouts
+
+- **Given** two `png` files in a registered clone
+- **When** an agent asks "Which of these two layouts?" and names both files
+- **Then** the question opens with both images, in the order they were named
+
+#### Scenario: A relayed question
+
+- **Given** a session hook that relays a question dialog with its `toolUseId`
+- **When** the call names an image
+- **Then** it is refused, and no question is asked
+
+### Requirement: Attaching images needs the scope to report runs
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#4-scopes-decide-who-may-call-a-tool-that-is-switched-on]
+```
+
+The system SHALL refuse a `notify` or `ask` call that names images unless its caller holds both `notify:ask` and `runs:write`.
+
+#### Scenario: The question hook names an image
+
+- **Given** a caller with the Question hook grant, which holds `notify:ask` alone
+- **When** it calls `notify` with an image
+- **Then** the call is refused, and the same call without the image publishes
+
+### Requirement: Only a file in a registered checkout is read
+
+```meta
+type: requirement
+```
+
+The system SHALL read an image an agent names only when its path is a full path on a local fixed drive, lies inside a registered clone or one of its worktrees and outside `.git`, passes through no symbolic link or junction below that checkout, and opens a file whose real path lies inside the same checkout, at the call and again at every later read.
+
+#### Scenario: A path outside every checkout
+
+- **Given** `C:\Users\me\Pictures\id.png` exists and `C:\Users\me\Pictures\none.png` does not
+- **When** an agent names either one
+- **Then** both calls are refused with `notification.image_not_allowed` and the same message, and nothing is read
+
+#### Scenario: A junction inside the checkout
+
+- **Given** a folder `shots` in a registered clone that is a junction to a folder outside it
+- **When** an agent names `shots\a.png`
+- **Then** the call is refused with `notification.image_not_allowed`
+
+#### Scenario: A network path
+
+- **Given** an agent that names `\\host\share\a.png`
+- **When** it calls `notify`
+- **Then** the call is refused with `notification.image_not_allowed`, and the desktop contacts no host
+
+#### Scenario: A folder swapped after the call
+
+- **Given** an alert published with `shots\a.png`, and not yet uploaded
+- **When** `shots` is replaced by a junction to a folder outside the checkout
+- **Then** the desktop uploads nothing from it, and pushes the alert without that image
+
+#### Scenario: A worktree outside the clone's folder
+
+- **Given** a worktree at `D:\iswp\12` whose `.git` file and whose registered clone's git metadata name each other
+- **When** an agent names an image in it
+- **Then** the image is attached
+
+### Requirement: One refused image refuses the call
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/domain.invariants.md#invariant-a-notification-opens-with-at-most-six-screenshots]
+```
+
+The system SHALL publish nothing when any image a call names is refused, absent, over 5 MB, beyond the sixth, or not the `png`, `jpeg` or `webp` its extension names by its first bytes, or when the body and the image references together pass 32 KB, and SHALL name the image by its place in the list and the rule it broke.
+
+#### Scenario: One of two images is too large
+
+- **Given** an agent names a 1 MB `png` and a 7 MB `png` in a registered clone
+- **When** it calls `notify`
+- **Then** nothing is published, and the error names the second image and the 5 MB bound
+
+#### Scenario: A renamed file
+
+- **Given** a text file named `key.png` in a registered clone
+- **When** an agent names it
+- **Then** the call is refused with `notification.image_invalid`, and nothing is uploaded
+
+#### Scenario: A file deleted after the call
+
+- **Given** an alert published with two images, and not yet uploaded
+- **When** one of the files is deleted
+- **Then** the alert is pushed with the other image alone
+
 ## Answering on the owner desktop
 
 ```meta
