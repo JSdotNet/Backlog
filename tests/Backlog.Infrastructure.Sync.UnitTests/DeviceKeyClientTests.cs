@@ -474,26 +474,62 @@ public sealed class DeviceKeyClientTests
         Assert.Equal(warnings * 2, log.Lines.Count(line => line.Level == LogLevel.Warning));
     }
 
+    /// <summary>A host with a key store whose key cannot be opened or made is refused
+    /// before anything reaches the service, rather than paired on the stored credential
+    /// local ADR 0058 §2 retires: that credential is what a copied app folder would sync
+    /// with.</summary>
     [Fact]
-    public async Task A_key_that_keeps_failing_on_registration_is_warned_about_once()
+    public async Task Registering_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing()
     {
         var keys = new UnreliableKeyStore { OpenFails = true };
         var store = new InMemoryDeviceCredentialStore();
+        var bodies = new List<string>();
         var log = new CapturingLogger<DevicePairingClient>();
-        using var http = PairingService([], out var client, store, keys, log);
+        using var http = PairingService(bodies, out var client, store, keys, log);
 
-        Assert.IsType<Ok<DeviceCredential>>((await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken)).Value);
-        Assert.IsType<Ok<DeviceCredential>>((await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken)).Value);
+        var result = await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken);
 
+        var error = Assert.IsType<Error>(result.Value);
+        Assert.Equal(DevicePairingClient.DeviceKeyUnavailableCode, error.Code);
+        Assert.Empty(bodies);
+        Assert.Null(store.Current);
         Assert.Single(log.Lines, line => line.Level == LogLevel.Warning);
-        Assert.Single(log.Lines, line => line.Level == LogLevel.Debug);
+    }
+
+    [Fact]
+    public async Task Pairing_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing()
+    {
+        var keys = new UnreliableKeyStore { OpenFails = true };
+        var store = new InMemoryDeviceCredentialStore();
+        var bodies = new List<string>();
+        var log = new CapturingLogger<DevicePairingClient>();
+        using var http = PairingService(bodies, out var client, store, keys, log);
+
+        var result = await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
+
+        var error = Assert.IsType<Error>(result.Value);
+        Assert.Equal(DevicePairingClient.DeviceKeyUnavailableCode, error.Code);
+        Assert.Empty(bodies);
+        Assert.Null(store.Current);
+        Assert.Single(log.Lines, line => line.Level == LogLevel.Warning);
+    }
+
+    [Fact]
+    public async Task Pairing_again_once_the_key_opens_binds_the_key()
+    {
+        var keys = new UnreliableKeyStore { OpenFails = true };
+        var store = new InMemoryDeviceCredentialStore();
+        var bodies = new List<string>();
+        using var http = PairingService(bodies, out var client, store, keys);
+
+        Assert.IsType<Error>((await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken)).Value);
 
         keys.OpenFails = false;
-        Assert.IsType<Ok<DeviceCredential>>((await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken)).Value);
-        keys.OpenFails = true;
-        Assert.IsType<Ok<DeviceCredential>>((await client.RegisterAsync("Workshop PC", TestContext.Current.CancellationToken)).Value);
+        var result = await client.PairAsync("K7MN9PQR", "Phone", TestContext.Current.CancellationToken);
 
-        Assert.Equal(2, log.Lines.Count(line => line.Level == LogLevel.Warning));
+        Assert.True(result is Ok<DeviceCredential>, result is Error error ? error.Message : null);
+        Assert.Equal(keys.GetOrCreate().PublicKey, JsonSerializer.Deserialize<RedeemPairingCodeRequest>(bodies[^1], JsonSerializerOptions.Web)!.PublicKey);
+        Assert.Null(store.Current!.Credential);
     }
 
     [Fact]
