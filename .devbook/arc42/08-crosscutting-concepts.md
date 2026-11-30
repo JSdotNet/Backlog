@@ -355,6 +355,14 @@ related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database
   this repository's own corpus, which keeps the two parsers in step. A chapter the
   app has just edited is still treated as drifted, and served from its markdown
   until the next check rebuilds.
+
+  The writers differ on purpose in one place. A Brain kept in OneDrive's Files
+  On-Demand is all reparse-point placeholders: the C# builder indexes a cloud-only
+  file by its name alone, unread, and the Node writer skips every reparse point, as
+  the generator's walk does. Matching it would mean changing the generator, which
+  `devbook:update` owns, and opening a placeholder downloads it. The parity test's
+  Brain fixture is plain files, where the two agree. A devbook release that changes
+  the parse fails the parity test, and the pull request taking it ports the change.
 - **Refresh is an optimisation, never a precondition.** The app's own write
   triggers nothing. A background check runs when a repository's database is first
   asked for, and again after a quiet interval. It stats each file against its row
