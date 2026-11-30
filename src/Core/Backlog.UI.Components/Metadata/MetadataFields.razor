@@ -72,9 +72,13 @@
                 {
                     <MetadataField Label="date"><MetadataScalar Value="@Metadata.Date" /></MetadataField>
                 }
-                @if (!string.IsNullOrWhiteSpace(Metadata.Deployment))
+                @if (Metadata.C4.Count > 0)
                 {
-                    <MetadataField Label="deployment"><MetadataScalar Value="@Metadata.Deployment" /></MetadataField>
+                    <MetadataField Label="c4" TestId="devbook-c4"><MetadataValueList Values="@Metadata.C4" /></MetadataField>
+                }
+                @if (Metadata.C4Touches.Count > 0)
+                {
+                    <MetadataField Label="c4-touches" TestId="devbook-c4-touches"><MetadataValueList Values="@Metadata.C4Touches" /></MetadataField>
                 }
                 @if (Metadata.Ext.Count > 0)
                 {
@@ -219,7 +223,8 @@
         || metadata.Number is not null
         || !string.IsNullOrWhiteSpace(metadata.Index)
         || !string.IsNullOrWhiteSpace(metadata.Date)
-        || !string.IsNullOrWhiteSpace(metadata.Deployment)
+        || metadata.C4.Count > 0
+        || metadata.C4Touches.Count > 0
         || metadata.Ext.Count > 0
         || metadata.Extra.Count > 0;
 

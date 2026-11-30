@@ -158,7 +158,7 @@ public static partial class DevbookMarkdownParser
     /// <summary>
     /// The panel's fields from one <c>meta</c> fence, as <see cref="MetadataReader"/>
     /// reads it. <c>related</c> keeps every entry as written — the addresses first,
-    /// then any the reader could not address — and the C4 fields, which the shared
+    /// then any the reader could not address — and the fields the shared
     /// record does not model, come from its <see cref="MetadataRecord.Extra"/>.
     /// </summary>
     private static DevbookMeta ToMeta(MetadataRecord record)
@@ -171,8 +171,8 @@ public static partial class DevbookMarkdownParser
 
         return new DevbookMeta(record.Status, Distinct([.. record.Related.Select(reference => reference.Raw), .. Extra(record, "related")]))
         {
-            C4 = Distinct(Extra(record, "c4")),
-            C4Touches = Distinct(Extra(record, "c4-touches")),
+            C4 = Distinct(record.C4),
+            C4Touches = Distinct(record.C4Touches),
             Code = Distinct(Extra(record, "code")),
             Severity = Extra(record, "severity") is [var severity, ..] && severity.Length > 0 ? severity : null,
         };

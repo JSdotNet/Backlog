@@ -103,14 +103,19 @@ internal static partial class DevbookC4Graph
             // No key, or a key an earlier view has: the reader reported it.
             if (view.Key.Length == 0 || !views.TryAdd(view.Key.ToLowerInvariant(), view)) continue;
 
-            added.Add(new DevbookGraphNode(ViewNodeId(view.Key), "view")
+            var node = new DevbookGraphNode(ViewNodeId(view.Key), "view")
             {
                 Label = view.Title ?? view.Key,
                 Folder = "arc42",
                 Path = view.File,
                 Line = view.Line,
                 Kind = Camel(view.Kind.ToString())
-            });
+            };
+
+            // An image view's generated Mermaid file (contract 39), the one view
+            // attribute the database keeps: what the pane draws the embed from.
+            if (view.Source is { } source) node.Attributes.Add(("source", [source.File]));
+            added.Add(node);
         }
 
         // ── embeds ──

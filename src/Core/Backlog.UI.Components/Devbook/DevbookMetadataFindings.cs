@@ -34,9 +34,8 @@ public sealed record DevbookMetadataFinding(DevbookFindingSeverity Severity, str
 /// in the product should see the same report rather than find out from a red
 /// build.</para>
 ///
-/// <para>Deliberately one block at a time. The checks that need two blocks — a
-/// context map's <c>deployment</c> agreeing with its <c>context.md</c>
-/// (<see cref="DevbookSchema.DeploymentDisagrees"/>), an <c>approved-hash</c>
+/// <para>Deliberately one block at a time. The checks that need more — whether a
+/// <c>c4</c> entry names an element the workspace defines, an <c>approved-hash</c>
 /// against the content it fingerprints, a <c>review</c> verdict against the open
 /// annotations under it — need the file or the folder, and belong to whoever
 /// holds those.</para>
@@ -63,10 +62,9 @@ public static class DevbookMetadataFindings
     /// title, or a chapter's.</param>
     /// <param name="record">The block, as <see cref="MetadataReader"/> read it.</param>
     /// <param name="fileName">The file it came from, by name or repository path.
-    /// Needed for two answers only: a <c>domain/</c> additional page's own
-    /// <c>type</c>, and whether a file-level <c>deployment</c> sits on a
-    /// <c>context.md</c>. Null leaves both unjudged rather than guessed. A path
-    /// below the folder settles a third: whether the block may state <c>sync</c>.</param>
+    /// Needed for a <c>domain/</c> additional page's own <c>type</c>; null
+    /// leaves it unjudged rather than guessed. A path below the folder settles a
+    /// second: whether the block may state <c>sync</c>.</param>
     /// <param name="headingLevel">The chapter's heading depth, when the caller
     /// knows it. Only <c>design/</c>'s <c>sync</c> needs it — a component is a
     /// <c>##</c> chapter — and null leaves that one unjudged.</param>
@@ -83,8 +81,7 @@ public static class DevbookMetadataFindings
 
         // Judged as the block states it, not as the surface draws it: a heading
         // drawing the `type` as a mark has taken it out of the record it shows,
-        // and without it a bounded-context chapter's `deployment` would read as
-        // misplaced.
+        // and the findings are about what the file says.
         record = record.BeforeMark ?? record;
 
         var findings = new List<DevbookMetadataFinding>();
@@ -93,7 +90,8 @@ public static class DevbookMetadataFindings
         Decision(findings, folder, record);
         Review(findings, record.State);
         Type(findings, folder, level, record, fileName);
-        Deployment(findings, level, record, fileName);
+        Deployment(findings, record);
+        C4(findings, folder, record);
         Sync(findings, folder, level, record, fileName, headingLevel);
         FileLevelOnly(findings, level, record);
 
@@ -208,6 +206,13 @@ public static class DevbookMetadataFindings
             return;
         }
 
+        if (DevbookSchema.IsRetiredType(folder, level, record.Type))
+        {
+            var what = level == DevbookMetadataLevel.File ? "the context map" : "a context map section";
+            findings.Add(Error(field, $"“{record.Type.Trim()}” is {what}, retired by devbook contract 39: a context is the C4 element its context.md names in c4. Run the {DevbookSchema.ContextMapMigration} migration."));
+            return;
+        }
+
         if (!DevbookSchema.IsKnownType(folder, level, record.Type, fileName))
         {
             var where = level == DevbookMetadataLevel.File ? "file" : "chapter";
@@ -215,34 +220,29 @@ public static class DevbookMetadataFindings
         }
     }
 
-    private static void Deployment(
-        List<DevbookMetadataFinding> findings,
-        DevbookMetadataLevel level,
-        MetadataRecord record,
-        string? fileName)
+    /// <summary>
+    /// <c>deployment</c>, retired by devbook contract 39: how a context ships is the
+    /// kind of the C4 element its <c>context.md</c> names in <c>c4</c>. A block still
+    /// stating it is an error naming the migration that moves it, in any folder,
+    /// since the field is in none of their vocabularies now.
+    /// </summary>
+    private static void Deployment(List<DevbookMetadataFinding> findings, MetadataRecord record)
     {
-        if (string.IsNullOrWhiteSpace(record.Deployment)) return;
+        if (!record.Extra.ContainsKey(DevbookSchema.RetiredDeploymentField)) return;
 
-        var value = record.Deployment.Trim();
-        if (!DevbookSchema.DeploymentValues.Contains(value, StringComparer.OrdinalIgnoreCase))
-        {
-            findings.Add(Error("deployment", $"“{value}” is not a deployment: {string.Join(" or ", DevbookSchema.DeploymentValues)}."));
-        }
+        findings.Add(Error(
+            DevbookSchema.RetiredDeploymentField,
+            $"Retired by devbook contract 39: how a context ships is the C4 element its context.md names in c4 — a container of its own, or a component of the one that hosts it. Run the {DevbookSchema.ContextMapMigration} migration."));
+    }
 
-        if (level == DevbookMetadataLevel.Chapter
-            && !string.Equals(record.Type?.Trim(), "bounded-context", StringComparison.OrdinalIgnoreCase))
-        {
-            findings.Add(Warn("deployment", "Only a bounded-context chapter carries it: an aggregate or a feature ships with its context."));
-        }
+    /// <summary><c>c4</c> and <c>c4-touches</c> name workspace elements, and only
+    /// <c>arc42/</c> and <c>domain/</c> chapters and files carry them.</summary>
+    private static void C4(List<DevbookMetadataFinding> findings, DevbookFolder folder, MetadataRecord record)
+    {
+        if (DevbookSchema.AllowsC4(folder)) return;
 
-        // Unjudged without a name, rather than guessed: the rule is about which file
-        // this is, and a caller that does not know has not said.
-        if (level == DevbookMetadataLevel.File
-            && DevbookSchema.OwnFileType(fileName) is { } own
-            && !string.Equals(own, "context", StringComparison.OrdinalIgnoreCase))
-        {
-            findings.Add(Warn("deployment", "Only a context's context.md carries it at file level."));
-        }
+        if (record.C4.Count > 0) findings.Add(Warn("c4", "Only arc42/ and domain/ name C4 elements."));
+        if (record.C4Touches.Count > 0) findings.Add(Warn("c4-touches", "Only arc42/ and domain/ name C4 elements."));
     }
 
     /// <summary>

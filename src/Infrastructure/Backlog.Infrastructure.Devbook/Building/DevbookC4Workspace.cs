@@ -26,7 +26,8 @@ internal static class DevbookC4Workspace
         {
             Ids = C4IdMode.Generator,
             File = DevbookC4Includes.Label(root, absolute),
-            Include = DevbookC4Includes.Resolver(root, absolute)
+            Include = DevbookC4Includes.Resolver(root, absolute),
+            Source = DevbookC4Includes.SourceResolver(root, absolute)
         });
     }
 }
@@ -73,6 +74,35 @@ public static partial class DevbookC4Includes
             if (!Inside(allowed, real)) return null;
 
             return new C4IncludedFile(Label(root, resolved), File.ReadAllText(resolved));
+        };
+    }
+
+    /// <summary>
+    /// The resolver for an image view's <c>mermaid</c> file (devbook contract 39,
+    /// <c>c4.mjs</c> <c>readWorkspace</c>): the file <see cref="C4ImageSource.Locate"/>
+    /// placed under <c>c4/generated/</c>, when it exists and is not a link out of
+    /// that folder.
+    /// </summary>
+    public static C4IncludeResolver SourceResolver(string root, string workspacePath)
+    {
+        root = Path.GetFullPath(root);
+        var workspace = Path.GetFullPath(workspacePath);
+        var generated = Path.Combine(Path.GetDirectoryName(workspace)!, C4ImageSource.Folder.Replace('/', Path.DirectorySeparatorChar));
+
+        return (target, fromFile) =>
+        {
+            var (file, problem) = C4ImageSource.Locate(target, fromFile, Label(root, workspace));
+            if (problem is not null || file is null) return null;
+
+            var resolved = Path.GetFullPath(Path.Combine(root, file.Replace('/', Path.DirectorySeparatorChar)));
+            if (!File.Exists(resolved)) return null;
+
+            var real = new FileInfo(resolved).LinkTarget is { } link
+                ? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(resolved)!, link))
+                : resolved;
+            if (!Inside(generated, real)) return null;
+
+            return new C4IncludedFile(file, File.ReadAllText(resolved));
         };
     }
 

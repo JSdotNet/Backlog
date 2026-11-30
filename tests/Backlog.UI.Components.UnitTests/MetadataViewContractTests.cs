@@ -240,7 +240,7 @@ public sealed class MetadataViewContractTests
     }
 
     [Fact]
-    public void The_file_shape_uses_the_file_name_to_judge_a_deployment()
+    public void The_file_shape_reports_a_deployment_left_from_before_contract_39_on_any_file()
     {
         using var context = new BunitContext();
 
@@ -251,9 +251,11 @@ public sealed class MetadataViewContractTests
                 .Add(view => view.Folder, DevbookFolder.Domain)
                 .Add(view => view.FileName, name));
 
-        Assert.Single(File(".devbook/domain/orders/domain.md").FindAll(".devbook-findings__item"));
-        Assert.DoesNotContain(
-            File(".devbook/domain/orders/context.md").FindAll(".devbook-findings__item"),
-            item => item.QuerySelector("code")!.TextContent == "deployment");
+        foreach (var name in new[] { ".devbook/domain/orders/domain.md", ".devbook/domain/orders/context.md" })
+        {
+            Assert.Single(
+                File(name).FindAll(".devbook-findings__item"),
+                item => item.QuerySelector("code")!.TextContent == "deployment");
+        }
     }
 }

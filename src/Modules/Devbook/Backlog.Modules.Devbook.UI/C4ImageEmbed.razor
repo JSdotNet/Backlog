@@ -1,0 +1,41 @@
+@*
+    A C4 `image` view a building block embeds as `![alt](c4:<view key>)`: a
+    component's code, drawn from the generated Mermaid file the workspace names
+    (devbook contract 39), where the image was.
+
+    The other view kinds are laid out from the model by C4EmbeddedView; this one
+    has no model to lay out — the code level is the one C4 level with no element —
+    so the generated file is the picture, drawn by the same DiagramView a chapter's
+    own mermaid fence is. A source the reader could not read says which file it
+    looked for, which is what the script that generates it has to write.
+
+    Spans for the outer frame, for the reason C4EmbeddedView gives: it sits inside
+    the paragraph the image was written in.
+*@
+<span class="devbook-c4-embed devbook-c4-embed--image" role="figure" aria-label="@Caption" data-testid="devbook-c4-image" data-c4-view="@View.Key">
+    @if (View.Source?.Text is { } text)
+    {
+        <DiagramView Source="@text" Language="mermaid" Title="@Caption" Inline="true" CssClass="devbook-c4-embed__image" />
+    }
+    else
+    {
+        <span class="devbook-c4-embed__missing" role="note" data-testid="devbook-c4-image-missing">@MissingText</span>
+    }
+    <span class="devbook-c4-embed__caption">
+        <span>@Caption</span>
+    </span>
+</span>
+
+@code {
+    /// <summary>The image view, as the workspace defines it.</summary>
+    [Parameter, EditorRequired]
+    public C4View View { get; set; } = null!;
+
+    /// <summary>The embed's alt text, or the view's own title when it has none.</summary>
+    [Parameter]
+    public string? Caption { get; set; }
+
+    private string MissingText => View.Source is { } source
+        ? $"{source.File} could not be read."
+        : "This image view names no generated Mermaid file that could be read.";
+}
