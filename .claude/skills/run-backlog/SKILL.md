@@ -132,7 +132,7 @@ The desktop app receives Claude Code's OpenTelemetry logs at `/v1/logs` and keep
   carries the token; the block drawn on the page hides it. A new MCP port, or a block copied
   before the telemetry token existed, means copying the block again.
 - **An app without the page does not serve it.** A desktop build from before the receiver
-  answers `404` on `/v1/logs` even with a valid token. Do not point Claude Code at it.
+  answers `404` on `/v1/logs` even with a valid token. Point Claude Code only at an app that shows the page.
 - **The harness serves it too.** `desktop-web-harness` maps `/v1/logs` on its own origin,
   with no token, and its Settings → Claude Code page shows that URL. Its port changes on
   every run, so use it in a project's `.claude/settings.json` or that shell's environment

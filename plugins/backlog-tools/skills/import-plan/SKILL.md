@@ -27,8 +27,8 @@ mechanics; use only the syntax it defines.
   [A Brain note as the source](#a-brain-note-as-the-source)), or, if nothing is written down
   yet, the planning notes given inline.
 - **Plan subject.** What the batch delivers; derives the shared `+tag`.
-- **Target repositories.** One or more repository names the prompts target. Do not check
-  whether a name is already registered in Backlog — Import auto-registers an unknown one.
+- **Target repositories.** One or more repository names the prompts target, taken as
+  given: Import auto-registers one Backlog does not know yet.
 - **Output.** Never asked: the plan is delivered as the review artifact (step 6) plus the
   full text inline (step 7). A `.md` file is written only when the user names a path.
 - **Level.** Step-level (the default) or, when asked, [roadmap-level](#roadmap-level-mode).

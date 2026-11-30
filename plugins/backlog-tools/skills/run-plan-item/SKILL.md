@@ -77,10 +77,7 @@ and the session-name line, `## Sub-item conventions` what the item's `##` headin
    per `chapterPath` — since one may carry a remark the change now answers. When
    `list_annotations` answers `archived: true`, skip this step: the repository's devbook is
    read-only. Answer each open note by steps 3–5 of `../handle-remarks/SKILL.md` and its
-   table: a default-branch note by a reply through `devbook_post_note` (`replyTo` the note's
-   id), then `devbook_resolve_note`; a note those refuse (`unknown-note`, a branch-snapshot
-   note) by the answer in your report, then `resolve_annotation`. Answer first, resolve
-   second. Never write an `annotation` fence: devbook contract 38 retired it and the checker
+   table. Answer first, resolve second. Never write an `annotation` fence: devbook contract 38 retired it and the checker
    rejects one. Name the notes answered; never push. `handle-remarks` is the skill to invoke
    when notes are the whole job.
 7. **Close.** The devbook reminder is a real step — do it through the repository's
