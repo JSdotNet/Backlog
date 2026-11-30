@@ -34,7 +34,7 @@ Organize notes into areas, one top folder and one tab each. The areas the Brain'
 - a Journal;
 - Archive (inactive).
 
-Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. A folder `CONVENTIONS.md` lists under `## Ignore` never becomes a tab.
+Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. A folder `CONVENTIONS.md` lists under `## Ignore` never becomes a tab, nor does a lens folder it lists under `## Lens` ([Life lens](#life-lens)).
 
 A dated area lists newest first: the `journal` folder, or any area whose `Holds` line in `CONVENTIONS.md` says *dated*. Its entries are named by date, so name descending is date descending at every level; other areas list by name.
 
@@ -107,7 +107,7 @@ Choose where the Brain lives, once, in Settings › Storage. The person picks a 
 
 **Create conventions** writes both files and every area folder they declare, and never overwrites an existing file. The files come from a template the app ships, the PARA set by default. A folder whose own `CONVENTIONS.md` declares areas keeps those, so a person who wrote theirs first gets their areas, not the template's. The folder then carries its own convention, so a second machine reading the synced folder sees the same areas.
 
-The shipped `CONVENTIONS.md` declares its areas as a table under an `## Areas` heading. Each area has one row, in tab order, with its name, folder and what it holds. With no rows, the PARA set applies. Its `## Ignore` section lists `_templates`, where note templates usually live, so templates never become a tab.
+The shipped `CONVENTIONS.md` declares its areas as a table under an `## Areas` heading. Each area has one row, in tab order, with its name, folder and what it holds. With no rows, the PARA set applies. Its `## Ignore` section lists `_templates`, where note templates usually live, so templates never become a tab. Its `## Collections` table declares Journal, People, Meetings and Books ([Collections](#collections)), and its `## Lens` table is empty until the person lists a lens folder ([Life lens](#life-lens)).
 
 **Browse** opens the Windows folder picker in the installed app. A host without one, the browser harness among them, takes a typed path.
 
@@ -118,7 +118,7 @@ type: feature
 related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#shell-header]
 ```
 
-Read and write the Brain in the same pane that reads a repository's devbook. [Area selection and scope](../devbook/features.md#area-selection-and-scope) says which scope shows the Brain. On the Brain, the pane carries a teal **Brain** badge after its title. The folder's path sits where a repository's branch picker would be, and there is one tab per area: the declared areas, then the discovered ones.
+Read and write the Brain in the same pane that reads a repository's devbook. [Area selection and scope](../devbook/features.md#area-selection-and-scope) says which scope shows the Brain. On the Brain, the pane carries a teal **Brain** badge after its title. The folder's path sits where a repository's branch picker would be, and there is one tab per area: the declared areas, then the discovered ones. After a divider come the [collections](#collections), and the **All / Work / Personal** [life lens](#life-lens) filters every tab.
 
 **Show hidden** in the menu brings back what the Brain hides. Every folder `CONVENTIONS.md` lists under `## Ignore` and every dot-folder gets a tab after the rest, marked hidden, and an area's menu lists its dot-entries too. It is off by default, and the app remembers it per device in its own settings, never in the folder. It changes only what the pane shows: search, the atlas and the Brain database still leave hidden folders out.
 
@@ -148,6 +148,79 @@ When the folder holds a OneDrive conflict copy, the pane says so and changes nei
 - at least one capital.
 
 So `plan-2.md`, `plan-draft.md` and `my-plan.md` stay ordinary notes. The warning names every pair.
+
+## Life lens
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#life, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#para-organization]
+```
+
+See only the work notes, or only the personal ones, in one Brain. The Brain mode of the pane carries an **All / Work / Personal** lens beside its tabs. It filters every tab, the collections included. All is the default and shows every note, those with no [life](domain.md#life) too.
+
+A note's life is its `life` field, `work` or `personal`. A note without it takes its life from a folder named `work` or `personal`, in any case, anywhere in its path. The field wins over the folder (local ADR 0076 §1).
+
+The person's own top-level `Work/` and `Personal/` folders stay where they are; the app never moves them. `CONVENTIONS.md` lists them in a `## Lens` table, each folder with its life value, and a folder listed there is a **lens folder**, not a tab:
+
+- a lens folder's first-level subfolder named like an area's folder merges into that area's tab, so `Work/projects/` shows under Projects with life `work`;
+- every other note in a lens folder shows under the Areas tab, in a group named after the lens folder.
+
+## Collections
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal]
+```
+
+See every note of one kind together, wherever it is filed. `CONVENTIONS.md` declares [collections](domain.md#collection) in a `## Collections` table: a name, a note `type`, and whether it is dated. Each is a tab after a divider that follows the area tabs, listing every note whose `type` it names. A dated collection lists newest first. A collection moves no file.
+
+The shipped `CONVENTIONS.md` declares four: Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated) and Books (`book`).
+
+A note's properties, its `type` among them, are read from its fenced `meta` block only. A note with YAML `---` front matter and no `meta` block has no `type` to the app and joins no collection. tend-brain writes a `meta` block in each copy it files (local ADR 0076 §4).
+
+## Filing an inbox note
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/features.md#capture-into-the-brain]
+```
+
+File a note from the Brain's inbox area where tend-brain suggested, without leaving the app. A note in the inbox area whose `meta` block carries `suggested:` offers **File** above its body. The press does what tend-brain does: it writes a copy at the suggested home, then stamps the original and moves it to `archive/processed/`. The app computes no home of its own, so a note without `suggested:` offers no File (local ADR 0076 §5).
+
+## Books
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#collections]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#book]
+```
+
+Keep a shelf of the books read and wished for. A [book](domain.md#book) is a note of `type: book`, filed anywhere, and the Books collection lists them all. It carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (the month or months it was read) and a `rating` of 1 to 5 once read. The body is the person's own note on it. Nothing else is tracked (local ADR 0076 §6).
+
+## Journal
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#collections]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#journal-day, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal]
+```
+
+```mermaid
+flowchart LR
+    Phone["A line typed on the phone"] --> Note["The day's journal Inbox note"]
+    Note -->|"note sync"| Desk["Desktop"]
+    Desk -->|"append"| Day["journal/YYYY/MM/YYYY-MM-DD.md"]
+    Day -->|"18:00, or Send to Inbox now"| Cap["An Inbox capture per unsent [ ] line"]
+```
+
+Jot through the day, a line at a time. A [journal day](domain.md#journal-day) is one file, `journal/YYYY/MM/YYYY-MM-DD.md`, of lines `- HH:MM <text>`. A line may end with `#work` or `#personal`, which gives it its life, and starts with `[ ]` after its time when it is meant as a task.
+
+The phone writes lines into the day's [journal](../inbox/domain.md#journal) Inbox note ([Journal on the phone](../inbox/features.md#journal-on-the-phone)). The desktop appends each new line to the day's file, creating it when it is the first.
+
+At the time the person sets, 18:00 by default, and on **Send to Inbox now**, every `[ ]` line not yet sent becomes an Inbox capture linked back to the day, so it is clarified like any other (local ADR 0054). The app rewrites a journal file only to mark a line sent; every other byte stays the person's (local ADR 0076 §7).
 
 ## Repo links and backlinks
 
