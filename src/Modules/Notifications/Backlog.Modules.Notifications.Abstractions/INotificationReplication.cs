@@ -43,6 +43,9 @@ public interface INotificationReplication
 /// <param name="Answer">The accepted answer, or null.</param>
 /// <param name="Origin">Where it came from, in words, or null — absent from an owner that
 /// predates it, and then the viewer draws it by its source as before.</param>
+/// <param name="Images">The screenshots it opens with, as files on this desktop; null or empty
+/// for none. The exchange uploads them and names them in the body it pushes; the paths never
+/// travel.</param>
 public sealed record NotificationSnapshot(
     Guid Id,
     Guid OwnerInstanceId,
@@ -61,4 +64,5 @@ public sealed record NotificationSnapshot(
     DateTimeOffset? SettledAt,
     string? CloseReason,
     NotificationAnswer? Answer,
-    NotificationOrigin? Origin = null);
+    NotificationOrigin? Origin = null,
+    IReadOnlyList<NotificationImage>? Images = null);

@@ -30,6 +30,7 @@ public class PushNotificationsSendBudgetTests
         var hub = new SlowPushChannel(clock, TimeSpan.FromSeconds(10));
         var handler = new PushNotificationsCommandHandler(
             new InMemoryNotificationReplica(),
+            new InMemoryAttachmentStore(),
             new NoNotificationNudgeChannel(),
             hub,
             clock,

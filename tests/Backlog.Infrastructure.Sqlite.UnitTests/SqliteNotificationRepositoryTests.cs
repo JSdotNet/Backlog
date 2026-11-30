@@ -118,6 +118,29 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         Assert.Empty((await _repository.GetAsync((await SavedQuestionIdAsync()), Cancellation))!.Actions);
     }
 
+    /// <summary>The screenshots a question opens with live in its document, so the exchange
+    /// finds them after a restart (local ADR 0039 §7).</summary>
+    [Fact]
+    public async Task A_questions_stored_screenshots_read_back_in_order()
+    {
+        NotificationImage[] images =
+        [
+            new("board.png", "image/png", 120_000, Path.Combine(_dir, "board.png")),
+            new("detail.webp", "image/webp", 40_000, Path.Combine(_dir, "detail.webp"))
+        ];
+        var question = Question();
+        var withImages = Notification.Restore(
+            question.Id, question.OwnerInstanceId, question.Source, question.Subject, question.Kind, question.Severity,
+            question.Title, question.Summary, question.BodyMarkdown, question.AnswerSpec, question.DeepLink, question.IsPrivate,
+            question.CreatedAt, question.State, question.SettledAt, question.CloseReason, question.Answer, question.AnswerDeliveredAt,
+            question.Origin, question.Actions, images);
+
+        await _repository.SaveAsync(withImages, Cancellation);
+
+        Assert.Equal(images, (await _repository.GetAsync(question.Id, Cancellation))!.Images);
+        Assert.Empty((await _repository.GetAsync((await SavedQuestionIdAsync()), Cancellation))!.Images);
+    }
+
     private async Task<Guid> SavedQuestionIdAsync()
     {
         var question = Question();
@@ -216,6 +239,31 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         Assert.Equal(
             [("approve", false, (string?)null), ("revise", true, "What should change?")],
             read!.AnswerSpec!.Choices.Select(choice => (choice.Id, choice.TakesText, choice.Placeholder)));
+    }
+
+    /// <summary>Local ADR 0073 §10: a task subject a build before the Work merge stored under
+    /// the context <c>tasks</c> reads under <c>work</c>, so closing the task's notifications
+    /// and the startup probe still find it. Any other subject reads as stored.</summary>
+    [Fact]
+    public async Task A_task_subject_stored_under_tasks_reads_under_work()
+    {
+        const string Id = "33333333-3333-3333-3333-333333333333";
+        const string Document = """{"version":1,"id":"33333333-3333-3333-3333-333333333333","ownerInstanceId":"22222222-2222-2222-2222-222222222222","source":{"context":"sessions","key":"run-2"},"subject":{"context":"tasks","type":"task","id":"44444444-4444-4444-4444-444444444444"},"kind":"Alert","severity":"Info","title":"Waiting on you","summary":"","bodyMd":"","isPrivate":false,"createdAt":"2026-10-22T09:41:00+00:00","state":"Open"}""";
+
+        await using (var connection = new SqliteConnection($"Data Source={_repository.DatabasePath}"))
+        {
+            await _repository.SaveAsync(Question(), Cancellation);
+            await connection.OpenAsync(Cancellation);
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"INSERT INTO notifications (id, state, awaits_delivery, created_at, updated_at, document) VALUES ('{Id}', 'Open', 0, '2026-01-01', '2026-01-01', $document);";
+            command.Parameters.AddWithValue("$document", Document);
+            await command.ExecuteNonQueryAsync(Cancellation);
+        }
+
+        var read = await _repository.GetAsync(Guid.Parse(Id), Cancellation);
+
+        Assert.Equal(new NotificationSubject("work", "task", "44444444-4444-4444-4444-444444444444"), read!.Subject);
+        Assert.Contains(await _repository.ListOpenAsync(Cancellation), notification => notification.Subject == Session);
     }
 
     [Fact]

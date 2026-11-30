@@ -127,6 +127,20 @@ most 40 characters (`notification.content_too_long`). Each link is a
 
 Enforced at: `Publish()` on the Notification
 
+### Invariant: A notification opens with at most six screenshots
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.Six_screenshots_are_taken, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.More_than_six_screenshots_are_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_of_a_type_off_the_list_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_over_five_megabytes_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_without_a_name_or_an_absolute_path_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.The_same_file_named_twice_is_kept_once]
+```
+
+A notification names at most six screenshots (`notification.image_invalid`). Each one is a
+`png`, `jpeg` or `webp` file of at most 5 MB, with a one-line name of at most 255
+characters and the full path of the file on the owner's desktop. The same file named
+twice counts as one screenshot. Publishing reads no file.
+
+Enforced at: `Publish()` on the Notification
+
 ## Reply
 
 ```meta

@@ -41,6 +41,11 @@ internal sealed class NotificationDocument
     /// <summary>The notification itself, never read here.</summary>
     public JsonElement Notification { get; set; }
 
+    /// <summary>The screenshots the notification names (local ADR 0039 §7), each checked
+    /// against the attachment store before the write; null when it names none, and on a
+    /// document written before the list existed.</summary>
+    public IReadOnlyList<AttachmentMetadata>? Attachments { get; set; }
+
     [JsonPropertyName("_ts")]
     public long Timestamp { get; set; }
 
@@ -109,6 +114,7 @@ internal static class NotificationDocumentFactory
                 ? options.NotificationOpenTtlSeconds
                 : options.NotificationSettledTtlSeconds,
             Notification = change.Notification.Clone(),
+            Attachments = change.Attachments is { Count: > 0 } attachments ? [.. attachments] : null,
         };
 
     /// <summary>The record for one stored notification, or null for one this service did
@@ -124,7 +130,13 @@ internal static class NotificationDocumentFactory
         }
 
         return new NotificationChangeRecord(
-            new NotificationChange(id, ownerInstanceId, document.State, document.UpdatedAt, document.Notification),
+            new NotificationChange(
+                id,
+                ownerInstanceId,
+                document.State,
+                document.UpdatedAt,
+                document.Notification,
+                Attachments: document.Attachments is { Count: > 0 } attachments ? attachments : null),
             deviceId,
             document.Timestamp);
     }

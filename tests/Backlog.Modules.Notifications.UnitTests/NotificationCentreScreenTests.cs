@@ -55,6 +55,89 @@ public sealed class NotificationCentreScreenTests : IDisposable
         return id;
     }
 
+    // --- The owner's screenshots ------------------------------------------------------------
+
+    /// <summary>Local ADR 0039 §7, on the owner: the screenshots a question opens with are drawn
+    /// from this desktop's files above the handoff, and one gone from disk shows its name.</summary>
+    [Fact]
+    public async Task The_owners_card_draws_its_screenshots_from_its_files_above_the_handoff()
+    {
+        var folder = Directory.CreateTempSubdirectory("notification-centre-shots-");
+        try
+        {
+            var board = Path.Combine(folder.FullName, "board.png");
+            await File.WriteAllBytesAsync(board, [0x89, 0x50, 0x4E, 0x47], Ct);
+            await PublishAsync(Question() with
+            {
+                BodyMarkdown = "## Handoff",
+                Images =
+                [
+                    new NotificationImage("board.png", "image/png", 4, board),
+                    new NotificationImage("gone.png", "image/png", 4, Path.Combine(folder.FullName, "gone.png"))
+                ]
+            });
+
+            _context.Services.AddSingleton<INotificationImageFiles>(new DiskImageFiles());
+            var pane = _context.Render<NotificationCentrePane>();
+
+            pane.WaitForAssertion(() => Assert.StartsWith(
+                "data:image/png;base64,",
+                pane.Find("[data-testid='notification-card-body'] img.md-image").GetAttribute("src"),
+                StringComparison.Ordinal));
+            var body = pane.Find("[data-testid='notification-card-body']");
+            Assert.Equal("board.png", body.QuerySelector("img.md-image")!.GetAttribute("alt"));
+            Assert.Equal("gone.png", body.QuerySelector(".md-image--inert")!.TextContent);
+            Assert.True(
+                body.InnerHtml.IndexOf("md-image", StringComparison.Ordinal) < body.InnerHtml.IndexOf("Handoff", StringComparison.Ordinal));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>Two files with the same bytes are one attachment on the other devices, so the
+    /// owner's card draws them once too, by the first name — as the phone does.</summary>
+    [Fact]
+    public async Task The_owners_card_draws_two_files_with_the_same_bytes_once_as_the_phone_does()
+    {
+        var folder = Directory.CreateTempSubdirectory("notification-centre-shots-");
+        try
+        {
+            NotificationImage Shot(string name, byte[] bytes)
+            {
+                var path = Path.Combine(folder.FullName, name);
+                File.WriteAllBytes(path, bytes);
+                return new NotificationImage(name, "image/png", bytes.Length, path);
+            }
+
+            await PublishAsync(Question() with
+            {
+                BodyMarkdown = "## Handoff",
+                Images = [Shot("board.png", [0x89, 0x50, 0x4E, 0x47, 1]), Shot("copy.png", [0x89, 0x50, 0x4E, 0x47, 1]), Shot("detail.png", [0x89, 0x50, 0x4E, 0x47, 2])]
+            });
+
+            _context.Services.AddSingleton<INotificationImageFiles>(new DiskImageFiles());
+            var pane = _context.Render<NotificationCentrePane>();
+
+            pane.WaitForAssertion(() => Assert.Equal(
+                ["board.png", "detail.png"],
+                pane.FindAll("[data-testid='notification-card-body'] img.md-image").Select(image => image.GetAttribute("alt"))));
+            Assert.Empty(pane.FindAll("[data-testid='notification-card-body'] .md-image--inert"));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>The adapter's answer, read straight off the test's own folder.</summary>
+    private sealed class DiskImageFiles : INotificationImageFiles
+    {
+        public async Task<byte[]?> ReadAsync(NotificationImage image, CancellationToken cancellationToken = default) =>
+            File.Exists(image.Path) ? await File.ReadAllBytesAsync(image.Path, cancellationToken) : null;
+    }
+
     // --- The list ------------------------------------------------------------------------
 
     [Fact]

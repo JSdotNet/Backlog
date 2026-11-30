@@ -37,5 +37,6 @@ internal sealed class NotificationReplication(INotificationRepository repository
             notification.SettledAt,
             notification.CloseReason,
             notification.Answer,
-            notification.Origin);
+            notification.Origin,
+            notification.Images.Count == 0 ? null : notification.Images);
 }

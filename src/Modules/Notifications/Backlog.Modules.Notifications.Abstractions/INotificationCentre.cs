@@ -79,7 +79,8 @@ public sealed record NotificationView(
     string? CloseReason,
     NotificationAnswer? Answer,
     NotificationOrigin? Origin = null,
-    IReadOnlyList<NotificationAction>? Actions = null)
+    IReadOnlyList<NotificationAction>? Actions = null,
+    IReadOnlyList<NotificationImage>? Images = null)
 {
     /// <summary>How long a settled notification stays in the centre.</summary>
     public static readonly TimeSpan SettledWindow = TimeSpan.FromDays(7);
