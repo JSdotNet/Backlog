@@ -61,7 +61,7 @@ public class DeliveryToolsTests
     {
         var delivery = Delivery("local_1");
 
-        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
         var listed = Assert.Single((await _tools.ListDeliveriesAsync(cancellationToken: Ct)).Deliveries);
 
         Assert.True(answer.Claimed);
