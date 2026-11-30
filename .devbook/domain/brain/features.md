@@ -130,7 +130,7 @@ On a note under the projects area, **Plan this project** asks the plan drafter [
 
 The line beside the buttons says what the press made. Once the press links the note, the open note is read again, so its Tasks section lists the new task at once. A note whose top `meta` block does not parse keeps the task or plan, and the line says the link was not written and why. Create task is disabled while no Brain folder is set; Plan this project also while no drafter is configured. Each says why in its tooltip.
 
-What only a repository has is absent: branch updates, sync verdicts, scenario marks and opening the folder in an editor. Search is the same [Unified search](../devbook/features.md#unified-search) wherever it is opened. The **Atlas** button opens the Brain's own map ([Atlas edges](#atlas-edges)). Ask AI takes no Brain note as the open chapter.
+What only a repository has is absent: branch updates, sync verdicts and scenario marks. The tree heading's **Open Brain in VS Code** opens the whole Brain folder, whichever tab is on screen: the Brain is one workspace with its rules at its root. Search is the same [Unified search](../devbook/features.md#unified-search) wherever it is opened. The **Atlas** button opens the Brain's own map ([Atlas edges](#atlas-edges)). Ask AI takes no Brain note as the open chapter.
 
 The `Brain | <repo>` switch flips the pane between the Brain and a repository without touching the task filter. It is not remembered: any change to the scope puts the pane back on the anchor.
 
