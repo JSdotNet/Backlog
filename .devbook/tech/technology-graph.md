@@ -31,7 +31,6 @@ These are still `candidate`:
 
 - the Visual Studio channel (`Visual Studio Extensibility` and `WPF`) and the
   VS Code webview UI;
-- the desktop's background workers, which are designed but not yet implemented;
 - `Azure Web PubSub` and `Azure Notification Hubs`, the realtime nudge to the
   desktops and the phone;
 - `Firebase Cloud Messaging`, the push transport behind the hub;
@@ -152,8 +151,6 @@ flowchart LR
             WinUI["WinUI 3"]:::adopted
             WebView2["WebView2"]:::adopted
             Leaflet["Leaflet"]:::candidate
-            LocalStore["Local Task Store"]:::adopted
-            Workers["Background Workers"]:::candidate
             ProtectedData["System.Security.Cryptography.ProtectedData"]:::adopted
             McpSdk["Model Context Protocol C# SDK"]:::adopted
             Roslyn["Microsoft.CodeAnalysis.CSharp"]:::adopted
@@ -163,7 +160,6 @@ flowchart LR
         end
 
         subgraph Mobile["Mobile - Android capture and review"]
-            OfflineStore["Local Offline Store"]:::adopted
             SkiaSharp["SkiaSharp"]:::adopted
             MediaRecorder["Android MediaRecorder"]:::adopted
             FirebaseMessaging["Xamarin.Firebase.Messaging"]:::candidate
@@ -278,10 +274,6 @@ flowchart LR
     WinUI --> CSharp
     WebView2 --> WinAppSDK
     Leaflet --> WebView2
-    LocalStore --> Sqlite
-    LocalStore --> DataSqlite
-    LocalStore --> JSON
-    Workers --> DotNet
     ProtectedData --> Windows
     ProtectedData --> DotNet
     McpSdk --> AspNetCore
@@ -291,9 +283,6 @@ flowchart LR
     MSIX --> WinAppSDK
     AppInstaller --> MSIX
 
-    OfflineStore --> Sqlite
-    OfflineStore --> DataSqlite
-    OfflineStore --> JSON
     SkiaSharp --> DotNet
     MediaRecorder --> Android
     FirebaseMessaging --> Android
@@ -432,113 +421,6 @@ No bounded context keeps a baseline beside them (local ADR 0073 §5):
 Repositories reads these ratings from every registered repository's
 devbook for its
 [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption).
-
-## AI development vocabulary
-
-The [AI Coding Dictionary](https://www.aicodingdictionary.com/) names the
-concepts of agent-driven development. The tables below index its terms: the
-right-hand column says what each denotes **in this repository** and which chapter
-of [`ai-development.md`](ai-development.md) carries the technology behind it.
-How each is used, stage by stage, is the AI adoption record in
-[`.devbook/ai/`](../ai/adoption-map.md).
-
-### The model
-
-| Term | In this repository |
-|---|---|
-| Model provider | Two: Anthropic for the harness, via [Claude Code](ai-development.md#claude-code), and [Azure AI Foundry](cloud.md#azure-ai-foundry) for the product |
-| Model, inference, next-token prediction, parameters, training | Vendor-side concepts. Nothing here configures them. |
-| Harness | [Claude Code](ai-development.md#claude-code) |
-| Effort | Not configured. `CLAUDE.md` records that this repository sets no model or effort override. |
-| Token, input/output tokens, cache tokens, prefix cache | Measured for the Productivity domain, not configured. |
-| Non-determinism | Why the [testing layer](testing.md) exists in the shape it does. |
-
-- **Model provider:** Azure AI Foundry serves `gpt-5-4`, `gpt-5-5`, and `gpt-5-6-luna`.
-  A balanced model, a speech model and an embedding model sit behind Bicep parameters.
-- **Effort:** Runs take each plugin's default.
-- **Token:** `Backlog.Infrastructure.Claude` imports token counts and cost from the Admin
-  API, and `Backlog.Infrastructure.GitHub` does the same for Copilot.
-- **Non-determinism:** Deterministic checks (`dotnet test`, the devbook-meta check, CodeQL)
-  gate what a non-deterministic agent produces.
-
-### Sessions, context windows, and turns
-
-| Term | In this repository |
-|---|---|
-| Agent | Every `flow-*` run of the [delivery engine](ai-development.md#delivery-engine), plus its [subagents](ai-development.md#subagents) |
-| Session | One worktree's run, the isolation unit: a [worktree session per change](../ai/02-code.md#worktree-session-per-change), on [Git](tooling.md#git) |
-| System prompt | Composed from the harness plus [repository instruction files](ai-development.md#repository-instruction-files) |
-| Context window | The budget a run's record on the [delivery surfaces](ai-development.md#delivery-surfaces) outlives: a resumed session reattaches to it |
-| Turn, stateful, stateless | Harness-level. The repository's own statefulness is the dashboard run record and the checked-in devbook folders. |
-
-- **Session:** `.claude/` holds per-session state.
-
-### Tools and environment
-
-| Term | In this repository |
-|---|---|
-| MCP | [Model Context Protocol servers](ai-development.md#model-context-protocol-servers) |
-| Tool, tool call, tool result | The MCP surfaces above, plus the harness's own file and shell tools |
-| Environment | [.NET Aspire](shared.md#net-aspire)'s app model: a running system, logs, and traces for an agent to observe |
-| Filesystem | The worktree. `.agents/rules/context-loading.md` limits which devbook folders a given workflow may read. |
-| Sandbox | The git worktree, plus `aspire start --isolated` for ports and user-secrets state |
-| Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which no run may skip. |
-
-- **MCP:** The servers are Backlog's own, Aspire, [Playwright](testing.md#playwright), Microsoft Learn, and the [delivery surfaces](ai-development.md#delivery-surfaces). Guidance is not one of them. It is checked in under
-  `.devbook/arc42/adr/guidelines/` and `.devbook/design/`.
-
-### Failure modes
-
-| Term | In this repository |
-|---|---|
-| Knowledge cutoff | Why agents consult the `microsoft-learn` MCP server and the guidelines under `.devbook/arc42/adr/guidelines/` rather than memory |
-| Parametric vs. contextual knowledge | The whole reason the five `.devbook/` folders are checked in: project facts are read, not recalled |
-| Attention degradation, smart zone | Why long runs hand off rather than continue, and why chapters are kept short |
-| Hallucination | Deterministic checks catch it: a broken `depends-on` fails the devbook-meta check, a wrong API the build |
-| Sycophancy | Every `flow-*` run closes on a review and on Personal Validation: a person decides, not the agent |
-
-### Handoffs
-
-| Term | In this repository |
-|---|---|
-| Handoff, handoff artifact | The run record on the [delivery surfaces](ai-development.md#delivery-surfaces): a resumed session reattaches instead of opening a duplicate |
-| Compaction, autocompact, clearing | Harness-level. The standing brief and the devbook folders make a fresh session cheap to start. |
-| Primary source | The code, `Directory.Packages.props`, the workflows, `.devbook/arc42` — what a `.devbook/tech` chapter is written *from* |
-| Secondary source | This folder. `.devbook/tech` records outcomes and `.devbook/arc42` the reasoning; `.devbook/arc42` wins a disagreement. |
-| Spec, ticket | Backlog entries (local ADR 0007) and the GitHub issues they sync with |
-
-### Memory and steering
-
-| Term | In this repository |
-|---|---|
-| AGENTS.md | `AGENTS.md`, imported by `CLAUDE.md` — see [repository instruction files](ai-development.md#repository-instruction-files) |
-| Context pointer | Every `related` and `depends-on` reference, and the standing brief's links into `.agents/rules/` |
-| Progressive disclosure | The design of the whole devbook convention, from a short brief down to its chapters |
-| Skill | [Agent Skills](ai-development.md#agent-skills): the plugin `flow-*` and `schedule-*` skills, and the `.agents/skills/` procedures |
-| Subagent | [Subagents](ai-development.md#subagents) — `architecture:architect`, `csharp-coding:coding`, `qa:qa`, and the rest |
-| Memory system | Not adopted. Cross-session state is the checked-in devbook folders and the delivery surfaces' run record. |
-
-- **Progressive disclosure:** A short brief points at scoped instruction files, which point
-  at chapters, which point at each other.
-- **Memory system:** Keeping cross-session state in those two places is deliberate, because
-  a human can read both.
-
-### Patterns of work
-
-| Term | In this repository |
-|---|---|
-| Automated check | The deterministic gates listed below |
-| Automated review | The [scheduled merge review](../ai/05-unattended-runs.md#scheduled-merge-review), and the `phase-verify` stage every code-modifying flow runs |
-| Human review | [Personal Validation](../ai/03-test.md#personal-validation-gate) — the gate no flow may skip and no agent may self-approve |
-| Human-in-the-loop | The default mode of every `flow-*` run |
-| AFK | The [unattended runs](../ai/05-unattended-runs.md) selected from the `delivery-schedule` catalog |
-| AX | What `src/Harness/` is for: it gives the UI a URL an agent can drive |
-| DX | The Aspire one-command start, and MSBuild defaults a new project cannot forget |
-| Design concept, grilling, prototyping | `.devbook/design/` and the `ux-design` plugin's wireframe and review skills |
-| Vibe coding | Explicitly not the model here: the [code gate](../ai/02-code.md#code-gate-through-flow-code) exists to prevent it |
-
-- **Automated check:** `dotnet test`, `dotnet build`, CodeQL, the devbook-meta check and `check-metadata.mjs`, and `apksigner verify`.
-- **AX:** An agent cannot drive a MAUI head, so the harnesses serve the same UI at a URL.
 
 ## How to read and extend this graph
 
