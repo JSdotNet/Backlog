@@ -173,7 +173,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
 ```meta
 rating: adopted
 type: package
-version: "2.2.0"
+version: "2.4.0"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
 ```
@@ -193,7 +193,7 @@ The `ModelContextProtocol` packages behind the desktop app's own MCP server.
 ```meta
 rating: adopted
 type: package
-version: "5.9.0"
+version: "5.12.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only", ".devbook/arc42/05-building-block-view.md"]
 ```

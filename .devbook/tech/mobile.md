@@ -97,8 +97,8 @@ foreground service of type microphone for a meeting recording.
 
 - **Used for** — `AndroidAudioRecorder` records a cloud dictation turn as M4A
   (local ADR 0045). A meeting recording writes an AAC ADTS stream, 16 kHz mono
-  at 32 kbps (local ADR 0048), from `RecordingService`: a foreground service of
-  type microphone, started while the note is on screen, whose ongoing
+  at 32 kbps (local ADR 0048), from `RecordingService`. That is a foreground service
+  of type microphone, started while the note is on screen, whose ongoing
   notification carries the timer, Pause and Stop. The manifest declares
   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` and the service.
 - **Why** — the platform API writes the file itself, with no package between,

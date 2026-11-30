@@ -65,9 +65,9 @@ date: 2026-09-25
 which Import turns into a Roadmap Item, and the step entries under it. An agent session runs
 a `prompt` step; only a person does a `task` or `test` step. Each step's `after:` field
 orders it behind the steps it waits for. The specification may be a project note in the
-person's Brain, `#brain:projects/<note>.md`: the skill reads it through the knowledge read
-tool under `#brain`, and the `plan` entry and its steps name it by that address (local
-ADR 0053).
+person's Brain, `#brain:projects/<note>.md` (local ADR 0053). The skill reads it through
+the knowledge read tool under `#brain`, and the `plan` entry and its steps name it by that
+address.
 
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.

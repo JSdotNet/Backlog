@@ -32,7 +32,7 @@ public sealed class NotificationAttachmentSource : INotificationAttachmentSource
     /// <summary>How many pictures the session keeps in memory.</summary>
     internal const int MaxCached = 24;
 
-    private readonly Func<Guid, CancellationToken, Task<byte[]?>> _fetch;
+    private readonly Func<Guid, long, CancellationToken, Task<byte[]?>> _fetch;
     private readonly ConcurrentDictionary<Guid, HostedImageContent> _cache = new();
     private readonly ConcurrentQueue<Guid> _order = new();
 
@@ -41,7 +41,7 @@ public sealed class NotificationAttachmentSource : INotificationAttachmentSource
     {
     }
 
-    internal NotificationAttachmentSource(Func<Guid, CancellationToken, Task<byte[]?>> fetch)
+    internal NotificationAttachmentSource(Func<Guid, long, CancellationToken, Task<byte[]?>> fetch)
     {
         ArgumentNullException.ThrowIfNull(fetch);
 
@@ -55,7 +55,8 @@ public sealed class NotificationAttachmentSource : INotificationAttachmentSource
         if (_cache.TryGetValue(attachment.Id, out var cached)) return cached;
         if (!NotificationImage.IsAllowedType(attachment.ContentType) || attachment.SizeBytes is <= 0 or > NotificationImage.MaxBytes) return null;
 
-        var bytes = await _fetch(attachment.Id, cancellationToken).ConfigureAwait(false);
+        // The listed size bounds the fetch: a body past it is never read whole.
+        var bytes = await _fetch(attachment.Id, attachment.SizeBytes, cancellationToken).ConfigureAwait(false);
 
         if (bytes is null
             || bytes.Length != attachment.SizeBytes

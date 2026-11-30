@@ -145,7 +145,7 @@ public class SessionRequestToolsTests
     {
         var tools = new SessionRequestTools(_queue, _clock, sessions: new StubSessionSource(StubSessionSource.Claude("cli-1", "local_1")));
         var request = Entry();
-        await tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         var answer = await tools.MarkSessionRequestAsync(request.Id, "started", "manager-1", reported, TestContext.Current.CancellationToken);
 

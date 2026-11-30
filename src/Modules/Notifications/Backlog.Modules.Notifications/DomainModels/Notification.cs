@@ -2,6 +2,7 @@ using System.Text;
 
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Notifications.DomainModels;
 
@@ -227,8 +228,8 @@ public sealed class Notification
     /// The draft's screenshots, as named; empty when it has none. Refused
     /// (<c>notification.image_invalid</c>) for more than <see cref="NotificationImage.MaxImages"/>,
     /// a type off <see cref="NotificationImage.ContentTypes"/>, an empty file or one over
-    /// <see cref="NotificationImage.MaxBytes"/>, a blank or overlong name, and a path that is not
-    /// fully qualified. The file itself is not looked at: publishing reads nothing.
+    /// <see cref="NotificationImage.MaxBytes"/>, a name that is not allowed
+    /// (<see cref="NotificationImage.IsAllowedName"/>), and a path that is not fully qualified. The file itself is not looked at: publishing reads nothing.
     /// </summary>
     private static Result<IReadOnlyList<NotificationImage>> Checked(IReadOnlyList<NotificationImage>? images)
     {
@@ -241,8 +242,7 @@ public sealed class Notification
         {
             if (image is null) return NotificationsErrors.ImageInvalid("A screenshot is named.");
 
-            var name = image.Name?.Trim() ?? string.Empty;
-            if (name.Length == 0 || name.Length > NotificationImage.MaxNameLength || !NotificationText.IsOneLine(name))
+            if (!NotificationImage.IsAllowedName(image.Name))
                 return NotificationsErrors.ImageInvalid($"A screenshot's name is one line of 1 to {NotificationImage.MaxNameLength} characters.");
             if (!NotificationImage.IsAllowedType(image.ContentType))
                 return NotificationsErrors.ImageInvalid("A screenshot is a png, jpeg or webp.");
@@ -252,8 +252,9 @@ public sealed class Notification
                 return NotificationsErrors.ImageInvalid("A screenshot names the file it is by its full path.");
         }
 
-        // The same file named twice is one screenshot; the first naming stands.
-        return Result.Success<IReadOnlyList<NotificationImage>>([.. images.DistinctBy(image => image.Path, StringComparer.OrdinalIgnoreCase)]);
+        // The same file named twice is one screenshot; the first naming stands. Two spellings
+        // are the same file by this file system's own rule for case.
+        return Result.Success<IReadOnlyList<NotificationImage>>([.. images.DistinctBy(image => image.Path, LocalPaths.Comparer)]);
     }
 
     /// <summary>
