@@ -109,6 +109,51 @@ public sealed class NotificationImageTests
     }
 
     [Theory]
+    [InlineData("board.png", true)]
+    [InlineData(" board.png ", true)]
+    [InlineData("", false)]
+    [InlineData("  ", false)]
+    [InlineData(null, false)]
+    public void A_screenshots_name_is_not_blank(string? name, bool allowed)
+    {
+        Assert.Equal(allowed, NotificationImage.IsAllowedName(name));
+    }
+
+    /// <summary>A line feed, and the line breaks NTFS takes in a file name: next line, and the
+    /// line and paragraph separators. Publishing refuses each by the same rule.</summary>
+    [Theory]
+    [InlineData(0x0A)]
+    [InlineData(0x85)]
+    [InlineData(0x2028)]
+    [InlineData(0x2029)]
+    public void A_screenshots_name_is_one_line_and_publishing_refuses_another(int lineBreak)
+    {
+        var name = "two" + (char)lineBreak + "lines.png";
+
+        Assert.False(NotificationImage.IsAllowedName(name));
+        Assert.IsType<Error>(Notification.Publish(Guid.NewGuid(), Owner, Question() with { Images = [Board with { Name = name }] }, Now).Value);
+    }
+
+    [Fact]
+    public void A_screenshots_name_holds_255_characters_and_no_more()
+    {
+        Assert.True(NotificationImage.IsAllowedName(new string('a', 255)));
+        Assert.False(NotificationImage.IsAllowedName(new string('a', 256)));
+    }
+
+    /// <summary>Paths that differ in case are one file where the file system ignores case, and
+    /// two where it does not.</summary>
+    [Fact]
+    public void Paths_that_differ_in_case_are_one_screenshot_only_where_the_file_system_ignores_case()
+    {
+        var shouted = Board with { Path = Path.Combine(Shots, "BOARD.png") };
+
+        var question = Published(Question() with { Images = [Board, shouted] });
+
+        Assert.Equal(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? 1 : 2, question.Images.Count);
+    }
+
+    [Theory]
     [InlineData("board.png", "image/png")]
     [InlineData("BOARD.PNG", "image/png")]
     [InlineData("shot.jpg", "image/jpeg")]

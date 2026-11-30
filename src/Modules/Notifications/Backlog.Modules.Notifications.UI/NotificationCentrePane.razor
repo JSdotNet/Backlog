@@ -190,6 +190,14 @@
     private IReadOnlyList<LocalScreenshot>? _screenshots;
     private Guid? _screenshotsFor;
     private Guid? _screenshotsReading;
+
+    // Set when a change asks for _screenshots to be read again: the card keeps drawing them
+    // until the new read lands, so it never falls back to drawing each file on its own.
+    private bool _screenshotsStale;
+
+    // Counts the changes the centre heard of, so a read can tell whether one arrived while it
+    // was under way — a change it never saw.
+    private int _changes;
     private readonly Dictionary<Guid, string?> _repositories = [];
     private Guid? _selectedId;
     private Guid? _busyId;
@@ -381,24 +389,29 @@
         ApplyFocus();
     }
 
-    /// <summary>The screenshots of <paramref name="notification"/> once read, or null while they
-    /// are being read — the card then draws every named one from its file — and for a notification
-    /// without any, or without the port to read them.</summary>
+    /// <summary>The screenshots of <paramref name="notification"/> once read — the earlier read
+    /// while a stale one is read again — or null while they are first being read — the card then
+    /// draws every named one from its file — and for a notification without any, or without the
+    /// port to read them.</summary>
     private IReadOnlyList<LocalScreenshot>? ScreenshotsOf(NotificationView notification)
     {
         if (notification.Images is not { Count: > 0 } images || Services.GetService<INotificationImageFiles>() is not { } files) return null;
-        if (_screenshotsFor == notification.Id) return _screenshots;
+        if (_screenshotsFor == notification.Id && !_screenshotsStale) return _screenshots;
 
         if (_screenshotsReading != notification.Id)
         {
             _screenshotsReading = notification.Id;
-            _ = ReadScreenshotsAsync(notification.Id, images, files);
+            _ = ReadScreenshotsAsync(notification.Id, images, files, _changes);
         }
 
-        return null;
+        // The read may have landed already, when every file answered at once.
+        return _screenshotsFor == notification.Id ? _screenshots : null;
     }
 
-    private async Task ReadScreenshotsAsync(Guid id, IReadOnlyList<NotificationImage> images, INotificationImageFiles files)
+    /// <summary>Reads the screenshots of <paramref name="id"/>, begun once <paramref name="changes"/>
+    /// changes had been heard of. One that lands without a file, after a change it did not see,
+    /// stays stale, so the next render reads again: at most once per change, never per render.</summary>
+    private async Task ReadScreenshotsAsync(Guid id, IReadOnlyList<NotificationImage> images, INotificationImageFiles files, int changes)
     {
         IReadOnlyList<LocalScreenshot>? read;
         try
@@ -417,6 +430,7 @@
         _screenshotsReading = null;
         _screenshots = read;
         _screenshotsFor = id;
+        _screenshotsStale = _changes != changes && (read is null || read.Any(shot => shot.Bytes is null));
         await InvokeAsync(StateHasChanged);
     }
 
@@ -435,6 +449,16 @@
     private void OnChanged(object? sender, NotificationChanged change) =>
         _ = InvokeAsync(async () =>
         {
+            _changes++;
+
+            // A screenshot that could not be read — held open by another program, say — is read
+            // again on a change, never on a render, so a file that stays missing reads no more
+            // often than the centre changes. The read it has stays drawn meanwhile.
+            if (_screenshotsFor is not null && (_screenshots is null || _screenshots.Any(shot => shot.Bytes is null)))
+            {
+                _screenshotsStale = true;
+            }
+
             await LoadAsync();
             StateHasChanged();
         });

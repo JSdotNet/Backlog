@@ -4,6 +4,8 @@ using Backlog.Infrastructure.Sessions;
 using Backlog.Infrastructure.Sync.Notifications;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.DomainModels;
+using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -142,6 +144,119 @@ public sealed class ValidationQuestionScreenshotTests : IDisposable
         Assert.True(Encoding.UTF8.GetByteCount(pushed) <= NotificationAttachments.BodyBytes);
         Assert.EndsWith("*The handoff was truncated to fit; the full text is on the run's Personal Validation stage.*", pushed, StringComparison.Ordinal);
         Assert.All(listed, image => Assert.Contains(NotificationAttachments.LinkFor(image.Id), pushed, StringComparison.Ordinal));
+    }
+
+    // --- Where a screenshot really is --------------------------------------------------------
+
+    /// <summary>A folder in the worktree that links outside it passes the check on its spelling;
+    /// the screenshot is judged on the file it leads to, and skipped.</summary>
+    [Fact]
+    public void A_screenshot_in_a_linked_folder_that_leads_outside_the_worktree_is_skipped()
+    {
+        using var outside = new TemporaryDirectory("backlog-validation-outside");
+        File.WriteAllBytes(outside.Combine("secret.png"), [1]);
+        Directory.CreateDirectory(_worktree.Combine("shots"));
+        DirectoryLinks.Create(_worktree.Combine("shots", "out"), outside.Path);
+        Shot("kept.png", 10);
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("kept.png", "out/secret.png")));
+
+        Assert.Equal(["kept.png"], ValidationQuestions.Images(run, _worktree.Path).Select(image => image.Name));
+    }
+
+    /// <summary>Skipped where this machine will not make a file link without elevation.</summary>
+    [Fact]
+    public void A_screenshot_that_is_a_link_to_a_file_outside_the_worktree_is_skipped()
+    {
+        using var outside = new TemporaryDirectory("backlog-validation-outside");
+        File.WriteAllBytes(outside.Combine("secret.png"), [1]);
+        Directory.CreateDirectory(_worktree.Combine("shots"));
+        DirectoryLinks.CreateFileLinkOrSkip(_worktree.Combine("shots", "board.png"), outside.Combine("secret.png"));
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png")));
+
+        Assert.Empty(ValidationQuestions.Images(run, _worktree.Path));
+    }
+
+    /// <summary>A png name on a link to a key inside the worktree is judged on the key: no image
+    /// type, so skipped. Skipped where this machine will not make a file link without elevation.</summary>
+    [Fact]
+    public void A_png_named_link_to_a_file_of_another_type_inside_the_worktree_is_skipped()
+    {
+        File.WriteAllBytes(_worktree.Combine("secret.key"), [1]);
+        Directory.CreateDirectory(_worktree.Combine("shots"));
+        DirectoryLinks.CreateFileLinkOrSkip(_worktree.Combine("shots", "board.png"), _worktree.Combine("secret.key"));
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png")));
+
+        Assert.Empty(ValidationQuestions.Images(run, _worktree.Path));
+    }
+
+    /// <summary>A link that stays inside the worktree is taken as the file it leads to: named by
+    /// that file, and once, however many spellings reach it.</summary>
+    [Fact]
+    public void A_linked_folder_inside_the_worktree_names_the_file_it_leads_to_once()
+    {
+        Shot("board.png", 10);
+        DirectoryLinks.Create(_worktree.Combine("alias"), _worktree.Combine("shots"));
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png", _worktree.Combine("alias", "board.png"))));
+
+        var image = Assert.Single(ValidationQuestions.Images(run, _worktree.Path));
+        Assert.Equal(_worktree.Combine("shots", "board.png"), image.Path);
+    }
+
+    /// <summary>The worktree itself may be reached through a link: its screenshots are named by
+    /// where they really are.</summary>
+    [Fact]
+    public void A_worktree_reached_through_a_link_still_names_its_screenshots()
+    {
+        using var links = new TemporaryDirectory("backlog-validation-links");
+        DirectoryLinks.Create(links.Combine("worktree"), _worktree.Path);
+        Shot("board.png", 10);
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png")));
+
+        var image = Assert.Single(ValidationQuestions.Images(run, links.Combine("worktree")));
+        Assert.Equal(_worktree.Combine("shots", "board.png"), image.Path);
+    }
+
+    /// <summary>Two spellings that differ in case are one file where the file system ignores case,
+    /// and two files where it does not.</summary>
+    [Fact]
+    public void Spellings_that_differ_in_case_are_one_screenshot_only_where_the_file_system_ignores_case()
+    {
+        var ignoresCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+        Shot("board.png", 10);
+        if (!ignoresCase) Shot("Board.png", 10);
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png", "Board.png")));
+
+        Assert.Equal(ignoresCase ? 1 : 2, ValidationQuestions.Images(run, _worktree.Path).Count);
+    }
+
+    // --- A name the owner would refuse ---------------------------------------------------------
+
+    /// <summary>A file name may hold a line separator (U+2028) on disk, but no notification takes
+    /// one: that screenshot is skipped, the next one takes its place among the six, and the
+    /// question is still published.</summary>
+    [Fact]
+    public async Task A_screenshot_whose_name_is_not_one_line_is_skipped_and_the_question_still_publishes()
+    {
+        string[] names = ["s1.png", "s2.png", "s3.png", "s4.png", "s5.png", "s6.png", "two" + (char)0x2028 + "lines.png"];
+        var run = Run(
+            Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence(names)),
+            Stage("Personal Validation", startedAt: "2026-11-26T11:00:00.000Z"));
+        foreach (var name in names) Shot(name, 10);
+        var notifications = new RecordingNotifications();
+
+        await ValidationQuestions.OnStageAsync(
+            run, "Personal Validation", "pending", "in_progress", "Check the board.", links: null,
+            _worktree.Path, "run-58", () => notifications, NullLogger.Instance, cancellationToken: Cancellation);
+
+        var draft = Assert.Single(notifications.Published).Draft;
+        Assert.Equal(["s6.png", "s5.png", "s4.png", "s3.png", "s2.png", "s1.png"], draft.Images!.Select(image => image.Name));
+        Assert.IsType<Ok<Notification>>(Notification.Publish(Guid.NewGuid(), Guid.NewGuid(), draft, DateTimeOffset.UtcNow).Value);
     }
 
     private void Shot(string name, long size)

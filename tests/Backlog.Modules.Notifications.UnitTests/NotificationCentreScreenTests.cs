@@ -136,6 +136,151 @@ public sealed class NotificationCentreScreenTests : IDisposable
         }
     }
 
+    /// <summary>A file held open while the question is shown reads as gone; the next change the
+    /// centre hears of reads it again, with the same notification still picked.</summary>
+    [Fact]
+    public async Task A_screenshot_that_could_not_be_read_is_read_again_when_the_centre_changes()
+    {
+        var files = new HeldImageFiles { Held = true };
+        _context.Services.AddSingleton<INotificationImageFiles>(files);
+        await PublishAsync(Question() with { Images = [HeldBoard] });
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.Equal("board.png", pane.Find("[data-testid='notification-card-body'] .md-image--inert").TextContent));
+
+        files.Held = false;
+        await PublishAsync(Alert());
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='notification-card-body'] img.md-image")));
+    }
+
+    /// <summary>Only a change reads a missing file again, never a render; and a read in which
+    /// every file answered is kept through the next change.</summary>
+    [Fact]
+    public async Task Screenshots_are_read_again_only_on_a_change_and_only_while_one_is_missing()
+    {
+        var files = new HeldImageFiles { Held = true };
+        _context.Services.AddSingleton<INotificationImageFiles>(files);
+        await PublishAsync(Question() with { Images = [HeldBoard] });
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='notification-card-body'] .md-image--inert")));
+
+        var reads = files.Reads;
+        pane.Render();
+        pane.Render();
+        Assert.Equal(reads, files.Reads);
+
+        files.Held = false;
+        await PublishAsync(Alert());
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='notification-card-body'] img.md-image")));
+        var settled = files.Reads;
+
+        var later = await PublishAsync(Alert());
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find($"[data-testid='notification-row-{later:N}']")));
+        Assert.Equal(settled, files.Reads);
+    }
+
+    /// <summary>While a missing file is read again, the card keeps the read it has: two files with
+    /// the same bytes stay one picture, so the card never grows by one and shrinks back.</summary>
+    [Fact]
+    public async Task A_re_read_keeps_the_card_as_it_was_until_the_new_read_lands()
+    {
+        var files = new HeldImageFiles { Held = true, Answered = ["board.png", "copy.png"] };
+        _context.Services.AddSingleton<INotificationImageFiles>(files);
+        await PublishAsync(Question() with
+        {
+            Images =
+            [
+                new NotificationImage("board.png", "image/png", 4, Path.Combine(Path.GetTempPath(), "held", "board.png")),
+                new NotificationImage("copy.png", "image/png", 4, Path.Combine(Path.GetTempPath(), "held", "copy.png")),
+                HeldBoard with { Name = "gone.png", Path = Path.Combine(Path.GetTempPath(), "held", "gone.png") }
+            ]
+        });
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.Equal(["board.png", "gone.png"], Pictures(pane)));
+
+        files.Gate = new TaskCompletionSource();
+        var later = await PublishAsync(Alert());
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find($"[data-testid='notification-row-{later:N}']")));
+        pane.WaitForAssertion(() => Assert.True(files.Waiting > 0));
+
+        Assert.Equal(["board.png", "gone.png"], Pictures(pane));
+
+        files.Gate.SetResult();
+        pane.WaitForAssertion(() => Assert.Equal(0, files.Waiting));
+        Assert.Equal(["board.png", "gone.png"], Pictures(pane));
+    }
+
+    /// <summary>A change the centre hears of while a read is still under way — the first one
+    /// included — is not lost: once that read lands without a file, the file is read again, and
+    /// freed meanwhile it shows. Nothing is read again after that.</summary>
+    [Fact]
+    public async Task A_change_while_a_read_is_under_way_reads_a_missing_file_again_once_it_lands()
+    {
+        var files = new HeldImageFiles { Held = true, Gate = new TaskCompletionSource() };
+        _context.Services.AddSingleton<INotificationImageFiles>(files);
+        await PublishAsync(Question() with { Images = [HeldBoard] });
+        var pane = _context.Render<NotificationCentrePane>();
+        pane.WaitForAssertion(() => Assert.True(files.Waiting > 0));
+
+        var later = await PublishAsync(Alert());
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find($"[data-testid='notification-row-{later:N}']")));
+        files.Held = false;
+        var gate = files.Gate!;
+        files.Gate = null;
+        gate.SetResult();
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='notification-card-body'] img.md-image")));
+        var settled = files.Reads;
+        pane.Render();
+        pane.Render();
+        Assert.Equal(settled, files.Reads);
+    }
+
+    /// <summary>The names of the pictures the card body draws, in order — each a picture or its
+    /// name in its place.</summary>
+    private static List<string?> Pictures(IRenderedComponent<NotificationCentrePane> pane) =>
+        [.. pane.FindAll("[data-testid='notification-card-body'] img.md-image, [data-testid='notification-card-body'] .md-image--inert")
+            .Select(picture => picture.GetAttribute("alt") ?? picture.TextContent)];
+
+    private static readonly NotificationImage HeldBoard = new("board.png", "image/png", 4, Path.Combine(Path.GetTempPath(), "held", "board.png"));
+
+    /// <summary>A disk whose files are held open by another program until let go.</summary>
+    private sealed class HeldImageFiles : INotificationImageFiles
+    {
+        private int _reads;
+
+        private int _waiting;
+
+        public bool Held { get; set; }
+
+        /// <summary>The files that answer while <see cref="Held"/> — every one held otherwise.</summary>
+        public IReadOnlyList<string> Answered { get; init; } = [];
+
+        /// <summary>When set, every read waits for it.</summary>
+        public TaskCompletionSource? Gate { get; set; }
+
+        public int Reads => Volatile.Read(ref _reads);
+
+        public int Waiting => Volatile.Read(ref _waiting);
+
+        public async Task<byte[]?> ReadAsync(NotificationImage image, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _reads);
+
+            // Answered as the disk stood when the read began, as a real read is.
+            byte[]? answer = Held && !Answered.Contains(image.Name) ? null : [0x89, 0x50, 0x4E, 0x47];
+
+            if (Gate is { } gate)
+            {
+                Interlocked.Increment(ref _waiting);
+                await gate.Task;
+                Interlocked.Decrement(ref _waiting);
+            }
+
+            return answer;
+        }
+    }
+
     /// <summary>The adapter's answer, read straight off the test's own folder.</summary>
     private sealed class DiskImageFiles : INotificationImageFiles
     {

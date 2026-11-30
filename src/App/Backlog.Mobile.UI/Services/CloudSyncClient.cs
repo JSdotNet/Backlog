@@ -84,18 +84,32 @@ public sealed class CloudSyncClient(HttpClient http)
     /// <summary>
     /// The bytes of one of this owner's attachments — a screenshot a notification opens with
     /// (local ADR 0039 §7) — fetched with the device's own credential, or null when the service
-    /// does not hold it, refuses, or cannot be reached. A null is the picture's name shown in
-    /// its place, never an error on the page.
+    /// does not hold it, refuses, cannot be reached, or sends more than
+    /// <paramref name="maxBytes"/>. A null is the picture's name shown in its place, never an
+    /// error on the page.
+    /// <para>
+    /// The body is read only after its headers, and never past <paramref name="maxBytes"/>: one
+    /// whose length says more is refused before a byte of it is read, and one that does not say
+    /// is cut off once it passes. The client's timeout does not reach a body read after the
+    /// headers, so it is applied to the whole fetch here; running out of it answers null, and
+    /// only <paramref name="ct"/> itself throws.
+    /// </para>
     /// </summary>
-    public async Task<byte[]?> GetAttachmentAsync(Guid id, CancellationToken ct = default)
+    public async Task<byte[]?> GetAttachmentAsync(Guid id, long maxBytes, CancellationToken ct = default)
     {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        if (http.Timeout != Timeout.InfiniteTimeSpan) timeout.CancelAfter(http.Timeout);
+
         try
         {
-            using var response = await http.GetAsync(SyncRoutes.AttachmentFor(id), ct);
+            using var response = await http.GetAsync(SyncRoutes.AttachmentFor(id), HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            if (!response.IsSuccessStatusCode) return null;
 
-            return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(ct) : null;
+            // Refuses on the declared length before reading, and mid-body without one.
+            await response.Content.LoadIntoBufferAsync(maxBytes, timeout.Token);
+            return await response.Content.ReadAsByteArrayAsync(timeout.Token);
         }
-        catch (Exception exception) when (exception is HttpRequestException or IOException || (exception is TaskCanceledException && !ct.IsCancellationRequested))
+        catch (Exception exception) when (exception is HttpRequestException or IOException || (exception is OperationCanceledException && !ct.IsCancellationRequested))
         {
             return null;
         }
