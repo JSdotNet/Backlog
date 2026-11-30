@@ -4,13 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it, typed `entity`,
-> `value-object`, and `enum`. Value Objects/Enums shared across multiple
-> aggregates get their own chapter at the end instead of being duplicated.
-
 ## Session Log
 
 ```meta
@@ -61,7 +54,9 @@ survives, because what replicates is a record, not an authority:
   `finished` and never `stalled`. This context already applies that rule
   locally to an agent that leaves no marker. `stalled` claims that something is still
   there and quiet, and no record can tell that apart from something gone.
-- **Only a whitelist travels.** Local ADR 0005 fixes it in the table below, and
+- **Only a whitelist travels.** Local
+  [ADR 0005 §Session records](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#session-records)
+  fixes it, and
   [an invariant](domain.invariants.md#invariant-only-the-published-fields-travel)
   holds every record to it.
 - **The list carries this context's identity in full.** Local ADR 0005 settled that
@@ -85,27 +80,12 @@ survives, because what replicates is a record, not an authority:
   Those copies show under the environment's own identity, not the machine
   id the sync service issued.
 
-| Field on the wire | Why it travels, and on what terms |
-| --- | --- |
-| agent and session id | The `Session Identity` in full. |
-| environment id | Stamped by the sync service from the sender's token, never sent by the device. |
-| environment name | The name that environment goes by. |
-| repository alias | The alias, never the working folder. |
-| resolved repository alias | On the same terms ([Working Location](#working-location)). |
-| branch | As recorded. |
-| started at, last activity at | The `Activity Window`. |
-| turn count | Absent where the agent records none: absence is true of the record, zero is a claim. |
-| duration | For transport only. A reading derives it, so it never disagrees with the timestamps. |
-| runs and waits | [Activity runs](#activity-run) and [waits](#wait) as timestamp pairs, measurable without the transcript. |
-| human turns | The instant of each [human turn](#human-turn), never its text (local ADR 0019). |
-| title | Travels by the owner's decision of 2026-09-23. |
-| worktree key | The folder's leaf and a one-way hash; delivery runs filed there still meet it. |
-| usage-limit refusals | When, which bucket, when it resets, and what it said about paid overage. |
-| where the agent was run from | Such as the desktop app or the command line. |
-| pull requests the session linked | Repository, number and address. |
-| tokens per model | Counts, never content. |
+Of the whitelisted fields, these carry a rule a reading holds to:
 
-- **human turns:** Work counts the person's hours from them on every paired machine.
+- **environment id:** Stamped by the sync service from the sender's token, never sent by the device.
+- **turn count:** Absent where the agent records none: absence is true of the record, zero is a claim.
+- **duration:** For transport only. A reading derives it, so it never disagrees with the timestamps.
+- **human turns:** The instant of each [human turn](#human-turn), never its text (local ADR 0019). Work counts the person's hours from them on every paired machine.
 - **title:** It travels although the agent writes it from what the person typed. A session is recognised by its title on another machine and after its transcript is gone. A record from a device older than the field is headed by its session id.
 - **usage-limit refusals:** The refusal's sentence never travels. A usage limit is the account's, so a refusal on one machine bounds the week on every other.
 
@@ -1311,27 +1291,25 @@ which the [Session Log](#session-log) then reads. The queue
 never starts a session itself (local
 [ADR 0038](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md)).
 
-The queue is this machine's: a request names a clone folder on this machine, and is
-kept in the app's local database. It does not replicate.
+The queue is this machine's: a request names a clone folder on this machine. It does
+not replicate.
 
 Invocation semantics: command-oriented. A click creates a request, and the person
-moves it in the queue or cancels it. A dispatcher reads the next request on the listener's long poll, claims it and reports its session through the MCP listener.
-`link_session` from the started session links it.
+moves it in the queue or cancels it. A dispatcher waits on the listener's long poll,
+claims a request and reports its session, as local
+[ADR 0038 §4](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#4-dispatchers-wait-on-a-long-poll-and-act-through-mcp-tools)
+lays out. `link_session` from the started session links it.
 
-| Dispatcher call | What it does |
-| --- | --- |
-| `GET /session-requests/wait` | Answers one item at once, or holds the call up to 50 seconds and answers `204`. |
-| `claim_session_request` | Claims a request for the dispatcher under the lease, or answers that it was taken. |
-| `mark_session_request` | `started` with the session id moves the claim to Started; `released` gives it back to Requested. |
-| `list_session_requests` | Lists the requests, or those in one state, for a dispatcher that restarts, and says whether the queue is paused. Requested ones come in queue order. |
-
-- **`GET /session-requests/wait`:** The item is an answer delivery of the [Question Relay](#question-relay) (`kind: delivery`) before the Requested request at the head of the queue (`kind: request`, its entry-or-plan kind as `requestKind`). The route hands the item out without claiming it. A Manager names its own session as `sessionId`, and the call is its [dispatch wait](#loop-register). Every call it lets in is also [Dispatcher Contact](#dispatcher-contact): held while the call is held, heard again when it is answered. A `404` while the flag is off records nothing.
-- **`claim_session_request`:** The holder asking again is told it holds it; the lease is not renewed. While the queue is paused, every other claim is refused with "The session queue is paused."
-- **`mark_session_request`:** Only the dispatcher holding the claim may mark it. Its `started` still counts after its lease ran out while nobody else claimed the request.
+- **The wait** hands out an answer delivery of the [Question Relay](#question-relay)
+  before the Requested request at the head of the queue, and claims neither. A Manager
+  names its own session on the call, which is its [dispatch wait](#loop-register).
+  Every call it lets in is also [Dispatcher Contact](#dispatcher-contact).
+- **A claim** the holder repeats is answered as held; the lease is not renewed.
+- **A report** comes only from the dispatcher holding the claim.
 
 Every answer carries the request's brief, built by the server from its kind and id, which a
-dispatcher passes on and never writes. All four sit behind the
-`session-requests` flag: off, the route answers `404` and the tools leave the endpoint.
+dispatcher passes on and never writes. The route and the tools sit behind the
+[`session-requests`](context.md#session-requests) flag.
 
 **Queue order.** The person sets the order of the Requested requests in the Tasks
 filter bar's session queue. Entry and plan requests share one order across every
@@ -1352,15 +1330,15 @@ nothing new. Everything else goes on as before:
 - the person can still queue a request and cancel one.
 
 Resumed, the route hands out the Requested request at the head of the queue again. The paused state is
-this machine's, kept in the app's local database beside the requests: it survives a
-restart and does not replicate, and a queue never paused reads as running.
+this machine's: it survives a restart and does not replicate, and a queue never paused
+reads as running.
 
 ### Session Request
 
 ```meta
 type: entity
 aliases: [SessionRequest, session request, entry request, plan request, dispatcher, Manager session]
-related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste]
+related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md]
 ```
 
 A person's ask for a session that runs one entry or one plan. It carries:
@@ -1375,12 +1353,9 @@ A person's ask for a session that runs one entry or one plan. It carries:
   ordered by when it was asked.
 
 [It carries nothing of the entry's text](domain.invariants.md#invariant-a-request-carries-no-entry-text):
-the brief a dispatcher hands the new session is fixed by its kind.
-
-| Kind | Brief |
-| --- | --- |
-| Entry request | `/backlog-tools:run-plan-item entry `<id>`:` |
-| Plan request | `/backlog-tools:execute-plan +<tag> branch` |
+the brief a dispatcher hands the new session is fixed by its kind, as local
+[ADR 0038 §2](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#2-two-kinds-each-with-a-fixed-brief)
+gives it.
 
 A plan session always runs unattended: it lands every entry on the plan's integration
 branch and asks the person nothing.
@@ -1468,29 +1443,28 @@ database. It sits behind the `notifications` flag and adds none of its own.
 Invocation semantics: command-oriented, with one scheduled step. Hooks in the session
 call `ask`, `get_answer` and `close` on the MCP listener. A timer publishes a question
 whose notify delay has run out. The Manager claims and marks deliveries through the
-dispatch wait route of the [Session Request Queue](#session-request-queue).
+dispatch wait route of the [Session Request Queue](#session-request-queue). The calls,
+their shapes and the wait's hold are local
+[ADR 0041 §3](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#3-the-answer-comes-back-through-the-hook-or-through-a-delivery)
+and its
+[Amends](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#amends).
+What the record leaves to this context:
 
-| Call | What it does |
-| --- | --- |
-| `ask` with a session id and `toolUseId`, `questions` or `kind` | Registers a Waiting Question, or answers the one already registered for that tool use. |
-| `get_answer` with the question's id | Marks the hook as still waiting, then holds the call for `waitSeconds`, at most 55 seconds. |
-| `close` with the question's id | Closes the question with a reason: `answered-in-session`, with the answers in the same shape; `timed-out`; or `session-ended`. |
-| `GET /session-requests/wait` | Hands a waiting Manager a due delivery before any session request, oldest answer first. |
-| `claim_delivery`, `mark_delivery` | Claim a delivery under a two-minute lease, then mark it `delivered` or `released`. |
-| `list_deliveries` | Lists the deliveries not yet delivered, or those Pending or Claimed, for a Manager that restarts. |
-| `GET /hooks/ask-backlog.mjs` | Serves the hook script the desktop app embeds, behind the listener's guard. |
+- **`ask`:** It answers the one question already registered for the same tool use.
+- **`get_answer`:** It marks the hook as still waiting before it holds. It answers
+  `open`, `answered` with the answers keyed by question text and a multi-select's
+  labels comma-joined, as the dialog takes them, or `closed` with its reason.
+- **The wait:** A delivery carries the Claude desktop app's id for the session too, and
+  only a session the desktop app holds open gets one. Due deliveries come oldest answer
+  first.
+- **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`. Only
+  the dispatcher holding the claim may mark it. `list_deliveries` lists the deliveries
+  not yet delivered, or those Pending or Claimed, for a Manager that restarts.
+- **`GET /hooks/ask-backlog.mjs`:** It serves the hook script the desktop app embeds,
+  behind the listener's guard.
 
-- **`ask`:** The Waiting Question is a `dialog` of one to four questions in `AskUserQuestion`'s shape with its tool use id, or one `prose` question. The call answers the `route` (`session` or `backlog`), the question's id and `waitSeconds`, the dialog wait.
-- **`get_answer`:** The call holds on a completion source the relay completes when the question is answered or closed. It answers one of these:
-  - `open`;
-  - `answered`, with the answers keyed by question text and a multi-select's labels comma-joined, as the dialog takes them;
-  - `closed` with its reason.
-- **`GET /session-requests/wait`:** The answer carries the session id, the Claude desktop app's id for it, the question and the answer. Only a session the desktop app holds open gets one.
-- **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`. Only the dispatcher holding the claim may mark it.
-
-The hooks are one script, `ask-backlog.mjs`. The desktop app embeds it, serves it on
-the MCP listener and writes the same bytes to `hooks\ask-backlog.mjs` under its app
-data folder on every start. The installed hook is therefore always the running app's. Its
+The hooks are one script, `ask-backlog.mjs`, which the desktop app ships and writes to
+`hooks\ask-backlog.mjs` under its app data folder on every start (ADR 0041 §4). Its
 first argument names the hook:
 
 - `pre` and `post` for `AskUserQuestion`;
@@ -1504,8 +1478,9 @@ script keeps the ids it was given in a file per session beside it. On any error 
 exits 0 without output, so the session never waits on Backlog being up.
 
 The five hooks are installed only at the user scope of the `backlog` server
-registration, each running `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`.
-They are:
+registration, never in a repository's settings (local
+[ADR 0041 §4](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#4-the-desktop-app-ships-the-hook-script-and-installs-it-beside-the-user-scope-backlog-server)).
+Each runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. They are:
 
 - `PreToolUse` and `PostToolUse` matching `AskUserQuestion` (`pre` with a 28800-second
   timeout, `post`);
@@ -1516,10 +1491,6 @@ The four short ones time out at 10 seconds.
 The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` when
 it registers the server there. It takes exactly those entries out when it unregisters
 it, keeping every other hook, and a rerun changes nothing.
-
-This repository's `.mcp.json` registration and `.claude/settings.json` install none. User-scope hooks already fire in it. Repository
-entries would run each hook twice and fire for every contributor, CI run and sub-agent,
-failing wherever no release Backlog is installed.
 
 The path is the release app's folder. A debug build writes the script under
 `Backlog.Debug`, so its hooks find no script and Claude reports a non-blocking hook
@@ -1730,7 +1701,8 @@ A loop checks in two ways:
 
 - **`check_in`**, an MCP tool it calls on every tick, with its state, its heartbeat and its
   limits;
-- **the dispatch wait**, a Manager's call to `GET /session-requests/wait`.
+- **the dispatch wait**, a Manager's call to the
+  [wait route](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#4-dispatchers-wait-on-a-long-poll-and-act-through-mcp-tools).
 
 The answer to `check_in` carries the `pause`, `resume` or `stop` the person last set. A
 dispatcher's answer also carries the work waiting for it and, where Backlog measures one, the
