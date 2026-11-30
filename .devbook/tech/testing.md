@@ -196,8 +196,8 @@ Browser automation for end-to-end validation.
     Protocol (CDP) debugging port.
   - The checked-in end-to-end tests in `tests/Backlog.EndToEndTests`. They use
     `Microsoft.Playwright` from xUnit against the harnesses of an AppHost their setup
-    starts isolated, and reach that AppHost through the Aspire CLI — its URLs, its logs and its
-    resource commands, such as `forget-pairing` before a conference day. They
+    starts isolated. They reach that AppHost through the Aspire CLI for its URLs, its logs and
+    its resource commands, such as `forget-pairing` before a conference day. They
     skip unless `BACKLOG_E2E=1`.
 - **Why** — being Playwright-drivable is one of the two reasons ADR 0001 chose
   MAUI Blazor Hybrid over plain WinUI 3.

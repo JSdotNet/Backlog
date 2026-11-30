@@ -427,7 +427,7 @@ type: feature
 related: [.devbook/domain/repositories/domain.md#environment, .devbook/domain/repositories/domain.md#environment-launch, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories]
 ```
 
-Open the places a repository runs — its local harness, development, staging and production, its cloud dashboards — from the repository itself, without digging through portals, terminal history or documentation. Environment folded into this context, so these are a registered repository's own [environments](domain.md#environment) (local ADR 0073 §3). It is built on the repository's card in Settings → Repositories.
+Open the places a repository runs from the repository itself, without digging through portals, terminal history or documentation. They are its local harness, development, staging and production, and its cloud dashboards. Environment folded into this context, so these are a registered repository's own [environments](domain.md#environment) (local ADR 0073 §3). It is built on the repository's card in Settings → Repositories.
 
 ### A repository's environments
 
@@ -451,7 +451,7 @@ A destination no repository owns, such as a cloud portal, sits in the [no-reposi
 type: sub-feature
 ```
 
-An environment shows non-secret reminders of how to reach it — a tenant, a VPN, a profile, the credential store — and never stores a password or token.
+An environment shows non-secret reminders of how to reach it, such as a tenant, a VPN, a profile or the credential store. It never stores a password or token.
 
 ## Bulk operations
 

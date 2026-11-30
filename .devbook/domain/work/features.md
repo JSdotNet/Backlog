@@ -897,10 +897,10 @@ Its heading carries the plan's name, a bar split into done, in a session and rea
 its queue toggle. Each Later line opens its list. With nothing selected on the rail
 the list stays one list.
 
-The other plans follow, folded to one line each — name, progress line, done of total,
-a note naming its queue place or its ready and waiting counts, and its queue toggle —
-then the unplanned entries, whose **Select → new plan** narrows the list to Unplanned
-with selection on.
+The other plans follow, each folded to one line: its name, progress line, done of
+total, a note naming its queue place or its ready and waiting counts, and its queue
+toggle. The unplanned entries come last, and their **Select → new plan** narrows the
+list to Unplanned with selection on.
 
 **Flat** lists the entries in no plan, plus a plan entry the person put on
 [My Day](#my-day). Every other plan entry lives under Plans only.
