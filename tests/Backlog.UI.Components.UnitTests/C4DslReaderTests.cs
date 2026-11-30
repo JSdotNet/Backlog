@@ -881,4 +881,65 @@ public sealed class C4DslReaderTests
         Assert.Equal(".devbook/arc42/c4/generated/code/orders.mmd", workspace.Views[1].Source!.File);
         Assert.Empty(workspace.Images);
     }
+
+    // ---- !element ------------------------------------------------------------
+
+    /// <summary>
+    /// What a generated file under <c>c4/generated/</c> is written as (devbook 1.38.0,
+    /// <c>c4.mjs</c> <c>reopen</c>): <c>!element &lt;id&gt; { … }</c> at the top of the
+    /// model adds to a system or container declared before it, and a hand-written
+    /// <c>!element</c> adds to one a generated file declared.
+    /// </summary>
+    private const string Reopened = """
+        workspace {
+            !identifiers hierarchical
+            model {
+                shop = softwareSystem "Shop"
+                !element shop {
+                    api = container "API" "Takes orders" ".NET"
+                }
+                !element shop.api {
+                    orders = component "Orders" "Holds orders"
+                    tags "Edge"
+                }
+                shop.api.orders -> shop "Reports to"
+            }
+        }
+        """;
+
+    [Theory]
+    [InlineData(C4IdMode.Drawing)]
+    [InlineData(C4IdMode.Generator)]
+    public void An_element_block_declares_its_children_under_the_element_it_reopens(C4IdMode ids)
+    {
+        var workspace = C4DslReader.Read(Reopened, C4ReadOptions.Default with { Ids = ids });
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("shop", workspace.Element("shop.api")!.ParentId);
+        Assert.Equal(C4ElementKind.Container, workspace.Element("shop.api")!.Kind);
+        Assert.Equal("shop.api", workspace.Element("shop.api.orders")!.ParentId);
+        Assert.Equal("shop.api.orders", Assert.Single(workspace.Relationships).SourceId);
+    }
+
+    /// <summary>The way the workspace gives a generated container back the tag its
+    /// generator cannot write, such as <c>Database</c> on a store.</summary>
+    [Fact]
+    public void Tags_inside_an_element_block_are_added_to_the_element()
+    {
+        var workspace = C4DslReader.Read(Reopened);
+
+        Assert.True(workspace.Element("shop.api")!.HasTag("Edge"));
+    }
+
+    [Theory]
+    [InlineData("!element shop.api.orders {\n    tags \"Core\"\n}", "reopens a component")]
+    [InlineData("!element nowhere {\n    tags \"Core\"\n}", "names no element declared before it")]
+    [InlineData("!element shop", "has no block")]
+    [InlineData("shop2 = softwareSystem \"Two\" {\n    !element shop {\n    }\n}", "stands at the top of the model")]
+    public void What_c4_mjs_refuses_in_an_element_block_is_reported(string statement, string message)
+    {
+        var workspace = C4DslReader.Read(Reopened.Replace("shop.api.orders -> shop \"Reports to\"", statement));
+
+        Assert.Contains(workspace.Problems, problem => problem.Message.Contains(message, StringComparison.Ordinal));
+    }
 }

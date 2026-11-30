@@ -90,8 +90,7 @@ public sealed class C4WorkspaceTests
         return data;
     }
 
-    private static C4Workspace Read(string name) =>
-        C4DslReader.Read(File.ReadAllText(Path.Combine(Arc42Folder, name)));
+    private static C4Workspace Read(string name) => CommittedWorkspace.Read(name);
 
     [Fact]
     public void The_architecture_folder_carries_at_least_one_workspace()
@@ -234,7 +233,7 @@ public sealed class C4WorkspaceTests
     public void The_committed_workspace_still_exercises_routing()
     {
         var routed = Workspaces()
-            .Select(file => C4DslReader.Read(File.ReadAllText(file.FullName)))
+            .Select(file => Read(file.Name))
             .SelectMany(workspace => workspace.Views
                 .SelectMany(view => C4LayoutEngine.Build(workspace, view).Edges))
             .Where(edge => edge.Path.Contains(" Q ", StringComparison.Ordinal))
@@ -300,7 +299,10 @@ public sealed class C4WorkspaceTests
     [Fact]
     public void Every_embedded_view_exists_in_the_committed_workspace()
     {
-        var keys = Read(WorkspaceFile).Views.Select(view => view.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // An image view is a view a chapter embeds too: the Code level under a
+        // building block's ## Structure (devbook contract 39).
+        var workspace = Read(WorkspaceFile);
+        var keys = workspace.Views.Concat(workspace.Images).Select(view => view.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var unknown = Embeds()
             .Where(pair => !keys.Contains(pair.Key))

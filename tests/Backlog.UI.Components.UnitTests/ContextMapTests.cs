@@ -574,7 +574,7 @@ public sealed class ContextMapTests
             var c4 = lines.FirstOrDefault(l => l.StartsWith("c4:", StringComparison.Ordinal));
             if (c4 is not null) elements.Add(new ContextMapElement(folder.Name, c4[3..].Trim().Trim('[', ']').Split(',')[0].Trim()));
         }
-        var workspace = Backlog.SharedKernel.C4.C4DslReader.Read(File.ReadAllText(RepositoryRoot.File(".devbook", "arc42", "workspace.dsl")));
+        var workspace = CommittedWorkspace.Read();
         return ContextMaps.FromWorkspace(workspace, elements, sources);
     }
 
@@ -589,7 +589,10 @@ public sealed class ContextMapTests
 
         Assert.Equal(14, layout.Cards.Count);
         Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");
-        Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug == "calendar", $"{c.Slug} names no tagged element"));
+        // Devbook's component is generated from its building block (devbook:c4-update),
+        // and devbook 1.38.0 neither writes a subdomain tag on a generated component nor
+        // lets the workspace reopen one to add it, so its card reads untagged until it can.
+        Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug is "calendar" or "devbook", $"{c.Slug} names no tagged element"));
         // The shell is the composition root, never a context (local ADR 0073 §6).
         Assert.DoesNotContain(map.Contexts, c => c.Slug == "shell");
         Assert.Equal(map.Lines.Count, layout.Strokes.Count);
