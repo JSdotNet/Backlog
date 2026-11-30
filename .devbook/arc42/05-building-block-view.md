@@ -261,6 +261,10 @@ graph TB
 
 Capture sources and background workers run inside the desktop process, so external credentials stay on the machine. `MauiProgram` starts the sync, backup and MCP workers at launch.
 
+**Local task store** is `Backlog.Infrastructure.Sqlite`, which holds the `backlog.db` tables [SQLite](../tech/shared.md#sqlite) lists (local ADR 0003). Its `RootedSqlite*` repositories bind them to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
+
+**Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
+
 **MCP server** is `Backlog.Infrastructure.Mcp`, hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
 
 ### MCP channel
@@ -882,6 +886,8 @@ The local SQLite file holds no canonical task data. It holds:
 - `task_view`, a fold of the owner's task feed;
 - `note_view`, a fold of the `note` documents on the same feed, notes and meetings both, with its own cursor;
 - `event_view`, a fold of the `knowledgeEvents` feed, with its cursor in `event_cursor`.
+
+`SqliteDeviceStore` keeps the outbox and the inbox cache. Each view — tasks, notes, goals, notifications and events — is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
 
 Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
 

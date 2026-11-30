@@ -82,7 +82,9 @@ date: 2026-09-25
 ```
 
 Each flow has a `phases` map in `.devbook/config.json`. A phase entry that names an agent
-hands that phase to it, and a phase with no entry runs inline in the session.
+hands that phase to it, and a phase with no entry runs inline in the session. A handed-off
+stage runs with only the tools and instructions it needs, and its work does not consume the
+driving session's context. The agents come from the `JSdotNet/ai-plugins` marketplace.
 
 | Flow | Phase | Agent |
 | --- | --- | --- |
@@ -100,7 +102,8 @@ hands that phase to it, and a phase with no entry runs inline in the session.
 - **Adopted by** — every flow run.
 - **Evidence** — the agents named on each run's stages on the delivery surfaces.
 - **Limits** — review, build and test, and the pull-request phases bind no agent, so they run
-  inline in the session.
+  inline in the session. `qa:qa` brings `qa:qa-monitor` along to watch the logs, which no
+  phase names.
 
 ## Worktree session per change
 
@@ -140,7 +143,8 @@ date: 2026-09-25
 
 A rule is written once under `.agents/rules/`. A one-sentence wrapper in `.claude/rules/`
 reaches it, and the wrapper's `paths` say which files the rule governs. `AGENTS.md` is the
-standing brief `CLAUDE.md` imports. The devbook plugin also installs a wrapper per rule in
+standing brief `CLAUDE.md` imports, kept short enough to read every time: it points at the
+detail, and the runtime facts sit in the `run` recipe and the `diagnose` procedure. The devbook plugin also installs a wrapper per rule in
 `.github/instructions/`, one for every host it supports.
 
 - **Used for** — the rules for shared component adoption, storybook authoring, naming,
