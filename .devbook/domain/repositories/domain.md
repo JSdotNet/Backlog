@@ -5,13 +5,6 @@ type: domain
 related: [.devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it, typed `entity`,
-> `value-object`, and `enum`. Value Objects/Enums shared across multiple
-> aggregates get their own chapter at the end instead of being duplicated.
-
 ## Repository Registry
 
 ```meta
