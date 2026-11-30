@@ -296,6 +296,115 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         Assert.Equal("sync/context.md", component.FindComponent<DomainView>().Instance.SelectedPath);
     }
 
+    private const string Workspace = """
+        workspace "Backlog" {
+            !identifiers hierarchical
+            model {
+                backlog = softwareSystem "Backlog" {
+                    desktop = container "Desktop App" {
+                        tasks = component "Tasks" "The durable work model." "" "Core"
+                        shell = component "Shell" "Hosts the panes."
+                    }
+                    sync = container "Sync Service" "Device sync." "" "Supporting"
+                }
+                backlog.sync -> backlog.desktop.tasks "OHS + Published Language: hands over the task replica feed"
+                backlog.desktop.shell -> backlog.desktop.tasks "Offers the pane"
+            }
+        }
+        """;
+
+    private const string TasksContextC4 = """
+        # Tasks
+
+        ```meta
+        status: draft
+        index: root
+        type: context
+        c4: [backlog.desktop.tasks]
+        ```
+
+        Tasks maintains a personal backlog of prompts and tasks.
+        """;
+
+    private const string SyncContextC4 = """
+        # Sync
+
+        ```meta
+        status: draft
+        type: context
+        c4: [backlog.sync]
+        ```
+
+        Sync carries documents between devices.
+        """;
+
+    /// <summary>Once each context.md names its C4 element, the map is the workspace's:
+    /// its cards the named elements, classed by their tags, and its lines the
+    /// relationships between them with their DDD pattern — even while
+    /// context-map.md, whose fence draws no such pattern, is still on disk.</summary>
+    [Fact]
+    public async Task With_a_workspace_the_map_is_drawn_from_the_c4_elements_each_context_names()
+    {
+        await using var harness = CreateHarness(withWorkspace: true);
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("[data-testid='context-map-card']").Count), Patience);
+        component.WaitForAssertion(() => Assert.Equal(["sync", "tasks"], component.FindAll("[data-testid='context-map-card']").Select(card => card.GetAttribute("data-context")).Order(StringComparer.Ordinal)), Patience);
+        Assert.Equal("core", component.Find("[data-testid='context-map-card'][data-context='tasks']").GetAttribute("data-kind"));
+
+        var line = component.Find("[data-testid='context-map-line']");
+        Assert.Equal("OHS + Published Language", line.GetAttribute("data-pattern"));
+        Assert.Equal("Sync to Tasks (OHS + Published Language): A task reaches the person's other devices as one whole document.", line.GetAttribute("aria-label"));
+
+        // The rules still come from the map while it is there.
+        await component.InvokeAsync(() => component.Find("[data-testid='context-map-page-tab-list']").Click());
+        Assert.Contains("without interpreting them", component.Find("[data-testid='context-map-list-rules']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>After the migration deletes context-map.md the Domain view still
+    /// loads, the menu keeps its Context map row, the row draws the workspace's map,
+    /// and a context's page takes its subdomain class from its element's tag.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_the_row_still_draws_the_workspaces_map()
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false);
+
+        var view = await harness.Context.Services.GetRequiredService<DomainDevbookStore>().LoadAsync(harness.RepositoryAlias, TestContext.Current.CancellationToken);
+        Assert.Null(view.Error);
+        Assert.Equal(["sync", "tasks"], view.Contexts.Select(context => context.Slug).Order(StringComparer.Ordinal));
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MenuItem(component, "Context Map")), Patience);
+        await ClickMenuItemAsync(component, "Context Map");
+        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("[data-testid='context-map-card']").Count), Patience);
+        Assert.Empty(component.FindAll("[data-testid='domain-view-context-map-problem']"));
+        Assert.Equal("OHS + Published Language", component.Find("[data-testid='context-map-line']").GetAttribute("data-pattern"));
+
+        await component.InvokeAsync(() => component.Find("[data-testid='context-map-card'][data-context='tasks']").Click());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-context-page']")), Patience);
+        component.WaitForAssertion(() => Assert.Contains("Core", component.Find("[data-testid='domain-context-page']").TextContent, StringComparison.Ordinal), Patience);
+    }
+
+    /// <summary>With neither a workspace nor a context map, the contexts still load
+    /// and the menu offers no Context map row to open on an empty map; the page,
+    /// reached anyway, says why.</summary>
+    [Fact]
+    public async Task With_neither_a_workspace_nor_a_context_map_there_is_no_map_row()
+    {
+        await using var harness = CreateHarness(withContextMap: false);
+
+        var view = await harness.Context.Services.GetRequiredService<DomainDevbookStore>().LoadAsync(harness.RepositoryAlias, TestContext.Current.CancellationToken);
+        Assert.Null(view.Error);
+        Assert.Equal(2, view.Contexts.Count);
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MenuItem(component, "Tasks")), Patience);
+        Assert.Null(MenuItem(component, "Context Map"));
+
+        var read = DomainViewContextMapPage.Read(view);
+        Assert.Contains("no context-map.md", read.Problem, StringComparison.Ordinal);
+    }
+
     /// <summary>One menu row, by the label a reader reads; null while it is not drawn.</summary>
     private static IElement? MenuItem(IRenderedComponent<DevbookPane> component, string label) =>
         component.FindAll(".devbook-menu__item")
@@ -308,7 +417,10 @@ public sealed class DomainViewContextMapPageTests : IDisposable
 
     /// <param name="withModel">Whether Tasks has a domain.md raising an event and a
     /// model.md, and the map a Published languages table Tasks and Sync own.</param>
-    private Harness CreateHarness(string? cloneDirectory = null, bool withModel = false)
+    /// <param name="withWorkspace">Whether an architecture folder holds a C4 workspace
+    /// and each context.md names its element in it (devbook contract 39).</param>
+    /// <param name="withContextMap">Whether context-map.md is still beside the contexts.</param>
+    private Harness CreateHarness(string? cloneDirectory = null, bool withModel = false, bool withWorkspace = false, bool withContextMap = true)
     {
         var temp = new TemporaryDirectory("backlog-domain-view-context-map-page");
         _temps.Add(temp);
@@ -316,10 +428,15 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".domain", "tasks"));
         Directory.CreateDirectory(Path.Combine(root, ".domain", "sync"));
 
-        File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), withModel ? ContextMap + Languages : ContextMap);
-        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), TasksContext);
+        if (withContextMap) File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), withModel ? ContextMap + Languages : ContextMap);
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), withWorkspace ? TasksContextC4 : TasksContext);
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "dependencies.md"), TasksDependencies);
-        File.WriteAllText(Path.Combine(root, ".domain", "sync", "context.md"), SyncContext);
+        File.WriteAllText(Path.Combine(root, ".domain", "sync", "context.md"), withWorkspace ? SyncContextC4 : SyncContext);
+        if (withWorkspace)
+        {
+            Directory.CreateDirectory(Path.Combine(root, ".arc42"));
+            File.WriteAllText(Path.Combine(root, ".arc42", "workspace.dsl"), Workspace);
+        }
         if (withModel)
         {
             File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), TasksDomain);
@@ -336,7 +453,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var repository = Assert.Single(repositories) with
         {
             CloneDirectory = cloneDirectory ?? root,
-            DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = folder.Key is ".domain" })]
+            DevbookFolders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = folder.Key is ".domain" || (withWorkspace && folder.Key is ".arc42") })]
         };
         Assert.Null(gitHub.SetRepositories([repository]));
 
@@ -349,6 +466,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHub, settings));
         context.Services.AddSingleton(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
         context.Services.AddSingleton<Arc42DevbookStore>();
+        if (withWorkspace) context.Services.AddSingleton<C4DevbookStore>();
         context.Services.AddSingleton(new DevbookCopilotCli(new UnavailableCopilotCliLauncher()));
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<DevbookMenu>();

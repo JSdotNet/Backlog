@@ -196,6 +196,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             // the generated titles are both settled here and handed down the walk.
             var outline = DevbookMenuOutline.Read(fullPath, areaKey);
             var children = EnumerateChildren(tree, fullPath, fullPath, areaKey, outline, cancellationToken, domainUnits: domainUnits);
+            if (domainUnits) children = WithContextMapRow(tree, children, fullPath, areaKey);
             return new DevbookMenuNode(areaKey, folder.DisplayName, folder.Key, DevbookMenuNodeKind.Folder, areaKey, children, true);
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -384,6 +385,36 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                     ex.Message)
             ];
         }
+    }
+
+    /// <summary>
+    /// The Domain area's Context map row, kept once <c>context-map.md</c> is gone:
+    /// devbook contract 39 moves the map into the C4 workspace, and the page that
+    /// draws it reads the workspace (<see cref="DomainContextMapSource"/>), so the row
+    /// opens the same page on the same path with no file behind it. Only a folder
+    /// holding a bounded context, with the architecture folder's workspace beside it,
+    /// gets one: a domain folder that never had a map is not opened on an empty one.
+    /// </summary>
+    private static IReadOnlyList<DevbookMenuNode> WithContextMapRow(IDevbookFileTree tree, IReadOnlyList<DevbookMenuNode> children, string root, string areaKey)
+    {
+        const string file = "context-map.md";
+        if (children.Any(child => string.Equals(child.Path, file, StringComparison.OrdinalIgnoreCase))) return children;
+        if (!children.Any(child => child.Kind == DevbookMenuNodeKind.Folder)) return children;
+        if (!HasWorkspaceBeside(tree, root)) return children;
+
+        var path = Path.Combine(root, file);
+        return [new DevbookMenuNode(Key(root, path), FileLabel(path, areaKey), file, DevbookMenuNodeKind.File, areaKey, [], true), .. children];
+    }
+
+    /// <summary>Whether the architecture folder beside a domain folder holds
+    /// <c>workspace.dsl</c>: <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or
+    /// the legacy <c>.arc42/</c> beside <c>.domain/</c>.</summary>
+    private static bool HasWorkspaceBeside(IDevbookFileTree tree, string domainRoot)
+    {
+        var full = Path.GetFullPath(domainRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (Path.GetDirectoryName(full) is not { } parent) return false;
+        return tree.FileExists(Path.Combine(parent, "arc42", C4DevbookStore.WorkspaceFile))
+            || tree.FileExists(Path.Combine(parent, ".arc42", C4DevbookStore.WorkspaceFile));
     }
 
     internal static string AreaKey(string folderKey) => DevbookTabKeys.AreaKey(folderKey);
