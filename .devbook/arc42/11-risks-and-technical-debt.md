@@ -34,21 +34,12 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | R10 | **A replica of personal task content moves into Azure**, which changes the threat model. | Partition-scoped device tokens, managed identity with a Cosmos data-plane role, and Key Vault. |
 | R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save refuses a write based on an older `updated_at` (local ADR 0071 §7). |
 
-- **R5:** Local ADR 0005 accepts this because it resolves whole documents, not fields. Server-assigned ordering removes clock skew as a cause (`.devbook/arc42/08-crosscutting-concepts.md#task-sync`), but the loss remains.
+- **R5:** [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) accepts the loss: it resolves whole documents, not fields.
 - **R7:** The desktop client is intended to be Windows-only and close to the .NET stack.
-- **R8:** The credentials are GitHub tokens, Claude and Azure Foundry keys, and the spec-manager tokens. A sync device holds a non-exportable key instead of a secret (local ADR 0058 §2). Only a device on a host with no key store, the mobile web harness today, keeps a registration credential, and a device paired before keys deletes its credential at its next sync. The OS seal is DPAPI under the signed-in user on Windows and the platform secure store on Android. A copied settings folder carries no usable key, but code running as the same user can open them. Keys are not in the backup (ADR 0010), so a new machine or reset profile means entering them again. Rotation happens at the provider and is pasted into Settings. The MCP loopback token is retired, so `settings.json` holds only grant ids (local ADR 0058 §3).
-- **R9:** This has happened. A workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits.
-  - The sync service replaces file sync. It is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`).
-  - The Storage settings screen tells the person to keep the root on a local disk (D2). `SyncedFolderDetector` names the provider when the root sits inside a synced folder. It knows OneDrive (personal and business), Dropbox, Google Drive and iCloud Drive.
-  - The detector is heuristic and warns without preventing. It misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines.
-  - Committing a new folder on the Storage screen copies `backlog.db` through SQLite's backup API, with everything beside it, before repointing. It refuses a folder that already holds a backlog and leaves the old folder for the user to delete. "Switch without moving" only repoints.
-  - A backup to a GitHub repository (local ADR 0010) makes the loss recoverable without lessening the hazard.
-  - A per-device database filename was rejected: it trades contention for two silently divergent backlogs (ADR 0005, *The database filename*).
-  - A second machine on a shared folder sees the first one's writes only at restart. `backlog.db` is the one database under the root, but the per-device settings and feature-flag JSON files remain there.
-- **R10:** Content that was purely local becomes cloud-resident. No account keys are
-  issued. See local ADR 0005.
-- **R11:** A save today is an upsert with no `updated_at` check. The change journal records
-  which session lost, so its change set can be restored ([ADR 0071](adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md)).
+- **R8:** The credentials are GitHub tokens, Claude and Azure Foundry keys, and the spec-manager tokens. [Local ADR 0030](adr/0030-stored-credentials-go-through-the-os-protected-envelope.md) says how each is sealed and what the seal does not stop; [local ADR 0058](adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
+- **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0010](adr/0010-backup-is-the-database-committed-to-a-repository.md)) makes the loss recoverable without lessening the hazard.
+- **R10:** See [local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md).
+- **R11:** See [local ADR 0071](adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md) §7.
 
 ## Technical Debt
 
@@ -88,31 +79,12 @@ Debt that belongs to no single decision:
 | D24 | **Target sizes are unverified** (2026-11-30, [TDR 0022](tdr/0022-target-sizes-are-unverified.md)). | A target below the minimum can ship without anything noticing. |
 | D25 | **The per-stack token mapping is web-only** (2026-11-30, [TDR 0023](tdr/0023-the-per-stack-token-mapping-is-web-only.md)). | None while every channel renders the web components; a native MAUI view or an IDE webview would have no tokens to read. |
 
-- **D1:** The conventions cover C# style and testing (unit, integration, e2e, architecture). They also cover object calisthenics, validation strategy, logging and audit logging (`.devbook/arc42/adr/guidelines/README.md`). They belong in `.agents/rules/`, where they load while code is edited. See
-  [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
-- **D2:** The screen told the user every entry was a markdown file and invited them to point the folder at a synced one. Since ADR 0003 the store is one binary SQLite file. The copy now says the backlog is a single SQLite database that must stay on a local disk. It also says a file-sync folder cannot merge it and will lose edits. It was the instruction that caused the loss in R9, whose mitigation points here. `SettingsStorageCopyTests` pins the warning and the absence of the retired advice.
-- **D3:** Local **ADR 0006** records the mechanism: additive, idempotent bootstrapping by the adapter on any open whose file is not stamped with the store's current schema definition. It allows three shapes and states the boundary. `updated_at` and `deleted_at` landed through it, seeded from `created_at`. The residual gap:
-  - no schema version;
-  - no ordered step list or record of which step has run;
-  - no defined behaviour when an older build opens a newer database.
-
-  The first non-additive change triggers building one, and ADR 0006 supersedes itself then.
-- **D4:** The lazy branch snapshot (local ADR 0008, third amendment) excluded `_archify/`
-  from the content fetch, and the on-demand half was never built, so a branch reader
-  never saw an Archify artifact. [Local ADR 0057](adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)
-  retires Archify: the app draws every diagram with Mermaid, so a branch and a clone
-  show the same thing. See
-  [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md).
-- **D5:** This dates from plan `devbook-adoption`, entry `fix-check-findings`. Both devbook checks exit 0 with nothing blocking. They warn on the section headings inside decision and debt records and domain events, Inbox requirements proved only by `unit` tests, and terms two chapters claim. Each prose finding left standing has an owning plan entry; [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md) has the counts and list. A new warning is found by comparing counts, not by the exit code, and agents read the deferred prose as current until the owning entries land.
-- **D6:** A task row's badge reads a linked session through Tasks' port, while the task's
-  side panel reads the session record straight from the Sessions adapter in the shell.
-  See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md)
-  for the evidence and the options, none chosen.
-
-- **D7–D25:** The design guidelines' known gaps, each recorded where the guideline that states the rule falls short of what is built: [TDRs 0005–0023](tdr/README.md#records). The guidelines keep their copy until the folder-ownership cleanup removes it.
+- **D1:** See [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
+- **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
+- **D3:** [Local ADR 0006](adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
+- **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0057](adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md).
+- **D5:** See [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md).
+- **D6:** See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md).
+- **D7–D25:** The design guidelines' known gaps: [TDRs 0005–0023](tdr/README.md#records).
 
 New concrete debt is recorded as a TDR under `tdr/` and linked here; `tdr/README.md` is the index.
-
-
-
-
