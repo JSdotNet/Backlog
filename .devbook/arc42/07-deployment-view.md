@@ -57,9 +57,11 @@ flowchart LR
 - **App Installer** — `Backlog.Desktop.appinstaller` is published alongside the
   MSIX. Its own `Uri` points at the stable `releases/latest/download/...`
   location; its `MainPackage` points at the tagged release asset. Its
-  `Name`/`Publisher`/`ProcessorArchitecture` match the MSIX exactly, or Windows
-  refuses the update.
-- **Update checks** — `UpdateSettings` requests an `OnLaunch` check (every 8 hours, with a prompt) plus an `AutomaticBackgroundTask`. The app header's version is the on-demand control: activating it checks, and an "Install update" action appears for a newer build, backed by `PackageManager.CheckUpdateAvailabilityAsync` and `AddPackageByAppInstallerFileAsync`. The check is yes/no only, so the window reads `MainPackage/@Version` from the published `.appinstaller` to name the version, best effort, falling back to an unnamed update.
+  `Name`/`Publisher`/`ProcessorArchitecture` match the MSIX exactly
+  (`JSdotNet.Backlog.Desktop`, `CN=JSdotNet`), or Windows refuses the update.
+  `build/New-AppInstaller.ps1` fills it from
+  `build/Backlog.Desktop.appinstaller.template` in the release workflow.
+- **Update checks** — `UpdateSettings` requests an `OnLaunch` check (every 8 hours, with a prompt) plus an `AutomaticBackgroundTask`. The app header's version is the on-demand control: activating it checks, and an "Install update" action appears for a newer build, backed by `PackageManager.CheckUpdateAvailabilityAsync` and `AddPackageByAppInstallerFileAsync`. The check is yes/no only, so the window reads `MainPackage/@Version` from the published `.appinstaller` through `AppInstallerManifest` to name the version, best effort, falling back to an unnamed update.
 - **Trust** — the certificate is self-signed, so the target machine must trust it before the first install.
 - **Where the data lives** — a packaged app's `%LOCALAPPDATA%` writes are redirected into `Packages\<family>\LocalCache\Local` unless its manifest opts out. Ours does (`desktop6:FileSystemWriteVirtualization=disabled` plus the `unvirtualizedResources` capability), so the folder the Storage settings page names is the folder that exists. Installs from before the opt-out kept everything in the redirect, and a newer build adopts it on first start, as the flowchart below shows.
 - **Release automation** — Release All builds and signs the MSIX and generates the `.appinstaller` ([Release](#release)). Latest is the desktop's update channel: a tag, dispatch or Deploy All release takes it, and a nightly only when no higher version holds it.
@@ -82,7 +84,7 @@ The adoption never deletes the redirected copy; the person deletes it once the n
 related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/tech/mobile.md#xamarinfirebasemessaging"]
 ```
 
-The mobile app is a capture-first, sync-dependent Android channel and not canonical, so this section covers only how the APK reaches a device. `.devbook/tech/mobile.md#local-offline-store` documents its SQLite outbox.
+The mobile app is a capture-first, sync-dependent Android channel and not canonical, so this section covers only how the APK reaches a device. `.devbook/arc42/05-building-block-view.md#mobile-app` documents its SQLite outbox.
 
 For the Android push (local ADR 0039), the APK carries
 `Platforms/Android/google-services.json` and the
@@ -111,7 +113,9 @@ flowchart LR
   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`,
   `ANDROID_KEY_PASSWORD`). The workflow refuses to produce an unsigned package
   when they are absent. It runs `apksigner verify` on the staged APK before
-  publishing.
+  publishing. It passes them on the publish command line as
+  `AndroidSigningKeyStore`, `AndroidSigningKeyAlias`, `AndroidSigningStorePass`
+  and `AndroidSigningKeyPass`; `Backlog.Mobile.csproj` carries none of them.
 - **Versioning** — `ApplicationDisplayVersion` is the semantic version.
   `ApplicationVersion` (the Android `versionCode`) is a packed integer,
   `major*10^7 + minor*10^5 + patch`, so `v1.2.3` becomes `10200003` and
@@ -124,9 +128,11 @@ flowchart LR
   signed with a different key cannot upgrade an existing install. Switching
   between a developer build and a release build means uninstalling first.
 - **Update channel** — the repository a build checks is compiled in from the
-  `BacklogUpdateRepository` build property, which only `release-all.yml`
-  passes (`.devbook/tech/mobile.md#apk-packaging`). Every other build has no
-  channel. Its update window says a development build cannot update itself,
+  `BacklogUpdateRepository` build property (`owner/repository`), which only
+  `release-all.yml` passes, because only its APKs carry the release key a later
+  release can update. A target in `Backlog.Mobile.csproj` compiles it into
+  `UpdateChannelBuildDefaults.Repository` and fails the build on a value that is
+  not `owner/repository`. Every other build has no channel. Its update window says a development build cannot update itself,
   and it asks GitHub for nothing.
 - **Developer sideload** — `build/Install-AndroidApp.ps1` builds a signed APK
   and installs it via `adb`. It generates a throwaway developer keystore under
