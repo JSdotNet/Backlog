@@ -5,7 +5,9 @@ namespace Backlog.Infrastructure.Sync;
 /// about how it is protected beyond <see cref="Protection"/>: the Windows head keeps
 /// it in CNG, TPM first; the Android head in Android Keystore, StrongBox first; a
 /// development harness keeps a software one. A host with no store registers none, and
-/// its device stays on a registration credential.
+/// its device stays on a registration credential. A store that throws refuses
+/// registering and pairing (<see cref="DevicePairingClient.DeviceKeyUnavailableCode"/>)
+/// rather than falling back to one.
 /// </summary>
 public interface IDeviceKeyStore
 {
