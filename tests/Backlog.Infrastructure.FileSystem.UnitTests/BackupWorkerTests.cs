@@ -76,6 +76,29 @@ public sealed class BackupWorkerTests : IDisposable
         }
     }
 
+    /// <summary>The due time a subscriber reads while it is being told the run
+    /// ended. Read inside the handler, because a value that only becomes right
+    /// afterwards is one nothing redraws for.</summary>
+    private static async Task<DateTimeOffset?> NextDueAtRunEndAsync(BackupWorker worker, Func<Task> trigger)
+    {
+        DateTimeOffset? seen = null;
+        void OnChanged()
+        {
+            if (!worker.IsRunning) seen = worker.NextDue;
+        }
+
+        worker.Changed += OnChanged;
+        try
+        {
+            await RunToEndAsync(worker, trigger);
+            return seen;
+        }
+        finally
+        {
+            worker.Changed -= OnChanged;
+        }
+    }
+
     [Fact]
     public void Nothing_is_armed_until_there_is_a_repository_and_a_schedule()
     {
@@ -235,6 +258,138 @@ public sealed class BackupWorkerTests : IDisposable
 
         Assert.Single(_gitHub.Commits);
         Assert.False(worker.IsRunning);
+    }
+
+    [Fact]
+    public async Task The_end_of_a_scheduled_run_is_told_with_the_next_slot_already_armed()
+    {
+        await SeedDatabaseAsync();
+        _settings.TrySetRepository("JSdotNet/Notes");
+        _settings.SetBackupSchedule(DailyAtSix);
+        using var worker = Worker();
+
+        var seen = await NextDueAtRunEndAsync(worker, () =>
+        {
+            _time.Advance(TimeSpan.FromHours(9) + TimeSpan.FromSeconds(2));
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(new DateTimeOffset(2026, 9, 16, 18, 0, 0, TimeSpan.Zero), seen);
+    }
+
+    /// <summary>The button settles a slot the schedule still owed, so the catch-up
+    /// that was waiting does not take a second backup.</summary>
+    [Fact]
+    public async Task A_backup_made_by_hand_settles_the_slot_that_was_owed()
+    {
+        await SeedDatabaseAsync();
+        _settings.TrySetRepository("JSdotNet/Notes");
+        _settings.SetBackupSchedule(DailyAtSix);
+        _state.Save(new BackupState(_time.GetUtcNow().AddDays(-2), _time.GetUtcNow().AddDays(-2), true, null));
+        using var worker = Worker();
+        Assert.Equal(_time.GetLocalNow() + BackupWorker.CatchUpDelay, worker.NextDue);
+
+        var seen = await NextDueAtRunEndAsync(worker, worker.RequestBackupAsync);
+
+        Assert.Equal(new DateTimeOffset(2026, 9, 15, 18, 0, 0, TimeSpan.Zero), seen);
+
+        // A tick raises before it first awaits, so one that fired is seen here.
+        var raised = 0;
+        worker.Changed += () => raised++;
+        _time.Advance(BackupWorker.CatchUpDelay + TimeSpan.FromSeconds(2));
+        Assert.Equal(0, raised);
+    }
+
+    /// <summary>The timer is one-shot, so a tick that found a run in flight has to
+    /// arm the next one itself, and say so.</summary>
+    [Fact]
+    public async Task A_slot_that_lands_during_a_run_is_armed_again_and_told()
+    {
+        await SeedDatabaseAsync();
+        _settings.TrySetRepository("JSdotNet/Notes");
+        _settings.SetBackupSchedule(DailyAtSix);
+        _state.Save(new BackupState(_time.GetUtcNow().AddHours(-15), _time.GetUtcNow().AddHours(-15), true, null));
+        _gitHub.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var worker = Worker();
+
+        var run = worker.RequestBackupAsync();
+        await _gitHub.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        List<DateTimeOffset?> seen = [];
+        void OnChanged() => seen.Add(worker.NextDue);
+        worker.Changed += OnChanged;
+        _time.Advance(TimeSpan.FromHours(9) + TimeSpan.FromSeconds(2));
+        worker.Changed -= OnChanged;
+
+        // The run in flight began before the slot, so the slot is still owed.
+        Assert.Equal([_time.GetLocalNow() + BackupWorker.CatchUpDelay], seen);
+
+        _gitHub.Hold.SetResult();
+        await run;
+        Assert.Single(_gitHub.Commits);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_worker_disposed_during_a_run_arms_nothing(bool scheduled)
+    {
+        await SeedDatabaseAsync();
+        _settings.TrySetRepository("JSdotNet/Notes");
+        _settings.SetBackupSchedule(DailyAtSix);
+        _state.Save(new BackupState(_time.GetUtcNow().AddHours(-15), _time.GetUtcNow().AddHours(-15), true, null));
+        _gitHub.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var worker = Worker();
+
+        await RunToEndAsync(worker, async () =>
+        {
+            var run = Task.CompletedTask;
+            if (scheduled) _time.Advance(TimeSpan.FromHours(9) + TimeSpan.FromSeconds(2));
+            else run = worker.RequestBackupAsync();
+
+            await _gitHub.Started.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            worker.Dispose();
+            await run;
+        });
+
+        // A timer armed after the dispose would tick here, and a tick raises
+        // before it first awaits.
+        var raised = 0;
+        worker.Changed += () => raised++;
+        _time.Advance(TimeSpan.FromDays(2));
+
+        Assert.Equal(0, raised);
+        Assert.Empty(_gitHub.Commits);
+        Assert.False(worker.IsRunning);
+    }
+
+    /// <summary>No database, so the whole run happens inside the advance and what
+    /// follows needs no waiting.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_subscriber_that_throws_does_not_stop_the_schedule(bool atStart)
+    {
+        _settings.TrySetRepository("JSdotNet/Notes");
+        _settings.SetBackupSchedule(DailyAtSix);
+        using var worker = Worker();
+
+        void Throw()
+        {
+            if (worker.IsRunning == atStart) throw new InvalidOperationException("A screen threw.");
+        }
+
+        worker.Changed += Throw;
+        _time.Advance(TimeSpan.FromHours(9) + TimeSpan.FromSeconds(2));
+        worker.Changed -= Throw;
+
+        Assert.False(worker.IsRunning);
+        Assert.Equal(new DateTimeOffset(2026, 9, 16, 18, 0, 0, TimeSpan.Zero), worker.NextDue);
+
+        _time.Advance(TimeSpan.FromDays(1));
+
+        Assert.Equal(_time.GetUtcNow(), worker.Last.AttemptedAt);
+        Assert.Equal(new DateTimeOffset(2026, 9, 17, 18, 0, 0, TimeSpan.Zero), worker.NextDue);
     }
 
     [Fact]
