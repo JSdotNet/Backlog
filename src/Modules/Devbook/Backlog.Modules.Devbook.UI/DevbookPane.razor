@@ -330,6 +330,7 @@
                                            HeadingTrailing="@(BrainMode ? _mode!.MenuHeadingTrailing : null)"
                                            RootFolder="ActiveMenuRoot"
                                            ShowOpenButton="@CanOpenActiveFolder"
+                                           OpenButtonText="@(BrainMode ? $"Open {BrainScope.Name} in VS Code" : null)"
                                            Nodes="ActiveMenuNodes"
                                            IsLoading="_menuLoading"
                                            OpenErrorMessage="@_folderOpenError"
@@ -1804,8 +1805,11 @@
         </div>
     };
 
-    private bool CanOpenActiveFolder => !BrainMode &&
-        DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
+    /// <summary>The Brain is always a folder on this machine, so it always offers
+    /// the editor; a repository does unless its devbook is a branch snapshot.</summary>
+    private bool CanOpenActiveFolder => BrainMode
+        ? PersonalSource is not null
+        : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
 
     private bool SectionUsesMenu => !string.Equals(EffectiveSection, "tech", StringComparison.Ordinal);
 
@@ -2194,17 +2198,25 @@
         var key = MenuNodeKey(node);
         _folderOpenError = null;
         _openingFolders.Add(key);
+        var label = BrainMode ? BrainScope.Name : node.Label;
         try
         {
-            await DevbookFolderOpen.OpenAsync(node.AreaKey, node.Path, ActiveRepositoryAlias);
+            if (BrainMode && PersonalSource is { } brain)
+            {
+                await DevbookFolderOpen.OpenBrainAsync(brain);
+            }
+            else
+            {
+                await DevbookFolderOpen.OpenAsync(node.AreaKey, node.Path, ActiveRepositoryAlias);
+            }
         }
         catch (DevbookFolderOpenException ex)
         {
-            _folderOpenError = BuildFolderOpenError(node.Label, ex.Message);
+            _folderOpenError = BuildFolderOpenError(label, ex.Message);
         }
         catch (InvalidOperationException ex)
         {
-            _folderOpenError = BuildFolderOpenError(node.Label, ex.Message);
+            _folderOpenError = BuildFolderOpenError(label, ex.Message);
         }
         finally
         {

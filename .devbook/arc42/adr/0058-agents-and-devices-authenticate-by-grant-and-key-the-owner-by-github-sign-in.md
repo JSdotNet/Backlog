@@ -1,7 +1,7 @@
 # ADR 0058: Agents and devices authenticate by grant and key, the owner by GitHub sign-in
 
 ```meta
-date: 2026-11-26
+date: 2026-11-27
 related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
@@ -145,7 +145,9 @@ otherwise. Keystore signs in DER, and the client turns that into the ES256 signa
 the service checks. A device paired on a stored credential moves onto its key at its
 next token fetch: it sends the credential, the public key and an assertion that key
 signed, and then deletes the credential on the device as the service does. A key that
-exists but will not open is reported as unavailable and never replaced. Since PR #1995
+exists but will not open is reported as unavailable and never replaced. Since
+2026-11-27 a device whose key store cannot open or make its key is not registered or
+paired at all, rather than paired on a credential. Since PR #1995
 on 2026-11-25, the phone shows that state as a warning callout with a **Pair again**
 action.
 
@@ -276,7 +278,7 @@ old name a grant, a token or a request still carries reads as its new one.
 | `devbook:write` | `resolve_annotation`, `devbook_post_note`, `devbook_resolve_note`, `devbook_set_state` to `draft` | coding agents |
 | `devbook:decide` | approve, accept, a decided or declined state | never an agent (§7) |
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
-| `notify:ask` | `notify`, `ask`, `get_answer`, `close` | coding agents, the question hook |
+| `notify:ask` | `notify`, `ask`, `get_answer`, `close`; a call with images also needs `runs:write` (ADR 0039 §8, not yet built) | coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | coding agents |
 | `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041) | the Manager grant alone, never the delivery grant (§3) |
 | `telemetry:write` | the OTLP logs route (ADR 0024) | the telemetry exporter |
@@ -572,6 +574,8 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-11-30 | Amended by local ADR 0039 §8, accepted and not yet built: §4, because a `notify` or `ask` call with images needs `runs:write` beside `notify:ask`. | An image is read off the person's disk and uploaded, which a grant that only asks must not do. |
+| 2026-11-27 | §2: registering or pairing on a host whose key store cannot open or make the key is refused (`sync.device_key_unavailable`), with nothing sent, instead of falling back to a registration credential. | The fallback brought back, without a word, the credential §2 retires. The person chose refusal in the plan `zero-trust-auth` final check. |
 | 2026-11-26 | §6: the 5-minute window answers only minting a pairing code and revoking a device. Allow, switching `agents:grant` on and opening a scope on the Unauthenticated row ask every time, beside an agent's `tasks:admin` call and every Refuse. A Refuse is answered only on the desktop that showed the pairing code, not from the phone as the 2026-11-25 row said. §2 records the VS Code extension's credential as a deferred exception, and that the phone now shows an unavailable key. | §5 holds those three prompts to one UI automation cannot pass, and a remembered confirmation broke that. PR #2053. The person deferred the extension in plan `zero-trust-auth` entry 29. |
 | 2026-11-25 | §6: a Windows Hello confirmation holds for 5 minutes for the person's own acts at the desktop. An agent's `tasks:admin` call and a Refuse raised from the phone still ask every time. A release build opens no WebView2 remote-debugging port. | Switching several scopes on asked for the PIN at every switch. The person decided the window and its reach in a flow-code run. |
 | 2026-11-25 | §8 records that the authorization server's routes answer RFC 6749 errors, an exception to guideline ADR 0017. | Entry 21 built it that way and no record said so. Plan `zero-trust-auth` entry 27. |

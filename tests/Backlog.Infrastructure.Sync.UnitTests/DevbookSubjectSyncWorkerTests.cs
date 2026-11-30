@@ -5,6 +5,7 @@ using Backlog.Infrastructure.Sync.DevbookSubjects;
 using Backlog.Infrastructure.Sync.Notifications;
 using Backlog.Infrastructure.Sync.Sessions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -128,6 +129,45 @@ public sealed class DevbookSubjectSyncWorkerTests
         Assert.DoesNotContain(DevbookSubjectSyncWorker.FirstCycleDelay, others);
     }
 
+    /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs
+    /// with no change set, so what it writes is not filed under the person's (local
+    /// ADR 0071 §2).</summary>
+    [Fact]
+    public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
+    {
+        using var fixture = Fixture.Create(featureOn: true, paired: true);
+
+        Task dispatched;
+        using (ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "A gesture")))
+        {
+            dispatched = fixture.Worker.RequestSyncAsync();
+        }
+
+        await dispatched.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, fixture.SessionsResolved);
+        Assert.Null(fixture.ChangeSetDuringCycle);
+    }
+
+    /// <summary>A pairing saved inside a gesture starts the loop's timer on that call;
+    /// the timer must not take the gesture's execution context, or every cycle after
+    /// would run in its change set for the app's life.</summary>
+    [Fact]
+    public void A_timer_started_inside_a_change_set_does_not_take_its_execution_context()
+    {
+        using var fixture = Fixture.Create(featureOn: true, paired: false);
+        var before = fixture.TimersCreated.Count;
+
+        using (ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "Pairing")))
+        {
+            fixture.Credentials.Save(Paired);
+        }
+
+        var created = fixture.TimersCreated.Skip(before).ToList();
+        Assert.NotEmpty(created);
+        Assert.All(created, suppressed => Assert.True(suppressed, "A timer created inside a change set took its execution context."));
+    }
+
     private sealed class Fixture : IDisposable
     {
         public static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
@@ -136,17 +176,20 @@ public sealed class DevbookSubjectSyncWorkerTests
 
         private readonly HttpClient _http;
         private readonly bool _compose;
+        private readonly FlowRecordingClock _clock;
         private int _sessionsResolved;
+        private ChangeSet? _changeSetDuringCycle;
 
         private Fixture(
             HttpClient http,
             StubHttpMessageHandler handler,
             StubFeatureSettings features,
             InMemoryDeviceCredentialStore credentials,
-            FakeTimeProvider clock,
+            FlowRecordingClock clock,
             bool compose)
         {
             _http = http;
+            _clock = clock;
             _compose = compose;
 
             Handler = handler;
@@ -176,6 +219,12 @@ public sealed class DevbookSubjectSyncWorkerTests
 
         public int SessionsResolved => Volatile.Read(ref _sessionsResolved);
 
+        /// <summary>The change set current when the last cycle resolved its session.</summary>
+        public ChangeSet? ChangeSetDuringCycle => Volatile.Read(ref _changeSetDuringCycle);
+
+        /// <summary>Per timer the worker created, whether the flow was suppressed.</summary>
+        public IReadOnlyList<bool> TimersCreated => _clock.Created;
+
         public static HttpResponseMessage Ordinary(HttpRequestMessage request) =>
             request.Method == HttpMethod.Post
                 ? StubHttpMessageHandler.Json(HttpStatusCode.OK, """{"accepted":0}""")
@@ -194,7 +243,7 @@ public sealed class DevbookSubjectSyncWorkerTests
                 handler,
                 new StubFeatureSettings(featureOn),
                 paired ? new InMemoryDeviceCredentialStore(Paired) : new InMemoryDeviceCredentialStore(),
-                new FakeTimeProvider(Noon),
+                new FlowRecordingClock(Noon),
                 compose);
         }
 
@@ -223,6 +272,7 @@ public sealed class DevbookSubjectSyncWorkerTests
 
         private DevbookSubjectSyncSession? BuildSession()
         {
+            Volatile.Write(ref _changeSetDuringCycle, ChangeContext.Current);
             Interlocked.Increment(ref _sessionsResolved);
 
             if (!_compose) return null;

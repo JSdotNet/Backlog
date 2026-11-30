@@ -2,6 +2,7 @@
 @using Backlog.UI.Components.Changes
 @inherits ComponentBase
 @inject IServiceProvider Services
+@inject IJSRuntime JS
 
 @*
     The Changes view (local ADR 0071 §2, local ADR 0022 §1): every change set the
@@ -22,6 +23,14 @@
     `restore=<change set id>` opens that change set with its restore confirmation
     panel — what an agent's restore proposal answered Restore jumps to (local ADR 0071
     §5). Opening the panel restores nothing: the person still presses Restore or Cancel.
+    A change set the list does not hold — older than its newest, or another session's —
+    is read from the journal by id and listed beside them.
+
+    The restore's outcome says what was restored, what was kept as it is, and what
+    could not be written, the last apart from the rest (ChangeSetRestoreOutcome).
+
+    The row a jump opens may sit far down the list, so it is scrolled into view once
+    it is drawn, with the panel at its top.
 
     A host that composes no journal says so rather than drawing an empty list.
 *@
@@ -67,10 +76,16 @@
             <Alert Message="@_error" TestId="changes-error" />
         }
 
-        @if (_restored is not null)
+        @if (_outcome is not null)
         {
-            @* A note, not an Alert: an Alert wears the error style, and a restore that
-               finished is no error. *@
+            @* A note when every write landed, an Alert when one could not be written:
+               the outcome decides, so a failure is never worded as a kept document. *@
+            <ChangeSetRestoreOutcome Outcome="@_outcome" TestId="changes-restored" />
+        }
+        else if (_restored is not null)
+        {
+            @* A note, not an Alert: an Alert wears the error style, and a change set
+               already restored is no error. *@
             <Callout Role="status" TestId="changes-restored">@_restored</Callout>
         }
 
@@ -116,7 +131,16 @@
     private IChangeRestore? _restore;
     private RestorePlan? _pending;
     private bool _restoring;
+    private RestoreOutcome? _outcome;
     private string? _restored;
+
+    /// <summary>The change sets a restore jump read directly because the list did not
+    /// hold them; kept listed until the next jump or Show every change set.</summary>
+    private readonly HashSet<Guid> _sought = [];
+
+    /// <summary>The row a restore jump opened, still to be scrolled into view after the
+    /// next render; cleared once asked, so later renders leave the reader's scroll.</summary>
+    private Guid? _reveal;
 
     protected override void OnInitialized()
     {
@@ -129,6 +153,7 @@
         if (_restore is null) return;
 
         _error = null;
+        _outcome = null;
         _restored = null;
         try
         {
@@ -152,10 +177,7 @@
         _error = null;
         try
         {
-            var outcome = await _restore.RestoreAsync(plan.ChangeSetId, restoreAnyway);
-            _restored = outcome.Restored == 0
-                ? "Nothing was restored: every document was kept as it is."
-                : $"{outcome.Label}: {DocumentWord(outcome.Restored)} restored{(outcome.Kept > 0 ? $", {outcome.Kept} kept as {(outcome.Kept == 1 ? "it is" : "they are")}" : string.Empty)}.";
+            _outcome = await _restore.RestoreAsync(plan.ChangeSetId, restoreAnyway);
             _pending = null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -171,8 +193,6 @@
         await LoadAsync();
     }
 
-    private static string DocumentWord(int count) => count == 1 ? "1 document" : $"{count} documents";
-
     protected override async Task OnParametersSetAsync()
     {
         // A new query is a new jump — the Sessions pane on another session, or the
@@ -185,6 +205,7 @@
         _session = Query is not null && Query.TryGetValue(ChangesSurfaceQuery.SessionKey, out var session) && session.Length > 0
             ? session
             : null;
+        _sought.Clear();
         ForgetRestore();
         await LoadAsync();
 
@@ -199,8 +220,10 @@
     /// <summary>
     /// Opens <paramref name="changeSetId"/>'s row with its restore confirmation panel, the
     /// jump an agent's restore proposal makes. Every actor is shown, so the row is listed
-    /// whoever made it. A change set already restored, or one the view does not list,
-    /// is said out loud instead: the panel would offer nothing to confirm.
+    /// whoever made it. One older than the newest <see cref="Limit"/>, or outside the
+    /// session the view narrows to, is read from the journal directly and listed beside
+    /// them. A change set already restored, or one the journal does not hold, is said
+    /// out loud instead: the panel would offer nothing to confirm.
     /// </summary>
     private async Task OpenRestoreAsync(Guid changeSetId)
     {
@@ -208,8 +231,17 @@
 
         if (_entries.FirstOrDefault(entry => entry.ChangeSet.Id == changeSetId) is not { } entry)
         {
-            _error ??= "That change set is not among the change sets listed here.";
-            return;
+            if (_error is not null) return;
+
+            entry = await FindAsync(changeSetId);
+            if (entry is null)
+            {
+                _error ??= "That change set is not in the change journal.";
+                return;
+            }
+
+            _sought.Add(changeSetId);
+            _entries = Merged(_entries, [entry]);
         }
 
         await OpenAsync(changeSetId);
@@ -217,10 +249,33 @@
         if (entry.ChangeSet.UndoneBy is not null)
         {
             _restored = "That change set was already restored.";
+            _reveal = changeSetId;
             return;
         }
 
         await PlanRestoreAsync(changeSetId);
+
+        // Asked once the panel is planned, so the row is measured with it inside.
+        _reveal = changeSetId;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_reveal is not { } id) return;
+
+        _reveal = null;
+
+        // The library's reveal rather than scrollIntoView: it scrolls the nearest
+        // scroll container only, and leaves the workspace — overflow hidden — where
+        // it is. A row taller than the container shows its start, where the panel is.
+        try
+        {
+            await JS.InvokeVoidAsync("backlogRevealRow", $"[data-testid='changes-list'] [data-change-set='{id:D}']");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window went while the view was drawing; there is nothing to scroll.
+        }
     }
 
     private Task RefreshAsync()
@@ -232,6 +287,7 @@
     private Task ShowAllAsync()
     {
         _session = null;
+        _sought.Clear();
         ForgetRestore();
         return LoadAsync();
     }
@@ -241,6 +297,7 @@
     private void ForgetRestore()
     {
         _pending = null;
+        _outcome = null;
         _restored = null;
     }
 
@@ -252,7 +309,18 @@
         _error = null;
         try
         {
-            _entries = await _journal.ListAsync(_session, Limit);
+            var entries = await _journal.ListAsync(_session, Limit);
+
+            // A change set a restore jump read directly stays listed across a reload —
+            // the restore that follows it reloads too — read again so its row shows
+            // whether it is restored now.
+            var found = new List<ChangeSetEntry>();
+            foreach (var id in _sought.Where(id => entries.All(entry => entry.ChangeSet.Id != id)))
+            {
+                if (await _journal.FindAsync(id) is { } entry) found.Add(entry);
+            }
+
+            _entries = Merged(entries, found);
 
             // A row the reader opened stays open across a reload, so what it changed
             // is read again for every one still listed — never left saying it is
@@ -275,6 +343,28 @@
             _loading = false;
         }
     }
+
+    /// <summary>The change set as the journal holds it, or null; a journal that fails to
+    /// answer says so.</summary>
+    private async Task<ChangeSetEntry?> FindAsync(Guid changeSetId)
+    {
+        if (_journal is null) return null;
+
+        try
+        {
+            return await _journal.FindAsync(changeSetId);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _error = $"The change journal could not be read: {exception.Message}";
+            return null;
+        }
+    }
+
+    /// <summary><paramref name="listed"/> with <paramref name="found"/> placed among them,
+    /// newest first as the journal lists.</summary>
+    private static IReadOnlyList<ChangeSetEntry> Merged(IReadOnlyList<ChangeSetEntry> listed, IReadOnlyList<ChangeSetEntry> found) =>
+        found.Count == 0 ? listed : [.. listed.Concat(found).OrderByDescending(entry => entry.ChangeSet.StartedAt)];
 
     private async Task OpenAsync(Guid changeSetId)
     {

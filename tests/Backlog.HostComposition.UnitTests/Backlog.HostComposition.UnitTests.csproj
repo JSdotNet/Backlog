@@ -77,6 +77,7 @@
     <Compile Include="..\Shared\TestDoubles\RecordingTelemetry.cs" Link="Shared\TestDoubles\RecordingTelemetry.cs" />
     <Compile Include="..\Shared\TestDoubles\FailableMcpGrantStore.cs" Link="Shared\TestDoubles\FailableMcpGrantStore.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
+    <Compile Include="..\Shared\TestDoubles\JournalRows.cs" Link="Shared\TestDoubles\JournalRows.cs" />
   </ItemGroup>
 
   <!-- The MAUI head's MCP listener, compiled here from its own source: the head

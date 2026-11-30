@@ -20,9 +20,10 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <b>Outermost.</b> It is registered before the feature gates and the argument check, so
 /// a call those refuse is recorded too. A refusal is an <see cref="McpException"/>, the
 /// SDK's way of handing a reason to the client; the gates, the argument check and the
-/// tools' own refusals (<c>RepositoryScope.Failure</c>) all throw one, and the SDK turns it
-/// into the <c>isError</c> answer only outside this filter. So an
-/// <see cref="McpException"/> is <see cref="McpCallOutcome.Refused"/>, and anything else
+/// tools' own refusals (<c>RepositoryScope.Failure</c>) all throw one. So an
+/// <see cref="McpException"/> is <see cref="McpCallOutcome.Refused"/>, and this filter turns
+/// it into the <c>isError</c> answer itself, logged at Information, rather than let the SDK
+/// log an expected refusal at Error as an unhandled exception. Anything else
 /// the call ends in — an answer already marked <c>isError</c>, which is how the SDK answers
 /// any other exception a tool throws, or such an exception itself — is
 /// <see cref="McpCallOutcome.Failed"/>.
@@ -80,11 +81,10 @@ public static partial class McpCallAudit
             s_correlation.Value = correlation;
 
             var log = request.Services?.GetService<IMcpAuditLog>();
-            if (log is null) return await next(request, cancellationToken).ConfigureAwait(false);
 
             // Read before the call: the argument check may replace the arguments.
             var tool = request.Params?.Name ?? string.Empty;
-            var target = TargetId(request.Params?.Arguments);
+            var target = log is null ? null : TargetId(request.Params?.Arguments);
             var outcome = McpCallOutcome.Failed;
 
             try
@@ -92,6 +92,15 @@ public static partial class McpCallAudit
                 var result = await next(request, cancellationToken).ConfigureAwait(false);
                 outcome = result.IsError == true ? McpCallOutcome.Failed : McpCallOutcome.Succeeded;
                 return result;
+            }
+            catch (McpException refusal) when (IsRefusal(refusal))
+            {
+                outcome = McpCallOutcome.Refused;
+
+                if (request.Services?.GetService<ILoggerFactory>()?.CreateLogger(typeof(McpCallAudit)) is { } logger)
+                    LogRefused(logger, tool, refusal.Message);
+
+                return Refused(tool, refusal);
             }
             catch (McpException)
             {
@@ -103,13 +112,41 @@ public static partial class McpCallAudit
                 // The host's clock (app-defaults ADR 0005); a container without one is a test's.
                 var time = request.Services?.GetService<TimeProvider>() ?? TimeProvider.System;
 
-                await WriteAsync(
-                    log,
-                    new McpAuditRecord(time.GetUtcNow(), McpScopePolicies.CallerOf(request.User) ?? caller, tool, target, outcome, correlation),
-                    request.Services).ConfigureAwait(false);
+                if (log is not null)
+                {
+                    await WriteAsync(
+                        log,
+                        new McpAuditRecord(time.GetUtcNow(), McpScopePolicies.CallerOf(request.User) ?? caller, tool, target, outcome, correlation),
+                        request.Services).ConfigureAwait(false);
+                }
             }
         };
     }
+
+    /// <summary>
+    /// Whether <paramref name="exception"/> is a refusal this server gives — the gates', the
+    /// scope check's, the argument check's, Windows Hello's and the tools' own
+    /// (<c>RepositoryScope.Failure</c>, <c>ToolArguments</c>), all a plain
+    /// <see cref="McpException"/>. A subclass is the SDK's, such as a protocol error it
+    /// answers as a JSON-RPC error, and is left to it.
+    /// </summary>
+    internal static bool IsRefusal(McpException exception) =>
+        exception.GetType() == typeof(McpException);
+
+    /// <summary>
+    /// The answer a refusal gets, worded as the SDK words the one it builds from an
+    /// <see cref="McpException"/>, so a client reads what it always read. Built here because
+    /// the SDK logs every exception a tool call ends in at Error, as an unhandled exception:
+    /// an expected refusal such as <c>tasks.stale_write</c> is not one.
+    /// </summary>
+    internal static CallToolResult Refused(string tool, McpException refusal) => new()
+    {
+        IsError = true,
+        Content = [new TextContentBlock { Text = $"An error occurred invoking '{tool}': {refusal.Message}" }],
+    };
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The MCP call to {Tool} was refused: {Reason}")]
+    private static partial void LogRefused(ILogger logger, string tool, string reason);
 
     /// <summary>
     /// The id a call is about: its <c>id</c> argument, else the first argument whose name

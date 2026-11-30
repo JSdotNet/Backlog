@@ -585,8 +585,10 @@ internal sealed partial class InboxBacklogTarget(
 
     /// <summary>
     /// Undoing a route: every entry it made, deleted through Tasks' own delete —
-    /// after all of them have been checked, so a refusal leaves every one in
-    /// place. Started means no longer <see cref="EntryStatus.Draft"/> or
+    /// after all of them have been checked, so a started entry leaves every one in
+    /// place. A delete refused as stale midway stops the undo with the entries
+    /// before it gone; a retry finishes it, since an id the backlog no longer lists
+    /// counts as deleted. Started means no longer <see cref="EntryStatus.Draft"/> or
     /// <see cref="EntryStatus.Ready"/>: in progress, done or archived — the
     /// backlog has moved on with it, and the undo is not the place to discard
     /// that. An id the backlog no longer lists is already deleted.
@@ -611,19 +613,16 @@ internal sealed partial class InboxBacklogTarget(
             Error error => error,
         };
 
-        async Task<Result> DeletedAsync(List<TaskItemDto> deletable)
-        {
+        async Task<Result> DeletedAsync(List<TaskItemDto> deletable) =>
             await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
-
-            return Result.Success();
-        }
     }
 
     /// <summary>
     /// Undoing Create plan with a project note: the entries, as
     /// <see cref="DeleteRoutedTasksAsync(IReadOnlyList{Guid}, CancellationToken)"/>
     /// deletes them, and the Roadmap Item the plan's <c>plan</c> entry laid out under
-    /// its tag — every check made before anything goes, so a refusal leaves both.
+    /// its tag — every check made before anything goes, so a failed check leaves
+    /// both; a stale delete midway leaves the Roadmap Item, for a retry to finish.
     /// Untouched means the item still reads as that entry laid it out: its title and
     /// repositories, medium priority, its one Knowledge Ref, no lane, link, notes or
     /// dependency, its window still the importer's and neither pinned nor complete,
@@ -657,7 +656,8 @@ internal sealed partial class InboxBacklogTarget(
                 }
             }
 
-            await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
+            var deleted = await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
+            if (deleted is Error) return deleted;
 
             foreach (var item in laidOut)
             {
@@ -712,12 +712,18 @@ internal sealed partial class InboxBacklogTarget(
         return present;
     }
 
-    private async Task DeleteAsync(List<TaskItemDto> present, CancellationToken cancellationToken)
+    /// <summary>Deletes each entry in turn and stops at the first the backlog
+    /// refuses — <c>tasks.stale_write</c> when somebody saved it since the check —
+    /// so the undo says it did not finish instead of reporting every entry gone.</summary>
+    private async Task<Result> DeleteAsync(List<TaskItemDto> present, CancellationToken cancellationToken)
     {
         foreach (var task in present)
         {
-            await tasks.DeleteAsync(task.Id, cancellationToken).ConfigureAwait(false);
+            var deleted = await tasks.DeleteAsync(task.Id, cancellationToken).ConfigureAwait(false);
+            if (deleted is Error) return deleted;
         }
+
+        return Result.Success();
     }
 
     /// <summary>

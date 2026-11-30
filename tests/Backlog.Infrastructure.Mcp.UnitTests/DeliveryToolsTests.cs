@@ -39,7 +39,7 @@ public class DeliveryToolsTests
     {
         var delivery = Delivery();
 
-        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, " manager-1 ", Ct);
+        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, " manager-1 ", cancellationToken: Ct);
 
         Assert.True(answer.Claimed);
         Assert.Null(answer.Refusal);
@@ -57,9 +57,9 @@ public class DeliveryToolsTests
     public async Task A_claim_on_a_delivery_another_dispatcher_holds_reports_it_taken()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
-        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-2", Ct);
+        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-2", cancellationToken: Ct);
 
         Assert.False(answer.Claimed);
         Assert.Contains("Claimed", answer.Refusal, StringComparison.Ordinal);
@@ -70,10 +70,10 @@ public class DeliveryToolsTests
     public async Task A_repeated_claim_by_the_holder_reports_it_held_without_renewing_the_lease()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
         _clock.Advance(TimeSpan.FromSeconds(30));
 
-        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        var answer = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
         Assert.True(answer.Claimed);
         Assert.Equal(Noon + TimeSpan.FromMinutes(2), answer.Delivery.LeaseEndsAt);
@@ -83,10 +83,10 @@ public class DeliveryToolsTests
     public async Task Marking_it_delivered_is_final()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
-        var marked = await _tools.MarkDeliveryAsync(delivery.Id, "Delivered", "manager-1", Ct);
-        var again = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        var marked = await _tools.MarkDeliveryAsync(delivery.Id, "Delivered", "manager-1", cancellationToken: Ct);
+        var again = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
         Assert.True(marked.Marked);
         Assert.Equal("delivered", marked.Outcome);
@@ -99,9 +99,9 @@ public class DeliveryToolsTests
     public async Task Releasing_it_gives_the_claim_back_as_pending()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
-        var marked = await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", Ct);
+        var marked = await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", cancellationToken: Ct);
 
         Assert.True(marked.Marked);
         Assert.Equal("pending", marked.Delivery.State);
@@ -112,11 +112,11 @@ public class DeliveryToolsTests
     public async Task A_lapsed_claim_reads_as_pending_and_its_holder_can_no_longer_release_it()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
         _clock.Advance(TimeSpan.FromMinutes(2));
 
         var listed = await _tools.ListDeliveriesAsync("pending", Ct);
-        var late = await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", Ct);
+        var late = await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", cancellationToken: Ct);
 
         Assert.Equal(delivery.Id, Assert.Single(listed.Deliveries).Id);
         Assert.False(late.Marked);
@@ -128,12 +128,12 @@ public class DeliveryToolsTests
     public async Task A_released_delivery_cannot_be_claimed_again_until_its_hold_passes()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
-        await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
+        await _tools.MarkDeliveryAsync(delivery.Id, "released", "manager-1", cancellationToken: Ct);
 
-        var early = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        var early = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
         _clock.Advance(TimeSpan.FromMinutes(2));
-        var later = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        var later = await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
         Assert.False(early.Claimed);
         Assert.Contains("held back", early.Refusal, StringComparison.Ordinal);
@@ -144,9 +144,9 @@ public class DeliveryToolsTests
     public async Task Only_the_holder_marks_a_delivery()
     {
         var delivery = Delivery();
-        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(delivery.Id, "manager-1", cancellationToken: Ct);
 
-        var other = await _tools.MarkDeliveryAsync(delivery.Id, "delivered", "manager-2", Ct);
+        var other = await _tools.MarkDeliveryAsync(delivery.Id, "delivered", "manager-2", cancellationToken: Ct);
 
         Assert.False(other.Marked);
         Assert.Equal("claimed", other.Delivery.State);
@@ -157,7 +157,7 @@ public class DeliveryToolsTests
     {
         var delivery = Delivery();
 
-        var refusal = await Assert.ThrowsAsync<McpException>(() => _tools.MarkDeliveryAsync(delivery.Id, "started", "manager-1", Ct));
+        var refusal = await Assert.ThrowsAsync<McpException>(() => _tools.MarkDeliveryAsync(delivery.Id, "started", "manager-1", cancellationToken: Ct));
 
         Assert.Contains("delivery.outcome", refusal.Message, StringComparison.Ordinal);
     }
@@ -165,7 +165,7 @@ public class DeliveryToolsTests
     [Fact]
     public async Task An_unknown_delivery_is_not_found()
     {
-        var refusal = await Assert.ThrowsAsync<McpException>(() => _tools.ClaimDeliveryAsync(Guid.NewGuid(), "manager-1", Ct));
+        var refusal = await Assert.ThrowsAsync<McpException>(() => _tools.ClaimDeliveryAsync(Guid.NewGuid(), "manager-1", cancellationToken: Ct));
 
         Assert.Contains("delivery.not_found", refusal.Message, StringComparison.Ordinal);
     }
@@ -175,7 +175,7 @@ public class DeliveryToolsTests
     {
         var held = Delivery();
         var gone = Delivery("cli-gone");
-        await _tools.ClaimDeliveryAsync(held.Id, "manager-1", Ct);
+        await _tools.ClaimDeliveryAsync(held.Id, "manager-1", cancellationToken: Ct);
 
         var claimed = await _tools.ListDeliveriesAsync("claimed", Ct);
         var pending = await _tools.ListDeliveriesAsync("pending", Ct);

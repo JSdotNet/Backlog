@@ -1416,7 +1416,7 @@ Review surface: storybook → *Integrations* → **Density and overflow**.
 ## Timelines and Roadmaps
 
 ```meta
-related: [".devbook/design/color-scheme.md#chart-roles", ".devbook/design/interaction-guidelines.md#keyboard-accessible-reordering", ".devbook/design/accessibility.md#keyboard-navigation"]
+related: [".devbook/design/color-scheme.md#chart-roles", ".devbook/design/interaction-guidelines.md#keyboard-accessible-reordering", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/work/requirements.md#reading-and-rescheduling-on-a-timeline"]
 ```
 
 A roadmap is a plan drawn against a time axis. It is the one surface in the
@@ -1437,6 +1437,10 @@ product where position carries meaning in two dimensions at once:
 | Marker kinds | Kinds of marker differ by **shape** as well as colour; each carries a full text description. |
 | Dependencies | An arrow is resolved from where its two ends are drawn *now*, including mid-drag. |
 | Contradictions are drawn | Where dependent work starts before its prerequisite ends, the arrow MUST double back. |
+| Tracing | Pointing at or focusing a bar or milestone MUST trace its whole chain, upstream and downstream, ring the rest of the chain, and dim what is neither on it nor a sibling part. A pin wins over a hover. |
+| Pinning | The arrow-count badge (arrows in + out) is a toggle that pins the trace; a bar click still opens the bar. A bar too short to hold the badge leaves it off, and T still pins it. |
+| Separated arrows | Arrows sharing a column or a return gutter MUST be drawn apart while a free place is left; a lone arrow keeps its plain path. A same-row detour steps down only, never through its bar. |
+| Parts | A [part](../domain/work/domain.md#part) of a split plan MUST show an `N/M` chip and say `Part N of M · also in <repo>` in its description, naming only bands that are drawn; pointing at one part frames its siblings, dashed. |
 | Refusals | An invalid drop is refused rather than ignored. |
 | Locked bars | A committed bar loses its grips and refuses to be picked up at all. |
 | Colour | Lanes and bars take the chart roles in `color-scheme.md#chart-roles`; the library ships no hues. |
@@ -1454,6 +1458,15 @@ product where position carries meaning in two dimensions at once:
   end missing draws nothing.
 - **Contradictions are drawn:** the arrow is not straightened. The detour is the
   reader's cue that the plan contradicts itself.
+- **Tracing:** a slip travels the whole chain, so a trace that stops at the
+  direct links hides what it moves. Something with no arrows dims nothing.
+- **Pinning:** a hover is lost the moment the pointer moves to follow the chain.
+  The badge carries no grip, so pressing it never starts a drag.
+- **Separated arrows:** overlapping runs read as one arrow, and a reader cannot
+  tell which bar it joins.
+- **Parts:** one item is drawn as several bars, and the chip and frame say it is one
+  piece of work. Ring, dashed frame and dimming differ by shape, so colour is
+  never the only cue.
 - **Colour:** a caller passing hues of its own owns them.
 - **Empty plans:** an axis above nothing promises a plan that has not been made.
 

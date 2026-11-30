@@ -84,7 +84,8 @@ public sealed record PhoneNotification(
     NotificationStanding Standing,
     string? Verdict,
     OutboxEntry? Waiting,
-    PublishedRepository? Repository = null)
+    PublishedRepository? Repository = null,
+    IReadOnlyList<AttachmentMetadata>? Attachments = null)
 {
     public Guid Id => Notification.Id;
 

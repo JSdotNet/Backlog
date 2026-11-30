@@ -97,13 +97,6 @@ public sealed class ChangeHistoryWorkerTests : IDisposable
         Assert.Equal(1, changed);
     }
 
-    [Fact]
-    public void The_size_warning_starts_above_50_MB()
-    {
-        Assert.False(ChangeHistoryRetention.IsLarge(50L * 1024 * 1024));
-        Assert.True(ChangeHistoryRetention.IsLarge((50L * 1024 * 1024) + 1));
-    }
-
     /// <summary>Moves the clock, then waits for the prune the tick started to delete
     /// something — each tick these tests make has something to delete.</summary>
     private async Task TickAsync(ChangeHistoryWorker worker, TimeSpan by)

@@ -1,7 +1,11 @@
+using System.Security.Claims;
+
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Mcp;
 
 using ModelContextProtocol;
+using ModelContextProtocol.Protocol;
 
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 
@@ -128,6 +132,44 @@ public sealed class ChangeToolsTests
 
         var answer = await new NotificationTools(port, port).GetAnswerAsync(payload.Id, Session, cancellationToken: Cancellation);
         Assert.Equal("pending", answer.Status);
+    }
+
+    /// <summary>
+    /// A proposal's origin is who called, not a guess (PR #2009): a session id and no client
+    /// name is not Claude Code here, as it is for <c>ask</c>, because the proposal says who
+    /// made the change and the person decides on it.
+    /// </summary>
+    [Fact]
+    public async Task Propose_from_a_client_that_sent_no_name_is_not_labelled_claude_code()
+    {
+        var port = new FakeNotifications();
+        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)), new McpCallContext());
+
+        await tools.ProposeRestoreAsync(AgentRun.Id, Session, Cancellation);
+
+        Assert.Equal(new NotificationOrigin(NotificationTools.UnnamedClient, Via: "MCP ask"), Assert.Single(port.Published).Draft.Origin);
+    }
+
+    [Fact]
+    public async Task Propose_names_the_calling_grant_as_its_origin()
+    {
+        var port = new FakeNotifications();
+        var identity = new ClaimsIdentity([new Claim(McpGrantClaims.Caller, Grant)], authenticationType: "test");
+        var call = new McpCallContext { User = new ClaimsPrincipal(identity) };
+        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)), call);
+
+        await tools.ProposeRestoreAsync(AgentRun.Id, Session, Cancellation);
+
+        Assert.Equal(new NotificationOrigin(Grant, Via: "MCP ask"), Assert.Single(port.Published).Draft.Origin);
+    }
+
+    [Fact]
+    public void A_proposal_is_named_by_the_grant_then_the_client_then_as_unnamed()
+    {
+        Assert.Equal(Grant, NotificationTools.CallerOrigin(Grant, new Implementation { Name = "claude-code", Version = "1" })!.System);
+        Assert.Equal("Claude Code", NotificationTools.CallerOrigin(null, new Implementation { Name = "claude-code", Version = "1" })!.System);
+        Assert.Equal("cursor", NotificationTools.CallerOrigin("  ", new Implementation { Name = "cursor", Version = "1" })!.System);
+        Assert.Equal(NotificationTools.UnnamedClient, NotificationTools.CallerOrigin(null, null)!.System);
     }
 
     [Fact]

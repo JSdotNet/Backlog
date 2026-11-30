@@ -706,6 +706,10 @@ public static class SyncClientRegistration
         services.TryAddTransient<NotificationSyncSession>();
         services.TryAddSingleton<NotificationSyncWorker>();
 
+        // The owner's centre draws a question's screenshots from the files the exchange
+        // uploads (local ADR 0039 §7), through the same reader.
+        services.TryAddSingleton<INotificationImageFiles, NotificationImageFiles>();
+
         // The realtime nudge (local ADR 0039 §4): the listener holds the Web PubSub socket and
         // drives the worker above. Like the worker it is a singleton the head resolves once;
         // against a sync service with no hub it asks, hears there is none, and the worker's

@@ -325,7 +325,8 @@ public static class NotificationPresentation
             },
             notification.Title,
             notification.Summary,
-            notification.BodyMarkdown,
+            // The owner's own screenshots open the body, as they do on the other devices.
+            NotificationLocalImages.CardBody(notification),
             SourceLabel(notification),
             Ago(notification.CreatedAt, now),
             notification.AnswerSpec is { } spec ? ToCardSpec(spec) : null,

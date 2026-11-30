@@ -2639,23 +2639,29 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var index = Rows.IndexOf(row);
         var text = row.RawText;
 
-        if (ReferenceEquals(EditingRow, row))
-        {
-            EditingRow = null;
-            _editingSubItemCount = -1;
-        }
-
-        // A detail pane open on a deleted entry is a pane about nothing. Closed
-        // here rather than left to the view to notice, so there is one answer to
-        // "what is selected" and the list is it.
-        if (ReferenceEquals(SelectedRow, row)) SelectedRow = null;
-
         if (row.Id is { } id)
         {
             SetSaveState(AppSaveState.Saving);
             try
             {
-                await _entryUseCases.DeleteAsync(id);
+                // Somebody saved the entry between the read the delete was made on
+                // and its write, so nothing was deleted: the row stays, reloaded as
+                // the store holds it, and says so, as a stale save does.
+                if (await _entryUseCases.DeleteAsync(id) is Error refused)
+                {
+                    if (refused.Code == TaskEntryErrorCodes.StaleWrite)
+                    {
+                        await ReloadAfterStaleWriteAsync(row);
+                        if (_entries.TryGetValue(id, out var stored)) RefreshRowFromEntry(row, stored, rewriteText: false);
+                    }
+                    else
+                    {
+                        SetSaveState(AppSaveState.Error);
+                    }
+
+                    return refused;
+                }
+
                 _entries.Remove(id);
                 _persistedOrder.Remove(id);
                 SetSaveState(AppSaveState.Saved);
@@ -2671,6 +2677,21 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 return Result.Failure(Error.Unexpected("entry.delete_failed", exception.Message));
             }
         }
+
+        // Closed only once the row is really leaving: a delete the store refused
+        // keeps the row, and its editor stays open on it so the typing the
+        // cancelled debounce carried — merged onto the reloaded entry — still goes
+        // out with the editor's close.
+        if (ReferenceEquals(EditingRow, row))
+        {
+            EditingRow = null;
+            _editingSubItemCount = -1;
+        }
+
+        // A detail pane open on a deleted entry is a pane about nothing. Closed
+        // here rather than left to the view to notice, so there is one answer to
+        // "what is selected" and the list is it.
+        if (ReferenceEquals(SelectedRow, row)) SelectedRow = null;
 
         Rows.Remove(row);
         return Result.Success();
@@ -2706,7 +2727,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// stays (<see cref="EntryTextMerge"/>).
     /// </para>
     /// </summary>
-    /// <returns>Whether there was something to undo.</returns>
+    /// <returns>Whether a change was taken back: false when there was nothing to
+    /// undo, or the store refused it.</returns>
     public async Task<bool> UndoAsync()
     {
         await FlushPendingSavesAsync();
@@ -2717,27 +2739,37 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             return false;
         }
 
+        bool undone;
         _replaying = true;
         try
         {
             // One change set for the whole step, however many entries it puts back.
             using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"undoing {step.Label}");
-            _history.Undone(await RevertAsync(step));
+            var reverted = await RevertAsync(step);
+
+            // An add whose delete the store refused took nothing back: the step
+            // goes back where Ctrl+Z finds it, not to redo, where redoing it would
+            // make a second entry beside the one never deleted. The refusal has
+            // said so already.
+            undone = !(step is TaskCreatedUndoStep created && RowFor(created.Id) is not null);
+            if (undone) _history.Undone(reverted);
+            else _history.Redone(step);
         }
         finally
         {
             _replaying = false;
         }
 
-        _toasts?.Publish(ToastMessage.Info($"Undid {step.Label}", UndoTestId));
+        if (undone) _toasts?.Publish(ToastMessage.Info($"Undid {step.Label}", UndoTestId));
         ApplyFilter();
         Changed?.Invoke();
-        return true;
+        return undone;
     }
 
     /// <summary>Puts back the last change <see cref="UndoAsync"/> took back. Any
     /// new change in between empties what there is to redo.</summary>
-    /// <returns>Whether there was something to redo.</returns>
+    /// <returns>Whether a change was put back: false when there was nothing to
+    /// redo, or the store refused it.</returns>
     public async Task<bool> RedoAsync()
     {
         await FlushPendingSavesAsync();
@@ -2748,21 +2780,28 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             return false;
         }
 
+        bool redone;
         _replaying = true;
         try
         {
             using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"redoing {step.Label}");
-            _history.Redone(await ReapplyAsync(step));
+            var reapplied = await ReapplyAsync(step);
+
+            // The mirror of UndoAsync's refused add: a delete the store refused
+            // stays to redo, or undoing it would recreate an entry never deleted.
+            redone = !(step is TaskDeletedUndoStep deleted && RowFor(deleted.Id) is not null);
+            if (redone) _history.Redone(reapplied);
+            else _history.Undone(step);
         }
         finally
         {
             _replaying = false;
         }
 
-        _toasts?.Publish(ToastMessage.Info($"Redid {step.Label}", UndoTestId));
+        if (redone) _toasts?.Publish(ToastMessage.Info($"Redid {step.Label}", UndoTestId));
         ApplyFilter();
         Changed?.Invoke();
-        return true;
+        return redone;
     }
 
     /// <summary>
@@ -3837,6 +3876,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
 
         await NormalizeOrderAsync();
+
+        // A later row's delete that landed set Saved over the refusal before it;
+        // a row on screen was not deleted, so the band ends where the toast does.
+        if (failures.Count > 0) SetSaveState(AppSaveState.Error);
+
         ApplyFilter();
         Changed?.Invoke();
 
@@ -6305,6 +6349,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// stale and the entry reloaded.</summary>
     public const string StaleWriteMessage = "This entry changed somewhere else. It has been reloaded.";
 
+    /// <summary>What the toast says after a reorder was refused as stale and the
+    /// order the store holds put back on screen.</summary>
+    public const string StaleOrderMessage = "The order changed somewhere else. It has been reloaded.";
+
     /// <summary>
     /// Takes the entry back as the store holds it after a save was refused as
     /// stale (<see cref="TaskEntryErrorCodes.StaleWrite"/>), and says so: on the
@@ -6395,9 +6443,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var ids = Rows.Select(row => row.Id).OfType<Guid>().ToList();
         if (ids.Count == 0) return;
 
+        Result reordered;
         try
         {
-            await _entryUseCases.ReorderAsync(ids);
+            reordered = await _entryUseCases.ReorderAsync(ids);
         }
         catch
         {
@@ -6405,7 +6454,61 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             return;
         }
 
+        if (reordered is Error refused)
+        {
+            SetSaveState(AppSaveState.Error);
+            if (refused.Code == TaskEntryErrorCodes.StaleWrite) await ReloadOrderAfterStaleWriteAsync();
+            return;
+        }
+
         RecordOrder(ids);
+    }
+
+    /// <summary>
+    /// Puts the order the store holds back on screen after a reorder was refused as
+    /// stale, and says so once as a toast. No undo step: nothing moved.
+    /// <para>
+    /// Only the rows' places are taken from the store, not their text: an editor
+    /// may be open, and replacing the rows under it would take it away from whoever
+    /// is typing. The next save reads the store first, so the other writer's change
+    /// is merged in then.
+    /// </para>
+    /// </summary>
+    private async Task ReloadOrderAfterStaleWriteAsync()
+    {
+        _storeMayBeAhead = true;
+
+        IReadOnlyList<TaskItemDto> stored;
+        try
+        {
+            stored = await _entryUseCases.ListAsync();
+        }
+        catch (Exception)
+        {
+            // A store that cannot be read now leaves the list, and the order known
+            // as stored, as they are: an empty order would make the next drag that
+            // lands look like entries arriving rather than moving, and record no
+            // undo step for it. The band and the toast still say the move did not land.
+            _toasts?.Publish(ToastMessage.Error(StaleOrderMessage, StaleWriteTestId));
+            return;
+        }
+
+        var rank = new Dictionary<Guid, int>();
+        foreach (var entry in stored) rank.TryAdd(entry.Id, rank.Count);
+
+        var placed = Rows.Where(row => row.Id is { } id && rank.ContainsKey(id)).ToList();
+        var slots = placed.Select(row => Rows.IndexOf(row)).Order().ToList();
+        var ordered = placed.OrderBy(row => rank[row.Id!.Value]).ToList();
+
+        for (var i = 0; i < slots.Count; i++)
+        {
+            Rows[slots[i]] = ordered[i];
+        }
+
+        _persistedOrder = [.. ordered.Select(row => row.Id!.Value)];
+        ForgetRowReadings();
+
+        _toasts?.Publish(ToastMessage.Error(StaleOrderMessage, StaleWriteTestId));
     }
 
     /// <summary>

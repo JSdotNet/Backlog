@@ -27,6 +27,27 @@ tools with its questions in the dialog's shape, and the Sessions
 [Question Relay](../sessions/domain.md#question-relay) decides when those reach
 the person.
 
+## Attaching images from an agent
+
+```meta
+type: feature
+related: [.devbook/domain/notifications/requirements.md#attaching-images-from-an-agent, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#8-an-agent-attaches-images-by-path-and-only-registered-checkouts-are-read]
+```
+
+An agent shows the person a picture with its message: a screenshot with an alert, or two
+layouts with the question which one to take. It passes `notify` or `ask` the full paths of up
+to six images on the desktop. The images open the body, the same way as a Personal Validation
+question's screenshots do, and reach the phone the same way. A diagram needs no image: the
+body draws Mermaid.
+
+The desktop reads an image only from a registered repository's clone or one of its
+worktrees, so no MCP client can send the person's other files. A screenshot kept elsewhere
+is first copied into the checkout. Where one image is refused, nothing is published, and the
+agent learns which image and which rule. An image that becomes unreadable after that is left
+out, and the message still reaches the person.
+
+A question that a session's hook relays carries no images.
+
 ## Answering on the owner desktop
 
 ```meta
@@ -255,8 +276,11 @@ or `webp` file of at most 5 MB, sent as the run captured it. The handoff text
 follows, so cutting a long body to fit never drops an image. Any other evidence
 stays in the run's panel at the desktop. The desktop uploads the images after the
 stage reports and pushes the question once they are up, so the run never waits
-on them. The phone fetches each image it shows; one it cannot fetch, or one more
-than 30 days old, shows its file name instead.
+on them. The phone fetches each image it shows and checks it against the hash the question
+lists; one it cannot fetch, one whose bytes do not match, one the question does not
+list, or one more than 30 days old, shows its file name instead. Two images with the
+same bytes are shown once. The desktop that asked draws the images from its own files,
+above the handoff, and any other desktop shows each image's file name in its place.
 
 | Answer | Recorded on the run | What follows |
 | --- | --- | --- |

@@ -19,7 +19,7 @@ namespace Backlog.Infrastructure.Sync;
 /// both write it into the <see cref="IDeviceCredentialStore"/> before returning.
 /// With an <see cref="IDeviceKeyStore"/> both send the device's public key instead,
 /// and what is stored is the device's identity with no secret in it (local ADR 0058
-/// §2).
+/// §2); a store whose key cannot be opened or made refuses both instead.
 /// Doing it here rather than in the screen is what stops a second caller — the
 /// mobile pairing panel beside the desktop one — from being the place the secret
 /// is dropped.
@@ -56,6 +56,12 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     /// <summary>Where an owner sign-in nobody finished in time is filed.</summary>
     public const string SignInTimedOutCode = "sync.sign_in_timed_out";
 
+    /// <summary>Where a registration or pairing is refused because this host has a key
+    /// store but its key could not be opened or made (local ADR 0058 §2). Refused before
+    /// anything reaches the service, rather than paired on the stored credential §2
+    /// retires.</summary>
+    public const string DeviceKeyUnavailableCode = "sync.device_key_unavailable";
+
     /// <summary>How long the browser has to come back by default.</summary>
     public static readonly TimeSpan DefaultSignInTimeout = TimeSpan.FromMinutes(5);
 
@@ -73,10 +79,6 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     private readonly DeviceStepUp? _stepUp;
     private readonly TimeSpan _signInTimeout;
     private readonly ILogger _log;
-
-    /// <summary>1 while the key has failed since it last opened, so a key that keeps
-    /// failing is a warning once and a debug line after it.</summary>
-    private int _keyFailing;
 
     /// <param name="http">The client <c>AddSyncClient</c> configures.</param>
     /// <param name="credentials">Where a credential the service issues is kept.</param>
@@ -117,7 +119,8 @@ public sealed partial class DevicePairingClient : IDeviceRoster
     /// <summary>
     /// First device in, or recovery of a lost owner (local ADR 0058 §1): signs the owner
     /// in through the system browser, then registers with the one-time code the sign-in
-    /// handed back to this machine's loopback, and stores the credential it is handed.
+    /// handed back to this machine's loopback, and stores the identity it is handed, with a
+    /// credential only on a host with no key store.
     /// <para>
     /// PKCE keeps the code useless to anything that sees it on the way: only this call
     /// holds the verifier. The browser goes to the address the service answers — GitHub,
@@ -142,6 +145,10 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                 SignInUnavailableCode,
                 "This device cannot open a browser to sign in. Pair it with a code from a device that is already in."));
         }
+
+        // Before the browser opens: a sign-in the person finishes only to be refused for a
+        // key that was never going to open would waste their time and a one-time code.
+        if (!TryPublicKey(out var publicKey)) return KeyUnavailable();
 
         var verifier = EnrolmentPkce.CreateVerifier();
         var state = EnrolmentPkce.CreateVerifier();
@@ -178,7 +185,7 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                 Ok<string>(var authorizationCode) => await StoreAsync(
                     () => _http.PostAsJsonAsync(
                         SyncRoutes.Absolute(SyncRoutes.RegisterDevice),
-                        new RegisterDeviceRequest(name, authorizationCode, verifier, PublicKeyOrNull()),
+                        new RegisterDeviceRequest(name, authorizationCode, verifier, publicKey),
                         cancellationToken),
                     registration => new DeviceCredential(registration.OwnerId, registration.DeviceId, name, registration.Credential),
                     cancellationToken).ConfigureAwait(false),
@@ -299,10 +306,12 @@ public sealed partial class DevicePairingClient : IDeviceRoster
                 $"A pairing code is {PairingCodeFormat.Length} characters. Check what you typed and try again."));
         }
 
+        if (!TryPublicKey(out var publicKey)) return KeyUnavailable();
+
         return await StoreAsync(
             () => _http.PostAsJsonAsync(
                 SyncRoutes.Absolute(SyncRoutes.RedeemPairingCode),
-                new RedeemPairingCodeRequest(normalized, name, PublicKeyOrNull()),
+                new RedeemPairingCodeRequest(normalized, name, publicKey),
                 cancellationToken),
             registration => new DeviceCredential(registration.OwnerId, registration.DeviceId, name, registration.Credential),
             cancellationToken).ConfigureAwait(false);
@@ -372,27 +381,31 @@ public sealed partial class DevicePairingClient : IDeviceRoster
         };
     }
 
-    /// <summary>This device's public key to bind, or null to be handed a credential
-    /// instead: on a host with no key store, and where the store cannot open or make a
-    /// key — a device on a credential still syncs, where one with no proof at all
-    /// would not.</summary>
-    private string? PublicKeyOrNull()
+    /// <summary>This device's public key to bind; null, to be handed a credential, only on
+    /// a host with no key store. A host with one whose key cannot be opened or made — a TPM
+    /// in lockout, a Keystore that will not answer — is a failure: pairing it on a stored
+    /// credential would bring back the secret local ADR 0058 §2 retires, quietly.</summary>
+    private bool TryPublicKey(out string? publicKey)
     {
-        if (_keys is null) return null;
+        publicKey = null;
+        if (_keys is null) return true;
 
         try
         {
-            var publicKey = _keys.GetOrCreate().PublicKey;
-            Interlocked.Exchange(ref _keyFailing, 0);
-            return publicKey;
+            publicKey = _keys.GetOrCreate().PublicKey;
+            return true;
         }
         catch (CryptographicException ex)
         {
-            var level = Interlocked.Exchange(ref _keyFailing, 1) == 0 ? LogLevel.Warning : LogLevel.Debug;
-            LogKeyUnavailable(_log, level, ex);
-            return null;
+            LogKeyUnavailable(_log, ex);
+            return false;
         }
     }
+
+    private static Result<DeviceCredential> KeyUnavailable() =>
+        Result.Failure<DeviceCredential>(Error.Unexpected(
+            DeviceKeyUnavailableCode,
+            "This device's key could not be opened, so it was not paired. Try again in a moment, or after a restart."));
 
     private async Task<Result<DeviceCredential>> StoreAsync(
         Func<Task<HttpResponseMessage>> send,
@@ -431,6 +444,6 @@ public sealed partial class DevicePairingClient : IDeviceRoster
         }
     }
 
-    [LoggerMessage(Message = "This device's key could not be opened or made, so it registers with a credential instead.")]
-    private static partial void LogKeyUnavailable(ILogger logger, LogLevel level, Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "This device's key could not be opened or made, so it was not registered.")]
+    private static partial void LogKeyUnavailable(ILogger logger, Exception exception);
 }

@@ -4,6 +4,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -334,6 +335,48 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
         Assert.Equal(1, replicated.Changes);
     }
 
+    // --- Change sets (local ADR 0071 §2) ---------------------------------------------
+
+    [Fact]
+    public async Task An_edit_raised_inside_a_change_set_re_keys_the_replicated_stores_under_it()
+    {
+        var device = Device("a");
+        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
+        var local = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Local), ("backlog", "last surface"));
+        var follower = await StartedAsync(device, replicated, local);
+
+        var rename = ChangeSet.Start(ChangeActor.Person, "renaming JSdotNet/Backlog to JSdotNet/Backlog");
+        using (ChangeContext.Enter(rename))
+        {
+            Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        }
+
+        await follower.WhenIdleAsync();
+
+        Assert.Equal([rename], replicated.ChangeSets);
+        var catchUp = Assert.Single(local.ChangeSets);
+        Assert.NotNull(catchUp);
+        Assert.Equal(ChangeActor.System, catchUp.Actor);
+    }
+
+    [Fact]
+    public async Task An_edit_raised_outside_any_change_set_re_keys_under_a_person_set_of_its_own()
+    {
+        var device = Device("a");
+        Assert.Null(device.Store.SetRepositories(Parse("backlog = JSdotNet/Backlog")));
+        var replicated = Holding(new FakeAliasKeyedStore(AliasKeyedStoreKind.Replicated), ("backlog", "pace"));
+        var follower = await StartedAsync(device, replicated);
+
+        Assert.Null(device.Store.SetRepositories(Parse("bl = JSdotNet/Backlog")));
+        await follower.WhenIdleAsync();
+
+        var set = Assert.Single(replicated.ChangeSets);
+        Assert.NotNull(set);
+        Assert.Equal(ChangeActor.Person, set.Actor);
+        Assert.Equal("renaming a repository", set.Label);
+    }
+
     [Fact]
     public async Task An_edit_moves_as_an_edit_and_the_backstop_as_a_backstop()
     {
@@ -571,8 +614,12 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
             return MoveAliasesAsync(oldToNew, cancellationToken);
         }
 
+        /// <summary>The change set current as each move reached the store, in order.</summary>
+        public List<ChangeSet?> ChangeSets { get; } = [];
+
         public async Task<bool> MoveAliasesAsync(IReadOnlyDictionary<string, string> oldToNew, CancellationToken cancellationToken)
         {
+            lock (_lock) ChangeSets.Add(ChangeContext.Current);
             await Task.Yield();
 
             BeforeMove?.Invoke();

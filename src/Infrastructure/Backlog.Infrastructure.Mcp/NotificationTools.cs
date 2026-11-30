@@ -321,13 +321,34 @@ public sealed class NotificationTools(
     /// </summary>
     internal static NotificationOrigin? Origin(Implementation? client, string? sessionId = null, string via = NotificationOrigins.McpAsk)
     {
-        var title = client?.Title;
-        var name = string.IsNullOrWhiteSpace(title) ? client?.Name : title;
-        var system = string.IsNullOrWhiteSpace(name)
-            ? string.IsNullOrWhiteSpace(sessionId) ? UnnamedClient : NotificationOrigins.ClaudeCode
-            : KnownClients.TryGetValue(name.Trim(), out var known) ? known : name;
+        var system = ClientName(client)
+            ?? (string.IsNullOrWhiteSpace(sessionId) ? UnnamedClient : NotificationOrigins.ClaudeCode);
 
         return NotificationOrigin.Fit(system, via: via);
+    }
+
+    /// <summary>
+    /// Where a question about who made a change came from (<c>propose_restore</c>): the
+    /// <paramref name="caller"/> the request's principal names — a grant as <c>name (id)</c> —
+    /// else the client as it names itself, else <see cref="UnnamedClient"/>. Never
+    /// <see cref="Origin"/>'s guess that a session id means Claude Code: the person decides
+    /// on this question by who it names.
+    /// </summary>
+    internal static NotificationOrigin? CallerOrigin(string? caller, Implementation? client, string via = NotificationOrigins.McpAsk) =>
+        NotificationOrigin.Fit(
+            string.IsNullOrWhiteSpace(caller) ? ClientName(client) ?? UnnamedClient : caller.Trim(),
+            via: via);
+
+    /// <summary>The client as it names itself — its title, else its name, a known one in
+    /// words — or null when it sent neither.</summary>
+    private static string? ClientName(Implementation? client)
+    {
+        var title = client?.Title;
+        var name = string.IsNullOrWhiteSpace(title) ? client?.Name : title;
+
+        return string.IsNullOrWhiteSpace(name)
+            ? null
+            : KnownClients.TryGetValue(name.Trim(), out var known) ? known : name;
     }
 
     /// <summary>The system an MCP client that sent no name is shown as.</summary>

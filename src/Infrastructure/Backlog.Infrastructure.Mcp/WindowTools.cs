@@ -81,6 +81,8 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         string? chapter = null,
         [Description("Optional, with chapter. The repository, owner/name, or brain, that chapter is read in. Left out, the window's own repository scope.")]
         string? scope = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         McpServer? server = null)
     {
         var shown = Surface(surface);

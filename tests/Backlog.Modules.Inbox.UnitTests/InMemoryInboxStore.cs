@@ -1,5 +1,6 @@
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.DomainModels;
+using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 
@@ -23,6 +24,10 @@ internal sealed class InMemoryInboxStore : IInboxItemRepository, IInboxOrganizer
     /// <summary>Every item save, in order.</summary>
     public List<Guid> ItemWrites { get; } = [];
 
+    /// <summary>The change set current at each item save and delete, in order
+    /// (local ADR 0071 §2).</summary>
+    public List<ChangeSet?> WriteChangeSets { get; } = [];
+
     public void Seed(InboxItem item) => Items[item.Id] = item;
 
     public void Seed(InboxList list) => Lists[list.Id] = list;
@@ -43,6 +48,7 @@ internal sealed class InMemoryInboxStore : IInboxItemRepository, IInboxOrganizer
         if (++_saves == FailOnSave) throw SaveFailure ?? new IOException("The disk is full.");
 
         ItemWrites.Add(item.Id);
+        WriteChangeSets.Add(ChangeContext.Current);
         Items[item.Id] = item;
         return Task.CompletedTask;
     }
@@ -82,6 +88,7 @@ internal sealed class InMemoryInboxStore : IInboxItemRepository, IInboxOrganizer
     {
         if (!item.Deleted) throw new ArgumentException("Only an item Delete() has run on is removed.", nameof(item));
 
+        WriteChangeSets.Add(ChangeContext.Current);
         Items.Remove(item.Id);
         if (item.ReplicaAckPending)
         {

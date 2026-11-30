@@ -39,7 +39,10 @@ its digest in an `X-Attachment-Sha256` header, as hex. The metadata field is
 the owner desktop uploads a notification's images through the same `PUT`, and a
 viewer fetches them through the same `GET`. The routes, the owner prefix, the cap,
 the allowlist and the 30-day backstop are unchanged; a desktop is an uploader
-beside the phone. Not built yet.
+beside the phone. Built by flow-code run `run-mwy3bo2q-bp42ba`: the desktop uploads with
+`NotificationSyncClient.PutAttachmentAsync`, the phone fetches with
+`CloudSyncClient.GetAttachmentAsync`, and the push checks each listed attachment
+against `IAttachmentStore` as a capture's is checked.
 
 A **local** decision, numbered in the local sequence — not to be confused with
 inherited ADR 0014 under `.devbook/arc42/adr/guidelines/`, which is about persistence

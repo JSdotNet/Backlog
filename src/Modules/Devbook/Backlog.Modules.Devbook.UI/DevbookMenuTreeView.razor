@@ -22,6 +22,7 @@
           Nodes="@TreeNodes"
           IsLoading="@IsLoading"
           ShowOpenButton="@ShowOpenButton"
+          OpenButtonTitle="@OpenButtonTitleFor"
           OpenErrorMessage="@OpenErrorMessage"
           IsNodeSelected="node => IsNodeSelected(Original(node))"
           IsNodeExpanded="node => IsNodeExpanded(Original(node))"
@@ -53,6 +54,12 @@
     /// opening it in an editor would invite edits that quietly vanish.</summary>
     [Parameter]
     public bool ShowOpenButton { get; set; } = true;
+
+    /// <summary>What the open button is called, when it opens something other
+    /// than the folder the heading names — the Brain opens whole, whichever tab is
+    /// on screen. Null names the heading's folder.</summary>
+    [Parameter]
+    public string? OpenButtonText { get; set; }
 
     [Parameter]
     public IReadOnlyList<DevbookMenuNode> Nodes { get; set; } = [];
@@ -141,4 +148,6 @@
         _originals.TryGetValue(node.Id, out var original)
             ? original
             : new DevbookMenuNode(node.Id, node.Label, node.Id, DevbookMenuNodeKind.Message, string.Empty, [], node.Available, node.Message);
+
+    private string OpenButtonTitleFor(TreeNode node) => OpenButtonText ?? $"Open {node.Label} in VS Code";
 }

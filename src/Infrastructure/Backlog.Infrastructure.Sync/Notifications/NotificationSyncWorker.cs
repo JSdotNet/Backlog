@@ -1,6 +1,7 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -149,7 +150,11 @@ public sealed partial class NotificationSyncWorker : IDisposable, INotificationN
             if (_disposed) return Task.CompletedTask;
         }
 
-        return Task.Run(() => RunGuardedAsync(pollReplies: true), CancellationToken.None);
+        // A cycle is nobody's gesture: it must not write under the caller's change set.
+        using (ChangeContext.Detach())
+        {
+            return Task.Run(() => RunGuardedAsync(pollReplies: true), CancellationToken.None);
+        }
     }
 
     private bool ShouldRun =>
@@ -172,7 +177,12 @@ public sealed partial class NotificationSyncWorker : IDisposable, INotificationN
                 return;
             }
 
-            _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            // A gate can change on a writer's call — a pairing saved inside a gesture —
+            // and a timer created there would hold its change set for the app's life.
+            using (ChangeContext.Detach())
+            {
+                _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            }
         }
     }
 

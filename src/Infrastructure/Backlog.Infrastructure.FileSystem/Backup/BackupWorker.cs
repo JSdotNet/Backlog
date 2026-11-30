@@ -115,8 +115,10 @@ public sealed partial class BackupWorker : IDisposable
 
     /// <summary>Raised at both ends of a run, whether it succeeded or failed,
     /// and whenever the next due time moves, so a screen showing
-    /// <see cref="Last"/> or <see cref="NextDue"/> can redraw. Arrives on a
-    /// thread-pool thread: a renderer subscribing to it has to marshal.</summary>
+    /// <see cref="Last"/> or <see cref="NextDue"/> can redraw. The raise that
+    /// ends a run comes after the schedule was re-armed, so it already carries
+    /// the next due time. Arrives on a thread-pool thread: a renderer
+    /// subscribing to it has to marshal.</summary>
     public event Action? Changed;
 
     /// <summary>What the last attempt did.</summary>
@@ -143,7 +145,8 @@ public sealed partial class BackupWorker : IDisposable
     /// database is long enough to be felt on the thread that draws the window.
     /// What happened arrives through <see cref="Changed"/>, the same way a
     /// scheduled run's does. A request that lands while a run is in flight does
-    /// nothing; pressing the button twice is one backup.
+    /// nothing; pressing the button twice is one backup. The schedule is
+    /// re-armed when it ends, so a slot it settled is no longer owed.
     /// </para>
     /// </summary>
     public void RequestBackup() => _ = RequestBackupAsync();
@@ -177,7 +180,9 @@ public sealed partial class BackupWorker : IDisposable
         _lifetime.Dispose();
     }
 
-    private void OnScheduleChanged()
+    private void OnScheduleChanged() => ArmAndRaise();
+
+    private void ArmAndRaise()
     {
         Arm();
         Changed?.Invoke();
@@ -235,29 +240,28 @@ public sealed partial class BackupWorker : IDisposable
     {
         try
         {
-            await RunGuardedAsync().ConfigureAwait(false);
+            // The timer is one-shot and this tick spent it, so a tick that
+            // started no run arms the next one itself.
+            if (!await RunGuardedAsync().ConfigureAwait(false)) ArmAndRaise();
         }
         catch (Exception ex)
         {
             ScheduledBackupThrew(_log, ex);
-        }
-        finally
-        {
+
+            // Without a raise: a subscriber may be what threw.
             Arm();
         }
     }
 
-    private async Task RunGuardedAsync()
+    /// <summary>Runs a backup unless there is nowhere to put it or one is in
+    /// flight, and answers whether it ran. A run re-arms the schedule before it
+    /// raises its end, so that raise already shows the next due time.</summary>
+    private async Task<bool> RunGuardedAsync()
     {
         var repository = _settings.RootRepository;
-        if (repository is null) return;
+        if (repository is null) return false;
 
-        if (Interlocked.CompareExchange(ref _runInFlight, 1, 0) != 0) return;
-
-        // After the guard, never before it: a raise from a run that turned out
-        // not to be starting would put a screen into a busy state nothing was
-        // going to bring it out of.
-        Changed?.Invoke();
+        if (Interlocked.CompareExchange(ref _runInFlight, 1, 0) != 0) return false;
 
         var previous = _state.Current;
         var now = _time.GetUtcNow();
@@ -268,11 +272,17 @@ public sealed partial class BackupWorker : IDisposable
 
         try
         {
+            // After the guard, never before it: a raise from a run that turned out
+            // not to be starting would put a screen into a busy state nothing was
+            // going to bring it out of. Inside the try, so a subscriber that throws
+            // fails this run rather than leaving it in flight for good.
+            Changed?.Invoke();
+
             var bytes = await CopyDatabaseAsync(_lifetime.Token).ConfigureAwait(false);
             if (bytes is null)
             {
                 _state.Save(previous with { AttemptedAt = now, Error = "There is no backlog database to back up yet." });
-                return;
+                return true;
             }
 
             copied = bytes.LongLength;
@@ -314,9 +324,22 @@ public sealed partial class BackupWorker : IDisposable
         }
         finally
         {
-            Volatile.Write(ref _runInFlight, 0);
+            // Armed while still in flight: a tick of the old timer landing in
+            // between is turned away and re-arms itself, rather than starting a
+            // second run for a slot this one just settled.
+            try
+            {
+                Arm();
+            }
+            finally
+            {
+                Volatile.Write(ref _runInFlight, 0);
+            }
+
             Changed?.Invoke();
         }
+
+        return true;
     }
 
     /// <summary>Whether <paramref name="earlier"/> fell on the same day as
