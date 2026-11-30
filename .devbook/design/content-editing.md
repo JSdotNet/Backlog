@@ -565,7 +565,7 @@ Review surface: storybook → *Integrations* → **AI in the document**.
 ## Knowledge Metadata Blocks
 
 ```meta
-related: [".devbook/design/README.md#status-vocabulary", ".devbook/design/typography-and-layout.md#metadata-lines", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/content-editing.md#materialization", ".devbook/domain/devbook/context.md#devbook-status"]
+related: [".devbook/design/typography-and-layout.md#metadata-lines", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/content-editing.md#materialization", ".devbook/domain/devbook/context.md#devbook-status"]
 ```
 
 > The repository's own documentation (`.devbook/arc42`, `.devbook/domain`, `.devbook/tech`,
@@ -607,7 +607,7 @@ related: [".devbook/design/README.md#status-vocabulary", ".devbook/design/typogr
   - Brain notes follow the same switch. Whether a chapter offers Edit is a
     separate one, and a Brain note keeps Edit under both.
 - **Never invented:** no status is defaulted to the first word the folder
-  allows. Absent means absent (`README.md#status-vocabulary`). What that looks
+  allows. Absent means absent ([Devbook status](../domain/devbook/context.md#devbook-status)). What that looks
   like depends on whether the folder lets a chapter state none:
   - Where a status is required, a block stating nothing MUST draw nothing at
     either level.
