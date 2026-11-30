@@ -255,8 +255,11 @@ or `webp` file of at most 5 MB, sent as the run captured it. The handoff text
 follows, so cutting a long body to fit never drops an image. Any other evidence
 stays in the run's panel at the desktop. The desktop uploads the images after the
 stage reports and pushes the question once they are up, so the run never waits
-on them. The phone fetches each image it shows; one it cannot fetch, or one more
-than 30 days old, shows its file name instead.
+on them. The phone fetches each image it shows and checks it against the hash the question
+lists; one it cannot fetch, one whose bytes do not match, one the question does not
+list, or one more than 30 days old, shows its file name instead. Two images with the
+same bytes are shown once. The desktop that asked draws the images from its own files,
+above the handoff, and any other desktop shows each image's file name in its place.
 
 | Answer | Recorded on the run | What follows |
 | --- | --- | --- |

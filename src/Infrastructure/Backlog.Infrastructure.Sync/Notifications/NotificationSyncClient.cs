@@ -40,6 +40,32 @@ public sealed class NotificationSyncClient
             cancellationToken);
     }
 
+    /// <summary>
+    /// Uploads one screenshot's bytes to the owner's attachment store (local ADR 0014, ADR 0039
+    /// §7) under <paramref name="attachment"/>'s id, declaring its type and digest. Safe to send
+    /// twice: the same bytes under the same id are answered as stored and written once. A refusal
+    /// comes back with the service's code — <see cref="SyncErrorCodes.AttachmentTooLarge"/>,
+    /// <see cref="SyncErrorCodes.AttachmentTypeNotAllowed"/>,
+    /// <see cref="SyncErrorCodes.AttachmentConflict"/> and so on.
+    /// </summary>
+    public Task<Result<StoredAttachment>> PutAttachmentAsync(AttachmentMetadata attachment, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+
+        return SyncHttp.SendAsync<StoredAttachment>(
+            () =>
+            {
+                var body = new ReadOnlyMemoryContent(content);
+                body.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(attachment.ContentType);
+
+                var request = new HttpRequestMessage(HttpMethod.Put, SyncRoutes.AttachmentFor(attachment.Id)) { Content = body };
+                request.Headers.Add(SyncRoutes.AttachmentSha256Header, attachment.Sha256);
+
+                return _http.SendAsync(request, cancellationToken);
+            },
+            cancellationToken);
+    }
+
     /// <summary>Reads one page of the owner's notification feed — what a viewer shows.</summary>
     public Task<Result<PullNotificationsResponse>> PullAsync(string? since, int maxItems = DefaultMaxItems, CancellationToken cancellationToken = default) =>
         SyncHttp.SendAsync<PullNotificationsResponse>(

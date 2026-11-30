@@ -1,3 +1,5 @@
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+
 namespace Backlog.Infrastructure.Sync.Notifications;
 
 /// <summary>
@@ -36,13 +38,18 @@ public sealed record NotificationSyncState(
 /// <param name="Withheld">Whether the last push left it out — the service would refuse it, or
 /// holds its id under another owner instance — so the presence refresh does not offer it, and
 /// warn about it, every few minutes.</param>
+/// <param name="Attachments">The screenshots on the attachment store, as the pushes name them
+/// (local ADR 0039 §7), once every image has been uploaded or left out; null while that is still
+/// to do. Kept so a refresh push names them without reading or sending a byte, and cleared when
+/// the service answers that one is missing, so the next cycle uploads again under the same ids.</param>
 public sealed record TrackedNotification(
     string? PushedState,
     bool Dirty,
     IReadOnlyList<NotificationReplyRejection> RejectedReplies,
     DateTimeOffset? SettledAt = null,
     DateTimeOffset? PushedAt = null,
-    bool Withheld = false);
+    bool Withheld = false,
+    IReadOnlyList<AttachmentMetadata>? Attachments = null);
 
 /// <summary>
 /// Where this device keeps its notification-exchange progress between runs — its own store,

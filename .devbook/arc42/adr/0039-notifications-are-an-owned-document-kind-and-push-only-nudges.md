@@ -39,8 +39,8 @@ built.
 
 §7 was added in place on 2026-11-18 by flow-spec run `run-mwm3z7rt-hmjxyj`,
 accepted by the repository owner at its Personal Validation gate: a
-notification's images travel as attachments the owner desktop uploads. That
-amendment is not yet built.
+notification's images travel as attachments the owner desktop uploads. It
+is built by flow-code run `run-mwy3bo2q-bp42ba`.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It **extends** ADR 0005 with a fourth replica container,
@@ -465,12 +465,23 @@ entered, so no test or device check has yet seen a push reach a phone.
   tests: the payload round trip with an older document reading as unknown, a
   push carrying the resolved answer, a failing resolution that leaves the field
   out without failing the push, and the sync service storing the field untouched.
-- The 2026-11-18 §7 is not yet built. The flow-code run that builds it names its
-  tests: the selection of at most six qualifying evidence images newest first, a
-  repeated gate report naming the same attachment ids, the stage report finishing
-  before any upload, the service refusing a change that lists a missing or
-  mismatched attachment, and the phone's render hook showing a listed image and
-  falling back to its name for an unlisted id or a hash mismatch.
+- §7 is built. `ValidationQuestionScreenshotTests.Eight_small_pngs_a_seven_megabyte_png_and_a_webm_give_the_six_newest_pngs`
+  proves the selection of at most six qualifying evidence images, newest first.
+  `NotificationScreenshotTests.The_same_notification_and_bytes_name_the_same_attachment`
+  and `A_refresh_push_names_the_screenshots_without_uploading_them_again` prove that a
+  repeated gate report or a retried exchange names the same attachment ids.
+  `ValidationQuestionScreenshotTests.The_question_names_the_screenshots_on_its_draft_and_leaves_the_body_to_the_exchange`
+  and `NotificationScreenshotTests.Every_screenshot_is_uploaded_before_the_notification_that_names_it_is_pushed`
+  prove that the stage report finishes before any upload.
+  `PushNotificationsAttachmentTests.A_notification_naming_a_screenshot_never_uploaded_is_refused_and_the_rest_of_the_batch_is_stored`
+  and `A_notification_whose_screenshot_was_stored_with_another_size_or_hash_is_refused`
+  prove that the service refuses a missing or mismatched attachment.
+  `NotificationScreenshotCardTests.Both_listed_screenshots_show_above_the_handoff`,
+  `An_id_the_notification_does_not_list_shows_its_name_and_is_not_fetched` and
+  `Bytes_whose_hash_does_not_match_the_list_show_the_file_name` prove the phone's render
+  hook. `NotificationExchangeTests.A_questions_screenshot_reaches_the_phone_byte_for_byte`
+  proves the whole path against a real sync service. No FCM push has carried one to a
+  device yet.
 
 ## History
 

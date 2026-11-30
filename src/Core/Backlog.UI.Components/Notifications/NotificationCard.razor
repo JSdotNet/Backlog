@@ -135,7 +135,7 @@
     @if (!string.IsNullOrWhiteSpace(Model.BodyMarkdown))
     {
         <div class="notification-card__body" data-testid="notification-card-body">
-            <MarkdownView Blocks="@_blocks" />
+            <MarkdownView Blocks="@_blocks" HostInlineTarget="@BodyInlineTarget" />
         </div>
     }
 
@@ -370,6 +370,12 @@
     /// open.</summary>
     [Parameter]
     public EventCallback<NotificationCardAction> OnAction { get; set; }
+
+    /// <summary>The host's reading of the body's images and links, handed to its
+    /// <see cref="MarkdownView"/>: the owner's centre draws the screenshots a question opens
+    /// with from this desktop's files through it. Null leaves the body as Markdown draws it.</summary>
+    [Parameter]
+    public MarkdownRender.MarkdownInlineTarget? BodyInlineTarget { get; set; }
 
     /// <summary>True while the host takes the answer to its reply path.</summary>
     [Parameter]

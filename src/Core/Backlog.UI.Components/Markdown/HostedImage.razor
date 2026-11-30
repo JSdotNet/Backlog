@@ -1,0 +1,113 @@
+@namespace Backlog.UI.Components.Markdown
+@implements IDisposable
+
+@*
+    A picture a host fetches itself, for a Markdown image whose target no <img> may
+    request: the bytes come from Load — a file on this desktop, an attachment the device
+    fetches with its own credential — and are shown from memory, through a data: URI this
+    component sets, never one a document authored. Until they arrive, and when Load
+    answers nothing or fails, the alt text stands in its place, as an inert image does
+    (MarkdownRender), so a reader always sees which picture belongs there.
+
+    A host reaches it through MarkdownView.HostInlineTarget: For(alt, load) is the
+    fragment the hook returns.
+*@
+
+@if (_content is { } content)
+{
+    <img class="md-image" src="@DataUri(content)" alt="@Alt" data-testid="@(TestId ?? "hosted-image")" />
+}
+else
+{
+    <span class="md-image--inert" data-testid="@(TestId ?? "hosted-image")-name">@Alt</span>
+}
+
+@code {
+    private readonly CancellationTokenSource _disposed = new();
+    private CancellationTokenSource? _loading;
+    private HostedImageContent? _content;
+    private string? _loadedFor;
+    private bool _loadedOnce;
+
+    /// <summary>What the picture shows — its file name — and what stands in its place while
+    /// it is not there.</summary>
+    [Parameter, EditorRequired]
+    public string Alt { get; set; } = string.Empty;
+
+    /// <summary>Fetches the bytes, or answers null when they cannot be shown. Called once per
+    /// <see cref="Source"/>: a host's hook hands in a new delegate on every render, and the
+    /// picture is not fetched again for it.</summary>
+    [Parameter]
+    public Func<CancellationToken, Task<HostedImageContent?>>? Load { get; set; }
+
+    /// <summary>Which picture this is — the image reference's target. The bytes are fetched again
+    /// only when it changes.</summary>
+    [Parameter]
+    public string? Source { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>The fragment a <see cref="MarkdownRender.MarkdownInlineTarget"/> returns for
+    /// the image <paramref name="source"/>: this component, fetching through
+    /// <paramref name="load"/>, or the alt text alone without one.</summary>
+    public static RenderFragment For(string alt, string source, Func<CancellationToken, Task<HostedImageContent?>>? load) => builder =>
+    {
+        builder.OpenComponent<HostedImage>(0);
+        builder.AddComponentParameter(1, nameof(Alt), alt);
+        builder.AddComponentParameter(2, nameof(Source), source);
+        builder.AddComponentParameter(3, nameof(Load), load);
+        builder.CloseComponent();
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedOnce && string.Equals(Source, _loadedFor, StringComparison.Ordinal)) return;
+
+        _loadedOnce = true;
+        _loadedFor = Source;
+        _content = null;
+
+        // A load for the picture shown before is cancelled, and its answer is dropped if it
+        // still arrives: a host that reuses this slot for another notification must never see
+        // the earlier picture under the new name.
+        _loading?.Cancel();
+        _loading?.Dispose();
+        _loading = null;
+
+        if (Load is null) return;
+
+        var loading = CancellationTokenSource.CreateLinkedTokenSource(_disposed.Token);
+        _loading = loading;
+        var source = Source;
+
+        HostedImageContent? content;
+        try
+        {
+            content = await Load(loading.Token);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // Not there is not an error on the page: the name stands in its place.
+            content = null;
+        }
+
+        if (loading.IsCancellationRequested || !ReferenceEquals(_loading, loading) || !string.Equals(source, _loadedFor, StringComparison.Ordinal)) return;
+
+        // A picture of a type an <img> may not be handed stays its name.
+        _content = content is { Bytes.Length: > 0 } && IsImageType(content.ContentType) ? content : null;
+    }
+
+    public void Dispose()
+    {
+        _disposed.Cancel();
+        _loading?.Dispose();
+        _disposed.Dispose();
+    }
+
+    private static bool IsImageType(string? contentType) =>
+        contentType is "image/png" or "image/jpeg" or "image/webp";
+
+    private static string DataUri(HostedImageContent content) =>
+        $"data:{content.ContentType};base64,{Convert.ToBase64String(content.Bytes)}";
+}
