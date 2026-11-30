@@ -1,0 +1,77 @@
+name: Dependabot lock files
+
+# Dependabot's NuGet updater rewrites Directory.Packages.props and the lock
+# files of the projects that reference the bumped package directly, but not the
+# CentralTransitive pins every other project's packages.lock.json carries for
+# it. Locked restore then fails with NU1004 and the pull request is red on
+# arrival (#2103-#2107). This job regenerates every lock file on a Dependabot
+# NuGet branch and pushes them back as one commit.
+#
+# A push made with GITHUB_TOKEN starts no workflow, so the required checks
+# would never report on the new head commit. workflow_dispatch is the one event
+# GITHUB_TOKEN may start, so the job dispatches the two workflows that own the
+# required checks -- pull-request.yml (a manual run builds everything) and
+# codeql.yml -- on the branch afterwards.
+#
+# Dependabot stops rebasing a branch someone else has pushed to; comment
+# `@dependabot recreate` on the pull request to get a fresh one, which this job
+# then fixes up again.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dependabot-lockfiles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lockfiles:
+    name: Regenerate lock files
+    if: ${{ github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/nuget/') }}
+    # The lock files are restored on Windows, where the .NET job restores them.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The two app heads commit no lock file, so the filter covers every one.
+      - name: Regenerate every lock file
+        run: dotnet restore Backlog.WithoutAppHeads.slnf --force-evaluate
+
+      - name: Push the lock files and run the required checks
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git add -- '*packages.lock.json'
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output 'Every lock file already matches Directory.Packages.props.'
+            exit 0
+          }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build(deps): regenerate the lock files for the bump'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git push origin "HEAD:$env:BRANCH"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh workflow run pull-request.yml --repo $env:GITHUB_REPOSITORY --ref $env:BRANCH
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh workflow run codeql.yml --repo $env:GITHUB_REPOSITORY --ref $env:BRANCH
+          if ($LASTEXITCODE -ne 0) { exit 1 }
