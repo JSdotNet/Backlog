@@ -279,7 +279,8 @@ contract, as an open host service.
   key). `get_answer` and `close` work through `INotificationStatuses` and
   `INotifications.CloseAsync`, only for notifications source `mcp` published. Its
   answer handler only takes the answer. The session polls `get_answer` for pending,
-  the answer, or closed with its reason.
+  the answer, or closed with its reason. `notify` and `ask` may name images by path, which
+  [the MCP server checks](features.md#attaching-images-from-an-agent) before it publishes.
 - **MCP server, the relay.** A call with `toolUseId`,
   `questions` or `kind` goes to the Sessions
   [Question Relay](../sessions/domain.md#question-relay) through `IQuestionRelay`

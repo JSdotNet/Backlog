@@ -239,10 +239,10 @@ public sealed class PaneInitialLoadTests : IDisposable
         public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             inner.SaveFromTextAsync(id, rawText, order, sourceInboxId, cancellationToken);
 
-        public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
             inner.DeleteAsync(id, cancellationToken);
 
-        public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
             inner.ReorderAsync(idsInOrder, cancellationToken);
 
         public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>

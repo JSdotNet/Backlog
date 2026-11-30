@@ -135,33 +135,52 @@ public sealed class SqliteChangeRestore : IChangeRestore
         var restore = ChangeSet.Start(ChangeActor.Person, RestorePlan.RestoreLabelFor(header.Label), _time);
         var restored = 0;
         var kept = 0;
+        var failed = 0;
 
         using (ChangeContext.Enter(restore))
         {
             foreach (var revision in revisions)
             {
-                bool written;
+                Applied applied;
                 try
                 {
-                    written = await ApplyAsync(revision, restoreAnyway.Contains(revision.Key), cancellationToken).ConfigureAwait(false);
+                    applied = await ApplyAsync(revision, restoreAnyway.Contains(revision.Key), cancellationToken).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (exception is not OperationCanceledException)
                 {
-                    // Each document is its own save, so one that fails is kept as it is
-                    // and the rest go on: the outcome counts it, and undone_by below
-                    // still records the documents that were written.
-                    written = false;
+                    // Each document is its own save, so one that fails is left as it is
+                    // and the rest go on: the outcome counts it apart from the kept
+                    // ones, and undone_by below still records the documents written.
+                    applied = Applied.Failed;
                 }
 
-                if (written) restored++;
-                else kept++;
+                switch (applied)
+                {
+                    case Applied.Written: restored++; break;
+                    case Applied.Kept: kept++; break;
+                    default: failed++; break;
+                }
             }
         }
 
-        if (restored == 0) return new RestoreOutcome(null, restore.Label!, restored, kept);
+        if (restored == 0) return new RestoreOutcome(null, restore.Label!, restored, kept, failed);
 
         await MarkUndoneAsync(changeSetId, restore.Id, cancellationToken).ConfigureAwait(false);
-        return new RestoreOutcome(restore.Id, restore.Label!, restored, kept);
+        return new RestoreOutcome(restore.Id, restore.Label!, restored, kept, failed);
+    }
+
+    /// <summary>What writing one revision back came to.</summary>
+    private enum Applied
+    {
+        /// <summary>Written back, or tombstoned.</summary>
+        Written,
+
+        /// <summary>Left as it is by design: changed since, a kind a restore cannot
+        /// write, or nothing left to take back.</summary>
+        Kept,
+
+        /// <summary>Meant to be written, and the write threw.</summary>
+        Failed,
     }
 
     // --- Planning -----------------------------------------------------------
@@ -238,16 +257,20 @@ public sealed class SqliteChangeRestore : IChangeRestore
 
     // --- Writing ------------------------------------------------------------
 
-    /// <summary>Writes one revision back, or keeps the document: true when it was
-    /// written.</summary>
-    private async Task<bool> ApplyAsync(Revision revision, bool restoreAnyway, CancellationToken cancellationToken)
+    /// <summary>Writes one revision back, or keeps the document. A write that throws is
+    /// left to the caller, which counts it failed.</summary>
+    /// <remarks>Every write-back here — the inbox, the events, a goal's tombstone, a store
+    /// outside this database and <see cref="WriteDocumentAsync"/> — answers false for a
+    /// conflict it finds as it writes, or for nothing left to take back, so a false is
+    /// kept. Only a write that throws is a failure.</remarks>
+    private async Task<Applied> ApplyAsync(Revision revision, bool restoreAnyway, CancellationToken cancellationToken)
     {
         string? held;
         await using (var connection = await SqliteTaskRepository.OpenForJournalAsync(_databasePath, cancellationToken).ConfigureAwait(false))
         {
             held = await HeldStampAsync(connection, revision.Key, cancellationToken).ConfigureAwait(false);
 
-            if (!restoreAnyway && !string.Equals(held, revision.AfterUpdatedAt, StringComparison.Ordinal)) return false;
+            if (!restoreAnyway && !string.Equals(held, revision.AfterUpdatedAt, StringComparison.Ordinal)) return Applied.Kept;
 
             if (revision.Key.Kind == TaskKind)
             {
@@ -257,41 +280,47 @@ public sealed class SqliteChangeRestore : IChangeRestore
 
         if (revision.Key.Kind == SqliteInboxRepository.InboxItemKind)
         {
-            return revision.Before is not null
+            return WrittenOrKept(revision.Before is not null
                 && await new SqliteInboxRepository(_rootDirectory)
-                    .WriteBackAsync(revision.Before, held, _time.GetUtcNow(), cancellationToken).ConfigureAwait(false);
+                    .WriteBackAsync(revision.Before, held, _time.GetUtcNow(), cancellationToken).ConfigureAwait(false));
         }
 
         if (revision.Key.Kind == SqliteKnowledgeEventRepository.KnowledgeEventKind)
         {
-            return Guid.TryParse(revision.Key.Id, out var eventId)
+            return WrittenOrKept(Guid.TryParse(revision.Key.Id, out var eventId)
                 && await new SqliteKnowledgeEventRepository(_rootDirectory, _time)
-                    .WriteBackAsync(eventId, revision.Before, held, cancellationToken).ConfigureAwait(false);
+                    .WriteBackAsync(eventId, revision.Before, held, cancellationToken).ConfigureAwait(false));
         }
 
         if (StoreFor(revision.Key.Kind) is { } store)
         {
-            return store.ActionFor(revision.Key, revision.Before) is not RestoreAction.Unsupported
-                && store.Restore(revision.Key, revision.Before, held);
+            return WrittenOrKept(store.ActionFor(revision.Key, revision.Before) is not RestoreAction.Unsupported
+                && store.Restore(revision.Key, revision.Before, held));
         }
 
-        if (!Tables.TryGetValue(revision.Key.Kind, out var table)) return false;
+        if (!Tables.TryGetValue(revision.Key.Kind, out var table)) return Applied.Kept;
 
         if (revision.Before is null)
         {
             // Only a goal has a tombstone among these kinds (CanTombstone); the
             // tombstone is conditional on the stamp just checked.
-            if (!table.CanTombstone || !Guid.TryParse(revision.Key.Id, out var goalId)) return false;
+            if (!table.CanTombstone || !Guid.TryParse(revision.Key.Id, out var goalId)) return Applied.Kept;
 
-            return await new SqliteGoalRepository(_rootDirectory)
-                .TombstoneAsync(goalId, held, cancellationToken).ConfigureAwait(false);
+            return WrittenOrKept(await new SqliteGoalRepository(_rootDirectory)
+                .TombstoneAsync(goalId, held, cancellationToken).ConfigureAwait(false));
         }
 
-        return DocumentOf(revision.Before) is { } document
-            && await WriteDocumentAsync(table, revision, document, held, cancellationToken).ConfigureAwait(false);
+        if (DocumentOf(revision.Before) is not { } document) return Applied.Kept;
+
+        return WrittenOrKept(await WriteDocumentAsync(table, revision, document, held, cancellationToken).ConfigureAwait(false));
     }
 
-    private async Task<bool> ApplyTaskAsync(SqliteConnection connection, Revision revision, CancellationToken cancellationToken)
+    private static Applied WrittenOrKept(bool written) => written ? Applied.Written : Applied.Kept;
+
+    /// <summary>Writes a task back through <see cref="ITaskRepository"/>. A stale save is
+    /// a conflict, kept; any other exception the save throws reaches the caller, which
+    /// counts it failed.</summary>
+    private async Task<Applied> ApplyTaskAsync(SqliteConnection connection, Revision revision, CancellationToken cancellationToken)
     {
         var current = await SqliteTaskRepository.ReadCurrentAsync(connection, revision.Key.Id, cancellationToken).ConfigureAwait(false);
 
@@ -301,34 +330,36 @@ public sealed class SqliteChangeRestore : IChangeRestore
             {
                 // Created by the change set: tombstoned, so the deletion travels. One
                 // already gone or already a tombstone has nothing left to take back.
-                if (current is null || current.DeletedAt is not null) return false;
+                if (current is null || current.DeletedAt is not null) return Applied.Kept;
 
                 current.MarkDeleted();
                 await _tasks.SaveAsync(current, cancellationToken).ConfigureAwait(false);
-                return true;
+                return Applied.Written;
             }
 
             if (await SqliteTaskRepository.ReadBeforeImageAsync(connection, revision.Before, cancellationToken).ConfigureAwait(false) is not { } prior)
             {
-                return false;
+                return Applied.Kept;
             }
 
             // Saved against the version held now, and stamped past it; a row gone
             // altogether is written back as it was, stamped now.
             prior.Supersede(current?.UpdatedAt ?? prior.UpdatedAt, current is null ? prior.DeletedAt : current.DeletedAt);
             await _tasks.SaveAsync(prior, cancellationToken).ConfigureAwait(false);
-            return true;
+            return Applied.Written;
         }
         catch (StaleTaskWriteException)
         {
-            // Somebody saved the task between the check and this write: kept.
-            return false;
+            // Somebody saved the task between the check and this write: a conflict, kept.
+            return Applied.Kept;
         }
     }
 
     /// <summary>Writes <paramref name="document"/> back into <paramref name="table"/>,
     /// stamped now — or one tick past the held stamp when the clock says otherwise —
-    /// and only while the row still holds <paramref name="held"/>.</summary>
+    /// and only while the row still holds <paramref name="held"/>. False when the
+    /// statement landed no row: the row moved off <paramref name="held"/> since the
+    /// check, a conflict the caller keeps.</summary>
     private async Task<bool> WriteDocumentAsync(
         DocumentTable table,
         Revision revision,

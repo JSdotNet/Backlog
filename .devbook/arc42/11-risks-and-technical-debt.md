@@ -32,7 +32,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | R8 | The device holds external credentials, listed below the table. | Local ADR 0030 seals every one with the OS. |
 | R9 | **File-syncing the local SQLite store corrupts it.** | Local ADR 0005 replaces file sync with the sync service. Keep the workspace root on a local disk. |
 | R10 | **A replica of personal task content moves into Azure**, which changes the threat model. | Partition-scoped device tokens, managed identity with a Cosmos data-plane role, and Key Vault. |
-| R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save refuses a write based on an older `updated_at` (local ADR 0071 §7). |
+| R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save, delete or reorder refuses a write based on an older `updated_at` (local ADR 0071 §7). |
 
 - **R5:** [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) accepts the loss: it resolves whole documents, not fields.
 - **R7:** The desktop client is intended to be Windows-only and close to the .NET stack.

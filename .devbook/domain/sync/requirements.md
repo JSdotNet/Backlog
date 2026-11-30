@@ -117,6 +117,24 @@ The sync service SHALL hand a device that registers or pairs without a [Device k
 - **When** it redeems a pairing code and sends its public key
 - **Then** the service stores the key, the answer carries no credential, and the phone stores no secret
 
+### Requirement: A device whose key will not open is not paired
+
+```meta
+type: requirement
+related: [.devbook/domain/sync/domain.md#device-key, .devbook/domain/sync/domain.md#registration-credential, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key]
+tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DeviceKeyClientTests.Registering_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DeviceKeyClientTests.Pairing_with_a_key_that_cannot_be_opened_is_refused_and_stores_nothing, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DeviceKeyClientTests.Pairing_again_once_the_key_opens_binds_the_key]
+```
+
+A device with a key store whose [Device key](domain.md#device-key) cannot be opened or made SHALL be refused registering and pairing (`sync.device_key_unavailable`), sending nothing to the sync service and storing nothing, rather than paired on a [Registration credential](domain.md#registration-credential).
+
+**Why:** a credential is what a copied app folder would sync with, and the fallback took one without telling the person.
+
+#### Scenario: Pairing while the TPM is locked out
+
+- **Given** a desktop whose TPM will not open its key
+- **When** the person pairs it with a code
+- **Then** the pairing is refused with a message to try again, nothing is sent, and once the key opens, pairing again binds the key
+
 ### Requirement: A key-bound device is taken only on an assertion its key signed
 
 ```meta

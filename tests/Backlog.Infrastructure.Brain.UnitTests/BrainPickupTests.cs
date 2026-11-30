@@ -358,9 +358,9 @@ public sealed class BrainPickupTests : IDisposable
             return Task.FromResult(Result.Success(Entry(id, "x")));
         }
 
-        public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
 
-        public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
 
         public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();

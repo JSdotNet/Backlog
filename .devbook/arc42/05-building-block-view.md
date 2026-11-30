@@ -453,7 +453,7 @@ An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard
 - `IDeviceCredentialStore` holds what the device is: its owner, device id and name, and, only for a device not yet on a key, its registration credential. `DpapiDeviceCredentialStore` serves Windows, `SecureValueDeviceCredentialStore` Android over MAUI `SecureStorage` (Keystore-wrapped `EncryptedSharedPreferences`) so a force-stop does not un-pair the phone, and an in-memory store tests.
 - `SyncTokenProvider` gets a device token and caches it, refreshing within two minutes of expiry and never retrying a 401. A key-bound device signs a fresh `DeviceAssertion` (`private_key_jwt`) for every fetch. A device still on a credential with a key store moves onto the key at its next fetch, sending the credential, the public key and an assertion that key signed, then deletes the credential. A host with no key store sends the credential.
 - `SyncAuthenticationHandler` attaches the token to outbound requests.
-- `DevicePairingClient` drives the enrolment and pairing calls, sending the device's public key where it has a key store, and awaits the store's `SaveAsync`, so the Android store never blocks the pairing screen.
+- `DevicePairingClient` drives the enrolment and pairing calls, sending the device's public key where it has a key store and refusing both, with nothing sent (`sync.device_key_unavailable`), where that store cannot open or make the key, and awaits the store's `SaveAsync`, so the Android store never blocks the pairing screen.
 
 The GitHub, Claude and Azure Foundry settings stores seal their keys with the same DPAPI scope, one value at a time (local ADR 0030).
 

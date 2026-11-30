@@ -1,5 +1,7 @@
 using System.Security.Claims;
 
+using Backlog.SharedKernel.Mcp;
+
 namespace Backlog.Infrastructure.Mcp;
 
 /// <summary>
@@ -48,4 +50,12 @@ public sealed class McpCallContext
 {
     /// <summary>The caller's principal: a grant's, a static token's, or null for none.</summary>
     public ClaimsPrincipal? User { get; set; }
+
+    /// <summary>Who the caller is, as the audit log and its change set name it — a grant as
+    /// <c>name (id)</c>, a static caller by its own name — or null when its principal names
+    /// nobody, as the web harness's does.</summary>
+    public string? Caller =>
+        User?.Identity?.IsAuthenticated == true && User.FindFirst(McpGrantClaims.Caller)?.Value is { Length: > 0 } caller
+            ? caller
+            : null;
 }

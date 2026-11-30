@@ -1,0 +1,9 @@
+('mcp_calls',) ['id', 'called_at', 'caller', 'tool', 'target_id', 'outcome', 'correlation_id']
+('sqlite_sequence',) ['name', 'seq']
+('schema_stamps',) ['owner', 'fingerprint']
+(6, '2026-11-25T04:33:29.1239597+00:00', 'web harness, no token', 'transition', 'f2ee491d-69c9-4b2b-9037-b81a0f6aa4cd', 'succeeded', 'be7bce7dd2c6065988845bd22cd4621f')
+(5, '2026-11-25T04:33:29.0175968+00:00', 'web harness, no token', 'transition', 'e0710daa-ccfa-483a-9c36-940e7557adeb', 'succeeded', '1b976d79ded41d6b952bdd429b7e17bb')
+(4, '2026-11-25T04:33:28.9284145+00:00', 'web harness, no token', 'transition', 'a52f5649-a032-4ea2-a73f-5dfb5cd986e7', 'succeeded', 'e70598bb9c02843c9e1e922679149f4b')
+(3, '2026-11-25T04:33:15.7403949+00:00', 'web harness, no token', 'create_item', None, 'succeeded', '37566370cd56f1c0b759cd35536af03b')
+(2, '2026-11-25T04:33:15.6151588+00:00', 'web harness, no token', 'create_item', None, 'succeeded', 'd87431357556baf1a7886aab0ddd5c47')
+(1, '2026-11-25T04:33:15.4835789+00:00', 'web harness, no token', 'create_item', None, 'succeeded', '9ec88a8f373d8cea19ebdbd232a299cb')

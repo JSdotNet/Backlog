@@ -1272,20 +1272,26 @@ type: requirements
 related: [.devbook/domain/work/features.md#refinement-and-prioritization, .devbook/domain/work/features.md#multi-device-sync, .devbook/domain/work/domain.task.md#task]
 ```
 
-### Requirement: A save made on an older version is refused
+### Requirement: A write made on an older version is refused
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskStaleWriteTests.The_first_of_two_saves_from_one_read_lands_and_the_second_is_refused, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskStaleWriteTests.Of_two_concurrent_saves_from_one_read_exactly_one_lands, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskStaleWriteTests.A_batch_with_one_stale_task_writes_none_of_it, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_text_save_the_store_refuses_answers_stale_write, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_stale_write_is_refused_with_read_again_and_retry, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSaveStateBandTests.A_save_refused_as_stale_reloads_the_entry_and_says_so, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Read_item_answers_the_version_it_read, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_write_built_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_write_on_the_current_version_lands_pinned_to_it, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_no_op_on_an_outdated_read_is_refused, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Of_two_comments_on_one_read_the_second_is_refused, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_save_landing_inside_the_call_refuses_the_rebuilt_text, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Without_versions_a_write_is_unpinned_as_before, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.The_version_is_the_stamp_the_store_holds_and_moves_on_every_save, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.A_save_on_the_version_read_lands, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.The_second_save_on_one_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.A_link_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.Devbook_references_on_an_outdated_read_are_refused_and_write_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.A_comment_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.SelfAttributedTaskItemsTests.A_pinned_save_and_its_version_are_forwarded_and_marked_as_the_panes_write]
+tests: [unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskStaleWriteTests.The_first_of_two_saves_from_one_read_lands_and_the_second_is_refused, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskStaleWriteTests.Of_two_concurrent_saves_from_one_read_exactly_one_lands, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskStaleWriteTests.A_batch_with_one_stale_task_writes_none_of_it, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_text_save_the_store_refuses_answers_stale_write, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_stale_write_is_refused_with_read_again_and_retry, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_save_refused_as_stale_reloads_the_entry_and_says_so, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Read_item_answers_the_version_it_read, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_write_built_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_write_on_the_current_version_lands_pinned_to_it, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_no_op_on_an_outdated_read_is_refused, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Of_two_comments_on_one_read_the_second_is_refused, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.A_save_landing_inside_the_call_refuses_the_rebuilt_text, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Without_versions_a_write_is_unpinned_as_before, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.The_version_is_the_stamp_the_store_holds_and_moves_on_every_save, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.A_save_on_the_version_read_lands, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.The_second_save_on_one_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.A_link_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.Devbook_references_on_an_outdated_read_are_refused_and_write_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteTaskPinnedWriteTests.A_comment_on_an_outdated_read_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SelfAttributedTaskItemsTests.A_pinned_save_and_its_version_are_forwarded_and_marked_as_the_panes_write, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_delete_the_store_refuses_answers_stale_write, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.StaleWriteRefusalTests.A_reorder_the_store_refuses_answers_stale_write, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_keeps_the_row_and_says_so, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_mid_typing_keeps_the_editor_and_saves_on_its_close, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_bulk_delete_with_a_stale_row_ends_on_error, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Redoing_a_delete_refused_as_stale_keeps_the_step_to_redo, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Undoing_an_add_refused_as_stale_keeps_the_step_to_undo, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_reorder_refused_as_stale_puts_the_stored_order_back_and_says_so, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_stale_reorder_whose_re_read_fails_keeps_the_next_drag_undoable, unit:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_task_delete_is_answered_as_it_came_and_the_item_stays_routed, unit:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_delete_midway_through_a_plans_undo_keeps_the_item_routed_and_the_roadmap_item]
 ```
 
-When a task was saved by another writer after a save read it, the system SHALL refuse that save as `tasks.stale_write` and write nothing, so the earlier save stands.
+When a task was saved by another writer after a save, a delete or a reorder read it, the system SHALL refuse that write as `tasks.stale_write` and write nothing, so the earlier save stands.
 
 #### Scenario: Two sessions save one task
 
 - **Given** two sessions that read the same version of a task
 - **When** the first saves its change and the second then saves its own
 - **Then** the task holds the first change, and the second save is refused as `tasks.stale_write`
+
+#### Scenario: A delete or a reorder on an older read
+
+- **Given** a session that read a task, and a save of that task by another writer since
+- **When** the session deletes the task or moves it in the order
+- **Then** the delete or the move is refused as `tasks.stale_write`, and the task stays as the other writer left it
 
 #### Scenario: An agent's write is refused
 
@@ -1304,6 +1310,30 @@ When a task was saved by another writer after a save read it, the system SHALL r
 - **Given** a task open in the Tasks pane whose save is refused as stale
 - **When** the refusal comes back
 - **Then** the pane reloads the task with the reader's unsaved edit merged onto it and says "This entry changed somewhere else. It has been reloaded." beside the editor
+
+#### Scenario: The Tasks pane's delete is refused
+
+- **Given** a task in the Tasks pane that another writer saved after the pane read it
+- **When** the reader deletes it, alone or in a bulk delete
+- **Then** the row stays, the pane reloads the task and says "This entry changed somewhere else. It has been reloaded.", and the save state reads Error, not Saved
+
+#### Scenario: An undo or redo that deletes is refused
+
+- **Given** a task the reader added or deleted, saved by another writer since
+- **When** the reader undoes the add or redoes the delete, and the delete is refused
+- **Then** the task stays, the step stays where it was so the next undo or redo can try again, and no message says it was undone or redone
+
+#### Scenario: The Tasks pane's reorder is refused
+
+- **Given** two tasks in the Tasks pane, one saved by another writer after the pane read it
+- **When** the reader drags that task above the other
+- **Then** the pane puts the order the store holds back, says "The order changed somewhere else. It has been reloaded.", records no undo step, and the save state reads Error, not Saved
+
+#### Scenario: Returning an Inbox item whose task changed
+
+- **Given** an Inbox item moved to the backlog, one of whose tasks another writer saved after the return checked it
+- **When** the reader returns the item to the inbox and that task's delete is refused
+- **Then** the return reports the refusal as `tasks.stale_write`, and the item stays routed to its tasks
 
 ### Requirement: A copy pulled from another device is not refused as stale
 
@@ -2429,3 +2459,285 @@ The system SHALL draw a bar whose window ended before today while its work is op
 - **Given** a plan placed by hand from Monday 12 to Friday 16 October with one open task
 - **When** the roadmap draws it on Monday 12 October
 - **Then** its bar carries no overdue alert
+
+### Requirement: Each part says which part it is
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/features.md#reading-the-plan-by-repository]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.EachRepositorysPart_CarriesWhichPartItIs_UnderAKeyItsSiblingsShare, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WorkInThreeRepositories_NamesBothOtherBandsAsAlsoIn, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewTests.WorkNamingOneRepositoryKeepsItsBareId, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewHandOverTests.EachHandOverPhase_SaysWhichPartItIs_AndWhereTheOthersAre, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.The_active_part_of_an_item_says_its_other_part_is_in_an_archived_repository, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.With_show_archived_on_the_archived_part_is_named_as_also_in, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_bar_that_is_one_of_several_parts_carries_a_chip_saying_which_and_a_whole_bar_none, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.A_part_count_of_one_draws_no_chip_even_with_a_key]
+```
+
+The system SHALL draw each of an item's several parts with an `N/M` chip, numbered in band order or in phase order when the work hands over, and say "Part N of M" in its detail with the other bands its drawn parts sit in, and draw a whole bar with neither.
+
+#### Scenario: An item in three repositories
+
+- **Given** a plan filed in the repositories backlog, fincent and site, banded in that order
+- **When** the roadmap draws it
+- **Then** its bar in the fincent band carries the chip 2/3
+- **And** its detail says "Part 2 of 3 · also in backlog, site"
+
+#### Scenario: Work that hands over and back
+
+- **Given** a plan whose work runs in backlog, then fincent, then backlog again
+- **When** the roadmap draws it
+- **Then** its bars carry the chips 1/3, 2/3 and 3/3 in phase order
+- **And** the first says "Part 1 of 3 · handed over between repositories · also in fincent"
+
+#### Scenario: A part in an archived repository that is not drawn
+
+- **Given** a plan filed in backlog and in an archived repository, with Show archived off
+- **When** the roadmap draws it
+- **Then** its backlog bar says "Part 1 of 2 · 1 in an archived repository and not drawn"
+- **And** its detail names no other repository
+
+#### Scenario: An item in one repository
+
+- **Given** a plan filed in the repository backlog alone
+- **When** the roadmap draws it
+- **Then** its bar carries no part chip
+- **And** its detail names no other repository
+
+### Requirement: Pointing at one part marks its siblings
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/features.md#reading-the-plan-by-repository]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Pointing_at_one_part_marks_its_siblings_and_nothing_else, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Focusing_one_part_marks_its_siblings_the_way_a_pointer_does, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTests.Pointing_at_a_whole_bar_marks_no_siblings, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_part_at_an_arrows_far_end_reads_as_both_related_and_a_sibling, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_sibling_off_the_chain_is_marked_and_not_dimmed]
+```
+
+While one part is hovered, focused or pinned, the system SHALL draw a dashed frame on each of its sibling parts and leave those siblings undimmed.
+
+#### Scenario: Pointing at a part
+
+- **Given** a plan filed in the repositories backlog and site
+- **When** the person points at its bar in the backlog band
+- **Then** its bar in the site band carries a dashed frame
+- **And** no other bar does
+
+#### Scenario: Focusing a part
+
+- **Given** a plan filed in the repositories backlog and site
+- **When** the person moves keyboard focus to its bar in the site band
+- **Then** its bar in the backlog band carries a dashed frame
+
+#### Scenario: Pointing at a whole bar
+
+- **Given** a plan filed in the repository backlog alone
+- **When** the person points at its bar
+- **Then** no bar carries a dashed frame
+
+#### Scenario: A sibling off the traced chain
+
+- **Given** a plan filed in backlog and site whose backlog part waits on another plan and whose site part has no arrows
+- **When** the person points at its backlog part
+- **Then** its site part carries a dashed frame and is not dimmed
+
+#### Scenario: A sibling at an arrow's far end
+
+- **Given** a plan whose site part waits on its own backlog part
+- **When** the person points at the backlog part
+- **Then** the site part is ringed as on the chain and carries a dashed frame
+
+### Requirement: Pointing at something traces its whole chain
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pointing_at_one_link_of_a_chain_traces_the_whole_chain_and_dims_the_rest, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pointing_at_something_with_no_arrows_dims_nothing, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.A_chain_holds_the_links_on_paths_through_the_traced_thing_and_no_others, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Something_with_no_links_is_a_chain_of_itself_alone]
+```
+
+While a bar or milestone with arrows is hovered or focused, the system SHALL ring everything else on its chain upstream and downstream, however many links away, and dim whatever is neither on the chain nor a sibling part.
+
+#### Scenario: The middle of a chain
+
+- **Given** plan A, plan B waiting on A, and plan C waiting on B, with plan D unlinked
+- **When** the person points at plan B
+- **Then** plans A and C are ringed and the two arrows between the three are drawn as traced
+- **And** plan D is dimmed
+
+#### Scenario: The start of a chain
+
+- **Given** plan A, plan B waiting on A, and plan C waiting on B
+- **When** the person moves keyboard focus to plan A
+- **Then** plans B and C are ringed
+
+#### Scenario: Something with no arrows
+
+- **Given** plan D with no arrows beside a chain of plans A, B and C
+- **When** the person points at plan D
+- **Then** nothing on the chart is dimmed
+
+### Requirement: The arrow-count badge pins the trace
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.The_badge_pins_the_trace_without_opening_the_bar_and_a_second_press_lets_it_go, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_badge_carries_no_grip_so_a_press_on_it_never_starts_a_drag, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Pinning_another_bar_moves_the_pin_and_the_pin_wins_over_a_hover, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_click_on_a_bar_still_opens_it_while_a_trace_is_pinned, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.The_first_thing_in_a_chain_has_a_badge_too_and_a_bar_with_no_arrows_has_none, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_bar_too_short_to_hold_its_badge_leaves_it_off_and_T_still_pins_it, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_wide_enough_bar_holds_its_badge_and_reserves_room_for_it]
+```
+
+The system SHALL show on every bar with arrows that is wide enough to hold it a badge counting the bar's arrows in and out, which pins the bar's trace on a press and releases it on the next, without opening the bar or starting a drag.
+
+#### Scenario: Pinning and releasing
+
+- **Given** plan B waiting on plan A, with plan C waiting on B
+- **When** the person presses the badge on plan B
+- **Then** the badge reads 2 and the chain A, B, C stays traced with the pointer moved away
+- **And** plan B's editor does not open
+- **When** the person presses the badge again
+- **Then** nothing is ringed or dimmed
+
+#### Scenario: Pressing the badge never drags
+
+- **Given** plan B with arrows, placed from Monday 5 to Friday 16 October
+- **When** the person presses its badge and moves the pointer a week along the lane
+- **Then** plan B stays from Monday 5 to Friday 16 October
+
+#### Scenario: Moving the pin
+
+- **Given** the trace of plan B is pinned, and plan E is on a chain of its own
+- **When** the person points at plan E
+- **Then** plan B's chain stays traced
+- **When** the person presses the badge on plan E
+- **Then** plan E's chain is traced and plan B's is dimmed
+
+#### Scenario: A click while pinned
+
+- **Given** the trace of plan B is pinned
+- **When** the person clicks plan C's bar
+- **Then** plan C's editor opens
+
+#### Scenario: Who carries a badge
+
+- **Given** plan A with no dependency of its own, plan B waiting on A, and plan D with no arrows
+- **When** the roadmap draws them
+- **Then** plans A and B carry a badge and plan D carries none
+
+#### Scenario: A bar too short for its badge
+
+- **Given** plan B with arrows, placed on one day only
+- **When** the roadmap draws it
+- **Then** its bar carries no badge
+- **When** the person focuses it and presses T
+- **Then** its trace is pinned
+
+#### Scenario: A bar with an end action
+
+- **Given** plan B with arrows and one task filed under it, wide enough for its badge
+- **When** the person points at its bar
+- **Then** the badge sits clear of Open in Tasks at the bar's end
+
+### Requirement: T pins the trace of what has focus
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.T_on_a_focused_bar_pins_its_trace_and_T_again_clears_it, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.T_on_a_focused_milestone_pins_its_trace]
+```
+
+The system SHALL pin the trace of the focused bar or milestone when the person presses T, and release it when T is pressed again.
+
+#### Scenario: T on a bar
+
+- **Given** keyboard focus on plan B, which waits on plan A
+- **When** the person presses T
+- **Then** the chain A, B stays traced with focus moved away
+- **When** the person returns focus to plan B and presses T again
+- **Then** nothing is ringed or dimmed
+
+#### Scenario: T on a milestone
+
+- **Given** keyboard focus on a milestone that plan A leads to
+- **When** the person presses T
+- **Then** the milestone is drawn pinned and plan A stays ringed with focus moved away
+
+### Requirement: Escape releases a pin once nothing is grabbed
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Escape_with_a_pin_and_nothing_grabbed_clears_the_pin, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.Escape_while_a_bar_is_grabbed_cancels_the_grab_and_keeps_the_pin]
+```
+
+The system SHALL release a pinned trace when the person presses Escape in the chart, and keep it when that Escape cancels a grab or a pointer gesture.
+
+#### Scenario: Escape with nothing grabbed
+
+- **Given** the trace of plan B is pinned and no bar is grabbed
+- **When** the person presses Escape
+- **Then** nothing is ringed or dimmed
+
+#### Scenario: Escape while a bar is grabbed
+
+- **Given** the trace of plan B is pinned and the person has grabbed plan C with the keyboard and moved it a week
+- **When** the person presses Escape
+- **Then** plan C is back where it was
+- **And** plan B's chain stays traced
+
+### Requirement: A pin is let go when its bar leaves the chart
+
+```meta
+type: requirement
+tests: unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapTimelineTraceTests.A_pin_on_a_bar_that_leaves_the_chart_is_let_go_and_hovering_traces_again
+```
+
+The system SHALL release a pinned trace when the bar or milestone it is on is no longer drawn on the chart.
+
+#### Scenario: The pinned bar is filtered away
+
+- **Given** the trace of plan B is pinned
+- **When** a filter takes plan B off the chart
+- **Then** nothing is ringed or dimmed
+- **When** the person points at plan C
+- **Then** plan C's chain is traced
+
+### Requirement: Arrows sharing a corridor are drawn apart
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.An_arrow_alone_in_its_corridor_keeps_exactly_the_plain_path, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_turning_in_one_column_are_drawn_in_columns_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_returning_along_one_channel_are_drawn_along_channels_of_their_own, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Runs_that_share_a_column_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Returns_that_share_a_channel_without_overlapping_keep_their_plain_paths, unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Elbows_with_little_room_take_every_free_column_before_any_two_share_one]
+```
+
+The system SHALL draw arrows whose vertical runs or return detours would overlap in one column or channel in a column or channel each while a free one is left, and draw every other arrow along its plain path.
+
+#### Scenario: Two elbows turning in one column
+
+- **Given** plans B and C both waiting on plan A, their arrows turning down in the same column with overlapping runs
+- **When** the roadmap draws the arrows
+- **Then** each run is drawn in a column of its own
+
+#### Scenario: Two detours returning along one channel
+
+- **Given** two arrows that loop back to earlier work along the same channel, their returns overlapping
+- **When** the roadmap draws the arrows
+- **Then** each return is drawn along a channel of its own
+
+#### Scenario: Sharing without overlapping
+
+- **Given** two arrows whose runs share a column, one above the other with no overlap
+- **When** the roadmap draws the arrows
+- **Then** both keep their plain paths
+
+#### Scenario: An arrow alone
+
+- **Given** one arrow with no other arrow in its column or channel
+- **When** the roadmap draws it
+- **Then** it keeps exactly its plain path
+
+#### Scenario: Little room
+
+- **Given** three overlapping runs in a gap between bars with room for two free columns beside their own
+- **When** the roadmap draws the arrows
+- **Then** every free column is taken before any two runs share one
+
+### Requirement: A detour under its own row steps down only
+
+```meta
+type: requirement
+tests: unit:dotnet:Backlog.UI.Components.UnitTests.RoadmapGeometryTraceTests.Detours_under_their_own_row_step_down_only_and_never_through_a_bar
+```
+
+The system SHALL draw the return of each arrow that doubles back within one row in the gap under that row's bar, each overlapping return lower than the one before while there is room above the next row's bar, and never up through the bar it left.
+
+#### Scenario: Several detours in one row
+
+- **Given** five plans in one row, each waiting on work in that row that ends after it starts, their returns overlapping
+- **When** the roadmap draws the arrows
+- **Then** each return runs along a channel of its own under the row's bar, each lower than the one before
+- **And** none crosses a bar

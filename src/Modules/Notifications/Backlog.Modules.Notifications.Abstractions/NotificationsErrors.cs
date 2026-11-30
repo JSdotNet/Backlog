@@ -58,6 +58,9 @@ public static class NotificationsErrors
     public static Error ActionInvalid(string reason) =>
         Error.Validation("notification.action_invalid", reason);
 
+    public static Error ImageInvalid(string reason) =>
+        Error.Validation("notification.image_invalid", reason);
+
     public static Error OtherSubject() =>
         Error.Validation("notification.other_subject", "The notification is about another subject.");
 

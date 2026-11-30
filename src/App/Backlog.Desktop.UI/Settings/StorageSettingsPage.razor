@@ -262,11 +262,12 @@
                         TestId="storage-backup-copies" />
         </MetricGrid>
 
-        @* A backup commits the whole file (local ADR 0010), so a last backup copy
-           past ChangeHistoryRetention.LargeDatabaseBytes is said here, beside the
-           figures. The copy leaves the change history out (local ADR 0071 §6), so
-           it is the copy's size that counts, not backlog.db's. Renders nothing
-           below the threshold or before the first backup. *@
+        @* A backup commits the whole copy, base64-encoded (local ADR 0010), and
+           GitHub refuses a file past 100 MiB, so a last backup whose upload is past
+           BackupUploadLimit.WarnAboveEncodedBytes is said here, beside the figures.
+           The copy leaves the change history out (local ADR 0071 §6), so it is the
+           copy's size that counts, not backlog.db's. Renders nothing below the
+           threshold or before the first backup. *@
         <Alert Message="@LargeDatabaseWarning"
                BaseClass="setting__warning"
                Id="storage-backup-size-warning"
@@ -546,7 +547,6 @@
         if (_backup is not null) _backup.Changed += OnBackupChanged;
 
         _history = Services.GetService<ChangeHistoryWorker>();
-        if (_history is not null) _history.Changed += OnHistoryChanged;
 
         _checkpoints = Services.GetService<AgentCheckpoints>();
         if (_checkpoints is not null)
@@ -945,7 +945,6 @@
         if (_brainSettings is not null) _brainSettings.Changed -= OnBrainSettingsChanged;
         if (_backup is not null) _backup.Changed -= OnBackupChanged;
         if (_checkpoints is not null) _checkpoints.Changed -= OnCheckpointsChanged;
-        if (_history is not null) _history.Changed -= OnHistoryChanged;
     }
 
     // ---- Change history -----------------------------------------------------
@@ -981,18 +980,14 @@
         _confirmingClear = false;
     }
 
-    /// <summary>A prune or a clear changed the database's size, on a thread that
-    /// is not the renderer's.</summary>
-    private void OnHistoryChanged() => _ = InvokeAsync(StateHasChanged);
-
-    /// <summary>The Backup card's warning while the copy the last backup uploaded
-    /// is past <see cref="ChangeHistoryRetention.LargeDatabaseBytes"/>, else null -
-    /// which renders nothing. The copy, not <c>backlog.db</c>: the backup leaves the
-    /// change journal out (local ADR 0071 §6), so the file on disk is larger than
-    /// what a backup sends, and clearing the history does not shrink a backup.</summary>
+    /// <summary>The Backup card's warning while the last backup's encoded upload is
+    /// past <see cref="BackupUploadLimit.WarnAboveEncodedBytes"/>, else null - which
+    /// renders nothing. The copy, not <c>backlog.db</c>: the backup leaves the change
+    /// journal out (local ADR 0071 §6), so the file on disk is larger than what a
+    /// backup sends, and clearing the history does not shrink a backup.</summary>
     private string? LargeDatabaseWarning =>
-        _backup?.Last.LastCopyBytes is { } bytes && ChangeHistoryRetention.IsLarge(bytes)
-            ? $"The last backup was {Size(bytes)}, more than {Size(ChangeHistoryRetention.LargeDatabaseBytes)}. GitHub refuses a file larger than 100 MB, so backups will fail once the backlog grows past that."
+        _backup?.Last.LastCopyBytes is { } bytes && BackupUploadLimit.IsNearLimit(bytes)
+            ? $"The last backup uploads as {Size(BackupUploadLimit.EncodedBytes(bytes))} of GitHub's {Size(BackupUploadLimit.GitHubFileLimitBytes)} file limit; backups fail past it."
             : null;
 
     // ---- Checkpoints --------------------------------------------------------
@@ -1022,11 +1017,12 @@
     private void ShowCheckpoint(AgentCheckpoint checkpoint) =>
         _checkpointError = AgentCheckpoints.ShowInFolder(checkpoint);
 
-    /// <summary>A size in the unit a person reads it in.</summary>
+    /// <summary>A size in the unit a person reads it in, in binary units: the
+    /// figures divide by 1024, so they are labelled KiB and MiB.</summary>
     private static string Size(long bytes) => bytes switch
     {
         < 1024 => $"{bytes} B",
-        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
-        _ => $"{bytes / (1024.0 * 1024):0.#} MB",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KiB",
+        _ => $"{bytes / (1024.0 * 1024):0.#} MiB",
     };
 }

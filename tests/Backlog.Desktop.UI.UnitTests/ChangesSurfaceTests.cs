@@ -19,6 +19,12 @@ public sealed class ChangesSurfaceTests
         SessionId = "session-9",
     };
 
+    private static readonly ChangeSet OlderRun = new(Guid.NewGuid(), ChangeActor.Agent, "import_plan", new DateTimeOffset(2026, 10, 2, 9, 0, 0, TimeSpan.Zero))
+    {
+        Caller = "claude-code",
+        SessionId = "session-1",
+    };
+
     [Fact]
     public void It_lists_every_change_set_the_journal_holds()
     {
@@ -221,6 +227,45 @@ public sealed class ChangesSurfaceTests
         Assert.Null(restore.Overrides);
     }
 
+    /// <summary>The change set a restore jump opens may sit far down the list, so its row,
+    /// where the panel is drawn, is scrolled into view once it is on the page — and only
+    /// once, so a later render leaves the reader's scrolling alone.</summary>
+    [Fact]
+    public void A_restore_query_scrolls_the_opened_row_into_view_once()
+    {
+        var journal = new RecordingJournal { Unlisted = OlderRun };
+        using var context = Context(journal);
+        context.Services.AddSingleton<IChangeRestore>(new RecordingRestore(journal));
+
+        var view = context.Render<ChangesSurface>(parameters => parameters
+            .Add(p => p.Query, new Dictionary<string, string>(StringComparer.Ordinal) { [ChangesSurfaceQuery.RestoreKey] = OlderRun.Id.ToString("D") }));
+
+        view.WaitForAssertion(() =>
+        {
+            Assert.Single(view.FindAll("[data-testid='change-restore']"));
+            Assert.Equal(
+                $"[data-testid='changes-list'] [data-change-set='{OlderRun.Id:D}']",
+                Assert.Single(context.JSInterop.Invocations["backlogRevealRow"]).Arguments[0]);
+        });
+
+        view.Render();
+
+        Assert.Single(context.JSInterop.Invocations["backlogRevealRow"]);
+    }
+
+    /// <summary>The list opened with no jump scrolls nothing.</summary>
+    [Fact]
+    public void The_list_opened_without_a_restore_query_scrolls_nothing()
+    {
+        var journal = new RecordingJournal();
+        using var context = Context(journal);
+
+        var view = context.Render<ChangesSurface>();
+
+        view.WaitForAssertion(() => Assert.NotEmpty(view.FindAll("[data-testid='change-set']")));
+        Assert.Empty(context.JSInterop.Invocations["backlogRevealRow"]);
+    }
+
     [Fact]
     public void A_restore_query_for_a_change_set_already_restored_says_so_and_opens_no_panel()
     {
@@ -236,7 +281,7 @@ public sealed class ChangesSurfaceTests
     }
 
     [Fact]
-    public void A_restore_query_for_a_change_set_not_listed_says_so()
+    public void A_restore_query_for_a_change_set_the_journal_does_not_hold_says_so()
     {
         var journal = new RecordingJournal();
         using var context = Context(journal);
@@ -245,9 +290,79 @@ public sealed class ChangesSurfaceTests
         var view = context.Render<ChangesSurface>(parameters => parameters
             .Add(p => p.Query, new Dictionary<string, string>(StringComparer.Ordinal) { [ChangesSurfaceQuery.RestoreKey] = Guid.NewGuid().ToString("D") }));
 
-        view.WaitForAssertion(() => Assert.Contains("not among", view.Find("[data-testid='changes-error']").TextContent, StringComparison.Ordinal));
+        view.WaitForAssertion(() => Assert.Contains("not in the change journal", view.Find("[data-testid='changes-error']").TextContent, StringComparison.Ordinal));
         Assert.Empty(view.FindAll("[data-testid='change-restore']"));
         Assert.Empty(journal.Reads);
+    }
+
+    /// <summary>A change set older than the newest the view lists — or another session's —
+    /// is read from the journal by id and opened, never reported missing.</summary>
+    [Fact]
+    public void A_restore_query_for_a_change_set_the_list_does_not_hold_reads_it_directly_and_opens_it()
+    {
+        var journal = new RecordingJournal { Unlisted = OlderRun };
+        using var context = Context(journal);
+        context.Services.AddSingleton<IChangeRestore>(new RecordingRestore(journal));
+
+        var view = context.Render<ChangesSurface>(parameters => parameters
+            .Add(p => p.Query, new Dictionary<string, string>(StringComparer.Ordinal) { [ChangesSurfaceQuery.RestoreKey] = OlderRun.Id.ToString("D") }));
+
+        view.WaitForAssertion(() =>
+        {
+            Assert.Single(view.FindAll("[data-testid='change-restore']"));
+            Assert.Equal(2, view.FindAll("[data-testid='change-set']").Count);
+        });
+        Assert.Equal([OlderRun.Id], journal.Finds);
+        Assert.Equal([OlderRun.Id], journal.Reads);
+        Assert.Empty(view.FindAll("[data-testid='changes-error']"));
+    }
+
+    /// <summary>The row read directly is still listed after the restore reloads the list,
+    /// and shows as restored.</summary>
+    [Fact]
+    public void A_change_set_read_directly_stays_listed_after_its_restore()
+    {
+        var journal = new RecordingJournal { Unlisted = OlderRun };
+        using var context = Context(journal);
+        context.Services.AddSingleton<IChangeRestore>(new RecordingRestore(journal));
+
+        var view = context.Render<ChangesSurface>(parameters => parameters
+            .Add(p => p.Query, new Dictionary<string, string>(StringComparer.Ordinal) { [ChangesSurfaceQuery.RestoreKey] = OlderRun.Id.ToString("D") }));
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='change-restore']")));
+
+        view.Find("[data-testid='change-restore-confirm']").Click();
+
+        view.WaitForAssertion(() =>
+        {
+            Assert.Equal(2, view.FindAll("[data-testid='change-set']").Count);
+            Assert.Single(view.FindAll("[data-testid='change-set-restored']"));
+        });
+    }
+
+    /// <summary>A document whose write failed is named apart from the kept ones, in the
+    /// error style, never as kept.</summary>
+    [Fact]
+    public void A_restore_with_a_failed_write_says_so_apart_from_the_kept_ones()
+    {
+        var journal = new RecordingJournal();
+        var restore = new RecordingRestore(journal) { Fails = 1 };
+        using var context = Context(journal);
+        context.Services.AddSingleton<IChangeRestore>(restore);
+
+        var view = context.Render<ChangesSurface>();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='change-set-toggle']")));
+        view.Find("[data-testid='change-set-toggle']").Click();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='change-set-restore']")));
+        view.Find("[data-testid='change-set-restore']").Click();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='change-restore']")));
+        view.Find("[data-testid='change-restore-confirm']").Click();
+
+        view.WaitForAssertion(() =>
+        {
+            var outcome = view.Find("[data-testid='changes-restored']");
+            Assert.Equal("Restore of transition: 1 document restored, 1 kept as it is, 1 could not be written.", outcome.TextContent.Trim());
+            Assert.Equal("alert", outcome.GetAttribute("role"));
+        });
     }
 
     [Fact]
@@ -283,19 +398,31 @@ public sealed class ChangesSurfaceTests
 
         public Guid? UndoneBy { get; set; }
 
+        /// <summary>A change set the journal holds and <see cref="ListAsync"/> never lists,
+        /// as one older than the newest the view reads would be.</summary>
+        public ChangeSet? Unlisted { get; init; }
+
+        public List<Guid> Finds { get; } = [];
+
         public Task<IReadOnlyList<ChangeSetEntry>> ListAsync(string? sessionId = null, int limit = 200, CancellationToken cancellationToken = default)
         {
             Sessions.Add(sessionId);
             return Fails
                 ? Task.FromException<IReadOnlyList<ChangeSetEntry>>(new InvalidOperationException("locked"))
-                : Task.FromResult<IReadOnlyList<ChangeSetEntry>>([new ChangeSetEntry(AgentRun with { UndoneBy = UndoneBy }, 1)]);
+                : Task.FromResult<IReadOnlyList<ChangeSetEntry>>([new ChangeSetEntry(AgentRun with { UndoneBy = Unlisted is null ? UndoneBy : null }, 1)]);
         }
 
         public Task<IReadOnlyList<ChangeSetEntry>> QueryAsync(ChangeSetQuery query, CancellationToken cancellationToken = default) =>
             ListAsync(query.SessionId, query.Limit, cancellationToken);
 
-        public Task<ChangeSetEntry?> FindAsync(Guid changeSetId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ChangeSetEntry?>(changeSetId == AgentRun.Id ? new ChangeSetEntry(AgentRun with { UndoneBy = UndoneBy }, 1) : null);
+        public Task<ChangeSetEntry?> FindAsync(Guid changeSetId, CancellationToken cancellationToken = default)
+        {
+            Finds.Add(changeSetId);
+            return Task.FromResult<ChangeSetEntry?>(
+                changeSetId == AgentRun.Id ? new ChangeSetEntry(AgentRun with { UndoneBy = UndoneBy }, 1)
+                : changeSetId == Unlisted?.Id ? new ChangeSetEntry(Unlisted with { UndoneBy = UndoneBy }, 1)
+                : null);
+        }
 
         public Task<IReadOnlyList<ChangedDocument>> ReadAsync(Guid changeSetId, CancellationToken cancellationToken = default)
         {
@@ -310,6 +437,9 @@ public sealed class ChangesSurfaceTests
     private sealed class RecordingRestore(RecordingJournal journal) : IChangeRestore
     {
         public IReadOnlySet<DocumentKey>? Overrides { get; private set; }
+
+        /// <summary>How many of the clean documents the restore fails to write.</summary>
+        public int Fails { get; init; }
 
         public Task<RestorePlan?> PlanAsync(Guid changeSetId, CancellationToken cancellationToken = default) =>
             Task.FromResult<RestorePlan?>(new RestorePlan(
@@ -326,7 +456,7 @@ public sealed class ChangesSurfaceTests
             Overrides = restoreAnyway;
             var restore = Guid.NewGuid();
             journal.UndoneBy = restore;
-            return Task.FromResult(new RestoreOutcome(restore, RestorePlan.RestoreLabelFor(AgentRun.Label), 1 + restoreAnyway.Count, 1 - restoreAnyway.Count));
+            return Task.FromResult(new RestoreOutcome(restore, RestorePlan.RestoreLabelFor(AgentRun.Label), 1 + restoreAnyway.Count, 1 - restoreAnyway.Count, Fails));
         }
     }
 }

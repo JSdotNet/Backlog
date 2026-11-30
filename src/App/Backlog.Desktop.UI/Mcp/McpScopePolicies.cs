@@ -47,7 +47,7 @@ public static class McpScopePolicies
     public const string Requester = Prefix + "requester";
 
     /// <summary>The claim naming who a principal is for the audit log.</summary>
-    public const string CallerClaim = "backlog_mcp_caller";
+    public const string CallerClaim = McpGrantClaims.Caller;
 
     /// <summary>What a static caller's identity is authenticated as.</summary>
     public const string StaticAuthenticationType = "mcp-static";

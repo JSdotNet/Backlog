@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 
-namespace Backlog.HostComposition.UnitTests;
+namespace Backlog.Tests;
 
 /// <summary>One row of the change journal's <c>revisions</c>, with the label and actor
 /// of the change set it belongs to (local ADR 0071 §2).</summary>
@@ -13,12 +13,14 @@ internal sealed record JournalRow(
     string DocumentId,
     string? Before);
 
-/// <summary>Reads the journal straight from a harness's <c>backlog.db</c>, the way a
-/// restore would find it.</summary>
+/// <summary>Reads the journal straight from a <c>backlog.db</c>, the way a restore would
+/// find it. A database not written yet, or one with no journal yet, reads empty.</summary>
 internal static class JournalRows
 {
     public static async Task<IReadOnlyList<JournalRow>> ReadAsync(string databasePath, CancellationToken cancellationToken)
     {
+        if (!File.Exists(databasePath)) return [];
+
         await using var connection = new SqliteConnection($"Data Source={databasePath};Pooling=False");
         await connection.OpenAsync(cancellationToken);
 

@@ -413,6 +413,21 @@ The system SHALL leave branch updates, sync verdicts and scenario marks out of t
 - **When** the pane shows it for a repository, and then shows the Brain
 - **Then** the repository view draws the update action, the verdict badges and the scenario mark, and the Brain view draws none of them
 
+### Requirement: Open in VS Code opens the whole Brain
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.The_open_in_vs_code_button_opens_the_whole_brain_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookFolderOpenServiceTests.Opens_the_brain_root_folder]
+```
+
+The system SHALL open the Brain's root folder in VS Code from the tree heading's *Open Brain in VS Code* button, whichever tab is on screen.
+
+#### Scenario: A tab below the root
+
+- **Given** the pane shows the Brain with the `work` tab open
+- **When** the reader presses *Open Brain in VS Code*
+- **Then** VS Code opens the Brain's root folder, not `work`
+
 ### Requirement: The header toggle names what the pane shows
 
 ```meta

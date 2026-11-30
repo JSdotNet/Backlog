@@ -36,13 +36,20 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// envelope's own copy of kind, severity, title and summary, so the service never reads the
 /// document to send one. Null from an owner that predates it; the push then carries the id and
 /// the state only. Used for the send and not stored.</param>
+/// <param name="Attachments">The screenshots the body opens with (ADR 0039 §7), each named in
+/// the body as <c>backlog-attachment:&lt;id&gt;</c> and uploaded to the attachment store
+/// (ADR 0014) before this change is pushed. The service stores the change only when every one
+/// is stored under the owner with the size and digest named here, and stores the list beside
+/// the document so a viewer can find, fetch and check each image. Null from an owner that
+/// predates it, and for a notification without images.</param>
 public sealed record NotificationChange(
     Guid Id,
     Guid OwnerInstanceId,
     string State,
     DateTimeOffset UpdatedAt,
     JsonElement Notification,
-    NotificationPushPreview? Preview = null);
+    NotificationPushPreview? Preview = null,
+    IReadOnlyList<AttachmentMetadata>? Attachments = null);
 
 /// <summary>The states a <see cref="NotificationChange"/> may name. Only
 /// <see cref="Open"/> means something to the service: every other state starts the
@@ -71,7 +78,13 @@ public sealed record PushNotificationsRequest(IReadOnlyList<NotificationChange> 
 /// <summary>How many notifications the replica took, and which it refused because they
 /// belong to another owner instance — one writer per notification (ADR 0039 §1). The rest of
 /// the batch is stored either way, so a refused id never holds the others back.</summary>
-public sealed record PushNotificationsResponse(int Accepted, IReadOnlyList<Guid> NotOwned);
+/// <param name="Accepted">How many notifications were written.</param>
+/// <param name="NotOwned">The ids held under another owner instance, not written.</param>
+/// <param name="AttachmentsMissing">The ids not written because they name an attachment the
+/// owner has not stored with the size and digest claimed (ADR 0039 §7) — the owner uploads
+/// again and pushes them on its next cycle. Null when there is none, and from a service that
+/// predates it.</param>
+public sealed record PushNotificationsResponse(int Accepted, IReadOnlyList<Guid> NotOwned, IReadOnlyList<Guid>? AttachmentsMissing = null);
 
 /// <summary>One page of the owner's notification feed, and where to resume — the contract
 /// of <see cref="PullTasksResponse"/>.</summary>
@@ -162,6 +175,19 @@ public static class NotificationRecordLimits
     /// subtitle.</summary>
     public const int PreviewOriginLength = 60;
 
+    /// <summary>The most screenshots one notification may name (ADR 0039 §7).</summary>
+    public const int Attachments = 6;
+
+    /// <summary>How long an attachment's file name may be on the wire.</summary>
+    public const int AttachmentNameLength = 255;
+
+    /// <summary>How many bytes one screenshot a notification names may weigh (ADR 0039 §7) —
+    /// well under the store's own cap, so a phone on a slow link still shows the run.</summary>
+    public const long AttachmentBytes = 5 * 1024 * 1024;
+
+    /// <summary>The image types a notification may name, by the type it is served with.</summary>
+    public static IReadOnlyList<string> AttachmentContentTypes { get; } = ["image/png", "image/jpeg", "image/webp"];
+
     /// <summary>Why <paramref name="change"/> would be refused, or null when it would be
     /// stored.</summary>
     public static string? WhyRefused(NotificationChange change)
@@ -174,8 +200,33 @@ public static class NotificationRecordLimits
         if (change.Notification.ValueKind is not JsonValueKind.Object) return "A notification document is a JSON object.";
         if (change.Notification.GetRawText().Length > DocumentBytes)
             return $"A notification document holds at most {DocumentBytes} characters.";
+        if (change.Attachments is { } attachments && WhyRefused(attachments) is { } attachmentReason) return attachmentReason;
 
         return change.Preview is { } preview ? WhyRefused(preview) : null;
+    }
+
+    /// <summary>Why the attachment list would be refused, or null when it fits.</summary>
+    private static string? WhyRefused(IReadOnlyList<AttachmentMetadata> attachments)
+    {
+        if (attachments.Count > Attachments) return $"A notification names at most {Attachments} attachments.";
+
+        foreach (var attachment in attachments)
+        {
+            if (attachment is null || attachment.Id == Guid.Empty) return "An attachment needs an id.";
+            if (string.IsNullOrWhiteSpace(attachment.Name) || attachment.Name.Length > AttachmentNameLength)
+                return $"An attachment's name is between 1 and {AttachmentNameLength} characters.";
+            if (!AttachmentContentTypes.Contains(attachment.ContentType, StringComparer.OrdinalIgnoreCase))
+                return $"'{attachment.ContentType}' is not an image type a notification may name.";
+            if (attachment.SizeBytes is <= 0 or > AttachmentBytes)
+                return $"An attachment weighs between 1 and {AttachmentBytes} bytes.";
+            if (attachment.Sha256 is not { Length: 64 } || !attachment.Sha256.All(Uri.IsHexDigit))
+                return "An attachment's SHA-256 is 64 hex digits.";
+        }
+
+        if (attachments.Select(attachment => attachment.Id).Distinct().Count() != attachments.Count)
+            return "A notification names each attachment once.";
+
+        return null;
     }
 
     /// <summary>Why <paramref name="preview"/> would be refused, or null when it would be

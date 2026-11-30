@@ -4,6 +4,7 @@ using Backlog.Modules.Inbox.Features.ArchiveItem;
 using Backlog.Modules.Inbox.Features.CaptureItem;
 using Backlog.Modules.Inbox.Features.SetTags;
 using Backlog.Modules.Inbox.Services;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
@@ -58,6 +59,41 @@ public sealed class CaptureItemTests
         Assert.Equal(InboxEnumMap.ManualChannel, withNotesOk.Value.Channel);
         Assert.Equal(string.Empty, Assert.IsType<Ok<InboxItemDto>>(bare.Value).Value.BodyMd);
         Assert.Equal("Before Friday, and in writing.", store.Items[withNotesOk.Value.Id].BodyMd);
+    }
+
+    /// <summary>The pane's own capture box opens no change set, so the capture is the
+    /// person's gesture (local ADR 0071 §2), labelled by what was captured.</summary>
+    [Fact]
+    public async Task A_capture_with_no_change_set_writes_under_a_person_set_labelled_by_its_title()
+    {
+        var store = new InMemoryInboxStore();
+
+        var result = await new CaptureItemCommandHandler(store, Clock)
+            .Handle(new CaptureItemCommand("  Call the plumber  "), TestContext.Current.CancellationToken);
+
+        Assert.IsType<Ok<InboxItemDto>>(result.Value);
+        var set = Assert.Single(store.WriteChangeSets);
+        Assert.NotNull(set);
+        Assert.Equal(ChangeActor.Person, set.Actor);
+        Assert.Equal("Capture of Call the plumber", set.Label);
+        Assert.Null(ChangeContext.Current);
+    }
+
+    /// <summary>An assistant's <c>capture_to_inbox</c> runs inside its own MCP call's
+    /// change set, so the capture joins it and stays the agent's.</summary>
+    [Fact]
+    public async Task A_capture_inside_a_change_set_joins_it()
+    {
+        var store = new InMemoryInboxStore();
+        var agent = ChangeSet.Start(ChangeActor.Agent, "capture_to_inbox") with { SessionId = "s1" };
+
+        using (ChangeContext.Enter(agent))
+        {
+            await new CaptureItemCommandHandler(store, Clock)
+                .Handle(new CaptureItemCommand("Call the plumber"), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(agent, Assert.Single(store.WriteChangeSets));
     }
 
     [Fact]

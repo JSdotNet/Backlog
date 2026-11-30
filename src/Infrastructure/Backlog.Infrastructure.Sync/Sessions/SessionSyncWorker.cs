@@ -1,5 +1,6 @@
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -262,7 +263,11 @@ public sealed partial class SessionSyncWorker : IDisposable
             if (_disposed) return Task.CompletedTask;
         }
 
-        return Task.Run(RunGuardedAsync, CancellationToken.None);
+        // A cycle is nobody's gesture: it must not write under the caller's change set.
+        using (ChangeContext.Detach())
+        {
+            return Task.Run(RunGuardedAsync, CancellationToken.None);
+        }
     }
 
     /// <summary>Both gates, read together. A device with session sync on and no
@@ -300,8 +305,13 @@ public sealed partial class SessionSyncWorker : IDisposable
             // TimeProvider.CreateTimer rather than a System.Threading.Timer,
             // because a real timer is driven by the machine's clock and nothing in
             // a test can move it. Through the provider, FakeTimeProvider fires the
-            // same callback on demand.
-            _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            // same callback on demand. Detached because a gate can change on a
+            // writer's call — a pairing saved inside a gesture — and a timer created
+            // there would hold its change set for the app's life.
+            using (ChangeContext.Detach())
+            {
+                _timer ??= _time.CreateTimer(_ => OnTickElapsed(), state: null, FirstCycleDelay, CyclePeriod);
+            }
         }
     }
 

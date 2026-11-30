@@ -137,9 +137,10 @@ public static class BacklogMcpServerRegistration
         // (local ADR 0058 §4).
         services.AddMcpScopePolicies();
 
-        // The caller's principal, per request, for the one tool that must know which grant
-        // called it: request_access (local ADR 0058 §5). Set by the filter below before any
-        // tool runs.
+        // The caller's principal, per request, for the tools that must know which grant
+        // called them: request_access and the granting tools (local ADR 0058 §5), and
+        // propose_restore, which names it (local ADR 0071 §5). Set by the filter below before
+        // any tool runs.
         services.TryAddScoped<McpCallContext>();
 
         // The change sets MCP writes are grouped into (local ADR 0071 §3), held across the

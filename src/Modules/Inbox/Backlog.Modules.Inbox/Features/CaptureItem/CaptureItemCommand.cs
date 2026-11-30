@@ -56,6 +56,7 @@ public sealed class CaptureItemCommandHandler(IInboxItemRepository items, TimePr
             replicaBacked: false,
             bodyMd: string.IsNullOrWhiteSpace(command.Notes) ? null : command.Notes.Trim());
 
+        using var change = TriageChangeSet.BeginCapture(item.Title);
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
         return item.ToDto();

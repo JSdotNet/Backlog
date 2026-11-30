@@ -99,7 +99,10 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
         + "opens the pane themselves. It never answers with a "
         + "URL: this application is the surface rather than a page to open, so a caller that wanted a link has "
         + "already got its answer. Call it once per session.")]
-    public async Task<SurfaceOpenedPayload> OpenDashboardAsync(CancellationToken cancellationToken = default)
+    public async Task<SurfaceOpenedPayload> OpenDashboardAsync(
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
+        CancellationToken cancellationToken = default)
     {
         var opened = await surface.OpenDashboardAsync(cancellationToken).ConfigureAwait(false);
 
@@ -179,6 +182,8 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
         string? kind = null,
         [Description("Optional. A short label for the prompt, as the pane lists it.")]
         string? label = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default) =>
         surface.RecordPromptAsync(worktree, runId, prompt, kind, label, cancellationToken);
 
@@ -219,6 +224,8 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
         string? model = null,
         [Description("Optional. A JSON object: the run context, e.g. phases, tracker, policy, gates and origins. Kept verbatim; anything but an object is refused.")]
         JsonElement? runContext = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default) =>
         surface.SetRunContextAsync(
             worktree,
@@ -275,6 +282,8 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
         JsonElement? execution = null,
         [Description("Optional. The journey parts a verify stage ran, one per part, read from the journey's run.json beside its scenarios file, .devbook/domain/<context>/scenarios/<journey>/run.json: the journey's anchor as stem, the part's anchor, its outcome (passed, failed or not-run) and the run's ranAt. Shown per part against the stage.")]
         IReadOnlyList<EvidenceInput>? evidence = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         // Before the port, so a refused execution leaves the stage as it was rather
@@ -360,6 +369,8 @@ public sealed class SurfaceTools(IDeliverySurfaceLifecycle surface)
         IReadOnlyList<SyncUnitVerdictInput>? verdicts = null,
         [Description("Optional. A JSON object: the run's Quality Facts as totals — reviewRounds { reportedBy, total, slices[{ slice, rounds }] }, blockers { reportedBy, rule { open, fixed }, bug { open, fixed }, rounds[{ slice, round, rule, bug }] } and escapedDefects { total, items[{ foundAt, summary }] }. Kept verbatim, replacing an earlier one; anything but an object is refused.")]
         JsonElement? quality = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         // Before the port, so a refused quality leaves the run open rather than

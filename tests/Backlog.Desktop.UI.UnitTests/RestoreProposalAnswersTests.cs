@@ -11,6 +11,11 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The answer to an agent's restore proposal (local ADR 0071 §5): Restore shows the main
 /// window's Changes view on that change set's confirmation panel, and Keep — or any other
 /// answer of the <c>mcp</c> source — shows nothing, so nothing is restored and nothing moves.
+/// <para>
+/// That the journal and the documents stay as they were is held in the host's composition,
+/// by <c>RestoreProposalAnswerTests</c> in <c>Backlog.HostComposition.UnitTests</c>: this
+/// handler alone has no path to the store, so no test here could see a Keep that restored.
+/// </para>
 /// </summary>
 public sealed class RestoreProposalAnswersTests
 {

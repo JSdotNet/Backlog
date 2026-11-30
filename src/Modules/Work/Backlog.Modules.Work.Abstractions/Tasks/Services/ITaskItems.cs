@@ -96,10 +96,15 @@ public interface ITaskItems
             "entry.create_under_id_unavailable",
             "An entry cannot be created under a given id here."));
 
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <summary>Tombstones the entry. An id the backlog no longer lists is success.
+    /// Refused as <c>tasks.stale_write</c> when somebody saved the entry between the
+    /// read the delete was made on and its write; nothing was written then.</summary>
+    Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
-    /// <summary>Position in the list becomes the entry's rank.</summary>
-    Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default);
+    /// <summary>Position in the list becomes the entry's rank. Refused as
+    /// <c>tasks.stale_write</c> when an entry it moves was saved elsewhere between
+    /// the read and the write; the caller puts the stored order back on screen.</summary>
+    Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default);
 
     /// <summary>Records that an entry became an external artifact. The host
     /// creates the issue; the module only remembers it.</summary>

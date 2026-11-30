@@ -148,6 +148,9 @@ internal sealed class FakeBacklogTarget : IInboxBacklogTarget
     /// delete the Done entry the route made.</summary>
     public List<bool> DeletionsMadeDone { get; } = [];
 
+    /// <summary>The change set current at each task deletion, in order.</summary>
+    public List<Backlog.SharedKernel.Changes.ChangeSet?> DeletionChangeSets { get; } = [];
+
     /// <summary>Each Create plan undo, in order: the tasks and the plan whose
     /// Roadmap Item goes with them.</summary>
     public List<(IReadOnlyList<Guid> TaskIds, InboxLaidOutPlanDto Plan)> PlanDeletions { get; } = [];
@@ -163,6 +166,7 @@ internal sealed class FakeBacklogTarget : IInboxBacklogTarget
     {
         Deletions.Add(taskIds);
         DeletionsMadeDone.Add(madeDone);
+        DeletionChangeSets.Add(Backlog.SharedKernel.Changes.ChangeContext.Current);
 
         return Task.FromResult(FailDeleteWith is { } error ? Result.Failure(error) : Result.Success());
     }

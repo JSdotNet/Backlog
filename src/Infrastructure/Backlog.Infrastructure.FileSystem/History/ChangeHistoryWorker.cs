@@ -55,8 +55,10 @@ public sealed partial class ChangeHistoryWorker : IDisposable
         Arm();
     }
 
-    /// <summary>Raised after a prune or a clear deleted something, so a screen showing
-    /// the database's size can redraw. Arrives on a thread-pool thread.</summary>
+    /// <summary>Raised after a prune or a clear deleted something. No screen redraws
+    /// on it: the Backup card's size warning reads the last backup's copy, which leaves
+    /// the journal out (local ADR 0071 §6), so a prune does not move it. A caller waits
+    /// on it to know a prune ended. Arrives on a thread-pool thread.</summary>
     public event Action? Changed;
 
     /// <summary>Deletes what is older than the period now. Internal so a test can

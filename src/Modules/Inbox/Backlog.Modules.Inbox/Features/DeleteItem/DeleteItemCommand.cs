@@ -34,6 +34,10 @@ public sealed class DeleteItemCommandHandler(
         var item = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (item is null) return Result.Failure(InboxErrors.ItemNotFound);
 
+        // The delete leaves its before-image in the journal (local ADR 0071 §2), so
+        // restoring this change set brings the item back.
+        using var change = TriageChangeSet.Begin(item.Title);
+
         item.Delete(clock.GetUtcNow());
 
         await items.DeleteAsync(item, cancellationToken).ConfigureAwait(false);

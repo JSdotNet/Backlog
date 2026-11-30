@@ -82,6 +82,26 @@ public sealed class CloudSyncClient(HttpClient http)
     }
 
     /// <summary>
+    /// The bytes of one of this owner's attachments — a screenshot a notification opens with
+    /// (local ADR 0039 §7) — fetched with the device's own credential, or null when the service
+    /// does not hold it, refuses, or cannot be reached. A null is the picture's name shown in
+    /// its place, never an error on the page.
+    /// </summary>
+    public async Task<byte[]?> GetAttachmentAsync(Guid id, CancellationToken ct = default)
+    {
+        try
+        {
+            using var response = await http.GetAsync(SyncRoutes.AttachmentFor(id), ct);
+
+            return response.IsSuccessStatusCode ? await response.Content.ReadAsByteArrayAsync(ct) : null;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException || (exception is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// One attempt at taking one capture out of the inbox — the phone's Delete,
     /// queued as the outbox's withdraw kind. The status, and the problem's detail
     /// and code when it failed: a 404 carrying <c>inbox.item_not_found</c> is a

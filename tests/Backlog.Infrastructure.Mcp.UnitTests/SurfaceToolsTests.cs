@@ -29,7 +29,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle(DeliverySurfaceActivation.Unattached);
 
-        var opened = await new SurfaceTools(surface).OpenDashboardAsync(TestContext.Current.CancellationToken);
+        var opened = await new SurfaceTools(surface).OpenDashboardAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // The member name, not the ordinal. The enum's own doc calls its order
         // load-bearing, so a number here would re-point the day a member is

@@ -128,6 +128,13 @@ internal static class SqliteJournal
     /// not. Dropped and created again, so the setup is idempotent and a column added
     /// to the table — which changes <paramref name="columns"/> and with it the
     /// owner's fingerprint — reaches the before-image.
+    /// <para>
+    /// With <paramref name="journalDeletes"/>, a third pair after a delete, for a table
+    /// whose rows are removed outright rather than tombstoned: the before-image is the
+    /// removed row and <c>after_updated_at</c> is null, the stamp a missing row holds,
+    /// so a restore finds no conflict and writes the row back. Opt-in, so a table that
+    /// tombstones keeps its triggers, and its owner's fingerprint, as they were.
+    /// </para>
     /// </summary>
     /// <remarks>
     /// Each <c>CREATE</c> says <c>IF NOT EXISTS</c>. The batch runs outside a transaction,
@@ -138,7 +145,8 @@ internal static class SqliteJournal
     /// <param name="table">The journalled table; a compile-time constant.</param>
     /// <param name="documentKind">What <c>revisions.document_kind</c> calls its rows.</param>
     /// <param name="columns">Every column of the table, the before-image's keys.</param>
-    internal static string Triggers(string table, string documentKind, IReadOnlyList<string> columns)
+    /// <param name="journalDeletes">Whether a delete is journalled too.</param>
+    internal static string Triggers(string table, string documentKind, IReadOnlyList<string> columns, bool journalDeletes = false)
     {
         var before = new StringBuilder("json_object(");
         for (var i = 0; i < columns.Count; i++)
@@ -149,8 +157,18 @@ internal static class SqliteJournal
 
         before.Append(')');
 
+        // What each operation records: the document it touched, the image before it,
+        // and the stamp it left. A delete leaves no NEW row, so its document is the
+        // OLD one and its stamp is none.
+        List<(string Operation, string Image, string Row, string Stamp)> operations =
+        [
+            ("insert", "NULL", "NEW.id", "NEW.updated_at"),
+            ("update", before.ToString(), "NEW.id", "NEW.updated_at"),
+        ];
+        if (journalDeletes) operations.Add(("delete", before.ToString(), "OLD.id", "NULL"));
+
         var sql = new StringBuilder();
-        foreach (var (operation, image) in new[] { ("insert", "NULL"), ("update", before.ToString()) })
+        foreach (var (operation, image, row, stamp) in operations)
         {
             var named = $"{table}_journal_{operation}";
             var unnamed = $"{table}_journal_{operation}_unknown";
@@ -161,7 +179,7 @@ internal static class SqliteJournal
                 WHEN EXISTS (SELECT 1 FROM journal_context WHERE change_set_id IS NOT NULL AND skip = 0)
                 BEGIN
                     INSERT INTO revisions (change_set_id, document_kind, document_id, before, after_updated_at, recorded_at)
-                    SELECT change_set_id, '{documentKind}', NEW.id, {image}, NEW.updated_at, {Now}
+                    SELECT change_set_id, '{documentKind}', {row}, {image}, {stamp}, {Now}
                     FROM journal_context WHERE id = 1
                     ON CONFLICT (change_set_id, document_kind, document_id)
                     DO UPDATE SET after_updated_at = excluded.after_updated_at;
@@ -173,7 +191,7 @@ internal static class SqliteJournal
                 BEGIN
                     INSERT INTO change_sets (id, actor_kind, started_at) VALUES ({NewGuid}, 'unknown', {Now});
                     INSERT INTO revisions (change_set_id, document_kind, document_id, before, after_updated_at, recorded_at)
-                    SELECT id, '{documentKind}', NEW.id, {image}, NEW.updated_at, {Now}
+                    SELECT id, '{documentKind}', {row}, {image}, {stamp}, {Now}
                     FROM change_sets WHERE rowid = last_insert_rowid();
                 END;
 
