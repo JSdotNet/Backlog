@@ -181,33 +181,48 @@ public sealed class Notification
         if (Encoding.UTF8.GetByteCount(body) > MaxBodyBytes) return NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown");
 
         var origin = Checked(draft.Origin);
-        if (origin is not Ok<NotificationOrigin?>(var checkedOrigin)) return (Error)origin.Value!;
+        return origin switch
+        {
+            Ok<NotificationOrigin?>(var checkedOrigin) => WithActions(checkedOrigin),
+            Error error => error,
+        };
 
-        var actions = Checked(draft.Actions, draft.Kind);
-        if (actions is not Ok<IReadOnlyList<NotificationAction>>(var checkedActions)) return (Error)actions.Value!;
+        Result<Notification> WithActions(NotificationOrigin? checkedOrigin)
+        {
+            var actions = Checked(draft.Actions, draft.Kind);
+            return actions switch
+            {
+                Ok<IReadOnlyList<NotificationAction>>(var checkedActions) => Made(checkedOrigin, checkedActions),
+                Error error => error,
+            };
+        }
 
-        var images = Checked(draft.Images);
-        if (images is not Ok<IReadOnlyList<NotificationImage>>(var checkedImages)) return (Error)images.Value!;
-
-        return new Notification(
-            id,
-            ownerInstanceId,
-            draft.Source with { Context = draft.Source.Context.Trim(), Key = draft.Source.Key.Trim() },
-            draft.Subject,
-            draft.Kind,
-            draft.Severity,
-            title,
-            summary,
-            body,
-            draft.Answer,
-            string.IsNullOrWhiteSpace(draft.DeepLink) ? null : draft.DeepLink.Trim(),
-            draft.IsPrivate,
-            createdAt,
-            checkedOrigin,
-            checkedActions,
-            checkedImages);
+        Result<Notification> Made(NotificationOrigin? checkedOrigin, IReadOnlyList<NotificationAction> checkedActions)
+        {
+            var images = Checked(draft.Images);
+            return images switch
+            {
+                Ok<IReadOnlyList<NotificationImage>>(var checkedImages) => new Notification(
+                    id,
+                    ownerInstanceId,
+                    draft.Source with { Context = draft.Source.Context.Trim(), Key = draft.Source.Key.Trim() },
+                    draft.Subject,
+                    draft.Kind,
+                    draft.Severity,
+                    title,
+                    summary,
+                    body,
+                    draft.Answer,
+                    string.IsNullOrWhiteSpace(draft.DeepLink) ? null : draft.DeepLink.Trim(),
+                    draft.IsPrivate,
+                    createdAt,
+                    checkedOrigin,
+                    checkedActions,
+                    checkedImages),
+                Error error => error,
+            };
+        }
     }
-
     /// <summary>
     /// The draft's screenshots, as named; empty when it has none. Refused
     /// (<c>notification.image_invalid</c>) for more than <see cref="NotificationImage.MaxImages"/>,
