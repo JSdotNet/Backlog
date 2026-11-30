@@ -3,8 +3,8 @@
 ```meta
 index: root
 type: context
-deployment: module
-related: [.devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/context-map.md]
+c4: [backlog.desktop.brain]
+related: [.devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/05-building-block-view.md]
 ```
 
 The Brain is one person's own notes: one devbook-shaped folder per user, outside every repository (local ADR 0026). It is also the scope of everything that person files against no repository (local ADR 0027). Its notes are [Knowledge Notes](domain.md#knowledge-note), organized under [areas](domain.md#para-category), linked to [Work](../work/domain.task.md#task) by id and, one way, into a repository's devbook. It is its own bounded context (local ADR 0040): the person and their agent own its structure, as a repository owns its devbook.

@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/domain/context-map.md, .devbook/domain/sessions/domain.md#agent-session, .devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/domain.md#agent-session, .devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/arc42/08-crosscutting-concepts.md#session-record-sync, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or modules, and
@@ -67,7 +67,7 @@ related: [.devbook/domain/context-map.md, .devbook/domain/sessions/domain.md#age
   module-level reporting path, not a published language into another bounded context.
   The consumers above read the Session Log through infrastructure adapters instead of
   subscribing to an event. When the stalled alert is wired up or Sessions begins publishing
-  an event, it belongs in `domain.md` as a chapter and in the context map's published-language table.
+  an event, it belongs in `domain.md` as a chapter and in the published languages of `.devbook/arc42/08-crosscutting-concepts.md#published-languages`.
 
 - **`Environment` here is not the Environment context's Environment.** The two terms
   collide and the concepts do not; see [Environment](domain.md#environment).

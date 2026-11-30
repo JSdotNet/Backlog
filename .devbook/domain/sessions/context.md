@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.sessions]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 ```
 

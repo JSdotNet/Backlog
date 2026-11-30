@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.work]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
 ```
 

@@ -849,7 +849,7 @@ field types reads Model.
 
 | Menu row | The file | The page |
 | --- | --- | --- |
-| Context map | `context-map.md` | **Map** draws the contexts and their relations; **List** names them in reading order |
+| Context map | The C4 workspace `workspace.dsl`, the elements each `context.md` names in `c4` | **Map** draws the contexts and their relations; **List** names them in reading order |
 | A context | `context.md` | One page with no tabs: its neighbours, from `dependencies.md`, then its **Overview** — the context's boundary, what it holds, how well it is proved and settled, its switches and its pages |
 | Domain | `domain.md` and its splits | A unit picker. An aggregate opens **About** and **Always true**; a domain service opens one page; the **Glossary**, from the Ubiquitous Language chapter, is the bar's last tab |
 | Features | `features.md` | The features and their sub-features |

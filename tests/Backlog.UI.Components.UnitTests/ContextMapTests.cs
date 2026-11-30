@@ -543,19 +543,55 @@ public sealed class ContextMapTests
         Assert.True(ContextMapLayout.CountCrossings([0, 1, 2, 3, 4, 5], pairs) > 0);
     }
 
+    /// <summary>The published languages and strategic rules as chapter 8 holds them
+    /// since devbook contract 39, under the retired map's title.</summary>
+    private static string MovedSections()
+    {
+        var chapter = File.ReadAllText(RepositoryRoot.File(".devbook", "arc42", "08-crosscutting-concepts.md")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var start = chapter.IndexOf("\n## Published languages\n", StringComparison.Ordinal);
+        var rules = chapter.IndexOf("\n## Strategic rules\n", StringComparison.Ordinal);
+        var end = chapter.IndexOf("\n## ", rules + 1, StringComparison.Ordinal);
+        var sections = end < 0 ? chapter[start..] : chapter[start..end];
+        // A chapter 8 section carries its own meta block, which the map never had.
+        return "# Backlog\n" + System.Text.RegularExpressions.Regex.Replace(sections, "```meta\n[\\s\\S]*?\n```\n+", string.Empty);
+    }
+
+    /// <summary>The repository's own map, read from its C4 workspace the way the
+    /// Domain view reads it: one source per context folder, each named by its
+    /// context.md heading, and the element its c4 field names.</summary>
+    private static ContextMap RepositoryMap()
+    {
+        var domain = new DirectoryInfo(RepositoryRoot.Directory(".devbook", "domain"));
+        var sources = new List<ContextMapSource>();
+        var elements = new List<ContextMapElement>();
+        foreach (var folder in domain.EnumerateDirectories().Where(d => !d.Name.StartsWith('_')).OrderBy(d => d.Name, StringComparer.Ordinal))
+        {
+            var context = Path.Combine(folder.FullName, "context.md");
+            if (!File.Exists(context)) continue;
+            var lines = File.ReadAllLines(context);
+            var name = lines.First(l => l.StartsWith("# ", StringComparison.Ordinal))[2..].Trim();
+            sources.Add(new ContextMapSource(folder.Name, name, null, $".devbook/domain/{folder.Name}/context.md"));
+            var c4 = lines.FirstOrDefault(l => l.StartsWith("c4:", StringComparison.Ordinal));
+            if (c4 is not null) elements.Add(new ContextMapElement(folder.Name, c4[3..].Trim().Trim('[', ']').Split(',')[0].Trim()));
+        }
+        var workspace = Backlog.SharedKernel.C4.C4DslReader.Read(File.ReadAllText(RepositoryRoot.File(".devbook", "arc42", "workspace.dsl")));
+        return ContextMaps.FromWorkspace(workspace, elements, sources);
+    }
+
     [Fact]
     public void The_repositorys_own_map_lays_out_with_fewer_crossings_than_it_is_declared_in()
     {
-        var markdown = File.ReadAllText(RepositoryRoot.File(".devbook", "domain", "context-map.md"));
-        var map = ContextMaps.Read(markdown, []);
+        // Since devbook contract 39 the repository's map is its C4 workspace: each
+        // context folder's context.md names its element in c4.
+        var map = RepositoryMap();
 
         var layout = ContextMapLayout.Arrange(map);
 
         Assert.Equal(14, layout.Cards.Count);
-        Assert.Contains(map.Contexts, c => c.Id == "Brain");
-        // The Calendar is drawn as a composition beside the shell, not a context (local ADR 0073 §6).
-        Assert.DoesNotContain(map.Contexts, c => c.Id == "Calendar");
-        Assert.DoesNotContain(map.Contexts, c => c.Id == "Shell");
+        Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");
+        Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug == "calendar", $"{c.Slug} names no tagged element"));
+        // The shell is the composition root, never a context (local ADR 0073 §6).
+        Assert.DoesNotContain(map.Contexts, c => c.Slug == "shell");
         Assert.Equal(map.Lines.Count, layout.Strokes.Count);
         var ids = map.Contexts.Select(c => c.Id).ToList();
         var pairs = map.Lines.Select(l => (ids.IndexOf(l.From), ids.IndexOf(l.To))).ToList();
@@ -580,7 +616,19 @@ public sealed class ContextMapTests
             }
         }
 
-        // Every contract reads by its short name, and every rule is a card.
+        // The published languages and strategic rules moved to chapter 8 with the
+        // migration, and the page does not read them from there yet: the workspace
+        // map carries none.
+        Assert.Empty(map.Contracts);
+        Assert.Empty(map.RuleCards);
+    }
+
+    [Fact]
+    public void The_moved_published_languages_and_rules_read_every_contract_by_its_short_name()
+    {
+        // The two sections the migration moved into chapter 8, read under the map's
+        // old title: every contract reads by its short name, and every rule is a card.
+        var map = ContextMaps.Read(MovedSections(), []);
         Assert.Equal(
             ["ItemCaptured", "ItemTriaged", "StatusChanged", "TaskProjected", "TaskCompleted", "RoadmapItemScheduled", "AIWorkLogged",
              "Roadmap Tag", "The devbook convention (local ADR 0016) and the planning fields a chapter carries",
@@ -592,7 +640,10 @@ public sealed class ContextMapTests
              "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Abstractions",
              "ITaskItems", "ITaskStore", "ITaskChangeSignal", "Backlog.Modules.Work.Abstractions",
              "The events read contract", "IKnowledgeEventReplication", "IEventAttachmentRequests", "Backlog.Modules.Events.Abstractions", "The replica protocol"],
-            map.Contracts.SelectMany(c => c.Names).Select(n => n.Name));
+            map.Contracts.SelectMany(c => c.Names).Select(n => n.Name),
+            // An event's casing came from the retired map's Mermaid labels; without
+            // them a name is spelled from its anchor.
+            StringComparer.OrdinalIgnoreCase);
         Assert.Equal("Backlog", map.Title);
         Assert.True(map.RuleCards.Count >= 6);
         Assert.All(map.RuleCards, rule => Assert.InRange(rule.Title.Length, 1, 400));

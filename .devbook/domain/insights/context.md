@@ -2,6 +2,7 @@
 
 ```meta
 type: context
+c4: [backlog.desktop.insights]
 related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights]
 ```
 

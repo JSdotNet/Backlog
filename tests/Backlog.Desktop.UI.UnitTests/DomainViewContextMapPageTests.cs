@@ -146,19 +146,21 @@ public sealed class DomainViewContextMapPageTests : IDisposable
     [Fact]
     public async Task The_repositorys_own_map_names_a_folder_for_every_context_and_words_its_lines()
     {
-        await using var harness = CreateHarness(RepositoryRoot.Root.FullName);
+        // Since devbook contract 39 the map is the C4 workspace's, read through the catalog.
+        await using var harness = CreateHarness(RepositoryRoot.Root.FullName, withWorkspace: true);
         var view = await harness.Context.Services.GetRequiredService<DomainDevbookStore>().LoadAsync(harness.RepositoryAlias, TestContext.Current.CancellationToken);
         Assert.Null(view.Error);
+        var catalog = await DomainContextMapSource.CatalogAsync(harness.Context.Services.GetRequiredService<C4DevbookStore>(), harness.RepositoryAlias);
 
-        var read = DomainViewContextMapPage.Read(view);
+        var read = DomainViewContextMapPage.Read(view, catalog);
 
         Assert.Null(read.Problem);
-        Assert.Equal(15, read.Map.Contexts.Count);
+        Assert.Equal(14, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
         Assert.Contains(read.Map.Contexts, context => context.Slug == "calendar");
-        // The change journal is a landscape row with no folder: two tables beside the
-        // store, shared across contexts the way Sync is (local ADRs 0071, 0073 §6).
-        Assert.All(read.Map.Contexts.Where(context => context.Id != "change-journal"), context => Assert.NotNull(context.Slug));
+        // Every card is a context folder: the change journal, a landscape row of the
+        // retired context-map.md with no folder, is no element any context.md names.
+        Assert.All(read.Map.Contexts, context => Assert.NotNull(context.Slug));
         var unworded = read.Map.Lines.Where(line => line.Wording.Length == 0).Select(read.Map.Describe).ToList();
         Assert.True(unworded.Count == 0, "Lines no dependency row words: " + string.Join("; ", unworded));
     }
@@ -179,14 +181,15 @@ public sealed class DomainViewContextMapPageTests : IDisposable
             .ToList();
         Assert.Contains("goals", folders);
 
-        await using var harness = CreateHarness(RepositoryRoot.Root.FullName);
+        await using var harness = CreateHarness(RepositoryRoot.Root.FullName, withWorkspace: true);
         var services = harness.Context.Services;
 
         var view = await services.GetRequiredService<DomainDevbookStore>().LoadAsync(harness.RepositoryAlias, TestContext.Current.CancellationToken);
         Assert.Null(view.Error);
         Assert.Equal(folders, view.Contexts.Select(context => context.Slug).Order(StringComparer.OrdinalIgnoreCase));
 
-        var read = DomainViewContextMapPage.Read(view);
+        var catalog = await DomainContextMapSource.CatalogAsync(services.GetRequiredService<C4DevbookStore>(), harness.RepositoryAlias);
+        var read = DomainViewContextMapPage.Read(view, catalog);
         Assert.Null(read.Problem);
         Assert.Equal(folders, read.Map.Contexts.Select(context => context.Slug).OfType<string>().Order(StringComparer.OrdinalIgnoreCase));
 

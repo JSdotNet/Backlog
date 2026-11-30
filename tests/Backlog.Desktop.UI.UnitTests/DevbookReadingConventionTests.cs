@@ -15,11 +15,12 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class DevbookReadingConventionTests
 {
     [Fact]
-    public void The_domain_folder_reads_the_context_map_first_and_then_its_contexts_by_name()
+    public void The_domain_folder_has_no_root_and_reads_its_contexts_by_name()
     {
-        var order = DevbookReadingConvention.Order("domain", 0, ["inbox", "context-map.md", "capture", "tasks"]);
+        // Devbook contract 39 retired context-map.md: domain/ has no root document.
+        var order = DevbookReadingConvention.Order("domain", 0, ["inbox", "capture", "tasks"]);
 
-        Assert.Equal(["context-map.md", "capture", "inbox", "tasks"], order);
+        Assert.Equal(["capture", "inbox", "tasks"], order);
     }
 
     [Fact]
@@ -114,13 +115,13 @@ public sealed class DevbookReadingConventionTests
     }
 
     [Theory]
-    [InlineData("domain", 0, "context-map.md")]
-    [InlineData(".domain", 0, "context-map.md")]
+    [InlineData("domain", 0, null)]
+    [InlineData(".domain", 0, null)]
     [InlineData("domain", 1, "context.md")]
     [InlineData("tech", 0, "technology-graph.md")]
     [InlineData("design", 0, "README.md")]
     [InlineData("ai", 0, "adoption-map.md")]
-    public void The_convention_names_each_folder_s_root(string kind, int depth, string root)
+    public void The_convention_names_each_folder_s_root(string kind, int depth, string? root)
     {
         Assert.Equal(root, DevbookReadingConvention.For(kind, depth)?.Root);
     }

@@ -179,14 +179,14 @@ internal static class DevbookOutlineBuilder
         }
 
         if (declared.Count > 0) return declared[0];
-        if (convention is null) return null;
-        if (parsed.ContainsKey(convention.Root)) return convention.Root;
+        if (convention?.Root is not { } root) return null;
+        if (parsed.ContainsKey(root)) return root;
 
-        problems.Add(excluded.Contains(convention.Root)
-            ? new DevbookBuildProblem(scope, "warning", $"{relativeDirectory}/{convention.Root}",
-                $"{relativeDirectory}/{convention.Root} is the directory's root document by convention but declares `index: exclude`, so the directory now has no entry point. Drop the field, or mark another file `index: root`.")
+        problems.Add(excluded.Contains(root)
+            ? new DevbookBuildProblem(scope, "warning", $"{relativeDirectory}/{root}",
+                $"{relativeDirectory}/{root} is the directory's root document by convention but declares `index: exclude`, so the directory now has no entry point. Drop the field, or mark another file `index: root`.")
             : new DevbookBuildProblem(scope, "warning", relativeDirectory,
-                $"{relativeDirectory} has no {convention.Root}; the convention makes it this directory's root document and the first thing read. Declare `index: root` on another file to name a different entry point."));
+                $"{relativeDirectory} has no {root}; the convention makes it this directory's root document and the first thing read. Declare `index: root` on another file to name a different entry point."));
 
         return null;
     }

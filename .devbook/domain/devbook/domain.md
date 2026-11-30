@@ -307,7 +307,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [Devbook, Knowledge]
-related: [.devbook/domain/context-map.md#context-map, .devbook/domain/brain/domain.md#brain]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/brain/domain.md#brain]
 ```
 
 The bounded context. The module, pane, database and tooling are named after it.
