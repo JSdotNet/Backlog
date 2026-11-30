@@ -213,6 +213,13 @@ Reached directly, as below, the marks are not on the page, so the back-links poi
         <MarkdownStory Source="@ImageSample" TestId="markdown-images" />
     </Story>
 
+    <Story Name="An image the host fetches"
+           Description="Some pictures no `src` may fetch on its own: a file on this desktop, an attachment only the device's own credential can read. The scheme stays refused, so Markdown alone shows the alt text; a host that can fetch the bytes answers the image through MarkdownView's HostInlineTarget with a HostedImage, which shows them from memory once they arrive and keeps the alt text — the file name — in place until then, and for good when there is nothing to show. Here the first image is fetched and the second is not."
+           Code="@HostedCode"
+           Source="@HostedSample">
+        <MarkdownView Blocks="@MarkdownPreview.ParseDocument(HostedSample)" Source="@HostedSample" HostInlineTarget="@HostedImages" />
+    </Story>
+
     <Story Name="Links we will not follow"
            Code="@LinkViewCode"
            Description="A link is only rendered as one when its scheme is http, https, mailto, or a relative path. Anything else — `javascript:`, `data:` — keeps its text and loses its href, styled `md-link--inert` so it is visibly not a link. Escaping keeps typed markup out of the document; an href is the second door, because these bodies render in a WebView and can arrive from a repository file nobody here wrote. So the scheme is an allow-list: anything unrecognised is text."
@@ -230,6 +237,29 @@ Reached directly, as below, the marks are not on the page, so the back-links poi
 </StoryPage>
 
 @code {
+    /// <summary>A checkerboard png, so the sample shows a picture with no file behind it.</summary>
+    private const string HostedPicture = "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAIAAABhdOiYAAAAc0lEQVR42u3ZsQkAIAwEQPdyO9d0AwewFEeITRpz8PVDrnvS+thh5jphfu1pgAABAgQIECBAgAABApQAVPn4lx5AgAABAgQIECBAgAABygAyVq15QIAAAQIECBAgQIAA+YtZ84AAAQIECBAgQIAAASoAdAG4AyhZbZVm8gAAAABJRU5ErkJggg==";
+
+    private const string HostedSample = """
+        ![board.png](sample-screenshot:board)
+
+        ![detail.png](sample-screenshot:missing)
+        """;
+
+    private static RenderFragment? HostedImages(string target, string text, MarkdownInlineKind kind) =>
+        kind is MarkdownInlineKind.Image && target.StartsWith("sample-screenshot:", StringComparison.Ordinal)
+            ? @<HostedImage Alt="@text" Source="@target" Load="@(_ => Task.FromResult(target.EndsWith(":board", StringComparison.Ordinal) ? new HostedImageContent("image/png", Convert.FromBase64String(HostedPicture)) : null))" />
+            : null;
+
+    private const string HostedCode = """
+        <MarkdownView Blocks="@blocks" HostInlineTarget="@Images" />
+
+        RenderFragment? Images(string target, string alt, MarkdownInlineKind kind) =>
+            kind is MarkdownInlineKind.Image && CanFetch(target)
+                ? HostedImage.For(alt, target, ct => FetchAsync(target, ct))
+                : null;
+        """;
+
     private static readonly DesignGuideline[] Rules =
     [
         new("content-editing.md#supported-constructs", "Which markdown constructs the product renders, and which it leaves as text."),

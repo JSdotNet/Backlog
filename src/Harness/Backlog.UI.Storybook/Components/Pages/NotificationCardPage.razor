@@ -74,6 +74,13 @@ Dismiss is a quiet choice: a small ghost text action on its own line after the b
         <NotificationCard Model="@EightWithNote" TestId="notification-card-eight-note" OnAnswer="@Answered" />
     </Story>
 
+    <Story Name="Opens with screenshots"
+           Description="A run's question opens with its screenshots, above the handoff. The body names each as an image whose target no img may fetch on its own; the host hands the card a BodyInlineTarget that fetches the bytes itself — the owner's centre from its files, the phone from the attachment store with its own credential — and HostedImage shows them from memory. One it cannot fetch shows its file name in its place, as here the second does."
+           Code="@ScreenshotsCode"
+           Source="@WithScreenshots.BodyMarkdown">
+        <NotificationCard Model="@WithScreenshots" BodyInlineTarget="@Screenshots" TestId="notification-card-screenshots" OnAnswer="@Answered" />
+    </Story>
+
     <Story Name="Alert"
            Description="An alert informs, and nothing waits on it: Acknowledge is the only control. An info alert carries no severity badge; warning and critical do."
            Code="@AlertCode">
@@ -365,6 +372,48 @@ Dismiss is a quiet choice: a small ghost text action on its own line after the b
             + (reply.Note is { } note ? $" · note: {note}" : string.Empty);
 
     private void Acknowledged() => _last = "acknowledged";
+
+    /// <summary>A checkerboard png, so the sample shows a picture with no file behind it.</summary>
+    private const string SampleScreenshot = "iVBORw0KGgoAAAANSUhEUgAAAGAAAAAwCAIAAABhdOiYAAAAc0lEQVR42u3ZsQkAIAwEQPdyO9d0AwewFEeITRpz8PVDrnvS+thh5jphfu1pgAABAgQIECBAgAABApQAVPn4lx5AgAABAgQIECBAgAABygAyVq15QIAAAQIECBAgQIAA+YtZ84AAAQIECBAgQIAAASoAdAG4AyhZbZVm8gAAAABJRU5ErkJggg==";
+
+    private static readonly NotificationCardModel WithScreenshots = new(
+        "run-58",
+        NotificationCardKind.Question,
+        NotificationCardSeverity.Info,
+        "Raise notifications · Approve or revise",
+        "The run reached Personal Validation.",
+        """
+        ![board.png](sample-screenshot:board)
+        ![detail.png](sample-screenshot:missing)
+
+        ## Handoff
+
+        The toast now names its origin. Check it on the phone.
+        """,
+        "Sessions",
+        "just now",
+        new NotificationCardAnswerSpec(
+        [
+            new NotificationCardChoice("approve", "Approve", NotificationCardChoiceStyle.Primary),
+            new NotificationCardChoice("revise", "Revise")
+        ]),
+        NotificationCardState.Open);
+
+    /// <summary>The sample's image hook: the board is fetched, the missing one answers nothing.</summary>
+    private static RenderFragment? Screenshots(string target, string text, MarkdownInlineKind kind) =>
+        kind is MarkdownInlineKind.Image && target.StartsWith("sample-screenshot:", StringComparison.Ordinal)
+            ? @<HostedImage Alt="@text" Source="@target" Load="@(_ => Task.FromResult(target.EndsWith(":board", StringComparison.Ordinal) ? new HostedImageContent("image/png", Convert.FromBase64String(SampleScreenshot)) : null))" />
+            : null;
+
+    private const string ScreenshotsCode = """
+        <NotificationCard Model="@question" BodyInlineTarget="@Screenshots" />
+
+        // The host's hook draws each image it can fetch, and leaves the rest to Markdown.
+        RenderFragment? Screenshots(string target, string alt, MarkdownInlineKind kind) =>
+            kind is MarkdownInlineKind.Image && NotificationAttachments.TryParse(target, out var id)
+                ? HostedImage.For(alt, target, ct => source.LoadAsync(Listed(id), ct))
+                : null;
+        """;
 
     private void Opened(NotificationCardAction action) => _last = "opened " + action.Target;
 

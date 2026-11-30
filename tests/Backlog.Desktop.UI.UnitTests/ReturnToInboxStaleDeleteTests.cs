@@ -7,12 +7,13 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.ReturnToInbox;
-using Backlog.Modules.Roadmap;
-using Backlog.Modules.Roadmap.Abstractions.DataTransferObjects;
-using Backlog.Modules.Roadmap.Abstractions.Services;
-using Backlog.Modules.Roadmap.Extensions;
-using Backlog.Modules.Tasks.Abstractions;
-using Backlog.Modules.Tasks.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Extensions;
+using Backlog.Modules.Work.Plans;
+using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
@@ -138,6 +139,7 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
             services.AddSingleton(new PlanningVelocitySettingsStore(_temp.Combine("velocity", "planning-velocity.json")));
             services.AddRoadmapModule();
             services.AddRoadmapCrossContextAdapters();
+            services.AddWorkJoins();
         }
 
         services.AddInboxCrossContextAdapters();

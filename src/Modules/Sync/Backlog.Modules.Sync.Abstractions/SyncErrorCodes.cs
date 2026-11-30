@@ -238,6 +238,12 @@ public static class SyncErrorCodes
     /// trace carries.</summary>
     public const string NotificationNotOwner = "sync.notification_not_owner";
 
+    /// <summary>A push names a notification whose attachment list names an image the owner
+    /// has not stored, or stored with another size or digest (local ADR 0039 §7). It is not
+    /// written; the push answers its id in <c>AttachmentsMissing</c> and this code is the
+    /// reason the trace carries.</summary>
+    public const string NotificationAttachmentMissing = "sync.notification_attachment_missing";
+
     /// <summary>A reply names a notification this owner's replica does not hold — one
     /// under another account, or one its owner has not pushed — or an owner instance the
     /// notification does not name. Mapped to 404, so a guessed id confirms nothing.</summary>

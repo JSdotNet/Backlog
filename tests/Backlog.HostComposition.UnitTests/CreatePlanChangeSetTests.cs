@@ -1,6 +1,6 @@
 extern alias DesktopHarness;
 
-using Backlog.Infrastructure.Sqlite.Progress;
+using Backlog.Infrastructure.Sqlite.Goals;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.SharedKernel;
@@ -57,12 +57,12 @@ public sealed class CreatePlanChangeSetTests
             routed.TaskIds.Select(id => id.ToString("D")).Order(StringComparer.OrdinalIgnoreCase),
             rows.Where(row => row.DocumentKind == "task").Select(row => row.DocumentId).Order(StringComparer.OrdinalIgnoreCase),
             StringComparer.OrdinalIgnoreCase);
-        Assert.Single(rows, row => row.DocumentKind == "roadmap-plan");
+        Assert.Single(rows, row => row.DocumentKind == "work-plan");
         // Every write the command made to the item and the tasks it routed to is in that set:
         // none went to a set of its own, an import's or an unknown writer's. Held on those
         // documents alone, so a background pass writing elsewhere in the window is not counted.
         var documents = routed.TaskIds.Select(id => id.ToString("D")).Append(item.Id.ToString("D")).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var commandRows = after.Where(row => documents.Contains(row.DocumentId) || row.DocumentKind == "roadmap-plan").ToList();
+        var commandRows = after.Where(row => documents.Contains(row.DocumentId) || row.DocumentKind == "work-plan").ToList();
         Assert.All(commandRows, row => Assert.Equal(itemRow.ChangeSetId, row.ChangeSetId));
         Assert.DoesNotContain(after, row => row.Label is { } label && label.StartsWith("Import of", StringComparison.Ordinal));
     }

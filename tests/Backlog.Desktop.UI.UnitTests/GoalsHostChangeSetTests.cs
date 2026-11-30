@@ -1,14 +1,14 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Progress;
-using Backlog.Modules.Progress;
-using Backlog.Modules.Progress.Abstractions;
-using Backlog.Modules.Progress.Abstractions.DataTransferObjects;
-using Backlog.Modules.Progress.Abstractions.Services;
-using Backlog.Modules.Progress.Extensions;
-using Backlog.Modules.Progress.UI.Goals;
+using Backlog.Infrastructure.Sqlite.Goals;
+using Backlog.Modules.Goals;
+using Backlog.Modules.Goals.Abstractions;
+using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
+using Backlog.Modules.Goals.Abstractions.Services;
+using Backlog.Modules.Goals.Extensions;
+using Backlog.Modules.Goals.UI.Goals;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
-using Backlog.UI.Components.Progress;
+using Backlog.UI.Components.Goals;
 
 using Backlog.Tests;
 
@@ -44,10 +44,10 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IGoalRepository>(new SqliteGoalRepository(_temp.Path));
         _context.Services.AddSingleton<IImpedimentRepository>(new SqliteImpedimentRepository(_temp.Path));
-        _context.Services.AddSingleton<IProgressTaskSource>(new NoTasks());
+        _context.Services.AddSingleton<IGoalsTaskSource>(new NoTasks());
         _context.Services.AddSingleton<IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
         _context.Services.AddSingleton<IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
-        _context.Services.AddProgressModule();
+        _context.Services.AddGoalsModule();
         // The board's reading is the double's, registered after the module's own.
         _context.Services.AddSingleton<IStandUp>(_standUp);
     }
@@ -168,9 +168,9 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         JournalRows.ReadAsync(SqliteTaskRepository.DatabasePathFor(_temp.Path), Ct);
 
     /// <summary>No tasks: the goal and impediment writes read none.</summary>
-    private sealed class NoTasks : IProgressTaskSource
+    private sealed class NoTasks : IGoalsTaskSource
     {
-        public Task<IReadOnlyList<ProgressTaskDto>> ReadAsync(ProgressTaskQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ProgressTaskDto>>([]);
+        public Task<IReadOnlyList<GoalsTaskDto>> ReadAsync(GoalsTaskQuery query, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<GoalsTaskDto>>([]);
     }
 }

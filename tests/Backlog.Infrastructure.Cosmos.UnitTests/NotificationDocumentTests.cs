@@ -130,6 +130,39 @@ public class NotificationDocumentTests
         Assert.Equal("Only for invoice totals", record.Reply.Note);
     }
 
+    /// <summary>The screenshots a notification names are stored beside the document and handed
+    /// back on pull, so a viewer can find, fetch and check each one (local ADR 0039 §7).</summary>
+    [Fact]
+    public void A_notification_keeps_the_screenshots_it_names_through_the_store()
+    {
+        var image = new AttachmentMetadata(
+            Guid.Parse("0e000000-0000-0000-0000-000000000001"),
+            "board.png",
+            "image/png",
+            1234,
+            "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08");
+        var change = Change(NotificationStates.Open) with { Attachments = [image] };
+
+        var document = NotificationDocumentFactory.From(Scope, change, new CosmosOptions());
+        var stored = JsonSerializer.Deserialize<NotificationDocument>(JsonSerializer.Serialize(document, ReplicaDocumentSerialization.Options), ReplicaDocumentSerialization.Options)!;
+        var record = NotificationDocumentFactory.ToRecord(stored);
+
+        var back = Assert.Single(record!.Change.Attachments!);
+        Assert.Equal(image with { Unrecognised = null }, back with { Unrecognised = null });
+    }
+
+    /// <summary>A document an older service wrote has no list, and reads as naming none.</summary>
+    [Fact]
+    public void A_notification_stored_before_screenshots_reads_as_naming_none()
+    {
+        var document = NotificationDocumentFactory.From(Scope, Change(NotificationStates.Open), new CosmosOptions());
+        var json = JsonSerializer.SerializeToNode(document, ReplicaDocumentSerialization.Options)!.AsObject();
+        json.Remove("attachments");
+        var stored = json.Deserialize<NotificationDocument>(ReplicaDocumentSerialization.Options)!;
+
+        Assert.Null(NotificationDocumentFactory.ToRecord(stored)!.Change.Attachments);
+    }
+
     private static NotificationChange Change(string state) =>
         new(NotificationId, Instance, state, DateTimeOffset.UtcNow, JsonSerializer.SerializeToElement(new { title = "Run the migration?" }));
 }

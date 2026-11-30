@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-26
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/tasks/features.md#copy-as-a-runnable-paste", ".devbook/domain/tasks/features.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering"]
+related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/work/features.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering"]
 ```
 
 A click on an entry in the desktop app creates a **session request**: a Backlog record
@@ -39,7 +39,7 @@ the way ADR 0024 added `/v1/logs`, and changes none of ADR 0012's decisions.
 
 **A person wants a button that starts the work.** An entry already knows its
 repository, and the GitHub settings on this machine know that repository's clone
-folder. [Copy as a runnable paste](../../domain/tasks/features.md#copy-as-a-runnable-paste)
+folder. [Copy as a runnable paste](../../domain/work/features.md#copy-as-a-runnable-paste)
 already puts the one line on the clipboard that runs an entry safely:
 `/backlog-tools:run-plan-item entry `<id>`:`. The skill checks the entry is still
 outstanding, moves it to In progress and calls `link_session`. What is missing is the
@@ -107,7 +107,7 @@ Validation question a run asks
 ([Asking from the contexts](../../domain/notifications/requirements.md#asking-from-the-contexts))
 can be answered **Approve + follow-up** on any paired device. That answer files one
 ready prompt entry in the gated entry's plan and repository, `after:` the gated entry
-([Tasks](../../domain/tasks/features.md#filing-a-follow-up-after-an-entry)). An `execute-plan` session running that plan
+([Tasks](../../domain/work/features.md#filing-a-follow-up-after-an-entry)). An `execute-plan` session running that plan
 re-reads the plan after each entry lands and dispatches it like any ready entry. The answer never creates a session request, so
 only a click still creates one. The accepted trust is that a paired device already
 approves the gate, so it may also queue the next step behind it. `run-plan-item` still
@@ -198,7 +198,15 @@ person closed it. Such a request read Started with nothing to end it. The person
 cancel a Started request from the session queue, and it is Cancelled like any other.
 Cancelling stops no session. A `link_session` that comes later links nothing, because
 only a Started request is linked. A Claimed request still offers no Cancel in the app,
-because a dispatcher is starting its session right then. Requests still never expire.
+because a dispatcher is starting its session right then. *(Superseded 2026-11-26 by the
+amendment below: a Claimed request offers Cancel too.)* Requests still never expire.
+
+**Amended 2026-11-26: a Claimed request can be cancelled too.** The person could not take
+back a claim whose session never starts. The session queue, the column docked
+beside the Tasks list and its popover in a narrow window, now offers Cancel on a Claimed
+request, as the state diagram's `Claimed --> Cancelled` already allows. Cancelling stops
+no session already started, and a later `link_session` links nothing. The owner decided
+this on 2026-11-26.
 
 **Amended 2026-11-18: a finished request leaves the queue.** The person can finish the
 work a request names without its session: mark the entry Done in the app, or every entry
@@ -451,6 +459,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-11-26 | §3 amended: the session queue offers Cancel on a Claimed request too, as the state diagram allows. It stops no session already started, and a later `link_session` links nothing. It replaces the 2026-11-18 sentence that a Claimed request offers no Cancel. Built in PR #2089. | The owner wanted a claim whose session never starts to be taken back. |
 | 2026-11-26 | §7 added, §1 amended: the Manager starts, once each, the hand-off line a plan session it started writes in its report, in that repository's known clone folder with the fixed `execute-plan` prompt, and follows the plan's progress read-only. No session request, tool or grant is added. | A plan session another session started cannot start sessions, so its hand-off waited for the person to copy a printed prompt. |
 | 2026-11-23 | §6 added, §1 amended: after the queue, the Manager starts one fixer session per bot-opened pull request on the repository's own branch whose settled checks fail and that no session watches, at most two per pull request, with a fixed brief from repository, number and head commit. | Dependency bumps sat open for days on one red check, and no session owned them. |
 | 2026-11-18 | §2 amended: the plan brief is `/backlog-tools:execute-plan +<tag> branch`, and `execute-plan` always runs unattended, with no attended mode, gate relay or per-entry landing; §1 now says the plan's `execute-plan` session dispatches a follow-up entry. Built in PR #1846. | A dispatched plan session stopped on questions nobody answers, and a dispatched plan lands its entries on the plan's integration branch. |
