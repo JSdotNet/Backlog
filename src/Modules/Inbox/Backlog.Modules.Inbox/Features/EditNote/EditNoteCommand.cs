@@ -23,6 +23,9 @@ public sealed class EditNoteCommandHandler(IInboxItemRepository items, TimeProvi
         if (item is null) return Result.Failure(InboxErrors.ItemNotFound);
         if (!item.IsNote) return Result.Failure(InboxErrors.NotANote);
 
+        // Labelled by the title before the edit: the note as the person found it.
+        using var change = TriageChangeSet.BeginEdit(item.Title);
+
         try
         {
             item.EditNote(command.Title, command.BodyMd, clock.GetUtcNow());

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
@@ -36,6 +37,9 @@ public static class McpChangeSetFilter
 {
     /// <summary>The argument a write tool takes the caller's session id in.</summary>
     internal const string SessionIdArgument = "sessionId";
+
+    /// <summary>The argument a write that files a new entry takes its markdown in.</summary>
+    internal const string EntryTextArgument = "rawText";
 
     /// <summary>Wraps <paramref name="next"/> so a write runs under its change set;
     /// <paramref name="caller"/> is who the call comes from when its principal names nobody,
@@ -87,7 +91,7 @@ public static class McpChangeSetFilter
         // Named only when it may open one: the label costs an entry lookup. JoinOrOpen decides
         // under its lock, so a first write sent beside this one still shares its change set.
         var label = changeSets.Peek(caller, sessionId) is null
-            ? await LabelAsync(tool, McpCallAudit.TargetId(arguments), services, cancellationToken).ConfigureAwait(false)
+            ? await LabelAsync(tool, arguments, services, cancellationToken).ConfigureAwait(false)
             : null;
 
         return changeSets.JoinOrOpen(
@@ -115,17 +119,23 @@ public static class McpChangeSetFilter
 
     /// <summary>
     /// <c>&lt;tool&gt; on &lt;target&gt;</c>: the entry's title when the target is an entry
-    /// this backlog holds, else the target id as the call gave it; the tool alone when the
-    /// call named no target. A title that cannot be read leaves the id: a label is never a
-    /// reason for a write to fail.
+    /// this backlog holds, else the target id as the call gave it. A call that names no target
+    /// but carries entry text — <c>create_item</c>, whose entry does not exist yet — is named
+    /// by the title that text gives it; the tool alone when it carries neither. A title that
+    /// cannot be read leaves the id: a label is never a reason for a write to fail.
     /// </summary>
     internal static async ValueTask<string> LabelAsync(
         string tool,
-        string? target,
+        IDictionary<string, JsonElement>? arguments,
         IServiceProvider? services,
         CancellationToken cancellationToken)
     {
-        if (target is null) return tool;
+        var target = McpCallAudit.TargetId(arguments);
+
+        if (target is null)
+        {
+            return TitleOfEntryText(arguments) is { } title ? $"{tool} on {title}" : tool;
+        }
 
         if (Guid.TryParse(target, out var id) && services?.GetService<ITaskItems>() is { } entries)
         {
@@ -145,5 +155,25 @@ public static class McpChangeSetFilter
         }
 
         return $"{tool} on {target}";
+    }
+
+    /// <summary>The title the call's <see cref="EntryTextArgument"/> gives a new entry, as the
+    /// entry parser reads it, or null when the call carries no such text or it names none.
+    /// </summary>
+    private static string? TitleOfEntryText(IDictionary<string, JsonElement>? arguments)
+    {
+        if (arguments is null
+            || !arguments.TryGetValue(EntryTextArgument, out var value)
+            || value.ValueKind != JsonValueKind.String
+            || value.GetString() is not { } text
+            || string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        // The parser the tool saves through, so the label names the title the entry gets. It
+        // reads any text without throwing.
+        var title = EntryTextParser.Parse(text).Title;
+        return string.IsNullOrWhiteSpace(title) ? null : title.Trim();
     }
 }

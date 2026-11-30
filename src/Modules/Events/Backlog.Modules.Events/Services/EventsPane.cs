@@ -254,8 +254,11 @@ internal sealed partial class EventsPane(
         // The write is over once it is saved and announced: the geocoder call after it runs
         // unmarked, as after SetPlaceAsync, so work this save started and that announces a
         // change while the call is out is heard as made elsewhere. The answer's save marks itself.
+        // The answer's save files under this write's change set, read before the mark puts the
+        // flow's back (local ADR 0071 §2).
+        var origin = ChangeContext.Current;
         mark.Dispose();
-        if (LookupDue(added) is not null) _ = QueueLookUp(added.Id, retry: false);
+        if (LookupDue(added) is not null) _ = QueueLookUp(added.Id, retry: false, origin, setsPlace: true);
 
         return await ReadAsync(added, cancellationToken).ConfigureAwait(false);
     }
@@ -295,6 +298,9 @@ internal sealed partial class EventsPane(
     // not held for as long as the geocoder takes. The call runs after it (QueueLookUp).
     public async Task<Result<KnowledgeEventDto>> SetPlaceAsync(Guid id, PlaceDto? place, CancellationToken cancellationToken = default)
     {
+        // Opened here rather than only around the save, so the lookup the save queues joins the
+        // same change set as the place it looks up (local ADR 0071 §2).
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "Events pane edit");
         KnowledgeEvent found;
         using (await LockAsync(id, cancellationToken).ConfigureAwait(false))
         {
@@ -307,7 +313,7 @@ internal sealed partial class EventsPane(
             found = loaded;
         }
 
-        if (LookupDue(found) is not null) _ = QueueLookUp(id, retry: false);
+        if (LookupDue(found) is not null) _ = QueueLookUp(id, retry: false, ChangeContext.Current, setsPlace: true);
 
         return await ReadAsync(found, cancellationToken).ConfigureAwait(false);
     }
@@ -323,7 +329,7 @@ internal sealed partial class EventsPane(
         if (held.Lookup == AddressLookup.Placed && !IsLookingUp(id))
             return new AddressLookUpDto(await ReadAsync(found, cancellationToken).ConfigureAwait(false), Answer: null);
 
-        var answer = await QueueLookUp(id, retry: true).WaitAsync(cancellationToken).ConfigureAwait(false);
+        var answer = await QueueLookUp(id, retry: true, ChangeContext.Current, setsPlace: false).WaitAsync(cancellationToken).ConfigureAwait(false);
 
         return await events.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } read
             ? new AddressLookUpDto(await ReadAsync(read, cancellationToken).ConfigureAwait(false), answer?.Lookup)
@@ -344,7 +350,7 @@ internal sealed partial class EventsPane(
         int placed = 0, notFound = 0, notLookedUpYet = 0;
         foreach (var id in pending)
         {
-            var answer = await QueueLookUp(id, retry: false).WaitAsync(cancellationToken).ConfigureAwait(false);
+            var answer = await QueueLookUp(id, retry: false, ChangeContext.Current, setsPlace: false).WaitAsync(cancellationToken).ConfigureAwait(false);
             var lookup = answer?.Lookup
                 ?? (await events.GetAsync(id, cancellationToken).ConfigureAwait(false))?.Place?.Lookup
                 ?? AddressLookup.NotLookedUpYet;
@@ -572,8 +578,19 @@ internal sealed partial class EventsPane(
     /// its address looked up. The answer's own save marks itself; once the lookup is over the
     /// pane tells its own <see cref="Changed"/> handlers, which hear no own save otherwise.
     /// </para>
+    /// <para>
+    /// The answer's save files under <paramref name="origin"/>, the change set of the write
+    /// that queued it, captured on that write's flow (local ADR 0071 §2): the save moves the
+    /// event's stamp, so filed anywhere else it would make restoring that write a conflict.
+    /// With none — Look up now in the pane, Look up pending — it is the system's own pass. A
+    /// lookup that serves a later write too (<paramref name="setsPlace"/>) files under that
+    /// later write's change set: it records the address the latest write set, so filed under
+    /// the first, restoring the first would find no conflict and wipe the later address (§4).
+    /// An ask that writes nothing — Look up now, Look up pending — leaves the change set as it
+    /// is, since the address is still that write's.
+    /// </para>
     /// </summary>
-    private Task<GeocodeAnswer?> QueueLookUp(Guid id, bool retry)
+    private Task<GeocodeAnswer?> QueueLookUp(Guid id, bool retry, ChangeSet? origin, bool setsPlace)
     {
         lock (_gate)
         {
@@ -584,12 +601,13 @@ internal sealed partial class EventsPane(
             if (queue.Waiting is { } waiting)
             {
                 waiting.Retry |= retry;
+                if (setsPlace) waiting.Origin = origin;
                 return waiting.Answer;
             }
 
             queue.Count++;
             var prior = queue.Tail;
-            var entry = new QueuedLookUp { Retry = retry };
+            var entry = new QueuedLookUp { Retry = retry, Origin = origin };
             entry.Answer = RunUnflowed(() => LookUpAfterAsync(prior, id, entry));
             _queued.Add(entry.Answer);
             queue.Waiting = entry;
@@ -612,10 +630,12 @@ internal sealed partial class EventsPane(
             await prior.ConfigureAwait(false);
 
             bool retry;
+            ChangeSet? origin;
             lock (_gate)
             {
                 if (_lookUps.TryGetValue(id, out var started) && ReferenceEquals(started.Waiting, entry)) started.Waiting = null;
                 retry = entry.Retry;
+                origin = entry.Origin;
             }
 
             if (await events.GetAsync(id, CancellationToken.None).ConfigureAwait(false) is not { } current) return null;
@@ -629,7 +649,15 @@ internal sealed partial class EventsPane(
             if (address is null) return null;
 
             var answer = await GeocodeAsync(address, CancellationToken.None).ConfigureAwait(false);
-            await RecordAsync(id, address, answer, CancellationToken.None).ConfigureAwait(false);
+
+            // The save's own mark joins whichever is current here (BeginWrite).
+            using (origin is { } queuedBy
+                ? ChangeContext.Enter(queuedBy)
+                : ChangeContext.Begin(ChangeActor.System, "looking up an address"))
+            {
+                await RecordAsync(id, address, answer, CancellationToken.None).ConfigureAwait(false);
+            }
+
             return answer;
         }
 #pragma warning disable CA1031 // Nobody awaits a save's lookup: a store that fails here is logged, the address stays Not looked up yet.
@@ -668,6 +696,10 @@ internal sealed partial class EventsPane(
         public Task<GeocodeAnswer?> Answer { get; set; } = Task.FromResult<GeocodeAnswer?>(null);
 
         public bool Retry { get; set; }
+
+        /// <summary>The change set of the last write it serves, or null for the system's own
+        /// pass. Moved to a later write's set while it waits; read once, as it starts.</summary>
+        public ChangeSet? Origin { get; set; }
     }
 
     /// <summary>Takes the event's lock for one load-change-save; disposing the answer lets it go.</summary>

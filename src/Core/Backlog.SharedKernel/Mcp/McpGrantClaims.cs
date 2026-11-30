@@ -25,6 +25,11 @@ public static class McpGrantClaims
     /// <summary>The grant's scopes, space-separated, as RFC 8693 writes <c>scope</c>.</summary>
     public const string Scope = "scope";
 
+    /// <summary>Who the principal is, for the audit log and a change set's caller: a grant as
+    /// <c>name (id)</c>, a static caller by its own name. Here rather than in the host's
+    /// policies, so a tool that names its caller reads the claim the host writes.</summary>
+    public const string Caller = "backlog_mcp_caller";
+
     /// <summary>The grant version the token was minted under.</summary>
     public const string Version = "ver";
 

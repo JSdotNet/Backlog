@@ -78,6 +78,8 @@ public sealed class SessionRequestTools(
         Guid id,
         [Description("A name for this dispatcher, the same on every call it makes, e.g. manager-1.")]
         string dispatcher,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var who = Required(dispatcher, nameof(dispatcher));
@@ -178,6 +180,8 @@ public sealed class SessionRequestTools(
         Guid id,
         [Description("A name for this dispatcher, the same on every call it makes, e.g. manager-1.")]
         string dispatcher,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var who = Required(dispatcher, nameof(dispatcher));
@@ -206,6 +210,8 @@ public sealed class SessionRequestTools(
         string outcome,
         [Description("The dispatcher name the delivery was claimed with.")]
         string dispatcher,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var who = Required(dispatcher, nameof(dispatcher));

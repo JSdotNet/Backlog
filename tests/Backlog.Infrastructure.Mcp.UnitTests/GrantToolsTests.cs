@@ -39,7 +39,7 @@ public sealed class GrantToolsTests
         var host = new FakeGrants { Answer = new AgentGrantAnswer(Worker, null, "Worker may use work:read.") };
         var tools = new GrantTools(new McpCallContext { User = Caller }, host);
 
-        var answer = await tools.GrantAsync(" r_cccccccccccccccc ", [" work:read "], Cancel);
+        var answer = await tools.GrantAsync(" r_cccccccccccccccc ", [" work:read "], cancellationToken: Cancel);
 
         Assert.Same(Worker, answer.Grant);
         var (caller, target, scopes) = Assert.Single(host.Calls);
@@ -53,7 +53,7 @@ public sealed class GrantToolsTests
     {
         var host = new FakeGrants { Answer = new AgentGrantAnswer(Worker, null, "ok") };
 
-        await new GrantTools(new McpCallContext { User = Caller }, host).GrantAsync("r_c", null, Cancel);
+        await new GrantTools(new McpCallContext { User = Caller }, host).GrantAsync("r_c", null, cancellationToken: Cancel);
 
         Assert.Null(Assert.Single(host.Calls).Scopes);
     }
@@ -64,7 +64,7 @@ public sealed class GrantToolsTests
         var host = new FakeGrants { Answer = new AgentGrantAnswer(null, "not-delegable", "agents:grant is never granted by an agent.") };
         var tools = new GrantTools(new McpCallContext { User = Caller }, host);
 
-        var refused = await Assert.ThrowsAsync<McpException>(() => tools.EditScopesAsync("g_b", ["agents:grant"], Cancel));
+        var refused = await Assert.ThrowsAsync<McpException>(() => tools.EditScopesAsync("g_b", ["agents:grant"], cancellationToken: Cancel));
 
         Assert.Contains("never granted by an agent", refused.Message, StringComparison.Ordinal);
     }
@@ -74,7 +74,7 @@ public sealed class GrantToolsTests
     {
         var host = new FakeGrants { Answer = new AgentGrantAnswer(Worker, null, "ok") };
 
-        await Assert.ThrowsAsync<McpException>(() => new GrantTools(new McpCallContext { User = Caller }, host).EditScopesAsync("g_b", [], Cancel));
+        await Assert.ThrowsAsync<McpException>(() => new GrantTools(new McpCallContext { User = Caller }, host).EditScopesAsync("g_b", [], cancellationToken: Cancel));
 
         Assert.Empty(host.Calls);
     }
@@ -89,7 +89,7 @@ public sealed class GrantToolsTests
         };
         var tools = new GrantTools(new McpCallContext { User = Caller }, host);
 
-        await tools.RevokeAsync("g_bbbbbbbbbbbbbbbb", Cancel);
+        await tools.RevokeAsync("g_bbbbbbbbbbbbbbbb", cancellationToken: Cancel);
         var listed = tools.List();
 
         Assert.Equal("revoke:g_bbbbbbbbbbbbbbbb", Assert.Single(host.Calls).Target);
@@ -102,7 +102,7 @@ public sealed class GrantToolsTests
     {
         var tools = new GrantTools(new McpCallContext { User = Caller });
 
-        var refused = await Assert.ThrowsAsync<McpException>(() => tools.RevokeAsync("g_b", Cancel));
+        var refused = await Assert.ThrowsAsync<McpException>(() => tools.RevokeAsync("g_b", cancellationToken: Cancel));
 
         Assert.Contains("keeps no agent grants", refused.Message, StringComparison.Ordinal);
         Assert.Throws<McpException>(() => tools.List());

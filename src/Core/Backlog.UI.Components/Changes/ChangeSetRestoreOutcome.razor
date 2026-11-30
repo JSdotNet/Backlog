@@ -1,0 +1,54 @@
+@using Backlog.SharedKernel.Changes
+
+@*
+    What one restore did (local ADR 0071 §4), in one sentence under the Changes view's
+    head: how many documents were restored, how many were kept as they are, and how
+    many could not be written.
+
+    A restore that wrote every document it meant to is no error, so it reads as a
+    status note, a Callout. One where a write failed wears the Alert's error style: a
+    document the person asked back is still as it was, and not by their choice, so
+    that is said apart from the ones kept on purpose.
+
+    Presentational. The host runs the restore and hands over its outcome.
+*@
+
+@if (Outcome.Failed > 0)
+{
+    <Alert Message="@Describe(Outcome)" TestId="@TestId" />
+}
+else
+{
+    <Callout Role="status" TestId="@TestId">@Describe(Outcome)</Callout>
+}
+
+@code {
+    /// <summary>What the restore did, as the host's restore answered it.</summary>
+    [Parameter, EditorRequired]
+    public RestoreOutcome Outcome { get; set; } = null!;
+
+    [Parameter]
+    public string? TestId { get; set; } = "change-restore-outcome";
+
+    /// <summary>The sentence the outcome reads as: "&lt;label&gt;: 2 documents restored,
+    /// 1 kept as it is, 1 could not be written.", or "Nothing was restored: …" when the
+    /// restore wrote nothing.</summary>
+    public static string Describe(RestoreOutcome outcome)
+    {
+        ArgumentNullException.ThrowIfNull(outcome);
+
+        var kept = outcome.Kept > 0 ? $"{outcome.Kept} kept as {(outcome.Kept == 1 ? "it is" : "they are")}" : null;
+        var failed = outcome.Failed > 0 ? $"{outcome.Failed} could not be written" : null;
+
+        if (outcome.Restored > 0)
+        {
+            return $"{outcome.Label}: {string.Join(", ", new[] { $"{DocumentWord(outcome.Restored)} restored", kept, failed }.OfType<string>())}.";
+        }
+
+        if (failed is null) return "Nothing was restored: every document was kept as it is.";
+
+        return $"Nothing was restored: {string.Join(", ", new[] { $"{DocumentWord(outcome.Failed)} could not be written", kept }.OfType<string>())}.";
+    }
+
+    private static string DocumentWord(int count) => count == 1 ? "1 document" : $"{count} documents";
+}

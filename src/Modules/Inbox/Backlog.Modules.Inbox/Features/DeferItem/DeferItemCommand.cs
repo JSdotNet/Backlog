@@ -20,6 +20,8 @@ public sealed class DeferItemCommandHandler(IInboxItemRepository items, TimeProv
         var item = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (item is null) return Result.Failure(InboxErrors.ItemNotFound);
 
+        using var change = TriageChangeSet.Begin(item.Title);
+
         try
         {
             item.Defer(command.Until, clock.GetUtcNow());

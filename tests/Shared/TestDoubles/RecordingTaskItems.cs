@@ -66,9 +66,26 @@ internal sealed class RecordingTaskItems(int existing = 0) : ITaskItems
         return Task.FromResult(Result.Success(new ImportPlanResultDto(entries.Count, 0, 0, 0, 0, entries)));
     }
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    /// <summary>What every delete answers with instead of success — the way the real port
+    /// answers one the store refused, such as <c>tasks.stale_write</c> — once
+    /// <see cref="DeletesBeforeRefusing"/> deletes have succeeded.</summary>
+    public Error? RefuseDeletesWith { get; init; }
 
-    public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    /// <summary>How many deletes succeed before <see cref="RefuseDeletesWith"/> answers:
+    /// none by default, so a refusal midway through several is one above zero.</summary>
+    public int DeletesBeforeRefusing { get; init; }
+
+    /// <summary>Every id a delete was asked for, in order, refused or not.</summary>
+    public List<Guid> Deletes { get; } = [];
+
+    public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        Deletes.Add(id);
+
+        return Task.FromResult(RefuseDeletesWith is { } refusal && Deletes.Count > DeletesBeforeRefusing ? Result.Failure(refusal) : Result.Success());
+    }
+
+    public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
 
     public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
         throw new NotSupportedException();

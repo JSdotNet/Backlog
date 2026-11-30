@@ -1,0 +1,17 @@
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "An error occurred invoking 'propose_restore': notifications.not_available: Notifications are switched off on this device."
+  }
+ ],
+ "isError": true
+}
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"c0fd178a-55ea-4c7e-aa80-ce395653cd2d\"}"
+  }
+ ]
+}

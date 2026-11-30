@@ -19,7 +19,7 @@ public sealed class AccessToolsTests
         var desk = new FakeDesk(new AgentAccessAnswer("r_bbbbbbbbbbbbbbbb", true, null, "Asked the person."));
         var tools = new AccessTools(new McpCallContext { User = Caller }, desk);
 
-        var answer = await tools.RequestAsync([" runs:write ", "work:write"], @"D:\Repos\Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.RequestAsync([" runs:write ", "work:write"], @"D:\Repos\Backlog", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("r_bbbbbbbbbbbbbbbb", answer.RequestId);
         Assert.True(answer.WindowOpened);

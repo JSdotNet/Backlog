@@ -38,22 +38,6 @@ public class TelemetryEndpointGateTests
 
     /// <summary>Every key on, so what the harness serves does not depend on this
     /// worktree's own feature settings file.</summary>
-    private sealed class AllFeaturesOn : IAppFeatureSettings
-    {
-        public event Action? Changed;
-
-        public AppFeatureSettings Current { get; } = new();
-
-        public string SettingsPath => "(replaced for this test)";
-
-        public bool IsEnabled(string key) => true;
-
-        public string? SetEnabled(string key, bool enabled)
-        {
-            Changed?.Invoke();
-            return null;
-        }
-    }
 
     private static HttpRequestMessage Post(string body) =>
         new(HttpMethod.Post, BacklogTelemetryEndpoint.RoutePath)

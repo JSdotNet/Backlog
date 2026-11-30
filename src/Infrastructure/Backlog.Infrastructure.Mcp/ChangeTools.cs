@@ -36,8 +36,10 @@ namespace Backlog.Infrastructure.Mcp;
 /// <param name="notifications">The Notifications port the proposal is published through.</param>
 /// <param name="journal">The change journal, or null when the host composes none; both tools
 /// then refuse as <c>change_journal.not_available</c>.</param>
+/// <param name="call">The principal of the current call, which names the caller a proposal's
+/// origin shows; null where the host sets none.</param>
 [McpServerToolType]
-public sealed class ChangeTools(INotifications notifications, IChangeJournal? journal = null)
+public sealed class ChangeTools(INotifications notifications, IChangeJournal? journal = null, McpCallContext? call = null)
 {
     internal const string ListChangeSets = "list_change_sets";
     internal const string ProposeRestore = "propose_restore";
@@ -140,7 +142,7 @@ public sealed class ChangeTools(INotifications notifications, IChangeJournal? jo
                 new AnswerChoice(RestoreProposals.RestoreAnswer, RestoreProposals.RestoreAnswer),
                 new AnswerChoice(RestoreProposals.KeepAnswer, RestoreProposals.KeepAnswer),
             ]),
-            Origin: NotificationTools.Origin(server?.ClientInfo, sessionId));
+            Origin: NotificationTools.CallerOrigin(call?.Caller, server?.ClientInfo));
 
         var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
 

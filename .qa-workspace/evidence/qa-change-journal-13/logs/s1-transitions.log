@@ -1,0 +1,24 @@
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"status\":\"in_progress\",\"changed\":true,\"nextStatuses\":[\"done\",\"ready\"]}"
+  }
+ ]
+}
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"e0710daa-ccfa-483a-9c36-940e7557adeb\",\"status\":\"in_progress\",\"changed\":true,\"nextStatuses\":[\"done\",\"ready\"]}"
+  }
+ ]
+}
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"f2ee491d-69c9-4b2b-9037-b81a0f6aa4cd\",\"status\":\"in_progress\",\"changed\":true,\"nextStatuses\":[\"done\",\"ready\"]}"
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+change_sets: ['id', 'actor_kind', 'caller', 'session_id', 'correlation_id', 'label', 'started_at', 'undone_by']
+{'id': '01a210fc-df47-7c1a-b934-fc0fdac4f887', 'actor_kind': 'person', 'caller': None, 'session_id': None, 'correlation_id': None, 'label': 'Restore of transition on QA13 journal probe A', 'started_at': '2026-11-25T04:35:37.4155207+00:00', 'undone_by': None}
+   rev task a52f5649-a032-4ea2-a73f-5dfb5cd986e7 before-image after 2026-11-25T04:35:37.4647112+00:00 | now ('QA13 journal probe A', 'ready', '2026-11-25T04:35:37.4647112+00:00')
+   rev task e0710daa-ccfa-483a-9c36-940e7557adeb before-image after 2026-11-25T04:35:37.4178349+00:00 | now ('QA13 journal probe B', 'ready', '2026-11-25T04:35:37.4178349+00:00')
+{'id': '01a210fb-afa8-781a-a853-2b9d01f0fd7f', 'actor_kind': 'person', 'caller': None, 'session_id': None, 'correlation_id': None, 'label': 'editing “QA13 journal probe C”', 'started_at': '2026-11-25T04:34:19.6880392+00:00', 'undone_by': None}
+   rev task f2ee491d-69c9-4b2b-9037-b81a0f6aa4cd before-image after 2026-11-25T04:34:19.6888718+00:00 | now ('QA13 journal probe C', 'in_progress', '2026-11-25T04:34:19.6888718+00:00')
+{'id': '01a210fa-e954-70a8-8a97-31c66df6c701', 'actor_kind': 'agent', 'caller': 'web harness, no token', 'session_id': 'qa13-journal', 'correlation_id': 'e70598bb9c02843c9e1e922679149f4b', 'label': 'transition on QA13 journal probe A', 'started_at': '2026-11-25T04:33:28.9167674+00:00', 'undone_by': '01a210fc-df47-7c1a-b934-fc0fdac4f887'}
+   rev task a52f5649-a032-4ea2-a73f-5dfb5cd986e7 before-image after 2026-11-25T04:33:28.9238891+00:00 | now ('QA13 journal probe A', 'ready', '2026-11-25T04:35:37.4647112+00:00')
+   rev task e0710daa-ccfa-483a-9c36-940e7557adeb before-image after 2026-11-25T04:33:29.0152831+00:00 | now ('QA13 journal probe B', 'ready', '2026-11-25T04:35:37.4178349+00:00')
+   rev task f2ee491d-69c9-4b2b-9037-b81a0f6aa4cd before-image after 2026-11-25T04:33:29.1221403+00:00 | now ('QA13 journal probe C', 'in_progress', '2026-11-25T04:34:19.6888718+00:00')
+('QA13 journal probe A', 'ready', 'Probe entry for the change-journal end-to-end validation (plan entry 13).')
+('QA13 journal probe B', 'ready', 'Probe entry for the change-journal end-to-end validation (plan entry 13).')
+('QA13 journal probe C', 'in_progress', 'Probe entry for the change-journal end-to-end validation (plan entry 13). QA13 person edit.')
