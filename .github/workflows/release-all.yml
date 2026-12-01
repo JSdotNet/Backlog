@@ -495,8 +495,11 @@ jobs:
           if (-not (Test-Path -LiteralPath $sdkManager)) { throw "sdkmanager was not found at $sdkManager." }
 
           # net11.0-android targets API 37; install it explicitly rather than relying
-          # on whatever the runner image happens to preinstall this month.
-          & $sdkManager --install 'platform-tools' 'platforms;android-37' 'build-tools;37.0.0'
+          # on whatever the runner image happens to preinstall this month. From API 37
+          # Google names the platform package '{major}.0' - there is no 'platforms;android-37' -
+          # and .NET for Android resolves the 'android-37.0' folder it installs into
+          # (dotnet/android-tools#319).
+          & $sdkManager --install 'platform-tools' 'platforms;android-37.0' 'build-tools;37.0.0'
           if ($LASTEXITCODE -ne 0) { throw "Installing Android SDK components failed." }
 
           "ANDROID_HOME=$sdkRoot" >> $env:GITHUB_ENV
