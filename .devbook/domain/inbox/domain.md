@@ -288,7 +288,7 @@ It is distinct from `Capture Source`, which says how it arrived:
 - `text` — a plain thought waiting to be sorted; the kind every source can
   produce and the kind an item is until somebody says otherwise.
 - `note` — a [Note](#note) the person keeps and edits. Created with **Note**
-  in the phone Inbox's **+** menu or as a note from any device, it syncs both
+  in the phone Inbox or as a note from any device, it syncs both
   ways with the phone. An item is a note because it was created as one.
   Classification never infers it from the text, and a note document never
   turns an item of another kind into one.

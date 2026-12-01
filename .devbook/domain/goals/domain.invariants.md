@@ -170,7 +170,7 @@ Each change of state adds one state change with its state and day, and the histo
 
 Enforced at: `MoveTo()`, `State Change`
 
-### Invariant: An item is held back once by one impediment
+### Invariant: An impediment holds back an item once
 
 ```meta
 type: invariant

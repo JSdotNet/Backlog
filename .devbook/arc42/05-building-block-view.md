@@ -664,7 +664,7 @@ rather than transcribing it.
 - A scale being **partly** declared is not a violation — the rule is that no size
   outside the scale may be introduced. A component needing `font-size-5xl` adds
   the token from the table above; it MUST NOT invent a value.
-- **Fonts are declared but not loaded.** Nothing in the repository ships Inter,
+- **Fonts are declared but not loaded:** [TDR 0018](tdr/0018-the-fonts-are-declared-but-not-loaded.md).
 - **Shadow values in code are the dark-reduced ones.** `shadow-md` is declared at
   `0.07` and `shadow-lg` at `0.11`. The table above lists the raw values, and the
   stylesheet already applies the ~30% dark-mode reduction. `shadow-sm` is
