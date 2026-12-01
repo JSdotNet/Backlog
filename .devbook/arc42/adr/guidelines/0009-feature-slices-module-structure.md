@@ -37,15 +37,17 @@ The intended reflex: to find the code for a feature, open
 
 ## How Backlog applies it
 
-- `Backlog.Modules.Tasks` follows the layout: `DomainModels/`, `Features/`,
-  the `IBacklogRepository` port at the module root, `Services/`, `Extensions/`.
-- `Backlog.Modules.Tasks.Abstractions` publishes the vocabulary enums, the
+- `Backlog.Modules.Work` follows the layout once per aggregate (local ADR 0073 §1): its
+  `Tasks/` folder holds `DomainModels/`, `Features/`, the `ITaskRepository` port,
+  `Services/` and `Extensions/`, and `Plans/` holds the same for the plan.
+- `Backlog.Modules.Work.Abstractions` publishes, under `Tasks/`, the vocabulary enums, the
   DTOs, the `ITaskItems` service port, and `EntryTextParser`.
-- `Backlog.Modules.RepositoryManagement` follows the layout since PR #1617
-  (2026-11-02, local ADR 0042 §1): `Features/` holds one slice per query and command, from
+- `Backlog.Modules.Repositories` follows the layout since PR #1617
+  (2026-11-02, local ADR 0042 §1; renamed from `RepositoryManagement` by local ADR 0073):
+  `Features/` holds one slice per query and command, from
   `ListOpenPullRequests` through `RerunFailed`, then `Services/` and `Extensions/`,
-  whose one registration extension is `AddRepositoryManagementModule`. Its published
-  surface is `Backlog.Modules.RepositoryManagement.Abstractions`: the DTOs and the
+  whose one registration extension is `AddRepositoriesModule`. Its published
+  surface is `Backlog.Modules.Repositories.Abstractions`: the DTOs and the
   ports `IPullRequests`, `IPullRequestSource`, `IRegisteredRepositories` and
   `ISettledPullRequestStore`.
 - `tests/Backlog.ArchitectureTests/ModuleSurfaceTests.cs` keeps the published
