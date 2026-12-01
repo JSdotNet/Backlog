@@ -190,11 +190,13 @@
            cannot pull what you have not found out is there. *@
         @if (ShowUpdateControl)
         {
+            @* The shared alert tone: a clone behind its upstream wants attention,
+               and is not a fault. *@
             @if (BehindLabel is { } behind)
             {
-                <Badge Kind="devbook-update"
-                       Slug="behind"
-                       BaseClass="devbook-stack__update-badge"
+                <Badge Kind="tone"
+                       Slug="alert"
+                       CssClass="devbook-stack__update-badge"
                        TestId="devbook-update-behind"
                        Title="@_updateState.Message">
                     @behind
@@ -279,10 +281,11 @@
            always a sentence — "on the latest version", or the reason git gave for
            refusing. Role status, because it answers something the reader asked
            for and interrupting them with it would be too much. *@
-        @* Not for a state the branch overview seeded on opening: nobody asked,
-           and a sentence on every open would be noise. The badge and the button
-           already say what the seeded answer found. *@
-        <Alert Message="@(_updateStateSeeded ? null : _updateState.Message)"
+        @* A clone behind its upstream is the exception to "nobody asked": the
+           "pull needed" warning shows as soon as the branch overview finds it,
+           without a press. Any other state the overview seeded on opening says
+           nothing — "on the latest version" on every open would be noise. *@
+        <Alert Message="@DevbookUpdatePresentation.StatusMessage(_updateState, _updateStateSeeded)"
                BaseClass="@DevbookUpdatePresentation.StatusClass(_updateState)"
                Role="status"
                TestId="devbook-update-status" />
@@ -2269,6 +2272,37 @@
 
         _overviewRequestedAlias = alias;
         _ = LoadBranchOverviewAsync(_overview, alias);
+
+        // After the load is asked for, so this waits for that load's look at the
+        // clone rather than answering from before it.
+        _ = SeedFromCloneCheckAsync(_overview, alias);
+    }
+
+    /// <summary>
+    /// Takes up the clone's answer as soon as the overview's <c>git fetch</c>
+    /// lands, ahead of the branch comparisons, so a clone found behind warns
+    /// "pull needed" without waiting minutes for GitHub. Only over a state
+    /// nobody pressed for: a press answered more recently.
+    /// </summary>
+    private async Task SeedFromCloneCheckAsync(DevbookBranchOverview overview, string alias)
+    {
+        try
+        {
+            await overview.WhenLocalCheckedAsync(alias, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // The full load still lands and seeds as it always did.
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (_disposed || !string.Equals(alias, ActiveRepositoryAlias, StringComparison.Ordinal)) return;
+
+            if (_updateStateSeeded || _updateState.Availability is DevbookUpdateAvailability.NotChecked) ReseedUpdateState();
+            StateHasChanged();
+        });
     }
 
     /// <summary>

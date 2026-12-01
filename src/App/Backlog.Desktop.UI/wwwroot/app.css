@@ -13216,18 +13216,12 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /* The count sits immediately left of the button and belongs to it, so the gap
-   between the two is tighter than the strip's own. */
+   between the two is tighter than the strip's own. Its fill, edge and ink are
+   the shared alert tone (.badge--tone-alert); this places it and nothing more. */
 .devbook-stack__update-badge {
     flex: 0 0 auto;
     align-self: center;
     margin-right: calc(-1 * var(--spacing-2xs));
-    padding: var(--spacing-2xs) var(--spacing-xs);
-    border-radius: var(--border-radius-full);
-    background: var(--color-background-alt);
-    color: var(--color-primary);
-    font-size: var(--font-size-xs);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
 /* One line under the strip, and none at all until somebody has asked: Alert
@@ -13245,6 +13239,14 @@ a.pull-request-detail-checks__name:hover {
 .devbook-stack__update-status--ok { color: var(--color-text-secondary); }
 .devbook-stack__update-status--available { color: var(--color-primary); }
 .devbook-stack__update-status--blocked { color: var(--color-error-text); }
+
+/* "Pull needed": the alert tone of .devbook/design/color-scheme.md#badge-and-chip-tones.
+   --color-warning is a surface and never an ink, so the line is filled with it
+   and keeps the primary text colour. */
+.devbook-stack__update-status--behind {
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}
 
 /* The AI section's tab strip: four tabs that outgrow a phone-width pane. The
    strip wraps onto a second row rather than clipping, and no tab squeezes or

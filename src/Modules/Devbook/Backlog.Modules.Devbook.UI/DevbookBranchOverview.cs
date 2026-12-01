@@ -75,6 +75,45 @@ public sealed class DevbookBranchOverview(
         lock (_gate) return _entries.TryGetValue(repository.Alias, out var entry) ? entry.Result : null;
     }
 
+    /// <summary>
+    /// The clone's newest answer: the running load's look as soon as its
+    /// <c>git fetch</c> lands, ahead of the comparisons, or what a check or pull
+    /// recorded since. Null while nothing has looked at the clone. Unlike
+    /// <see cref="Current"/>, this does not wait for the branches, so a clone
+    /// found behind can say so while GitHub is still being asked about them.
+    /// </summary>
+    public LocalGitRepositoryUpdateCheck? CurrentLocal(string? repositoryAlias)
+    {
+        if (Repository(repositoryAlias) is not { } repository) return null;
+
+        lock (_gate) return _entries.TryGetValue(repository.Alias, out var entry) ? entry.Local : null;
+    }
+
+    /// <summary>
+    /// Waits for the running load's look at the clone and answers
+    /// <see cref="CurrentLocal"/> once it has landed — without waiting for the
+    /// branch comparisons. With no load running, answers at once with what is
+    /// known.
+    /// </summary>
+    /// <param name="cancellationToken">Stops this caller's wait, never the load.</param>
+    public async Task<LocalGitRepositoryUpdateCheck?> WhenLocalCheckedAsync(string? repositoryAlias, CancellationToken cancellationToken = default)
+    {
+        if (Repository(repositoryAlias) is not { } repository) return null;
+
+        Task? pending;
+        lock (_gate)
+        {
+            if (!_entries.TryGetValue(repository.Alias, out var entry)) return null;
+
+            pending = entry.LocalChecked is { Task.IsCompleted: false } running ? running.Task : null;
+            if (pending is null) return entry.Local;
+        }
+
+        await pending.WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        return CurrentLocal(repositoryAlias);
+    }
+
     /// <summary>Whether a load for this repository is running now.</summary>
     public bool IsLoading(string? repositoryAlias)
     {
@@ -99,6 +138,7 @@ public sealed class DevbookBranchOverview(
             if (!_entries.TryGetValue(repository.Alias, out var entry)) return;
 
             entry.RecordedLocal = check;
+            entry.Local = check;
             entry.LocalVersion++;
             if (entry.Result is { } result) entry.Result = result with { Local = check };
         }
@@ -136,7 +176,10 @@ public sealed class DevbookBranchOverview(
             }
             else
             {
-                load = entry.Running = RunAsync(repository, entry, entry.LocalVersion);
+                // Before the load starts, so a caller asking for the clone's answer
+                // right after asking for the load waits for this load's look.
+                var localChecked = entry.LocalChecked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                load = entry.Running = RunAsync(repository, entry, entry.LocalVersion, localChecked);
             }
         }
 
@@ -147,7 +190,9 @@ public sealed class DevbookBranchOverview(
     /// <see cref="Entry.Running"/> is set before the load can finish and clear it.</summary>
     /// <param name="localVersion">The clone's record version when the load
     /// started; a record made after it is newer than the load's look.</param>
-    private async Task<DevbookBranchList> RunAsync(GitHubRepositoryRef repository, Entry entry, int localVersion)
+    /// <param name="localChecked">This load's own wait, ended by this load only:
+    /// a refresh started after it has a wait of its own.</param>
+    private async Task<DevbookBranchList> RunAsync(GitHubRepositoryRef repository, Entry entry, int localVersion, TaskCompletionSource localChecked)
     {
         await Task.Yield();
 
@@ -159,7 +204,13 @@ public sealed class DevbookBranchOverview(
             var local = CheckCloneAsync(repository, timeout.Token);
             var remote = ReadBranchesAsync(repository, timeout.Token);
 
-            result = (await remote.ConfigureAwait(false)) with { Local = await local.ConfigureAwait(false) };
+            // The clone's answer is one fetch; the comparisons can take minutes.
+            // It is handed out as soon as it lands, so a clone found behind says
+            // so while the branches are still being asked about.
+            var check = await local.ConfigureAwait(false);
+            PublishLocal(entry, localVersion, check, localChecked);
+
+            result = (await remote.ConfigureAwait(false)) with { Local = check };
         }
         catch (Exception exception)
         {
@@ -183,11 +234,28 @@ public sealed class DevbookBranchOverview(
             if (entry.LocalVersion != localVersion) result = result with { Local = entry.RecordedLocal };
 
             entry.Result = result;
+            entry.Local = result.Local;
             entry.Running = null;
             entry.Generation++;
         }
 
+        // A load that failed before its clone check landed still ends the wait.
+        localChecked.TrySetResult();
+
         return result;
+    }
+
+    /// <summary>Records the load's look at the clone as the clone's newest answer
+    /// — unless a check or pull recorded one after the load started — and ends
+    /// the wait of everyone asking for it.</summary>
+    private void PublishLocal(Entry entry, int localVersion, LocalGitRepositoryUpdateCheck? check, TaskCompletionSource localChecked)
+    {
+        lock (_gate)
+        {
+            if (entry.LocalVersion == localVersion) entry.Local = check;
+        }
+
+        localChecked.TrySetResult();
     }
 
     private async Task<DevbookBranchList> ReadBranchesAsync(GitHubRepositoryRef repository, CancellationToken cancellationToken)
@@ -327,6 +395,14 @@ public sealed class DevbookBranchOverview(
         public LocalGitRepositoryUpdateCheck? RecordedLocal { get; set; }
 
         public int LocalVersion { get; set; }
+
+        /// <summary>The clone's newest answer, from whichever came last: a load's
+        /// look, landed ahead of its comparisons, or a recorded check or pull.</summary>
+        public LocalGitRepositoryUpdateCheck? Local { get; set; }
+
+        /// <summary>Completed once the running load's look at the clone has
+        /// landed, or the load has ended without one.</summary>
+        public TaskCompletionSource? LocalChecked { get; set; }
 
         /// <summary>How many loads have landed.</summary>
         public int Generation { get; set; }
