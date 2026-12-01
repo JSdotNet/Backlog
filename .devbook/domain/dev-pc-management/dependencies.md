@@ -19,9 +19,9 @@ related: [.devbook/arc42/06-runtime-view.md#remote-pc-wake-and-status-update, .d
 | Native package managers (external) | ACL | Command execution on the target machine | `.devbook/domain/dev-pc-management/domain.md#remote-update` | Each tool's own update command. |
 | Cloud service (relay/broker) | ACL | Relay and brokering ([Remote PC Wake and Status Update](../../arc42/06-runtime-view.md#remote-pc-wake-and-status-update)) | `.devbook/domain/dev-pc-management/domain.md#remote-control` | Registration, wake relay and connection details. |
 
-- **Shared kernel device identity:** the type is `IDeviceIdentitySource`.
-- **Sessions:** `SessionMachineRegistry` reads `IAgentSessionSource` for the
-  machines the session records name.
+- **Shared kernel device identity:** the port is the shared kernel's ([Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters)).
+- **Sessions:** An adapter reads the session source for the machines the session
+  records name ([Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters)).
 
 ## Inbound dependents (known)
 

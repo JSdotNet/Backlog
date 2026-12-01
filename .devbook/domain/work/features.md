@@ -843,8 +843,7 @@ The tags on the filter bar sit in one row of their own, below the other filters,
 and the strip shows a **More** toggle only while its tags overflow it. A pressed
 [plan](domain.plan.md#roadmap-tag) leads the strip, whether the reader pressed it on the bar or arrived with it pressed from the roadmap. The plan
 carries a copy button fused to its chip, which copies the plan tag verbatim,
-`+` and all, while the
-[`copy-entries`](context.md#copy-entries) flag is on. With the
+`+` and all. With the
 [`session-requests`](../sessions/context.md#session-requests) flag on, the plan's
 [queue icon](../sessions/features.md#start-a-session-from-an-entry) follows the
 copy, and the waiting chip takes its place while a request is open. Any other plan chip
@@ -1020,7 +1019,7 @@ type: feature
 Copy a prompt's text to the clipboard in one click. Each copy or use is logged
 in the task's usage history, and a person can reopen earlier prompts from that
 log. The copy button sits on the task's row, on its board card and in the open
-entry while the [`copy-entries`](context.md#copy-entries) flag is on (the default). Off, the button is gone and the queue icon beside it stays.
+entry.
 
 ### Copy as a runnable paste
 

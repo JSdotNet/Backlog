@@ -53,7 +53,7 @@ related: [.devbook/domain/sync/domain.invariants.md#pairing-code, .devbook/domai
 
 A short, single-use code a paired device issues so a second device can join its
 [Owner](#owner). It has eight characters from an alphabet that drops visually confusable
-letters and digits (`PairingCodeFormat`), and the person sees it as `XXXX-XXXX`. It
+letters and digits, and the person sees it as `XXXX-XXXX`. It
 [works for ten minutes](requirements.md#requirement-a-pairing-code-works-for-ten-minutes)
 and [pairs one device](requirements.md#requirement-a-pairing-code-pairs-one-device),
 so a code that leaks unused stops being a way in on its own.
@@ -226,7 +226,7 @@ aliases: [since cursor, sync cursor]
 
 An owner and a store continuation that the service has verified belong together.
 The service hands a client a signed cursor after each pull, and the client sends it
-back as `since`. The codec (`HmacSyncCursorCodec`) checks the signature and
+back as `since`. The codec ([Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters)) checks the signature and
 [the owner](domain.invariants.md#invariant-a-cursor-carries-its-owner) before it produces a `SyncCursor`. A store continuation embeds the partition
 it was minted for, so an unchecked one replayed by another owner would read that
 owner's data. The store would not object.

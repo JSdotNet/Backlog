@@ -87,9 +87,6 @@ The date two-week iterations are counted from; each window starts on it or a who
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6). Both groups are always listed.
-
-- `GoalTools`: `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`.
-- `ImpedimentTools`: `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6), over one group for goals and one for impediments, both always listed; the channel names their tools.
 
 They name tasks by id and plans by tag, as the context does, and read neither aggregate.

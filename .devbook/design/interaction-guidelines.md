@@ -1441,6 +1441,57 @@ product where position carries meaning in two dimensions at once:
 
 Review surface: storybook → *Roadmap*.
 
+## Atlas Maps
+
+```meta
+related: [".devbook/design/interaction-guidelines.md#motion-and-reduced-motion", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/brain/requirements.md#requirement-a-scroll-zooms-toward-the-pointer"]
+```
+
+An atlas is a map the reader turns and zooms, drawn full-window. The Lobes atlas is
+the first.
+
+**Floating layout.** The map fills the atlas and every other part floats over it:
+
+- the title at the top left;
+- the left panel, with the scope card under it;
+- the picture's controls and chips at the top right;
+- the list of marks down the right;
+- the foot along the bottom.
+
+A drag or a scroll that starts on a floating part leaves the camera alone. In a
+window 60rem wide or narrower nothing floats: the parts stack in one column in the
+order the keyboard meets them — title, controls, chips on one row that scrolls
+sideways, one disclosure folding the panel and scope card away, the map with its
+list under it, the foot.
+
+**Camera.**
+
+| Rule | Value |
+|---|---|
+| A drag | Turns the map like a globe in the hand; a brisk one carries on after release and comes to rest within about a second and a half. |
+| A scroll | Zooms toward the point under the pointer, easing to each step. |
+| Zoom range | Half to 2.4 times; the foot reads it as a percentage. |
+| A new layout | Eases the camera home to the default view, the short way round. |
+| Reduced motion | The map holds still, and zoom and the default view arrive at once. |
+
+Where the idle turn starts, stops and pauses is the recorded deviation in
+[Motion and Reduced Motion](#motion-and-reduced-motion).
+
+## Devbook Status Marks
+
+```meta
+related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md", ".devbook/domain/devbook/features.md"]
+```
+
+**Run-state dots.** A scenarios file's dot in the Devbook menu reads one of four
+states — passed, failed, stale, never run — by shape as well as colour, and a
+screen reader hears the state. A legend under the menu draws the four dots beside
+their words, so the shapes need not be learned.
+
+**Feature cards.** On a context's Features page a proposed feature's card is dashed.
+The deprecated ones are gathered, struck through, in one box at the end of the last
+column.
+
 ## Materialization
 
 ```meta

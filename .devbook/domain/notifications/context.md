@@ -58,18 +58,9 @@ The owner desktop's sync exchange reads its notifications through
 context that owns a [Subject](domain.md#subject) closes its notifications when
 the subject ends and answers the startup probe.
 
-A module never references another module, so a context reaches
-the Notifications abstractions through its adapter. The subject's
-names and reason live as plain strings in the context's own abstractions. The
-adapter that notices the end calls `CloseForSubjectAsync`:
-
-| Context | Adapter | Notices the end in |
-| --- | --- | --- |
-| Sessions | `Backlog.Infrastructure.Sessions` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
-| Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
-| Tasks | `Backlog.Infrastructure.Sqlite` | the task store, which the sync merge also writes through |
-| Devbook | `Backlog.Infrastructure.Devbook` | a decorator over the remark store |
-| Sync | `Backlog.Infrastructure.Sync` | the answer to the pairing question, and the code's expiry |
+The subject's names and reason live as plain strings in the owning context's
+own abstractions, and the context closes its notifications from wherever it
+notices the end; the adapter each context closes through is [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters).
 
 Three contexts publish through the same adapters; two register an
 answer handler for their source:
@@ -125,15 +116,14 @@ before it arrives, so a first pull raises none.
 
 ## Owner screens
 
-On the owner desktop the person reads and answers through `INotificationCentre`:
+On the owner desktop the person reads and answers on two screens:
 
 - **The notification centre**, a takeover the shell's **Notifications** option
   opens, wearing the count of open questions. What it lists, and when, is
   [Answering on the owner desktop](requirements.md#answering-on-the-owner-desktop).
   A settled row puts its answer, or a closed one's reason, on its own line under
-  the row's lead line. The one picked is drawn whole beside the list as the
-  library's `NotificationCard`, its Markdown body through `MarkdownView` and
-  Mermaid through `DiagramView`.
+  the row's lead line. The one picked is drawn whole beside the list, its
+  Markdown body and its Mermaid diagrams rendered.
 
   A single-choice question shows buttons, a multiple-choice one checkboxes, an open one
   a plain-text box, and an alert Acknowledge. A choice that takes text asks for its text in a plain-text box
@@ -146,17 +136,16 @@ On the owner desktop the person reads and answers through `INotificationCentre`:
   no list to mark. A closed card puts its reason, verbatim, in the same block.
   Under it an outcome line says how and when, such as "Answered from phone · 1 min
   ago", so the card still names the device.
-- **Windows app notifications**, raised through the Windows App SDK for every
+- **Windows app notifications**, raised for every
   notification the desktop publishes, and taken down once it settles. Set answers
   become action buttons, at most three, and an open answer an inline text box
   and Send. A question whose answers do not fit, such as one with more than three
   choices or a choice that takes text, offers **Open in Backlog**, which opens the
   centre on it.
 
-Both hand an answer to `INotificationCentre.AnswerAsync`, which passes it to
-`INotificationReplies.AcceptReplyAsync` as a [Reply](domain.md#reply) from this
-device. A viewer's reply takes the same path, so the owner checks every answer
-alike.
+Both hand an answer on as a [Reply](domain.md#reply) from this device. A
+viewer's reply takes the same path, so the owner checks every answer alike. The
+port the screens go through is [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters).
 
 The centre's list follows the header's repository scope, by the rule the
 Sessions list keeps (local ADR 0027), as
@@ -210,7 +199,7 @@ and "Not yet" and an open answer, about the subject `notifications` / `test` / a
 fresh id. Both are raised by the source `notifications` / `settings-test`, whose
 answer handler only takes the answer.
 
-Under the buttons the page follows the last test through `INotificationCentre.Changed`. It shows
+Under the buttons the page follows the last test. It shows
 published, pushed to the phone, answered with the answer and its device
 (or acknowledged, for the alert), and closed. **Clear test** closes the test, as does sending a new one. The push row reads *not reported*, because the phone push
 carries no delivery receipt.
@@ -274,8 +263,8 @@ contract, as an open host service.
   [the MCP server checks](features.md#attaching-images-from-an-agent) before it publishes.
 - **MCP server, the relay.** A call with `toolUseId`,
   `questions` or `kind` goes to the Sessions
-  [Question Relay](../sessions/domain.md#question-relay) through `IQuestionRelay`
-  instead. `get_answer` and `close` given a waiting question's id answer from it
+  [Question Relay](../sessions/domain.md#question-relay) instead, through the
+  port [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters) names. `get_answer` and `close` given a waiting question's id answer from it
   (local ADR 0041). A call with none of them behaves as above.
 - **Sync.** The question is published on the desktop whose code a device redeemed,
   with `answerOn: owner`. It closes by subject when the question is answered or the

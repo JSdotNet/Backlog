@@ -211,9 +211,8 @@ files whose journeys say so themselves.
 In the menu each scenarios file carries the scenario mark and one dot for the last
 runs of all its journeys: passed, failed, stale, or never run. The dot takes the
 first of never run, stale and failed that any journey is, and reads passed only
-when every journey passed. It differs by shape as well as colour, and a screen
-reader hears its state. A legend under the menu draws the four dots beside their
-words, so the shapes need not be learned. It shows only while the repository has a journey, and never for a Brain.
+when every journey passed. How the dot and its legend are drawn is
+[Devbook Status Marks](../../design/interaction-guidelines.md#devbook-status-marks). The legend shows only while the repository has a journey, and never for a Brain.
 
 Each journey's run is committed beside its scenarios file, at
 `<scenarios file without .md>/<journey>/run.json`. The app reads all three run
@@ -1061,9 +1060,9 @@ do*, a lead counting its features, and a legend that tells a flag, decided at
 release, from a setting, chosen by a person. A card shows the feature's
 title, its sub-feature count, its flag or setting, each led by its kind's glyph,
 *n req · m tested* when it
-has requirements and, past the first column, what it comes after. A proposed
-feature is dashed, and the deprecated ones are gathered, struck through, in one
-box at the end of the last column. Picking a card shows what it builds on and the
+has requirements and, past the first column, what it comes after. Proposed and
+deprecated features are drawn apart, as [Devbook Status Marks](../../design/interaction-guidelines.md#devbook-status-marks)
+says. Picking a card shows what it builds on and the
 flag it is gated by or the setting it is configured by. That chapter's scope and
 default show where its `context.md` states them. The card then shows its
 sub-features, and the model chapters and decision records its `related` names,

@@ -396,7 +396,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.With_two_cards_the_suggestions_number_from_three_and_one_takes_the_duplicate, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Not_a_duplicate_hides_the_card_and_the_suggestions_renumber_from_one]
 ```
 
-The system SHALL number the AI cards shown in triage 1 and 2, at most two of them, and number the rule-based suggestions after the last card shown.
+The system SHALL number the AI cards shown in triage from 1, at most three of them, and number the rule-based suggestions after the last card shown.
 
 #### Scenario: Two cards and three suggestions
 

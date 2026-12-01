@@ -110,9 +110,7 @@ says.
 
 It ships off and marked `BETA`
 ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
-The key is `SyncFeatures.Sync` in `Backlog.Modules.Sync.Abstractions`. The settings
-screen lists it from the feature catalog in `AppFeatures.cs`, and a person's choice
-is kept in `features.json`. The flag is retired when sync leaves `BETA`.
+Its key and where a person's choice is kept are [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters). The flag is retired when sync leaves `BETA`.
 
 ## Over MCP
 
@@ -138,13 +136,13 @@ containers and adapters are the
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Work](../work/domain.task.md#task) | OHS + Published Language (Sync = supplier) | Replica push and pull | `TaskChange`, `TaskPayload` and `PushTasksRequest`; local ADR 0005 | A task document comes back whole, never moved backwards ([Change Precedence](domain.md#change-precedence)). |
-| [Sessions](../sessions/domain.md#session-log) | OHS + Published Language (Sync = supplier) | Replica push and pull | `SessionRecord` and `SessionRecordEntry`; local ADR 0005 §Session records | No machine can overwrite another's record ([Session Record Key](domain.md#session-record-key)). |
-| [Devbook](../devbook/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | `AnnotationChange` and `AnnotationPayload`; local ADR 0011 | A remark replicates on a task's terms, under Change Precedence. |
-| [Devbook](../devbook/domain.md#subject-state) | OHS + Published Language (Sync = supplier) | Replica push and pull | `DevbookSubjectChange` and `DevbookSubjectPayload`; local ADR 0044 | A subject's state comes back whole, under Change Precedence with no tombstone. |
-| [Notifications](../notifications/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull, a reply mailbox, and push-only nudges | `NotificationChange` with its `NotificationPushPreview`, and `RegisterPushInstallationRequest`; local ADR 0039 | Each notification has one writer, and a reply reaches only its own owner. |
+| [Work](../work/domain.task.md#task) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Work documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 | A task document comes back whole, never moved backwards ([Change Precedence](domain.md#change-precedence)). |
+| [Sessions](../sessions/domain.md#session-log) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Sessions documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0005 §Session records | No machine can overwrite another's record ([Session Record Key](domain.md#session-record-key)). |
+| [Devbook](../devbook/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The remark documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0011 | A remark replicates on a task's terms, under Change Precedence. |
+| [Devbook](../devbook/domain.md#subject-state) | OHS + Published Language (Sync = supplier) | Replica push and pull | The subject-state documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0044 | A subject's state comes back whole, under Change Precedence with no tombstone. |
+| [Notifications](../notifications/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull, a reply mailbox, and push-only nudges | The Notifications documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0039 | Each notification has one writer, and a reply reaches only its own owner. |
 | [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Inbox = customer of the intake channel) | Async handoff through an intake port and an outbox | local ADR 0009; attachments, local ADR 0014 | A capture reaches the desktop once, keyed by its own id. |
-| [Events](../events/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | `KnowledgeEventChange`, kinds `knowledge-event` and `event-series`; local ADR 0050 | A document comes back whole under Change Precedence, a removed event as a tombstone. |
+| [Events](../events/context.md) | OHS + Published Language (Sync = supplier) | Replica push and pull | The Events documents of [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters); local ADR 0050 | A document comes back whole under Change Precedence, a removed event as a tombstone. |
 
 The routes, workers and merges behind each row are the
 [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block

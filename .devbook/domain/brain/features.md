@@ -314,7 +314,7 @@ Selecting a repository node shows the link's chip. A gold chip opens that reposi
 type: feature
 depends-on: [.devbook/domain/brain/features.md#atlas-edges]
 feature-flag: .devbook/domain/brain/context.md#lobes-atlas
-related: [.devbook/domain/brain/requirements.md#lobes-atlas, .devbook/domain/brain/features.md#para-organization, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#motion-and-reduced-motion, .devbook/design/accessibility.md#target-sizes-and-text, .devbook/design/accessibility.md#focus-visibility]
+related: [.devbook/domain/brain/requirements.md#lobes-atlas, .devbook/domain/brain/features.md#para-organization, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#motion-and-reduced-motion, .devbook/design/interaction-guidelines.md#atlas-maps, .devbook/design/accessibility.md#target-sizes-and-text, .devbook/design/accessibility.md#focus-visibility]
 ```
 
 See the Brain and the devbook of every repository registered on this machine in one atlas. It opens full-window from the shell header's **Atlas**, in place of whatever was on screen. It draws each of them as a brain: drag to rotate it, scroll to zoom. Each note or chapter on a brain is a **mark**, the same thing [Atlas edges](#atlas-edges) calls a node.
@@ -339,28 +339,11 @@ When nothing in scope has a devbook, such as a repository with none pressed alon
 the atlas says so in words and offers another pick or **Ghosts**. It never draws
 an empty map or everything.
 
-**Layout.** The map fills the atlas, and everything else floats over it:
-
-- the title at the top left;
-- the left panel, with the scope card under it;
-- the picture's controls and chips at the top right;
-- the list of marks down the right;
-- the foot along the bottom.
-
-A drag or a scroll that starts on any of them leaves the camera alone.
-
-In a window 60rem wide or narrower nothing floats. The parts stack in one column, in the order the keyboard meets them:
-
-- the title;
-- the controls;
-- the chips, which keep one row and scroll sideways;
-- one disclosure that folds the panel and scope card away;
-- the map, with its list under it;
-- the foot.
+**Layout.** The map fills the atlas with the title, the panel and scope card, the controls and chips, the list of marks and the foot over it, and a narrow window stacks them in one column; where each sits is [Atlas Maps](../../design/interaction-guidelines.md#atlas-maps).
 
 **The idle turn.** The brains turn slowly on their own while nobody touches them, and **Pause** holds the turn; when it starts, stops and pauses is the recorded deviation in [Motion and Reduced Motion](../../design/interaction-guidelines.md#motion-and-reduced-motion).
 
-**The camera.** The brains move like a globe in the hand: [a drag turns them](requirements.md#requirement-a-drag-turns-the-brains-like-a-globe-in-the-hand), and a brisk one comes to rest within about a second. [A scroll zooms toward the pointer](requirements.md#requirement-a-scroll-zooms-toward-the-pointer).
+**The camera.** The brains move like a globe in the hand: [a drag turns them](requirements.md#requirement-a-drag-turns-the-brains-like-a-globe-in-the-hand), and [a scroll zooms toward the pointer](requirements.md#requirement-a-scroll-zooms-toward-the-pointer). How the camera eases and how far it zooms is [Atlas Maps](../../design/interaction-guidelines.md#atlas-maps).
 
 A press on brains still turning only stops them and selects nothing. A press on a mark that does not move selects the mark and leaves the camera where it is. [A region or Labels toggle leaves the camera as it was](requirements.md#requirement-a-region-or-labels-toggle-leaves-the-camera-as-it-was), and [reduced motion holds the atlas still](requirements.md#requirement-reduced-motion-holds-the-atlas-still).
 
