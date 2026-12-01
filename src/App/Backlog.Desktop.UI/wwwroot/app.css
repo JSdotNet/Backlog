@@ -14374,18 +14374,37 @@ a.pull-request-detail-checks__name:hover {
     text-transform: uppercase;
 }
 
-/* A records fold — Decisions under 09, Technical debt under 11 — is the library's
-   FoldControl: its trigger reads as a submenu line of its chapter, one step in, with
-   the count at the far end, and its region holds the records, one step further. */
-.arc42-surface-nav__fold {
+/* The chapters are a different thing from the views above them, so the group is ruled
+   off as well as headed. */
+.arc42-surface-nav__group + .arc42-surface-nav__group--chapters {
+    padding-top: var(--spacing-lg);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+/* A chapter that holds a list — the building blocks under 05, the decision log under
+   09, the debt under 11 — is one row: the chapter's line, then the library's
+   FoldControl as a count and a chevron at its end. The list folds under the row
+   against a rule that says where it ends. */
+.arc42-surface-nav__branch {
     display: flex;
-    flex-direction: column;
-    gap: var(--spacing-2xs);
+    align-items: stretch;
     min-width: 0;
 }
 
+.arc42-surface-nav__branch > .arc42-surface-nav__item {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+.arc42-surface-nav__fold {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+}
+
 .arc42-surface-nav__fold .fold__trigger {
-    width: 100%;
     padding: var(--spacing-xs) var(--spacing-sm);
     border-radius: var(--border-radius-sm);
 }
@@ -14394,8 +14413,8 @@ a.pull-request-detail-checks__name:hover {
     background: var(--color-background-raised);
 }
 
-.arc42-surface-nav__fold .fold__chevron {
-    font-size: var(--font-size-sm);
+.arc42-surface-nav__fold .fold__trigger:focus-visible {
+    outline-offset: -2px;
 }
 
 .arc42-surface-nav__fold .fold__label {
@@ -14405,19 +14424,10 @@ a.pull-request-detail-checks__name:hover {
     min-width: 0;
 }
 
-.arc42-surface-nav__fold-title {
+/* The folder has no such chapter, so the fold is the whole row, under the number the
+   chapter would have had. */
+.arc42-surface-nav__fold--orphan {
     flex: 1 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.arc42-surface-nav__fold-heading {
-    margin: 0;
-    color: var(--color-text-primary);
-    font-size: var(--font-size-sm);
-    font-weight: normal;
 }
 
 .arc42-surface-nav__folded {
@@ -14427,12 +14437,112 @@ a.pull-request-detail-checks__name:hover {
     min-width: 0;
 }
 
-.arc42-surface-nav__fold--records .fold__trigger {
-    padding-left: calc(var(--spacing-sm) + 0.75rem);
+.arc42-surface-nav__region {
+    margin: 0 0 var(--spacing-sm) calc(var(--spacing-sm) + 0.75rem);
+    padding-left: var(--spacing-2xs);
+    border-left: var(--border-width) solid var(--color-border);
 }
 
-.arc42-surface-nav__fold--records > .fold__region > .arc42-surface-nav__folded {
-    padding-left: calc(var(--spacing-sm) + 0.75rem);
+/* The decision log's status filter: the library's radio ButtonGroup as a line of
+   small text rather than a control, the chosen word underlined, so it does not
+   outweigh the records it narrows. */
+.arc42-surface-nav__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-sm);
+    padding: 0 var(--spacing-sm) var(--spacing-2xs);
+}
+
+.arc42-surface-nav__filter-choice {
+    padding: var(--spacing-2xs) 0;
+    border: 0;
+    border-bottom: var(--border-width) solid transparent;
+    background: none;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-2xs);
+    cursor: pointer;
+}
+
+.arc42-surface-nav__filter-choice:hover {
+    color: var(--color-text-primary);
+}
+
+.arc42-surface-nav__filter-choice--pressed {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-text-primary);
+}
+
+.arc42-surface-nav__filter-choice:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.arc42-surface-nav__item {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+.arc42-surface-nav__fold {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+}
+
+.arc42-surface-nav__fold .fold__trigger {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+}
+
+.arc42-surface-nav__fold .fold__trigger:hover {
+    background: var(--color-background-raised);
+}
+
+.arc42-surface-nav__fold .fold__trigger:focus-visible {
+    outline-offset: -2px;
+}
+
+.arc42-surface-nav__fold .fold__label {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+/* The folder has no such chapter, so the fold is the whole row, under the number the
+   chapter would have had. */
+.arc42-surface-nav__fold--orphan {
+    flex: 1 1 auto;
+}
+
+.arc42-surface-nav__folded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.arc42-surface-nav__fold--nested .fold__trigger {
+    padding-left: calc(var(--spacing-sm) + 1.5rem);
+}
+
+.arc42-surface-nav__fold--nested > .fold__region > .arc42-surface-nav__folded {
+    margin: 0 0 var(--spacing-sm) calc(var(--spacing-sm) + 1.75rem);
+    padding-left: var(--spacing-2xs);
+    border-left: var(--border-width) solid var(--color-border);
+}
+
+/* The folder has no chapter for it, so the fold is a line of the chapter list: at the
+   chapters' own indent, under the number the chapter would have had; its chevron is at
+   the far end, so the numbers stay in one column. */
+.arc42-surface-nav__fold--orphan .fold__trigger {
+    padding-left: var(--spacing-sm);
+}
+
+.arc42-surface-nav__fold--orphan > .fold__region > .arc42-surface-nav__folded {
+    margin-left: calc(var(--spacing-sm) + 0.75rem);
 }
 
 /* The decision log's status filter: All, Accepted, Proposed, one chosen, each with
@@ -14581,28 +14691,6 @@ a.pull-request-detail-checks__name:hover {
     color: var(--color-text-secondary);
     font-size: var(--font-size-2xs);
     font-weight: normal;
-}
-
-/* The ADR and TDR badges wear the record overlay chips' surface and ink
-   (components.css, .c4-diagram__records), so a count reads the same on the chapter
-   list as on a card. */
-.arc42-surface-nav__badge--adr {
-    border-color: var(--color-primary);
-    background: var(--color-warning);
-    color: var(--color-primary);
-}
-
-.arc42-surface-nav__badge--tdr {
-    border-color: var(--color-error-text);
-    background: var(--color-error);
-    color: var(--color-error-text);
-}
-
-.arc42-surface-nav__none {
-    margin: 0;
-    padding: var(--spacing-xs) var(--spacing-sm);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
 }
 
 .arc42-chapter-links {

@@ -1267,7 +1267,6 @@
                                 Decisions="@SurfaceLists.Decisions"
                                 Debt="@SurfaceLists.Debt"
                                 OpenPath="@(ShowingDocument && _selected is not null ? SurfacePath(_selected.Path) : null)"
-                                HasModel="@(Workspace is not null)"
                                 OnOpenView="OpenIndexedView"
                                 OnOpenDocument="OpenSurfaceDocumentAsync" />
     </div>;

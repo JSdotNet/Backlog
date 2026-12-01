@@ -239,18 +239,18 @@ public sealed class C4DevbookPanelTests : IDisposable
 
         Assert.Equal("containers-backlog", component.Find("[data-testid='c4-zoom-key']").TextContent);
         Assert.NotEmpty(component.FindAll("[data-testid='arc42-surface-chapter'][data-documents]"));
-        Assert.Empty(component.FindAll("[data-testid='arc42-surface-documents-none']"));
     }
 
     [Fact]
-    public async Task A_view_nothing_references_says_so_rather_than_showing_an_empty_list()
+    public async Task A_view_nothing_references_marks_no_chapter()
     {
         await using var harness = CreateHarness(references: Undocumented);
 
         var component = harness.Render(null);
         harness.Settle(component);
 
-        Assert.NotEmpty(component.FindAll("[data-testid='arc42-surface-documents-none']"));
+        Assert.NotEmpty(component.FindAll("[data-testid='arc42-surface-chapter']"));
+        Assert.Empty(component.FindAll("[data-testid='arc42-surface-chapter'][data-documents]"));
     }
 
     /// <summary>
@@ -454,7 +454,6 @@ public sealed class C4DevbookPanelTests : IDisposable
 
         await component.FindAll("[data-testid='arc42-surface-view']")[0].ClickAsync(new());
 
-        Assert.Empty(component.FindAll("[data-testid='arc42-surface-documents-none']"));
         Assert.Contains("Building Block View", component.Find("[data-testid='arc42-surface-chapter'][data-documents]").TextContent, StringComparison.Ordinal);
     }
 
@@ -659,7 +658,6 @@ public sealed class C4DevbookPanelTests : IDisposable
 
         await Harness.OpenViewAsync(component, "containers-backlog");
 
-        Assert.Empty(component.FindAll("[data-testid='arc42-surface-documents-none']"));
         Assert.Contains("Building Block View", component.Find("[data-testid='arc42-surface-chapter'][data-documents]").TextContent, StringComparison.Ordinal);
     }
 
