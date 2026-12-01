@@ -26,9 +26,9 @@ How far it has come is its [Goal Progress](#goal-progress), and whether it lands
 
 A goal without a due date is due on the last day of [next](#iteration), in the person's chosen iteration length. That day is worked out on every reading, so the goal moves with the iteration until the person gives it a date.
 
-The goal is the consistency boundary for its own attachments: one item is attached once, and the counting rules see the whole set. That an item belongs to at most one goal is a rule across goals, held by [Goal Assignment](#goal-assignment). The goal's rules are in [its invariants](domain.invariants.md#goal).
+The goal is the consistency boundary for its own attachments: [an item is attached once](domain.invariants.md#invariant-an-item-is-attached-to-a-goal-once), and the counting rules see the whole set. That an item belongs to at most one goal is a rule across goals, held by [Goal Assignment](#goal-assignment). The goal's rules are in [its invariants](domain.invariants.md#goal).
 
-Deleting a goal removes it and its attachments. The work it held is unchanged and belongs to no goal.
+[Deleting a goal](requirements.md#requirement-deleting-a-goal-leaves-its-work-unchanged) removes it and its attachments, and frees the work it held.
 
 ### Goal Attachment
 
@@ -64,14 +64,11 @@ related: [.devbook/domain/goals/requirements.md#attaching-work-to-a-goal]
 
 How much of a goal is [done](#done), as `done/total` over its items. Each item counts once:
 
-- an attached plan counts each of its entries;
-- an attached task counts 1, and the pull requests it links do not count again;
-- an attached pull request counts 1;
-- an attached session counts 1, and its linked tasks and branch pull request do not count again;
-- a task attached directly and also an entry of an attached plan counts once;
-- a pull request attached directly that an attached task already links counts once;
-- a session one of whose linked tasks the goal counts on its own does not count again;
-- a pull request attached directly that is an attached session's branch pull request counts once, as the session.
+- [an attached plan counts each of its entries](requirements.md#requirement-an-attached-plan-counts-each-of-its-entries);
+- [an attached task counts once with its pull requests](requirements.md#requirement-an-attached-task-counts-once-with-its-pull-requests);
+- [an attached pull request counts once](requirements.md#requirement-an-attached-pull-request-counts-once);
+- [an attached session counts once with its tasks and pull request](requirements.md#requirement-an-attached-session-counts-once-with-its-tasks-and-pull-request);
+- [a task in an attached plan counts once](requirements.md#requirement-a-task-in-an-attached-plan-counts-once).
 
 Beside `done/total` it carries how the open items stand: doing, blocked and to do. An open session is blocked when one of its linked tasks is marked blocked. It is doing when it is running or stalled, its pull request is open or a draft, or a linked task is in progress. Otherwise it is to do. It also carries how many items were done in the last iteration, shown as `+3`. Equality is by value.
 
@@ -83,9 +80,9 @@ aliases: [forecast, landing date, lands, At risk, On track, GoalForecast]
 related: [.devbook/domain/goals/requirements.md#the-goals-view]
 ```
 
-When a goal is expected to land, and whether that is in time. The **landing date** comes from the goal's done rate: the items it had done in each of the last four iterations of the person's chosen [Iteration](#iteration) length, averaged. The open items at that rate give the iterations still needed, and the landing date is the last day of the last of them.
+When a goal is expected to land, and whether that is in time. The **landing date** comes from [the goal's done rate over the last four iterations](requirements.md#requirement-a-goal-lands-from-the-done-rate-of-the-last-four-iterations) of the person's chosen [Iteration](#iteration) length. The open items at that rate give the iterations still needed, and the landing date is the last day of the last of them.
 
-A goal is **At risk** when its landing date falls after its due date, or, for a goal without one, after the last day of [next](#iteration). It is also At risk when an open [Impediment](#impediment) [holds it back](#holds-back), even one that reads [Ready to resolve](#ready-to-resolve): only the person's Resolve lifts it. Otherwise it is **On track**. A goal with no open item is On track unless an open impediment holds it back. A goal that did no item in the last four iterations has no landing date, and is At risk while it has open items.
+A goal is **At risk** when it [lands after its due date](requirements.md#requirement-a-goal-landing-after-its-due-date-is-at-risk) or, [without one](requirements.md#requirement-a-goal-without-a-due-date-is-at-risk-when-it-lands-after-the-current-iteration), after [next](#iteration); while [an open impediment holds it back](requirements.md#requirement-an-open-impediment-puts-its-goal-at-risk), even one that reads [Ready to resolve](#ready-to-resolve); and when it [did no item in the last four iterations](requirements.md#requirement-a-goal-with-no-recent-done-rate-and-open-items-is-at-risk) and still has open items. Otherwise it is **On track**. A goal with no open item is On track unless an open impediment holds it back.
 
 ## Goal Assignment
 
@@ -97,7 +94,7 @@ aliases: [GoalAssignment]
 
 Attaches an item to a goal, and holds the one rule that spans goals: an item belongs to at most one goal. It is a service because no single goal can see the others. A plan's entry that another goal holds as an attached task counts in that goal, not in the goal that holds its plan.
 
-An item another goal holds is refused, naming that goal, unless the attach asks to move it (`moveFromOtherGoal`). The view asks the person first and attaches again with the move on yes. The item then leaves the other goal in the same change, and both goals are saved, so it is never in two.
+An item another goal holds is refused or moved as [its invariant](domain.invariants.md#invariant-an-item-belongs-to-at-most-one-goal) says; the view asks the person first and moves it on yes. Both goals are saved in the same change.
 
 Invocation semantics: command-invoked, on every attach. Its rules are in [its invariants](domain.invariants.md#goal-assignment).
 
@@ -119,9 +116,9 @@ Something outside the person's own work that holds it back, tracked until resolv
 - its history of [State Changes](#state-change);
 - the tasks, pull requests and plans it [Holds Back](#holds-back), and through them the goals it holds back.
 
-A person raises an impediment and links the work it holds back. Nothing raises one for them: a task's [blocked mark](../work/features.md#marking-a-task-blocked) raises nothing here (local [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md)).
+A person raises an impediment and links the work it holds back. Nothing raises one for them: [a task's blocked mark changes no impediment](requirements.md#requirement-a-tasks-blocked-mark-changes-no-impediment) (local [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md)).
 
-An impediment is open until a person resolves it. Once every item it holds back is [settled](#settled), it reads [Ready to resolve](#ready-to-resolve), which changes nothing on it. Its age is the working days since it was raised, counted in the person's [working week](../work/domain.md#working-week). Its rules are in [its invariants](domain.invariants.md#impediment).
+An impediment is open until a person resolves it. Once every item it holds back is [settled](#settled), it reads [Ready to resolve](#ready-to-resolve). Its age is the working days since it was raised, counted in the person's [working week](../work/domain.md#working-week). Its rules are in [its invariants](domain.invariants.md#impediment).
 
 ### Impediment State
 
@@ -158,7 +155,7 @@ type: entity
 aliases: [history, StateChange]
 ```
 
-One step in an impediment's history: the state it moved to, the day, and who it was with, such as "Reported · bank support". The history is in the order the steps happened, and the first step is always `New`.
+One step in an impediment's history: the state it moved to, the day, and who it was with, such as "Reported · bank support". The history is in the order [every move](domain.invariants.md#invariant-every-move-is-recorded) happened, [starting at `New`](domain.invariants.md#invariant-an-impediment-starts-new).
 
 ### Holds Back
 
@@ -181,7 +178,7 @@ on the branch of a session the goal counts.
 
 A pull request is named by its own identity, so one that no task links can be held back too. A plan is named by its tag, so an entry filed later is held back as well. A session is not a kind an impediment holds back.
 
-Equality is by kind and identity. Linking or unlinking an item changes nothing on the work it names. The goals an impediment holds back are the goals of its items, read on every reading. An item stays held back once its work is [settled](#settled), until the person unlinks it or resolves the impediment.
+Equality is by kind and identity. The goals an impediment holds back are the goals of its items, read on every reading. An item stays held back once its work is [settled](#settled), until the person unlinks it or resolves the impediment.
 
 ## Blocked Task Policy
 
@@ -228,18 +225,18 @@ aliases: [iteration, window, last, next, Iteration]
 related: [.devbook/domain/goals/domain.invariants.md#iteration, .devbook/domain/goals/context.md#iteration-length, .devbook/domain/goals/context.md#two-week-start]
 ```
 
-A viewing window over the calendar that nobody creates or closes, shared by the goals, impediments and stand-up. Its **length** is one of four:
+A viewing window over the calendar that nobody creates or closes, shared by the goals, impediments and stand-up. Its **length** is [one of four](domain.invariants.md#invariant-an-iteration-has-one-of-four-lengths):
 
 | Length | One window |
 |---|---|
 | Day | one working day of the person's [working week](../work/domain.md#working-week) |
-| Week | Monday to Friday |
-| Two weeks | fourteen days from the [two-week start](context.md#two-week-start), or a whole number of fourteen days before or after it |
-| Month | one calendar month, from its first day to its last |
+| Week | [Monday to Friday](domain.invariants.md#invariant-a-week-runs-monday-to-friday) |
+| Two weeks | fourteen days from the [two-week start](context.md#two-week-start), or [a whole number of fourteen days](domain.invariants.md#invariant-two-week-windows-keep-to-their-start) before or after it |
+| Month | [one calendar month](domain.invariants.md#invariant-a-month-is-a-calendar-month) |
 
 Until a person chooses a two-week start, two-week windows count from the Monday of the current week.
 
-**Next** is the window that holds today, or the first window after today when it falls in none, such as a Saturday in a Monday-to-Friday week. **Last** is the window just before next. On Saturday 17 October 2026, with Week chosen, last is 12 to 16 October and next is 19 to 23 October.
+**Next** is the window that holds today, or the first window after today when it falls in none, such as a Saturday in a Monday-to-Friday week. **Last** is [the window just before next](domain.invariants.md#invariant-last-comes-just-before-next). On Saturday 17 October 2026, with Week chosen, last is 12 to 16 October and next is 19 to 23 October.
 
 Equality is by length and first day.
 
@@ -258,7 +255,7 @@ related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/
 
 A task is done when its status is Done, or when every pull request it links is merged; either is enough. A task with no linked pull request is done only by its status. A pull request is done when merged. A plan's entry is a task, done the same way. An item was done on the day its task was [completed](../work/domain.md#completed), or its last pull request merged.
 
-A session is done when the pull request on its branch is merged, or when it has linked tasks and every one is done. Its [state](../sessions/domain.md#session-state) never makes it done: a finished session may have shipped nothing. It was done on the earlier of the day that pull request merged and the day its last linked task was done.
+A session is [done by its work](requirements.md#requirement-an-attached-session-is-done-by-its-work), never by its [state](../sessions/domain.md#session-state): a finished session may have shipped nothing. It was done on the earlier of the day its branch pull request merged and the day its last linked task was done.
 
 ### Settled
 
@@ -289,9 +286,9 @@ aliases: [Ready to resolve, ready to resolve, resolvable]
 related: [.devbook/domain/goals/domain.md#impediment, .devbook/domain/goals/domain.md#stand-up-reading, .devbook/domain/goals/domain.invariants.md#stand-up-reading, .devbook/domain/goals/features.md#seeing-an-impediment-ready-to-resolve]
 ```
 
-An open [Impediment](#impediment) is ready to resolve when it holds back at least one item and every held-back item is [settled](#settled). It is a reading, not a state. [Stand-up Reading](#stand-up-reading) decides it on every reading and stores nothing, so it appears when the last item settles and goes when one comes back, such as a task reopened from `done`.
+An open [Impediment](#impediment) is ready to resolve [when every item it holds back is settled](domain.invariants.md#invariant-ready-to-resolve-needs-every-held-back-item-settled), and [never while it holds back nothing](domain.invariants.md#invariant-an-impediment-that-holds-back-nothing-is-never-ready-to-resolve). It is a reading, not a state. [Stand-up Reading](#stand-up-reading) decides it on every reading and stores nothing, so it appears when the last item settles and goes when one comes back, such as a task reopened from `done`.
 
-It moves nothing. The impediment keeps its [state](#impediment-state) and history, and stays among the open impediments until the person resolves it. An impediment that holds back nothing is never ready: nothing it names can tell it is out of the way.
+[It moves nothing](domain.invariants.md#invariant-reading-ready-to-resolve-moves-nothing): the impediment stays among the open impediments until the person resolves it.
 
 ### Stand-up
 
@@ -310,7 +307,7 @@ type: term
 related: [.devbook/domain/goals/features.md#the-stand-up, .devbook/domain/work/domain.task.md#readiness]
 ```
 
-The work a stand-up expects in the next iteration. Nobody picks it; it is derived from three sources, each item listed once:
+The work a stand-up expects in the next iteration. Nobody picks it; it is [derived from three sources](requirements.md#requirement-planned-is-derived-from-three-sources), each item listed once:
 
 - the items goals hold that are in progress and not blocked;
 - the items due inside the next window, under No goal when no goal holds them;
