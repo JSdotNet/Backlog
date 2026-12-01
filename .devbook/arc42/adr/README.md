@@ -101,7 +101,7 @@ between inherited ADRs 0005 and 0009.
 - **[0072 — The Tasks pane groups by plan, and a plan is queued only as a whole](0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md)** *(accepted, built in PR #2018; changes 0038's queue popover into a docked column, extends 0032's My Day rule to plans)*
 - **[0073 — The bounded contexts are redrawn](0073-the-bounded-contexts-are-redrawn.md)** *(proposed, not yet built; Work, Insights, Repositories and Goals, Technology Stack dissolved; amends 0050 and 0072)*
 - **[0074 — Infrastructure is organised by technology, never by bounded context](0074-infrastructure-is-organised-by-technology-never-by-context.md)** *(proposed, not yet built; one `.Adapters` project per context; amends 0064 §1)*
-- **[0076 — The Brain gains a life lens, collections, a journal and books](0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md)** *(proposed, not yet built; work/personal lens, collection tabs, File from the inbox area, book and journal notes; extends 0025, 0026 §3 and 0052)*
+- **[0076 — The Brain gains a life lens, collections, a journal and books](0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md)** *(accepted, built by plan `brain-lens-journal-books` through pull request #2155; work/personal lens, collection tabs, File from the inbox area, book and journal notes; extends 0025, 0026 §3 and 0052)*
 - **[0077 — Review folders are read-only areas beside the devbook sections](0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md)** *(proposed, not yet built; a shared registry field, remarks, and record state inside `adr/` and `tdr/`; amends 0044 §1)*
 
 ## Inherited decisions
