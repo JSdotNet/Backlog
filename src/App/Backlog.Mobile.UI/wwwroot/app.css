@@ -733,8 +733,21 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
 */
 .content:has(> .journal-today) { display: flex; flex-direction: column; padding-bottom: 0; }
 .journal-today { display: flex; flex: 1; flex-direction: column; gap: .75rem; }
-.journal-today__header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.journal-today__titles { display: grid; gap: .125rem; }
+/* Back control, the day centred, the sync mark: the two ends are as wide as each other
+   so the day sits in the middle whether or not the sync mark shows. */
+.journal-today__header { display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr); align-items: center; gap: .5rem; }
+.journal-today__back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    width: 44px;
+    height: 44px;
+    margin-left: -.625rem;
+    color: var(--color-text-primary);
+}
+.journal-today__end { display: flex; justify-content: flex-end; }
+.journal-today__titles { display: grid; gap: .125rem; justify-items: center; text-align: center; }
 .journal-today__title { margin: 0; font-family: var(--font-family-heading); font-size: var(--font-size-lg); }
 .journal-today__date { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 .journal-today__sync {
@@ -823,3 +836,48 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
 }
 .journal-composer__send { background: var(--color-primary); color: var(--color-text-inverse); }
 .journal-composer__send:disabled { background: var(--color-background-raised); color: var(--color-text-disabled); }
+
+/*
+  The journal's past days (.devbook/domain/inbox/features.md#journal-on-the-phone):
+  the title, the search field, the week strip with today marked on the primary
+  surface and a day with no journal faint, then one card a day. A card is the whole
+  link, at least 44px tall.
+*/
+.journal-days { display: flex; flex-direction: column; gap: .75rem; }
+.journal-days__header { display: flex; flex-direction: column; gap: .75rem; }
+.journal-days__title { margin: 0; font-family: var(--font-family-heading); font-size: 1.625rem; }
+.journal-days__search .field__input { min-height: 44px; width: 100%; font-family: var(--font-family-base); font-size: var(--font-size-base); }
+
+.journal-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.journal-week__day {
+    display: grid;
+    justify-items: center;
+    padding: .125rem 0;
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+.journal-week__number { color: var(--color-text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.journal-week__day--empty { opacity: .6; }
+.journal-week__day--empty .journal-week__number { font-weight: var(--font-weight-normal); }
+.journal-week__day--today { background: var(--color-primary); color: var(--color-text-inverse); opacity: 1; }
+.journal-week__day--today .journal-week__number { color: var(--color-text-inverse); }
+
+.journal-days__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .625rem; }
+.journal-day {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-height: 44px;
+    padding: .75rem .875rem;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    text-decoration: none;
+}
+.journal-day__head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.journal-day__name { font-weight: var(--font-weight-semibold); }
+.journal-day__counts, .journal-day__first { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.journal-day__counts { white-space: nowrap; }
+.journal-day__first { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

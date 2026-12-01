@@ -207,7 +207,8 @@ public sealed class SharedContentCapture : IDisposable
             }
 
             var words = content.Draft.Length > 0 ? content.Draft : content.Photo?.Name;
-            if (await _notes.AppendJournalLineAsync(words, life: null, isTask: false, photos) is null) return;
+            // day: null is today: a share always lands on today, whichever day the Journal shows.
+            if (await _notes.AppendJournalLineAsync(day: null, words, life: null, isTask: false, photos) is null) return;
 
             Status = null;
             Show(JournalRoute);

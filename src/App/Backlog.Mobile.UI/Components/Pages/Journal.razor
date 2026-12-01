@@ -1,4 +1,5 @@
 @page "/journal"
+@page "/journal/{DayText}"
 @using System.Globalization
 @using Backlog.Mobile.UI.Notes
 @using Backlog.Mobile.UI.TalkNotes
@@ -37,10 +38,16 @@
     and drops → task after each line, which is a decision about that line alone.
     Dictation appends to the words, as it does in a note. Every control is at least
     44px (accessibility.md#target-sizes-and-text).
+
+    The header's back control opens the past days (JournalDays). A past day opens
+    here too, at /journal/yyyy-MM-dd, in the same layout and as editable: its title
+    is the day rather than Today, and send writes the line into that day's journal,
+    stamped with the time now. An address naming no day, or a day still to come,
+    shows today.
 *@
 
 @{
-    var today = Today;
+    var today = Day;
     var row = Notes.Journal(today);
     var entries = JournalLine.Parse(row?.Body);
     var photoTimes = JournalLine.PhotoTimes((row?.Attachments ?? []).Select(file => file.Name));
@@ -49,15 +56,21 @@
 
 <section class="journal-today" data-testid="journal-today">
     <header class="journal-today__header">
+        <a class="journal-today__back" href="@JournalDays.Href" aria-label="Past days" title="Past days" data-testid="journal-back">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+        </a>
         <div class="journal-today__titles">
-            <h1 class="journal-today__title">Today</h1>
+            <h1 class="journal-today__title">@(IsToday ? "Today" : today.ToString("ddd d MMM", CultureInfo.InvariantCulture))</h1>
             <span class="journal-today__date" data-testid="journal-date">@today.ToString("dddd d MMMM", CultureInfo.InvariantCulture)</span>
         </div>
-        @if (row is not null)
-        {
-            <span class="journal-today__sync @(_waiting ? "journal-today__sync--waiting" : null)"
-                  role="status" data-testid="journal-sync">@(_waiting ? "Waiting to sync" : "Synced")</span>
-        }
+        <span class="journal-today__end">
+            @if (row is not null)
+            {
+                <span class="journal-today__sync @(_waiting ? "journal-today__sync--waiting" : null)"
+                      role="status" data-testid="journal-sync">@(_waiting ? "Waiting to sync" : "Synced")</span>
+            }
+        </span>
     </header>
 
     <ButtonGroup CssClass="journal-today__lenses" AriaLabel="Show entries" TestId="journal-lenses" data-roving-buttons>
@@ -73,8 +86,8 @@
 
     @if (shown.Count == 0)
     {
-        <EmptyState Title="@(entries.Count == 0 ? "Nothing jotted today" : "No lines in this life today")"
-                    Description="@(entries.Count == 0 ? "Write a line below. It is stamped with the time and kept in today's journal." : "Lines for the other life are under All.")"
+        <EmptyState Title="@(entries.Count == 0 ? (IsToday ? "Nothing jotted today" : "Nothing jotted that day") : (IsToday ? "No lines in this life today" : "No lines in this life that day"))"
+                    Description="@(entries.Count == 0 ? (IsToday ? "Write a line below. It is stamped with the time and kept in today's journal." : "Write a line below. It is stamped with the time now and kept in that day's journal.") : "Lines for the other life are under All.")"
                     TestId="journal-empty" />
     }
     else
@@ -194,7 +207,21 @@
     private bool _canTakePhoto;
     private bool _picking;
 
+    /// <summary>The day the address names, <c>yyyy-MM-dd</c>; none opens today.</summary>
+    [Parameter]
+    public string? DayText { get; set; }
+
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    /// <summary>The past day the address names, or null for today: an address naming
+    /// no day, today or a day still to come.</summary>
+    private DateOnly? PastDay =>
+        JournalDay.TryParseTitle(DayText, out var day) && day < Today ? day : null;
+
+    /// <summary>The day shown and written to.</summary>
+    private DateOnly Day => PastDay ?? Today;
+
+    private bool IsToday => PastDay is null;
 
     private bool CanSend => !_sending && _draft.Trim().Length > 0;
 
@@ -212,6 +239,10 @@
         if (Picker is WebAttachmentPicker web) web.Unrequested += OnUnrequestedAsync;
         RefreshWaiting();
     }
+
+    /// <summary>Another day opened over this one — a card of the past days, or the
+    /// tab back to today — says where its own journal stands.</summary>
+    protected override void OnParametersSet() => RefreshWaiting();
 
     /// <summary>Asked after the first render, as the note page asks: prerendered on the
     /// server there is no browser to ask. A pull then brings a line another phone wrote
@@ -255,7 +286,7 @@
     }
 
     private void RefreshWaiting() =>
-        _waiting = Notes.Journal(Today) is { } row && NoteOutboxKind.Holds(Outbox, row.Id);
+        _waiting = Notes.Journal(Day) is { } row && NoteOutboxKind.Holds(Outbox, row.Id);
 
     private void OnDraftChanged(string value) => _draft = value ?? string.Empty;
 
@@ -280,7 +311,9 @@
                 ? [await Composer.PrepareAsync(photo, sendOriginals: false)]
                 : null;
 
-            var written = await Notes.AppendJournalLineAsync(_draft, _life, _isTask, photos);
+            // Today's line goes to the day it is written on, so a page left open past
+            // midnight starts the new day; a past day's goes to that day.
+            var written = await Notes.AppendJournalLineAsync(PastDay, _draft, _life, _isTask, photos);
             if (written is null) return;
 
             _draft = string.Empty;
