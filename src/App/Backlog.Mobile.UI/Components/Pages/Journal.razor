@@ -11,6 +11,7 @@
 @inject ISpeechTranscriber Speech
 @inject TimeProvider Clock
 @inject AppLifecycle Lifecycle
+@inject JournalDrafts Drafts
 @inject NavigationManager Navigation
 @inject IJSRuntime Js
 @implements IDisposable
@@ -31,13 +32,16 @@
     under All only, as the desktop's lens shows it (ADR 0076 §1).
 
     Each line shows its time, its words, its life, "→ inbox tonight" while it is a
-    task line - its [ ] reaches the Inbox at the end of the day, from the desktop -
-    and a photo mark when a photo was sent with it. The line names no photo: the
+    task line of today - its [ ] reaches the Inbox at the end of the day, from the
+    desktop - and "→ inbox" on a past day, whose send was due at that day's end and is
+    the desktop's to know about; and a photo mark when a photo was sent with it. The line names no photo: the
     photo is attached to the day's journal note under a name that starts with the
     line's time (JournalLine.PhotoName), which is what the mark reads.
 
     The composer keeps its life between lines - a person jots a run of work lines -
     and drops → task after each line, which is a decision about that line alone.
+    Unsent words belong to the day they were written for (JournalDrafts): leaving the
+    tab keeps them, and another day opens on its own.
     Dictation appends to the words, as it does in a note. Every control is at least
     44px (accessibility.md#target-sizes-and-text).
 
@@ -116,8 +120,11 @@
                                 }
                                 @if (entry.IsTask)
                                 {
+                                    @* Today's task waits for tonight's send; a past day's
+                                       was due at that day's end, and only the desktop knows
+                                       whether it went, so it says where it goes, not when. *@
                                     <Badge BaseClass="journal-entry__chip" Kind="task" TestId="journal-entry-task"
-                                           Title="A task line: it reaches the Inbox at the end of the day">→ inbox tonight</Badge>
+                                           Title="@(IsToday ? "A task line: it reaches the Inbox at the end of the day" : "A task line: the desktop sends it to the Inbox at that day's end, or at its next send")">@(IsToday ? "→ inbox tonight" : "→ inbox")</Badge>
                                 }
                                 else if (entry.IsSent)
                                 {
@@ -149,15 +156,15 @@
         }
 
         <div class="journal-composer__toggles">
-            <AppButton OnClick="ToggleLife" CssClass="@($"journal-composer__life journal-composer__life--{_life}")"
-                       aria-label="@($"Life: {LifeLabel(_life)}. Switch to {LifeLabel(Other(_life))}")"
-                       title="@($"Switch to {LifeLabel(Other(_life))}")"
-                       TestId="journal-life">@LifeLabel(_life)</AppButton>
-            <ToggleButton Pressed="_isTask" PressedChanged="pressed => _isTask = pressed"
+            <AppButton OnClick="ToggleLife" CssClass="@($"journal-composer__life journal-composer__life--{Drafts.Life}")"
+                       aria-label="@($"Life: {LifeLabel(Drafts.Life)}. Switch to {LifeLabel(Other(Drafts.Life))}")"
+                       title="@($"Switch to {LifeLabel(Other(Drafts.Life))}")"
+                       TestId="journal-life">@LifeLabel(Drafts.Life)</AppButton>
+            <ToggleButton Pressed="_current.IsTask" PressedChanged="pressed => _current.IsTask = pressed"
                           CssClass="journal-composer__task"
                           Title="Write the line as a task: it goes to the Inbox tonight"
                           TestId="journal-task">→ task</ToggleButton>
-            @if (_photo is { } photo)
+            @if (_current.Photo is { } photo)
             {
                 <AppButton Variant="ButtonVariant.Ghost" OnClick="RemovePhoto" CssClass="journal-composer__photo-chip"
                            aria-label="@($"Remove the photo {photo.Name}")" TestId="journal-photo-remove">
@@ -168,7 +175,7 @@
         </div>
 
         <div class="journal-composer__row">
-            <TextArea Id="@DraftFieldId" Value="@_draft" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
+            <TextArea Id="@DraftFieldId" Value="@_current.Text" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
                       Placeholder="What's happening?" Rows="2" Bare="true" TestId="journal-draft" />
             <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync"
                           Disabled="@(_speechSupported != true)"
@@ -179,7 +186,7 @@
             </ToggleButton>
             <IconButton AriaLabel="@(_canTakePhoto ? "Take photo" : "Choose a photo")"
                         Title="@(_canTakePhoto ? "Take photo" : "Choose a photo")"
-                        Disabled="_picking" OnClick="PickPhotoAsync"
+                        Disabled="@(_picking || _sending)" OnClick="PickPhotoAsync"
                         CssClass="journal-composer__tool" TestId="journal-photo">
                 <CameraIcon Size="18" />
             </IconButton>
@@ -199,10 +206,14 @@
     private static readonly (string Lens, string Label)[] Lenses = [(LensAll, "All"), (Work, "Work"), (Personal, "Personal")];
 
     private string _lens = LensAll;
-    private string _life = Work;
-    private bool _isTask;
-    private string _draft = string.Empty;
-    private DraftAttachment? _photo;
+
+    /// <summary>The draft of the day this page opened on; see <see cref="JournalDrafts"/>.</summary>
+    private JournalDraft _current = new();
+
+    /// <summary>The address's day the draft was taken for, so a parent's re-render
+    /// keeps the draft in hand — past midnight too — and only another address swaps it.</summary>
+    private string? _draftFor;
+    private bool _drafted;
     private bool _sending;
     private bool _waiting;
     private bool _disposed;
@@ -242,7 +253,7 @@
 
     private bool IsToday => PastDay is null;
 
-    private bool CanSend => !_sending && _draft.Trim().Length > 0;
+    private bool CanSend => !_sending && _current.Text.Trim().Length > 0;
 
     private DictationSession Dictation => _dictation ??= new DictationSession(Speech);
 
@@ -260,9 +271,17 @@
     }
 
     /// <summary>Another day opened over this one — a card of the past days, or the
-    /// tab back to today — says where its own journal stands.</summary>
+    /// tab back to today — says where its own journal stands and brings its own draft:
+    /// unsent words belong to the day they were written for (JournalDrafts).</summary>
     protected override void OnParametersSet()
     {
+        if (!_drafted || !string.Equals(_draftFor, DayText, StringComparison.Ordinal))
+        {
+            _current = Drafts.For(Day);
+            _draftFor = DayText;
+            _drafted = true;
+        }
+
         RefreshWaiting();
         if (Compose) _focusDraft = true;
     }
@@ -334,15 +353,17 @@
     private void RefreshWaiting() =>
         _waiting = Notes.Journal(Day) is { } row && NoteOutboxKind.Holds(Outbox, row.Id);
 
-    private void OnDraftChanged(string value) => _draft = value ?? string.Empty;
+    private void OnDraftChanged(string value) => _current.Text = value ?? string.Empty;
 
-    private void ToggleLife() => _life = Other(_life);
+    private void ToggleLife() => Drafts.Life = Other(Drafts.Life);
 
     /// <summary>
     /// Writes the line into today's journal, stamped with the time now, tagged with the
     /// composer's life and marked a task when → task is on, with the photo when one is
-    /// waiting. The words, the photo and → task are cleared once it is kept; the life
-    /// stays. A write that fails keeps everything and says why.
+    /// waiting. The day's draft is cleared once it is kept; the life stays. A write that
+    /// fails keeps the words and → task and says why. Its photo goes: it was moved into
+    /// the outbox folder to be sent, so that copy is let go rather than left behind, and
+    /// a retry could not send it again.
     /// </summary>
     private async Task SendAsync()
     {
@@ -351,30 +372,47 @@
         _sending = true;
         _status = null;
 
+        // The draft this send is for, whichever day opens while it runs.
+        var draft = _current;
+        AttachmentMetadata? prepared = null;
+
         try
         {
-            IReadOnlyList<AttachmentMetadata>? photos = _photo is { } photo
-                ? [await Composer.PrepareAsync(photo, sendOriginals: false)]
-                : null;
+            if (draft.Photo is { } photo)
+            {
+                prepared = await Composer.PrepareAsync(photo, sendOriginals: false);
+                draft.Photo = null;
+            }
 
             // Today's line goes to the day it is written on, so a page left open past
             // midnight starts the new day; a past day's goes to that day.
-            var written = await Notes.AppendJournalLineAsync(PastDay, _draft, _life, _isTask, photos);
-            if (written is null) return;
+            var written = await Notes.AppendJournalLineAsync(PastDay, draft.Text, Drafts.Life, draft.IsTask, prepared is null ? null : [prepared]);
+            if (written is null)
+            {
+                Release(prepared);
+                return;
+            }
 
-            _draft = string.Empty;
-            _isTask = false;
-            _photo = null;
+            draft.Clear();
             RefreshWaiting();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _status = $"Couldn't keep the line: {ex.Message}";
+            Release(prepared);
+            _status = prepared is null
+                ? $"Couldn't keep the line: {ex.Message}"
+                : $"Couldn't keep the line, and its photo was let go: {ex.Message}";
         }
         finally
         {
             _sending = false;
         }
+    }
+
+    /// <summary>Deletes a photo's copy from the outbox folder once no line will send it.</summary>
+    private void Release(AttachmentMetadata? prepared)
+    {
+        if (prepared is not null) Files.Release(prepared.Id);
     }
 
     private async Task PickPhotoAsync()
@@ -435,8 +473,8 @@
             }
             else
             {
-                if (_photo is { } replaced) TalkNoteFiles.Discard(replaced);
-                _photo = staged;
+                if (_current.Photo is { } replaced) TalkNoteFiles.Discard(replaced);
+                _current.Photo = staged;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -448,8 +486,8 @@
     /// <summary>Takes the waiting photo off the next line and drops its staged copy.</summary>
     private void RemovePhoto()
     {
-        if (_photo is { } photo) TalkNoteFiles.Discard(photo);
-        _photo = null;
+        if (_current.Photo is { } photo) TalkNoteFiles.Discard(photo);
+        _current.Photo = null;
     }
 
     private async Task OnSpeechToggledAsync(bool pressed)
@@ -491,8 +529,8 @@
         else
         {
             _status = null;
-            var existing = _draft.TrimEnd();
-            _draft = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+            var existing = _current.Text.TrimEnd();
+            _current.Text = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
         }
 
         if (!_disposed) await InvokeAsync(StateHasChanged);

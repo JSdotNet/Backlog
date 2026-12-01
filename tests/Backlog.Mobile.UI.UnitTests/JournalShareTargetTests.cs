@@ -1,4 +1,5 @@
 using Backlog.Mobile.UI.Notes;
+using Backlog.Mobile.UI.Outbox;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -85,6 +86,24 @@ public sealed class JournalShareTargetTests
     }
 
     [Fact]
+    public void A_shared_photo_whose_journal_write_fails_leaves_no_copy_in_the_outbox_folder()
+    {
+        var store = new RefusingAddStore { Refuse = true };
+        using var host = ShellHost.Paired(store: store, clock: new FakeTimeProvider(Now));
+        var app = host.Open();
+
+        var photo = host.Picker.File("IMG_2041.jpg", "image/jpeg", File.ReadAllBytes(TestFolders.Fixture("slide-photo.jpg")));
+        host.Share.ShareToJournal(text: null, photo: photo);
+
+        app.WaitForAssertion(() => Assert.Contains(
+            "Couldn't add what was shared to the journal",
+            app.Find("[data-testid='share-status']").TextContent,
+            StringComparison.Ordinal));
+        var outbox = host.Service<Backlog.Mobile.UI.TalkNotes.TalkNoteFiles>().OutboxFolder;
+        Assert.True(!Directory.Exists(outbox) || Directory.GetFiles(outbox).Length == 0);
+    }
+
+    [Fact]
     public void A_shared_file_that_is_no_photo_is_not_kept_and_says_why()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
@@ -124,5 +143,27 @@ public sealed class JournalShareTargetTests
 
         app.WaitForAssertion(() => Assert.Equal(1, host.Inbox.Created));
         Assert.Null(host.Service<NoteViewProjection>().Journal(Today));
+    }
+
+    /// <summary>A device store whose outbox refuses new entries while
+    /// <see cref="Refuse"/> is set, as a full or locked database does.</summary>
+    internal sealed class RefusingAddStore : IDeviceStore
+    {
+        private readonly InMemoryDeviceStore _inner = new();
+
+        public bool Refuse { get; set; }
+
+        public IReadOnlyList<OutboxEntry> ReadOutbox() => _inner.ReadOutbox();
+
+        public Task AddAsync(OutboxEntry entry, CancellationToken cancellationToken = default) =>
+            Refuse ? Task.FromException(new IOException("The database is full.")) : _inner.AddAsync(entry, cancellationToken);
+
+        public Task UpdateAsync(OutboxEntry entry, CancellationToken cancellationToken = default) => _inner.UpdateAsync(entry, cancellationToken);
+
+        public Task RemoveAsync(Guid id, CancellationToken cancellationToken = default) => _inner.RemoveAsync(id, cancellationToken);
+
+        public CachedInbox? ReadInbox() => _inner.ReadInbox();
+
+        public Task SaveInboxAsync(CachedInbox inbox, CancellationToken cancellationToken = default) => _inner.SaveInboxAsync(inbox, cancellationToken);
     }
 }

@@ -1747,6 +1747,38 @@ The system SHALL show, on the Brain's Journal tab, today's day and its file `jou
 - **Then** it shows Monday 30 November and `journal/2026/11/2026-11-30.md`
 - **And** the days list reads today with 0, then Friday 27 with 2
 
+### Requirement: An open Journal turns the day at midnight
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.An_open_journal_on_today_turns_the_day_at_midnight, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_past_day_picked_by_hand_stays_past_midnight_and_the_list_names_the_new_today]
+```
+
+The system SHALL, when the Journal tab is left open past midnight on today, show the new today with its entry box, and SHALL keep a past day the reader picked, naming the new today in the days list.
+
+#### Scenario: Still up after midnight
+
+- **Given** the Journal tab open on Monday 30 November
+- **When** the clock passes midnight
+- **Then** it shows Tuesday 1 December, `journal/2026/12/2026-12-01.md` and the entry box
+
+### Requirement: A clarify Journal outcome adds its entry once
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainInboxTests.Journal_retried_after_a_failed_stamp_adds_the_entry_once, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainInboxTests.Journal_starts_todays_day_appends_the_note_and_moves_the_original]
+```
+
+The system SHALL, when the clarify queue's Journal outcome is retried after its entry was appended and setting the note aside failed, find the entry in today's file and set the note aside without appending it again. A retry on a later day finds no entry in that day's file and appends one there.
+
+#### Scenario: The stamp failed, then the retry
+
+- **Given** the Journal outcome appended *Gutter* to today's file and could not write the stamped note into `archive/processed/`
+- **When** the reader presses Journal again on the note still in the inbox
+- **Then** today's file holds the *Gutter* entry once, and the note is stamped and moved
+
 ### Requirement: An entry is a timed line, tagged with the lens
 
 ```meta

@@ -14,6 +14,10 @@
 
     The journal is the one writer; this view reads it again whenever the journal says
     a file was written, the box, Ctrl+J and the end-of-day send alike.
+
+    Left open past midnight it turns the day: a view on today moves to the new today,
+    its entry box with it, and a past day picked by hand stays where it is, with the
+    days list naming the new today.
 *@
 
 <div class="brain-journal" data-testid="brain-journal">
@@ -175,6 +179,13 @@
     private string? _sendStatus;
     private bool _disposed;
 
+    /// <summary>Whether the view shows today as the day goes on: true when it opened
+    /// on today or the reader picked today, false while a past day is picked.</summary>
+    private bool _followsToday = true;
+
+    /// <summary>Fires just after the next local midnight, so the view turns the day.</summary>
+    private ITimer? _midnight;
+
     private DateTime Now => Clock.GetLocalNow().DateTime;
 
     private DateOnly Today => DateOnly.FromDateTime(Now);
@@ -225,6 +236,36 @@
         if (LifeLens is not null) LifeLens.Changed += OnLensChanged;
         if (Schedule is not null) Schedule.Changed += OnLensChanged;
         await ReloadAsync();
+        ArmMidnight();
+    }
+
+    /// <summary>Sets the timer for one second past the next local midnight.</summary>
+    private void ArmMidnight()
+    {
+        if (_disposed) return;
+
+        var now = Clock.GetLocalNow();
+        var midnight = new DateTimeOffset(Today.AddDays(1).ToDateTime(TimeOnly.MinValue), now.Offset);
+        var due = midnight - now + TimeSpan.FromSeconds(1);
+        _midnight?.Dispose();
+        _midnight = Clock.CreateTimer(_ => _ = InvokeAsync(TurnTheDayAsync), null, due < TimeSpan.Zero ? TimeSpan.Zero : due, Timeout.InfiniteTimeSpan);
+    }
+
+    /// <summary>Midnight passed: a view on today moves to the new today; every view
+    /// redraws, since the days list names today.</summary>
+    private async Task TurnTheDayAsync()
+    {
+        if (_disposed) return;
+
+        if (_followsToday && _selected != Today)
+        {
+            // The words being typed stay in the box; Enter adds them to the new today.
+            _selected = Today;
+            await ReloadAsync();
+        }
+
+        ArmMidnight();
+        StateHasChanged();
     }
 
     private async Task ReloadAsync()
@@ -242,7 +283,9 @@
             return (Journal.Days(), read, text);
         });
 
-        if (_disposed) return;
+        // Another day was picked, or the day turned, while this read ran: that
+        // caller's read draws the view, not this one.
+        if (_disposed || selected != _selected) return;
         _days = days;
         _lines = lines;
         _markdown = markdown;
@@ -251,6 +294,7 @@
     private async Task SelectAsync(DateOnly day)
     {
         _selected = day;
+        _followsToday = day == Today;
         _error = null;
         await ReloadAsync();
     }
@@ -273,6 +317,7 @@
             _draft = string.Empty;
             _isTask = false;
             _selected = Today;
+            _followsToday = true;
             await ReloadAsync();
         }
         finally
@@ -342,6 +387,7 @@
     public void Dispose()
     {
         _disposed = true;
+        _midnight?.Dispose();
         Journal.Changed -= OnJournalChanged;
         if (LifeLens is not null) LifeLens.Changed -= OnLensChanged;
         if (Schedule is not null) Schedule.Changed -= OnLensChanged;

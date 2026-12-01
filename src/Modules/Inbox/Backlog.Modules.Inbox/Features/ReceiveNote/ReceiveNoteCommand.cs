@@ -174,9 +174,11 @@ public sealed class ReceiveNoteCommandHandler(
 
     /// <summary>
     /// Hands a journal note to the sink, which appends the lines the day's Brain file
-    /// lacks. Every pull of it, changed or not, so lines a missing Brain held back
-    /// arrive with the next one; the sink appends each line once however often it is
-    /// asked. A failing sink never fails the pull: the note is kept either way.
+    /// lacks. Every pull of it, changed or not, and once more on every start
+    /// (<see cref="InboxJournalCatchUp"/>), so lines a missing Brain or a failed
+    /// append held back arrive without waiting for the phone; the sink appends each
+    /// line once however often it is asked. A failing sink never fails the pull: the
+    /// note is kept either way.
     /// </summary>
     private async Task DeliverJournalAsync(InboxItem item, CancellationToken cancellationToken)
     {
@@ -186,15 +188,7 @@ public sealed class ReceiveNoteCommandHandler(
         {
             // The files go with it, fetched first, so a photo sent with a line reaches
             // the day's file with that line.
-            var note = new InboxJournalNote(item.Id, item.Title, item.BodyMd, item.CapturedAt)
-            {
-                Files = [.. item.Attachments.Select(attachment => new InboxJournalFile(
-                    attachment.Name,
-                    attachment.ContentType,
-                    attachment.IsDownloaded ? attachment.LocalPath : null))],
-            };
-
-            await journal.DeliverAsync(note, cancellationToken).ConfigureAwait(false);
+            await journal.DeliverAsync(InboxJournalCatchUp.JournalNoteOf(item), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

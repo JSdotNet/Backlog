@@ -184,11 +184,10 @@ public sealed class SharedContentCapture : IDisposable
     private async Task JournalAsync(SharedContent content)
     {
         DraftAttachment? staged = null;
+        AttachmentMetadata? prepared = null;
 
         try
         {
-            IReadOnlyList<AttachmentMetadata>? photos = null;
-
             if (content.Photo is { } photo)
             {
                 staged = await _files.StageAsync(photo, alreadyOnStrip: 0);
@@ -202,13 +201,17 @@ public sealed class SharedContentCapture : IDisposable
                     return;
                 }
 
-                photos = [await _composer.PrepareAsync(staged, sendOriginals: false)];
+                prepared = await _composer.PrepareAsync(staged, sendOriginals: false);
                 staged = null;
             }
 
             var words = content.Draft.Length > 0 ? content.Draft : content.Photo?.Name;
             // day: null is today: a share always lands on today, whichever day the Journal shows.
-            if (await _notes.AppendJournalLineAsync(day: null, words, life: null, isTask: false, photos) is null) return;
+            if (await _notes.AppendJournalLineAsync(day: null, words, life: null, isTask: false, prepared is null ? null : [prepared]) is null)
+            {
+                Release(prepared);
+                return;
+            }
 
             Status = null;
             Show(JournalRoute);
@@ -216,9 +219,18 @@ public sealed class SharedContentCapture : IDisposable
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
+            // The photo was staged, or already moved into the outbox folder to be sent:
+            // either copy is let go, since no line names it.
             if (staged is not null) TalkNoteFiles.Discard(staged);
+            Release(prepared);
             Fail($"Couldn't add what was shared to the journal: {ex.Message}");
         }
+    }
+
+    /// <summary>Deletes a photo's copy from the outbox folder once no line will send it.</summary>
+    private void Release(AttachmentMetadata? prepared)
+    {
+        if (prepared is not null) _files.Release(prepared.Id);
     }
 
     /// <summary>A journal share that could not be kept says why on the Inbox, where a

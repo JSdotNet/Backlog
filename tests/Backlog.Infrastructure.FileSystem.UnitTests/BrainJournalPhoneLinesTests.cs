@@ -73,6 +73,36 @@ public sealed class BrainJournalPhoneLinesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again()
+    {
+        var journal = NewJournal();
+        using var sink = new BrainJournalPhoneLines(journal);
+        await sink.DeliverAsync(Note("- 09:12 cofee with Sam\n- 09:12 [ ] call the bank"), Cancellation);
+
+        await sink.DeliverAsync(Note("- 09:12 coffee with Sam #personal\n- 09:12 call the bank\n- 10:00 standup"), Cancellation);
+
+        Assert.Equal(
+            ["cofee with Sam", "call the bank", "standup"],
+            journal.ReadDay(new DateOnly(2026, 12, 1)).Lines.Select(line => line.Text));
+    }
+
+    [Fact]
+    public async Task A_phone_line_edited_in_the_brain_file_is_not_appended_again()
+    {
+        var journal = NewJournal();
+        using var sink = new BrainJournalPhoneLines(journal);
+        await sink.DeliverAsync(Note("- 09:12 cofee with Sam"), Cancellation);
+        File.WriteAllText(
+            Path.Combine(Brain, DayFile),
+            Read(DayFile).Replace("- 09:12 cofee with Sam #phone", "- 09:12 [ ] Coffee with Sam, ask about the van #work #phone", StringComparison.Ordinal));
+
+        await sink.DeliverAsync(Note("- 09:12 cofee with Sam"), Cancellation);
+
+        var line = Assert.Single(journal.ReadDay(new DateOnly(2026, 12, 1)).Lines);
+        Assert.Equal("Coffee with Sam, ask about the van", line.Text);
+    }
+
+    [Fact]
     public async Task Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count()
     {
         var journal = NewJournal();

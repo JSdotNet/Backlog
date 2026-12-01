@@ -186,6 +186,78 @@ public sealed class JournalScreenTests
         Assert.Equal("Show entries", app.Find("[data-testid='journal-lenses']").GetAttribute("aria-label"));
     }
 
+    [Fact]
+    public void Unsent_words_wait_for_their_day_when_the_tab_is_left()
+    {
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
+        var app = Open(host);
+        Type(app, "Half a thought");
+        app.Find("[data-testid='journal-task']").Click();
+
+        host.Navigation.NavigateTo("inbox");
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='journal-composer']")));
+        host.Navigation.NavigateTo("journal");
+
+        app.WaitForAssertion(() => Assert.Equal("Half a thought", Draft(app)));
+        Assert.Equal("true", app.Find("[data-testid='journal-task']").GetAttribute("aria-pressed"));
+    }
+
+    [Fact]
+    public void Another_day_opens_on_its_own_draft_and_today_s_comes_back()
+    {
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
+        var app = Open(host);
+        Type(app, "Meant for today");
+
+        host.Navigation.NavigateTo("journal/2026-11-27");
+        app.WaitForAssertion(() => Assert.Equal("Fri 27 Nov", app.Find("h1").TextContent));
+        Assert.Equal(string.Empty, Draft(app));
+        Type(app, "Meant for Friday");
+
+        host.Navigation.NavigateTo("journal");
+        app.WaitForAssertion(() => Assert.Equal("Today", app.Find("h1").TextContent));
+        Assert.Equal("Meant for today", Draft(app));
+
+        host.Navigation.NavigateTo("journal/2026-11-27");
+        app.WaitForAssertion(() => Assert.Equal("Meant for Friday", Draft(app)));
+    }
+
+    [Fact]
+    public void A_past_day_s_task_line_reads_inbox_not_tonight()
+    {
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
+        var app = Open(host);
+        host.Navigation.NavigateTo("journal/2026-11-27");
+        app.WaitForAssertion(() => Assert.Equal("Fri 27 Nov", app.Find("h1").TextContent));
+
+        app.Find("[data-testid='journal-task']").Click();
+        Type(app, "Call the garage");
+        app.Find("[data-testid='journal-send']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal("→ inbox", app.Find("[data-testid='journal-entry-task']").TextContent.Trim()));
+        Assert.Equal("- 09:12 [ ] Call the garage #work", host.Service<NoteViewProjection>().Journal(new DateOnly(2026, 11, 27))!.Body);
+    }
+
+    [Fact]
+    public void A_line_whose_write_fails_keeps_its_words_and_lets_its_photo_go()
+    {
+        var store = new JournalShareTargetTests.RefusingAddStore { Refuse = true };
+        using var host = ShellHost.Paired(store: store, clock: new FakeTimeProvider(Now));
+        var app = Open(host);
+        host.Picker.Next = AttachmentPick.Of([host.Picker.File("sketch.jpg", "image/jpeg", File.ReadAllBytes(TestFolders.Fixture("slide-photo.jpg")))]);
+        app.Find("[data-testid='journal-photo']").Click();
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='journal-photo-remove']")));
+
+        Type(app, "Lunch walk");
+        app.Find("[data-testid='journal-send']").Click();
+
+        app.WaitForAssertion(() => Assert.Contains("its photo was let go", app.Find("[data-testid='journal-status']").TextContent, StringComparison.Ordinal));
+        Assert.Equal("Lunch walk", Draft(app));
+        Assert.Empty(app.FindAll("[data-testid='journal-photo-remove']"));
+        var outbox = host.Service<Backlog.Mobile.UI.TalkNotes.TalkNoteFiles>().OutboxFolder;
+        Assert.True(!Directory.Exists(outbox) || Directory.GetFiles(outbox).Length == 0);
+    }
+
     private static IRenderedComponent<Routes> Open(ShellHost host)
     {
         var app = host.Open("journal");
