@@ -19,9 +19,14 @@ Inbox once a day.
 ```meta
 ```
 
-Proposed, 2026-12-01, not yet built. The repository owner settled every point
-below in the design canvas *Brain — PARA, inbox and books*, as plan
-`brain-lens-journal-books` records them; that plan builds it.
+Proposed, 2026-12-01. Every section is built. §1's All / Work / Personal lens
+filters every Brain tab. §2's lens folders and §3's collections are declared in
+`CONVENTIONS.md` and drawn as tabs. §4's `meta` block shows as a Properties
+panel, and tend-brain converts front matter to it. §5's **File it** files where
+`suggested:` points. §6's Books collection is a shelf. §7's journal is written
+on the phone and on the desktop, and its task lines reach the Inbox. The
+repository owner settled every point below in the design canvas *Brain — PARA,
+inbox and books*, and plan `brain-lens-journal-books` built it.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. Numbered 0076 because an open branch already claims 0075.
@@ -265,6 +270,14 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | §7's share target built: the phone's share sheet offers **Journal** beside the capture entry, and a shared text, link or photo becomes a line in today's journal. | PR #2147. |
+| 2026-12-01 | §7's past days built: the phone's Journal opens past days from a back control, and a past day takes new lines. | PR #2146. |
+| 2026-12-01 | §7's desktop half built: the Brain's Journal collection shows each day's lines, and **Send to Inbox now**, or the set time, sends each unsent `[ ]` line to the Inbox once. | PR #2142. |
+| 2026-12-01 | §6 built: the Books collection tab is a shelf of `book` notes. | PR #2141. |
+| 2026-12-01 | §1 built: the Brain pane's All / Work / Personal lens filters every tab, collections included. | PR #2139. |
+| 2026-12-01 | §4 and §5's suggestion built in tend-brain: it converts YAML front matter to the `meta` block, sets `life:`, writes `suggested:` and files meeting and book notes. | PR #2140. |
+| 2026-12-01 | §2 and §3 built: `CONVENTIONS.md` declares the lens folders and the four collections, lens folders are no tabs, and the collections follow the areas after a divider. `someday` moved after `resources` in the PARA default. | PR #2138. |
+| 2026-12-01 | §4 shown in the app: a note's top `meta` block is a Properties panel beside it. | PR #2136. |
 | 2026-12-01 | §7's phone page built: a Journal tab after Inbox opens on today, with the All / Work / Personal lens, the day's lines as a timeline and a composer whose send stamps the time and writes the line into today's journal item. A photo sent with a line is attached to that item under a name that starts with the line's time; the line names no photo. | Plan entry brain-lens-journal-books:10 (`journal-phone-today`). |
 | 2026-12-01 | §7's phone half built: a `journal` content kind rides the note sync, one item a day titled with the day, kept out of the desktop queue; the desktop appends each line its day's file lacks, ending `#phone`, and the file is the record of what arrived. | Plan entry brain-lens-journal-books:9 (`journal-sync`). |
 | 2026-12-01 | §5 built: the inbox tab is a clarify queue whose **File it** writes the copy at `suggested:` and moves the stamped original to `archive/processed/`. | Plan entry brain-lens-journal-books:6 (`inbox-clarify`). |

@@ -1,7 +1,7 @@
 # ADR 0026: The Brain is a personal devbook, one folder per user outside any repository
 
 ```meta
-date: 2026-10-28
+date: 2026-12-01
 related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/12-glossary.md#terms", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.inbox, backlog.mobile]
@@ -42,7 +42,7 @@ disk are the tabs, and `CONVENTIONS.md` is an overlay with an `Ignore` list.
 > **Amended 2026-11-11 by
 > [ADR 0054](0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md)
 > (proposed).** [§2](#2-the-convention-lives-in-the-folder): the PARA default
-> set gains `someday`, after `projects`. [§3](#3-a-note-is-a-devbook-chapter-with-three-more-fields):
+> set gains `someday`, after `resources`. [§3](#3-a-note-is-a-devbook-chapter-with-three-more-fields):
 > a note may carry a `review` date, which the app reads and never writes.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
@@ -129,8 +129,9 @@ in two groups:
 
 1. **Declared areas come first.** They are the areas the `## Areas` section of
    `CONVENTIONS.md` lists, in its order. When it declares none, the PARA set
-   applies: `_inbox`, `projects`, `someday` (since ADR 0054), `areas`,
-   `resources`, `people`, `journal` and `archive`. A declared area keeps its
+   applies: `_inbox`, `projects`, `areas`, `resources`, `someday` (since
+   ADR 0054) and `archive`; People and the journal are collections after
+   them (ADR 0076 §3). A declared area keeps its
    tab when its folder is empty or missing,
    so capture always has a target.
 2. **Discovered areas follow.** Every other top folder that holds at least one
@@ -323,6 +324,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | §2's PARA default set reordered: `someday` follows `resources`, and People and the journal are collections (ADR 0076 §3). | The design draws the tabs in that order; plan `brain-lens-journal-books` built it (PR #2138). |
 | 2026-11-11 | Amended by ADR 0054: the PARA default set gains `someday` (§2), and a note may carry a `review` date (§3). | GTD needs a home for possibilities and a date to look at a note again. |
 | 2026-11-11 | Amended by ADR 0052: the app may append a task id to an existing note's `tasks` field (§3). | Picking up a note into a task needs the link at the note's end too. |
 | 2026-10-13 | The Brain is one personal devbook folder per user, outside every repository. | A person's notes span repositories, so a folder per repository splits them. |

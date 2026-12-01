@@ -1,7 +1,7 @@
 # ADR 0054: Clarify outcomes follow GTD, and each item has one home
 
 ```meta
-date: 2026-11-11
+date: 2026-12-01
 related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens"]
 ```
 
@@ -30,7 +30,7 @@ branches and 0053 went to the Brain reference record.
 
 It **amends** two sections of ADR 0026:
 
-- **§2.** The PARA default set gains `someday`, after `projects`.
+- **§2.** The PARA default set gains `someday`, after `resources`.
 - **§3.** A note may carry a fourth field, `review`, which the app reads and
   never writes.
 
@@ -135,7 +135,8 @@ does: the item is routed once, and a failure on the Tasks side leaves it open.
 ```
 
 When `CONVENTIONS.md` declares no areas, the default set is `_inbox`,
-`projects`, `someday`, `areas`, `resources`, `people`, `journal` and `archive`.
+`projects`, `areas`, `resources`, `someday` and `archive`, in that order. People
+and the journal are collections that follow the areas (ADR 0076 §3).
 `someday` holds possibilities not committed to. A Brain whose `CONVENTIONS.md`
 declares its own areas is unchanged: it gets no `someday` area unless it
 declares one.
@@ -255,8 +256,8 @@ Look for tests that show these behaviours:
 3. **Done now ticks.** The task the item becomes carries today's `completed:`.
 4. **Waiting-for round-trips.** `waiting:` and `followup:` parse, save and
    rewrite unchanged, and a passed follow-up date reads overdue.
-5. **The default set has eight areas.** A Brain declaring none shows `someday`
-   after `projects`; a Brain declaring its own shows only those.
+5. **The default set has six areas.** A Brain declaring none shows `someday`
+   after `resources`; a Brain declaring its own shows only those.
 6. **`#@pc` is a tag.** It parses as the tag `@pc` and survives the canonical
    rewrite.
 7. **The app never writes `review`.** No writer of the Brain adds or changes it.
@@ -270,6 +271,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | §3's order changed: `someday` follows `resources`, and People and the journal left the default set to become collections (ADR 0076 §3). | The design draws the tabs in that order; plan `brain-lens-journal-books` built it (PR #2138). |
 | 2026-11-11 | §8 shown in the app: the Weekly review takeover beside the Inbox walks get clear, get current and get creative, behind the `weekly-review` flag. | Plan entry gtd-para:21. |
 | 2026-11-11 | §6 built: both database builders keep a Brain note's `review` date, and the weekly review reads the notes whose date has come. | Plan entry gtd-para:12. |
 | 2026-11-11 | §2 built: Waiting for (**w**) routes an item to a task carrying `waiting:` and `followup:`. | Plan entry gtd-para:9. |
