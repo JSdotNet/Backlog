@@ -1310,8 +1310,8 @@ The item stays on the phone.
 The **Journal** tab follows Inbox and opens on today:
 
 ```text
- Today                                   ● Synced
- Monday 30 November
+ ‹                Today                  ● Synced
+                Monday 30 November
 [ All | Work | Personal ]
  07:40  Slept badly, coffee early.
         (Personal)
@@ -1340,6 +1340,34 @@ The **Journal** tab follows Inbox and opens on today:
   `HH-mm`, which is how its line is marked. The line itself names no photo, so
   the Brain's day file gets the words only.
 - Every control is at least 44 px.
+
+The header's back control, **‹**, opens the past days:
+
+```text
+ Journal
+ [ Search all days                        ]
+  M   T   W   T   F   S  [M]
+  24  25  26  27  28  29 [30]
+ +------------------------------------------+
+ | Today              1 entry               |
+ | Slept badly, coffee early.               |
+ +------------------------------------------+
+ | Fri 27 Nov         2 entries · 1 → inbox |
+ | Ledger demo went well                    |
+ +------------------------------------------+
+```
+
+- The week strip shows the last seven days and ends on today, which is marked.
+  A day the phone holds no journal for is drawn faint.
+- The search field reads every line of the journals the phone holds and keeps
+  the days with a line holding its words. A card then shows the first line that
+  matches.
+- One card per day the phone holds a journal for, newest first: the day, its
+  number of lines, its task lines (`[ ]` and sent) as **→ inbox**, and its first
+  line.
+- A card opens that day in the Today layout, titled with the day. It is
+  editable: send writes the line into that day's journal, stamped with the
+  time now. An address naming today or a day to come opens today.
 
 ### Notes on the desktop
 
