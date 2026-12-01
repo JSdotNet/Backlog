@@ -474,6 +474,10 @@
     private string _loadedMenuVisibleKeyFingerprint = string.Empty;
     private bool? _loadedMenuBrain;
     private int _menuLoadSequence;
+
+    /// <summary>What the load in flight was asked for, or null once what it reads
+    /// has been declared stale (<see cref="ReloadMenuAsync"/>).</summary>
+    private (string? RepositoryAlias, string Fingerprint)? _loadingMenu;
     private readonly Dictionary<bool, string> _sectionsByMode = [];
     private DevbookUpdateState _updateState = DevbookUpdateState.NotChecked;
 
@@ -1041,6 +1045,9 @@
 
     private DevbookScenarioStore? _scenarioStore;
     private DevbookScenarioCatalog _scenarios = DevbookScenarioCatalog.Empty;
+
+    /// <summary>The repository <see cref="_scenarios"/> was asked of.</summary>
+    private string? _scenariosRepositoryAlias;
     private DevbookScenarioImages _scenarioImages = null!;
 
     /// <summary>The scenario pages of the active repository, with their runs.
@@ -1058,6 +1065,16 @@
         }
 
         var alias = ActiveRepositoryAlias;
+
+        // The menu is drawn while this is read, and two repositories can have a
+        // scenarios file at the same path: the one left is not drawn on this one.
+        if (!string.Equals(alias, _scenariosRepositoryAlias, StringComparison.Ordinal))
+        {
+            _scenariosRepositoryAlias = alias;
+            _scenarios = DevbookScenarioCatalog.Empty;
+            _scenarioImages.Catalog = _scenarios;
+        }
+
         var catalog = _scenarioStore is null ? DevbookScenarioCatalog.Empty : await _scenarioStore.LoadAsync(alias);
         if (!string.Equals(alias, ActiveRepositoryAlias, StringComparison.Ordinal) || ReferenceEquals(catalog, _scenarios)) return;
 
@@ -2499,6 +2516,7 @@
     {
         _loadedMenuRepositoryAlias = null;
         _loadedMenuVisibleKeyFingerprint = string.Empty;
+        _loadingMenu = null;
         await RefreshMenuAsync();
     }
 
@@ -2531,11 +2549,17 @@
             return;
         }
 
+        // Already being loaded. The shell hands the pane its parameters on every
+        // render of its own, and starting over on each one would drop the load
+        // that was about to land: a load slower than the renders never would.
+        if (_menuLoading && _loadingMenu == (repositoryAlias, fingerprint)) return;
+
         // Only the latest load lands. Two can be out at once — the switch flips
         // the pane between the Brain and a repository faster than a folder walk —
         // and the one finishing last is not always the one asked for last.
         var load = ++_menuLoadSequence;
         _menuLoading = true;
+        _loadingMenu = (repositoryAlias, fingerprint);
         try
         {
             var tree = brain && PersonalSource is not null
@@ -2576,7 +2600,7 @@
             if (load == _menuLoadSequence) _menuLoading = false;
         }
 
-        await LoadScenariosAsync();
+        if (_disposed) return;
 
         // After the flag drops, so the reference goes through the same check a
         // reference pressed now would.
@@ -2585,6 +2609,14 @@
             _pendingChapter = null;
             SelectChapter(pending);
         }
+
+        // Drawn now rather than when the scenarios are in: the render a lifecycle
+        // method ends in comes after everything it awaited, and the scenarios are
+        // read after the menu, never in front of it. With nothing to wait for that
+        // render follows at once, and one more here would only be a second one.
+        var scenarios = LoadScenariosAsync();
+        if (!scenarios.IsCompleted) StateHasChanged();
+        await scenarios;
     }
 
     private void EnsureSelectedChapter()
