@@ -268,9 +268,10 @@ public class McpToolCreationTests
         Assert.Equal(["goalId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "attach_to_goal")));
         Assert.Equal(["goalId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "detach_from_goal")));
         Assert.Equal(["id", "sessionId"], schemas["delete_goal"]);
-        Assert.Equal(["title", "summary", "body", "severity", "sessionId"], schemas["notify"]);
+        // images last, after the server parameter the schema leaves out (local ADR 0039 §8).
+        Assert.Equal(["title", "summary", "body", "severity", "sessionId", "images"], schemas["notify"]);
         Assert.Equal(
-            ["title", "choices", "allowMultiple", "openAnswer", "placeholder", "summary", "body", "severity", "sessionId", "toolUseId", "questions", "kind"],
+            ["title", "choices", "allowMultiple", "openAnswer", "placeholder", "summary", "body", "severity", "sessionId", "toolUseId", "questions", "kind", "images"],
             schemas["ask"]);
         Assert.Equal(["id", "sessionId", "waitSeconds"], schemas["get_answer"]);
         Assert.Equal(["id", "reason", "sessionId", "answers"], schemas["close"]);

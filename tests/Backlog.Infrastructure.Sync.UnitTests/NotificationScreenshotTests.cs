@@ -11,6 +11,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -257,6 +258,90 @@ public sealed class NotificationScreenshotTests : IDisposable
         Assert.Empty(Assert.Single(service.Pushed).Attachments ?? []);
     }
 
+    /// <summary>An alert an agent published with images (local ADR 0039 §8) names each file by its
+    /// real path. Its folder swapped for a junction to a folder outside, holding a file of the same
+    /// name, between the call and the exchange: nothing is read or uploaded from behind the
+    /// junction, and the alert still goes, without that image.</summary>
+    [Fact]
+    public async Task An_agents_alert_whose_image_folder_became_a_junction_after_the_call_uploads_nothing_from_it_and_still_goes()
+    {
+        var shots = Directory.CreateDirectory(Path.Combine(_folder, "clone", "shots")).FullName;
+        var outside = Directory.CreateDirectory(Path.Combine(_folder, "outside")).FullName;
+        File.WriteAllBytes(Path.Combine(outside, "board.png"), Encoding.UTF8.GetBytes("secret"));
+        var alert = Alert(Guid.CreateVersion7(), Attached(Path.Combine("clone", "shots", "board.png"), "board"), Attached("detail.png", "detail"));
+        var service = new ScriptedService();
+        var exchange = Exchange(service, alert);
+
+        Directory.Delete(shots, recursive: true);
+        DirectoryLinks.Create(shots, outside);
+        await exchange.Session.SyncAsync(Cancellation);
+
+        Assert.Equal([Sha256Of("detail")], service.Uploads.Select(upload => upload.Sha256Header));
+        var pushed = Assert.Single(service.Pushed);
+        Assert.Equal(["detail.png"], pushed.Attachments!.Select(attachment => attachment.Name));
+        Assert.DoesNotContain("board.png", NotificationPayloads.Read(pushed)!.Notification.BodyMarkdown, StringComparison.Ordinal);
+    }
+
+    /// <summary>One of an agent's two images deleted after the call: the alert goes with the other
+    /// alone (local ADR 0039 §7 and §8).</summary>
+    [Fact]
+    public async Task An_agents_alert_with_one_of_its_two_images_deleted_after_the_call_goes_with_the_other()
+    {
+        var board = Attached("board.png", "board");
+        var alert = Alert(Guid.CreateVersion7(), board, Attached("detail.png", "detail"));
+        var service = new ScriptedService();
+        var exchange = Exchange(service, alert);
+
+        File.Delete(board.Path);
+        await exchange.Session.SyncAsync(Cancellation);
+
+        Assert.Equal([Sha256Of("detail")], service.Uploads.Select(upload => upload.Sha256Header));
+        Assert.Equal(["detail.png"], Assert.Single(service.Pushed).Attachments!.Select(attachment => attachment.Name));
+    }
+
+    /// <summary>A read gives bytes only when the opened file's real path is the stored path itself,
+    /// never one derived from the path as it stands at read time. A stored short (8.3) spelling
+    /// leads to the very file, through no link, yet the handle answers the long spelling, so
+    /// nothing is read: a producer stores the long one. Skipped where the volume keeps no short
+    /// names.</summary>
+    [Fact]
+    public async Task A_screenshot_stored_in_another_spelling_than_its_handles_real_path_gives_no_bytes()
+    {
+        var stored = Shot(Path.Combine("a-folder-with-a-long-name", "board.png"), "board", folder: true);
+        var spelled = stored with { Path = PathSpellings.ShortNameOrSkip(stored.Path) };
+
+        Assert.Equal(Encoding.UTF8.GetBytes("board"), await new NotificationImageFiles().ReadAsync(stored, Cancellation));
+        Assert.Null(await new NotificationImageFiles().ReadAsync(spelled, Cancellation));
+    }
+
+    /// <summary>The handle is held to the stored path itself. A <c>subst</c> drive passes every
+    /// check of the path's text and links — no link is on the way — yet the file system answers
+    /// the folder behind the drive for the opened handle, which is not the stored path, so nothing
+    /// is read; the same file stored as that answer is read. Windows only; skipped where no drive
+    /// letter is free or <c>subst</c> refuses.</summary>
+    [Fact]
+    public async Task A_screenshot_whose_handle_answers_another_path_than_the_stored_one_gives_no_bytes()
+    {
+        var real = Shot(Path.Combine("behind", "board.png"), "board", folder: true);
+        using var drive = PathSpellings.SubstOrSkip(Path.GetDirectoryName(real.Path)!);
+        var substituted = real with { Path = Path.Combine(drive.Root, "board.png") };
+
+        Assert.Null(await new NotificationImageFiles().ReadAsync(substituted, Cancellation));
+        Assert.Equal(Encoding.UTF8.GetBytes("board"), await new NotificationImageFiles().ReadAsync(real, Cancellation));
+    }
+
+    /// <summary>A stored spelling through a junction that still resolves names the file the
+    /// junction leads to, which is not the stored path: nothing is read.</summary>
+    [Fact]
+    public async Task A_screenshot_stored_through_a_junction_that_still_resolves_gives_no_bytes()
+    {
+        var real = Shot(Path.Combine("real", "board.png"), "board", folder: true);
+        DirectoryLinks.Create(Path.Combine(_folder, "linked"), Path.GetDirectoryName(real.Path)!);
+        var linked = real with { Path = Path.Combine(_folder, "linked", "board.png") };
+
+        Assert.Null(await new NotificationImageFiles().ReadAsync(linked, Cancellation));
+    }
+
     /// <summary>A file another program holds open is not gone: the notification waits for it.</summary>
     [Fact]
     public async Task A_screenshot_held_open_by_another_program_holds_the_notification_until_it_is_free()
@@ -346,12 +431,37 @@ public sealed class NotificationScreenshotTests : IDisposable
 
     // --- Doubles --------------------------------------------------------------------------
 
-    private NotificationImage Shot(string name, string content, string contentType = "image/png")
+    /// <summary>A screenshot as a producer names it: its real path in the long spelling the file
+    /// system answers for its handle, as a CI runner's short-named temp folder needs.</summary>
+    private NotificationImage Shot(string name, string content, string contentType = "image/png", bool folder = false)
     {
         var path = Path.Combine(_folder, name);
+        if (folder) Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, Encoding.UTF8.GetBytes(content));
-        return new NotificationImage(name, contentType, content.Length, path);
+        return new NotificationImage(name, contentType, content.Length, LocalPaths.CanonicalPath(path)!);
     }
+
+    /// <summary>An image as <c>notify</c> names it once its checks pass: the file name, and the
+    /// real path of the file — its long spelling, as the file system answers for its handle.</summary>
+    private NotificationImage Attached(string relativePath, string content)
+    {
+        var path = Path.Combine(_folder, relativePath);
+        File.WriteAllBytes(path, Encoding.UTF8.GetBytes(content));
+        var real = LocalPaths.CanonicalPath(path)!;
+        return new NotificationImage(Path.GetFileName(real), "image/png", content.Length, real);
+    }
+
+    /// <summary>An alert as <c>notify</c> publishes it: the <c>mcp</c> source, keyed by the call.</summary>
+    private static NotificationSnapshot Alert(Guid id, params NotificationImage[] images) =>
+        Question(id) with
+        {
+            Source = new NotificationSource("mcp", Guid.NewGuid().ToString("D")),
+            Subject = null,
+            Kind = NotificationKind.Alert,
+            Title = "Backlog · Layouts · Look",
+            Answer = null,
+            Images = images,
+        };
 
     /// <summary>The screenshot held open the way another program writing it would.</summary>
     private FileStream Hold(string name) =>

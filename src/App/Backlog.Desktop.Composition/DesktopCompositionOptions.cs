@@ -196,6 +196,11 @@ public sealed class DesktopCompositionOptions
     /// <summary>Which registered clone a session's working folder lies inside.</summary>
     public required Func<IServiceProvider, ISessionRepositoryResolver> SessionRepositoryResolver { get; init; }
 
+    /// <summary>The registered clones listed, for the folders an agent may name a notification's
+    /// images in (local ADR 0039 §8); null composes none, and every call with images is then
+    /// refused.</summary>
+    public Func<IServiceProvider, IRegisteredClones>? RegisteredClones { get; init; }
+
     /// <summary>
     /// The lifetime of the state one window holds: the Tasks and Inbox panes'
     /// state, the save-state band that reads the first, the toast channel, the
