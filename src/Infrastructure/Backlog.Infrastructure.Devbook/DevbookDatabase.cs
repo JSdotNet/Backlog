@@ -365,6 +365,32 @@ public sealed partial class DevbookDatabase : IDisposable
             reader => new DevbookReviewDateRow(reader.GetString(0), reader.GetString(1), Text(reader, 2)));
 
     /// <summary>
+    /// Every Brain note's <c>life</c> (local ADR 0076 §1), by the file's path: the
+    /// value the builder resolved from the note's field or its folders. A note
+    /// with no life has no row. Empty for a repository's database, which stores no
+    /// such field.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Lives()
+    {
+        var lives = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (path, life) in Query(
+                     """
+                     SELECT node.path, node_attribute.value
+                     FROM node_attribute
+                     JOIN node ON node.id = node_attribute.node_id
+                     WHERE node_attribute.name = 'life' AND node.type = 'file' AND node.path IS NOT NULL
+                     ORDER BY node.path, node_attribute.rowid
+                     """,
+                     _ => { },
+                     reader => (reader.GetString(0), reader.GetString(1))))
+        {
+            lives.TryAdd(path, life);
+        }
+
+        return lives;
+    }
+
+    /// <summary>
     /// Every file's <c>type</c>, as its top <c>meta</c> block states it, in path
     /// order: what a Brain collection lists by (local ADR 0076 §3). A file whose
     /// block names none is not listed.

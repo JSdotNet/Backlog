@@ -47,6 +47,52 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         }
     }
 
+    private IBrainLifeLensChoice? LifeLens => services.GetService<IBrainLifeLensChoice>();
+
+    private IBrainLives? Lives => services.GetService<IBrainLives>();
+
+    /// <summary>The All / Work / Personal lens right of the tab strip (local ADR
+    /// 0076 §1), where the host composed the choice.</summary>
+    public RenderFragment? StripTrailing => LifeLens is { } lens
+        ? builder =>
+        {
+            builder.OpenComponent<BrainLifeLensSwitch>(0);
+            builder.AddComponentParameter(1, nameof(BrainLifeLensSwitch.Choice), lens);
+            builder.CloseComponent();
+        }
+        : null;
+
+    /// <summary>On Work or Personal, the notes of that life — the database's,
+    /// else the folders' (<see cref="IBrainLives"/>); on All, or with no lens
+    /// composed, every note.</summary>
+    public Func<string, bool>? NoteFilter
+    {
+        get
+        {
+            if (LifeLens?.Lens is not { } lens || lens == BrainLifeLens.All) return null;
+
+            var lives = Lives;
+            return path => lens.Shows(lives is null ? BrainLife.FromPath(path) : lives.LifeOf(path));
+        }
+    }
+
+    /// <summary>The lens moved, or the lives were read again after a rebuild —
+    /// so a tree the source's own notice reloaded before the lives were cleared
+    /// is read once more under the fresh ones.</summary>
+    public event Action? NoteFilterChanged
+    {
+        add
+        {
+            if (LifeLens is { } lens) lens.Changed += value;
+            if (Lives is { } lives) lives.Changed += value;
+        }
+        remove
+        {
+            if (LifeLens is { } lens) lens.Changed -= value;
+            if (Lives is { } lives) lives.Changed -= value;
+        }
+    }
+
     public RenderFragment? MenuHeadingTrailing => ShowHidden is { } showHidden
         ? builder =>
         {

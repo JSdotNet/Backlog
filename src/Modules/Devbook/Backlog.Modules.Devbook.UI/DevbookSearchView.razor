@@ -201,8 +201,14 @@
     {
         _search = Services.GetService<DevbookUnifiedSearch>() ?? DevbookUnifiedSearch.From(Services);
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+        _mode = Services.GetService<IDevbookPaneMode>();
+        if (_mode is not null) _mode.NoteFilterChanged += OnNoteFilterChanged;
         Run();
     }
+
+    /// <summary>The pane's mode, whose filter narrows the Brain's results; none in
+    /// a host that composes no Brain.</summary>
+    private IDevbookPaneMode? _mode;
 
     private Task RunAsync(string? value)
     {
@@ -233,14 +239,27 @@
         // Read again on every question, so a repository added or removed while
         // the search is open moves the chips and the groups together.
         _sources = _search.Sources();
-        _words = _search.Words(_query, _only, Limit);
+        var brainFilter = BrainFilter;
+        _words = _search.Words(_query, _only, Limit, brainFilter);
         _groups = DevbookSearchMerge.Group(_words);
 
         if (!_search.SearchesByMeaning || string.IsNullOrWhiteSpace(_query)) return;
 
         _meaning = new CancellationTokenSource();
-        _ = RefineAsync(asked, _words, _query, _meaning.Token);
+        _ = RefineAsync(asked, _words, _query, brainFilter, _meaning.Token);
     }
+
+    /// <summary>The mode's note filter — the Brain's life lens — while the pane
+    /// shows the Brain, where the lens is drawn; on a repository the Brain's
+    /// group is not narrowed by a lens the reader cannot see.</summary>
+    private Func<string, bool>? BrainFilter => AppliesNoteFilter ? _mode?.NoteFilter : null;
+
+    /// <summary>Whether the mode's note filter narrows the Brain's results: on
+    /// while the pane shows the Brain (local ADR 0076 §1).</summary>
+    [Parameter]
+    public bool AppliesNoteFilter { get; set; }
+
+    private bool _disposed;
 
     /// <summary>
     /// The meaning answer merged into the words already drawn, once typing
@@ -249,12 +268,12 @@
     /// here leaves the words answer standing, because search by meaning is
     /// additive.
     /// </summary>
-    private async Task RefineAsync(int asked, IReadOnlyList<DevbookSearchGroup> words, string query, CancellationToken cancellationToken)
+    private async Task RefineAsync(int asked, IReadOnlyList<DevbookSearchGroup> words, string query, Func<string, bool>? brainFilter, CancellationToken cancellationToken)
     {
         try
         {
             await Task.Delay(MeaningPause, _clock, cancellationToken);
-            var merged = await Task.Run(() => _search.WithMeaningAsync(words, query, Limit, cancellationToken), cancellationToken);
+            var merged = await Task.Run(() => _search.WithMeaningAsync(words, query, Limit, cancellationToken, brainFilter), cancellationToken);
 
             if (asked != _asked || cancellationToken.IsCancellationRequested) return;
 
@@ -291,8 +310,30 @@
             ? hit.Chapter.Title!
             : hit.Chapter.Path[(hit.Chapter.Path.LastIndexOf('/') + 1)..];
 
+    /// <summary>The pane mode's filter moved — the Brain's life lens: the question
+    /// standing is asked again, so the Brain's results follow the lens. Raised on
+    /// whichever thread moved it.</summary>
+    private async void OnNoteFilterChanged()
+    {
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                if (_disposed || !AppliesNoteFilter) return;
+
+                Run();
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
     public void Dispose()
     {
+        _disposed = true;
+        if (_mode is not null) _mode.NoteFilterChanged -= OnNoteFilterChanged;
         _asked++;
         _meaning?.Cancel();
         _meaning?.Dispose();

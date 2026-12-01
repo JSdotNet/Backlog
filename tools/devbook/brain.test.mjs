@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
-import { declaredAreas, ignoredFolders, loadBrainGenerator, parseConventions, PARA_AREAS, readBrainAreas, repoLinkEdges, resolveAreas } from './brain.mjs';
+import { declaredAreas, ignoredFolders, loadBrainGenerator, noteLife, parseConventions, PARA_AREAS, readBrainAreas, repoLinkEdges, resolveAreas } from './brain.mjs';
 import { buildDatabase } from './build-database.mjs';
 import { loadGenerator } from './generator.mjs';
 
@@ -234,6 +234,7 @@ test('a brain builds under its own convention, into the database it is told', as
             'projects/plan.md para projects',
             'projects/plan.md repos backlog',
             'projects/plan.md tasks t-1',
+            'work/standup.md life work',
             'work/standup.md para work',
         ]);
         assert.deepEqual(all('SELECT type, source, target FROM edge ORDER BY type, target'), [
@@ -248,4 +249,14 @@ test('a brain builds under its own convention, into the database it is told', as
 
     // Nothing derived was written into the Brain.
     assert.deepEqual((await readdir(root)).sort(), ['.obsidian', 'CONVENTIONS.md', 'README.md', '_templates', 'loose', 'projects', 'work']);
+});
+
+// A note's life (local ADR 0076 §1): the field wins, else the first life folder;
+// the C# twin is BrainLife.Of, held to this by the builder parity test.
+test('a note\'s life is its field, else a work or personal folder in its path', () => {
+    assert.equal(noteLife(' Personal ', 'Work/plan.md'), 'personal');
+    assert.equal(noteLife(null, 'areas/WORK/team.md'), 'work');
+    assert.equal(noteLife('hobby', 'personal\\garden.md'), 'personal');
+    assert.equal(noteLife(undefined, 'areas/work.md'), null);
+    assert.equal(noteLife(null, 'areas/workshop/plan.md'), null);
 });

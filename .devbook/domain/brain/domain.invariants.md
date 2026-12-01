@@ -97,6 +97,19 @@ Ignore wins over a declaration, so one line keeps a folder of templates or attac
 
 Enforced at: `BrainConventions`, in `Backlog.Modules.Devbook.Abstractions`
 
+### Invariant: A note's life is its field, else its folder
+
+```meta
+type: invariant
+related: [.devbook/domain/brain/domain.md#life, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.The_field_wins_else_the_first_life_folder_decides, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCorpusProfileTests.A_files_life_is_its_field_else_its_folder_and_comes_last, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.The_database_carries_each_notes_life_and_the_reader_answers_it_by_path, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+```
+
+A note's [life](domain.md#life) is its top block's `life` field when that reads `work` or `personal` in any case, else the first folder in its path named `work` or `personal` in any case, else none.
+The file's own name is no folder, and a heading's block names no life of its own.
+
+Enforced at: `BrainLife.Of()`, stored on the file's node by `BrainCorpusProfile.ApplyNodeFields()` and by `noteLife` in `tools/devbook/brain.mjs`
+
 ## Cross-Linking
 
 ```meta

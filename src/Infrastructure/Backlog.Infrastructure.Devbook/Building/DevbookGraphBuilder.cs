@@ -349,6 +349,8 @@ internal static partial class DevbookGraphBuilder
     {
         public bool IsFile => node.Type == "file";
 
+        public string? Path => node.Path;
+
         public bool Has(string field) => meta?.GetValueOrDefault(field) is not null;
 
         public string? Scalar(string field) =>

@@ -311,6 +311,11 @@ public class DevbookBuilderParityTests : IDisposable
         ("work/clients/later.md", "# Later\n\n```meta\nreview: next week\n```\n"),
         ("work/clients/blocks.md", "# Blocks\n\n```meta\ntype: note\ntasks:\n  - c5a14485\n  # a comment\n\n  - \"bb8ce071\"\nroadmap:\n  - +gtd-para\nrepos:\n- backlog\nrelated:\n  - work/standup.md\n```\n\n## Again\n\n```meta\ntasks:\n  - c5a14485\ntasks: [d1]\nroadmap: [sync]\nrepos:\n```\n"),
         ("work/clients/twice.md", "# Twice\n\n```meta\nreview: [2026-11-20, 2026-12-01]\n```\n\n## Aside\n\n```meta\nreview: 2026-01-01\n```\n"),
+        ("work/clients/home.md", "# Home\n\n```meta\nlife: \" Personal \"\n```\n\n## Aside\n\n```meta\nlife: work\n```\n"),
+        ("work/clients/odd.md", "# Odd\n\n```meta\nlife: hobby\n```\n"),
+        ("work/clients/untitled.md", "Just a line, no heading.\n"),
+        ("design/Personal/sketch.md", "# Sketch\n"),
+        ("design/work.md", "# Not a folder\n\n```meta\nlife: [work, personal]\n```\n"),
         ("design/README.md", "# Design notes\n"),
         ("design/palette.md", "# Palette\n\n```meta\ntype: guideline\n```\n\n## Teal\n\nA calm accent.\n"),
         ("projects/brain.md", """

@@ -8688,6 +8688,14 @@ a.pull-request-detail-checks__name:hover {
     align-self: center;
 }
 
+/* The Brain's life lens, at the far right of the strip (local ADR 0076 §1): it
+   keeps its three words whole rather than wrapping inside a segment. */
+.devbook-stack__life-lens {
+    flex: 0 0 auto;
+    align-self: center;
+    white-space: nowrap;
+}
+
 .devbook-stack__brain-badge {
     flex: 0 0 auto;
     align-self: center;
