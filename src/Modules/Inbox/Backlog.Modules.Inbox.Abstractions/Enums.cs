@@ -37,7 +37,13 @@ public enum ContentKind
     /// (<c>.devbook/domain/inbox/domain.md#meeting</c>). It syncs, edits and is
     /// triaged as a <see cref="Note"/> does, and is a meeting only because it was
     /// created as one. Appended, for the reason <see cref="Note"/> was.</summary>
-    Meeting
+    Meeting,
+
+    /// <summary>One day's journal lines the phone wrote (local ADR 0076 §7,
+    /// <c>.devbook/domain/inbox/domain.md#journal</c>). It syncs as a <see cref="Note"/>
+    /// does, is never triaged and never shows in the queue: the desktop appends its
+    /// lines to the Brain's day file. Appended, for the reason <see cref="Note"/> was.</summary>
+    Journal
 }
 
 /// <summary>Where a triaged item was sent. <see cref="Devbook"/> is declared
