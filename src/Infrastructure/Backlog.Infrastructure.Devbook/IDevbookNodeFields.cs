@@ -15,6 +15,11 @@ public interface IDevbookNodeFields
     /// slashes; null for a node with none.</summary>
     string? Path { get; }
 
+    /// <summary>The corpus root the build reads, as the builder was handed it;
+    /// null where no build is behind the node. A profile reads its own
+    /// conventions from it.</summary>
+    string? Root { get; }
+
     /// <summary>Whether the block names <paramref name="field"/> with a value
     /// that is not null.</summary>
     bool Has(string field);

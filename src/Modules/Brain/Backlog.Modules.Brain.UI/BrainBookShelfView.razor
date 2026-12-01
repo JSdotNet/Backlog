@@ -7,7 +7,9 @@
     .devbook/domain/brain/features.md#books; the design canvas's artboards
     "Books — shelf" and "Books — one book"): Read and Wishlist with their counts,
     a search, Author and Series chips, the table, the selected book beside it, and
-    Add book. Everything it shows is read from the book notes and every change is
+    Add book. The life lens narrows all of it — the lists, their counts and the
+    chips — to the books of the chosen life (local ADR 0076 §1, Verification 4).
+    Everything it shows is read from the book notes and every change is
     written back into one of them, through IBrainBookShelf; the view keeps nothing
     of its own but what is selected and typed.
 *@
@@ -208,6 +210,12 @@
     [Parameter]
     public IDevbookPersonalSource? Source { get; set; }
 
+    /// <summary>The life lens: which books show, by path; null for every book. A
+    /// new one — the lens moved, or the lives were read again — narrows the
+    /// shelf at once, the books already read.</summary>
+    [Parameter]
+    public Func<string, bool>? NoteFilter { get; set; }
+
     private IReadOnlyList<BrainBook> _books = [];
     private bool _loaded;
     private BrainBookStatus _list = BrainBookStatus.Read;
@@ -241,7 +249,24 @@
             if (_subscribed is not null) _subscribed.Changed += OnSourceChanged;
         }
 
-        if (!_loaded) await ReloadAsync();
+        if (!_loaded)
+        {
+            await ReloadAsync();
+            return;
+        }
+
+        // The lens may have moved: a chip it leaves no book under lets go, and
+        // the side shows a book the lens lets through. A parent render under the
+        // same lens changes nothing here.
+        if (_author is not null && !AuthorOptions.Contains(_author, StringComparer.CurrentCultureIgnoreCase))
+        {
+            _author = null;
+            _series = null;
+        }
+
+        if (_series is not null && !SeriesOptions.Contains(_series, StringComparer.CurrentCultureIgnoreCase)) _series = null;
+
+        SyncNoteDraft();
     }
 
     private void OnSourceChanged() => _ = InvokeAsync(async () =>
@@ -270,9 +295,12 @@
         SyncNoteDraft();
     }
 
-    private IEnumerable<BrainBook> InList => _books.Where(book => book.Status == _list);
+    /// <summary>The books the lens lets through, in the shelf's order.</summary>
+    private IEnumerable<BrainBook> Lensed => NoteFilter is { } filter ? _books.Where(book => filter(book.Path)) : _books;
 
-    private int Count(BrainBookStatus list) => _books.Count(book => book.Status == list);
+    private IEnumerable<BrainBook> InList => Lensed.Where(book => book.Status == _list);
+
+    private int Count(BrainBookStatus list) => Lensed.Count(book => book.Status == list);
 
     private IReadOnlyList<string> AuthorOptions =>
         [string.Empty, .. InList.Select(book => book.Author).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];

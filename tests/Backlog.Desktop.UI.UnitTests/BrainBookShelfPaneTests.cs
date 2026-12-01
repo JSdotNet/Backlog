@@ -180,4 +180,49 @@ public sealed class BrainBookShelfPaneTests
             Assert.Equal("resources/books/oathbringer.md", component.Find("[data-testid='brain-books-path']").TextContent.Trim());
         });
     }
+
+    [Fact]
+    public async Task The_lens_narrows_the_lists_their_counts_and_the_chips_and_follows_the_lens()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        harness.WriteNote("resources/books/work/getting-things-done.md", Gtd);
+        harness.WriteNote("resources/books/work/calibans-war.md", Caliban);
+        harness.WriteNote("resources/books/personal/the-way-of-kings.md", WayOfKings);
+        harness.WriteNote("resources/books/personal/words-of-radiance.md", Words);
+        harness.WriteNote("resources/books/leviathan-wakes.md", Leviathan);
+
+        var component = harness.RenderBrain();
+        component.WaitForAssertion(() => Assert.Contains("Books", DevbookPaneBrainHarness.Tabs(component)));
+        component.FindAll(".devbook-stack__nav-item").Single(tab => tab.TextContent.Trim() == "Books").Click();
+        component.WaitForAssertion(() => Assert.Equal(4, Titles(component).Count));
+
+        // Picked under All, Sanderson has no book under Work: the chip lets go.
+        await component.ClickAsync("[data-testid='brain-books-author-brandon-sanderson']");
+        component.WaitForAssertion(() => Assert.Equal(["The Way of Kings", "Words of Radiance"], Titles(component)));
+
+        harness.LifeLens.SetLens(BrainLifeLens.Work);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("· 1", component.Find("[data-testid='brain-books-count-read']").TextContent.Trim());
+            Assert.Equal("· 1", component.Find("[data-testid='brain-books-count-wishlist']").TextContent.Trim());
+            Assert.Equal(["Getting Things Done"], Titles(component));
+            Assert.Equal(["All", "David Allen"], Chips(component, "brain-books-authors"));
+            Assert.Equal(["All", "Standalone"], Chips(component, "brain-books-series"));
+            Assert.Equal("resources/books/work/getting-things-done.md", component.Find("[data-testid='brain-books-path']").TextContent.Trim());
+        });
+
+        harness.LifeLens.SetLens(BrainLifeLens.Personal);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("· 2", component.Find("[data-testid='brain-books-count-read']").TextContent.Trim());
+            Assert.Equal("· 0", component.Find("[data-testid='brain-books-count-wishlist']").TextContent.Trim());
+            Assert.Equal(["The Way of Kings", "Words of Radiance"], Titles(component));
+            Assert.Equal(["All", "The Stormlight Archive", "Standalone"], Chips(component, "brain-books-series"));
+        });
+
+        harness.LifeLens.SetLens(BrainLifeLens.All);
+        component.WaitForAssertion(() => Assert.Equal("· 4", component.Find("[data-testid='brain-books-count-read']").TextContent.Trim()));
+    }
 }

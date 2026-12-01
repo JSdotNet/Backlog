@@ -169,11 +169,13 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
         if (IsShelf(tab.Tab) && Shelf is { } shelf)
         {
+            var filter = NoteFilter;
             return builder =>
             {
                 builder.OpenComponent<BrainBookShelfView>(0);
                 builder.AddComponentParameter(1, nameof(BrainBookShelfView.Shelf), shelf);
                 builder.AddComponentParameter(2, nameof(BrainBookShelfView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainBookShelfView.NoteFilter), filter);
                 builder.CloseComponent();
             };
         }

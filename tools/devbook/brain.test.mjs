@@ -15,7 +15,7 @@ import { dirname, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
-import { declaredAreas, ignoredFolders, loadBrainGenerator, noteLife, parseConventions, PARA_AREAS, readBrainAreas, repoLinkEdges, resolveAreas } from './brain.mjs';
+import { declaredAreas, ignoredFolders, lensFolders, loadBrainGenerator, noteLife, parseConventions, PARA_AREAS, readBrainAreas, repoLinkEdges, resolveAreas } from './brain.mjs';
 import { buildDatabase } from './build-database.mjs';
 import { loadGenerator } from './generator.mjs';
 
@@ -259,4 +259,37 @@ test('a note\'s life is its field, else a work or personal folder in its path', 
     assert.equal(noteLife('hobby', 'personal\\garden.md'), 'personal');
     assert.equal(noteLife(undefined, 'areas/work.md'), null);
     assert.equal(noteLife(null, 'areas/workshop/plan.md'), null);
+});
+
+// A lens folder (local ADR 0076 §2) gives its notes its life whatever its name;
+// the C# twins are BrainConventions.Lens and BrainLife.Of with the lens folders.
+test('a lens folder listed under ## Lens gives its notes its life', () => {
+    const lens = lensFolders([
+        '# Conventions',
+        '',
+        '## Lens',
+        '',
+        '| Folder | Life |',
+        '|---|---|',
+        '| Werk | Work |',
+        '| `Thuis` | personal |',
+        '| werk | personal |',
+        '| odd | hobby |',
+        '| a/b | work |',
+        '',
+        '## Areas',
+        '',
+        '| Folder | Life |',
+        '|---|---|',
+        '| projects | work |',
+    ].join('\n'));
+    assert.deepEqual(lens, [{ folder: 'Werk', life: 'work' }, { folder: 'Thuis', life: 'personal' }]);
+    assert.deepEqual(lensFolders(null), []);
+
+    assert.equal(noteLife(null, 'werk/projects/launch.md', lens), 'work');
+    assert.equal(noteLife(null, 'Werk/personal/aside.md', lens), 'work');
+    assert.equal(noteLife('personal', 'Werk/plan.md', lens), 'personal');
+    assert.equal(noteLife(null, 'Thuis\\garden.md', lens), 'personal');
+    assert.equal(noteLife(null, 'projects/Werk/plan.md', lens), null);
+    assert.equal(noteLife(null, 'Werk.md', lens), null);
 });

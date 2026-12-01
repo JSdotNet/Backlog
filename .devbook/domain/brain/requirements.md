@@ -545,7 +545,7 @@ related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0076-t
 ```
 
 > The All / Work / Personal lens over the Brain mode of the Devbook pane (local
-> ADR 0076 §1). Lens folders are not here yet.
+> ADR 0076 §1), and the life a lens folder gives its notes (§2).
 
 ### Requirement: The lens names its three choices in words
 
@@ -600,6 +600,22 @@ The system SHALL remember the chosen lens on this device, in the app's own setti
 - **Given** the reader picked *Personal*
 - **When** the app starts again
 - **Then** the pane shows the Brain under *Personal*, and the Brain folder holds no file the lens wrote
+
+### Requirement: A lens folder gives its notes its life
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/domain.md#lens-folder]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+```
+
+The system SHALL give every note in a folder `CONVENTIONS.md` lists under `## Lens` that folder's life, whatever the folder is called and in any case, unless the note's own `life` field names one, and SHALL record that life in the Brain's database the same way from either builder.
+
+#### Scenario: A Dutch work folder
+
+- **Given** a `CONVENTIONS.md` listing `| Werk | work |` under `## Lens`, and notes `Werk/projects/launch.md` and `Werk/home.md`, the second naming `life: personal`
+- **When** the reader picks *Work*
+- **Then** `Werk/projects/launch.md` shows and `Werk/home.md` does not
 
 ## Repo links and backlinks
 
@@ -1657,6 +1673,22 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Lens`
 - **And** the Projects tab lists `Work/projects` in a row named Work
 - **And** the Areas tab lists `Work/customers` in a group named Work
 
+### Requirement: A lens folder's note keeps its folder as its para
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para]
+```
+
+The system SHALL record as a lens folder's note's `para` the lens folder it lives in, including a note the pane merges into an area's tab, unless the note's own `para` field names another area.
+
+#### Scenario: A note merged into Projects
+
+- **Given** a `CONVENTIONS.md` listing `Work` under `## Lens`, and a note `Work/projects/launch.md` with no `para` field
+- **When** the Brain's database is built
+- **Then** the note's `para` is `Work`, while the pane lists it under the Projects tab
+
 ### Requirement: A collection lists its notes by type
 
 ```meta
@@ -1787,6 +1819,22 @@ The system SHALL show the Books tab as a shelf with no chapter tree: Read and Wi
 - **When** the reader opens the Books tab
 - **Then** Read shows 5 and Wishlist 1
 - **And** the table lists the series books by index, the standalone book last
+
+### Requirement: The life lens narrows the shelf
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#books]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_narrows_the_lists_their_counts_and_the_chips_and_follows_the_lens]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, count and list on the shelf only the books of that [life](domain.md#life), offer Author and Series chips from those books alone, let go of a chip the lens leaves no book under, and follow the lens when it moves.
+
+#### Scenario: Work
+
+- **Given** a read and a wishlist book under `resources/books/work/` and two read books under `resources/books/personal/`
+- **When** the reader picks *Work*
+- **Then** Read shows 1 and Wishlist 1, and the Author chips name only the work books' authors
 
 ### Requirement: Author narrows the series chips
 

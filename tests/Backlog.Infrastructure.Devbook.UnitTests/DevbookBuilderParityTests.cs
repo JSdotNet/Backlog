@@ -238,7 +238,7 @@ public class DevbookBuilderParityTests : IDisposable
         // And the fixture exercised what it is for.
         using var app = Open(fromApp);
         Assert.Equal(
-            ["name=TEXT:_inbox", "name=TEXT:work", "name=TEXT:design", "name=TEXT:projects", "name=TEXT:alpha", "name=TEXT:kitap", "name=TEXT:loose", "name=TEXT:Meetings", "name=TEXT:_drafts", "name=TEXT:ılık"],
+            ["name=TEXT:_inbox", "name=TEXT:work", "name=TEXT:design", "name=TEXT:projects", "name=TEXT:alpha", "name=TEXT:kitap", "name=TEXT:loose", "name=TEXT:Meetings", "name=TEXT:odd", "name=TEXT:thuis", "name=TEXT:werk", "name=TEXT:_drafts", "name=TEXT:ılık"],
             Rows(app, "outline_entry WHERE scope = '.' AND parent_id IS NULL", "ordinal").Select(row => row.Split(" | ")[5]));
         Assert.Contains(Rows(app, "node", "id"), row => row.Contains("path=TEXT:loose/not-an-area.md", StringComparison.Ordinal));
         Assert.Contains(Rows(app, "node", "id"), row => row.Contains("path=TEXT:Meetings/2026/10/standup.md", StringComparison.Ordinal));
@@ -252,6 +252,19 @@ public class DevbookBuilderParityTests : IDisposable
         Assert.Contains(Rows(app, "node_attribute", "node_id, name, value"), row => row.Contains("name=TEXT:review | value=TEXT:next week", StringComparison.Ordinal));
         Assert.Contains(Rows(app, "node_attribute", "node_id, name, value"), row => row.Contains("name=TEXT:review | value=TEXT:2026-11-20,2026-12-01", StringComparison.Ordinal));
         Assert.DoesNotContain(Rows(app, "node_attribute", "node_id, name, value"), row => row.Contains("name=TEXT:review | value=TEXT:2026-01-01", StringComparison.Ordinal));
+
+        // A lens folder by another name gives its notes its life; a row with
+        // another life lists no lens folder.
+        string? LifeOf(string path) =>
+            Rows(app, "node_attribute", "node_id, name, value")
+                .Where(row => row.Contains($"node_id=TEXT:{path} |", StringComparison.Ordinal) && row.Contains("name=TEXT:life", StringComparison.Ordinal))
+                .Select(row => row[(row.LastIndexOf("value=TEXT:", StringComparison.Ordinal) + "value=TEXT:".Length)..])
+                .SingleOrDefault();
+        Assert.Equal("work", LifeOf("werk/projects/launch.md"));
+        Assert.Equal("work", LifeOf("werk/personal/aside.md"));
+        Assert.Equal("personal", LifeOf("werk/home.md"));
+        Assert.Equal("personal", LifeOf("thuis/garden.md"));
+        Assert.Null(LifeOf("odd/plan.md"));
         Assert.Contains(Rows(app, "edge", "id"), row => row.Contains("type=TEXT:repo-link", StringComparison.Ordinal));
         Assert.Contains(Rows(app, "edge", "id"), row => row.Contains("target=TEXT:repo:backlog/.devbook/arc42/05-building-block-view.md#devbook", StringComparison.Ordinal));
         Assert.DoesNotContain(Rows(app, "node", "id"), row => row.Contains("id=TEXT:repo:", StringComparison.Ordinal));
@@ -290,6 +303,14 @@ public class DevbookBuilderParityTests : IDisposable
             | Folder | Why |
             |---|---|
             | attic | Old things. |
+
+            ## Lens
+
+            | Folder | Life |
+            |---|---|
+            | `Werk` | Work |
+            | Thuis | personal |
+            | odd | hobby |
             """),
         ("_templates/meeting.md", "# Meeting template\n"),
         ("attic/old.md", "# Old\n"),
@@ -315,6 +336,12 @@ public class DevbookBuilderParityTests : IDisposable
         ("work/clients/odd.md", "# Odd\n\n```meta\nlife: hobby\n```\n"),
         ("work/clients/untitled.md", "Just a line, no heading.\n"),
         ("design/Personal/sketch.md", "# Sketch\n"),
+        ("werk/projects/launch.md", "# Launch\n"),
+        ("werk/personal/aside.md", "# Aside\n"),
+        ("werk/home.md", "# Home\n\n```meta\nlife: personal\n```\n"),
+        ("werk/top.md", "# Top\n"),
+        ("thuis/garden.md", "# Garden\n"),
+        ("odd/plan.md", "# Plan\n"),
         ("design/work.md", "# Not a folder\n\n```meta\nlife: [work, personal]\n```\n"),
         ("design/README.md", "# Design notes\n"),
         ("design/palette.md", "# Palette\n\n```meta\ntype: guideline\n```\n\n## Teal\n\nA calm accent.\n"),
