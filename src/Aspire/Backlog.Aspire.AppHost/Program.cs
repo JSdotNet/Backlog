@@ -193,7 +193,7 @@ var resetRoot = LocalDataReset.ResolveRoot();
 // is why the confirmation below keeps it apart from the shared workspace it names.
 var resetShellNavigation = LocalDataReset.ResolveShellNavigation(builder.AppHostDirectory);
 
-builder.AddDotnetProject("desktop-web-harness", "..\\..\\Harness\\Backlog.Desktop.WebHarness\\Backlog.Desktop.WebHarness.csproj")
+var desktopWebHarness = builder.AddDotnetProject("desktop-web-harness", "..\\..\\Harness\\Backlog.Desktop.WebHarness\\Backlog.Desktop.WebHarness.csproj")
     .WithReference(sync)
     .WithReference(azureFoundryTest)
     .WithEnvironment("BACKLOG_AZURE_FOUNDRY_LOCAL_ENDPOINT", azureFoundryTest.GetEndpoint("http"))
@@ -214,6 +214,15 @@ builder.AddDotnetProject("desktop-web-harness", "..\\..\\Harness\\Backlog.Deskto
                                   + "machine is reset with it. This harness also forgets the surface it was last "
                                   + $"showing ({resetShellNavigation}), which is this worktree's alone."
         });
+
+// A workspace of this run's own instead of the shared one, for QA on a seeded or
+// old-shape workspace: forwarded only when this AppHost was started with it, so a
+// plain run keeps the shared workspace. The reset command above still names and
+// clears the shared one.
+if (Environment.GetEnvironmentVariable("BACKLOG_DESKTOP_WORKSPACE_PATH") is { Length: > 0 } desktopWorkspacePath)
+{
+    desktopWebHarness.WithEnvironment("BACKLOG_DESKTOP_WORKSPACE_PATH", desktopWorkspacePath);
+}
 
 // Mobile UI in the browser. The Android head needs an emulator, so this harness
 // hosts the same Razor components (Backlog.Mobile.UI) at phone width.

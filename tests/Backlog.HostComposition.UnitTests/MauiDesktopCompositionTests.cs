@@ -774,7 +774,10 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             DevToolService = sp => new DevToolService(
                 sp.GetRequiredService<ITaskStore>(),
                 sp.GetRequiredService<IMcpEndpointSource>(),
-                sp.GetService<ILogger<DevToolService>>()),
+                sp.GetService<ILogger<DevToolService>>())
+            {
+                Machine = sp.GetRequiredService<IMachineRegistry>().Current
+            },
             SessionRepositoryResolver = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             WindowStateLifetime = ServiceLifetime.Scoped
         });

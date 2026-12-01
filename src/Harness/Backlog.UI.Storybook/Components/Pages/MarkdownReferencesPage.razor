@@ -340,8 +340,8 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
 
     private const string RoadmapBlock = """
         status: in-progress
-        implements: [.devbook/domain/tasks/features.md#feature-roadmap-planning]
-        related: [.devbook/domain/environment/features.md#feature-environment-aware-work-context]
+        implements: [.devbook/domain/work/features.md#owning-a-stored-plan]
+        related: [.devbook/domain/repositories/features.md#environment-quick-access]
         """;
 
     private static readonly MetadataRecord RoadmapMetadata = MetadataReader.Parse(RoadmapBlock);
@@ -370,13 +370,13 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
 
         ```meta
         status: draft
-        implements: [.devbook/domain/tasks/features.md#feature-roadmap-planning]
-        related: [.devbook/domain/environment/features.md#feature-environment-aware-work-context]
+        implements: [.devbook/domain/work/features.md#owning-a-stored-plan]
+        related: [.devbook/domain/repositories/features.md#environment-quick-access]
         ```
 
         A roadmap view over selected backlog entries, organised by planning horizon
         while the entries stay the source of truth for status and priority. The
-        feature is specified in `.devbook/domain/tasks/features.md`, and the decision it
+        feature is specified in `.devbook/domain/work/features.md`, and the decision it
         rests on is `.devbook/arc42/09-architecture-decisions.md` — the same two addresses
         the records above carry, written the way an author writes them in a
         sentence.

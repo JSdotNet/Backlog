@@ -100,6 +100,11 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     McpAuditLogPath = Environment.GetEnvironmentVariable("BACKLOG_DESKTOP_MCP_AUDIT_PATH") is { Length: > 0 } mcpAuditPath
         ? mcpAuditPath
         : Path.Combine(localDevelopment, "mcp-audit.db"),
+    // Opt-in, and unlike every path above not scoped to this worktree by default:
+    // unset, the harness keeps the per-user workspace every worktree shares. Set, the
+    // workspace — settings.json, backlog.db and the rest — is that folder's, for QA on
+    // a seeded or old-shape workspace.
+    WorkspaceSettings = HarnessWorkspace.SettingsFrom(Environment.GetEnvironmentVariable("BACKLOG_DESKTOP_WORKSPACE_PATH")),
     // Resolved the way the desktop head resolves it, so the Settings page behaves the
     // same here; under Aspire with nothing entered that is this AppHost run's sync
     // resource. A shared file would point both harnesses at whatever one was told.

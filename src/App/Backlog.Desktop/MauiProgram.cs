@@ -97,7 +97,7 @@ public static partial class MauiProgram
             // Constructed here, at startup, rather than handed to the container as a
             // factory: the identity belongs to the installation, not to whichever
             // surface first asks for it, so device.json exists from the first start
-            // whether or not the Dashboard or Sessions is ever opened — the pairing
+            // whether or not Insights or Sessions is ever opened — the pairing
             // that ADR 0005 attaches to this id will need it before any pane does.
             // Constructed rather than resolved for a second reason: the store offers
             // three public constructors, and letting the container choose between
