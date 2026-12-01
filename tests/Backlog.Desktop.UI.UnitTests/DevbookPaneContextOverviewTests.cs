@@ -97,7 +97,7 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         Assert.Contains("devbook-menu__item--active", MenuItem(component, "Context Map").ClassName, StringComparison.Ordinal);
     }
 
-    /// <summary>The page the Domain view is drawing:<c>context-map</c>,
+    /// <summary>The page the Domain view is drawing: <c>context-map</c>,
     /// <c>context</c>, <c>domain</c>.</summary>
     private static string? Page(IRenderedComponent<DevbookPane> component) =>
         component.Find("[data-testid='domain-view']").GetAttribute("data-page");
@@ -121,7 +121,7 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".arc42"));
 
         if (migrated) File.WriteAllText(Path.Combine(root, ".arc42", C4DevbookStore.WorkspaceFile), "workspace \"Backlog\" {\n    model {\n    }\n}\n");
-        else File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"),"# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts and what joins them.\n");
+        else File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts and what joins them.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), "# Domain: Tasks\n\n```meta\nstatus: draft\n```\n\nWhat the tasks context is.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "sessions", "domain.md"), "# Domain: Sessions\n\n```meta\nstatus: proposed\n```\n\nWhat the sessions context is.\n");
         File.WriteAllText(Path.Combine(root, ".arc42", "03-context-and-scope.md"), "# Context and scope\n\nThe system in its surroundings.\n");

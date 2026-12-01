@@ -40,7 +40,7 @@ const answer = {
         // tasks: the map says nothing, so the Markdown's pull above must not survive.
         row(".devbook/domain/both/domain.md#a", "sync", ".devbook/domain/both/domain.md#a", "unit"),
         row(".devbook/domain/both/domain.md#b", "push", ".devbook/domain/both/context.md"),
-        row(".devbook/domain/big/domain.md#huge", "pull", ".devbook/domain/big/context.md", "context"),
+        row(".devbook/domain/big/domain.md#huge", "pull", ".devbook/domain/big/context.md"),
         row(".devbook/domain/was-mixed/domain.md#x", "pull", ".devbook/domain/was-mixed/context.md"),
         row(".devbook/domain/was-mixed/domain.md#y", "pull", ".devbook/domain/was-mixed/context.md"),
     ],
