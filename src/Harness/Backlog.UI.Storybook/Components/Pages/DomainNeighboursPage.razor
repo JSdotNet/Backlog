@@ -67,8 +67,8 @@
         |---|---|---|---|---|
         | [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Inbox = supplier) | Publishes `ItemTriaged` | `.devbook/domain/inbox/domain.md#itemtriaged` | Relies on Tasks creating a draft task from a triaged item. |
         | [Devbook](../devbook/domain.md#knowledge-note) | Partnership | Bi-directional link by id | `.devbook/domain/devbook/domain.md#cross-linking` | Notes link to tasks and tasks link back. |
-        | [Roadmap Planning](../roadmap/domain.md#roadmap-plan) | Partnership | Optional cross-link by foreign id | `.devbook/domain/roadmap/domain.md#task-link` | Relies on a task id staying resolvable so a planned item can show real progress. |
-        | [Productivity](../productivity/domain.md#productivity-ledger) | OHS + Published Language (Tasks = supplier) | Subscribes to `AIWorkLogged` | `.devbook/domain/tasks/domain.md#aiworklogged` | Relies on AI-assisted activity evidence linked to a task. |
+        | [Roadmap Planning](../work/domain.plan.md#plan) | Partnership | Optional cross-link by foreign id | `.devbook/domain/work/domain.plan.md#task-link` | Relies on a task id staying resolvable so a planned item can show real progress. |
+        | [Insights](../insights/domain.md#productivity-ledger) | OHS + Published Language (Tasks = supplier) | Subscribes to `AIWorkLogged` | `.devbook/domain/work/domain.md#aiworklogged` | Relies on AI-assisted activity evidence linked to a task. |
         """;
 
     private const string Inline = """

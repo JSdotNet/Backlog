@@ -4,7 +4,7 @@
 @inject IServiceProvider Services
 
 @*
-    The Dashboard as a shell surface (local ADR 0043 §1, §3): a takeover, in the main
+    Insights as a shell surface (local ADR 0043 §1, §3): a takeover, in the main
     window in place of the main view or in a window of its own. What it reads of the
     window — the repository scope, the hues and Ask AI — comes through the window's
     InsightsSurfaceWiring. The Sessions tab's link to every session is a jump to the
@@ -19,7 +19,7 @@
                InitialTab="@InitialTab" />
 
 @code {
-    /// <summary>The Sessions surface's id, named here as a string, since the Dashboard
+    /// <summary>The Sessions surface's id, named here as a string, since Insights
     /// module references no Sessions UI project.</summary>
     private const string SessionsSurfaceId = "sessions";
 
@@ -28,14 +28,14 @@
     [Parameter]
     public IReadOnlyDictionary<string, string>? Query { get; set; }
 
-    /// <summary>The query key naming the tab the Dashboard opens on.</summary>
+    /// <summary>The query key naming the tab Insights opens on.</summary>
     public const string TabKey = "tab";
 
     private string? InitialTab =>
         Query is not null && Query.TryGetValue(TabKey, out var tab) && tab.Length > 0 ? tab : null;
 
     /// <summary>The shell's close callback, declared because the shell hands it to
-    /// every surface. Unused: the Dashboard draws no close of its own.</summary>
+    /// every surface. Unused: Insights draws no close of its own.</summary>
     [Parameter]
     public EventCallback OnClose { get; set; }
 

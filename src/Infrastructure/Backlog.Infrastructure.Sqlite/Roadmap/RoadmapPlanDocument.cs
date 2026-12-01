@@ -8,7 +8,7 @@ namespace Backlog.Infrastructure.Sqlite.Roadmap;
 
 /// <summary>
 /// The stored shape of the roadmap plan — the whole plan as one document, held in
-/// the <c>document</c> column of the single <c>roadmap_plan</c> row.
+/// the <c>document</c> column of the single <c>work_plan</c> row.
 /// <para>
 /// One document rather than a row per item, unlike the tasks beside it. The plan is
 /// one consistency boundary: a dependency edge is only meaningful with every other

@@ -93,7 +93,7 @@ public sealed class DevToolTests : IDisposable
     {
         var root = CreateTempToolConfigRoot();
         var catalogPath = Path.Combine(root, ".tools", "ai-tools.json");
-        var pcConfigPath = Path.Combine(root, ".tools", "dev-pc", "ai-tools.json");
+        var pcConfigPath = Path.Combine(root, ".tools", TestMachine.Folder, "ai-tools.json");
         Directory.CreateDirectory(Path.GetDirectoryName(pcConfigPath)!);
         await File.WriteAllTextAsync(catalogPath, """
             {
@@ -118,7 +118,7 @@ public sealed class DevToolTests : IDisposable
             }
             """, TestContext.Current.CancellationToken);
 
-        var config = await DevToolConfiguration.ReadAsync(DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc"), TestContext.Current.CancellationToken);
+        var config = await DevToolConfiguration.ReadAsync(DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc), TestContext.Current.CancellationToken);
 
         var plugins = config.Root["plugins"]!.AsArray();
         Assert.False(plugins[0]!["enabled"]!.GetValue<bool>());
@@ -142,7 +142,7 @@ public sealed class DevToolTests : IDisposable
               ]
             }
             """, TestContext.Current.CancellationToken);
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
 
         await DevToolConfiguration.WriteEnabledOverrideAsync(paths, "plugin:architecture", false, TestContext.Current.CancellationToken);
         await DevToolConfiguration.WriteEnabledOverrideAsync(paths, "mcp:JSdotNet.MCP.Guidelines", false, TestContext.Current.CancellationToken);
@@ -167,10 +167,10 @@ public sealed class DevToolTests : IDisposable
         var nestedStartPath = Path.Combine(root, "src", "App", "Backlog.Desktop", "bin", "Debug");
         Directory.CreateDirectory(nestedStartPath);
 
-        var paths = DevToolConfigurationPaths.CreateDefault("dev-pc", nestedStartPath);
+        var paths = DevToolConfigurationPaths.CreateDefault(TestMachine.DevPc, nestedStartPath);
 
         Assert.Equal(catalogPath, paths.CatalogPath);
-        Assert.Equal(Path.Combine(root, ".tools", "dev-pc", "ai-tools.json"), paths.PcConfigPath);
+        Assert.Equal(Path.Combine(root, ".tools", TestMachine.Folder, "ai-tools.json"), paths.PcConfigPath);
     }
 
     [Fact]
@@ -181,10 +181,10 @@ public sealed class DevToolTests : IDisposable
         var nestedStartPath = Path.Combine(repositoryRoot, "src", "App", "Backlog.Desktop", "bin", "Debug");
         Directory.CreateDirectory(nestedStartPath);
 
-        var paths = DevToolConfigurationPaths.CreateDefault("dev-pc", nestedStartPath, storageRoot);
+        var paths = DevToolConfigurationPaths.CreateDefault(TestMachine.DevPc, nestedStartPath, storageRoot);
 
         Assert.Equal(Path.Combine(storageRoot, ".tools", "ai-tools.json"), paths.CatalogPath);
-        Assert.Equal(Path.Combine(storageRoot, ".tools", "dev-pc", "ai-tools.json"), paths.PcConfigPath);
+        Assert.Equal(Path.Combine(storageRoot, ".tools", TestMachine.Folder, "ai-tools.json"), paths.PcConfigPath);
     }
 
     /// <summary>Creating one always writes the new name: a machine with no catalog
@@ -193,7 +193,7 @@ public sealed class DevToolTests : IDisposable
     public async Task Creating_a_catalog_writes_the_new_name()
     {
         var root = _temp.Path;
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
 
         await DevToolConfiguration.CreateCatalogAsync(paths, TestContext.Current.CancellationToken);
 
@@ -207,7 +207,7 @@ public sealed class DevToolTests : IDisposable
         // Deliberately not CreateTempToolConfigRoot: a machine that has never had
         // a catalog has no .tools folder either, and creating one has to make it.
         var root = _temp.Path;
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
 
         Assert.False(DevToolConfiguration.CatalogExists(paths));
 
@@ -224,7 +224,7 @@ public sealed class DevToolTests : IDisposable
     public async Task Creating_a_catalog_over_one_that_exists_is_refused_and_changes_nothing()
     {
         var root = CreateTempToolConfigRoot();
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, """
             { "plugins": [ { "name": "architecture", "source": "JSdotNet/Copilot:plugins/architecture", "enabled": true } ], "mcpServers": [] }
             """, TestContext.Current.CancellationToken);
@@ -297,7 +297,7 @@ public sealed class DevToolTests : IDisposable
     public async Task Adding_before_there_is_a_catalog_says_to_create_one()
     {
         var root = CreateTempToolConfigRoot();
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             DevToolConfiguration.AddToCatalogAsync(paths, new DevToolDraft(DevToolKind.Plugin, "architecture", "a"), TestContext.Current.CancellationToken));
@@ -471,7 +471,7 @@ public sealed class DevToolTests : IDisposable
     private async Task<DevToolConfigurationPaths> CreateCatalogWithAsync(string json)
     {
         var root = CreateTempToolConfigRoot();
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, json);
         return paths;
     }
@@ -1133,7 +1133,7 @@ public sealed class ClaudeCatalogTests : IDisposable
     {
         var root = _temp.Combine(Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, ".tools"));
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, json);
         return paths;
     }
@@ -1597,7 +1597,7 @@ public sealed class ApplicationCatalogTests : IDisposable
     public async Task A_pc_override_wins_for_an_application()
     {
         var root = CreateTempToolConfigRoot();
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, """
             {
               "plugins": [],
@@ -1632,7 +1632,7 @@ public sealed class ApplicationCatalogTests : IDisposable
     public async Task An_acknowledgement_is_written_to_the_pc_config()
     {
         var root = CreateTempToolConfigRoot();
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, """
             {
               "plugins": [],
@@ -1835,7 +1835,7 @@ public sealed class ApplicationCatalogTests : IDisposable
 
     private async Task<DevToolConfigurationPaths> CreateCatalogWithAsync(string json)
     {
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(CreateTempToolConfigRoot(), "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(CreateTempToolConfigRoot(), TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, json);
         return paths;
     }
@@ -1882,7 +1882,7 @@ public class ClaudeDesktopHostTests
         using var temp = new TemporaryDirectory("backlog-tool-tests");
         var root = temp.Path;
         Directory.CreateDirectory(Path.Combine(root, ".tools"));
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, """{ "plugins": [], "mcpServers": [] }""", TestContext.Current.CancellationToken);
 
         await DevToolConfiguration.AddToCatalogAsync(
