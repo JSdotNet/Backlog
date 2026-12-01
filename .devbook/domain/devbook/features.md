@@ -41,7 +41,7 @@ chapter both found is one result, and
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.md#search-filter-and-organize]
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/work/features.md#search-filter-and-organize, .devbook/domain/devbook/requirements.md#repository-devbook-areas]
 ```
 
 Read the devbook a repository already carries alongside its code, next to the
@@ -60,6 +60,9 @@ so a repository's backlog folder is not one.
 Areas are browsed in the Devbook, which takes the whole screen in place of the task
 list and keeps it underneath. One press moves between the devbook and work (local
 ADR 0022, amendment of 2026-10-15).
+
+A repository's [review folders](domain.md#review-folder) are browsed beside its
+areas, as plain folders. They are not areas: see [Review folders](#review-folders).
 
 ### Area selection and scope
 
@@ -89,6 +92,35 @@ The folder the backlog is kept in is never read as a devbook of its own. Every
 area is opt-in, can be switched off, and can be pointed at a non-standard folder.
 When none is on, the pane says there is nothing to browse instead of offering an
 empty tab strip.
+
+### Review folders
+
+```meta
+type: sub-feature
+related: [.devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
+```
+
+Read and review what a repository publishes for others without making it part of
+the repository's devbook. `defaults/` in `JSdotNet/app-defaults` is an example: it
+holds defaults other repositories adopt, not how `app-defaults` is built. Pointing
+an area at it would mix the two subjects, so the person lists it as a
+[review folder](domain.md#review-folder) instead.
+
+Each review folder is one tab after the area tabs. It lists the folder's
+subfolders and Markdown files with none of an area's conventions: no outline, no
+domain units, no special pages. It is read from the same source as the rest of the
+devbook, the local clone or a branch (local ADR 0008).
+
+- **Does:** shows each file rendered, takes [remarks](#remarks-on-a-chapter) on
+  any file, and keeps a decision or debt record's state for a file in an `adr/` or
+  `tdr/` folder inside it.
+- **Never:** offers Edit, even in a clone.
+- **Never:** turns up in a search, because the devbook database indexes only the
+  areas (local ADR 0077).
+
+A file that an area also reads is one chapter, so its remarks and state are kept
+once, under the area's name for it. An archived repository's review folders read
+as its devbook does: no remark and no state is set.
 
 ### Rendered devbook documents
 

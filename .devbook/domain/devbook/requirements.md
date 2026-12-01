@@ -72,6 +72,126 @@ The system SHALL open a result in the devbook it came from, moving the pane to t
 - **When** the reader opens that result
 - **Then** the pane shows the `backlog` devbook on that chapter, and the header's scope is unchanged
 
+## Repository devbook areas
+
+```meta
+type: requirements
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+```
+
+> What a [review folder](domain.md#review-folder) promises. An archived
+> repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
+
+### Requirement: A review folder is a path inside the repository
+
+```meta
+type: requirement
+```
+
+The system SHALL save a review folder only as a path relative to the repository's root, written with forward slashes and no leading or trailing slash, and SHALL refuse one that:
+
+- is absolute or rooted;
+- has a `.`, `..` or empty segment;
+- is empty or the repository's root;
+- equals or lies inside `.devbook/`, a legacy root devbook folder such as `.arc42`, or the backlog folder;
+- has a segment the devbook never reads, such as `.git`;
+- the repository already lists, in any case.
+
+#### Scenario: A path typed the Windows way
+
+- **Given** the repository `app-defaults` with no review folder
+- **When** the person adds `defaults\guides\`
+- **Then** the review folder is saved as `defaults/guides`
+
+#### Scenario: A path that leaves the repository
+
+- **Given** the repository `app-defaults`
+- **When** the person adds `../other-repo/docs`
+- **Then** the folder is refused, with the reason, and nothing is saved
+
+#### Scenario: A folder inside the devbook
+
+- **Given** the repository `app-defaults`
+- **When** the person adds `.devbook/arc42`
+- **Then** the folder is refused, because it is already part of the devbook
+
+#### Scenario: The same folder twice
+
+- **Given** `app-defaults` lists the review folder `defaults`
+- **When** the person adds `Defaults`
+- **Then** the folder is refused as already listed
+
+### Requirement: One file keeps one key, the section's first
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
+```
+
+The system SHALL keep the remarks and state of a review folder's file under one key: the name a devbook section gives the file when a section also reads it, and otherwise its path inside the repository.
+
+#### Scenario: A section points into the review folder
+
+- **Given** `app-defaults` lists the review folder `defaults`, and its architecture section points at `defaults/arc42`
+- **When** the reader leaves a remark on `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
+- **Then** the same remark shows on that record in the architecture area
+
+#### Scenario: No section reads the file
+
+- **Given** `app-defaults` lists the review folder `defaults`, and no section points into it
+- **When** the reader leaves a remark on `defaults/guides/setup.md`
+- **Then** the remark is kept for `defaults/guides/setup.md`, and shows there on every device
+
+### Requirement: A review folder is read-only
+
+```meta
+type: requirement
+```
+
+The system SHALL offer no edit on a review folder's file, even when the repository has a local clone and [Devbook editing](context.md#devbook-editing) is on.
+
+#### Scenario: A clone with editing on
+
+- **Given** `app-defaults` has a local clone, lists the review folder `defaults`, and Devbook editing is on
+- **When** the reader opens `defaults/guides/setup.md` in the review folder's tab
+- **Then** the file reads, and no Edit is offered
+
+### Requirement: Only a record in adr or tdr carries a state
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/domain.md#devbook-subject]
+```
+
+While [Devbook status](context.md#devbook-status) is on, the system SHALL offer a decision record's state on a Markdown file directly in an `adr/` folder inside a review folder and a debt record's state on one directly in a `tdr/` folder, and SHALL offer no state on any other file in a review folder.
+
+#### Scenario: A decision record in a review folder
+
+- **Given** Devbook status is on, and `app-defaults` lists the review folder `defaults`
+- **When** the reader opens `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
+- **Then** the record's decision state is shown and can be set
+
+#### Scenario: Any other file
+
+- **Given** Devbook status is on, and `app-defaults` lists the review folder `defaults`
+- **When** the reader opens `defaults/guides/setup.md`
+- **Then** remarks are offered, and no state is shown or offered
+
+### Requirement: Review folders follow the repository to every device
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+```
+
+The system SHALL carry a repository's review folders to every device the person's backlog syncs to, as part of the repository's registry entry.
+
+#### Scenario: A device with no clone
+
+- **Given** the person adds the review folder `defaults` to `app-defaults` on one device
+- **When** a second device with no clone of `app-defaults` syncs
+- **Then** the second device shows the `defaults` tab, read from the repository's branch
+
 ## Rendered devbook documents
 
 ```meta

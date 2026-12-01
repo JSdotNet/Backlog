@@ -144,7 +144,9 @@ value.
 - A **debt record** is keyed by its repository path.
 
 A decision record is a Markdown file directly in the arc42 folder's `adr/`, and a
-debt record one directly in its `tdr/`. The folder's README or index and the
+debt record one directly in its `tdr/`. A Markdown file directly in an `adr/` or
+`tdr/` folder anywhere inside a [review folder](#review-folder) is one too (local
+ADR 0077). The folder's README or index and the
 coding guidelines under `adr/guidelines/` are no records. Every other chapter is
 no subject: merged, it is in force, and its state is the branch it is on.
 
@@ -479,3 +481,27 @@ it, and Devbook only reads it. A review note is not chapter content
 ([A review note never travels as the chapter's content](requirements.md#requirement-a-review-note-never-travels-as-the-chapters-content)).
 [Each open review note on a repository's default branch is imported once](requirements.md#requirement-open-review-notes-are-imported-once-as-remarks)
 as a [Remark](#remark) of the same kind.
+
+### Review Folder
+
+```meta
+type: term
+aliases: [review folder, review folders, ReviewFolders]
+related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
+```
+
+A folder inside a repository, outside its devbook, that the person lists for that
+repository so Backlog shows it for reading and review. `defaults/` in
+`JSdotNet/app-defaults` is one. The list belongs to the person and lives in the
+repository registry, never in the repository's own files.
+
+A review folder is read as a plain folder, with none of an area's conventions,
+and never edited. Its files take [Remarks](#remark). A record directly in an
+`adr/` or `tdr/` folder inside it is a [Devbook Subject](#devbook-subject); no
+other file in it is.
+
+It is distinct from two other kinds of review:
+
+- a [Review Note](#review-note), the note a repository keeps inside a chapter file;
+- [reviewing what a branch changed](features.md#reviewing-what-a-branch-changed),
+  which compares a branch with its base.
