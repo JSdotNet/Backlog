@@ -73,20 +73,18 @@ the Calendar are unchanged.
 
 - **The plan rail** lists, top to bottom: My Day; Now across plans, the entries in a
   session in any plan; each plan with a thin progress line, `done/total` and its run
-  state as text; and Unplanned with its count.
+  state as text. It lists plans only: the unplanned entries live in Flat (§3).
 - **The main column** shows only the selected plan, in three groups:
   - **Now**: its entries in a session, each with the session and its stage.
   - **Next**: its ready entries, queued with the plan when the plan is queued.
   - **Later**: one line for the waiting entries, naming what unlocks next, and one line
     for the done ones.
-- No other plan and no unplanned entry follows it. A plan is listed once, in the rail;
-  Unplanned is a rail item of its own, and selecting it shows the unplanned entries.
+- No other plan and no unplanned entry follows it. A plan is listed once, in the rail.
 - A plan here is a [Roadmap Tag](../../domain/work/domain.plan.md#roadmap-tag) the
   entries in view carry. Its run state comes from its session request and its plan
   session: Running, Queued with its place, Blocked, Draft, or how many entries are
   ready.
-- **Unplanned**'s view offers Select → new plan. It narrows the list to Unplanned and turns
-  selection on. It does not start promote-to-plan, which
+- **Flat** offers Select → new plan over the unplanned entries. It turns selection on. It does not start promote-to-plan, which
   [ADR 0020 §7](0020-external-items-arrive-as-linked-tasks.md#7-promote-to-plan-was-dropped)
   dropped.
 
@@ -227,7 +225,7 @@ line, without its entries. My Day shows no suggestions.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-01 | §2: with a plan selected the main column shows only that plan; plans are listed only in the rail, and Unplanned is a rail item whose view holds Select → new plan. This adopts the plans index that opens one plan at a time, which Rejected had listed; the folded-plans column moves there instead. §5: a plan's Done row shows a filled `settled` badge; a plan's task row shows its latest pull request with a `+n` overflow, which plan lines do not; and it carries the check-off checkbox an unplanned task has. | The owner's review of the desktop plan view: each plan listed once, finished work read at a glance, and a plan's tasks worked like any other. |
+| 2026-12-01 | §2: with a plan selected the main column shows only that plan; plans are listed only in the rail, which holds no Unplanned item: the unplanned entries live in Flat, which holds Select → new plan. This adopts the plans index that opens one plan at a time, which Rejected had listed; the folded-plans column moves there instead. §5: a plan's Done row shows a filled `settled` badge; a plan's task row shows its latest pull request with a `+n` overflow, which plan lines do not; and it carries the check-off checkbox an unplanned task has. | The owner's review of the desktop plan view: each plan listed once, finished work read at a glance, and a plan's tasks worked like any other. |
 | 2026-11-26 | Accepted and built: the plan branch merged in PR #2018. The final check's gaps are fixed in PR #2089: Plans / Flat remembered per window, a popped-out window never writing it; Cancel on a Claimed request; the stage on a plan row outside Plans; Everything's count; waves titles without the plan's tag; the phone's ready rule matching the stand-up. The quiet row's ready ink is the secondary text colour, not teal. The other `color-band-2` uses stay open: the plan sections' Queued, and the waves view's Left for you and ready marks. §2, §3, §5 and §6 now say what was built. | The owner's decisions at the plan's final check. |
 | 2026-11-25 | Renumbered from 0062 to 0072 when the plan branch took main in: main's repository automation decision is 0062. | Two decisions had taken the same number. |
 | 2026-11-25 | The design system sanctions no teal or amber plan-state ink, so the rail's Queued keeps secondary text and the lit sun keeps `color-primary`. Teal `#7FD1C1` is the Brain's and a repository's band 2 ([the Brain's accent](../../design/color-scheme.md#the-brains-accent)), and a Tasks row already wears both, the **◆ n note** badge and a band-2 repository edge, beside its plan state; a teal state would read as either, and a near-teal of its own is the borrowing that rule forbids. The palette's only amber ink is `color-primary`, since `color-warning` is a dark fill; the one other amber, `color-domain-core-line`, is the Domain view's and may share its value only where the two never show at once, and the Devbook pane shows beside Tasks. A third gold would not be told apart from those two. The sun is a toggle, a control that acts, so `color-primary` is its ink, as it is for the queued queue button. Left for the person: the plan sections' Queued, the waves view's Left for you and ready marks, and the quiet row's ready ink already spend `color-band-2`, which the Brain rule forbids and the task-rows guideline's *ready teal* allows. | Closes the review's ink gap: the colour rules decide it, not the boards. |

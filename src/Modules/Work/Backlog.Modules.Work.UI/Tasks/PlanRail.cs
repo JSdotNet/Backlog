@@ -15,10 +15,7 @@ public enum PlanRailItem
     NowAcrossPlans,
 
     /// <summary>One plan.</summary>
-    Plan,
-
-    /// <summary>The entries in no plan.</summary>
-    Unplanned
+    Plan
 }
 
 /// <summary>A plan's run state as its rail row words it (local ADR 0072 §2).</summary>

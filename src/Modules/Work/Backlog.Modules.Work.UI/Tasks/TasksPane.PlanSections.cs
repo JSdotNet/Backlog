@@ -116,15 +116,6 @@ public partial class TasksPane
         }
     }
 
-    /// <summary>Whether the list is the Plans view's Unplanned: picked on the rail, a view
-    /// of its own (local ADR 0072 §2).</summary>
-    private bool UnplannedViewShown =>
-        PlansGrouped && !State.NowAcrossPlansOnly && State.MyDayOn is null && State.IsRailItemSelected(PlanRailItem.Unplanned);
-
-    /// <summary>How many open entries are in no plan, off the rows the repository scope leaves in view.</summary>
-    private int UnplannedOpenCount =>
-        State.ScopedRows.Count(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row));
-
     private void TogglePlanLater(PlanSection section) =>
         _planLaterOpen = _planLaterOpen == section ? null : section;
 
@@ -133,15 +124,4 @@ public partial class TasksPane
         row.PreviewEffort is { } points
             ? $"{row.PreviewType.ToString().ToLowerInvariant()} · {points.ToString(CultureInfo.InvariantCulture)} pt"
             : row.PreviewType.ToString().ToLowerInvariant();
-
-    /// <summary>
-    /// Select → new plan. Promote to plan was dropped (local ADR 0020 §7), so this is
-    /// the way the pane already files entries under a plan: the list narrowed to
-    /// Unplanned with selection on, the picked rows then given a plan tag.
-    /// </summary>
-    private void OnSelectForNewPlan()
-    {
-        if (!State.IsRailItemSelected(PlanRailItem.Unplanned)) OnRailItemPressed(PlanRailItem.Unplanned);
-        State.SetSelectionMode(true);
-    }
 }

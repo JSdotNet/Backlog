@@ -999,22 +999,22 @@ The Tasks list SHALL open on Plans in a window that never chose, and SHALL reope
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanRailTests.The_rail_lists_My_Day_Now_each_plan_and_Unplanned_in_order_with_their_counts, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_My_Day_Now_and_each_plan_in_order_with_their_counts_and_no_Unplanned, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
 ```
 
-The Plans view SHALL list on its rail My Day, Now across plans, each plan with a progress line, its done and total entry counts and its run state as text, and Unplanned with its count, in that order.
+The Plans view SHALL list on its rail My Day, Now across plans, and each plan with a progress line, its done and total entry counts and its run state as text, in that order, and no Unplanned item.
 
 #### Scenario: Plans in view
 
 - **Given** the plan `+zero-trust-auth` has 8 of 24 entries done and a running plan session, the plan `+gtd-para` is queued second, and 172 open entries carry no plan
 - **When** the person opens the Plans view
-- **Then** the rail lists My Day, Now across plans, `zero-trust-auth` with "8/24" and "Running", `gtd-para` with "Queued 2nd", and Unplanned with 172
+- **Then** the rail lists My Day, Now across plans, `zero-trust-auth` with "8/24" and "Running", and `gtd-para` with "Queued 2nd", and no Unplanned item
 
 ### Requirement: The selected plan reads as Now, Next and Later
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_with_the_other_plans_and_Unplanned_left_on_the_rail]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_and_the_rail_lists_no_Unplanned]
 ```
 
 The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, and nothing else in the main column.
@@ -1029,26 +1029,20 @@ The Plans view SHALL show the selected plan's entries in a session under Now, it
 
 - **Given** the plans `+zero-trust-auth` and `+gtd-para`, and open entries that carry no plan
 - **When** the person selects `zero-trust-auth` on the rail
-- **Then** the main column holds no line for `gtd-para` and no unplanned entry, and `gtd-para` and Unplanned are still listed on the rail
+- **Then** the main column holds no line for `gtd-para` and no unplanned entry, `gtd-para` is still listed on the rail, and the rail holds no Unplanned item
 
-### Requirement: Unplanned is a view of its own
+### Requirement: Flat starts a plan from the unplanned work
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Unplanned_on_the_rail_lists_the_unplanned_entries_and_Select_new_plan_picks_from_them]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_new_plan_in_Flat_turns_selection_on_over_the_unplanned_entries]
 ```
 
-The Plans view SHALL show, with Unplanned selected on the rail, the open entries that carry no plan and no plan's entries, with the Select → new plan action that turns a selection of them into a plan.
-
-#### Scenario: Selecting Unplanned
-
-- **Given** 172 open entries that carry no plan, and the plan `+zero-trust-auth`
-- **When** the person selects Unplanned on the rail
-- **Then** the main column lists the 172 entries and Select → new plan, and no `zero-trust-auth` entry
+The Flat view SHALL offer the Select → new plan action that turns a selection of the unplanned entries into a plan, and the plan rail SHALL list plans only.
 
 #### Scenario: Starting a plan from the unplanned work
 
-- **Given** the Unplanned view
+- **Given** the Flat view
 - **When** the person presses Select → new plan
 - **Then** selection turns on over the unplanned entries, ready to make a new plan of the ones picked
 

@@ -196,8 +196,8 @@ public partial class TasksPane
 
     /// <summary>
     /// Filters the list to one entry, or lets go when it already is. An entry in no plan
-    /// narrows the list to itself — off a plan's sections first, which list a plan rather
-    /// than the rows — and stays closed, so the list and the queue stay side by side: the
+    /// narrows the list to itself — in Flat, Plans switched over first, since Flat is
+    /// where the unplanned work is listed — and stays closed, so the list and the queue stay side by side: the
     /// open entry would take the width the column needs. A plan entry is listed only under
     /// its plan, so its plan is shown in Plans instead, Flat switched over first, and the
     /// entry opens there to say which of the plan's rows it is.
@@ -222,7 +222,9 @@ public partial class TasksPane
             return;
         }
 
-        if (PlanSectionsShown) State.SelectRailItem(PlanRailItem.Unplanned, null, Today);
+        // The entries in no plan are Flat's (local ADR 0072 §3), so Plans switches over to
+        // it, as a plan entry switches Flat over to Plans above.
+        if (PlansGrouped) await OnListGroupingPickedAsync(TaskListGrouping.Flat);
         State.SetQueueFocusEntry(entryId);
 
         // The scopes that would hide it step aside, as a followed name's do — the Flat

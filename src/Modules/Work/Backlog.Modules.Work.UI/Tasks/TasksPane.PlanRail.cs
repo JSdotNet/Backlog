@@ -115,9 +115,6 @@ public partial class TasksPane
     /// repository scope leaves in view — the pool the bar's scope chips count.</summary>
     private int NowAcrossPlansCount => State.ScopedRows.Count(State.IsInPlanSession);
 
-    /// <summary>How many open entries are in no plan, off the same pool.</summary>
-    private int UnplannedCount => State.ScopedRows.Count(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row));
-
     private void OnRailItemPressed(PlanRailItem item, string? planTag = null) =>
         State.SelectRailItem(item, planTag, Today);
 

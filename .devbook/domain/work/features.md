@@ -882,8 +882,9 @@ view carry.
 - **My Day**, the plans and tasks picked for today;
 - **Now, across plans**, the entries in a session in any plan;
 - each plan, with a thin progress line, `done/total` and its run state as text, such
-  as `Running`, `Queued 2nd`, `Blocked` or `2 ready`;
-- **Unplanned**, with its count.
+  as `Running`, `Queued 2nd`, `Blocked` or `2 ready`.
+
+The rail lists plans only; the entries in no plan are under **Flat**.
 
 The main column shows the plan selected on the rail, expanded in three groups:
 
@@ -897,9 +898,9 @@ Its heading carries the plan's name, a bar split into done, in a session and rea
 its queue toggle. Each Later line opens its list. With nothing selected on the rail
 the list stays one list.
 
-The main column holds that plan alone: the other plans are reached on the rail, and
-so is **Unplanned**, which shows the entries in no plan with their **Select → new
-plan**, turning selection on to make a plan of the ones picked.
+The main column holds that plan alone: the other plans are reached on the rail.
+**Flat** shows the entries in no plan with **Select → new plan**, turning selection
+on to make a plan of the ones picked.
 
 Each task row in a plan carries the check-off box a task without a plan carries:
 ticking it finishes the entry, unticking a Done entry reopens it, and pressing it

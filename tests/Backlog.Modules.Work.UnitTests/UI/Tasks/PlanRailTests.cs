@@ -110,7 +110,7 @@ public sealed class PlanRailTests
     }
 
     [Fact]
-    public async Task The_rail_lists_My_Day_Now_each_plan_and_Unplanned_in_order_with_their_counts()
+    public async Task The_rail_lists_My_Day_Now_and_each_plan_in_order_with_their_counts_and_no_Unplanned()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
@@ -121,12 +121,11 @@ public sealed class PlanRailTests
         {
             var items = pane.FindAll("[data-testid='plan-rail'] .plan-rail__item");
             Assert.Equal(
-                ["plan-rail-myday", "plan-rail-now", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-unplanned"],
+                ["plan-rail-myday", "plan-rail-now", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan"],
                 items.Select(item => item.GetAttribute("data-testid")));
             Assert.Equal("Plans · 5", Text(pane.Find("[data-testid='plan-rail-heading']")));
             Assert.Equal("0", Text(pane.Find("[data-testid='plan-rail-myday'] [data-testid='plan-rail-count']")));
             Assert.Equal("2", Text(pane.Find("[data-testid='plan-rail-now'] [data-testid='plan-rail-count']")));
-            Assert.Equal("2", Text(pane.Find("[data-testid='plan-rail-unplanned'] [data-testid='plan-rail-count']")));
             Assert.Equal(
                 ["alpha", "beta", "delta", "epsilon", "gamma"],
                 pane.FindAll("[data-testid='plan-rail-plan']").Select(plan => plan.GetAttribute("data-plan")));
@@ -205,7 +204,7 @@ public sealed class PlanRailTests
     }
 
     [Fact]
-    public async Task Now_Unplanned_and_My_Day_each_select_their_list_one_at_a_time()
+    public async Task Now_and_My_Day_each_select_their_list_one_at_a_time()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
@@ -222,21 +221,12 @@ public sealed class PlanRailTests
             Assert.Equal("true", pane.Find("[data-testid='plan-rail-now']").GetAttribute("aria-pressed"));
         });
 
-        pane.Find("[data-testid='plan-rail-unplanned']").Click();
-
-        pane.WaitForAssertion(() =>
-        {
-            Assert.False(host.State.NowAcrossPlansOnly);
-            Assert.True(host.State.IsTagSelected(TasksDesktopState.NoPlanTag));
-            Assert.Equal(["Filed it", "Renew the certificate", "Write the runbook"], host.State.FilteredRows.Select(row => row.PreviewTitle).Order());
-        });
-
         pane.Find("[data-testid='plan-rail-myday']").Click();
 
         pane.WaitForAssertion(() =>
         {
             Assert.NotNull(host.State.MyDayOn);
-            Assert.False(host.State.IsTagSelected(TasksDesktopState.NoPlanTag));
+            Assert.False(host.State.NowAcrossPlansOnly);
             Assert.Equal("true", pane.Find("[data-testid='plan-rail-myday']").GetAttribute("aria-pressed"));
         });
     }

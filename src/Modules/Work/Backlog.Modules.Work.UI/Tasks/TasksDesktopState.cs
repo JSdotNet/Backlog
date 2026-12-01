@@ -861,7 +861,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public bool IsInPlanSession(EntryRow row) =>
         row.PreviewStatus is EntryStatus.InProgress && !IsFinished(row) && HasPlan(row);
 
-    /// <summary>Whether a row is filed under no plan, as the rail's Unplanned and the
+    /// <summary>Whether a row is filed under no plan, as the Flat view and the
     /// "No plan" chip read it.</summary>
     public static bool IsUnplanned(EntryRow row) => !HasPlan(row);
 
@@ -875,14 +875,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         PlanRailItem.MyDay => MyDayOn is not null,
         PlanRailItem.NowAcrossPlans => NowAcrossPlansOnly,
         PlanRailItem.Plan => IsTagSelected(planTag),
-        PlanRailItem.Unplanned => IsTagSelected(NoPlanTag),
         _ => false,
     };
 
     /// <summary>
     /// Selects one item of the plan rail (local ADR 0072 §2): the list then shows that
-    /// plan or that list — today's My Day, the plan work in a session, or the entries in
-    /// no plan. One item at a time, so selecting one lets go of the others; selecting the
+    /// plan or that list — today's My Day or the plan work in a session. One item at a time, so selecting one lets go of the others; selecting the
     /// one already selected lets go of it, and the list is everything again. People and
     /// general tags stay pressed, as a plan chip's press leaves them.
     /// </summary>
@@ -912,7 +910,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 case PlanRailItem.MyDay: MyDayOn = today; break;
                 case PlanRailItem.NowAcrossPlans: NowAcrossPlansOnly = true; break;
                 case PlanRailItem.Plan: _selectedTags.Add(planTag!.ToLowerInvariant()); break;
-                case PlanRailItem.Unplanned: _selectedTags.Add(NoPlanTag); break;
             }
         }
 
@@ -2053,7 +2050,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         tag == NoPlanTag || TagText.Kind(tag) is TagKind.Plan;
 
     /// <summary>
-    /// Lets go of the plan rail's plan and Unplanned selection — a pressed plan, No
+    /// Lets go of the plan rail's plan selection — a pressed plan, No
     /// plan, a plan <see cref="ShowPlan"/> holds, and Now across plans — for a view that
     /// draws no rail: the Flat view lists the unplanned work plus a plan entry on My Day
     /// whatever the rail had selected (local ADR 0072 §3). People and general tags, and

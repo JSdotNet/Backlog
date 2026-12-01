@@ -204,44 +204,40 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task The_selected_plan_stands_alone_with_the_other_plans_and_Unplanned_left_on_the_rail()
+    public async Task The_selected_plan_stands_alone_and_the_rail_lists_no_Unplanned()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
 
         Assert.Equal(["plan-expanded"], pane.FindAll("[data-testid='plan-sections'] > *").Select(child => child.GetAttribute("data-testid")));
-        Assert.Empty(pane.FindAll("[data-testid='plan-unplanned']"));
         Assert.DoesNotContain(pane.FindAll(".plan-sections__row-title").Select(Text), title => title.Contains("gamma", StringComparison.Ordinal) || title == "Write the runbook");
 
         Assert.NotNull(pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma']"));
-        Assert.NotNull(pane.Find("[data-testid='plan-rail-unplanned']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-rail-unplanned']"));
+        Assert.Empty(pane.FindAll("[data-testid='flat-select-new-plan']"));
     }
 
     [Fact]
-    public async Task Unplanned_on_the_rail_lists_the_unplanned_entries_and_Select_new_plan_picks_from_them()
+    public async Task Select_new_plan_in_Flat_turns_selection_on_over_the_unplanned_entries()
     {
         using var host = await HostAsync();
-        var pane = RenderPlans(host);
-
-        pane.Find("[data-testid='plan-rail-unplanned']").Click();
+        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Empty(pane.FindAll("[data-testid='plan-sections']"));
-            Assert.Equal("5 open", Text(pane.Find("[data-testid='plan-unplanned-count']")));
-            Assert.NotNull(pane.Find("[data-testid='entry-list']"));
             Assert.Contains(host.State.FilteredRows, row => row.PreviewTitle == "Write the runbook");
             Assert.DoesNotContain(host.State.FilteredRows, row => PlanEntryState.PlanTagOf(row) is not null);
         });
+        Assert.False(host.State.SelectionMode);
 
-        pane.Find("[data-testid='plan-unplanned-select']").Click();
+        pane.Find("[data-testid='flat-select-new-plan']").Click();
 
         pane.WaitForAssertion(() =>
         {
-            Assert.True(host.State.IsTagSelected(TasksDesktopState.NoPlanTag));
             Assert.True(host.State.SelectionMode);
-            Assert.Empty(pane.FindAll("[data-testid='plan-unplanned-select']"));
+            Assert.Empty(pane.FindAll("[data-testid='flat-select-new-plan']"));
         });
+        Assert.DoesNotContain(host.State.FilteredRows, row => PlanEntryState.PlanTagOf(row) is not null);
     }
 
     [Fact]
