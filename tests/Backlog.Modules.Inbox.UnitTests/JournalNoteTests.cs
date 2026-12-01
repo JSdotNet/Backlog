@@ -82,6 +82,25 @@ public sealed class JournalNoteTests
     }
 
     [Fact]
+    public async Task A_photo_is_fetched_before_the_journal_is_handed_over_and_goes_with_it()
+    {
+        var store = new InMemoryInboxStore();
+        var sink = new RecordingSink();
+        var photo = TestFile.Jpeg("12-30 IMG_0042.jpg");
+        var files = new FakeAttachmentFiles();
+        var handler = new ReceiveNoteCommandHandler(store, new FakeTimeProvider(Arrival), new FakeAttachmentSource().Holding(photo), files, journal: sink);
+        var replication = new InboxNoteReplication(handler, new ListPendingNotesQueryHandler(store), new MarkNotesPushedCommandHandler(store));
+
+        await replication.ReceiveAsync(Journal("- 12:30 Lunch walk") with { Attachments = [photo.Named] }, Cancellation);
+
+        var file = Assert.Single(Assert.Single(sink.Delivered).Files);
+        Assert.Equal("12-30 IMG_0042.jpg", file.Name);
+        Assert.Equal("image/jpeg", file.ContentType);
+        Assert.NotNull(file.LocalPath);
+        Assert.True(files.Files.ContainsKey(file.LocalPath));
+    }
+
+    [Fact]
     public async Task A_plain_note_is_never_handed_to_the_sink()
     {
         var store = new InMemoryInboxStore();

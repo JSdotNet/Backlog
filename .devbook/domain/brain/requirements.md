@@ -1732,6 +1732,24 @@ The system SHALL append, on Enter in the entry box, `- HH:MM <text>` to today's 
 - **Then** today's file is created from the template and ends `- 09:12 [ ] Ask Amsterdam #work`
 - **And** the entry shows 09:12, its words, *desktop*, *Work* and *→ task*
 
+### Requirement: A phone photo lands beside the day's file, linked once
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/inbox/features.md#journal-on-the-phone]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_photo_sent_with_a_line_is_copied_beside_the_day_and_ends_its_line, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_photo_reaches_the_day_once_however_often_the_note_is_handed_over, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_different_photo_in_the_same_minute_gets_its_own_name, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_file_that_is_no_photo_or_not_here_leaves_the_line_words_only, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_photo_link_ends_the_line_and_is_read_off_before_the_tags, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.A_photo_is_fetched_before_the_journal_is_handed_over_and_goes_with_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_phone_line_with_a_photo_reads_phone_photo_and_shows_its_words_only]
+```
+
+The system SHALL, when it appends a phone line whose journal item holds a photo attached under that line's time, copy the photo into the month's `journal/YYYY/MM/att/` folder as `YYYY-MM-DD-HHmm.<ext>`, `-2`, `-3` for another photo of that minute, and end the line with `![](att/<name>)` after its tags. It SHALL link a photo once a day however often the item is pulled, and SHALL NOT rewrite a line already appended. The entry SHALL read *phone, photo*.
+
+#### Scenario: A lunch walk with a photo
+
+- **Given** today's journal item holds `- 12:30 Lunch walk #work` and a photo attached as `12-30 IMG_0042.jpg`
+- **When** the desktop pulls the item, and then pulls it again
+- **Then** `journal/2026/11/att/2026-11-30-1230.jpg` holds the photo
+- **And** the day's file holds one line `- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg)`
+- **And** the entry shows 12:30, *Lunch walk* and *phone, photo*
+
 ### Requirement: Ctrl+J jots from anywhere
 
 ```meta

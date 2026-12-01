@@ -120,6 +120,85 @@ public sealed class BrainJournalPhoneLinesTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(Brain, "journal")));
     }
 
+    [Fact]
+    public async Task A_photo_sent_with_a_line_is_copied_beside_the_day_and_ends_its_line()
+    {
+        var journal = NewJournal();
+        using var sink = new BrainJournalPhoneLines(journal);
+        var photo = Photo("12-30 IMG_0042.jpg", [1, 2, 3]);
+
+        await sink.DeliverAsync(Note("- 09:12 coffee\n- 12:30 Lunch walk #work") with { Files = [photo] }, Cancellation);
+
+        Assert.EndsWith(
+            "- 09:12 coffee #phone\n- 12:30 Lunch walk #work #phone ![](att/2026-12-01-1230.jpg)\n",
+            Read(DayFile),
+            StringComparison.Ordinal);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(Brain, "journal/2026/12/att/2026-12-01-1230.jpg")));
+
+        var line = journal.ReadDay(new DateOnly(2026, 12, 1)).Lines[1];
+        Assert.Equal("Lunch walk", line.Text);
+        Assert.Equal("work", line.Life);
+        Assert.Equal(BrainJournalSource.Phone, line.Source);
+        Assert.Equal(["att/2026-12-01-1230.jpg"], line.Photos);
+    }
+
+    [Fact]
+    public async Task A_photo_reaches_the_day_once_however_often_the_note_is_handed_over()
+    {
+        var journal = NewJournal();
+        using var sink = new BrainJournalPhoneLines(journal);
+        var note = Note("- 12:30 Lunch walk") with { Files = [Photo("12-30 IMG_0042.jpg", [1, 2, 3])] };
+
+        await sink.DeliverAsync(note, Cancellation);
+        await sink.DeliverAsync(note, Cancellation);
+
+        // A second line in the same minute, written later, does not take the photo again.
+        await sink.DeliverAsync(note with { BodyMd = "- 12:30 Lunch walk\n- 12:30 back at the desk" }, Cancellation);
+
+        var lines = journal.ReadDay(new DateOnly(2026, 12, 1)).Lines;
+        Assert.Equal(["Lunch walk", "back at the desk"], lines.Select(line => line.Text));
+        Assert.Equal(["att/2026-12-01-1230.jpg"], lines[0].Photos);
+        Assert.Empty(lines[1].Photos);
+        Assert.Single(Directory.GetFiles(Path.Combine(Brain, "journal/2026/12/att")));
+    }
+
+    [Fact]
+    public async Task A_different_photo_in_the_same_minute_gets_its_own_name()
+    {
+        var journal = NewJournal();
+        using var sink = new BrainJournalPhoneLines(journal);
+
+        await sink.DeliverAsync(Note("- 12:30 one") with { Files = [Photo("12-30 a.jpg", [1])] }, Cancellation);
+        await sink.DeliverAsync(Note("- 12:30 one\n- 12:30 two") with { Files = [Photo("12-30 a.jpg", [1]), Photo("12-30 b.jpg", [2])] }, Cancellation);
+
+        var lines = journal.ReadDay(new DateOnly(2026, 12, 1)).Lines;
+        Assert.Equal(["att/2026-12-01-1230.jpg"], lines[0].Photos);
+        Assert.Equal(["att/2026-12-01-1230-2.jpg"], lines[1].Photos);
+        Assert.Equal([2], File.ReadAllBytes(Path.Combine(Brain, "journal/2026/12/att/2026-12-01-1230-2.jpg")));
+    }
+
+    [Fact]
+    public async Task A_file_that_is_no_photo_or_not_here_leaves_the_line_words_only()
+    {
+        var journal = NewJournal();
+        using var sink = new BrainJournalPhoneLines(journal);
+        var pdf = Photo("12-30 receipt.pdf", [9], "application/pdf");
+        var missing = new InboxJournalFile("12-30 IMG.jpg", "image/jpeg", LocalPath: null);
+        var otherTime = Photo("12-31 IMG.jpg", [7]);
+
+        await sink.DeliverAsync(Note("- 12:30 Lunch walk") with { Files = [pdf, missing, otherTime] }, Cancellation);
+
+        Assert.EndsWith("- 12:30 Lunch walk #phone\n", Read(DayFile), StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Path.Combine(Brain, "journal/2026/12/att")));
+    }
+
+    private InboxJournalFile Photo(string name, byte[] bytes, string contentType = "image/jpeg")
+    {
+        var path = _temp.Combine("inbox-" + Guid.NewGuid().ToString("N") + Path.GetExtension(name));
+        File.WriteAllBytes(path, bytes);
+        return new InboxJournalFile(name, contentType, path);
+    }
+
     private static InboxJournalNote Note(string body) =>
         new(Guid.Parse("0193a1f0-0000-7000-8000-000000000001"), "2026-12-01", body, new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero));
 

@@ -91,10 +91,76 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
     {
         ArgumentNullException.ThrowIfNull(entry);
 
-        var line = BrainJournalText.FormatLine(TimeOnly.FromDateTime(entry.At), entry.Text, entry.Life, entry.IsTask, entry.Source);
-        if (line is null) return new BrainJournalAppend(null, false, NothingToWrite);
+        var time = TimeOnly.FromDateTime(entry.At);
+        var day = DateOnly.FromDateTime(entry.At);
+        if (BrainJournalText.FormatLine(time, entry.Text, entry.Life, entry.IsTask, entry.Source) is null) return new BrainJournalAppend(null, false, NothingToWrite);
 
-        return await WriteAsync(DateOnly.FromDateTime(entry.At), line, cancellationToken).ConfigureAwait(false);
+        return await WriteAsync(
+            day,
+            (root, markdown) => BrainJournalText.FormatLine(time, entry.Text, entry.Life, entry.IsTask, entry.Source, CopyPhotos(root, day, time, markdown, entry.Photos))!,
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Copies each photo the day does not link yet into the day's <c>att/</c> folder
+    /// and answers the links the line ends with, relative to the day's file. A photo
+    /// is named for its day and time, <c>2026-11-30-1230.jpg</c>, then <c>-2</c>,
+    /// <c>-3</c> for another photo of the same minute. A copy already there with the
+    /// same bytes is that photo: it is not copied again, and it is not linked again
+    /// when the day links it already — so a photo reaches the day once, however
+    /// often it is offered. A photo that cannot be read is left out; the line keeps
+    /// its words.
+    /// </summary>
+    private static List<string> CopyPhotos(string root, DateOnly day, TimeOnly time, string markdown, IReadOnlyList<BrainJournalPhoto> photos)
+    {
+        var links = new List<string>();
+        if (photos.Count == 0) return links;
+
+        var folder = Path.Combine(root, BrainJournalText.AttachmentFolder(day).Replace('/', Path.DirectorySeparatorChar));
+        var stem = string.Create(CultureInfo.InvariantCulture, $"{day:yyyy-MM-dd}-{time:HHmm}");
+
+        foreach (var photo in photos)
+        {
+            byte[] bytes;
+            try
+            {
+                bytes = File.ReadAllBytes(photo.SourcePath);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                continue;
+            }
+
+            var extension = ExtensionOf(photo.Extension);
+            for (var number = 1; ; number++)
+            {
+                var name = stem + (number == 1 ? string.Empty : "-" + number.ToString(CultureInfo.InvariantCulture)) + extension;
+                var link = BrainJournalText.AttachmentFolderName + "/" + name;
+                var target = Path.Combine(folder, name);
+
+                if (File.Exists(target))
+                {
+                    if (!File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes)) continue;
+                    if (!markdown.Contains(BrainJournalText.PhotoLink(link), StringComparison.Ordinal) && !links.Contains(link)) links.Add(link);
+                    break;
+                }
+
+                Directory.CreateDirectory(folder);
+                File.WriteAllBytes(target, bytes);
+                links.Add(link);
+                break;
+            }
+        }
+
+        return links;
+    }
+
+    /// <summary>The extension a copy takes: letters and digits only, lower case, with
+    /// its dot; <c>.jpg</c> when none is usable.</summary>
+    private static string ExtensionOf(string? extension)
+    {
+        var clean = new string((extension ?? string.Empty).Where(char.IsAsciiLetterOrDigit).ToArray()).ToLowerInvariant();
+        return clean.Length is > 0 and <= 8 ? "." + clean : ".jpg";
     }
 
     public Task<BrainJournalAppend> AppendLinesAsync(DateOnly day, string lines, CancellationToken cancellationToken = default)
@@ -104,12 +170,15 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         var block = lines.ReplaceLineEndings("\n").TrimEnd('\n');
         return block.Trim().Length == 0
             ? Task.FromResult(new BrainJournalAppend(null, false, NothingToWrite))
-            : WriteAsync(day, block, cancellationToken);
+            : WriteAsync(day, (_, _) => block, cancellationToken);
     }
 
-    /// <summary>Appends <paramref name="line"/> — one line, or a composed entry of
-    /// several — to the day's file, creating it from the template first.</summary>
-    private async Task<BrainJournalAppend> WriteAsync(DateOnly day, string line, CancellationToken cancellationToken)
+    /// <summary>Appends the line <paramref name="compose"/> makes — one line, or a
+    /// composed entry of several — to the day's file, creating it from the template
+    /// first. It is composed under the write gate, from the Brain's root and the day's
+    /// text as it stands, so a photo is copied and linked against what the file
+    /// already holds.</summary>
+    private async Task<BrainJournalAppend> WriteAsync(DateOnly day, Func<string, string, string> compose, CancellationToken cancellationToken)
     {
         if (Unavailable() is { } reason) return new BrainJournalAppend(null, false, reason);
 
@@ -124,6 +193,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
             var markdown = created ? BrainJournalText.NewDay(Template(root), day) : ReadText(path);
             var newline = markdown.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var line = compose(root, markdown);
             await File.WriteAllTextAsync(path, BrainJournalText.Append(markdown, line.Replace("\n", newline, StringComparison.Ordinal)), Utf8NoBom, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

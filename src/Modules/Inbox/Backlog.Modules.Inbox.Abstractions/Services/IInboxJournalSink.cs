@@ -25,4 +25,16 @@ public interface IInboxJournalSink
 /// <param name="Title">Its title: the day, <c>yyyy-MM-dd</c>, as the phone names it.</param>
 /// <param name="BodyMd">Its body: the day's <c>- HH:MM</c> lines.</param>
 /// <param name="CapturedAt">When the phone created it, the day when the title names none.</param>
-public sealed record InboxJournalNote(Guid Id, string Title, string? BodyMd, DateTimeOffset CapturedAt);
+public sealed record InboxJournalNote(Guid Id, string Title, string? BodyMd, DateTimeOffset CapturedAt)
+{
+    /// <summary>The files the note carries. The phone attaches a photo sent with a
+    /// line under a name that starts with that line's time, <c>HH-mm</c>.</summary>
+    public IReadOnlyList<InboxJournalFile> Files { get; init; } = [];
+}
+
+/// <summary>One file of a journal note, as this desktop holds it.</summary>
+/// <param name="Name">The name the phone gave it: <c>HH-mm &lt;file&gt;</c> for a
+/// photo sent with a line.</param>
+/// <param name="ContentType">Its declared type.</param>
+/// <param name="LocalPath">Where it is on this machine; null while it is not.</param>
+public sealed record InboxJournalFile(string Name, string ContentType, string? LocalPath);
