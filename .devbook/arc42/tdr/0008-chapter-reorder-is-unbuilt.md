@@ -14,20 +14,20 @@ the repository owner decides which one is taken.
 
 ## The debt
 
-From `design/interaction-guidelines.md`: **Chapter reorder is unbuilt.** Nothing in the product reorders *chapters
+Two design files recorded the gap, in the words below; each *Materialization* section now links this record instead.
+
+`design/interaction-guidelines.md` read: **Chapter reorder is unbuilt.** Nothing in the product reorders *chapters
 within a document*. No grip, keyboard move or announcement exists for it in the
 library or in any host. `#keyboard-accessible-reordering` and the chapter half of
 `#nesting--indent-rules-chapters` are therefore requirements waiting on an
 implementation, not a built gesture falling short of them. There is no review
 surface to ask for until there is something to review.
 
-From `design/accessibility.md`: Reordering *chapters within a document* is unbuilt altogether, so the rule is unmet for want
+`design/accessibility.md` read: Reordering *chapters within a document* is unbuilt altogether, so the rule is unmet for want
 of a gesture, not a region. That includes the indent announcement.
 
-Carried over from:
-
-- `design/interaction-guidelines.md`, *Materialization*, "Known gaps"
-- `design/accessibility.md`, *Materialization*, "Gaps, tracked rather than assumed"
+Carried over from the *Materialization* section of `design/interaction-guidelines.md`
+and `design/accessibility.md`.
 
 ## Impact
 

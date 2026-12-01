@@ -130,8 +130,7 @@ bounded context's files as units, and each row opens a page drawn for the kind o
 file it is (local ADR 0047). Turned off, the Domain area is today's view,
 unchanged.
 
-It ships off and marked `DEV` until the new view is accepted. Only the Domain area reads it. The other areas of the Devbook, and the
-[Devbook pane](#devbook-pane) switch that offers the pane at all, do not. The
+It ships off and marked `DEV` until the new view is accepted. Only the Domain area reads it. The other areas of the Devbook do not. The
 settings screen lists it from the feature catalog in `AppFeatures.cs`, and a
 person's choice is kept in `features.json` beside the app's other per-device
 choices.

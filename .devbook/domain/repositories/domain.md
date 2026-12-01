@@ -45,7 +45,7 @@ A single software repository, identified by `RepositoryId`: its owner and name o
 - whether it is [archived](#archived-repository);
 - its named [environments](#environment), kept per device.
 
-The registry is ordered, and [the default repository is the first active one](domain.invariants.md#invariant-the-default-repository-is-the-first-active-one). While [Additional repositories](context.md#additional-repositories) is off, every entry belongs to it. A devbook read that names no repository also falls back to it.
+The registry is ordered, and [the default repository is the first active one](domain.invariants.md#invariant-the-default-repository-is-the-first-active-one). A devbook read that names no repository also falls back to it.
 
 The scan, when built, adds:
 

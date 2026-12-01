@@ -2193,7 +2193,7 @@ The system SHALL offer, from the Domain page's chapter bar, a Glossary that list
 
 #### Scenario: A first sentence with a link
 
-- **Given** a term *Customer* whose first sentence reads *Whoever places the [order](domain.md#order) through `checkout`.*
+- **Given** a term *Customer* whose first sentence reads *Whoever places the order through `checkout`.*, with *order* linked to its context's *Order* chapter
 - **When** the reader opens the Glossary
 - **Then** *Customer*'s row reads *Whoever places the order through checkout.*, with *order* a link that opens the *Order* chapter and `checkout` as code
 

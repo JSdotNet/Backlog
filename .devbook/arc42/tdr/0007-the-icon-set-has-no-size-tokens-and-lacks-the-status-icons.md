@@ -14,29 +14,26 @@ the repository owner decides which one is taken.
 
 ## The debt
 
-Three design files record one gap.
+Three design files recorded one gap, in the words below; each *Materialization* section now links this record instead.
 
-From `design/interaction-guidelines.md`: **The indicator has no icon.** It renders a coloured dot rather than the
+`design/interaction-guidelines.md` read: **The indicator has no icon.** It renders a coloured dot rather than the
 `check-circle`, `loader-2` and `x-circle` glyphs the vocabulary names, because it
-has not yet adopted the icon set (`typography-and-layout.md#materialization`).
+has not yet adopted the icon set.
 The dot is `aria-hidden`, so the text carries the state and the colour does not
 carry it alone.
 
-From `design/typography-and-layout.md`: **Icon sizes are not tokenized.** `src/Core/Backlog.UI.Components/Icons/` holds
+`design/typography-and-layout.md` read: **Icon sizes are not tokenized.** `src/Core/Backlog.UI.Components/Icons/` holds
 a set of Lucide-idiom outline glyphs, each hidden from assistive technology,
 but no `icon-*` size token is declared. The status icons the save-state
 vocabulary names are not in the set yet.
 
-From `design/accessibility.md`: **The icon set is small.** `src/Core/Backlog.UI.Components/Icons/` holds a set
+`design/accessibility.md` read: **The icon set is small.** `src/Core/Backlog.UI.Components/Icons/` holds a set
 of Lucide-idiom outline glyphs, each hidden from assistive technology. There
 are no icon-size tokens, the status icons the save-state vocabulary names are
 not in the set, and some metadata-line glyphs are still emoji.
 
-Carried over from:
-
-- `design/interaction-guidelines.md`, *Materialization*, "Known gaps"
-- `design/typography-and-layout.md`, *Materialization*, "Rules and known gaps"
-- `design/accessibility.md`, *Materialization*, "Gaps, tracked rather than assumed"
+Carried over from the *Materialization* section of `design/interaction-guidelines.md`,
+`design/typography-and-layout.md` and `design/accessibility.md`.
 
 ## Impact
 
