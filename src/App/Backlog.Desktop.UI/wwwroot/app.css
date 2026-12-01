@@ -8804,38 +8804,103 @@ a.pull-request-detail-checks__name:hover {
     border-radius: var(--border-radius-sm);
 }
 
-/* A Brain note's own `related` links into repository devbooks: one line of chips
-   above the body, since the title block they sit in is not drawn as prose. */
-.brain-note__repo-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-    margin: 0 0 var(--spacing-sm);
+/* A Brain note's read view: its top `meta` block as a Properties panel beside the
+   body (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). The
+   note's own column decides the layout, not the pane's or the window's: under
+   46rem there is no room for a readable body beside a 17.5rem panel, so the
+   panel, first in the markup, sits above the note. */
+.brain-note__frame {
+    container: brain-note / inline-size;
 }
 
-/* The tasks a Brain note names, under its links into devbooks: the note's own
-   section, so it wears the Brain's band painting on its leading edge
-   (color-scheme.md#the-brains-accent); each task is a chip inside it. */
-.brain-note__tasks {
-    margin: 0 0 var(--spacing-sm);
-    padding: var(--spacing-xs) var(--spacing-sm);
+.brain-note__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+    align-items: start;
+}
+
+.brain-note__body {
+    min-width: 0;
+}
+
+@container brain-note (min-width: 46rem) {
+    .brain-note__layout {
+        grid-template-columns: minmax(0, 1fr) 17.5rem;
+    }
+
+    .brain-note__properties {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+    }
+
+    .brain-note__body {
+        grid-column: 1;
+        grid-row: 1;
+    }
+}
+
+/* The panel: a card of key and value rows, the key on the left in the secondary
+   text colour, the value on the right. It is the note's own, so it wears the
+   Brain's band painting on its leading edge (color-scheme.md#the-brains-accent). */
+.brain-note__properties {
+    min-width: 0;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 1px solid var(--color-border);
     border-left: var(--border-width-4) solid var(--color-band-2);
-    border-radius: var(--border-radius-sm);
-    background: color-mix(in srgb, var(--color-band-2) 24%, var(--color-background));
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
     color: var(--color-text-primary);
 }
 
-.brain-note__tasks-title {
-    margin: 0 0 var(--spacing-2xs);
-    font-size: var(--font-size-sm);
+.brain-note__properties-title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
 }
 
-.brain-note__tasks-list {
+.brain-note__property-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+}
+
+.brain-note__property {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--spacing-sm);
+    align-items: baseline;
+}
+
+.brain-note__property-key {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.brain-note__property-value {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+/* Task and repository chips inside a value wrap as a line of chips, the way they
+   sat above the body before the panel. */
+.brain-note__property-chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs);
-    margin: 0;
+}
+
+.brain-note__property-text {
+    display: block;
+    margin-top: var(--spacing-2xs);
 }
 
 /* Picking work up from a Brain note: Create task and Plan this project, then the

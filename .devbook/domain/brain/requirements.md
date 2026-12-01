@@ -470,6 +470,21 @@ The system SHALL let the reader edit any Brain note in the pane and save it to i
 - **When** the reader changes its body
 - **Then** the note's file in the folder holds the new body
 
+### Requirement: A note's meta block is its Properties panel
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.The_top_meta_block_is_a_properties_panel_in_the_blocks_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.The_block_is_left_out_of_the_rendered_body, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.A_note_without_a_meta_block_draws_no_panel, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.The_editor_still_edits_the_raw_block, unit:dotnet:Backlog.SharedKernel.UnitTests.MetadataPropertiesTests.Every_field_comes_back_in_the_order_the_block_writes_it]
+```
+
+The system SHALL draw the `meta` block under a Brain note's title as a Properties panel of key and value rows in the block's order, leave the block out of the rendered body, and show the raw block in the editor.
+
+#### Scenario: A filed meeting note
+
+- **Given** a Brain note whose block writes `type`, `date`, `customer` and `attendees`
+- **When** the pane shows the note
+- **Then** the Properties panel lists those four keys with their values in that order, the body does not show the block, and Edit shows the block as written
+
 ### Requirement: A remark on a Brain note is the Brain's
 
 ```meta
@@ -644,13 +659,13 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, unit:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, unit:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press]
 ```
 
-The system SHALL show under a Brain note's repo links a Tasks section with one chip per task its `tasks` field names, opening a task this backlog holds and reading *not in this backlog* otherwise.
+The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening a task this backlog holds and reading *not in this backlog* otherwise.
 
 #### Scenario: A known and an unknown task
 
 - **Given** a Brain note naming one task this backlog holds and one it does not
 - **When** the pane shows the note
-- **Then** the Tasks section shows the first by its title as a chip that opens it, and the second as a dashed chip reading not in this backlog, and no error is shown
+- **Then** the `tasks` row shows the first by its title as a chip that opens it, and the second as a dashed chip reading not in this backlog, and no error is shown
 
 ### Requirement: A task row counts the notes naming it, for the owner only
 
@@ -704,13 +719,13 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_lists_the_new_task_on_the_open_note_at_once, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_reads_the_note_it_named_the_plan_in_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_lists_no_task_the_note_does_not_name]
 ```
 
-The system SHALL read the open note again once Create task or Plan this project has linked it, listing in its Tasks section every task its `tasks` field names, before the Brain database is rebuilt.
+The system SHALL read the open note again once Create task or Plan this project has linked it, listing in its Properties panel every task its `tasks` field names, before the Brain database is rebuilt.
 
 #### Scenario: The new task's chip without reopening the note
 
 - **Given** a project note open in the Brain pane, its `tasks` field empty
 - **When** the reader presses Create task and the pane says the note lists the task
-- **Then** the note's Tasks section shows the new task's chip without the note being opened again
+- **Then** the note's `tasks` row shows the new task's chip without the note being opened again
 
 ### Requirement: A refused link keeps the work
 
