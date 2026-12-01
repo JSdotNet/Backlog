@@ -375,6 +375,10 @@ _ = app.Services.GetRequiredService<DevbookDatabaseRefresher>();
 // reason: the Brain is watched from startup and follows the setting.
 app.Services.GetRequiredService<BrainFolderWatch>().Start();
 
+// And the journal's end-of-day send (local ADR 0076 §7): a minute check
+// that sends the day's journal task lines to the Inbox at the set time.
+app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error");

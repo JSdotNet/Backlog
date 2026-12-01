@@ -30,15 +30,22 @@ public sealed class BrainInbox : IBrainInbox
 
     private readonly BrainFolderSource _brain;
     private readonly TimeProvider _clock;
+    private readonly IBrainJournal _journal;
 
     /// <summary>One move at a time in the process, so two never take the same name.</summary>
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    public BrainInbox(BrainFolderSource brain, TimeProvider? clock = null)
+    /// <param name="brain">The Brain folder.</param>
+    /// <param name="clock">Today, and a journal line's time.</param>
+    /// <param name="journal">The journal's one writer, which the Journal outcome
+    /// appends through (local ADR 0076 §7); a journal over the same folder when
+    /// none is given.</param>
+    public BrainInbox(BrainFolderSource brain, TimeProvider? clock = null, IBrainJournal? journal = null)
     {
         ArgumentNullException.ThrowIfNull(brain);
         _brain = brain;
         _clock = clock ?? TimeProvider.System;
+        _journal = journal ?? new BrainJournalStore(brain);
     }
 
     public async Task<IReadOnlyList<BrainInboxNote>> ListAsync(CancellationToken cancellationToken = default)
@@ -94,30 +101,18 @@ public sealed class BrainInbox : IBrainInbox
         }, cancellationToken);
 
     public Task<BrainInboxMove> JournalAsync(string notePath, CancellationToken cancellationToken = default) =>
-        MoveAsync(notePath, async (inbox, note, _, processed) =>
+        MoveAsync(notePath, async (_, note, _, processed) =>
         {
             var now = _clock.GetLocalNow();
             var day = DateOnly.FromDateTime(now.DateTime);
             var dayPath = BrainInboxNotes.JournalDayPath(day);
-            var full = FullPath(inbox.Root, dayPath);
 
-            // An append, never a rewrite: a line the phone or tend-brain adds to the
-            // day at the same moment is not overwritten.
-            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            // Through the journal, the one writer of a day's file: it creates the day
+            // from the Brain's template and appends — never rewrites — under the lock
+            // the entry box, Ctrl+J and the end-of-day send share.
             var lines = BrainInboxNotes.JournalLines(note, TimeOnly.FromDateTime(now.DateTime), dayPath, processed);
-            string addition;
-            if (File.Exists(full))
-            {
-                var existing = await File.ReadAllTextAsync(full, cancellationToken).ConfigureAwait(false);
-                addition = (existing.Length == 0 || existing.EndsWith('\n') ? string.Empty : "\n") + lines;
-            }
-            else
-            {
-                addition = BrainInboxNotes.JournalDay(day) + "\n" + lines;
-            }
-
-            await File.AppendAllTextAsync(full, addition, Utf8, cancellationToken).ConfigureAwait(false);
-            return (dayPath, null);
+            var appended = await _journal.AppendLinesAsync(day, lines, cancellationToken).ConfigureAwait(false);
+            return appended.Written ? (appended.RelativePath, null) : (null, appended.Error);
         }, cancellationToken);
 
     public Task<BrainInboxMove> ProcessAsync(string notePath, CancellationToken cancellationToken = default) =>

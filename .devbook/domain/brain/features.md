@@ -261,6 +261,8 @@ The phone writes lines into the day's [journal](../inbox/domain.md#journal) Inbo
 
 At the time the person sets, 18:00 by default, and on **Send to Inbox now**, every `[ ]` line not yet sent becomes an Inbox capture linked back to the day, so it is clarified like any other (local ADR 0054). The app rewrites a journal file only to mark a line sent; every other byte stays the person's (local ADR 0076 §7).
 
+On the desktop the Journal collection tab is the journal's own view, with no chapter tree beside it. A days list on the left names every day with a file, newest first, with its entry count; it opens on today, whose file is created from the Brain's `_templates/journal.md`, or the shipped template, with the day's first entry. The entry box at the top appends `- HH:MM <text>` on Enter, tagged `#work` or `#personal` while the [life lens](#life-lens) shows that life; its **→ task** toggle writes `- HH:MM [ ] <text>`. Each entry shows its time, its words, which device wrote it, its life and its task mark; while the lens shows one life, the day lists that life's lines only. **Ctrl+J**, anywhere in the app, opens a box that appends to today's file without leaving the screen. The end-of-day card holds **Send journal tasks to Inbox at**, kept on the device like the lens, and **Send to Inbox now**. A sent line reads `[>]`; its capture is filed under the `journal` channel with the day's file as a `#brain:` reference, the line number and the time. A line the phone wrote ends `#phone`, and reaches the day through the same appender ([Journal on the phone](../inbox/features.md#journal-on-the-phone)).
+
 ## Repo links and backlinks
 
 ```meta

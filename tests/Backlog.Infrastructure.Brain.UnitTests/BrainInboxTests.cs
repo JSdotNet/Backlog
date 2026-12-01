@@ -145,7 +145,10 @@ public sealed class BrainInboxTests : IDisposable
         Assert.True(move.Moved, move.Error);
         Assert.Equal("journal/2026/12/2026-12-01.md", move.Written);
         var day = Read("journal/2026/12/2026-12-01.md");
-        Assert.StartsWith("# 2026-12-01\n\n```meta\ntype: journal\ndate: 2026-12-01\n```\n\n- ", day, StringComparison.Ordinal);
+        // The day is the journal's to start (local ADR 0076 §7): from the shipped
+        // template, the note's lines appended after it.
+        Assert.StartsWith("# 2026-12-01\n\n```meta\ntype: journal\ndate: 2026-12-01\n```\n", day, StringComparison.Ordinal);
+        Assert.Contains("-->\n- 09:05 Gutter", day, StringComparison.Ordinal);
         Assert.Contains(" Gutter ([note](../../../archive/processed/gutter.md))\n  Call the roofer!\n", day, StringComparison.Ordinal);
         Assert.False(Exists("_inbox/gutter.md"));
     }

@@ -350,13 +350,9 @@ public static partial class BrainInboxNotes
     }
 
     /// <summary>The journal day file for <paramref name="day"/>:
-    /// <c>journal/YYYY/MM/YYYY-MM-DD.md</c>.</summary>
-    public static string JournalDayPath(DateOnly day) =>
-        $"{JournalFolder}/{day:yyyy}/{day:MM}/{day:yyyy-MM-dd}.md";
-
-    /// <summary>A new journal day's text, as the shipped template starts one.</summary>
-    public static string JournalDay(DateOnly day) =>
-        $"# {day:yyyy-MM-dd}\n\n```meta\ntype: journal\ndate: {day:yyyy-MM-dd}\n```\n";
+    /// <c>journal/YYYY/MM/YYYY-MM-DD.md</c> (<see cref="BrainJournalText.DayPath"/>).
+    /// The day itself is the journal's to create (<see cref="IBrainJournal"/>).</summary>
+    public static string JournalDayPath(DateOnly day) => BrainJournalText.DayPath(day);
 
     /// <summary>
     /// What a note adds to a journal day at <paramref name="time"/>: one

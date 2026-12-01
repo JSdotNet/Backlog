@@ -532,6 +532,10 @@ public static partial class MauiProgram
         // setting from here on (local ADR 0026 §4).
         app.Services.GetRequiredService<BrainFolderWatch>().Start();
 
+        // And the journal's end-of-day send (local ADR 0076 §7): a minute check
+        // that sends the day's journal task lines to the Inbox at the set time.
+        app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
+
         // And the backlog:// links (local ADR 0043 §7): the one this launch carried and
         // any redirected here since the App constructor claimed the instance, held until
         // the main window is up.
