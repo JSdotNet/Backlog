@@ -44,6 +44,7 @@ public class ContinuousIntegrationWorkflowTests
         ["auto-merge.yml"] = 30,
         ["branch-cleanup.yml"] = 30,
         ["sync-key-rotation-reminder.yml"] = 30,
+        ["dependabot-lockfiles.yml"] = 30,
 
         [ReleaseWorkflow] = 60,
         ["deploy-foundry.yml"] = 60,

@@ -1,0 +1,84 @@
+name: Dependabot lock files
+
+# Dependabot's NuGet updater rewrites Directory.Packages.props and the lock
+# files of the projects that reference the bumped package directly, but not the
+# CentralTransitive pins every other project's packages.lock.json carries for
+# it. Locked restore then fails with NU1004 and the pull request is red on
+# arrival (#2103-#2107). This job regenerates every lock file on a Dependabot
+# NuGet branch and pushes them back as one commit.
+#
+# The push uses the LOCKFILE_TOKEN Dependabot secret -- a fine-grained token or
+# GitHub App token with Contents read/write on this repository. A push made with
+# GITHUB_TOKEN starts no workflow, so the required checks (CodeQL among them,
+# which only a pull_request run produces) would never report on the new head.
+# Without the secret the job fails and says so.
+#
+# Dependabot stops rebasing a branch someone else has pushed to; comment
+# `@dependabot recreate` on the pull request to get a fresh one, which this job
+# then fixes up again.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-lockfiles-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  lockfiles:
+    name: Regenerate lock files
+    if: ${{ github.actor == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/nuget/') }}
+    # The lock files are restored on Windows, where the .NET job restores them.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Require the push token
+        shell: pwsh
+        env:
+          LOCKFILE_TOKEN: ${{ secrets.LOCKFILE_TOKEN }}
+        run: |
+          if (-not $env:LOCKFILE_TOKEN) {
+            Write-Output '::error::The LOCKFILE_TOKEN Dependabot secret is not set, so the regenerated lock files cannot be pushed in a way that runs the required checks.'
+            exit 1
+          }
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.LOCKFILE_TOKEN }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The two app heads commit no lock file, so the filter covers every one.
+      - name: Regenerate every lock file
+        run: dotnet restore Backlog.WithoutAppHeads.slnf --force-evaluate
+
+      # The push starts the pull_request workflows on the new head. Its actor is
+      # the token's owner, not dependabot[bot], so this job skips that run.
+      - name: Push the lock files
+        shell: pwsh
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          git add -- '*packages.lock.json'
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output 'Every lock file already matches Directory.Packages.props.'
+            exit 0
+          }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'build(deps): regenerate the lock files for the bump'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git push origin "HEAD:$env:BRANCH"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
