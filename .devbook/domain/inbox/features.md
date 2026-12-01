@@ -1341,6 +1341,30 @@ The **Journal** tab follows Inbox and opens on today:
   the Brain's day file gets the words only.
 - Every control is at least 44 px.
 
+### Share to journal
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/features.md#capture-attachments, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests]
+```
+
+The phone's share sheet offers two Backlog entries. **Backlog** makes a capture,
+as it always has. **Journal** jots what was shared into today's journal,
+without opening the composer:
+
+| Shared | Today's journal gets |
+| --- | --- |
+| Text or a link | `- HH:MM <text>`, the sending app's title before a link when it sends one |
+| A photo | The photo, attached under the line's time, and `- HH:MM <file name>` |
+| A photo with words | The photo, and the words as the line |
+
+The line has no life tag and no task mark. It is written the way the composer's
+send writes one, saved on the phone first, so a share with no signal waits to
+sync. The app then opens the Journal tab on today. Only the Journal entry takes
+a photo. A shared file that is no photo, or one too large to send, is not kept,
+and the Inbox says why.
+
 ### Notes on the desktop
 
 ```meta

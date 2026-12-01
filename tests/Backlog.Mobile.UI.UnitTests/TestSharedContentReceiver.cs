@@ -14,4 +14,8 @@ internal sealed class TestSharedContentReceiver : BufferedSharedContentReceiver
 {
     public void Share(string? text, string? subject = null) =>
         Publish(SharedContent.From(text, subject));
+
+    /// <summary>A share through the <b>Journal</b> entry of the share sheet.</summary>
+    public void ShareToJournal(string? text, string? subject = null, PickedFile? photo = null) =>
+        Publish(SharedContent.ToJournal(text, subject, photo));
 }
