@@ -237,6 +237,50 @@ public sealed class DevbookMenuTests : IDisposable
     }
 
     /// <summary>
+    /// A worktree under <c>.claude</c> is a whole checkout. Listed as part of the
+    /// clone, a repository with 256 of them made millions of rows and filled the
+    /// machine's memory; the menu turns back where discovery does.
+    /// </summary>
+    [Fact]
+    public async Task Never_lists_claude_worktrees_or_build_output_in_the_instruction_roots()
+    {
+        var repo = TempDir();
+        string[] files =
+        [
+            ".claude/rules/style.md",
+            ".claude/worktrees/feature-a/CLAUDE.md",
+            ".claude/worktrees/feature-a/src/Program.cs",
+            ".claude/skills/node_modules/pkg/readme.md",
+            ".claude/skills/worktrees/SKILL.md",
+            ".github/tool/bin/tool.dll",
+            ".github/copilot-instructions.md"
+        ];
+        foreach (var file in files)
+        {
+            var path = Path.Combine(repo, file);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "x");
+        }
+
+        var settings = NewSettingsStore();
+        ConfigureRepository(settings, repo);
+
+        var tree = await new DevbookMenu(new DevbookFolderSource(settings)).LoadAsync(["instructions"], cancellationToken: TestContext.Current.CancellationToken);
+
+        static IEnumerable<string> Paths(DevbookMenuNode node) =>
+            node.Children.SelectMany(Paths).Prepend(node.Path);
+
+        Assert.Equal(
+            [
+                ".claude/rules/style.md",
+                ".claude/skills/worktrees/SKILL.md",
+                ".github/copilot-instructions.md"
+            ],
+            Paths(Assert.Single(tree.Roots)).Where(files.Contains).Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(Paths(tree.Roots[0]), path => path is ".claude/worktrees" or ".github/tool/bin" or ".claude/skills/node_modules");
+    }
+
+    /// <summary>
     /// The menu built its roots out of folders, so a file sitting at the root had
     /// no row: CLAUDE.md was discovered, listed in the loading comparison, and
     /// impossible to open from the menu that is supposed to reach it.

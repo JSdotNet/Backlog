@@ -428,6 +428,10 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         {
             var directories = tree.EnumerateDirectories(directory)
                 .Where(Listed)
+                // The Instructions area walks the clone's own agent folders, and
+                // skips what discovery skips: one worktree under .claude is a whole
+                // checkout, and each row here is held for as long as the menu is.
+                .Where(path => !includeAllFiles || DevbookInstructionSources.EntersDirectory(RelativePath(root, path)))
                 .Select(path => (DiskPath: path, Node: new DevbookMenuNode(
                     Key(root, path),
                     Humanize(Path.GetFileName(path)),

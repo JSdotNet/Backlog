@@ -51,6 +51,20 @@ public static class DevbookInstructionSources
         ExcludedDirectoryNames.Any(excluded => string.Equals(excluded, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
+    /// Whether a walk of a repository enters the directory at this
+    /// repository-relative path: not one of <see cref="ExcludedDirectoryNames"/>,
+    /// and not <see cref="ClaudeWorktrees"/>.
+    /// </summary>
+    public static bool EntersDirectory(string repositoryRelativePath)
+    {
+        ArgumentNullException.ThrowIfNull(repositoryRelativePath);
+
+        var path = repositoryRelativePath.Replace('\\', '/').TrimEnd('/');
+        return !IsExcludedName(path[(path.LastIndexOf('/') + 1)..])
+            && !string.Equals(path, ClaudeWorktrees, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// Whether a repository-relative path names an instruction document.
     /// <para>
     /// The list, exactly as <c>InstructionSourceDiscovery</c> reads it:

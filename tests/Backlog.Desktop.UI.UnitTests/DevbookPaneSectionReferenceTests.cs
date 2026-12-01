@@ -256,6 +256,58 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
     private static Task ClickReferenceAsync(IRenderedComponent<DevbookPane> component, string raw) =>
         component.InvokeAsync(() => Reference(component, raw).Click());
 
+    /// <summary>The shell renders the pane on every keystroke, and each render
+    /// while the menu was still loading used to start another walk of the same
+    /// folders beside it.</summary>
+    [Fact]
+    public async Task A_render_while_the_menu_loads_joins_the_load_already_out()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(release.Task);
+        var component = harness.Render();
+
+        for (var render = 0; render < 3; render++)
+        {
+            component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
+        }
+
+        Assert.Single(harness.Menu!.Listings);
+
+        release.SetResult();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item--file")));
+        Assert.All(harness.Menu.Listings, token => Assert.False(token.IsCancellationRequested));
+    }
+
+    [Fact]
+    public async Task A_change_while_the_menu_loads_cancels_the_load_it_supersedes()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(release.Task);
+        var component = harness.Render();
+
+        harness.Menu!.NotifyContentChanged();
+        component.WaitForAssertion(() => Assert.Equal(2, harness.Menu.Listings.Length));
+
+        Assert.True(harness.Menu.Listings[0].IsCancellationRequested);
+        Assert.False(harness.Menu.Listings[1].IsCancellationRequested);
+
+        release.SetResult();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(".devbook-menu__item--file")));
+    }
+
+    [Fact]
+    public async Task Disposing_the_pane_cancels_the_menu_load_still_out()
+    {
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(release.Task);
+        harness.Render();
+
+        await harness.Context.DisposeComponentsAsync();
+
+        Assert.True(Assert.Single(harness.Menu!.Listings).IsCancellationRequested);
+        release.SetResult();
+    }
+
     /// <param name="menuLoad">When given, the pane's menu does not finish loading
     /// until this completes; the panels read their folders as usual.</param>
     private Harness CreateHarness(Task? menuLoad = null)
@@ -392,7 +444,8 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         context.Services.AddSingleton<InstructionSourceDiscovery>();
         context.Services.AddSingleton(new DevbookCopilotCli(new UnavailableCopilotCliLauncher()));
         context.Services.AddSingleton<DevbookChapterWriter>();
-        context.Services.AddSingleton(new DevbookMenu(menuLoad is null ? folders : new HeldListingSource(folders, menuLoad)));
+        var held = menuLoad is null ? null : new HeldListingSource(folders, menuLoad);
+        context.Services.AddSingleton(new DevbookMenu(held is null ? folders : held));
         context.Services.AddSingleton<DevbookScope>();
         // The pane publishes its open chapter here for the Ask AI source; a pane
         // rendered without it would fail on inject, as the application hosts would.
@@ -405,7 +458,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
 
-        return new Harness(context, repository.Alias);
+        return new Harness(context, repository.Alias, held);
     }
 
     public void Dispose()
@@ -418,7 +471,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
     /// <summary>Awaited disposal, because the pane renders the editing surface and
     /// that writes its last pending save on the way out.</summary>
-    private sealed record Harness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
+    private sealed record Harness(BunitContext Context, string RepositoryAlias, HeldListingSource? Menu) : IAsyncDisposable
     {
         public IRenderedComponent<DevbookPane> Render() =>
             Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
@@ -432,6 +485,17 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
     // Differs from StubFolderSource: wraps another source and holds every listing until released.
     private sealed class HeldListingSource(IDevbookFolderSource inner, Task release) : IDevbookFolderSource
     {
+        private readonly List<CancellationToken> _listings = [];
+
+        /// <summary>The token of every listing asked for, in order.</summary>
+        public CancellationToken[] Listings
+        {
+            get
+            {
+                lock (_listings) return [.. _listings];
+            }
+        }
+
         public event Action? Changed
         {
             add => inner.Changed += value;
@@ -446,6 +510,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
         public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
         {
+            lock (_listings) _listings.Add(cancellationToken);
             await release.WaitAsync(cancellationToken);
             return await inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
         }

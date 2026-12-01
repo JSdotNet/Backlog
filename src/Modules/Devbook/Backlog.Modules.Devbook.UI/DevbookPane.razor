@@ -474,6 +474,15 @@
     private string _loadedMenuVisibleKeyFingerprint = string.Empty;
     private bool? _loadedMenuBrain;
     private int _menuLoadSequence;
+
+    /// <summary>What the menu load still out was asked for, or null when none is:
+    /// a render asking for the same again waits for it rather than starting a
+    /// second walk beside it.</summary>
+    private (string? RepositoryAlias, string Fingerprint)? _loadingMenu;
+
+    /// <summary>The wait of the latest menu load. A load nobody asks for any more
+    /// is cancelled, so its walk stops instead of running on unread.</summary>
+    private CancellationTokenSource? _menuCancellation;
     private readonly Dictionary<bool, string> _sectionsByMode = [];
     private DevbookUpdateState _updateState = DevbookUpdateState.NotChecked;
 
@@ -1143,6 +1152,10 @@
         _reviewCancellation?.Cancel();
         _reviewCancellation?.Dispose();
         _reviewCancellation = null;
+        // Before the cancel, so a load asked for from here on — a parameter set
+        // or a change already queued on the dispatcher — never starts.
+        _disposed = true;
+        CancelMenuLoad();
         DevbookMenu.Changed -= OnDevbookChanged;
         if (_scenarioStore is not null) _scenarioStore.Changed -= OnScenariosChanged;
         if (_mode is not null)
@@ -1151,7 +1164,6 @@
             _mode.ShowsHiddenChanged -= OnShowHiddenChanged;
             _mode.NoteFilterChanged -= OnNoteFilterChanged;
         }
-        _disposed = true;
         OpenChapter.Clear();
     }
 
@@ -2499,6 +2511,9 @@
     {
         _loadedMenuRepositoryAlias = null;
         _loadedMenuVisibleKeyFingerprint = string.Empty;
+
+        // What is being read now may predate the change this answers.
+        _loadingMenu = null;
         await RefreshMenuAsync();
     }
 
@@ -2507,6 +2522,8 @@
     /// click cost a folder walk.</summary>
     private async Task RefreshMenuAsync()
     {
+        if (_disposed) return;
+
         var repositoryAlias = ActiveRepositoryAlias;
         var brain = BrainMode;
         var visibleKeys = VisibleAreas.Select(area => area.Key).ToArray();
@@ -2524,23 +2541,31 @@
             // answers a question nobody is asking any more, so it is dropped.
             if (_menuLoading)
             {
-                _menuLoadSequence++;
+                CancelMenuLoad();
                 _menuLoading = false;
             }
 
             return;
         }
 
+        // The shell renders on every keystroke and every tick, so what is already
+        // being read is asked for again long before a slow walk has answered.
+        if (_loadingMenu == (repositoryAlias, fingerprint)) return;
+
         // Only the latest load lands. Two can be out at once — the switch flips
         // the pane between the Brain and a repository faster than a folder walk —
         // and the one finishing last is not always the one asked for last.
-        var load = ++_menuLoadSequence;
+        CancelMenuLoad();
+        var load = _menuLoadSequence;
+        _loadingMenu = (repositoryAlias, fingerprint);
+        _menuCancellation = new CancellationTokenSource();
+        var cancellationToken = _menuCancellation.Token;
         _menuLoading = true;
         try
         {
             var tree = brain && PersonalSource is not null
-                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, include: _mode?.NoteFilter)
-                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias);
+                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, cancellationToken, _mode?.NoteFilter)
+                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken);
             if (load != _menuLoadSequence) return;
 
             _menuTree = tree;
@@ -2571,9 +2596,19 @@
 
             EnsureSelectedChapter();
         }
+        // Cancelling can surface as something else — a killed gh process, say —
+        // and the failure of a load nobody reads is not news either.
+        catch (Exception) when (load != _menuLoadSequence)
+        {
+            return;
+        }
         finally
         {
-            if (load == _menuLoadSequence) _menuLoading = false;
+            if (load == _menuLoadSequence)
+            {
+                _menuLoading = false;
+                _loadingMenu = null;
+            }
         }
 
         await LoadScenariosAsync();
@@ -2585,6 +2620,17 @@
             _pendingChapter = null;
             SelectChapter(pending);
         }
+    }
+
+    /// <summary>Drops the menu load still out, if any: its answer no longer lands
+    /// and its walk stops.</summary>
+    private void CancelMenuLoad()
+    {
+        _menuLoadSequence++;
+        _loadingMenu = null;
+        _menuCancellation?.Cancel();
+        _menuCancellation?.Dispose();
+        _menuCancellation = null;
     }
 
     private void EnsureSelectedChapter()
