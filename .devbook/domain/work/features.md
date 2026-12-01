@@ -897,10 +897,16 @@ Its heading carries the plan's name, a bar split into done, in a session and rea
 its queue toggle. Each Later line opens its list. With nothing selected on the rail
 the list stays one list.
 
-The other plans follow, each folded to one line: its name, progress line, done of
-total, a note naming its queue place or its ready and waiting counts, and its queue
-toggle. The unplanned entries come last, and their **Select → new plan** narrows the
-list to Unplanned with selection on.
+The main column holds that plan alone: the other plans are reached on the rail, and
+so is **Unplanned**, which shows the entries in no plan with their **Select → new
+plan**, turning selection on to make a plan of the ones picked.
+
+Each task row in a plan carries the check-off box a task without a plan carries:
+ticking it finishes the entry, unticking a Done entry reopens it, and pressing it
+does not open the entry. Its state reads as coloured text, except Done, which is a
+filled green badge in the settled tone. The row ends in its latest pull request,
+merged or open, with a `+n` for the others, as the pull request links on any list
+row; the plan's own heading and rail row show none.
 
 **Flat** lists the entries in no plan, plus a plan entry the person put on
 [My Day](#my-day). Every other plan entry lives under Plans only.

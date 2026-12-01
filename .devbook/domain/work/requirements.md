@@ -1014,16 +1014,97 @@ The Plans view SHALL list on its rail My Day, Now across plans, each plan with a
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.The_other_plans_fold_to_a_line_each_with_their_note, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.Unplanned_closes_the_column_and_Select_new_plan_picks_from_it]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away]
 ```
 
-The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, followed by every other plan folded to one line and then the unplanned entries.
+The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, and nothing else in the main column.
 
 #### Scenario: A plan mid-run
 
 - **Given** the plan `+zero-trust-auth` has three entries in a session, three ready, ten waiting of which #20 waits on #14 and #17, and eight done
 - **When** the person selects it on the rail
-- **Then** Now lists the three entries in a session with their stages, Next lists the three ready ones, Later reads "10 waiting — next to unlock: #20 when #14 and #17 land" and "8 done" on two lines, and the other plans follow folded to one line each before Unplanned
+- **Then** Now lists the three entries in a session with their stages, Next lists the three ready ones, and Later reads "10 waiting — next to unlock: #20 when #14 and #17 land" and "8 done" on two lines
+
+#### Scenario: The other plans stay on the rail
+
+- **Given** the plans `+zero-trust-auth` and `+gtd-para`, and open entries that carry no plan
+- **When** the person selects `zero-trust-auth` on the rail
+- **Then** the main column holds no line for `gtd-para` and no unplanned entry, and `gtd-para` and Unplanned are still listed on the rail
+
+### Requirement: Unplanned is a view of its own
+
+```meta
+type: requirement
+```
+
+The Plans view SHALL show, with Unplanned selected on the rail, the open entries that carry no plan and no plan's entries, with the Select → new plan action that turns a selection of them into a plan.
+
+#### Scenario: Selecting Unplanned
+
+- **Given** 172 open entries that carry no plan, and the plan `+zero-trust-auth`
+- **When** the person selects Unplanned on the rail
+- **Then** the main column lists the 172 entries and Select → new plan, and no `zero-trust-auth` entry
+
+#### Scenario: Starting a plan from the unplanned work
+
+- **Given** the Unplanned view
+- **When** the person presses Select → new plan
+- **Then** selection turns on over the unplanned entries, ready to make a new plan of the ones picked
+
+### Requirement: A done entry in a plan shows a settled badge
+
+```meta
+type: requirement
+related: [.devbook/design/color-scheme.md#badge-and-chip-tones]
+```
+
+A task row in a plan SHALL show the state Done as a filled badge in the settled tone, and every other state as coloured text.
+
+#### Scenario: A done and a ready entry
+
+- **Given** the selected plan holds a Done entry and a Ready entry
+- **When** the person opens the done line and looks at both rows
+- **Then** the Done row shows a filled green Done badge, and the Ready row reads "Ready" as coloured text
+
+### Requirement: A task row in a plan shows its latest pull request
+
+```meta
+type: requirement
+```
+
+A task row in a plan SHALL show its latest pull request, merged or open, and a +n count of its other pull requests, as the pull request links on a list row do, and a plan's own line SHALL show none.
+
+#### Scenario: An entry with three pull requests
+
+- **Given** a plan entry linked to three pull requests, the latest of them #2158
+- **When** the person views the plan
+- **Then** the entry's row shows #2158 and "+2", and the plan's heading and rail row show no pull request
+
+#### Scenario: An entry with no pull request
+
+- **Given** a plan entry linked to no pull request
+- **When** the person views the plan
+- **Then** the entry's row shows no pull request link
+
+### Requirement: A task row in a plan is checked off like any task
+
+```meta
+type: requirement
+```
+
+A task row in a plan SHALL carry the check-off box a task without a plan carries, where ticking it finishes the entry, unticking a Done entry reopens it, and pressing it does not open the entry.
+
+#### Scenario: Ticking a plan entry off
+
+- **Given** a Ready entry in the selected plan
+- **When** the person ticks its box
+- **Then** the entry is Done, and the entry is not opened
+
+#### Scenario: Unticking a done plan entry
+
+- **Given** a Done entry in the selected plan
+- **When** the person unticks its box
+- **Then** the entry is reopened, and the entry is not opened
 
 ### Requirement: The Flat view lists the unplanned work
 
@@ -1067,7 +1148,7 @@ A plan's own view SHALL place each of its entries one wave after the latest wave
 type: requirement
 ```
 
-A row in the Tasks list SHALL show its status as coloured text rather than a pill, and SHALL end in a copy button shown while the row is hovered or focused and a queue button, keeping every other badge it carries.
+A row in the Tasks list SHALL show its status as coloured text rather than a pill, other than a Done entry in a plan, and SHALL end in a copy button shown while the row is hovered or focused and a queue button, keeping every other badge it carries.
 
 #### Scenario: Hovering a row
 
