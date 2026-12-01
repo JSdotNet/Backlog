@@ -48,7 +48,8 @@ A single software repository, identified by `RepositoryId`: its owner and name o
 - an optional local clone directory;
 - its [identity colour](features.md#repository-identity-colour), one the design system sanctions;
 - the account it is worked as, and optionally a personal access token;
-- its [devbook folder settings](features.md#repository-devbook-folder-settings);
+- its [devbook folder settings](features.md#repository-devbook-folder-settings), kept per device;
+- its [review folders](../devbook/domain.md#review-folder), paths inside the repository;
 - whether it is [archived](#archived-repository);
 - its named [environments](#environment), kept per device.
 
