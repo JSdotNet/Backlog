@@ -1,0 +1,92 @@
+@implements IDisposable
+@using global::Backlog.UI.Components.Badges
+
+@*
+    The to-clarify count on the Brain's inbox tab itself (artboards "Inbox —
+    clarify queue" and "Structure", .devbook/domain/brain/features.md#clarify-queue):
+    the notes waiting in the inbox area that the life lens lets through — the
+    number the queue's header counts. Nothing while none waits, so an empty inbox
+    is a plain tab. Read again whenever the Brain changes.
+*@
+
+@if (Count > 0)
+{
+    <Badge Kind="tone" Slug="live" CssClass="devbook-stack__tab-count" TestId="brain-inbox-tab-count" Title="@Label">@Count</Badge>
+}
+
+@code {
+    /// <summary>The inbox whose notes are counted.</summary>
+    [Parameter, EditorRequired]
+    public IBrainInbox Inbox { get; set; } = null!;
+
+    /// <summary>The Brain, whose change notice counts again.</summary>
+    [Parameter, EditorRequired]
+    public IDevbookPersonalSource Brain { get; set; } = null!;
+
+    /// <summary>The life lens: which notes count, by path; null for every note.</summary>
+    [Parameter]
+    public Func<string, bool>? NoteFilter { get; set; }
+
+    private IReadOnlyList<BrainInboxNote> _notes = [];
+    private IDevbookPersonalSource? _subscribed;
+    private bool _disposed;
+    private int _read;
+
+    private int Count => NoteFilter is null ? _notes.Count : _notes.Count(note => NoteFilter(note.Path));
+
+    private string Label => Count == 1 ? "1 note to clarify" : $"{Count} notes to clarify";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (ReferenceEquals(_subscribed, Brain)) return;
+
+        if (_subscribed is not null) _subscribed.Changed -= OnBrainChanged;
+        _subscribed = Brain;
+        Brain.Changed += OnBrainChanged;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var read = ++_read;
+        IReadOnlyList<BrainInboxNote> notes;
+        try
+        {
+            notes = await Inbox.ListAsync();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            notes = [];
+        }
+
+        if (read != _read || _disposed) return;
+        _notes = notes;
+    }
+
+    /// <summary>The Brain changed — a move in the queue, a capture, a sync: count
+    /// again. Marshalled and guarded.</summary>
+    private async void OnBrainChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed) return;
+
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_subscribed is not null) _subscribed.Changed -= OnBrainChanged;
+    }
+}

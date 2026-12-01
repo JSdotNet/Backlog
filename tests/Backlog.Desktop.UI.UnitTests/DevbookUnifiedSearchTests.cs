@@ -186,8 +186,47 @@ public sealed class DevbookUnifiedSearchTests
         Assert.DoesNotContain("repository", message, StringComparison.Ordinal);
     }
 
-    private static DevbookUnifiedSearch Create(
-        IDevbookSearch? repositoryWords = null,
+    /// <summary>The Brain's life lens (local ADR 0076 §1): on Work, the Brain
+    /// group holds only the work notes, and a repository's group is untouched.</summary>
+    [Fact]
+    public async Task The_brain_filter_narrows_the_brain_group_only()
+    {
+        var search = Create(
+            brainWords: Answers(("work/standup.md", "standup"), ("personal/standup.md", "standup"), ("projects/standup.md", "standup")),
+            repositoryWords: Answers(("backlog", ".devbook/personal/standup.md", "standup")));
+
+        var groups = await search.SearchAsync("standup", only: null, limit: 30, TestContext.Current.CancellationToken, WorkOnly);
+
+        Assert.Equal("work/standup.md", Assert.Single(groups[0].Hits).Chapter.Reference);
+        Assert.Equal(".devbook/personal/standup.md", Assert.Single(groups[1].Hits).Chapter.Reference);
+    }
+
+    /// <summary>The meaning tier's Brain hits pass the same filter before they
+    /// are merged in.</summary>
+    [Fact]
+    public async Task The_brain_filter_narrows_the_meaning_hits_too()
+    {
+        var search = Create(
+            brainWords: Answers(("work/standup.md", "standup")),
+            brainMeaning: new BrainVectors(["work/plan.md", "personal/garden.md"]),
+            embedder: new FixedEmbedder([1f]),
+            meaningOn: true);
+
+        var groups = await search.SearchAsync("standup", DevbookSearchSource.Brain, limit: 30, TestContext.Current.CancellationToken, WorkOnly);
+
+        Assert.Equal(["work/plan.md", "work/standup.md"], Assert.Single(groups).Hits.Select(hit => hit.Chapter.Reference).Order(StringComparer.Ordinal));
+    }
+
+    private static bool WorkOnly(string path) => path.StartsWith("work/", StringComparison.Ordinal);
+
+    /// <summary>The Brain's own vectors, answered for the unscoped question.</summary>
+    private sealed class BrainVectors(IReadOnlyList<string> paths) : IDevbookVectorSearch
+    {
+        public DevbookSearchAnswer Nearest(IReadOnlyList<float> queryVector, string? repositoryAlias = null, string? scope = null, int limit = 30) =>
+            repositoryAlias is null ? DevbookSearchAnswer.For([.. paths.Select(path => Hit(path, string.Empty))]) : DevbookSearchAnswer.None;
+    }
+
+    private static DevbookUnifiedSearch Create(        IDevbookSearch? repositoryWords = null,
         IDevbookSearch? brainWords = null,
         IDevbookVectorSearch? repositoryMeaning = null,
         IDevbookVectorSearch? brainMeaning = null,

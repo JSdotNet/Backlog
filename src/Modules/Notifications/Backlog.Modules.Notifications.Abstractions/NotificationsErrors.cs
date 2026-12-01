@@ -61,6 +61,21 @@ public static class NotificationsErrors
     public static Error ImageInvalid(string reason) =>
         Error.Validation("notification.image_invalid", reason);
 
+    /// <summary>An image an agent named by a path the app will not read (local ADR 0039 §8): not
+    /// a plain path on a local fixed drive, outside every registered checkout, under a
+    /// <c>.git</c> folder, reached through a link, or really somewhere else. One message for
+    /// every reason and never the path, so the answer says nothing of whether a file outside
+    /// exists.</summary>
+    public static Error ImageNotAllowed(int place) =>
+        Error.Validation(
+            "notification.image_not_allowed",
+            $"Image {place}: an image is a file on a local drive inside a registered clone or one of its worktrees, reached through no link and outside .git.");
+
+    /// <summary>An image an agent named inside a registered checkout that is absent or cannot be
+    /// read (local ADR 0039 §8).</summary>
+    public static Error ImageNotFound(int place) =>
+        Error.NotFound("notification.image_not_found", $"Image {place}: there is no file there this app can read.");
+
     public static Error OtherSubject() =>
         Error.Validation("notification.other_subject", "The notification is about another subject.");
 

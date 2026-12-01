@@ -100,6 +100,31 @@ public sealed class C4RecordStates
         return IsEmpty ? catalog : catalog with { Documents = Apply(catalog.Documents) };
     }
 
+    /// <summary>
+    /// The record with its stored state, for a folder the repository may point
+    /// somewhere other than <c>.arc42</c>: whether it is a record is read in the
+    /// conventional spelling (<see cref="Arc42DevbookCatalog.ConventionalPath"/>), and
+    /// its state is looked up under the path it carries — the on-disk one the store
+    /// keys it by, which must not move. The document keeps that path.
+    /// </summary>
+    public DevbookDocument Apply(DevbookDocument document, IReadOnlyList<DevbookFolderSetting>? folders)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        if (!IsRecord(Arc42DevbookCatalog.ConventionalPath(document.Path, folders)) || StateOf(document.Path) is not { } state) return document;
+
+        return document with { Metadata = document.Metadata with { Status = state } };
+    }
+
+    /// <summary><see cref="Apply(DevbookDocument, IReadOnlyList{DevbookFolderSetting})"/>
+    /// over the folder; the folder itself when nothing is stored.</summary>
+    public Arc42DevbookCatalog Apply(Arc42DevbookCatalog catalog, IReadOnlyList<DevbookFolderSetting>? folders)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+
+        return IsEmpty ? catalog : catalog with { Documents = [.. catalog.Documents.Select(document => Apply(document, folders))] };
+    }
+
     /// <summary>A record as the model's links carry it, with its stored state in
     /// place of the one its file states: a debt record's rung, a decision's
     /// status.</summary>

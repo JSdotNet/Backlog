@@ -1,6 +1,7 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.Brain;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,6 +16,10 @@ namespace Backlog.Modules.Brain.UI.Extensions;
 /// </summary>
 public static class BrainModuleRegistration
 {
+    /// <summary>The id the journal's quick jot is registered under as a
+    /// <see cref="ShellOverlay"/>.</summary>
+    public const string QuickJotOverlayId = "brain-quick-jot";
+
     /// <summary>The Brain's adapters and its mode on the Devbook pane.</summary>
     /// <param name="services">The host's services.</param>
     /// <param name="settings">The Brain folder setting's store, which each head
@@ -34,6 +39,15 @@ public static class BrainModuleRegistration
 
         services.TryAddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()));
         services.TryAddSingleton<IDevbookPaneMode>(sp => new BrainPaneMode(sp, sp.GetRequiredService<IDevbookPersonalSource>()));
+        // Ctrl+J from anywhere: the journal's quick jot, rendered by the shell's
+        // layout outside every page (local ADR 0076 §7). It draws nothing in a host
+        // that composes no journal.
+        // Once, however often this runs: overlays are many, one per id.
+        if (!services.Any(descriptor => descriptor.ImplementationInstance is ShellOverlay { Id: QuickJotOverlayId }))
+        {
+            services.AddSingleton(new ShellOverlay(QuickJotOverlayId, typeof(BrainQuickJot)));
+        }
+
         // The Lobes atlas over the Brain and every registered devbook; without it
         // the atlas says there is nothing to map.
         services.TryAddSingleton<IDevbookLobesSource>(sp => new BrainLobesSource(

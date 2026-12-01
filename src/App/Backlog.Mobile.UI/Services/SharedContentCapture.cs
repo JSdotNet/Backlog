@@ -1,4 +1,7 @@
+using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
+using Backlog.Mobile.UI.TalkNotes;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.AspNetCore.Components;
 
@@ -28,22 +31,41 @@ public sealed class SharedContentCapture : IDisposable
     /// Today, so a share lands here rather than on the root.</summary>
     private const string InboxRoute = "inbox";
 
+    /// <summary>The Journal tab's address, relative to the base, where a share made
+    /// through the Journal target lands on today.</summary>
+    private const string JournalRoute = "journal";
+
     private readonly ISharedContentReceiver _receiver;
     private readonly DeviceOutbox _outbox;
     private readonly NavigationManager _navigation;
+    private readonly NoteViewProjection _notes;
+    private readonly TalkNoteFiles _files;
+    private readonly TalkNoteComposer _composer;
 
     private Func<Func<Task>, Task>? _dispatch;
     private IDisposable? _subscription;
 
-    public SharedContentCapture(ISharedContentReceiver receiver, DeviceOutbox outbox, NavigationManager navigation)
+    public SharedContentCapture(
+        ISharedContentReceiver receiver,
+        DeviceOutbox outbox,
+        NavigationManager navigation,
+        NoteViewProjection notes,
+        TalkNoteFiles files,
+        TalkNoteComposer composer)
     {
         ArgumentNullException.ThrowIfNull(receiver);
         ArgumentNullException.ThrowIfNull(outbox);
         ArgumentNullException.ThrowIfNull(navigation);
+        ArgumentNullException.ThrowIfNull(notes);
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(composer);
 
         _receiver = receiver;
         _outbox = outbox;
         _navigation = navigation;
+        _notes = notes;
+        _files = files;
+        _composer = composer;
     }
 
     /// <summary>
@@ -107,7 +129,7 @@ public sealed class SharedContentCapture : IDisposable
         // Not awaited: the receiver calls back synchronously from the platform
         // thread, which must not wait on the renderer. CaptureAsync reports its
         // own failures as the status, so the task carries nothing to observe.
-        _ = dispatch(() => CaptureAsync(content));
+        _ = dispatch(() => content.Target == ShareTarget.Journal ? JournalAsync(content) : CaptureAsync(content));
     }
 
     private async Task CaptureAsync(SharedContent content)
@@ -141,10 +163,82 @@ public sealed class SharedContentCapture : IDisposable
     /// than pushed: in the harness the share arrived as <c>?shared=</c>, and an
     /// address left holding it would capture it again on a reload or a Back.
     /// </summary>
-    private void ShowInbox()
-    {
-        if (string.Equals(_navigation.ToBaseRelativePath(_navigation.Uri), InboxRoute, StringComparison.Ordinal)) return;
+    private void ShowInbox() => Show(InboxRoute);
 
-        _navigation.NavigateTo(InboxRoute, replace: true);
+    private void Show(string route)
+    {
+        if (string.Equals(_navigation.ToBaseRelativePath(_navigation.Uri), route, StringComparison.Ordinal)) return;
+
+        _navigation.NavigateTo(route, replace: true);
+    }
+
+    /// <summary>
+    /// Writes a share made through the <b>Journal</b> target into today's journal note
+    /// (.devbook/domain/inbox/features.md#share-to-journal): its text or link as a
+    /// <c>- HH:MM</c> line, through the same write the Journal composer's send makes, so
+    /// it is kept on the phone first and syncs when it can. A photo is staged and
+    /// attached to the note under the line's time, as a composer photo is; with no words
+    /// of its own the line reads the photo's file name. The line carries no life tag and
+    /// is no task: the share sheet has no composer to set either.
+    /// </summary>
+    private async Task JournalAsync(SharedContent content)
+    {
+        DraftAttachment? staged = null;
+        AttachmentMetadata? prepared = null;
+
+        try
+        {
+            if (content.Photo is { } photo)
+            {
+                staged = await _files.StageAsync(photo, alreadyOnStrip: 0);
+
+                if (!staged.IsPicture || staged.Refusal is not null)
+                {
+                    var why = staged.Refusal ?? $"{photo.Name} is not a photo.";
+                    TalkNoteFiles.Discard(staged);
+                    staged = null;
+                    Fail($"Couldn't add what was shared to the journal: {why}");
+                    return;
+                }
+
+                prepared = await _composer.PrepareAsync(staged, sendOriginals: false);
+                staged = null;
+            }
+
+            var words = content.Draft.Length > 0 ? content.Draft : content.Photo?.Name;
+            // day: null is today: a share always lands on today, whichever day the Journal shows.
+            if (await _notes.AppendJournalLineAsync(day: null, words, life: null, isTask: false, prepared is null ? null : [prepared]) is null)
+            {
+                Release(prepared);
+                return;
+            }
+
+            Status = null;
+            Show(JournalRoute);
+            Changed?.Invoke();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The photo was staged, or already moved into the outbox folder to be sent:
+            // either copy is let go, since no line names it.
+            if (staged is not null) TalkNoteFiles.Discard(staged);
+            Release(prepared);
+            Fail($"Couldn't add what was shared to the journal: {ex.Message}");
+        }
+    }
+
+    /// <summary>Deletes a photo's copy from the outbox folder once no line will send it.</summary>
+    private void Release(AttachmentMetadata? prepared)
+    {
+        if (prepared is not null) _files.Release(prepared.Id);
+    }
+
+    /// <summary>A journal share that could not be kept says why on the Inbox, where a
+    /// share's status is shown; sharing it again is the way to retry.</summary>
+    private void Fail(string status)
+    {
+        Status = status;
+        ShowInbox();
+        Changed?.Invoke();
     }
 }

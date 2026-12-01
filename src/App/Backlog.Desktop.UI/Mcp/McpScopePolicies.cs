@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.SharedKernel.Mcp;
@@ -150,14 +151,30 @@ public static class McpScopePolicies
     /// <see cref="McpToolScopes.RequesterTools"/> names - <c>request_access</c> - passes
     /// <see cref="Requester"/>, and is refused to the tokenless caller of local ADR 0059: it asks
     /// on behalf of a grant, and that caller has none.</summary>
-    public static async Task<bool> AuthorizeToolAsync(IAuthorizationService authorization, ClaimsPrincipal? user, string? toolName)
+    public static Task<bool> AuthorizeToolAsync(IAuthorizationService authorization, ClaimsPrincipal? user, string? toolName) =>
+        AuthorizeToolAsync(authorization, user, toolName, arguments: null);
+
+    /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> with
+    /// <paramref name="arguments"/>: the tool's own policy, and the policy of the scope an argument
+    /// needs beyond it (<see cref="McpToolScopes.ArgumentScopeOf"/>) — <c>images</c> on
+    /// <c>notify</c> or <c>ask</c> needs <see cref="McpScopes.RunsWrite"/> (local ADR 0039 §8).</summary>
+    public static async Task<bool> AuthorizeToolAsync(
+        IAuthorizationService authorization,
+        ClaimsPrincipal? user,
+        string? toolName,
+        IDictionary<string, JsonElement>? arguments)
     {
         ArgumentNullException.ThrowIfNull(authorization);
 
         if (NeedsGrantToken(user, toolName)) return false;
 
         var result = await authorization.AuthorizeAsync(user ?? Anonymous(), ToolPolicy(toolName)).ConfigureAwait(false);
-        return result.Succeeded;
+        if (!result.Succeeded) return false;
+
+        if (McpToolScopes.ArgumentScopeOf(toolName, arguments) is not { Scope: var extra }) return true;
+
+        var also = await authorization.AuthorizeAsync(user ?? Anonymous(), PolicyName(extra)).ConfigureAwait(false);
+        return also.Succeeded;
     }
 
     /// <summary>Whether <paramref name="user"/> may reach <paramref name="path"/>.</summary>

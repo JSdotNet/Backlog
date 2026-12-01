@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using System.Text.Json;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
+using Backlog.Infrastructure.Mcp;
 using Backlog.SharedKernel.Mcp;
 
 using Microsoft.AspNetCore.Authorization;
@@ -29,6 +31,60 @@ public sealed class McpScopePoliciesTests
     private static ClaimsPrincipal Holding(params string[] scopes) => McpScopePolicies.Static("Test (g_test)", scopes);
 
     public static TheoryData<string> GrantableScopes => [.. McpScopes.Grantable];
+
+    /// <summary>A notify or ask that names images needs runs:write beside notify:ask (local ADR
+    /// 0039 §8), so the Question hook's grant, which holds notify:ask alone, cannot attach.</summary>
+    [Theory]
+    [InlineData("notify")]
+    [InlineData("ask")]
+    public async Task A_call_naming_images_needs_runs_write_as_well_as_notify_ask(string tool)
+    {
+        var images = Arguments("""{ "title": "Look", "images": ["D:\\Repos\\Backlog\\shot.png"] }""");
+
+        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.NotifyAsk), tool, images));
+        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.RunsWrite), tool, images));
+        Assert.True(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.NotifyAsk, McpScopes.RunsWrite), tool, images));
+    }
+
+    [Theory]
+    [InlineData("notify", """{ "title": "Look" }""")]
+    [InlineData("ask", """{ "title": "Look", "images": null }""")]
+    [InlineData("notify", """{ "title": "Look", "images": [] }""")]
+    public async Task A_call_naming_no_images_needs_notify_ask_alone(string tool, string arguments)
+    {
+        Assert.True(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.NotifyAsk), tool, Arguments(arguments)));
+        Assert.True(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.NotifyAsk), tool));
+        Assert.Null(McpToolScopes.ArgumentScopeOf(tool, Arguments(arguments)));
+    }
+
+    [Fact]
+    public void Only_images_on_notify_and_ask_need_a_scope_beyond_the_tools()
+    {
+        var images = Arguments("""{ "images": ["D:\\a.png"] }""");
+
+        Assert.Equal(("images", McpScopes.RunsWrite), McpToolScopes.ArgumentScopeOf("notify", images));
+        Assert.Equal(("images", McpScopes.RunsWrite), McpToolScopes.ArgumentScopeOf("ASK", images));
+        Assert.Null(McpToolScopes.ArgumentScopeOf("get_answer", images));
+        Assert.Null(McpToolScopes.ArgumentScopeOf("notify", null));
+    }
+
+    /// <summary>The argument is matched without regard to case, whatever the binder does with
+    /// it: <c>Images</c> is refused without runs:write rather than trusted to bind to nothing.
+    /// The answer names the argument as the caller spelled it.</summary>
+    [Theory]
+    [InlineData("Images")]
+    [InlineData("IMAGES")]
+    public async Task An_images_argument_in_any_case_needs_runs_write(string spelled)
+    {
+        var images = Arguments($$"""{ "title": "Look", "{{spelled}}": ["D:\\a.png"] }""");
+
+        Assert.Equal((spelled, McpScopes.RunsWrite), McpToolScopes.ArgumentScopeOf("notify", images));
+        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.NotifyAsk), "notify", images));
+        Assert.True(await McpScopePolicies.AuthorizeToolAsync(Authorization, Holding(McpScopes.NotifyAsk, McpScopes.RunsWrite), "notify", images));
+    }
+
+    private static Dictionary<string, JsonElement> Arguments(string json) =>
+        JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(json)!;
 
     [Theory]
     [MemberData(nameof(GrantableScopes))]

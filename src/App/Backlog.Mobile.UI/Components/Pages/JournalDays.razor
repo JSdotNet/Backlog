@@ -1,0 +1,163 @@
+@page "/journal/days"
+@using System.Globalization
+@using Backlog.Mobile.UI.Notes
+@inject NoteViewProjection Notes
+@inject TimeProvider Clock
+@inject AppLifecycle Lifecycle
+@implements IDisposable
+
+<PageTitle>Journal</PageTitle>
+
+@*
+    The phone's journal, its past days (.devbook/domain/inbox/features.md#journal-on-the-phone,
+    local ADR 0076 §7), opened from the back control of the Journal's day. A week strip
+    of the last seven days ends on today, which is marked; a day the phone holds no
+    journal for is drawn faint. A search field narrows the days to those with a line
+    holding its words. Then one card a day the phone holds a journal for, newest first:
+    the day, how many lines it holds and how many of them are tasks, and its first line
+    - or, while searching, the first line that matches. A card opens the day in the
+    Today layout (Journal.razor), where it can be written to.
+
+    Nothing is asked of the desktop: the days are the journal notes the phone holds,
+    which a pull keeps current. Every control is at least 44px
+    (accessibility.md#target-sizes-and-text).
+*@
+
+@{
+    var today = Today;
+    var days = JournalDay.Of(Notes.Journals());
+    var held = days.Select(day => day.Day).ToHashSet();
+    var shown = days
+        .Select(day => (Day: day, Lines: day.Matching(_query)))
+        .Where(found => !Searching || found.Lines.Count > 0)
+        .ToList();
+}
+
+<section class="journal-days" data-testid="journal-days">
+    <header class="journal-days__header">
+        <h1 class="journal-days__title">Journal</h1>
+
+        <TextField Value="@_query" ValueChanged="OnQueryChanged" AriaLabel="Search the journal"
+                   Placeholder="Search all days" CssClass="journal-days__search" TestId="journal-search" />
+
+        <ol class="journal-week" aria-label="This week" data-testid="journal-week">
+            @for (var back = 6; back >= 0; back--)
+            {
+                var day = today.AddDays(-back);
+                var isToday = back == 0;
+                <li class="journal-week__day @(isToday ? "journal-week__day--today" : null) @(held.Contains(day) ? null : "journal-week__day--empty")"
+                    aria-current="@(isToday ? "date" : null)"
+                    data-testid="journal-week-day">
+                    <span class="journal-week__initial" aria-hidden="true">@day.ToString("ddd", CultureInfo.InvariantCulture)[0]</span>
+                    <span class="journal-week__number" aria-hidden="true">@day.Day</span>
+                    <span class="sr-only">@WeekLabel(day, isToday, held.Contains(day))</span>
+                </li>
+            }
+        </ol>
+    </header>
+
+    @if (shown.Count == 0)
+    {
+        <EmptyState Title="@(Searching ? "No day holds those words" : "No days yet")"
+                    Description="@(Searching ? "Search reads every line of the days this phone holds." : "Write a line on today's journal and the day shows here.")"
+                    TestId="journal-days-empty" />
+    }
+    else
+    {
+        <ol class="journal-days__list" aria-label="Days" data-testid="journal-day-list">
+            @foreach (var (day, lines) in shown)
+            {
+                var first = lines.Count > 0 ? lines[0].Text : day.FirstLine;
+                <li>
+                    <a class="journal-day" href="@DayHref(day.Day, today)" data-testid="journal-day">
+                        <span class="journal-day__head">
+                            <span class="journal-day__name" data-testid="journal-day-name">@DayName(day.Day, today)</span>
+                            <span class="journal-day__counts" data-testid="journal-day-counts">@Counts(day)</span>
+                        </span>
+                        @if (first.Length > 0)
+                        {
+                            <span class="journal-day__first" data-testid="journal-day-first">@first</span>
+                        }
+                    </a>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    /// <summary>Where the past days are: the Journal day's back control opens it.</summary>
+    public const string Href = "journal/days";
+
+    private string _query = string.Empty;
+    private bool _disposed;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private bool Searching => _query.Trim().Length > 0;
+
+    /// <summary>The address a card opens: today's journal for today, else the day's own.</summary>
+    private static string DayHref(DateOnly day, DateOnly today) =>
+        day == today ? "journal" : "journal/" + JournalLine.TitleOf(day);
+
+    private static string DayName(DateOnly day, DateOnly today) =>
+        day == today ? "Today" : day.ToString("ddd d MMM", CultureInfo.InvariantCulture);
+
+    /// <summary>"5 entries · 2 → inbox": the lines and, when there are any, the task lines.</summary>
+    private static string Counts(JournalDay day)
+    {
+        var entries = day.EntryCount == 1 ? "1 entry" : $"{day.EntryCount} entries";
+        return day.TaskCount > 0 ? $"{entries} · {day.TaskCount} → inbox" : entries;
+    }
+
+    private static string WeekLabel(DateOnly day, bool isToday, bool held) =>
+        day.ToString("dddd d MMMM", CultureInfo.InvariantCulture)
+        + (isToday ? ", today" : null)
+        + (held ? null : ", nothing jotted");
+
+    protected override void OnInitialized()
+    {
+        Notes.Changed += OnChanged;
+        Lifecycle.Resumed += OnResumed;
+    }
+
+    /// <summary>A pull after the first render brings a day another phone wrote; one that
+    /// does not answer leaves the days as the phone holds them.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await PullAsync();
+    }
+
+    private async Task PullAsync()
+    {
+        try
+        {
+            await Notes.PullAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The days are drawn from what the phone holds.
+        }
+    }
+
+    private void OnResumed() => _ = InvokeAsync(PullAsync);
+
+    private void OnChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (!_disposed) StateHasChanged();
+        });
+    }
+
+    private void OnQueryChanged(string value) => _query = value ?? string.Empty;
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Notes.Changed -= OnChanged;
+        Lifecycle.Resumed -= OnResumed;
+    }
+}

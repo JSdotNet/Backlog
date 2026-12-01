@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The Journal widget's one layout: the journal's mark and the composer's own prompt,
+  "What's happening?", on the card surface. The whole widget is the tap target, so it
+  is one focusable view with the description a screen reader says.
+
+  Colours from .devbook/design/color-scheme.md: the card on color-background-alt
+  (#202023) edged with color-border (#545459), the prompt in color-text-secondary
+  (#CED4DA), as the composer's placeholder is, and the mark in color-primary (#F2C14E).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/journal_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:background="@drawable/journal_widget_background"
+    android:clickable="true"
+    android:focusable="true"
+    android:contentDescription="Write in today's journal">
+
+    <ImageView
+        android:layout_width="22dp"
+        android:layout_height="22dp"
+        android:src="@drawable/journal_widget_icon"
+        android:importantForAccessibility="no" />
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:text="What's happening?"
+        android:textColor="#FFCED4DA"
+        android:textSize="16sp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:importantForAccessibility="no" />
+</LinearLayout>

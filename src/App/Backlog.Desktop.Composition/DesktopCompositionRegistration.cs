@@ -708,6 +708,10 @@ public static partial class DesktopCompositionRegistration
         // repository can hold the Claude sessions running in its clone.
         services.AddSingleton(options.SessionRepositoryResolver);
 
+        // The same clones listed, for the folders an MCP notify or ask may name an image in
+        // (local ADR 0039 §8). A head that composes none refuses every image.
+        if (options.RegisteredClones is { } registeredClones) services.AddSingleton(registeredClones);
+
         // When those sessions were producing, read out of the transcripts' bodies.
         // This machine's transcripts only: a replicated record's file never left the
         // machine it describes. Then the join between the Dashboard's sessions part

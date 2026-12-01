@@ -185,6 +185,40 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Empty(Arc42Surface.Find(catalog, workspace, "m"));
     }
 
+    /// <summary>A folder Settings points somewhere other than <c>.arc42</c> keeps its
+    /// documents spelled from the repository down; read in the conventional spelling,
+    /// its records sit under their folds, its building block is a chapter, and no ADR
+    /// is mistaken for a numbered chapter.</summary>
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task An_overridden_folder_in_the_conventional_spelling_lists_as_the_conventional_folder_does(string folder)
+    {
+        await using var harness = CreateHarness(folder: folder, extra: new Dictionary<string, string>
+        {
+            ["building-blocks/api.md"] = "# Api\n\nThe API building block.\n",
+            ["adr/README.md"] = "# Decisions\n\nThe index.\n"
+        });
+        var catalog = await harness.Context.Services.GetRequiredService<Arc42DevbookStore>().LoadAsync(harness.RepositoryAlias);
+        var c4 = await harness.Context.Services.GetRequiredService<C4DevbookStore>().LoadAsync(harness.RepositoryAlias);
+        var folders = harness.Context.Services.GetRequiredService<IDevbookFolderSource>().Folders(harness.RepositoryAlias);
+
+        // On disk the documents keep the spelling every file read and write goes by.
+        Assert.All(catalog.Documents, document => Assert.StartsWith(folder + "/", document.Path, StringComparison.Ordinal));
+
+        var surface = catalog.InConventionalSpelling(folders);
+
+        var chapters = Arc42Surface.Chapters(surface, c4);
+        Assert.Equal(["01", "05", "09", "11", null], chapters.Select(chapter => chapter.Number));
+        Assert.Equal("Api", chapters[^1].Title);
+        Assert.Equal(3, chapters[2].Decisions);
+        Assert.Equal(1, chapters[3].Debt);
+
+        Assert.Equal(["0003", "0005", "0006", "0004"], Arc42Surface.Decisions(surface).Select(record => record.Number));
+        Assert.Equal("High · planned", Assert.Single(Arc42Surface.Debt(surface)).Note);
+        Assert.DoesNotContain(surface.Documents.Where(Arc42Surface.IsChapter), document => Arc42DevbookCatalog.IsDecisionRecord(document.Path));
+    }
+
     // ---- the surface, rendered --------------------------------------------------
 
     [Fact]
@@ -616,6 +650,42 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Equal("planned", Assert.Single(C4ElementInspection.For(c4, c4.Workspaces[0], catalog.Documents, "backlog.mobile").Debt).Lifecycle);
     }
 
+    /// <summary>A folder Settings points elsewhere keeps the store's keys on the path the
+    /// header files them under — the on-disk one — while the surface classifies in the
+    /// conventional spelling: the stored states still reach the decision log, its
+    /// filter and the debt rung, and an opened record still gets its panel.</summary>
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_stored_state_reaches_the_surface_and_a_record_opens_its_panel_in_an_overridden_folder(string folder)
+    {
+        var subjects = new SessionDevbookSubjectStateStore();
+        await using var harness = CreateHarness(subjects: subjects, folder: folder);
+        Assert.False(subjects.SetState(harness.RepositoryAlias, DevbookSubject.Debt($"{folder}/tdr/0001-debt.md"), "resolved", "test").IsRefused);
+        Assert.False(subjects.SetState(harness.RepositoryAlias, DevbookSubject.Decision($"{folder}/adr/0003-store.md", 7), "proposed", "test").IsRefused);
+
+        var component = harness.Render(null);
+        Settle(component);
+
+        // 0006's file says proposed; 0003's stored state says so too.
+        component.WaitForAssertion(() => Assert.Equal("3 · 2 proposed", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim()));
+
+        await component.Find("[data-testid='arc42-surface-debt']").ClickAsync(new());
+        component.WaitForAssertion(() =>
+            Assert.Equal("High · resolved", component.Find($"{DebtRecords} [data-testid='arc42-surface-record-note']").TextContent));
+
+        await component.Find("[data-testid='arc42-surface-decisions']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-surface-decision-filter']")));
+        Assert.EndsWith("2", component.Find("[data-testid='arc42-surface-decision-filter-proposed']").TextContent.Trim(), StringComparison.Ordinal);
+
+        await component.FindAll(DecisionRecords).Single(record => record.TextContent.Contains("0005", StringComparison.Ordinal)).ClickAsync(new());
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("The replica decision.", component.Find("[data-testid='arc42-document']").TextContent, StringComparison.Ordinal);
+            Assert.Single(component.FindAll("[data-testid='arc42-record-model']"));
+        });
+    }
+
     [Fact]
     public async Task A_state_set_in_the_store_redraws_the_surface_without_a_reload()
     {
@@ -777,13 +847,16 @@ public sealed class Arc42SurfaceTests : IDisposable
 
     /// <param name="extra">More files of the folder, by their path under it.</param>
     /// <param name="records">False leaves out the numbered ADRs and the guideline.</param>
-    private Harness CreateHarness(string references = References, bool embed = false, IDevbookSubjectStateStore? subjects = null, bool? status = null, IReadOnlyDictionary<string, string>? extra = null, bool records = true)
+    /// <param name="folder">Where the folder sits in the repository: the conventional
+    /// <c>.arc42</c>, or a path Settings points arc42 at, as the person types it.</param>
+    private Harness CreateHarness(string references = References, bool embed = false, IDevbookSubjectStateStore? subjects = null, bool? status = null, IReadOnlyDictionary<string, string>? extra = null, bool records = true, string folder = ".arc42")
     {
         var temp = new TemporaryDirectory("backlog-arc42-surface-tests");
         _temps.Add(temp);
         var root = temp.Path;
 
-        var arc42 = Path.Combine(root, ".arc42");
+        var arc42 = Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar));
+        var configured = folder == ".arc42" ? arc42 : folder;
         Directory.CreateDirectory(Path.Combine(arc42, "adr", "guidelines"));
         Directory.CreateDirectory(Path.Combine(arc42, "tdr"));
         Directory.CreateDirectory(Path.Combine(arc42, C4DevbookStore.ReferenceDirectory));
@@ -830,10 +903,10 @@ public sealed class Arc42SurfaceTests : IDisposable
             CloneDirectory = root,
             DevbookFolders =
             [
-                .. DevbookFolderSetting.Defaults().Select(folder =>
-                    string.Equals(folder.Key, ".arc42", StringComparison.OrdinalIgnoreCase)
-                        ? folder with { Path = arc42 }
-                        : folder)
+                .. DevbookFolderSetting.Defaults().Select(setting =>
+                    string.Equals(setting.Key, ".arc42", StringComparison.OrdinalIgnoreCase)
+                        ? setting with { Path = configured }
+                        : setting)
             ]
         };
         Assert.Null(gitHub.SetRepositories([repository]));

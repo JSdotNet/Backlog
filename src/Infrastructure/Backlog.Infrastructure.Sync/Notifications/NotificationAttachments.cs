@@ -24,7 +24,7 @@ public static class NotificationAttachments
 
     /// <summary>The most bytes of UTF-8 Markdown a pushed body holds — the notification's own
     /// 32 KB bound (<c>domain.invariants.md</c>).</summary>
-    public const int BodyBytes = 32 * 1024;
+    public const int BodyBytes = NotificationText.MaxBodyBytes;
 
     private const string Ellipsis = "…";
 

@@ -32,7 +32,7 @@ public sealed class DevbookPaneBrainTaskLinkTests
             .Add(pane => pane.OnOpenTask, (string id) => opened.Add(id)));
         component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("[data-testid='brain-note-task']").Count));
 
-        Assert.Equal("Tasks", component.Find("[data-testid='brain-note-tasks'] h4").TextContent.Trim());
+        Assert.Equal("tasks", component.Find("[data-testid='brain-note-tasks'] dt").TextContent.Trim());
         var chips = component.FindAll("[data-testid='brain-note-task']");
 
         var known = chips[0];

@@ -12,13 +12,13 @@ public sealed class BrainNoteDestinationsTests
     private static BrainArea Inbox => BrainConventions.Para[0];
 
     [Fact]
-    public void The_para_default_set_has_eight_areas_with_someday_after_projects()
+    public void The_para_default_set_has_six_areas_with_someday_after_resources()
     {
         Assert.Equal(
-            ["Inbox", "Projects", "Someday", "Areas", "Resources", "People", "Journal", "Archive"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive"],
             BrainConventions.Para.Select(area => area.Name));
-        Assert.Equal("someday", BrainConventions.Para[2].Folder);
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8], BrainConventions.Para.Select(area => area.Order));
+        Assert.Equal("someday", BrainConventions.Para[4].Folder);
+        Assert.Equal([1, 2, 3, 4, 5, 6], BrainConventions.Para.Select(area => area.Order));
     }
 
     /// <summary>A Brain declaring its own areas gets no <c>someday</c> unless it
@@ -40,10 +40,10 @@ public sealed class BrainNoteDestinationsTests
             ["projects/sync-rewrite.md", "projects/launch/brief.md", "projects/launch/notes.md", "projects/.drafts/x.md"]);
 
         Assert.Equal(
-            ["_inbox", "projects", "projects/launch", "projects/launch", "projects", "someday", "areas", "resources", "people", "journal", "archive"],
+            ["_inbox", "projects", "projects/launch", "projects/launch", "projects", "areas", "resources", "someday", "archive"],
             destinations.Select(destination => destination.Folder));
         Assert.Equal(
-            ["Inbox", "Projects", "Projects › launch/brief", "Projects › launch/notes", "Projects › sync-rewrite", "Someday"],
+            ["Inbox", "Projects", "Projects › launch/brief", "Projects › launch/notes", "Projects › sync-rewrite", "Areas"],
             destinations.Take(6).Select(destination => destination.Label));
         Assert.True(destinations[0].IsInbox);
         Assert.Single(destinations, destination => destination.IsInbox);

@@ -141,7 +141,12 @@ they import. **Install** below says which to install where.
   put it with their metadata and a `source:` link back to the original, the words kept
   verbatim. The original is then stamped with the date — `filed: <ISO date>` in its metadata,
   unless the rules name a field or a filename form — and moved out of the inbox to the folder the
-  rules keep for processed input, else `archive/processed/`. The folders and the `source:` links
+  rules keep for processed input, else `archive/processed/`. `skills/tend-brain/assets/filing.md`
+  holds the shapes of local ADR 0076: a copy's properties go in a fenced `meta` block, YAML front
+  matter converted; `life` is set only from the input's field or a `work`/`personal` folder in its
+  path; a meeting note gets Summary, Decisions, Open questions and Actions over its raw notes; a
+  book highlight goes under that book's note; and where the rules leave a choice of home, the
+  input gets a `suggested:` field the app's File can act on instead of being filed. The folders and the `source:` links
   are its only state, so a tick over an unchanged folder changes nothing — and costs little: it
   re-reads the rules only when one changed, and stops after one line when the inbox is empty,
   no follow-up is open and the app's inbox holds nothing. With the `backlog` MCP server present it

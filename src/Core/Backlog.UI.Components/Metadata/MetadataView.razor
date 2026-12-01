@@ -149,7 +149,7 @@
             {
                 <DevbookSyncSelector State="@_sync"
                                      Fallback="@Metadata.Sync"
-                                     Editable="@(SyncScope?.CanChange == true)"
+                                     Editable="@(SyncScope?.CanChangeAt(Level, HeadingText) == true)"
                                      Label="@SyncLabel"
                                      OnChanged="SelectSync" />
             }

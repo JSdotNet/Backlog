@@ -1071,7 +1071,7 @@ as takeovers, and a link or the Brain badge opens the Devbook the same way
 
 ```meta
 related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/goals/features.md#the-goals-view", ".devbook/domain/events/features.md#events-on-the-phone"]
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_given_a_glyph_draws_it_above_its_word_hidden_so_the_word_stays_its_name, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_without_a_glyph_is_its_word_alone, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_shows_its_glyph_alone_and_is_still_named_by_its_word, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_is_lit_on_its_route_like_any_other, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_without_a_glyph_falls_back_to_its_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.StandupScreenTests.Every_tab_leads_with_its_glyph_and_stand_up_wears_the_target, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_shows_once_the_phone_holds_a_notification, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_is_lit_on_the_notifications_screen_and_its_details, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_shows_last_once_the_phone_holds_an_event, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_follows_notifications_when_both_are_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_bar_holds_five_tabs_when_stand_up_notifications_and_events_are_all_held]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_given_a_glyph_draws_it_above_its_word_hidden_so_the_word_stays_its_name, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_without_a_glyph_is_its_word_alone, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_shows_its_glyph_alone_and_is_still_named_by_its_word, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_is_lit_on_its_route_like_any_other, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_without_a_glyph_falls_back_to_its_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.StandupScreenTests.Every_tab_leads_with_its_glyph_and_stand_up_wears_the_target, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_shows_once_the_phone_holds_a_notification, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_is_lit_on_the_notifications_screen_and_its_details, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_shows_last_once_the_phone_holds_an_event, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_follows_notifications_when_both_are_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_bar_holds_six_tabs_when_stand_up_notifications_and_events_are_all_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_journal_tab_follows_inbox_and_opens_on_today]
 ```
 
 The phone's shell has no header navigation. Its destinations are a row of tabs
@@ -1079,6 +1079,8 @@ along the bottom, where a thumb already is:
 
 - **Today**
 - **Inbox**
+- **Journal**, on every paired phone, opening on today's journal
+  (`.devbook/domain/inbox/features.md#journal-on-the-phone`)
 - **Notifications**, once the phone holds a notification, icon-only
 - **Stand-up**, once a desktop has sent the stand-up
 - **Events**, once the phone holds a knowledge event
@@ -1103,8 +1105,11 @@ are the phone's views, so they lead with a glyph as the desktop's views do
 
 - **Five at most:** Material 3's navigation bar and Apple's tab bar both stop at
   five. At 360px five tabs leave each word 68px, and six leave 56px, where
-  Stand-up no longer fits. A phone that holds a stand-up, a notification and an
-  event draws the five: Today, Inbox, Notifications, Stand-up and Events.
+  Stand-up no longer fits. Since Journal joined the bar, a phone that holds a
+  stand-up, a notification and an event draws six: Today, Inbox, Journal,
+  Notifications, Stand-up and Events. That breaks this rule and is a known gap
+  until two destinations merge or one moves to the app bar; the ellipsis in
+  `app.css` cuts Stand-up meanwhile. Any two of the three draw five.
 - **Every word whole:** a word MUST NOT be shortened or set smaller to fit, because
   `font-size-sm` is the floor. Notifications fits no column of a bar of more than
   four tabs, which is why its tab is icon-only. The ellipsis in `app.css` stays as
@@ -1112,7 +1117,8 @@ are the phone's views, so they lead with a glyph as the desktop's views do
   no layout may rely on it.
 - **Every tab or none:** one tab with a picture beside tabs without reads as the
   one that is different. The glyphs are a sun for Today (the My Day glyph), an
-  inbox tray for Inbox and a target (Lucide `target`) for Stand-up. Notifications
+  inbox tray for Inbox, a scroll (Lucide `scroll-text`) for Journal and a target
+  (Lucide `target`) for Stand-up. Notifications
   takes a bell (Lucide `bell`) and Events a calendar (Lucide `calendar`). Stand-up
   and Notifications match the desktop's Goals and Notifications options.
 - **Glyph above the word:** the lit tab's glyph lights with its word. The word

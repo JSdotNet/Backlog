@@ -237,6 +237,9 @@ public sealed class DevbookPaneBrainPickupTests
             OnPick?.Invoke();
             return Task.FromResult(Answer);
         }
+
+        public Task<BrainPickupResult> CreateTasksAsync(string notePath, IReadOnlyList<string> lines, string? life, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("The note panel never makes several tasks at once.");
     }
 
     /// <summary>The Brain's database before its rebuild has caught up with the note:

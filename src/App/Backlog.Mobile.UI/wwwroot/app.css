@@ -720,3 +720,164 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
 @media (prefers-reduced-motion: reduce) {
     .notifications-pager__card { animation: none; }
 }
+
+/*
+  The journal, on today (.devbook/domain/inbox/features.md#journal-on-the-phone):
+  the day's header, the All / Work / Personal chips, the timeline, and the composer
+  pinned above the tab bar as the note page's tools are. The main column stretches
+  to the bar so the composer sits on it on a short day too. Every control is at
+  least 44px (accessibility.md#target-sizes-and-text). Colours are the library's
+  tokens: a work line is drawn on the info surface, a personal one on the raised
+  surface with an edge, and a task line on the warning surface in the primary ink,
+  so the two lives differ in lightness as well as hue.
+*/
+.content:has(> .journal-today) { display: flex; flex-direction: column; padding-bottom: 0; }
+.journal-today { display: flex; flex: 1; flex-direction: column; gap: .75rem; }
+/* Back control, the day centred, the sync mark: the two ends are as wide as each other
+   so the day sits in the middle whether or not the sync mark shows. */
+.journal-today__header { display: grid; grid-template-columns: minmax(44px, 1fr) auto minmax(44px, 1fr); align-items: center; gap: .5rem; }
+.journal-today__back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    width: 44px;
+    height: 44px;
+    margin-left: -.625rem;
+    color: var(--color-text-primary);
+}
+.journal-today__end { display: flex; justify-content: flex-end; }
+.journal-today__titles { display: grid; gap: .125rem; justify-items: center; text-align: center; }
+.journal-today__title { margin: 0; font-family: var(--font-family-heading); font-size: var(--font-size-lg); }
+.journal-today__date { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.journal-today__sync {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-height: 44px;
+    color: var(--color-success-text);
+    font-size: var(--font-size-xs);
+}
+.journal-today__sync::before {
+    content: "";
+    width: .5rem;
+    height: .5rem;
+    border-radius: var(--border-radius-full);
+    background: currentColor;
+}
+.journal-today__sync--waiting { color: var(--color-text-secondary); }
+.journal-today__sync--waiting::before { background: transparent; border: var(--border-width) solid currentColor; }
+.journal-today__lenses { display: flex; }
+.journal-today__lens { flex: 1; min-height: 44px; padding-inline: .5rem; }
+
+.journal-today__entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .875rem; }
+.journal-entry { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: .625rem; }
+.journal-entry__time {
+    padding-top: .1875rem;
+    color: var(--color-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}
+.journal-entry__body { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.journal-entry__text { line-height: 1.45; overflow-wrap: anywhere; }
+.journal-entry__marks { display: flex; flex-wrap: wrap; gap: .375rem; }
+.journal-entry__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    padding: 1px var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-raised);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+.journal-entry__chip--life-work { background: var(--color-info); color: var(--color-text-primary); }
+.journal-entry__chip--life-personal { border-color: var(--color-border-strong); }
+.journal-entry__chip--task { background: var(--color-warning); color: var(--color-primary); }
+.journal-entry__chip--sent { border-color: var(--color-border); border-style: dashed; background: transparent; }
+
+.journal-composer {
+    position: sticky;
+    bottom: var(--app-tab-bar-dock);
+    z-index: 10;
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .625rem 0;
+    border-top: var(--border-width) solid var(--color-border);
+    background: var(--color-background-alt);
+    box-shadow: 0 0 0 100vmax var(--color-background-alt);
+    clip-path: inset(0 -100vmax);
+}
+.journal-composer__status { margin: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+.journal-composer__toggles { display: flex; flex-wrap: wrap; gap: .375rem; }
+.journal-composer__toggles > .btn { min-height: 44px; border-radius: var(--border-radius-full); }
+.journal-composer__life--work { background: var(--color-info); }
+.journal-composer__life--personal { background: var(--color-background-raised); }
+.journal-composer__row { display: flex; align-items: flex-end; gap: .5rem; }
+/* The bare TextArea draws its auto-grow wrapper and the field; a line is prose, not
+   Markdown, so it is set in the body face rather than the field's code face. */
+.journal-composer__row > .field__grow { flex: 1; min-width: 0; }
+.journal-composer__row .field__input {
+    width: 100%;
+    min-height: 44px;
+    font-family: var(--font-family-base);
+    font-size: var(--font-size-base);
+}
+.journal-composer__tool {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-raised);
+}
+.journal-composer__send { background: var(--color-primary); color: var(--color-text-inverse); }
+.journal-composer__send:disabled { background: var(--color-background-raised); color: var(--color-text-disabled); }
+
+/*
+  The journal's past days (.devbook/domain/inbox/features.md#journal-on-the-phone):
+  the title, the search field, the week strip with today marked on the primary
+  surface and a day with no journal faint, then one card a day. A card is the whole
+  link, at least 44px tall.
+*/
+.journal-days { display: flex; flex-direction: column; gap: .75rem; }
+.journal-days__header { display: flex; flex-direction: column; gap: .75rem; }
+.journal-days__title { margin: 0; font-family: var(--font-family-heading); font-size: 1.625rem; }
+.journal-days__search .field__input { min-height: 44px; width: 100%; font-family: var(--font-family-base); font-size: var(--font-size-base); }
+
+.journal-week { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
+.journal-week__day {
+    display: grid;
+    justify-items: center;
+    padding: .125rem 0;
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+.journal-week__number { color: var(--color-text-primary); font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.journal-week__day--empty { opacity: .6; }
+.journal-week__day--empty .journal-week__number { font-weight: var(--font-weight-normal); }
+.journal-week__day--today { background: var(--color-primary); color: var(--color-text-inverse); opacity: 1; }
+.journal-week__day--today .journal-week__number { color: var(--color-text-inverse); }
+
+.journal-days__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .625rem; }
+.journal-day {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    min-height: 44px;
+    padding: .75rem .875rem;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    text-decoration: none;
+}
+.journal-day__head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.journal-day__name { font-weight: var(--font-weight-semibold); }
+.journal-day__counts, .journal-day__first { color: var(--color-text-secondary); font-size: var(--font-size-xs); }
+.journal-day__counts { white-space: nowrap; }
+.journal-day__first { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

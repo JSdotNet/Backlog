@@ -104,8 +104,8 @@ public sealed class DevbookPaneUpdateTests
             Assert.Equal("Pull latest", ActionButton(component).TextContent.Trim());
 
             var status = component.Find("[data-testid='devbook-update-status']");
-            Assert.Equal("3 commits behind origin/main.", status.TextContent.Trim());
-            Assert.Contains("devbook-stack__update-status--available", status.GetAttribute("class"));
+            Assert.Equal("Local devbook is 3 commits behind origin/main — pull needed.", status.TextContent.Trim());
+            Assert.Contains("devbook-stack__update-status--behind", status.GetAttribute("class"));
         });
     }
 
@@ -191,8 +191,11 @@ public sealed class DevbookPaneUpdateTests
         component.WaitForAssertion(() =>
         {
             var status = component.Find("[data-testid='devbook-update-status']");
+            // Behind is behind, diverged or not: a pull is needed, and git's
+            // reason says what has to be resolved first.
+            Assert.Contains("Pull needed", status.TextContent, StringComparison.Ordinal);
             Assert.Contains("diverged", status.TextContent, StringComparison.Ordinal);
-            Assert.Contains("devbook-stack__update-status--blocked", status.GetAttribute("class"));
+            Assert.Contains("devbook-stack__update-status--behind", status.GetAttribute("class"));
             Assert.Equal("Check now", ActionButton(component).TextContent.Trim());
         });
 
