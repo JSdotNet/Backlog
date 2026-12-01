@@ -201,6 +201,69 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         component.WaitForAssertion(() => Assert.Equal("true", component.Find("#tab-design").GetAttribute("aria-selected")));
     }
 
+    /// <summary>
+    /// The shell renders on every keystroke and every status line, and hands the
+    /// pane its parameters each time. Each of those used to start the menu load
+    /// over and drop the one in flight, so a load slower than the renders never
+    /// landed and the menu stayed on its skeleton.
+    /// </summary>
+    [Fact]
+    public async Task A_render_while_the_menu_is_loading_does_not_start_the_load_over()
+    {
+        var menu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(menu.Task);
+
+        var component = harness.Render();
+        Assert.Equal(1, harness.Listing!.Listings);
+
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.RepositoryAlias));
+        Assert.Equal(1, harness.Listing.Listings);
+
+        menu.SetResult();
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='tree-loading']"));
+            Assert.NotEmpty(component.FindAll(".devbook-menu__item--active"));
+        });
+    }
+
+    /// <summary>A change says the files moved, so the load in flight is reading
+    /// the old ones: the reload it asks for starts whatever is already out.</summary>
+    [Fact]
+    public async Task A_change_while_the_menu_is_loading_starts_the_load_over()
+    {
+        var menu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(menu.Task);
+
+        var component = harness.Render();
+        Assert.Equal(1, harness.Listing!.Listings);
+
+        await component.InvokeAsync(harness.Listing.NotifyContentChanged);
+        component.WaitForAssertion(() => Assert.Equal(2, harness.Listing.Listings));
+
+        menu.SetResult();
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='tree-loading']")));
+    }
+
+    /// <summary>The scenarios mark the menu and are read after it, so the menu is
+    /// drawn while they are still being read.</summary>
+    [Fact]
+    public async Task The_menu_is_drawn_while_the_scenarios_are_still_being_read()
+    {
+        var scenarios = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(scenarioLoad: scenarios.Task);
+
+        var component = harness.Render();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Empty(component.FindAll("[data-testid='tree-loading']"));
+            Assert.NotEmpty(component.FindAll(".devbook-menu__item--active"));
+        });
+        scenarios.SetResult();
+    }
+
     [Theory]
     [InlineData("design", "design-chapter-file")]
     [InlineData("ai", "ai-chapter-file")]
@@ -258,7 +321,9 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
     /// <param name="menuLoad">When given, the pane's menu does not finish loading
     /// until this completes; the panels read their folders as usual.</param>
-    private Harness CreateHarness(Task? menuLoad = null)
+    /// <param name="scenarioLoad">When given, the scenario catalog does not finish
+    /// loading until this completes.</param>
+    private Harness CreateHarness(Task? menuLoad = null, Task? scenarioLoad = null)
     {
         var temp = new TemporaryDirectory("backlog-devbook-section-references");
         _temps.Add(temp);
@@ -392,7 +457,13 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         context.Services.AddSingleton<InstructionSourceDiscovery>();
         context.Services.AddSingleton(new DevbookCopilotCli(new UnavailableCopilotCliLauncher()));
         context.Services.AddSingleton<DevbookChapterWriter>();
-        context.Services.AddSingleton(new DevbookMenu(menuLoad is null ? folders : new HeldListingSource(folders, menuLoad)));
+        var listing = menuLoad is null ? null : new HeldListingSource(folders, menuLoad);
+        context.Services.AddSingleton(new DevbookMenu(listing is null ? folders : listing));
+        if (scenarioLoad is not null)
+        {
+            context.Services.AddSingleton(new DevbookScenarioStore(new HeldListingSource(folders, Task.CompletedTask, scenarioLoad)));
+        }
+
         context.Services.AddSingleton<DevbookScope>();
         // The pane publishes its open chapter here for the Ask AI source; a pane
         // rendered without it would fail on inject, as the application hosts would.
@@ -405,7 +476,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
 
-        return new Harness(context, repository.Alias);
+        return new Harness(context, repository.Alias) { Listing = listing };
     }
 
     public void Dispose()
@@ -420,6 +491,8 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
     /// that writes its last pending save on the way out.</summary>
     private sealed record Harness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
     {
+        public HeldListingSource? Listing { get; init; }
+
         public IRenderedComponent<DevbookPane> Render() =>
             Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
 
@@ -430,8 +503,14 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
     /// until <paramref name="release"/> completes. Listing is the one call the menu
     /// awaits, so this holds the menu and nothing else.</summary>
     // Differs from StubFolderSource: wraps another source and holds every listing until released.
-    private sealed class HeldListingSource(IDevbookFolderSource inner, Task release) : IDevbookFolderSource
+    private sealed class HeldListingSource(IDevbookFolderSource inner, Task release, Task? contentRelease = null) : IDevbookFolderSource
     {
+        private int _listings;
+
+        /// <summary>How many listings were asked for. A held load asks for one and
+        /// waits on it, so while held this counts the loads started.</summary>
+        public int Listings => Volatile.Read(ref _listings);
+
         public event Action? Changed
         {
             add => inner.Changed += value;
@@ -446,16 +525,20 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
         public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
         {
+            Interlocked.Increment(ref _listings);
             await release.WaitAsync(cancellationToken);
             return await inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
         }
 
-        public Task<DevbookFolderLocation> PrepareContentAsync(
+        public async Task<DevbookFolderLocation> PrepareContentAsync(
             string key,
             string? repositoryAlias = null,
             IReadOnlyCollection<string>? relativePaths = null,
-            CancellationToken cancellationToken = default) =>
-            inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+            CancellationToken cancellationToken = default)
+        {
+            if (contentRelease is not null) await contentRelease.WaitAsync(cancellationToken);
+            return await inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+        }
 
         public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
     }
