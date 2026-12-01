@@ -2701,14 +2701,14 @@
         event.preventDefault();
     });
 
-    // The arrows on an arrow pad — the devbook sync direction's. Each one states a
-    // direction from the keydown and moves the focus to its key; left alone it
-    // would also scroll the pane the pad sits in. The same reasoning and contract
-    // as the radio keys above: refused at the keydown because a state-bound
-    // `@onkeydown:preventDefault` is one key late, only the default, the event
-    // keeps bubbling. Matched on the pad's marker, so its menu — rendered beside
-    // it, not inside — keeps the row keys' own refusal. A key held with a modifier
-    // is not the pad's: Alt+Left is the browser's Back.
+    // The arrows on the devbook sync direction's picker. Each one states a
+    // direction from the keydown; left alone it would also scroll the pane the
+    // picker sits in. The same reasoning and contract as the radio keys above:
+    // refused at the keydown because a state-bound `@onkeydown:preventDefault` is
+    // one key late, only the default, the event keeps bubbling. Matched on the
+    // picker's marker, so its menu — rendered beside it, not inside — keeps the row
+    // keys' own refusal. A key held with a modifier is not the picker's: Alt+Left
+    // is the browser's Back.
     const ARROW_PAD_SWALLOWED_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight']);
 
     document.addEventListener('keydown', (event) => {

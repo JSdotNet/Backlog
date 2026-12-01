@@ -2,6 +2,7 @@
 using Backlog.UI.Components.Diagrams.C4;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -336,10 +337,10 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         var before = File.ReadAllBytes(viewPath);
 
         var component = harness.Render(".arc42/05-building-block-view.md");
-        component.WaitForAssertion(() => Assert.Single(component.FindAll(".file-view__header [role='group'][aria-label='Sync direction']")));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".file-view__header .sync-select__value")));
 
-        // The pad's left key states pull.
-        component.Find(".file-view__header [role='group'][aria-label='Sync direction'] .sync-pad__key--left").Click();
+        // Left on the picker states pull.
+        component.Find(".file-view__header .sync-select__value").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
 
         IDevbookSyncDirectionStore directions = harness.Subjects!;
         component.WaitForAssertion(
