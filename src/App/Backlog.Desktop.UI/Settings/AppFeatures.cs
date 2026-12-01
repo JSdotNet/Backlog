@@ -1,5 +1,4 @@
 ﻿using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
@@ -50,12 +49,6 @@ namespace Backlog.Desktop.UI.Shell;
 /// </summary>
 public static class AppFeatures
 {
-    /// <summary>Show the Inbox option and pane in the Home shell. The key is the
-    /// Inbox's own (<see cref="InboxFeatures.Pane"/>): its settings section gates
-    /// on it too and cannot read the Shell. Named here as well so the catalog and
-    /// the Shell's readers keep the name they had.</summary>
-    public const string InboxPane = InboxFeatures.Pane;
-
     /// <summary>The assistant panel in the app chrome.</summary>
     public const string AiAssistant = "ai-assistant";
 
@@ -69,7 +62,6 @@ public static class AppFeatures
     public static IReadOnlyList<AppFeatureDefinition> All { get; } =
     [
         // --- Domain: an area of the product ---------------------------------
-        new(InboxPane, "Inbox pane", "Show the Inbox option and pane in the Home shell.", EnabledByDefault: false, Status: AppFeatureStatus.Dev),
         new(
             GoalsFeatures.WeeklyReview,
             "Weekly review",

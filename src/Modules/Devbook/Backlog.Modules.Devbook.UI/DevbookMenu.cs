@@ -386,7 +386,17 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     {
         // No outline: the instruction area is assembled out of agent folders
         // rather than being a devbook folder with a reading order of its own.
-        var nodes = EnumerateChildren(tree, repositoryRoot, directory, areaKey, DevbookMenuOutline.None, cancellationToken, includeAllFiles: true);
+        // Pruned as it descends, by the same rule discovery walks by: `.claude`
+        // holds Claude Code's worktrees, and each is a whole checkout.
+        var nodes = EnumerateChildren(
+            tree,
+            repositoryRoot,
+            directory,
+            areaKey,
+            DevbookMenuOutline.None,
+            cancellationToken,
+            includeAllFiles: true,
+            descends: path => DevbookInstructionSources.Descends(repositoryRoot, path));
         return nodes.Select(node => RewriteInstructionPath(node, displayRoot, sourceRoot)).ToList();
     }
 
@@ -414,7 +424,8 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         CancellationToken cancellationToken,
         bool includeAllFiles = false,
         bool skipDotEntries = false,
-        bool domainUnits = false)
+        bool domainUnits = false,
+        Func<string, bool>? descends = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -428,17 +439,14 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         {
             var directories = tree.EnumerateDirectories(directory)
                 .Where(Listed)
-                // The Instructions area walks the clone's own agent folders, and
-                // skips what discovery skips: one worktree under .claude is a whole
-                // checkout, and each row here is held for as long as the menu is.
-                .Where(path => !includeAllFiles || DevbookInstructionSources.EntersDirectory(RelativePath(root, path)))
+                .Where(path => descends is null || descends(path))
                 .Select(path => (DiskPath: path, Node: new DevbookMenuNode(
                     Key(root, path),
                     Humanize(Path.GetFileName(path)),
                     DirectoryNodePath(tree, areaKey, root, path),
                     DevbookMenuNodeKind.Folder,
                     areaKey,
-                    EnumerateChildren(tree, root, path, areaKey, outline, cancellationToken, includeAllFiles, skipDotEntries, domainUnits),
+                    EnumerateChildren(tree, root, path, areaKey, outline, cancellationToken, includeAllFiles, skipDotEntries, domainUnits, descends),
                     true)));
 
             // The file the directory's own row opens is not listed again beneath it.

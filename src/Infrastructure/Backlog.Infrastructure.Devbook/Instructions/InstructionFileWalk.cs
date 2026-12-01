@@ -38,6 +38,15 @@ internal static class InstructionFileWalk
     /// </remarks>
     public static string[] ExcludedDirectoryNames => DevbookInstructionSources.ExcludedDirectoryNames;
 
+    /// <summary>
+    /// Claude Code's worktrees, each a whole checkout of the repository under the
+    /// folder this walks for instructions. Read as part of the clone they counted
+    /// every instruction file once per worktree and every dependency's readme
+    /// besides — and they are skipped by position rather than by name, because a
+    /// repository is free to have a folder called <c>worktrees</c> of its own.
+    /// </summary>
+    public const string ClaudeWorktrees = DevbookInstructionSources.ClaudeWorktrees;
+
     /// <summary>Whether a directory of this name is one the walk never enters.</summary>
     public static bool IsExcludedName(string name) => DevbookInstructionSources.IsExcludedName(name);
 
@@ -46,7 +55,7 @@ internal static class InstructionFileWalk
     /// <paramref name="root"/>.
     /// </summary>
     public static bool Descends(string root, string directory) =>
-        DevbookInstructionSources.EntersDirectory(Path.GetRelativePath(root, directory));
+        DevbookInstructionSources.Descends(root, directory);
 
     /// <summary>
     /// Every file under <paramref name="directory"/> whose name matches

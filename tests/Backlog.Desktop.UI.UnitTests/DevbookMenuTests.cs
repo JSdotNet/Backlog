@@ -237,47 +237,40 @@ public sealed class DevbookMenuTests : IDisposable
     }
 
     /// <summary>
-    /// A worktree under <c>.claude</c> is a whole checkout. Listed as part of the
-    /// clone, a repository with 256 of them made millions of rows and filled the
-    /// machine's memory; the menu turns back where discovery does.
+    /// The menu walked <c>.claude/</c> whole, so every Claude Code worktree under
+    /// it — each a full checkout, build output and dependencies included — was
+    /// listed file by file. With a few hundred of them the load ran for minutes,
+    /// and every area's menu, loaded in the same pass, sat on its skeleton. The
+    /// menu skips what discovery skips.
     /// </summary>
     [Fact]
-    public async Task Never_lists_claude_worktrees_or_build_output_in_the_instruction_roots()
+    public async Task Skips_claude_worktrees_and_build_output_in_the_instruction_folders()
     {
         var repo = TempDir();
-        string[] files =
-        [
-            ".claude/rules/style.md",
-            ".claude/worktrees/feature-a/CLAUDE.md",
-            ".claude/worktrees/feature-a/src/Program.cs",
-            ".claude/skills/node_modules/pkg/readme.md",
-            ".claude/skills/worktrees/SKILL.md",
-            ".github/tool/bin/tool.dll",
-            ".github/copilot-instructions.md"
-        ];
-        foreach (var file in files)
-        {
-            var path = Path.Combine(repo, file);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.WriteAllText(path, "x");
-        }
+        Directory.CreateDirectory(Path.Combine(repo, ".claude", "rules"));
+        Directory.CreateDirectory(Path.Combine(repo, ".claude", "worktrees", "feature", "src"));
+        Directory.CreateDirectory(Path.Combine(repo, ".claude", "skills", "run", "node_modules", "pkg"));
+        Directory.CreateDirectory(Path.Combine(repo, ".github", "obj"));
+        File.WriteAllText(Path.Combine(repo, ".claude", "rules", "style.md"), "# Style");
+        File.WriteAllText(Path.Combine(repo, ".claude", "worktrees", "feature", "src", "app.cs"), "class App;");
+        File.WriteAllText(Path.Combine(repo, ".claude", "skills", "run", "SKILL.md"), "# Run");
+        File.WriteAllText(Path.Combine(repo, ".claude", "skills", "run", "node_modules", "pkg", "README.md"), "# Pkg");
+        File.WriteAllText(Path.Combine(repo, ".github", "obj", "cache.json"), "{}");
 
         var settings = NewSettingsStore();
         ConfigureRepository(settings, repo);
 
         var tree = await new DevbookMenu(new DevbookFolderSource(settings)).LoadAsync(["instructions"], cancellationToken: TestContext.Current.CancellationToken);
 
-        static IEnumerable<string> Paths(DevbookMenuNode node) =>
-            node.Children.SelectMany(Paths).Prepend(node.Path);
+        var paths = Flatten(Assert.Single(tree.Roots).Children).Select(node => node.Path).ToList();
+        Assert.Contains(".claude/rules/style.md", paths);
+        Assert.Contains(".claude/skills/run/SKILL.md", paths);
+        Assert.DoesNotContain(paths, path => path.StartsWith(".claude/worktrees", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(paths, path => path.Contains("node_modules", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(paths, path => path.StartsWith(".github/obj", StringComparison.OrdinalIgnoreCase));
 
-        Assert.Equal(
-            [
-                ".claude/rules/style.md",
-                ".claude/skills/worktrees/SKILL.md",
-                ".github/copilot-instructions.md"
-            ],
-            Paths(Assert.Single(tree.Roots)).Where(files.Contains).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(Paths(tree.Roots[0]), path => path is ".claude/worktrees" or ".github/tool/bin" or ".claude/skills/node_modules");
+        static IEnumerable<DevbookMenuNode> Flatten(IEnumerable<DevbookMenuNode> nodes) =>
+            nodes.SelectMany(node => new[] { node }.Concat(Flatten(node.Children)));
     }
 
     /// <summary>

@@ -28,7 +28,7 @@ public sealed class TakeoverSurfaceRegistrationTests
 {
     public static TheoryData<string, string, string?, string[]> Takeovers => new()
     {
-        { "inbox", "Inbox", InboxFeatures.Pane, ["item"] },
+        { "inbox", "Inbox", null, ["item"] },
         { "events", "Events", EventsFeatures.Events, ["event"] },
         { "sessions", "Sessions", SessionFeatures.Sessions, ["session", "page", "schedule"] },
         { "pull-requests", "Pull requests", RepositoriesFeatures.PullRequests, ["pullRequest"] },

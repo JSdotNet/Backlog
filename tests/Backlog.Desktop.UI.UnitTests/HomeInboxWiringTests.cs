@@ -509,9 +509,9 @@ public sealed class HomeInboxWiringTests
     }
 
     /// <summary>
-    /// The shell with the Inbox on, and everything that
-    /// would put extra chrome or a network call in the way off too. The Inbox
-    /// ships behind a Dev flag, so a test about it has to turn it on first.
+    /// The shell with the Inbox, and everything that would put extra chrome or a
+    /// network call in the way off. The Inbox has no flag; it is there whenever its
+    /// surface is registered.
     /// </summary>
     private static Harness CreateHarness(bool inboxOpenOnStart = true, TaskItem? pull = null, bool startOnRoadmap = false)
     {
@@ -528,7 +528,6 @@ public sealed class HomeInboxWiringTests
         if (inboxOpenOnStart) shellNavigation.SetLastSurface("Inbox");
         if (startOnRoadmap) shellNavigation.SetLastView("Roadmap");
 
-        _ = featureSettings.SetEnabled(AppFeatures.InboxPane, true);
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, false);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, false);
         _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);

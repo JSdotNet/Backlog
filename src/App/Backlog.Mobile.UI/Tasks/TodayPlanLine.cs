@@ -152,7 +152,7 @@ public sealed record TodayPlanLine(string Name, int Done, int Total, TodayPlanSt
     /// work; any other entry marked blocked is held for you and does; one in progress does
     /// not; any other does only when it is ready and waits on no open work. So an entry
     /// still waiting on another is never ready, as the stand-up reads it too
-    /// (<c>.devbook/domain/tasks/domain.md#readiness</c>). The phone holds no plan run or
+    /// (<c>.devbook/domain/work/domain.task.md#readiness</c>). The phone holds no plan run or
     /// landing, so those states are not read here.
     /// </summary>
     private static bool ReadsAsNext(TaskViewRow row, Func<TaskViewRow, bool> waits)

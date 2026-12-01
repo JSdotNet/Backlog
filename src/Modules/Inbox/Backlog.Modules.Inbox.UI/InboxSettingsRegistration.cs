@@ -1,4 +1,3 @@
-using Backlog.Modules.Inbox.Abstractions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,9 +14,8 @@ namespace Backlog.Modules.Inbox.UI;
 /// the shell knows the page only as the <see cref="SettingsSection"/> this adds.
 /// </para>
 /// <para>
-/// Offered behind <see cref="InboxFeatures.Pane"/>, the switch the rules on it are
-/// read under, so while nothing would read them the menu marks the page Off and it
-/// shows only a note pointing at the Features page.
+/// Offered with no feature key: the Inbox is always on, so the menu never marks
+/// the page Off.
 /// </para>
 /// </remarks>
 public static class InboxSettingsRegistration
@@ -35,7 +33,7 @@ public static class InboxSettingsRegistration
             "Inbox",
             Order,
             typeof(InboxSettings),
-            InboxFeatures.Pane,
+            FeatureKey: null,
             SettingsGroup.ProductAreas,
             CardTitles: [InboxSettings.CardTitle],
             BadgeSource: typeof(InboxRoutingRulesBadgeSource)));

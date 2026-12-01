@@ -205,21 +205,6 @@ internal sealed partial class DesktopHarness
 
     // ---- Inbox ----
 
-    /// <summary>Turns on the Inbox pane, which is off by default; kept per
-    /// worktree.</summary>
-    public async Task EnableInboxAsync()
-    {
-        await OpenSettingsAsync("features");
-        var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = InboxPaneFeature() });
-        await Interactive.RepeatAsync(
-            async () =>
-            {
-                if (!await toggle.IsCheckedAsync()) await toggle.ClickAsync();
-            },
-            () => toggle.IsCheckedAsync(),
-            "turning on the Inbox pane");
-    }
-
     /// <summary>Files one thought in the desktop Inbox through the capture bar.</summary>
     public async Task CaptureIntoInboxAsync(string title)
     {

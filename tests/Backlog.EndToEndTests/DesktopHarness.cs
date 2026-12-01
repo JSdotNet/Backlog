@@ -55,23 +55,20 @@ internal sealed partial class DesktopHarness
             $"the {page} settings page to be the current one");
     }
 
-    /// <summary>Turns on the two features the scenario needs: <c>sync</c>, without
-    /// which there is no Devices page, and the Inbox pane, which is off by
-    /// default. Both are kept per worktree, so this changes nothing elsewhere.</summary>
-    public async Task EnableSyncAndInboxAsync()
+    /// <summary>Turns on <c>sync</c>, the feature the scenario needs, without which
+    /// there is no Devices page. Kept per worktree, so this changes nothing
+    /// elsewhere. The Inbox has no flag and needs no switch.</summary>
+    public async Task EnableSyncAsync()
     {
         await OpenSettingsAsync("features");
-        foreach (var feature in new[] { SyncFeature(), InboxPaneFeature() })
-        {
-            var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = feature });
-            await Interactive.RepeatAsync(
-                async () =>
-                {
-                    if (!await toggle.IsCheckedAsync()) await toggle.ClickAsync();
-                },
-                () => toggle.IsCheckedAsync(),
-                $"turning on {feature}");
-        }
+        var toggle = Page.GetByRole(AriaRole.Switch, new PageGetByRoleOptions { NameRegex = SyncFeature() });
+        await Interactive.RepeatAsync(
+            async () =>
+            {
+                if (!await toggle.IsCheckedAsync()) await toggle.ClickAsync();
+            },
+            () => toggle.IsCheckedAsync(),
+            "turning on sync");
     }
 
     /// <summary>Registers this desktop with the sync service unless it already is,
@@ -397,9 +394,6 @@ internal sealed partial class DesktopHarness
 
     [GeneratedRegex(@"^Sync\b")]
     private static partial Regex SyncFeature();
-
-    [GeneratedRegex(@"^Inbox pane\b")]
-    private static partial Regex InboxPaneFeature();
 
     /// <summary>A step's heading: two or more hashes, an optional task-list marker,
     /// then the title.</summary>

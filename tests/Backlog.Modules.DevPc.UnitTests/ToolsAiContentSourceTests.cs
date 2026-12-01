@@ -100,7 +100,8 @@ public class ToolsAiContentSourceTests
             """);
 
         var tools = DevToolService.CatalogOnly(
-            new WorkspaceTaskStore(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))));
+            new WorkspaceTaskStore(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
+            new Machine(new MachineId(new Guid("c23d150b-10a3-4e86-92d9-9f52789c6887")), "dev-pc"));
 
         var content = await new ToolsAiContentSource(tools)
             .ComposeAsync(new AiContentRequest("nothing shared", 6000), TestContext.Current.CancellationToken);

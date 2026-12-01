@@ -82,12 +82,13 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// shape a browser test here could not tell from a broken one.</summary>
     private readonly HashSet<string> _removedCache = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The machine whose per-PC folder this reads (local ADR 0073 §7), or
-    /// none for the folder named after <see cref="Environment.MachineName"/>.</summary>
-    private readonly Machine? _machine;
+    /// <summary>The machine whose per-PC folder this reads (local ADR 0073 §7).</summary>
+    private readonly Machine _machine;
 
-    public CatalogOnlyDevTools(ITaskStore store, Machine? machine = null)
+    public CatalogOnlyDevTools(ITaskStore store, Machine machine)
     {
+        ArgumentNullException.ThrowIfNull(machine);
+
         _store = store;
         _machine = machine;
     }
@@ -766,16 +767,9 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         };
     }
 
-    private DevToolConfigurationPaths Paths
-    {
-        get
-        {
-            if (_machine is null) return DevToolConfigurationPaths.FromStorageRoot(_store.RootDirectory);
-
-            return DevToolConfiguration.AdoptLegacyPcFolder(
-                DevToolConfigurationPaths.FromStorageRoot(_store.RootDirectory, _machine));
-        }
-    }
+    private DevToolConfigurationPaths Paths =>
+        DevToolConfiguration.AdoptLegacyPcFolder(
+            DevToolConfigurationPaths.FromStorageRoot(_store.RootDirectory, _machine));
 
     private static IEnumerable<JsonNode> GetArray(JsonNode root, string name) =>
         root[name]?.AsArray().Where(node => node is not null).Cast<JsonNode>() ?? [];

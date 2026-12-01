@@ -51,17 +51,16 @@ public static class DevbookInstructionSources
         ExcludedDirectoryNames.Any(excluded => string.Equals(excluded, name, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// Whether a walk of a repository enters the directory at this
-    /// repository-relative path: not one of <see cref="ExcludedDirectoryNames"/>,
-    /// and not <see cref="ClaudeWorktrees"/>.
+    /// Whether a walk of the clone at <paramref name="root"/> goes into
+    /// <paramref name="directory"/>, a directory below it. Discovery, the path
+    /// picker and the menu all ask this one.
     /// </summary>
-    public static bool EntersDirectory(string repositoryRelativePath)
+    public static bool Descends(string root, string directory)
     {
-        ArgumentNullException.ThrowIfNull(repositoryRelativePath);
+        if (IsExcludedName(Path.GetFileName(directory))) return false;
 
-        var path = repositoryRelativePath.Replace('\\', '/').TrimEnd('/');
-        return !IsExcludedName(path[(path.LastIndexOf('/') + 1)..])
-            && !string.Equals(path, ClaudeWorktrees, StringComparison.OrdinalIgnoreCase);
+        var relative = Path.GetRelativePath(root, directory).Replace('\\', '/').TrimEnd('/');
+        return !string.Equals(relative, ClaudeWorktrees, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>

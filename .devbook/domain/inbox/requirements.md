@@ -396,7 +396,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.With_two_cards_the_suggestions_number_from_three_and_one_takes_the_duplicate, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Not_a_duplicate_hides_the_card_and_the_suggestions_renumber_from_one]
 ```
 
-The system SHALL number the AI cards shown in triage 1 and 2, at most two of them, and number the rule-based suggestions after the last card shown.
+The system SHALL number the AI cards shown in triage from 1, at most three of them, and number the rule-based suggestions after the last card shown.
 
 #### Scenario: Two cards and three suggestions
 
@@ -483,7 +483,7 @@ related: [.devbook/domain/inbox/features.md#ai-triage-cards, .devbook/arc42/adr/
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Opening_an_item_in_triage_asks_once_with_the_configured_repositories, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Outside_triage_mode_nothing_is_asked, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Without_an_available_advisor_nothing_is_asked_and_nothing_is_exposed]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Opening_an_item_in_triage_asks_once_with_the_configured_repositories, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Outside_triage_mode_nothing_is_asked, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Without_an_available_advisor_nothing_is_asked_and_nothing_is_exposed, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_asks_the_advisor_once_more_and_replaces_the_cards, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_brings_a_dismissed_card_back_only_if_the_new_answer_carries_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_is_offered_once_an_answer_arrived_with_or_without_cards, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_asks_nothing_outside_triage_without_the_advisor_or_before_a_first_answer, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.Ask_again_while_a_call_is_pending_asks_nothing_more, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests.A_failed_ask_again_keeps_the_previous_cards_and_dismissals, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Ask_again_sends_the_item_once_more_and_draws_the_new_cards, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.An_answer_with_no_cards_still_offers_ask_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Ask_again_is_disabled_while_the_call_is_out]
 ```
 
 The system SHALL ask the Foundry model for an item's cards only when the reader opens it in triage mode, at most once per item until the app closes unless Ask again is pressed.
@@ -505,6 +505,12 @@ The system SHALL ask the Foundry model for an item's cards only when the reader 
 - **Given** triage shows item A with the cards the model gave it
 - **When** the reader presses Ask again in the AI section
 - **Then** A is sent to the model once more and its cards are the new answer
+
+#### Scenario: Asking again after nothing was noticed
+
+- **Given** the model's answer for item A held no card
+- **When** triage shows A
+- **Then** the AI section says there is no AI card to show and still offers Ask again
 
 ### Requirement: Only the settled fields are sent
 
@@ -579,6 +585,33 @@ The system SHALL show a Waiting for card only when the model names who the item 
 - **When** triage shows the item
 - **Then** no Waiting for card is shown
 
+### Requirement: Adding to an existing plan files each capture under the plan's tag
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBacklogPlanSourceTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBacklogTargetTests.A_plan_tag_is_written_on_every_entry_and_no_import_runs, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_plan_tag_reaches_the_target, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_plan_tag_that_is_not_a_tag_is_refused_before_the_target_is_asked, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.Adding_to_an_existing_plan_routes_each_member_with_the_plans_tag, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.One_undo_takes_back_everything_added_to_the_plan, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.A_refused_member_leaves_the_item_read_where_it_was, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.The_picker_lists_the_plans_and_choosing_one_adds_the_cards_items, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.With_no_plan_in_the_backlog_the_picker_says_so, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.A_member_decided_since_the_card_was_drawn_is_not_routed_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.A_member_that_throws_leaves_the_members_already_routed_undoable]
+```
+
+The system SHALL offer the backlog's open plans on a plan card's Add to an existing plan, SHALL move the card's captures to the backlog as Move to backlog does, every task wearing the chosen plan's `+tag`, without a plan import, and SHALL undo the addition as one decision.
+
+#### Scenario: Two captures join a plan
+
+- **Given** a plan card groups item A with capture B, neither assigned to more than one repository, and the backlog holds the open plan `+launch`
+- **When** the reader picks `+launch` under Add to an existing plan
+- **Then** B and A are each one task tagged `+launch`, and the plan's entries that had not started are untouched
+
+#### Scenario: Taken back
+
+- **Given** the reader added A and B to `+launch`
+- **When** they press u
+- **Then** both tasks are gone and A and B are open again
+
+#### Scenario: No plan yet
+
+- **Given** every plan in the backlog is done
+- **When** the reader opens Add to an existing plan
+- **Then** the picker says there are no plans yet and offers none
+
 ## Merge into a task
 
 ```meta
@@ -615,7 +648,7 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.U_takes_back_the_newest_decision_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.An_archive_is_undone_by_restoring_the_item_to_unprocessed, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_deferral_is_undone_by_resurfacing_the_item, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_move_to_a_list_is_undone_by_moving_back_to_the_list_it_came_from, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.With_nothing_to_undo_U_says_so_and_changes_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests.Restoring_an_archived_item_makes_it_unprocessed_again]
 ```
 
-Until the app closes, the system SHALL undo the session's newest decision not yet undone (an archive, deferral, move to a list, move to the backlog or merge) and restore the item's earlier state.
+Until the app closes, the system SHALL undo the session's newest decision not yet undone (any decision [Undo a decision](features.md#undo-a-decision) lists, a bulk act counted as one) and restore the item's earlier state.
 
 #### Scenario: Two decisions undone
 
@@ -1262,7 +1295,7 @@ related: [.devbook/domain/inbox/features.md#classification-and-enrichment]
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.An_open_items_suggestions_are_numbered_chips_and_nothing_is_applied_until_one_is_taken
+tests: unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.An_open_items_suggestions_are_numbered_rows_and_nothing_is_applied_until_one_is_taken
 ```
 
 The system SHALL show every suggestion for an open item as a chip, and change the item only when the reader takes one.
@@ -1277,7 +1310,7 @@ The system SHALL show every suggestion for an open item as a chip, and change th
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_digit_on_the_detail_or_on_the_rows_takes_the_chip_with_that_number, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Pressing_a_chip_adds_its_tag_and_the_chip_leaves_the_row, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Taking_the_backlog_suggestion_routes_the_item_and_taking_archive_archives_it]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_digit_on_the_detail_or_on_the_rows_takes_the_chip_with_that_number, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Pressing_a_suggestion_adds_its_tag_and_the_suggestion_leaves_the_list, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Taking_the_backlog_suggestion_routes_the_item_and_taking_archive_archives_it]
 ```
 
 The system SHALL take the suggestion whose chip shows a digit when the reader presses that digit in the list or the detail, and apply it through the act the chip names.
@@ -2752,6 +2785,6 @@ The system SHALL make an assistant's `capture_to_inbox` call a new unprocessed I
 
 #### Scenario: Remind me
 
-- **Given** an assistant connected to the app's MCP server, with the Inbox pane's switch on
+- **Given** an assistant connected to the app's MCP server
 - **When** it calls `capture_to_inbox` with the title "Call Anna about the invoice"
 - **Then** the queue holds an unprocessed item titled "Call Anna about the invoice", and the Brain's inbox area is unchanged

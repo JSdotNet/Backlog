@@ -136,7 +136,6 @@ public sealed class HomeInitialLoadTests
 
         foreach (var feature in new[]
                  {
-                     AppFeatures.InboxPane,
                      DevPcFeatures.SystemTools,
                      AppFeatures.AiAssistant,
                      TasksFeatures.GitHubIntegration

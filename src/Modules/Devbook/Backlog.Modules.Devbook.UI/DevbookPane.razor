@@ -475,9 +475,8 @@
     private bool? _loadedMenuBrain;
     private int _menuLoadSequence;
 
-    /// <summary>What the menu load still out was asked for, or null when none is:
-    /// a render asking for the same again waits for it rather than starting a
-    /// second walk beside it.</summary>
+    /// <summary>What the load in flight was asked for, or null once what it reads
+    /// has been declared stale (<see cref="ReloadMenuAsync"/>).</summary>
     private (string? RepositoryAlias, string Fingerprint)? _loadingMenu;
 
     /// <summary>The wait of the latest menu load. A load nobody asks for any more
@@ -1050,6 +1049,9 @@
 
     private DevbookScenarioStore? _scenarioStore;
     private DevbookScenarioCatalog _scenarios = DevbookScenarioCatalog.Empty;
+
+    /// <summary>The repository <see cref="_scenarios"/> was asked of.</summary>
+    private string? _scenariosRepositoryAlias;
     private DevbookScenarioImages _scenarioImages = null!;
 
     /// <summary>The scenario pages of the active repository, with their runs.
@@ -1067,6 +1069,16 @@
         }
 
         var alias = ActiveRepositoryAlias;
+
+        // The menu is drawn while this is read, and two repositories can have a
+        // scenarios file at the same path: the one left is not drawn on this one.
+        if (!string.Equals(alias, _scenariosRepositoryAlias, StringComparison.Ordinal))
+        {
+            _scenariosRepositoryAlias = alias;
+            _scenarios = DevbookScenarioCatalog.Empty;
+            _scenarioImages.Catalog = _scenarios;
+        }
+
         var catalog = _scenarioStore is null ? DevbookScenarioCatalog.Empty : await _scenarioStore.LoadAsync(alias);
         if (!string.Equals(alias, ActiveRepositoryAlias, StringComparison.Ordinal) || ReferenceEquals(catalog, _scenarios)) return;
 
@@ -1152,6 +1164,7 @@
         _reviewCancellation?.Cancel();
         _reviewCancellation?.Dispose();
         _reviewCancellation = null;
+
         // Before the cancel, so a load asked for from here on — a parameter set
         // or a change already queued on the dispatcher — never starts.
         _disposed = true;
@@ -2511,8 +2524,6 @@
     {
         _loadedMenuRepositoryAlias = null;
         _loadedMenuVisibleKeyFingerprint = string.Empty;
-
-        // What is being read now may predate the change this answers.
         _loadingMenu = null;
         await RefreshMenuAsync();
     }
@@ -2548,19 +2559,20 @@
             return;
         }
 
-        // The shell renders on every keystroke and every tick, so what is already
-        // being read is asked for again long before a slow walk has answered.
-        if (_loadingMenu == (repositoryAlias, fingerprint)) return;
+        // Already being loaded. The shell hands the pane its parameters on every
+        // render of its own, and starting over on each one would drop the load
+        // that was about to land: a load slower than the renders never would.
+        if (_menuLoading && _loadingMenu == (repositoryAlias, fingerprint)) return;
 
         // Only the latest load lands. Two can be out at once — the switch flips
         // the pane between the Brain and a repository faster than a folder walk —
         // and the one finishing last is not always the one asked for last.
         CancelMenuLoad();
         var load = _menuLoadSequence;
-        _loadingMenu = (repositoryAlias, fingerprint);
         _menuCancellation = new CancellationTokenSource();
         var cancellationToken = _menuCancellation.Token;
         _menuLoading = true;
+        _loadingMenu = (repositoryAlias, fingerprint);
         try
         {
             var tree = brain && PersonalSource is not null
@@ -2604,14 +2616,10 @@
         }
         finally
         {
-            if (load == _menuLoadSequence)
-            {
-                _menuLoading = false;
-                _loadingMenu = null;
-            }
+            if (load == _menuLoadSequence) _menuLoading = false;
         }
 
-        await LoadScenariosAsync();
+        if (_disposed) return;
 
         // After the flag drops, so the reference goes through the same check a
         // reference pressed now would.
@@ -2620,6 +2628,14 @@
             _pendingChapter = null;
             SelectChapter(pending);
         }
+
+        // Drawn now rather than when the scenarios are in: the render a lifecycle
+        // method ends in comes after everything it awaited, and the scenarios are
+        // read after the menu, never in front of it. With nothing to wait for that
+        // render follows at once, and one more here would only be a second one.
+        var scenarios = LoadScenariosAsync();
+        if (!scenarios.IsCompleted) StateHasChanged();
+        await scenarios;
     }
 
     /// <summary>Drops the menu load still out, if any: its answer no longer lands
@@ -2627,7 +2643,6 @@
     private void CancelMenuLoad()
     {
         _menuLoadSequence++;
-        _loadingMenu = null;
         _menuCancellation?.Cancel();
         _menuCancellation?.Dispose();
         _menuCancellation = null;

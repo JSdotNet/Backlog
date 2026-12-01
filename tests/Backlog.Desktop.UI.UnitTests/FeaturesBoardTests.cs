@@ -30,13 +30,13 @@ public sealed class FeaturesBoardTests
         using var context = FeatureStatusIndicatorTests.RenderSettings(features =>
         {
             store = features;
-            _ = features.SetEnabled(AppFeatures.InboxPane, false);
+            _ = features.SetEnabled(Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview, false);
         });
         var before = Counts(store!);
 
-        Switch(context, AppFeatures.InboxPane).Click();
+        Switch(context, Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview).Click();
 
-        // Inbox pane is Dev, so turning it on moves both numbers.
+        // Weekly review is Dev, so turning it on moves both numbers.
         Assert.Equal(before.On + 1, Counts(store!).On);
         Assert.Equal(before.UnfinishedOn + 1, Counts(store!).UnfinishedOn);
         Assert.Equal(ExpectedHeadline(store!), Headline(context));
@@ -96,7 +96,7 @@ public sealed class FeaturesBoardTests
         {
             // One unfinished feature each way, so the filter cannot be reading
             // the switch.
-            _ = features.SetEnabled(AppFeatures.InboxPane, true);
+            _ = features.SetEnabled(Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview, true);
             _ = features.SetEnabled(AppFeatures.UsageMetrics, false);
         });
 
@@ -107,7 +107,7 @@ public sealed class FeaturesBoardTests
             .Select(f => f.Key)
             .ToList();
         Assert.Equal(expected, RowKeys(context));
-        Assert.Contains(AppFeatures.InboxPane, expected);
+        Assert.Contains(Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview, expected);
         Assert.Contains(AppFeatures.UsageMetrics, expected);
     }
 
@@ -180,16 +180,16 @@ public sealed class FeaturesBoardTests
         using var context = FeatureStatusIndicatorTests.RenderSettings(features =>
         {
             store = features;
-            _ = features.SetEnabled(AppFeatures.InboxPane, false);
+            _ = features.SetEnabled(Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview, false);
         });
 
-        Switch(context, AppFeatures.InboxPane).Click();
-        Assert.True(store!.IsEnabled(AppFeatures.InboxPane));
-        Assert.Equal("true", Switch(context, AppFeatures.InboxPane).GetAttribute("aria-checked"));
+        Switch(context, Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview).Click();
+        Assert.True(store!.IsEnabled(Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview));
+        Assert.Equal("true", Switch(context, Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview).GetAttribute("aria-checked"));
 
-        Switch(context, AppFeatures.InboxPane).Click();
-        Assert.False(store.IsEnabled(AppFeatures.InboxPane));
-        Assert.Equal("false", Switch(context, AppFeatures.InboxPane).GetAttribute("aria-checked"));
+        Switch(context, Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview).Click();
+        Assert.False(store.IsEnabled(Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview));
+        Assert.Equal("false", Switch(context, Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview).GetAttribute("aria-checked"));
     }
 
     [Fact]

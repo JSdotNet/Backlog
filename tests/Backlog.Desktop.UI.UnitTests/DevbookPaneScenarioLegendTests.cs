@@ -63,7 +63,31 @@ public sealed class DevbookPaneScenarioLegendTests : IDisposable
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-legend']"));
     }
 
-    private Harness CreateHarness(bool withScenarioPage)
+    /// <summary>The menu is drawn before the scenarios are in, and two repositories
+    /// can have a scenarios file at the same path — so the dots of the repository
+    /// just left must not be on the one switched to.</summary>
+    [Fact]
+    public async Task Switching_repository_drops_the_scenarios_of_the_one_left_while_its_own_are_read()
+    {
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(withScenarioPage: true, otherScenarios: held.Task);
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-scenario-legend']")));
+
+        component.Render(parameters => parameters.Add(pane => pane.RepositoryAlias, harness.OtherRepositoryAlias));
+
+        // The other repository's own menu, its scenarios still being read.
+        component.WaitForAssertion(() => Assert.Contains("Billing", component.Find(".devbook-menu").TextContent, StringComparison.Ordinal));
+        Assert.Empty(component.FindAll("[data-testid='devbook-scenario-legend']"));
+
+        held.SetResult();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='devbook-scenario-legend']")));
+    }
+
+    /// <param name="otherScenarios">When given, a second repository is configured, with
+    /// a scenarios file at the same path, whose catalog is held until this completes.</param>
+    private Harness CreateHarness(bool withScenarioPage, Task? otherScenarios = null)
     {
         var temp = new TemporaryDirectory("backlog-devbook-pane-legend");
         _temps.Add(temp);
@@ -83,7 +107,18 @@ public sealed class DevbookPaneScenarioLegendTests : IDisposable
         // a test of which folders this machine happens to have.
         List<DevbookFolderSetting> folders = [.. DevbookFolderSetting.Defaults().Select(folder => folder with { Enabled = folder.Key is ".domain" })];
         var repository = repositories[0] with { CloneDirectory = root, DevbookFolders = folders };
-        Assert.Null(gitHub.SetRepositories([repository]));
+        GitHubRepositoryRef? other = null;
+        if (otherScenarios is not null)
+        {
+            var otherRoot = Path.Combine(root, "other");
+            Directory.CreateDirectory(Path.Combine(otherRoot, ".domain", "orders"));
+            Directory.CreateDirectory(Path.Combine(otherRoot, ".domain", "billing"));
+            File.WriteAllText(Path.Combine(otherRoot, ".domain", "orders", "scenarios.md"), ScenarioPage);
+            File.WriteAllText(Path.Combine(otherRoot, ".domain", "billing", "context.md"), "# Billing\n");
+            other = GitHubSettings.ParseText("JSdotNet/Other").Repositories[0] with { CloneDirectory = otherRoot, DevbookFolders = folders };
+        }
+
+        Assert.Null(gitHub.SetRepositories(other is null ? [repository] : [repository, other]));
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -93,7 +128,8 @@ public sealed class DevbookPaneScenarioLegendTests : IDisposable
         context.Services.AddSingleton(gitHub);
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         context.Services.AddSingleton<IDevbookFolderSource>(source);
-        context.Services.AddSingleton(new DevbookScenarioStore(source));
+        context.Services.AddSingleton(new DevbookScenarioStore(
+            otherScenarios is null ? source : new HeldContentSource(source, other!.Alias, otherScenarios)));
         context.Services.AddSingleton(sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()));
         context.Services.AddSingleton<Arc42DevbookStore>();
         context.Services.AddSingleton(new DevbookCopilotCli(new UnavailableCopilotCliLauncher()));
@@ -109,7 +145,7 @@ public sealed class DevbookPaneScenarioLegendTests : IDisposable
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
 
-        return new Harness(context, repository.Alias);
+        return new Harness(context, repository.Alias) { OtherRepositoryAlias = other?.Alias };
     }
 
     public void Dispose()
@@ -119,9 +155,41 @@ public sealed class DevbookPaneScenarioLegendTests : IDisposable
 
     private sealed record Harness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
     {
+        public string? OtherRepositoryAlias { get; init; }
+
         public IRenderedComponent<DevbookPane> Render() =>
             Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
 
         public async ValueTask DisposeAsync() => await Context.DisposeAsync();
+    }
+
+    /// <summary>The folder source as the scenario store sees it, with one
+    /// repository's content held until <paramref name="release"/> completes.</summary>
+    // Differs from StubFolderSource: wraps another source and holds one repository's content.
+    private sealed class HeldContentSource(IDevbookFolderSource inner, string heldAlias, Task release) : IDevbookFolderSource
+    {
+        public event Action? Changed
+        {
+            add => inner.Changed += value;
+            remove => inner.Changed -= value;
+        }
+
+        public void NotifyContentChanged() => inner.NotifyContentChanged();
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => inner.Folders(repositoryAlias);
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) => inner.Resolve(key, repositoryAlias);
+
+        public async Task<DevbookFolderLocation> PrepareContentAsync(
+            string key,
+            string? repositoryAlias = null,
+            IReadOnlyCollection<string>? relativePaths = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.Equals(repositoryAlias, heldAlias, StringComparison.Ordinal)) await release.WaitAsync(cancellationToken);
+            return await inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+        }
+
+        public IDevbookFileTree FileTree(DevbookFolderLocation location) => inner.FileTree(location);
     }
 }

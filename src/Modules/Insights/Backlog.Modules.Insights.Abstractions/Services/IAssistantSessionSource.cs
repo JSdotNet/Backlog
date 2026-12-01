@@ -107,7 +107,7 @@ public sealed record AssistantSession(
     public string? Title { get; init; }
 }
 
-/// <summary>A pull request a session linked itself to, in the Dashboard's words.</summary>
+/// <summary>A pull request a session linked itself to, in Insights' words.</summary>
 /// <param name="Repository"><c>owner/name</c>, as the assistant spelled it.</param>
 /// <param name="Number">The number in that repository.</param>
 /// <param name="Url">Where it lives — and what makes two sessions' links one pull
