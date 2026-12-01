@@ -100,7 +100,7 @@ graph LR
     u01 -->|apply-change| u05
     u02 -->|prompt entries| u06
     u03 -->|effort:| u02
-    u04 -->|answers in the chapter| u01
+    u04 -->|chapter fixes an answer needs| u01
     u05 -->|verify| u15
     u05 -->|spec check| u17
     u06 -->|through the gate| u05
@@ -180,18 +180,10 @@ hand-off its `feeds` records.
 
 ## What the adoption left out
 
-The `devbook-adoption` plan took the stack almost whole; local ADR 0016's status table
-records what landed. Three parts were left out on purpose, and none has a chapter, because
-nobody works that way here:
-
-| Left out | Why |
-| --- | --- |
-| `devbook-collaboration` | Dropped at the owner's decision on 2026-09-28. It is not installed or stamped. |
-| The `security-review` schedule | The owner kept it unselected: CodeQL and Dependabot run in CI instead. |
-| The `devbook-update` schedule | Added to the catalog in 1.10.0 and not taken. Stack updates run by hand through `devbook-config:update`. |
-
-`decide-adoption-scope` had asked for `devbook-collaboration`, and `05-unattended-runs.md`
-keeps the `security-review` schedule as a `candidate`.
+The parts of the stack left out on purpose have no chapter, because nobody works that way
+here; [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status)
+names each and why. The `security-review` schedule stays a
+[candidate](05-unattended-runs.md#scheduled-security-review).
 
 ## AI development vocabulary
 
@@ -208,14 +200,10 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Model, inference, next-token prediction, parameters, training | Vendor-side concepts. Nothing here configures them. |
 | Harness | [Claude Code](../tech/ai-development.md#claude-code) |
 | Effort | Not configured. `CLAUDE.md` records that this repository sets no model or effort override. |
-| Token, input/output tokens, cache tokens, prefix cache | Measured for the Productivity domain, not configured. |
+| Token, input/output tokens, cache tokens, prefix cache | Not configured. The product measures them: [Insights](../domain/insights/context.md#ai-usage-metrics). |
 | Non-determinism | Why the [testing layer](../tech/testing.md) exists in the shape it does. |
 
-- **Model provider:** Azure AI Foundry serves `gpt-5-4`, `gpt-5-5`, and `gpt-5-6-luna`.
-  A balanced model, a speech model and an embedding model sit behind Bicep parameters.
 - **Effort:** Runs take each plugin's default.
-- **Token:** `Backlog.Infrastructure.Claude` imports token counts and cost from the Admin
-  API, and `Backlog.Infrastructure.GitHub` does the same for Copilot.
 - **Non-determinism:** Deterministic checks (`dotnet test`, the devbook-meta check, CodeQL)
   gate what a non-deterministic agent produces.
 
