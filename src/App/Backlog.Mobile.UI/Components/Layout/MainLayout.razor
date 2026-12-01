@@ -12,6 +12,7 @@
 @inject SyncCompatibility Compatibility
 @inject NotificationOpenRequests OpenRequests
 @inject CaptureOpenRequests CaptureRequests
+@inject JournalComposeRequests JournalRequests
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
 @implements IDisposable
@@ -74,7 +75,9 @@
     notification's detail — after the first render, like a share, and including the tap
     that launched the app before anything was drawn. A tap on the Capture shortcut of the
     launcher icon (CaptureOpenRequests) is followed the same way, to the capture sheet over
-    the Inbox.
+    the Inbox, and a tap on the Journal widget of the home screen (JournalComposeRequests)
+    to the Journal tab on today with its composer focused
+    (.devbook/domain/inbox/features.md#journal-widget).
 
     The Events tab sits last, after Stand-up, once the phone holds a knowledge
     event and no desktop has since turned its events switch off (EventViewProjection.IsOffered):
@@ -179,6 +182,7 @@
     private SyncTokenProvider? _tokens;
     private IDisposable? _openRequests;
     private IDisposable? _captureRequests;
+    private IDisposable? _journalRequests;
 
     private IReadOnlyList<NavItem> Tabs
     {
@@ -247,6 +251,9 @@
     // Raised on the platform's main thread by the Android head.
     private void OnCaptureRequested() => _ = InvokeAsync(() => Navigation.NavigateTo("capture?from=inbox"));
 
+    // Raised on the platform's main thread by the Android head.
+    private void OnJournalComposeRequested() => _ = InvokeAsync(() => Navigation.NavigateTo(Backlog.Mobile.UI.Components.Pages.Journal.ComposeHref));
+
     /// <summary>
     /// Started after the first render rather than on initialisation: the browser
     /// harness prerenders on the server, and a share captured there would be
@@ -259,6 +266,7 @@
         SharedCapture.Start(work => InvokeAsync(work));
         _openRequests = OpenRequests.Subscribe(OnOpenRequested);
         _captureRequests = CaptureRequests.Subscribe(OnCaptureRequested);
+        _journalRequests = JournalRequests.Subscribe(OnJournalComposeRequested);
         await PullAllAsync();
     }
 
@@ -349,6 +357,7 @@
         if (_tokens is not null) _tokens.KeyUnavailableChanged -= OnKeyUnavailableChanged;
         _openRequests?.Dispose();
         _captureRequests?.Dispose();
+        _journalRequests?.Dispose();
 
         // The capture is the scope's and may outlive this layout; it must not
         // dispatch through a component the renderer has let go.

@@ -1393,6 +1393,23 @@ sync. The app then opens the Journal tab on today. Only the Journal entry takes
 a photo. A shared file that is no photo, or one too large to send, is not kept,
 and the Inbox says why.
 
+### Journal widget
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests]
+```
+
+The phone offers a **Journal** widget for the Android home screen, two cells
+wide, that reads **What's happening?** beside the journal's mark. A tap anywhere
+on it opens the app on the Journal tab, on today, with the focus in the
+composer's field. It opens on today from any tab or past day, and from a closed
+app. A running app keeps a capture or a line typed but not sent.
+
+The widget shows nothing that changes, so it needs no signal and no update. The
+line is then written as the composer always writes one, on the phone first.
+
 ### Notes on the desktop
 
 ```meta
