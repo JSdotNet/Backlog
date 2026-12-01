@@ -1686,3 +1686,81 @@ The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `
 - **Given** `archive/processed` listed under `## Ignore`, and notes in `archive/` and `archive/processed/`
 - **When** the reader opens the Archive tab
 - **Then** it lists the note in `archive/` and not those in `archive/processed/`
+
+
+## Journal
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+> The journal on the desktop (local ADR 0076 §7). The phone's journal note kind
+> reaches a day through the same appender once it lands.
+
+### Requirement: The Journal tab opens on today with its days
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.The_journal_tab_opens_on_today_with_its_days_list_instead_of_the_tree, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_days_list_newest_first_with_their_entry_counts]
+```
+
+The system SHALL show, on the Brain's Journal tab, today's day and its file `journal/YYYY/MM/YYYY-MM-DD.md`, and in place of the chapter tree a list of every day with a file, newest first, each with its entry count, today first even before its first entry.
+
+#### Scenario: A morning with an older day
+
+- **Given** a journal with a file for 27 November holding two entries, and none yet for today, 30 November
+- **When** the reader opens the Journal tab
+- **Then** it shows Monday 30 November and `journal/2026/11/2026-11-30.md`
+- **And** the days list reads today with 0, then Friday 27 with 2
+
+### Requirement: An entry is a timed line, tagged with the lens
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Enter_appends_a_timed_line_tagged_with_the_lens_and_the_task_toggle_makes_it_a_task, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_line_is_written_with_its_time_task_mark_and_lens_tag_on_one_line, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_first_entry_creates_the_day_from_the_brain_s_own_template, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.Without_a_template_of_its_own_the_shipped_one_is_used_and_later_entries_append, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_line_parses_into_its_time_words_life_task_and_source]
+```
+
+The system SHALL append, on Enter in the entry box, `- HH:MM <text>` to today's file, ending `#work` or `#personal` while the lens shows that life, with `[ ]` after the time while **→ task** is on, and SHALL create the day's file from the Brain's `_templates/journal.md`, else the shipped template, on its first entry.
+
+#### Scenario: A task under the Work lens
+
+- **Given** the lens on *Work* and no file for today
+- **When** the reader types *Ask Amsterdam*, turns on **→ task** and presses Enter at 09:12
+- **Then** today's file is created from the template and ends `- 09:12 [ ] Ask Amsterdam #work`
+- **And** the entry shows 09:12, its words, *desktop*, *Work* and *→ task*
+
+### Requirement: Ctrl+J jots from anywhere
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Ctrl_j_opens_a_box_that_appends_to_today_without_leaving_the_screen]
+```
+
+The system SHALL open, on Ctrl+J anywhere in the app, a box whose entry is appended to today's journal file as the entry box appends it, and SHALL close the box and leave the screen behind it as it was.
+
+#### Scenario: A thought during triage
+
+- **Given** the reader is in the Inbox
+- **When** they press Ctrl+J, type *Cat flap stuck*, turn on **→ task** and press Enter
+- **Then** today's file ends `- 09:12 [ ] Cat flap stuck` and the Inbox is still on screen
+
+### Requirement: A task line is sent to the Inbox once
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_task_line_is_sent_once_and_only_its_mark_changes, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_capture_that_fails_leaves_its_line_open_and_later_days_wait, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_day_after_the_one_asked_for_is_not_sent, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_end_of_day_sends_once_after_the_set_time, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_send_time_is_18_00_until_set_and_kept_per_device, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Send_to_inbox_now_sends_the_task_lines_and_marks_them_sent]
+```
+
+The system SHALL, at the time **Send journal tasks to Inbox at** holds on the device, 18:00 by default, and on **Send to Inbox now**, make one Inbox capture of each `[ ]` line of today and earlier days, whose notes name the day's file and the line, and SHALL then mark that line `[>]` and change nothing else in the file. A line whose capture failed SHALL stay `[ ]`.
+
+#### Scenario: Two tasks at the end of the day
+
+- **Given** today's file holds a plain line, two `[ ]` lines and one `[>]` line
+- **When** the reader presses **Send to Inbox now**, and presses it again
+- **Then** the Inbox gains two captures, each naming `journal/2026/11/2026-11-30.md` and its line
+- **And** the two lines read `[>]`, every other byte of the file is as it was, and the second press sends nothing

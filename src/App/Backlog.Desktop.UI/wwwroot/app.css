@@ -13260,6 +13260,218 @@ a.pull-request-detail-checks__name:hover {
     }
 }
 
+/* The Brain's Journal tab (local ADR 0076 §7; the design's "Journal — desktop,
+   today"): the days list, the day with its entry box, and the end-of-day card with
+   the day's file, three columns that wrap to one on a narrow pane. Life and task
+   marks are words on quiet pills, never colour alone. */
+.brain-journal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-md) 0;
+}
+
+.brain-journal__days {
+    flex: 0 1 15rem;
+    min-width: 12rem;
+    background: var(--color-background-raised);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-md);
+}
+
+.brain-journal__month,
+.brain-journal__card-title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-journal__day-list {
+    list-style: none;
+    margin: 0 0 var(--spacing-sm);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-journal__day {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 2.25rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-journal__day:hover {
+    color: var(--color-text-primary);
+    background: var(--color-background-alt);
+}
+
+.brain-journal__day:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.brain-journal__day--selected {
+    color: var(--color-text-primary);
+    background: var(--color-background-alt);
+    border-color: var(--color-primary);
+}
+
+.brain-journal__count {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}
+
+.brain-journal__today {
+    flex: 999 1 30rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-journal__heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+}
+
+.brain-journal__title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-xl);
+}
+
+.brain-journal__path,
+.brain-journal__time {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-sm);
+}
+
+.brain-journal__entry-field {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.brain-journal__lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.brain-journal__line {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.brain-journal__source,
+.brain-journal__empty,
+.brain-journal__hidden {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__marks {
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.brain-journal__life {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+.brain-journal__task {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+.brain-journal__task--sent {
+    border-style: dashed;
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__side {
+    flex: 1 1 18rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-journal__card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    background: var(--color-background-raised);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-md);
+}
+
+.brain-journal__card--end-of-day {
+    border-color: var(--color-primary);
+}
+
+.brain-journal__card-text {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__file {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    white-space: pre-wrap;
+    color: var(--color-text-secondary);
+}
+
+/* Ctrl+J's box: the field, then the task toggle and Add. */
+.brain-quick-jot__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
 /* Capture's dialog: the two fields stacked, the actions under them. */
 .devbook-capture__form {
     display: flex;

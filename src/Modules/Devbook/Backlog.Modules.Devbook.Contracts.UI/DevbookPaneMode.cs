@@ -56,6 +56,11 @@ public interface IDevbookPaneMode
     /// <summary>One tab's panel.</summary>
     RenderFragment RenderTab(DevbookPaneModeTab tab);
 
+    /// <summary>Whether the mode draws the tab keyed <paramref name="tabKey"/>
+    /// whole, with no chapter tree beside it — the Brain's Journal, whose days list
+    /// is its own. False by default: the pane draws the tree.</summary>
+    bool OwnsTab(string tabKey) => false;
+
     /// <summary>The body while there is no tab to show.</summary>
     RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message);
 
@@ -113,11 +118,14 @@ public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, 
 /// <param name="TaskTitleFor">The title of a task by id, or null when the backlog
 /// holds none.</param>
 /// <param name="OnOpenTask">Raised with a task id the reader follows.</param>
+/// <param name="TabKey">The key of the tab being drawn; null when the pane does not
+/// say.</param>
 public sealed record DevbookPaneModeTab(
     string? SelectedPath,
     EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter,
     Func<string, string?>? TaskTitleFor,
-    EventCallback<string> OnOpenTask);
+    EventCallback<string> OnOpenTask,
+    string? TabKey = null);
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>
 public enum DevbookPaneModeStatus

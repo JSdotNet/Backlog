@@ -203,6 +203,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         C4ZoomHintDismissed = dto?.C4ZoomHintDismissed ?? false;
         BrainHiddenShown = dto?.BrainHiddenShown ?? false;
         BrainLifeLens = string.IsNullOrWhiteSpace(dto?.BrainLifeLens) ? null : dto.BrainLifeLens.Trim();
+        BrainJournalSendAt = string.IsNullOrWhiteSpace(dto?.BrainJournalSendAt) ? null : dto.BrainJournalSendAt.Trim();
         RoadmapArchiveOffered = dto?.RoadmapArchiveOffered ?? Empty;
     }
 
@@ -354,6 +355,12 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// Read through the Brain module's <c>IBrainLifeLensChoice</c>, which says what
     /// a stored value means.</summary>
     public string? BrainLifeLens { get; private set; }
+
+    /// <summary>When the Brain's journal sends its task lines to the Inbox on this
+    /// device (local ADR 0076 §7), as stored — <c>HH:mm</c> — or null for the
+    /// default, 18:00. Read through the Brain module's <c>IBrainJournalSchedule</c>,
+    /// which says what a stored value means.</summary>
+    public string? BrainJournalSendAt { get; private set; }
 
     /// <summary>The roadmap items, by id, this device has offered to move a finished
     /// plan's project note to the archive (local ADR 0052 §5): each is offered once,
@@ -604,6 +611,18 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         if (shown == BrainHiddenShown) return false;
 
         BrainHiddenShown = shown;
+        return true;
+    });
+
+    /// <summary>Remembers when the Brain's journal sends its task lines to the
+    /// Inbox on this device, as <c>HH:mm</c>; null or blank is the default, which
+    /// writes no key.</summary>
+    public void SetBrainJournalSendAt(string? sendAt) => Update(() =>
+    {
+        var value = string.IsNullOrWhiteSpace(sendAt) ? null : sendAt.Trim();
+        if (string.Equals(value, BrainJournalSendAt, StringComparison.Ordinal)) return false;
+
+        BrainJournalSendAt = value;
         return true;
     });
 
@@ -859,6 +878,9 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 // Left out on All, the default. A stored name: never rename it
                 // without reading the old one.
                 BrainLifeLens = BrainLifeLens,
+                // Left out on the default. A stored name: never rename it without
+                // reading the old one.
+                BrainJournalSendAt = BrainJournalSendAt,
                 // Left out until the first offer. A stored name: never rename it
                 // without reading the old one.
                 RoadmapArchiveOffered = RoadmapArchiveOffered.Count == 0 ? null : [.. RoadmapArchiveOffered]
@@ -962,6 +984,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         /// <summary>Written as <c>brainLifeLens</c>, and only while not All.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? BrainLifeLens { get; init; }
+
+        /// <summary>Written as <c>brainJournalSendAt</c>, and only once set.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? BrainJournalSendAt { get; init; }
 
         /// <summary>Written as <c>roadmapArchiveOffered</c>, and only once a plan was offered.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

@@ -136,9 +136,35 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         await context.OpenNoteAsync(inbox.Folder, path);
     }
 
+    private IBrainJournal? Journal => services.GetService<IBrainJournal>();
+
+    /// <summary>The key of the Journal collection's tab: its folder,
+    /// <see cref="BrainJournalText.Folder"/>, whether the folder is there yet or
+    /// the collection stands in for it.</summary>
+    private static readonly string JournalTabKey = DevbookTabKeys.PersonalTabKey(BrainJournalText.Folder);
+
+    /// <summary>The Journal tab is the journal's own view, its days list where the
+    /// chapter tree would be (local ADR 0076 §7), where the host composed the
+    /// journal.</summary>
+    public bool OwnsTab(string tabKey) =>
+        string.Equals(tabKey, JournalTabKey, StringComparison.Ordinal) && Journal is not null;
+
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
+
+        if (tab.TabKey is { } key && OwnsTab(key) && Journal is { } journal)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainJournalView>(0);
+                builder.AddComponentParameter(1, nameof(BrainJournalView.Journal), journal);
+                builder.AddComponentParameter(2, nameof(BrainJournalView.Schedule), services.GetService<IBrainJournalSchedule>());
+                builder.AddComponentParameter(3, nameof(BrainJournalView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainJournalView.Clock), services.GetService<TimeProvider>() ?? TimeProvider.System);
+                builder.CloseComponent();
+            };
+        }
 
         return builder =>
         {

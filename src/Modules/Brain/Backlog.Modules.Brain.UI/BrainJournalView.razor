@@ -1,0 +1,346 @@
+@implements IDisposable
+@using global::Backlog.UI.Components.Badges
+
+@*
+    The Journal collection tab (local ADR 0076 §7, .devbook/domain/brain/features.md#journal):
+    the design's "Journal — desktop, today". A days list on the left, newest first,
+    each with its entry count; today's file in the middle, with the entry box at the
+    top; the end-of-day card and the day's file on the right.
+
+    It opens on today, whether or not today has a file yet: the file is created from
+    the Brain's _templates/journal.md on the day's first entry, by the journal, not
+    here. Enter in the box appends `- HH:MM <text>`, tagged with the lens's life
+    when the lens is Work or Personal; the → task toggle writes `- HH:MM [ ] <text>`.
+
+    The journal is the one writer; this view reads it again whenever the journal says
+    a file was written, the box, Ctrl+J and the end-of-day send alike.
+*@
+
+<div class="brain-journal" data-testid="brain-journal">
+    <nav class="brain-journal__days" aria-label="Journal days" data-testid="brain-journal-days">
+        @foreach (var month in DaysByMonth)
+        {
+            <h2 class="brain-journal__month">@month.Key</h2>
+            <ul class="brain-journal__day-list">
+                @foreach (var day in month)
+                {
+                    var selected = day.Day == _selected;
+                    <li>
+                        <AppButton BaseClass="@(selected ? "brain-journal__day brain-journal__day--selected" : "brain-journal__day")"
+                                   Variant="ButtonVariant.None"
+                                   aria-current="@(selected ? "date" : null)"
+                                   TestId="@($"brain-journal-day-{day.Day:yyyy-MM-dd}")"
+                                   OnClick="() => SelectAsync(day.Day)">
+                            <span>@DayLabel(day.Day)</span>
+                            <Badge Kind="tone" Slug="quiet" BaseClass="brain-journal__count" Title="@CountLabel(day.EntryCount)">@day.EntryCount</Badge>
+                        </AppButton>
+                    </li>
+                }
+            </ul>
+        }
+    </nav>
+
+    <section class="brain-journal__today" aria-labelledby="brain-journal-heading">
+        <header class="brain-journal__heading">
+            <h1 id="brain-journal-heading" class="brain-journal__title" data-testid="brain-journal-title">@_selected.ToString("dddd d MMMM", Culture)</h1>
+            <span class="brain-journal__path" data-testid="brain-journal-path">@BrainJournalText.DayPath(_selected)</span>
+        </header>
+
+        @if (_selected == Today)
+        {
+            <form class="brain-journal__entry" data-testid="brain-journal-entry" @onsubmit="AddAsync">
+                <TextField Label="New entry"
+                           Value="@_draft"
+                           ValueChanged="value => _draft = value"
+                           Placeholder="Jot it down…"
+                           HelpText="@EntryHelp"
+                           CssClass="brain-journal__entry-field"
+                           TestId="brain-journal-entry-text" />
+                <ToggleButton Pressed="_isTask"
+                              PressedChanged="pressed => _isTask = pressed"
+                              Title="Write the line as a task: it goes to the Inbox at the end of the day"
+                              TestId="brain-journal-entry-task">→ task</ToggleButton>
+                <AppButton Type="submit"
+                           Variant="ButtonVariant.Primary"
+                           Disabled="@(string.IsNullOrWhiteSpace(_draft) || _busy)"
+                           Busy="_busy"
+                           BusyLabel="Adding"
+                           TestId="brain-journal-entry-add">Add</AppButton>
+            </form>
+        }
+
+        <Alert Message="@_error" Role="alert" TestId="brain-journal-error" />
+
+        @if (ShownLines.Count == 0)
+        {
+            <Alert Message="@EmptyText" Role="status" BaseClass="brain-journal__empty" TestId="brain-journal-empty" />
+        }
+        else
+        {
+            <ol class="brain-journal__lines" data-testid="brain-journal-lines">
+                @foreach (var line in ShownLines)
+                {
+                    <li class="brain-journal__line" data-testid="@($"brain-journal-line-{line.LineNumber}")">
+                        <span class="brain-journal__time">@line.Time.ToString("HH:mm", Culture)</span>
+                        <span class="brain-journal__text">
+                            @line.Text
+                            <span class="brain-journal__source" data-testid="@($"brain-journal-source-{line.LineNumber}")">· @SourceLabel(line.Source)</span>
+                        </span>
+                        <span class="brain-journal__marks">
+                            @if (line.Life is { } life)
+                            {
+                                <span class="brain-journal__life brain-journal__life--@life" data-testid="@($"brain-journal-life-{line.LineNumber}")">@LifeLabel(life)</span>
+                            }
+                            @if (line.Task != BrainJournalTask.None)
+                            {
+                                <span class="brain-journal__task @(line.Task == BrainJournalTask.Sent ? "brain-journal__task--sent" : null)"
+                                      data-testid="@($"brain-journal-task-{line.LineNumber}")">@TaskLabel(line.Task)</span>
+                            }
+                        </span>
+                    </li>
+                }
+            </ol>
+        }
+
+        @if (HiddenByLens > 0)
+        {
+            <p class="brain-journal__hidden" data-testid="brain-journal-hidden">@HiddenByLens @(HiddenByLens == 1 ? "entry is" : "entries are") outside the @LensName lens.</p>
+        }
+    </section>
+
+    <aside class="brain-journal__side" aria-label="End of day">
+        <div class="brain-journal__card brain-journal__card--end-of-day" data-testid="brain-journal-end-of-day">
+            <h2 class="brain-journal__card-title">End of day · @SendAt.ToString("HH:mm", Culture)</h2>
+            <p class="brain-journal__card-text" data-testid="brain-journal-open-tasks">@OpenTasksText</p>
+            @if (Schedule is not null)
+            {
+                <TextField Label="Send journal tasks to Inbox at"
+                           Type="time"
+                           Value="@SendAt.ToString("HH:mm", Culture)"
+                           ValueChanged="SetSendAt"
+                           Compact="true"
+                           TestId="brain-journal-send-at" />
+            }
+            <AppButton Variant="ButtonVariant.Secondary"
+                       OnClick="SendNowAsync"
+                       Busy="_sending"
+                       BusyLabel="Sending"
+                       Disabled="_sending"
+                       TestId="brain-journal-send-now">Send to Inbox now</AppButton>
+            <Alert Message="@_sendStatus" Role="status" TestId="brain-journal-send-status" />
+        </div>
+
+        @if (_markdown is { } markdown)
+        {
+            <div class="brain-journal__card" data-testid="brain-journal-file">
+                <h2 class="brain-journal__card-title">The file</h2>
+                <pre class="brain-journal__file">@markdown</pre>
+                <p class="brain-journal__card-text">One file per day. Phone and desktop append lines; your sync carries it.</p>
+            </div>
+        }
+    </aside>
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
+
+    /// <summary>The Brain's journal.</summary>
+    [Parameter, EditorRequired]
+    public IBrainJournal Journal { get; set; } = null!;
+
+    /// <summary>When the day's tasks go to the Inbox; null hides the setting and
+    /// reads 18:00.</summary>
+    [Parameter]
+    public IBrainJournalSchedule? Schedule { get; set; }
+
+    /// <summary>The device's life lens: its life tags a new entry and narrows the
+    /// lines shown. Null is All.</summary>
+    [Parameter]
+    public IBrainLifeLensChoice? LifeLens { get; set; }
+
+    /// <summary>The clock today and an entry's time are read from.</summary>
+    [Parameter]
+    public TimeProvider Clock { get; set; } = TimeProvider.System;
+
+    private IReadOnlyList<BrainJournalDay> _days = [];
+    private IReadOnlyList<BrainJournalLine> _lines = [];
+    private string? _markdown;
+    private DateOnly _selected;
+    private bool _selectedSet;
+    private string? _draft;
+    private bool _isTask;
+    private bool _busy;
+    private bool _sending;
+    private string? _error;
+    private string? _sendStatus;
+    private bool _disposed;
+
+    private DateTime Now => Clock.GetLocalNow().DateTime;
+
+    private DateOnly Today => DateOnly.FromDateTime(Now);
+
+    private TimeOnly SendAt => Schedule?.SendAt ?? IBrainJournalSchedule.DefaultSendAt;
+
+    private BrainLifeLens Lens => LifeLens?.Lens ?? BrainLifeLens.All;
+
+    private string LensName => Lens.ToString();
+
+    private string EntryHelp => Lens.Life() is { } life
+        ? $"Enter adds it, tagged #{life}. Ctrl+J jots from anywhere."
+        : "Enter adds it. Ctrl+J jots from anywhere.";
+
+    private IReadOnlyList<BrainJournalLine> ShownLines => [.. _lines.Where(line => Lens.Shows(line.Life))];
+
+    private int HiddenByLens => _lines.Count - ShownLines.Count;
+
+    private int OpenTasks => _lines.Count(line => line.Task == BrainJournalTask.Open);
+
+    private string OpenTasksText => OpenTasks switch
+    {
+        0 => "No line of this day is waiting as a task. Mark one → task and it goes to the Inbox as a capture, linked back to this day. The page stays as you wrote it.",
+        1 => "1 line is marked → task. It goes to the Inbox as a capture, linked back to this day. The page stays as you wrote it.",
+        var count => $"{count} lines are marked → task. They go to the Inbox as captures, linked back to this day. The page stays as you wrote it.",
+    };
+
+    private string EmptyText => _selected == Today
+        ? "Nothing jotted today yet. The day's file is made with the first entry."
+        : "No entries on this day.";
+
+    /// <summary>The days list: every day with a file, and today even before its
+    /// first entry, newest first, grouped by month.</summary>
+    private IEnumerable<IGrouping<string, BrainJournalDay>> DaysByMonth
+    {
+        get
+        {
+            var days = _days.Any(day => day.Day == Today)
+                ? _days
+                : [new BrainJournalDay(Today, BrainJournalText.DayPath(Today), 0), .. _days];
+            return days.OrderByDescending(day => day.Day).GroupBy(day => day.Day.ToString("MMMM yyyy", Culture));
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Journal.Changed += OnJournalChanged;
+        if (LifeLens is not null) LifeLens.Changed += OnLensChanged;
+        if (Schedule is not null) Schedule.Changed += OnLensChanged;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (!_selectedSet)
+        {
+            _selected = Today;
+            _selectedSet = true;
+        }
+
+        var selected = _selected;
+        var (days, lines, markdown) = await Task.Run(() =>
+        {
+            var (read, text) = Journal.ReadDay(selected);
+            return (Journal.Days(), read, text);
+        });
+
+        if (_disposed) return;
+        _days = days;
+        _lines = lines;
+        _markdown = markdown;
+    }
+
+    private async Task SelectAsync(DateOnly day)
+    {
+        _selected = day;
+        _error = null;
+        await ReloadAsync();
+    }
+
+    private async Task AddAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_draft)) return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var appended = await Journal.AppendAsync(new BrainJournalEntry(Now, _draft, Lens.Life(), _isTask));
+            if (!appended.Written)
+            {
+                _error = appended.Error;
+                return;
+            }
+
+            _draft = string.Empty;
+            _isTask = false;
+            _selected = Today;
+            await ReloadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task SendNowAsync()
+    {
+        if (_sending) return;
+
+        _sending = true;
+        _sendStatus = null;
+        try
+        {
+            var sent = await Journal.SendTasksToInboxAsync(Today);
+            _sendStatus = sent.Error is { } error
+                ? sent.Sent > 0 ? $"Sent {sent.Sent}, then stopped: {error}" : error
+                : sent.Sent switch
+                {
+                    0 => "Nothing left to send: every task line is in the Inbox already.",
+                    1 => "Sent 1 task line to the Inbox.",
+                    var count => $"Sent {count} task lines to the Inbox.",
+                };
+            await ReloadAsync();
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private void SetSendAt(string? value)
+    {
+        if (Schedule is null) return;
+        if (TimeOnly.TryParseExact(value, ["HH:mm", "H:mm", "HH:mm:ss"], Culture, System.Globalization.DateTimeStyles.None, out var time))
+        {
+            Schedule.SetSendAt(new TimeOnly(time.Hour, time.Minute));
+        }
+    }
+
+    // Raised on whichever thread wrote the file.
+    private void OnJournalChanged() => _ = InvokeAsync(async () =>
+    {
+        if (_disposed) return;
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
+    private void OnLensChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private string DayLabel(DateOnly day) =>
+        day == Today ? $"{day.ToString("ddd d", Culture)} · today" : day.ToString("ddd d", Culture);
+
+    private static string CountLabel(int count) => count == 1 ? "1 entry" : $"{count} entries";
+
+    private static string SourceLabel(BrainJournalSource source) => source == BrainJournalSource.Phone ? "phone" : "desktop";
+
+    private static string LifeLabel(string life) => life == BrainLife.Work ? "Work" : "Personal";
+
+    private static string TaskLabel(BrainJournalTask task) => task == BrainJournalTask.Sent ? "→ sent to Inbox" : "→ task";
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Journal.Changed -= OnJournalChanged;
+        if (LifeLens is not null) LifeLens.Changed -= OnLensChanged;
+        if (Schedule is not null) Schedule.Changed -= OnLensChanged;
+    }
+}

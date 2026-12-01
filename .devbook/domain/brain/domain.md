@@ -216,7 +216,7 @@ aliases: [journal day, journal line, journal file]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#journal, .devbook/domain/inbox/domain.md#journal]
 ```
 
-One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:MM <text>`, each optionally ending `#work` or `#personal` and starting `[ ]` after its time when it is meant as a task. The desktop appends the lines the phone wrote into the day's Inbox [journal](../inbox/domain.md#journal) note. A `[ ]` line, once sent, becomes an Inbox capture, and the file changes only to mark it sent (local ADR 0076 §7).
+One day's journal: a Brain file `journal/YYYY/MM/YYYY-MM-DD.md` of lines `- HH:MM <text>`, each optionally ending `#work` or `#personal`, and `#phone` when the phone wrote it, and starting `[ ]` after its time when it is meant as a task, `[>]` once that task was sent. The desktop appends the lines the phone wrote into the day's Inbox [journal](../inbox/domain.md#journal) note. A `[ ]` line, once sent, becomes an Inbox capture, and the file changes only to mark it sent (local ADR 0076 §7).
 
 ### Repo link
 
