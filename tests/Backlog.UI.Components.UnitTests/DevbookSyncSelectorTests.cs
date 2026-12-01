@@ -1,17 +1,23 @@
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The direction beside the status: the arrow pad where the block may state one and
-/// the host can write it, the badge where it cannot, and the bare word a record
-/// states where nothing places it — and the record asking its pane's scope.
+/// The direction beside the status: a badge-sized picker where the block may state
+/// one and the host can write it — a button that names what is in force, opens a
+/// menu of every direction, and takes the arrows as shortcuts — the badge where it
+/// cannot, and the bare word a record states where nothing places it; and the
+/// record asking its pane's scope.
 /// </summary>
 public sealed class DevbookSyncSelectorTests
 {
     private const string Focus = "Blazor._internal.domWrapper.focus";
     private const string AnchorBelow = "backlogAnchorBelow";
+    private const string Value = "[data-testid='devbook-sync-value']";
 
     private static readonly DevbookSyncState Inherited =
         new(DevbookSyncLevel.Unit, null, new DevbookSyncDirection("push", DevbookSyncLevel.Context));
+
+    private static readonly DevbookSyncState InheritedFromPage =
+        new(DevbookSyncLevel.Unit, null, new DevbookSyncDirection("report", DevbookSyncLevel.Page));
 
     private static readonly DevbookSyncState StatedPull =
         new(DevbookSyncLevel.Unit, "pull", new DevbookSyncDirection("pull", DevbookSyncLevel.Unit));
@@ -22,112 +28,81 @@ public sealed class DevbookSyncSelectorTests
     private static readonly DevbookSyncState DefaultReport =
         new(DevbookSyncLevel.Page, null, new DevbookSyncDirection("report", null));
 
-    private static IRenderedComponent<DevbookSyncSelector> Pad(BunitContext context, DevbookSyncState state, List<string?>? picked = null)
+    private static IRenderedComponent<DevbookSyncSelector> Picker(BunitContext context, DevbookSyncState state, List<string?>? picked = null)
     {
-        context.JSInterop.SetupVoid(Focus, _ => true);
+        context.JSInterop.SetupVoid(Focus, _ => true).SetVoidResult();
         context.JSInterop.Setup<double[]?>(AnchorBelow, _ => true).SetResult([120.5, 48]);
 
         return context.Render<DevbookSyncSelector>(parameters => parameters
             .Add(p => p.State, state)
             .Add(p => p.Editable, true)
-            .Add(p => p.Label, "Sync direction for Order")
+            .Add(p => p.Label, "Sync direction")
             .Add(p => p.OnChanged, (string? value) => picked?.Add(value)));
     }
 
-    private static string? Pressed(IRenderedComponent<DevbookSyncSelector> pad, string part) =>
-        pad.Find($"[data-testid='devbook-sync-{part}']").GetAttribute("aria-pressed");
-
     [Fact]
-    public void Editable_it_is_a_named_pad_of_four_keys_around_the_direction_in_force()
+    public void Editable_it_is_one_badge_sized_button_naming_the_direction_in_force()
     {
         using var context = new BunitContext();
 
-        var pad = Pad(context, Inherited);
+        var picker = Picker(context, Inherited);
 
-        var group = pad.Find("[data-testid='devbook-sync']");
-        Assert.Equal("group", group.GetAttribute("role"));
-        Assert.Equal("Sync direction for Order", group.GetAttribute("aria-label"));
-        Assert.True(group.HasAttribute("data-arrow-pad"));
-        Assert.Empty(pad.FindAll("select"));
+        var wrapper = picker.Find("[data-testid='devbook-sync']");
+        Assert.Contains("sync-select", wrapper.ClassList);
+        Assert.True(wrapper.HasAttribute("data-arrow-pad"));
+        Assert.False(wrapper.HasAttribute("role"));
+        Assert.False(wrapper.HasAttribute("aria-label"));
+        Assert.Empty(picker.FindAll("select"));
 
-        var keys = group.QuerySelectorAll(".sync-pad__key")
-            .Select(key => (key.GetAttribute("aria-label"), key.GetAttribute("title"), key.GetAttribute("aria-keyshortcuts")))
-            .ToList();
-        Assert.Equal(
-            [
-                ("Report (↑)", "Report (↑)", "ArrowUp"),
-                ("Pull (←)", "Pull (←)", "ArrowLeft"),
-                ("Push (→)", "Push (→)", "ArrowRight"),
-                ("Inherit (↓)", "Inherit (↓)", "ArrowDown")
-            ],
-            keys);
-
-        var value = pad.Find("[data-testid='devbook-sync-value']");
-        Assert.Equal("sync push · from context", value.TextContent);
-        Assert.Contains("badge--sync-push", value.GetAttribute("class"), StringComparison.Ordinal);
-        Assert.Equal("menu", value.GetAttribute("aria-haspopup"));
+        var button = Assert.Single(picker.FindAll("button"));
+        Assert.Equal("devbook-sync-value", button.GetAttribute("data-testid"));
+        Assert.Equal("sync push · from context", button.TextContent);
+        Assert.Contains("sync-select__value", button.ClassList);
+        Assert.Contains("badge--sync-push", button.ClassList);
+        Assert.Equal("menu", button.GetAttribute("aria-haspopup"));
+        Assert.Equal("false", button.GetAttribute("aria-expanded"));
+        Assert.Equal("Sync direction: sync push · from context", button.GetAttribute("aria-label"));
+        Assert.Equal("ArrowUp ArrowLeft ArrowRight ArrowDown", button.GetAttribute("aria-keyshortcuts"));
+        Assert.Empty(picker.FindAll("[role='group']"));
+        Assert.Empty(picker.FindAll("[tabindex]"));
     }
 
     [Fact]
-    public void The_centre_says_whether_the_direction_is_stated_inherited_or_the_default()
+    public void The_button_says_whether_the_direction_is_stated_inherited_or_the_default()
     {
         using var context = new BunitContext();
 
-        Assert.Equal("sync pull", Pad(context, StatedPull).Find("[data-testid='devbook-sync-value']").TextContent);
-        Assert.Equal("sync report · default", Pad(context, DefaultReport).Find("[data-testid='devbook-sync-value']").TextContent);
-    }
+        var stated = Picker(context, StatedPull).Find(Value);
+        Assert.Equal("sync pull", stated.TextContent);
+        Assert.Contains("badge--sync-pull", stated.ClassList);
+        Assert.Equal("Sync direction: sync pull", stated.GetAttribute("aria-label"));
+        Assert.Contains("stated here", stated.GetAttribute("title"), StringComparison.Ordinal);
 
-    /// <summary>The pressed key is what the block states — Down while it states
-    /// nothing — never the direction it inherits: pressing that key is how a reader
-    /// would state it.</summary>
-    [Fact]
-    public void The_pressed_key_is_what_the_block_states_and_it_is_the_one_tab_stop()
-    {
-        using var context = new BunitContext();
+        var fromPage = Picker(context, InheritedFromPage).Find(Value);
+        Assert.Equal("sync report · from page", fromPage.TextContent);
+        Assert.Contains("badge--sync-report", fromPage.ClassList);
+        Assert.Contains("inherited from the page", fromPage.GetAttribute("title"), StringComparison.Ordinal);
 
-        var stated = Pad(context, StatedPull);
-        Assert.Equal("true", Pressed(stated, "pull"));
-        Assert.Equal("false", Pressed(stated, "push"));
-        Assert.Equal("false", Pressed(stated, "inherit"));
-        Assert.Equal(["0"], stated.FindAll("[tabindex='0']").Select(part => part.GetAttribute("tabindex")));
-        Assert.Equal("0", stated.Find("[data-testid='devbook-sync-pull']").GetAttribute("tabindex"));
-
-        var inheriting = Pad(context, Inherited);
-        Assert.Equal("true", Pressed(inheriting, "inherit"));
-        Assert.Equal("false", Pressed(inheriting, "push"));
-        Assert.Equal("0", inheriting.Find("[data-testid='devbook-sync-inherit']").GetAttribute("tabindex"));
-
-        // sync has no key, so the centre that names it holds the stop.
-        var keyless = Pad(context, StatedSync);
-        Assert.Empty(keyless.FindAll(".sync-pad__key[aria-pressed='true']"));
-        Assert.Equal("0", keyless.Find("[data-testid='devbook-sync-value']").GetAttribute("tabindex"));
+        var byDefault = Picker(context, DefaultReport).Find(Value);
+        Assert.Equal("sync report · default", byDefault.TextContent);
+        Assert.Contains("badge--sync-report", byDefault.ClassList);
+        Assert.Contains("the default", byDefault.GetAttribute("title"), StringComparison.Ordinal);
     }
 
     [Theory]
     [InlineData("ArrowRight", "push")]
     [InlineData("ArrowLeft", "pull")]
     [InlineData("ArrowUp", "report")]
-    public void An_arrow_states_its_direction_once(string key, string direction)
+    public void An_arrow_on_the_button_states_its_direction_once(string key, string direction)
     {
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, Inherited, picked);
-        pad.Find("[data-testid='devbook-sync-inherit']").KeyDown(new KeyboardEventArgs { Key = key });
+        var picker = Picker(context, StatedSync, picked);
+        picker.Find(Value).KeyDown(new KeyboardEventArgs { Key = key });
 
         Assert.Equal([direction], picked);
-    }
-
-    [Fact]
-    public void An_arrow_works_from_the_centre_too()
-    {
-        using var context = new BunitContext();
-        var picked = new List<string?>();
-
-        var pad = Pad(context, StatedSync, picked);
-        pad.Find("[data-testid='devbook-sync-value']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-
-        Assert.Equal(["push"], picked);
+        Assert.Empty(picker.FindAll("[role='menu']"));
     }
 
     [Fact]
@@ -136,26 +111,10 @@ public sealed class DevbookSyncSelectorTests
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, StatedPull, picked);
-        pad.Find("[data-testid='devbook-sync-pull']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+        var picker = Picker(context, StatedPull, picked);
+        picker.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
 
         Assert.Equal([(string?)null], picked);
-    }
-
-    [Theory]
-    [InlineData("push", "push")]
-    [InlineData("pull", "pull")]
-    [InlineData("report", "report")]
-    [InlineData("inherit", null)]
-    public void Clicking_a_key_states_its_direction(string part, string? direction)
-    {
-        using var context = new BunitContext();
-        var picked = new List<string?>();
-
-        var pad = Pad(context, StatedSync, picked);
-        pad.Find($"[data-testid='devbook-sync-{part}']").Click();
-
-        Assert.Equal([direction], picked);
     }
 
     /// <summary>A key that would state what the block already states is no change,
@@ -167,9 +126,8 @@ public sealed class DevbookSyncSelectorTests
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        Pad(context, StatedPull, picked).Find("[data-testid='devbook-sync-pull']").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
-        Pad(context, Inherited, picked).Find("[data-testid='devbook-sync-inherit']").KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
-        Pad(context, StatedPull, picked).Find("[data-testid='devbook-sync-pull']").Click();
+        Picker(context, StatedPull, picked).Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+        Picker(context, Inherited, picked).Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
 
         Assert.Empty(picked);
     }
@@ -183,11 +141,10 @@ public sealed class DevbookSyncSelectorTests
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, Inherited, picked);
-        var key = pad.Find("[data-testid='devbook-sync-inherit']");
-        key.KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-        pad.Find("[data-testid='devbook-sync-push']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight", Repeat = true });
-        pad.Find("[data-testid='devbook-sync-push']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight", Repeat = true });
+        var picker = Picker(context, Inherited, picked);
+        picker.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        picker.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowRight", Repeat = true });
+        picker.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowRight", Repeat = true });
 
         Assert.Equal(["push"], picked);
     }
@@ -200,13 +157,14 @@ public sealed class DevbookSyncSelectorTests
     [InlineData("ArrowRight", false, true, false, false)]
     [InlineData("ArrowLeft", false, false, true, false)]
     [InlineData("ArrowUp", false, false, false, true)]
-    public void A_key_held_with_a_modifier_is_not_the_pads(string key, bool alt, bool ctrl, bool meta, bool shift)
+    [InlineData("ArrowDown", false, false, false, true)]
+    public void A_key_held_with_a_modifier_is_not_the_pickers(string key, bool alt, bool ctrl, bool meta, bool shift)
     {
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, Inherited, picked);
-        pad.Find("[data-testid='devbook-sync-inherit']").KeyDown(new KeyboardEventArgs
+        var picker = Picker(context, StatedSync, picked);
+        picker.Find(Value).KeyDown(new KeyboardEventArgs
         {
             Key = key,
             AltKey = alt,
@@ -216,7 +174,6 @@ public sealed class DevbookSyncSelectorTests
         });
 
         Assert.Empty(picked);
-        Assert.Empty(context.JSInterop.Invocations[Focus]);
     }
 
     [Theory]
@@ -230,80 +187,42 @@ public sealed class DevbookSyncSelectorTests
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, Inherited, picked);
-        pad.Find("[data-testid='devbook-sync-inherit']").KeyDown(new KeyboardEventArgs { Key = key });
+        var picker = Picker(context, Inherited, picked);
+        picker.Find(Value).KeyDown(new KeyboardEventArgs { Key = key });
 
         Assert.Empty(picked);
         Assert.Empty(context.JSInterop.Invocations[Focus]);
     }
 
-    /// <summary>Roving: the ring goes to the key the arrow reached, which becomes the
-    /// tab stop, so Tab leaves the pad and Shift+Tab comes back to where it was.</summary>
     [Fact]
-    public void An_arrow_takes_the_focus_and_the_tab_stop_to_its_key()
-    {
-        using var context = new BunitContext();
-
-        var pad = Pad(context, Inherited);
-        pad.Find("[data-testid='devbook-sync-inherit']").KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
-
-        Assert.Single(context.JSInterop.Invocations[Focus]);
-        Assert.Equal("0", pad.Find("[data-testid='devbook-sync-push']").GetAttribute("tabindex"));
-        Assert.Equal("-1", pad.Find("[data-testid='devbook-sync-inherit']").GetAttribute("tabindex"));
-        Assert.Single(pad.FindAll("[tabindex='0']"));
-    }
-
-    [Fact]
-    public void The_centre_opens_a_menu_for_the_directions_with_no_key()
+    public void A_click_opens_a_menu_of_every_direction_with_nothing_to_inherit_while_none_is_stated()
     {
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, Inherited, picked);
-        pad.Find("[data-testid='devbook-sync-value']").Click();
+        var picker = Picker(context, Inherited, picked);
+        picker.Find(Value).Click();
 
-        Assert.Equal("true", pad.Find("[data-testid='devbook-sync-value']").GetAttribute("aria-expanded"));
-        var items = pad.FindAll("[role='menuitem']").Select(item => item.GetAttribute("data-testid")).ToList();
-        Assert.Equal(["devbook-sync-menu-item-sync", "devbook-sync-menu-item-off"], items);
+        Assert.Equal("true", picker.Find(Value).GetAttribute("aria-expanded"));
+        Assert.Single(picker.FindAll("[data-testid='devbook-sync-menu']"));
+        var items = picker.FindAll("[role='menuitem']")
+            .Select(item => (item.GetAttribute("data-testid"), item.TextContent.Trim(), item.HasAttribute("disabled")))
+            .ToList();
+        Assert.Equal(
+            [
+                ("devbook-sync-menu-item-push", "push · chapter → code", false),
+                ("devbook-sync-menu-item-pull", "pull · code → chapter", false),
+                ("devbook-sync-menu-item-sync", "sync · two-way", false),
+                ("devbook-sync-menu-item-report", "report · drift only", false),
+                ("devbook-sync-menu-item-off", "off · the sweeps skip it", false)
+            ],
+            items);
+        Assert.Empty(picker.FindAll("[role='separator']"));
 
-        pad.Find("[data-testid='devbook-sync-menu-item-off']").Click();
+        picker.Find("[data-testid='devbook-sync-menu-item-off']").Click();
 
         Assert.Equal(["off"], picked);
-        Assert.Empty(pad.FindAll("[role='menu']"));
-    }
-
-    /// <summary>Enter or Space on the centre is a click with no pointer — detail 0,
-    /// at (0,0) — and the centre is the only way to sync and off, so the menu
-    /// goes under the centre rather than to the click's position.</summary>
-    [Fact]
-    public void A_menu_opened_from_the_keyboard_sits_under_the_centre_not_in_the_corner()
-    {
-        using var context = new BunitContext();
-
-        var pad = Pad(context, Inherited);
-        pad.Find("[data-testid='devbook-sync-value']").Click(new MouseEventArgs { Detail = 0, ClientX = 0, ClientY = 0 });
-
-        var style = pad.Find("[data-testid='devbook-sync-menu']").GetAttribute("style");
-        Assert.Equal("--context-menu-x: 120.5px; --context-menu-y: 48px", style);
-        var anchored = Assert.Single(context.JSInterop.Invocations[AnchorBelow]);
-        Assert.IsType<ElementReference>(Assert.Single(anchored.Arguments));
-    }
-
-    /// <summary>Where the page cannot say where the centre is, the click's own
-    /// position stands in rather than the menu staying shut.</summary>
-    [Fact]
-    public void A_menu_the_page_cannot_place_opens_at_the_pointer()
-    {
-        using var context = new BunitContext();
-        context.JSInterop.SetupVoid(Focus, _ => true);
-        context.JSInterop.Setup<double[]?>(AnchorBelow, _ => true).SetResult(null);
-
-        var pad = context.Render<DevbookSyncSelector>(parameters => parameters
-            .Add(p => p.State, Inherited)
-            .Add(p => p.Editable, true));
-        pad.Find("[data-testid='devbook-sync-value']").Click(new MouseEventArgs { Detail = 1, ClientX = 30, ClientY = 40 });
-
-        Assert.Equal("--context-menu-x: 30px; --context-menu-y: 40px", pad.Find("[data-testid='devbook-sync-menu']").GetAttribute("style"));
+        Assert.Empty(picker.FindAll("[role='menu']"));
     }
 
     [Fact]
@@ -312,14 +231,144 @@ public sealed class DevbookSyncSelectorTests
         using var context = new BunitContext();
         var picked = new List<string?>();
 
-        var pad = Pad(context, StatedSync, picked);
-        pad.Find("[data-testid='devbook-sync-value']").Click();
+        var picker = Picker(context, StatedSync, picked);
+        picker.Find(Value).Click();
 
-        Assert.True(pad.Find("[data-testid='devbook-sync-menu-item-sync']").HasAttribute("disabled"));
+        Assert.Equal(
+            ["push", "pull", "sync", "report", "off", "inherit"],
+            picker.FindAll("[role='menuitem']").Select(item => item.GetAttribute("data-testid")!["devbook-sync-menu-item-".Length..]));
+        Assert.Equal(
+            ["devbook-sync-menu-item-sync"],
+            picker.FindAll("[role='menuitem'][disabled]").Select(item => item.GetAttribute("data-testid")));
+        Assert.Single(picker.FindAll("[role='separator']"));
 
-        pad.Find("[data-testid='devbook-sync-menu-item-inherit']").Click();
+        picker.Find("[data-testid='devbook-sync-menu-item-inherit']").Click();
 
         Assert.Equal([(string?)null], picked);
+    }
+
+    [Theory]
+    [InlineData("push", "push")]
+    [InlineData("pull", "pull")]
+    [InlineData("report", "report")]
+    [InlineData("off", "off")]
+    [InlineData("inherit", null)]
+    public void Picking_from_the_menu_states_that_direction(string item, string? direction)
+    {
+        using var context = new BunitContext();
+        var picked = new List<string?>();
+
+        var picker = Picker(context, StatedSync, picked);
+        picker.Find(Value).Click();
+        picker.Find($"[data-testid='devbook-sync-menu-item-{item}']").Click();
+
+        Assert.Equal([direction], picked);
+    }
+
+    /// <summary>The menu leaves nothing focused when it closes, so the button that
+    /// opened it takes the focus back — after a pick and after Escape alike.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Closing_the_menu_returns_the_focus_to_the_button(bool pick)
+    {
+        using var context = new BunitContext();
+
+        var picker = Picker(context, StatedSync);
+        picker.Find(Value).Click();
+        Assert.Single(picker.FindAll("[role='menu']"));
+        var focusedWhileOpen = context.JSInterop.Invocations[Focus].Count;
+
+        if (pick)
+            picker.Find("[data-testid='devbook-sync-menu-item-push']").Click();
+        else
+            picker.Find(".context-menu__backdrop").KeyDown(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Empty(picker.FindAll("[role='menu']"));
+        // The button is the element the menu was anchored under when it opened.
+        var button = Assert.IsType<ElementReference>(Assert.Single(context.JSInterop.Invocations[AnchorBelow]).Arguments[0]).Id;
+        picker.WaitForAssertion(() =>
+        {
+            var focused = context.JSInterop.Invocations[Focus]
+                .Select(call => Assert.IsType<ElementReference>(call.Arguments[0]).Id)
+                .ToList();
+            Assert.False(string.IsNullOrEmpty(button));
+            Assert.True(focused.Count > focusedWhileOpen);
+            Assert.DoesNotContain(button, focused.Take(focusedWhileOpen));
+            Assert.Equal(button, focused[^1]);
+        });
+    }
+
+    private static string Announced(IRenderedComponent<DevbookSyncSelector> picker) =>
+        picker.Find(".sync-select [role='status'][aria-live='polite']").TextContent;
+
+    /// <summary>An arrow changes the value without moving the focus, so the change
+    /// is announced in a live region rather than left to the button's new name.</summary>
+    [Fact]
+    public void An_arrow_announces_the_direction_it_stated()
+    {
+        using var context = new BunitContext();
+
+        var inheriting = Picker(context, Inherited);
+        Assert.Contains("sr-only", inheriting.Find(".sync-select [role='status']").ClassList);
+        Assert.Equal(string.Empty, Announced(inheriting));
+        inheriting.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+        Assert.Equal("Sync direction: push", Announced(inheriting));
+
+        var stated = Picker(context, StatedPull);
+        stated.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+        Assert.Equal("Sync direction: inherit", Announced(stated));
+    }
+
+    [Fact]
+    public void An_arrow_for_what_is_already_stated_announces_nothing()
+    {
+        using var context = new BunitContext();
+        var picked = new List<string?>();
+
+        var stated = Picker(context, StatedPull, picked);
+        stated.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
+
+        var inheriting = Picker(context, Inherited, picked);
+        inheriting.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        Assert.Empty(picked);
+        Assert.Equal(string.Empty, Announced(stated));
+        Assert.Equal(string.Empty, Announced(inheriting));
+    }
+
+    /// <summary>Enter or Space on the button is a click with no pointer — detail 0,
+    /// at (0,0) — so the menu goes under the button rather than to the click's
+    /// position.</summary>
+    [Fact]
+    public void A_menu_opened_from_the_keyboard_sits_under_the_button_not_in_the_corner()
+    {
+        using var context = new BunitContext();
+
+        var picker = Picker(context, Inherited);
+        picker.Find(Value).Click(new MouseEventArgs { Detail = 0, ClientX = 0, ClientY = 0 });
+
+        var style = picker.Find("[data-testid='devbook-sync-menu']").GetAttribute("style");
+        Assert.Equal("--context-menu-x: 120.5px; --context-menu-y: 48px", style);
+        var anchored = Assert.Single(context.JSInterop.Invocations[AnchorBelow]);
+        Assert.IsType<ElementReference>(Assert.Single(anchored.Arguments));
+    }
+
+    /// <summary>Where the page cannot say where the button is, the click's own
+    /// position stands in rather than the menu staying shut.</summary>
+    [Fact]
+    public void A_menu_the_page_cannot_place_opens_at_the_pointer()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.SetupVoid(Focus, _ => true);
+        context.JSInterop.Setup<double[]?>(AnchorBelow, _ => true).SetResult(null);
+
+        var picker = context.Render<DevbookSyncSelector>(parameters => parameters
+            .Add(p => p.State, Inherited)
+            .Add(p => p.Editable, true));
+        picker.Find(Value).Click(new MouseEventArgs { Detail = 1, ClientX = 30, ClientY = 40 });
+
+        Assert.Equal("--context-menu-x: 30px; --context-menu-y: 40px", picker.Find("[data-testid='devbook-sync-menu']").GetAttribute("style"));
     }
 
     [Fact]
@@ -330,6 +379,7 @@ public sealed class DevbookSyncSelectorTests
         var badge = context.Render<DevbookSyncSelector>(parameters => parameters.Add(p => p.State, Inherited));
 
         Assert.Empty(badge.FindAll("button"));
+        Assert.Empty(badge.FindAll(".sync-select"));
         var span = badge.Find("span");
         Assert.Equal("badge badge--sync badge--sync-push", span.GetAttribute("class"));
         Assert.Equal("sync push · context", span.TextContent);
@@ -344,6 +394,7 @@ public sealed class DevbookSyncSelectorTests
         var fallback = context.Render<DevbookSyncSelector>(parameters => parameters.Add(p => p.Fallback, "off"));
         Assert.Equal("sync off", fallback.Find("span").TextContent);
         Assert.Empty(fallback.FindAll("[data-arrow-pad]"));
+        Assert.Empty(fallback.FindAll("button"));
 
         var nothing = context.Render<DevbookSyncSelector>();
         Assert.Equal(string.Empty, nothing.Markup.Trim());
@@ -365,13 +416,66 @@ public sealed class DevbookSyncSelectorTests
             .AddChildContent<MetadataView>(view => view
                 .Add(p => p.Metadata, MetadataReader.Parse("type: aggregate"))
                 .Add(p => p.Folder, DevbookFolder.Domain)
+                .Add(p => p.Level, DevbookMetadataLevel.File)));
+
+        Assert.Contains((DevbookMetadataLevel.File, (string?)null), asked);
+
+        record.Find(Value).KeyDown(new KeyboardEventArgs { Key = "ArrowRight" });
+
+        Assert.Equal([(DevbookMetadataLevel.File, (string?)null, (string?)"push")], written);
+    }
+
+    /// <summary>A scope that does not describe a block — the pane's scope for a
+    /// chapter record — gives the record no picker, only the word it states.</summary>
+    [Fact]
+    public void A_record_the_scope_does_not_describe_gets_no_picker()
+    {
+        using var context = new BunitContext();
+        var scope = new DevbookSyncScope((_, _) => null, (_, _, _) => Task.CompletedTask);
+
+        var stating = context.Render<CascadingValue<DevbookSyncScope>>(parameters => parameters
+            .Add(p => p.Value, scope)
+            .AddChildContent<MetadataView>(view => view
+                .Add(p => p.Metadata, MetadataReader.Parse("type: aggregate\nsync: pull"))
+                .Add(p => p.Folder, DevbookFolder.Domain)
                 .Add(p => p.HeadingText, "Order")));
 
-        Assert.Contains((DevbookMetadataLevel.Chapter, "Order"), asked);
+        Assert.Empty(stating.FindAll(".sync-select"));
+        Assert.Equal("sync pull", stating.Find("[data-testid='devbook-sync']").TextContent);
 
-        record.Find("[data-testid='devbook-sync-push']").Click();
+        var silent = context.Render<CascadingValue<DevbookSyncScope>>(parameters => parameters
+            .Add(p => p.Value, scope)
+            .AddChildContent<MetadataView>(view => view
+                .Add(p => p.Metadata, MetadataReader.Parse("type: aggregate"))
+                .Add(p => p.Folder, DevbookFolder.Domain)
+                .Add(p => p.HeadingText, "Order")));
 
-        Assert.Equal([(DevbookMetadataLevel.Chapter, (string?)"Order", (string?)"push")], written);
+        Assert.Empty(silent.FindAll("[data-testid='devbook-sync']"));
+    }
+
+    /// <summary>A block the scope describes but will not let the reader change — a
+    /// chapter with a direction of its own — draws the badge, not the picker.</summary>
+    [Fact]
+    public void A_record_the_scope_describes_but_refuses_to_change_draws_the_badge()
+    {
+        using var context = new BunitContext();
+        var scope = new DevbookSyncScope(
+            (_, _) => StatedPull,
+            (_, _, _) => Task.CompletedTask,
+            (level, _) => level == DevbookMetadataLevel.File);
+
+        var record = context.Render<CascadingValue<DevbookSyncScope>>(parameters => parameters
+            .Add(p => p.Value, scope)
+            .AddChildContent<MetadataView>(view => view
+                .Add(p => p.Metadata, MetadataReader.Parse("type: aggregate"))
+                .Add(p => p.Folder, DevbookFolder.Domain)
+                .Add(p => p.HeadingText, "Order")));
+
+        Assert.Empty(record.FindAll(".sync-select"));
+        Assert.Empty(record.FindAll("button.badge--sync"));
+        var badge = record.Find("[data-testid='devbook-sync']");
+        Assert.Contains("badge--sync-pull", badge.ClassList);
+        Assert.Equal("sync pull", badge.TextContent);
     }
 
     [Fact]
@@ -388,10 +492,10 @@ public sealed class DevbookSyncSelectorTests
     }
 
     /// <summary>bUnit cannot see a default refused, so the refusal is read where it
-    /// lives: the pad's arrows, unmodified, on the pad's own buttons, and only the
-    /// default.</summary>
+    /// lives: the picker's arrows, unmodified, on the picker's own button, and only
+    /// the default.</summary>
     [Fact]
-    public void Components_js_refuses_the_pads_arrows_their_scroll_and_nothing_else()
+    public void Components_js_refuses_the_pickers_arrows_their_scroll_and_nothing_else()
     {
         var listener = ComponentsScript.Region("const ARROW_PAD_SWALLOWED_KEYS", "});");
 

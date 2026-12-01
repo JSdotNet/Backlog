@@ -124,6 +124,12 @@ public sealed class DevbookSyncReading
         return new DevbookSyncState(at, found.Stated, DevbookSync.Resolve(Chain(at, found)));
     }
 
+    /// <summary>Whether the block a record reported is the file's own — the one
+    /// block a screen offers a direction on. A chapter's direction still resolves
+    /// through <see cref="Describe"/>; the screen just does not set one.</summary>
+    public bool IsFileBlock(DevbookMetadataLevel level, string? heading) =>
+        Find(level, heading) is { Block.Level: 1 };
+
     /// <summary>The block a record reported: the file's own for its level, else
     /// the first heading — the title included — whose slug matches.</summary>
     private StatedBlock? Find(DevbookMetadataLevel level, string? heading) =>
