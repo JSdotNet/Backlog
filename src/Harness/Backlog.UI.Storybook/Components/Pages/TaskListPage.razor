@@ -387,7 +387,7 @@ It exists for the row that was projected from a document the task itself does no
     @foreach (var quiet in QuietStatuses)
     {
         <Story Name="@($"Quiet row: {quiet.Label}")"
-               Description="@($"`Quiet` on the row — `QuietRows` on the list — is the look the Tasks pane opts into. The status is the same `StatusSelector` in `Actions`, drawn as text, and a press still opens its list. {quiet.Ink} The row ends in the copy and the host's `Trailing` control. Every badge, the link handle and the repository stripe stay as they are.")"
+               Description="@($"`Quiet` on the row — `QuietRows` on the list — is the look the Tasks pane opts into. The status is the same `StatusSelector` pill in `Actions` as on any row. {quiet.Ink} The row ends in the copy and the host's `Trailing` control. Every badge, the link handle and the repository stripe stay as they are.")"
                Code="@QuietRowCode">
             <ul class="task-list sb-menu-wide" data-testid="@($"task-list-quiet-{quiet.Slug}")">
                 <TaskItem Task="@(new TaskRow($"quiet-{quiet.Slug}", "Revoke a device from Settings", MarkedBlocked: quiet.Blocked))"
@@ -438,7 +438,7 @@ It exists for the row that was projected from a document the task itself does no
     private static readonly DesignGuideline[] Rules =
     [
         new("interaction-guidelines.md#task-rows", "What a row states, in what order, and what goes quiet when."),
-        new("color-scheme.md#badge-and-chip-tones", "Which ink each status takes on a quiet row."),
+        new("color-scheme.md#badge-and-chip-tones", "Which tone each status pill takes."),
         new("interaction-guidelines.md#drag-and-drop-reordering", "The grip, the drop indicator and what may be dragged."),
         new("interaction-guidelines.md#keyboard-accessible-reordering", "The keys that move a row without a pointer."),
         new("interaction-guidelines.md#auto-save-no-save-buttons", "Why a rename and a tick commit without asking."),
