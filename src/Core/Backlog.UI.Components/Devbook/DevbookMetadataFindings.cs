@@ -268,7 +268,7 @@ public static class DevbookMetadataFindings
             findings.Add(Error("sync", $"“{value}” is not a direction: {string.Join(", ", DevbookSync.Directions)}."));
         }
 
-        if (DevbookSync.FolderOverview(folder) is null)
+        if (!DevbookSync.TakesDirection(folder))
         {
             findings.Add(Error("sync", "This folder takes no sync direction: only domain/, arc42/ and design/ do."));
             return;

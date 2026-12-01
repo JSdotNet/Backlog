@@ -388,6 +388,43 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         component.WaitForAssertion(() => Assert.Contains("Core", component.Find("[data-testid='domain-context-page']").TextContent, StringComparison.Ordinal), Patience);
     }
 
+    private const string Concepts = """
+        # 08. Cross-cutting Concepts
+
+        ```meta
+        type: chapter
+        ```
+
+        ## Strategic rules
+
+        ```meta
+        related: [.devbook/arc42/05-building-block-view.md]
+        ```
+
+        - Sync carries documents between devices without reading them. See [Tasks](../domain/tasks/context.md).
+        """;
+
+    /// <summary>Once context-map.md is gone, List reads the strategic rules from the
+    /// chapter migration 039 moved them to, and a link in them resolves from there.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_the_rules_come_from_chapter_8()
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, withConcepts: true);
+
+        var view = await harness.Context.Services.GetRequiredService<DomainDevbookStore>().LoadAsync(harness.RepositoryAlias, TestContext.Current.CancellationToken);
+        var read = DomainViewContextMapPage.Read(view, await DomainContextMapSource.CatalogAsync(harness.Context.Services.GetRequiredService<C4DevbookStore>(), harness.RepositoryAlias));
+        Assert.Null(read.Problem);
+        Assert.Equal(".arc42/08-crosscutting-concepts.md", read.DocumentPath);
+        Assert.Single(read.Map.RuleCards);
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MenuItem(component, "Context Map")), Patience);
+        await ClickMenuItemAsync(component, "Context Map");
+        component.WaitForAssertion(() => Assert.Equal(2, component.FindAll("[data-testid='context-map-card']").Count), Patience);
+        await component.InvokeAsync(() => component.Find("[data-testid='context-map-page-tab-list']").Click());
+        Assert.Contains("without reading them", component.Find("[data-testid='context-map-list-rules']").TextContent, StringComparison.Ordinal);
+    }
+
     /// <summary>With neither a workspace nor a context map, the contexts still load
     /// and the menu offers no Context map row to open on an empty map; the page,
     /// reached anyway, says why.</summary>
@@ -423,7 +460,9 @@ public sealed class DomainViewContextMapPageTests : IDisposable
     /// <param name="withWorkspace">Whether an architecture folder holds a C4 workspace
     /// and each context.md names its element in it (devbook contract 39).</param>
     /// <param name="withContextMap">Whether context-map.md is still beside the contexts.</param>
-    private Harness CreateHarness(string? cloneDirectory = null, bool withModel = false, bool withWorkspace = false, bool withContextMap = true)
+    /// <param name="withConcepts">Whether the architecture folder holds chapter 8, with
+    /// the published languages and strategic rules migration 039 moved there.</param>
+    private Harness CreateHarness(string? cloneDirectory = null, bool withModel = false, bool withWorkspace = false, bool withContextMap = true, bool withConcepts = false)
     {
         var temp = new TemporaryDirectory("backlog-domain-view-context-map-page");
         _temps.Add(temp);
@@ -439,6 +478,7 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         {
             Directory.CreateDirectory(Path.Combine(root, ".arc42"));
             File.WriteAllText(Path.Combine(root, ".arc42", "workspace.dsl"), Workspace);
+            if (withConcepts) File.WriteAllText(Path.Combine(root, ".arc42", "08-crosscutting-concepts.md"), Concepts);
         }
         if (withModel)
         {

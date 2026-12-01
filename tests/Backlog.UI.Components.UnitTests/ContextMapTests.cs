@@ -575,7 +575,8 @@ public sealed class ContextMapTests
             if (c4 is not null) elements.Add(new ContextMapElement(folder.Name, c4[3..].Trim().Trim('[', ']').Split(',')[0].Trim()));
         }
         var workspace = CommittedWorkspace.Read();
-        return ContextMaps.FromWorkspace(workspace, elements, sources);
+        var concepts = File.ReadAllText(RepositoryRoot.File(".devbook", "arc42", "08-crosscutting-concepts.md"));
+        return ContextMaps.FromWorkspace(workspace, elements, sources, concepts: concepts);
     }
 
     [Fact]
@@ -620,10 +621,12 @@ public sealed class ContextMapTests
         }
 
         // The published languages and strategic rules moved to chapter 8 with the
-        // migration, and the page does not read them from there yet: the workspace
-        // map carries none.
-        Assert.Empty(map.Contracts);
-        Assert.Empty(map.RuleCards);
+        // migration, and the map reads them from there: every row and every rule.
+        Assert.True(map.Contracts.Count >= 15, $"{map.Contracts.Count} contracts");
+        Assert.True(map.RuleCards.Count >= 6, $"{map.RuleCards.Count} rules");
+        Assert.Equal(string.Empty, map.Title);
+        // Each named context says why it exists: its element's description.
+        Assert.All(map.Contexts.Where(c => c.Named), c => Assert.False(string.IsNullOrWhiteSpace(c.Why), $"{c.Slug} has no Why"));
     }
 
     [Fact]

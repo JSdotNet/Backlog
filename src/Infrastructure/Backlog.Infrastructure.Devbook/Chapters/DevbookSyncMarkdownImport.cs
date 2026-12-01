@@ -28,7 +28,7 @@ public static class DevbookSyncMarkdownImport
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folderRoot);
 
-        if (DevbookSync.FolderOverview(folder) is null || !Directory.Exists(folderRoot)) return [];
+        if (!DevbookSync.TakesDirection(folder) || !Directory.Exists(folderRoot)) return [];
 
         var statements = new List<(string, string)>();
         var root = Path.GetFullPath(folderRoot);

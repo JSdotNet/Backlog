@@ -9,7 +9,9 @@ namespace Backlog.Desktop.UI.Devbook;
 /// the element's tag is its subdomain class, and the workspace's relationships are the
 /// lines. Until a repository has migrated, no <c>context.md</c> names one and
 /// <c>context-map.md</c> is read instead — so the view stands on either side of the
-/// migration, and while it runs with the app open.
+/// migration, and while it runs with the app open. Once <c>context-map.md</c> is gone,
+/// the published languages and the strategic rules are read from the chapter the
+/// migration moved them to, <c>arc42/08-crosscutting-concepts.md</c>.
 /// </summary>
 internal static class DomainContextMapSource
 {
@@ -22,10 +24,17 @@ internal static class DomainContextMapSource
         var markdown = ContextMapMarkdown(view);
         if (Workspace(catalog) is { } workspace && Elements(catalog!) is { Count: > 0 } elements)
         {
-            return ContextMaps.FromWorkspace(workspace, elements, sources, markdown);
+            return ContextMaps.FromWorkspace(workspace, elements, sources, markdown, markdown is null ? Concepts(view)?.Text : null);
         }
         return markdown is null ? null : ContextMaps.Read(markdown, sources);
     }
+
+    /// <summary>The architecture folder's cross-cutting concepts chapter beside the
+    /// domain folder — where migration 039 moved the published languages and the
+    /// strategic rules — as the path a relative link in it resolves against and its
+    /// text; <see langword="null"/> when there is none.</summary>
+    public static (string Path, string Text)? Concepts(DomainDevbookView view) =>
+        DomainDevbookStore.ReadArchitectureChapter(view, "08-crosscutting-concepts.md");
 
     /// <summary>The C4 catalog for <paramref name="alias"/>, or <see langword="null"/>
     /// where the host composes no C4 store or the architecture folder cannot be read:
