@@ -33,6 +33,48 @@ public sealed class BrainLifeTests : IDisposable
         Assert.Equal(life, BrainLife.Of(field, path));
 
     [Theory]
+    [InlineData(null, "Werk/plan.md", "work")]
+    [InlineData(null, "werk/projects/launch.md", "work")]
+    [InlineData(null, "Werk/personal/aside.md", "work")]
+    [InlineData("personal", "Werk/plan.md", "personal")]
+    [InlineData(null, "Thuis\\garden.md", "personal")]
+    [InlineData(null, "projects/Werk/plan.md", null)]
+    [InlineData(null, "Werk.md", null)]
+    [InlineData(null, "Work/plan.md", "work")]
+    public void A_lens_folder_gives_its_notes_its_life_whatever_its_name(string? field, string? path, string? life) =>
+        Assert.Equal(life, BrainLife.Of(field, path, [new BrainLensFolder("Werk", "work"), new BrainLensFolder("Thuis", "personal")]));
+
+    [Fact]
+    public void A_lens_folder_by_another_name_is_built_and_read_back_with_its_life()
+    {
+        Write("CONVENTIONS.md", "# Conventions\n\n## Lens\n\n| Folder | Life |\n|---|---|\n| Werk | work |\n| `Thuis` | Personal |\n");
+        Write("Werk/projects/launch.md", "# Launch\n");
+        Write("Werk/home.md", "# Home\n\n```meta\nlife: personal\n```\n");
+        Write("Thuis/garden.md", "# Garden\n");
+        Write("projects/loose.md", "# Loose\n");
+        var target = DatabaseFor(Brain)!;
+        Assert.True(DevbookDatabaseBuilder.Build(Brain, target, BrainCorpusProfile.Instance, TestContext.Current.CancellationToken));
+
+        using (var database = DevbookDatabase.TryOpen(target))
+        {
+            Assert.NotNull(database);
+            Assert.Equal(
+                new Dictionary<string, string>
+                {
+                    ["Thuis/garden.md"] = "personal",
+                    ["Werk/home.md"] = "personal",
+                    ["Werk/projects/launch.md"] = "work",
+                },
+                database.Lives());
+        }
+
+        // Written since the build: its lens folder still answers.
+        using var reader = new BrainLifeReader(() => Brain, DatabaseFor);
+        Assert.Equal("work", reader.LifeOf("Werk/new.md"));
+        Assert.Null(reader.LifeOf("projects/loose.md"));
+    }
+
+    [Theory]
     [InlineData(BrainLifeLens.All, null, true)]
     [InlineData(BrainLifeLens.All, "work", true)]
     [InlineData(BrainLifeLens.Work, "work", true)]

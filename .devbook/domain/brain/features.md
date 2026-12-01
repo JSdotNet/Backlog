@@ -159,12 +159,14 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 
 See only the work notes, or only the personal ones, in one Brain. The Brain mode of the pane carries an **All / Work / Personal** lens beside its tabs. It filters every tab, the collections included. All is the default and shows every note, those with no [life](domain.md#life) too.
 
-A note's life is its `life` field, `work` or `personal`. A note without it takes its life from a folder named `work` or `personal`, in any case, anywhere in its path. The field wins over the folder (local ADR 0076 §1).
+A note's life is its `life` field, `work` or `personal`. A note without it takes its life from the lens folder it is filed in, whatever that folder is called, else from a folder named `work` or `personal`, in any case, anywhere in its path. The field wins over the folder (local ADR 0076 §1 and §2).
 
 The person's own top-level `Work/` and `Personal/` folders stay where they are; the app never moves them. `CONVENTIONS.md` lists them in a `## Lens` table, each folder with its life value, and a folder listed there is a **lens folder**, not a tab:
 
 - a lens folder's first-level subfolder named like an area's folder merges into that area's tab, so `Work/projects/` shows under Projects with life `work`;
 - every other note in a lens folder shows under the Areas tab, in a group named after the lens folder.
+
+Every note in a lens folder takes the folder's life unless its own `life` field says otherwise, so `| Werk | work |` makes `Werk/` work. Its `para` stays the lens folder's name: the pane merges `Work/projects/` into Projects, but the database records where the file lives, as it does for every note; a note that wants another PARA area names it in its `para` field.
 
 ## Collections
 
@@ -237,6 +239,7 @@ The Books tab is the shelf itself, with no chapter tree beside it:
 - A search matches title, author and series. **Author** chips narrow the list and the **Series** chips to that author's books, and **Standalone** picks the books in no series.
 - The table shows each book's title over the first line of its note, its series and index, its author and, on Read, its rating as stars. It sorts by series, then `series-index`, with standalone books last.
 - Beside the table, the selected book shows its 1–5 star rating as a radio group on Read, **Mark as read** on Wishlist, its note in a text area saved when the field is left, and its file path. Mark as read sets `status: read` and adds the current month to `read`.
+- The [life lens](#life-lens) narrows the shelf: under Work or Personal the lists, their counts and the Author and Series chips hold only the books of that life, and a chip the lens leaves no book under lets go.
 - **Add book** asks for a title, author, series, index and Read or Wishlist. It writes `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields when there is none, and never overwrites a file.
 
 Every change is written into the book's own `meta` block or body; the shelf keeps nothing else.
