@@ -320,8 +320,7 @@ sequenceDiagram
   - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0009), a `note` folds into its own view (ADR 0025).
 - **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0032).
 - **The roadmap plan is kept the same way.** A `roadmap-plan` document, or a `work-plan` one since local ADR 0073 §10, is taken out of the page whole. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
-- **My Day is arithmetic**, as `.devbook/domain/work/domain.md#my-day` defines it. With Clear My Day overnight on, the list is the rows whose `in_my_day_on` is the phone's local date and whose status is not `archived`. With it off, an unfinished row with an earlier date stays. A row with `completed_on` today is in Done today. The phone applies the desktop's rule (ADR 0032 §5).
-- **A plan is in by the same rule.** Its stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug; it is finished on the day its last entry was ticked. Each plan in is one line above the task groups: name, done of total and run state, never its entries. The phone has no session queue, so the run state reads off the entries alone: In progress, Blocked, the ready count, Draft or Done.
+- **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
 - **Other rows group by agenda time** against the phone's clock into Now, Agenda and Anytime today (`.devbook/domain/work/features.md#my-day`); a carried row has none and sits in Anytime today.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
 - **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0005).
@@ -359,8 +358,7 @@ sequenceDiagram
 ```
 
 - **The phone never spawns an occurrence.** The desktop's merge runs Occurrence Spawning, as the desktop's own tick does. The successor is a desktop write that the next sync pushes and the phone pulls.
-- **Nothing spawns twice.** A re-pull changes nothing, because the merge refuses a version it holds. A task that arrives already ticked, never seen before, spawns nothing. Two desktops derive the same successor id, so the replica keeps one document. A desktop holding the successor, live or deleted, spawns nothing.
-- **An untick leaves the successor**, as the desktop's own untick does (`.devbook/domain/work/domain.md#occurrence-spawning`).
+- **Nothing spawns twice.** The merge refuses a version it holds, and two desktops derive the same successor id, so the replica keeps one document. Which tick spawns and which does not is [Recurring tasks](../domain/work/requirements.md#recurring-tasks).
 
 ## Sync Item Lifecycle
 
@@ -583,11 +581,11 @@ sequenceDiagram
 
 - **The push carries no body.** It is data-only; the OS notification shows the title and summary. The phone pulls the feed before showing the entry, since the actions come from the pulled answer spec, and pulls the body when the person opens it.
 - **Only a transition pushes.** The service pushes when a notification is new or changes state; the owner's 10-minute presence re-push sends nothing.
-- **The tray answers only what fits.** A single-choice question with up to three choices gets one action per choice. An open answer gets an inline reply, beside up to two choices. Any other question, an owner-only one included, gets no actions; a tap opens the notification in the app.
+- **The tray answers only what fits.** Which questions get actions is [Answering from another device](../domain/notifications/requirements.md#answering-from-another-device); any other question opens in the app.
 - **An offline owner delays the answer, not the reply.** The reply waits in the `notificationReplies` container. The phone shows "delivers on wake" until Desktop A wakes, pulls and accepts it.
 - **A missed nudge costs only time.** Desktop A runs a full exchange on every nudge and one to catch up when its socket opens. While a question is open and the socket is down, it polls for replies every two minutes.
 - **The answer survives a restart.** Desktop A stores the accepted answer in SQLite before calling the source's handler and replays it to a handler that was not running. The handler must therefore accept the same answer twice.
-- **A late reply is rejected with its reason.** A reply to a question already answered or closed is rejected, and the phone shows which answer won.
+- **A late reply is rejected with its reason**, by the [Reply](../domain/notifications/domain.invariants.md#invariant-a-reply-to-a-closed-question-is-rejected) invariant, and the phone shows which answer won.
 
 ## Talk Note Attach
 

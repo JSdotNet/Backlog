@@ -2,6 +2,7 @@
 
 ```meta
 type: dependencies
+related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -12,11 +13,12 @@ type: dependencies
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Capture = customer of Inbox intake) | Async handoff into the Inbox's [incoming queue](../inbox/features.md#incoming-queue) | `.devbook/domain/capture/domain.md#itemcaptured` | The Inbox accepts normalized captures and owns the resulting Inbox Item lifecycle. |
-| External sources (listed below) | ACL | Polling / event intake via source adapters | `.devbook/domain/capture/domain.md#source-adapter` | Adapters acquire and normalize third-party content, so its formats never leak downstream. |
+| [Inbox](../inbox/domain.md#inbox-item) | Customer/Supplier (Capture = customer of Inbox intake) | Async handoff ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/capture/domain.md#itemcaptured` | The Inbox accepting a normalized capture into its [incoming queue](../inbox/features.md#incoming-queue). |
+| External sources (listed below) | ACL | Polling and event intake | `.devbook/domain/capture/domain.md#source-adapter` | Third-party content to normalize. |
 
 - **Inbox:** From another device a capture travels through the sync replica. On
-  the desktop, a source monitor hands a new entry to the `IInboxIntake` port in-process.
+  the desktop, a source monitor hands a new entry to the Inbox in-process
+  ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)).
 - **External sources:**
   - YouTube;
   - websites/RSS;
@@ -28,7 +30,7 @@ type: dependencies
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Capture = supplier) | Subscribes to async `ItemCaptured` | `.devbook/domain/capture/domain.md#itemcaptured` | The normalized capture shape (title, `body_md`, source, tags, `captured_at`) and preserved source link. |
+| [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Capture = supplier) | Published event | `.devbook/domain/capture/domain.md#itemcaptured` | The normalized capture shape and its source link. |
 
 ## Notes
 

@@ -49,7 +49,7 @@ public class CatalogOnlyDelegationTests
     public async Task Every_port_member_is_forwarded_in_the_catalog_only_configuration(string member)
     {
         var recorder = DispatchProxy.Create<IDevToolService, Recorder>();
-        var service = new DevToolService(recorder);
+        var service = new DevToolService(recorder) { Machine = TestMachine.DevPc };
         var method = typeof(IDevToolService).GetMethod(member)!;
 
         // Cancelled, so that a member which failed to forward gives up at its

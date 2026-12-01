@@ -209,7 +209,7 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
 - `.agents/rules/ui-components.md` — shared component adoption in the
   application screens.
 - `.agents/rules/storybook.md` — authoring a storybook page and a
-  story; the rules it satisfies are in `.devbook/design/README.md#living-reference-the-ui-storybook`.
+  story, and the rules every page and story keeps.
 - `.agents/rules/mcp-usage.md` — guidance authority order and which MCP servers remain in use.
 - `.claude/skills/run-backlog/SKILL.md` — the `run` procedure; `.agents/skills/` holds the
   `capture`, `diagnose` and `estimate` procedures.

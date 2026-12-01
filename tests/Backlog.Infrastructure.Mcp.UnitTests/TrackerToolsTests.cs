@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 
 using Backlog.Modules.Sessions.Abstractions;
@@ -1044,6 +1045,105 @@ public class TrackerToolsTests
             tools.CreateItemAsync("   ", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("entry.title_required", failure.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The incident behind entries 20–28 of <c>+c4-zoom-navigation</c>: a
+    /// metadata line written without backticks was saved as body prose, so the entry
+    /// lost its plan tag, id and effort and fell out of its plan into Flat. The tool
+    /// refuses it instead, naming the line rewritten with backticks so the session
+    /// can retry in one step, and saves nothing.</summary>
+    [Fact]
+    public async Task Create_item_refuses_a_metadata_line_written_without_backticks()
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        var failure = await Assert.ThrowsAsync<McpException>(() =>
+            tools.CreateItemAsync(
+                "# 22 - Show a TDR's decision chain\n\n"
+                + "prompt !ready +c4-zoom-navigation id:c4-tdr-chain repo:Backlog effort:3\n\n"
+                + "Walk the chain of decisions behind a TDR.",
+                cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Contains(TaskEntryErrorCodes.MetadataLineNotBackticked, failure.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "`prompt` `!ready` `+c4-zoom-navigation` `id:c4-tdr-chain` `repo:Backlog` `effort:3`",
+            failure.Message,
+            StringComparison.Ordinal);
+        Assert.Empty(entries.Saves);
+        Assert.Equal(0, entries.Counts);
+    }
+
+    /// <summary>The same entry with its metadata line backticked files into its plan:
+    /// type, status, plan tag, id, effort and repository all read off the line, and the
+    /// line is not left behind in the body.</summary>
+    [Fact]
+    public async Task Create_item_reads_a_backticked_metadata_line_into_the_entry()
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        await tools.CreateItemAsync(
+            "# 22 - Show a TDR's decision chain\n\n"
+            + "`prompt` `!ready` `+c4-zoom-navigation` `id:c4-tdr-chain` `repo:Backlog` `effort:3`\n\n"
+            + "Walk the chain of decisions behind a TDR.",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        var saved = EntryTextParser.Parse(Assert.Single(entries.Saves).RawText);
+
+        Assert.Equal(EntryType.Prompt, saved.Type);
+        Assert.Equal(EntryStatus.Ready, saved.Status);
+        Assert.Contains("+c4-zoom-navigation", saved.Tags);
+        Assert.Equal("c4-tdr-chain", saved.ImportItemId);
+        Assert.Equal(3, saved.Effort);
+        Assert.Equal(["Backlog"], saved.RepoIds);
+        Assert.Equal("Walk the chain of decisions behind a TDR.", saved.Body);
+    }
+
+    /// <summary>Prose stays prose: a first body line that merely mentions a type word,
+    /// a <c>+tag</c> or a <c>key:value</c>, or is one bare word, saves as before.</summary>
+    [Theory]
+    [InlineData("Write a prompt for +c4-zoom-navigation that sets effort:3 on each entry.")]
+    [InlineData("prompt")]
+    [InlineData("Ready when the review lands.")]
+    public async Task Create_item_saves_a_prose_first_line_unchanged(string firstLine)
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        await tools.CreateItemAsync($"# A plain entry\n\n{firstLine}\n\nMore prose.", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.StartsWith(firstLine, EntryTextParser.Parse(Assert.Single(entries.Saves).RawText).Body, StringComparison.Ordinal);
+    }
+
+    /// <summary>A step heading as the first body line is structure, not a metadata
+    /// line: <c>## Plan</c> saves as an ordinary entry with its step.</summary>
+    [Fact]
+    public async Task Create_item_saves_an_entry_whose_first_body_line_is_a_step_heading()
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        await tools.CreateItemAsync("# Fix X\n\n## Plan\nRead the logs.", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("## Plan", EntryTextParser.Parse(Assert.Single(entries.Saves).RawText).Body, StringComparison.Ordinal);
+    }
+
+    /// <summary>The tool's own description is what a calling session reads before it
+    /// writes an entry, so it states the rule the refusal enforces.</summary>
+    [Fact]
+    public void Create_item_describes_the_backticked_metadata_line()
+    {
+        var method = typeof(TrackerTools).GetMethod(nameof(TrackerTools.CreateItemAsync))!;
+        var description = method.GetCustomAttribute<DescriptionAttribute>()!.Description;
+        var rawText = method.GetParameters().Single(p => p.Name == "rawText").GetCustomAttribute<DescriptionAttribute>()!.Description;
+
+        foreach (var text in new[] { description, rawText })
+        {
+            Assert.Contains("backtick", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("`+plan`", text, StringComparison.Ordinal);
+            Assert.Contains("`id:<slug>`", text, StringComparison.Ordinal);
+        }
     }
 
     // --- the shape of the surface -------------------------------------------

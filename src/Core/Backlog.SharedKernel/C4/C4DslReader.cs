@@ -57,6 +57,68 @@ public sealed record C4ReadOptions
     /// <summary>What resolves an <c>!include</c>. Without one no include is
     /// expanded, and under <see cref="C4IdMode.Drawing"/> each is reported.</summary>
     public C4IncludeResolver? Include { get; init; }
+
+    /// <summary>What reads an image view's <c>mermaid</c> file, once
+    /// <see cref="C4ImageSource.Locate"/> has accepted its path: the file, or null
+    /// when it is missing or may not be read. Without one only the path's shape is
+    /// checked and no text is read, as <c>c4.mjs</c>'s <c>parseWorkspace</c> does.</summary>
+    public C4IncludeResolver? Source { get; init; }
+}
+
+/// <summary>
+/// Where an image view's source may live (devbook contract 39, <c>c4.mjs</c>
+/// <c>generatedSource</c>): a relative <c>.mmd</c> path, resolved from the file the
+/// statement stands in, that lands inside <c>c4/generated/</c> beside the
+/// workspace — a generated file no person edits. Worked on <c>/</c>-separated
+/// labels, so the answer is the same on every platform.
+/// </summary>
+public static class C4ImageSource
+{
+    /// <summary>The folder, beside the workspace, an image view's source comes from.</summary>
+    public const string Folder = "c4/generated";
+
+    /// <summary>The file label the target resolves to, or the problem with it.</summary>
+    public static (string? File, string? Problem) Locate(string target, string? fromFile, string? workspaceFile)
+    {
+        if (System.Text.RegularExpressions.Regex.IsMatch(target, "^[a-z][a-z0-9+.-]*:", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            || target.StartsWith('/') || target.StartsWith('\\'))
+        {
+            return (null, $"`mermaid {target}`: only a relative path is supported.");
+        }
+
+        if (!target.EndsWith(".mmd", StringComparison.OrdinalIgnoreCase)) return (null, $"`mermaid {target}` is not a `.mmd` file.");
+
+        var workspace = (workspaceFile ?? "workspace.dsl").Replace('\\', '/');
+        var folder = Join(Directory(workspace), Folder);
+        var file = Join(Directory((fromFile ?? workspace).Replace('\\', '/')), target.Replace('\\', '/'));
+        if (!file.StartsWith(folder + "/", StringComparison.Ordinal))
+        {
+            return (null, $"`mermaid {target}` lands outside `{folder}`, the only folder an image view's source comes from: a generated file no person edits.");
+        }
+
+        return (file, null);
+    }
+
+    private static string Directory(string label)
+    {
+        var slash = label.LastIndexOf('/');
+        return slash < 0 ? "." : label[..slash];
+    }
+
+    /// <summary><c>path.posix.join</c>: the segments joined and normalised, <c>.</c>
+    /// dropped and <c>..</c> applied.</summary>
+    private static string Join(string left, string right)
+    {
+        var parts = new List<string>();
+        foreach (var segment in $"{left}/{right}".Split('/'))
+        {
+            if (segment is "" or ".") continue;
+            if (segment == ".." && parts.Count > 0 && parts[^1] != "..") parts.RemoveAt(parts.Count - 1);
+            else parts.Add(segment);
+        }
+
+        return parts.Count == 0 ? "." : string.Join('/', parts);
+    }
 }
 
 /// <summary>
@@ -147,7 +209,7 @@ public static class C4DslReader
             tokens = ExpandIncludes(tokens, include, options.Ids, options.File is null ? [] : [options.File]);
         }
 
-        return new Parser(tokens, options.Ids).ParseWorkspace();
+        return new Parser(tokens, options.Ids, options.File, options.Source).ParseWorkspace();
     }
 
     /// <summary>
@@ -218,16 +280,21 @@ public static class C4DslReader
         _ => parent is C4ElementKind.DeploymentNode
     };
 
-    private sealed class Parser(IReadOnlyList<C4Token> tokens, C4IdMode mode)
+    private sealed class Parser(IReadOnlyList<C4Token> tokens, C4IdMode mode, string? workspaceFile, C4IncludeResolver? source)
     {
         private readonly bool _generator = mode == C4IdMode.Generator;
         private readonly List<C4Element> _elements = [];
         private readonly List<PendingRelationship> _relationships = [];
         private readonly List<C4View> _views = [];
+        private readonly List<C4View> _images = [];
         private readonly List<C4Problem> _problems = [];
         private readonly List<C4ElementStyle> _styles = [];
         private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _viewKeys = new(StringComparer.OrdinalIgnoreCase);
+
+        // The drawing's deployment environments by assigned identifier: a deployment
+        // view may name its environment either way, and elements carry the name.
+        private readonly Dictionary<string, string> _environmentNames = new(StringComparer.OrdinalIgnoreCase);
 
         // The generator's own bookkeeping: its named elements by lower-cased
         // identifier, first declaration first; the ids it made up; the instances
@@ -346,7 +413,17 @@ public static class C4DslReader
                     continue;
                 }
 
-                if (_generator && head.IsWord("tags") && parent is not null && !hasBlock) continue;
+                if (head.IsWord("!element"))
+                {
+                    Reopen(parts, hasBlock, parent, group);
+                    continue;
+                }
+
+                if (head.IsWord("tags") && parent is not null && !hasBlock)
+                {
+                    if (!_generator) AddTags(parent, Values(parts, 1).FirstOrDefault());
+                    continue;
+                }
 
                 // Read rather than skipped, and only inside an element. This is where
                 // c4hero keeps what Structurizr has no field for — the owning team, a
@@ -376,10 +453,14 @@ public static class C4DslReader
                         continue;
                     }
 
-                    if (!_generator && ReferenceEquals(keyword, head))
+                    // `production = deploymentEnvironment "Azure"` is as valid as the
+                    // bare form; the drawing matches views on the name, not the identifier.
+                    if (!_generator)
                     {
-                        var environment = Values(parts, 1).FirstOrDefault() ?? "Default";
-                        if (hasBlock) ParseDeployment(new Environment(null, environment), null, group);
+                        var assigned = ReferenceEquals(keyword, head) ? null : head.Text;
+                        var environment = Values(parts, KeywordIndex(parts) + 1).FirstOrDefault() ?? "Default";
+                        if (assigned is not null) _environmentNames.TryAdd(assigned, environment);
+                        if (hasBlock) ParseDeployment(new Environment(assigned, environment), null, group);
                         continue;
                     }
                 }
@@ -404,6 +485,61 @@ public static class C4DslReader
 
                 Unhandled(head, hasBlock, "model");
             }
+        }
+
+        /// <summary>
+        /// <c>!element &lt;identifier&gt; { … }</c> at the top of the model (devbook
+        /// 1.38.0, <c>c4.mjs</c> <c>reopen</c>): reopens a system or a container
+        /// declared before it, so a file generated into <c>c4/generated/</c> can add the
+        /// elements it owns to a hand-written parent, and the hand-written workspace
+        /// can add to a generated one. Its block reads as that element's own. What
+        /// <c>c4.mjs</c> refuses is reported in its words and the block skipped.
+        /// </summary>
+        private void Reopen(IReadOnlyList<C4Token> parts, bool hasBlock, C4Element? parent, string? group)
+        {
+            var head = parts[0];
+            var target = Values(parts, 1).FirstOrDefault();
+
+            void Refuse(string message)
+            {
+                Problem(head, message);
+                if (hasBlock) SkipBlock();
+            }
+
+            if (parent is not null || group is not null) { Refuse("`!element` stands at the top of the model, outside every element and group; it was skipped."); return; }
+            if (!hasBlock) { Refuse("`!element` has no block, so it adds nothing."); return; }
+            if (string.IsNullOrEmpty(target)) { Refuse("`!element` names no element; its block was skipped."); return; }
+
+            var element = _generator
+                ? _named.GetValueOrDefault(target.ToLowerInvariant())
+                : _elements.FirstOrDefault(candidate => string.Equals(candidate.Id, target, StringComparison.OrdinalIgnoreCase));
+
+            if (element is null) { Refuse($"`!element {target}` names no element declared before it; its block was skipped."); return; }
+
+            if (element.Kind is not (C4ElementKind.SoftwareSystem or C4ElementKind.Container))
+            {
+                Refuse($"`!element {target}` reopens a {Camel(element.Kind)}; only a softwareSystem or a container is reopened.");
+                return;
+            }
+
+            ParseModel(element, null);
+        }
+
+        private static string Camel(C4ElementKind kind)
+        {
+            var name = kind.ToString();
+            return char.ToLowerInvariant(name[0]) + name[1..];
+        }
+
+        /// <summary><c>tags "A, B"</c> inside an element's block: added to the tags its
+        /// declaration carried, as <c>c4.mjs</c> adds them.</summary>
+        private void AddTags(C4Element parent, string? tags)
+        {
+            var index = _elements.FindIndex(element => string.Equals(element.Id, parent.Id, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return;
+
+            var element = _elements[index];
+            _elements[index] = element with { Tags = [.. element.Tags, .. SplitTags(tags).Where(tag => !element.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase))] };
         }
 
         /// <summary>The generator's <c>[id =] deploymentEnvironment "Name" { … }</c>,
@@ -519,7 +655,7 @@ public static class C4DslReader
 
             var id = _generator
                 ? GeneratorId(assigned ?? $"~{GeneratorSlug(name)}", parent, environment)
-                : DrawingId(assigned ?? Anonymous(name), parent);
+                : DrawingId(assigned ?? Anonymous(name), parent, environment);
 
             var element = new C4Element(id, kind, name, description, technology, tags, parent?.Id, group, null, environment?.Name)
             {
@@ -550,7 +686,7 @@ public static class C4DslReader
             // itself, so reusing that identifier would shadow the container.
             var id = _generator
                 ? GeneratorId(assigned ?? $"~{GeneratorSlug(target!)}-instance", parent, environment)
-                : DrawingId(assigned ?? Anonymous($"{target}-instance"), parent);
+                : DrawingId(assigned ?? Anonymous($"{target}-instance"), parent, environment);
 
             var element = new C4Element(
                 id,
@@ -582,8 +718,13 @@ public static class C4DslReader
             return element;
         }
 
-        private string DrawingId(string local, C4Element? parent) =>
-            _hierarchical && parent is not null ? $"{parent.Id}.{local}" : local;
+        /// <summary>The drawing's identifier: under hierarchical identifiers, under
+        /// its parent, or at the top of a named environment under the environment.</summary>
+        private string DrawingId(string local, C4Element? parent, Environment? environment = null)
+        {
+            var prefix = parent?.Id ?? environment?.Id;
+            return _hierarchical && prefix is not null ? $"{prefix}.{local}" : local;
+        }
 
         /// <summary>The generator's identifier: an unnamed element is always under
         /// its parent, and under hierarchical identifiers everything is under its
@@ -699,6 +840,12 @@ public static class C4DslReader
                     continue;
                 }
 
+                if (head.IsWord("image"))
+                {
+                    ParseImageView(parts, hasBlock);
+                    continue;
+                }
+
                 if (head.Kind == C4TokenKind.Word && ViewKeywords.TryGetValue(head.Text, out var kind))
                 {
                     ParseView(kind, parts, hasBlock);
@@ -707,6 +854,104 @@ public static class C4DslReader
 
                 Unhandled(head, hasBlock, "views");
             }
+        }
+
+        /// <summary>The sources Structurizr's image view takes; only <c>mermaid</c>
+        /// is in the subset.</summary>
+        private static readonly HashSet<string> ImageSources = new(StringComparer.OrdinalIgnoreCase) { "mermaid", "plantuml", "kroki", "image" };
+
+        /// <summary>
+        /// <c>image &lt;component&gt; &lt;key&gt; { mermaid &lt;file&gt; }</c>: the scope, the key, a
+        /// <c>title</c>, a <c>description</c> and one source, read as <c>c4.mjs</c>
+        /// <c>imageView</c> reads it (devbook contract 39). The scope must be a
+        /// component; that is judged where the views are checked, not here.
+        /// </summary>
+        private void ParseImageView(IReadOnlyList<C4Token> parts, bool hasBlock)
+        {
+            var head = parts[0];
+            var arguments = Values(parts, 1);
+            var scope = Blank(arguments.ElementAtOrDefault(0));
+            var key = Blank(arguments.ElementAtOrDefault(1));
+            string? title = null;
+            string? description = null;
+            C4ViewSource? found = null;
+            var named = false;
+
+            if (scope is null) Problem(head, "An `image` view needs a scope: the component whose code it draws.");
+
+            if (hasBlock)
+            {
+                foreach (var (body, bodyBlock) in Block())
+                {
+                    var word = body[0];
+                    if (bodyBlock)
+                    {
+                        Unhandled(word, bodyBlock, "image view");
+                        continue;
+                    }
+
+                    if (word.IsWord("title")) { title = Blank(Values(body, 1).FirstOrDefault()); continue; }
+                    if (word.IsWord("description")) { description = Blank(Values(body, 1).FirstOrDefault()); continue; }
+
+                    if (word.Kind == C4TokenKind.Word && ImageSources.Contains(word.Text))
+                    {
+                        named = true;
+                        if (!word.IsWord("mermaid")) { Problem(word, $"`{word.Text}` is outside the supported DSL subset: an image view's source is a `mermaid` file."); continue; }
+                        if (found is not null) { Problem(word, "An image view takes one source; this one was ignored."); continue; }
+
+                        var target = Values(body, 1).FirstOrDefault();
+                        if (string.IsNullOrWhiteSpace(target)) { Problem(word, "`mermaid` names no file."); continue; }
+
+                        var (file, problem) = C4ImageSource.Locate(target, word.File, workspaceFile);
+                        if (problem is not null) { Problem(word, problem); continue; }
+
+                        if (source is null)
+                        {
+                            found = new C4ViewSource(file!, null);
+                            continue;
+                        }
+
+                        if (source(target, word.File) is not { } read)
+                        {
+                            Problem(word, $"`mermaid {target}` could not be read: no such file — the script that generates it has not run — or a link out of `c4/generated/`.");
+                            continue;
+                        }
+
+                        found = new C4ViewSource(read.File, read.Text);
+                        continue;
+                    }
+
+                    Unhandled(word, bodyBlock, "image view");
+                }
+            }
+
+            if (!named) Problem(head, "An `image` view needs a `mermaid` source: a generated `.mmd` file under `c4/generated/`.");
+
+            if (_generator)
+            {
+                _views.Add(new C4View(key ?? string.Empty, C4ViewKind.Image, scope, title, description, [], [], false, null, [])
+                {
+                    File = head.File,
+                    Line = head.Line,
+                    Source = found
+                });
+                return;
+            }
+
+            // One key space for views and images, as c4.mjs keeps it: an image whose
+            // key another view already has is reported rather than renamed, so an
+            // embed never quietly draws the other one.
+            if (key is not null && _viewKeys.Contains(C4Slug.Of(key)))
+            {
+                Problem(head, $"View key `{key}` is used by more than one view.");
+            }
+
+            _images.Add(new C4View(ViewKey(C4ViewKind.Image, key, scope), C4ViewKind.Image, scope, title ?? description, description, [], [], false, null, [])
+            {
+                File = head.File,
+                Line = head.Line,
+                Source = found
+            });
         }
 
         private void ParseView(C4ViewKind kind, IReadOnlyList<C4Token> parts, bool hasBlock)
@@ -736,6 +981,8 @@ public static class C4DslReader
                 ParseGeneratorView(kind, head, key, scope, description, environment, hasBlock);
                 return;
             }
+
+            if (environment is not null && _environmentNames.TryGetValue(environment, out var named)) environment = named;
 
             var includes = new List<string>();
             var excludes = new List<string>();
@@ -1135,7 +1382,17 @@ public static class C4DslReader
                 relationships.Add(new C4Relationship(source, destination, pending.Description, pending.Technology, pending.Tags));
             }
 
-            return new C4Workspace(_name, _description, _elements, relationships, _views, _problems, _styles);
+            foreach (var image in _images)
+            {
+                // A component's code: a scope that names no component draws nothing
+                // the chapter can trust, so it is said rather than drawn quietly.
+                if (image.ScopeId is { } scope && (Resolve(scope, null) is not { } id || _elements.FirstOrDefault(element => string.Equals(element.Id, id, StringComparison.OrdinalIgnoreCase)) is not { Kind: C4ElementKind.Component }))
+                {
+                    _problems.Add(new C4Problem(image.Line, scope, $"An `image` view is scoped to a component; `{scope}` is not one."));
+                }
+            }
+
+            return new C4Workspace(_name, _description, _elements, relationships, _views, _problems, _styles) { Images = _images };
         }
     }
 }

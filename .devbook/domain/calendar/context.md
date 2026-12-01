@@ -3,12 +3,14 @@
 ```meta
 index: root
 type: context
-deployment: module
-related: [.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md, .devbook/domain/context-map.md]
+c4: [backlog.desktop.calendar]
+related: [.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md, .devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md, .devbook/arc42/05-building-block-view.md]
 ```
 
 The Calendar lays what other contexts own out on a month or a week. It owns no data:
 each source draws on it as a [Calendar Layer](domain.md#calendar-layer).
+
+It is a composition, not a context (local ADR 0073 §6); its chapters stay in `domain/` because its requirements live here.
 
 Inside the boundary:
 
@@ -115,7 +117,7 @@ apart from Show plans.
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
+The Calendar has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
 
 ## Dependencies
 

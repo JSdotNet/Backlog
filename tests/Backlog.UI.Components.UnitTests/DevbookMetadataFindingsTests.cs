@@ -241,57 +241,64 @@ public sealed class DevbookMetadataFindingsTests
     }
 
     [Fact]
-    public void The_rules_bounded_context_chapter_and_context_file_report_nothing()
+    public void The_rules_context_file_naming_its_c4_host_reports_nothing()
     {
         Assert.Empty(For(DevbookFolder.Domain, """
-            type: bounded-context
-            deployment: module
-            related: [.devbook/domain/orders/context.md]
-            """));
-
-        Assert.Empty(For(DevbookFolder.Domain, """
-            status: draft
             index: root
             type: context
-            deployment: module
+            c4: [shop.api.orders]
+            related: [.devbook/arc42/building-blocks/orders.md]
             """, DevbookMetadataLevel.File, ".devbook/domain/orders/context.md"));
     }
 
-    [Fact]
-    public void A_bounded_context_whose_type_is_drawn_as_a_mark_is_still_judged_by_its_type()
+    [Theory]
+    [InlineData(DevbookMetadataLevel.Chapter, "type: bounded-context", "a context map section")]
+    [InlineData(DevbookMetadataLevel.File, "type: context-map", "the context map")]
+    public void A_context_map_type_left_from_before_contract_39_is_an_error_naming_the_migration(DevbookMetadataLevel level, string block, string what)
     {
-        // MarkdownView hands the strip the record with `type` taken out wherever
-        // the heading draws it as a mark. The block still states it, and its
-        // `deployment` is legal because of it.
-        var drawn = MetadataReader.Parse("type: bounded-context\ndeployment: service").WithoutType();
-
-        Assert.Null(drawn.Type);
-        Assert.Empty(DevbookMetadataFindings.For(DevbookFolder.Domain, DevbookMetadataLevel.Chapter, drawn));
-    }
-
-    [Fact]
-    public void A_deployment_outside_service_and_module_is_an_error()
-    {
-        var finding = Only(For(DevbookFolder.Domain, "type: bounded-context\ndeployment: lambda"), "deployment");
+        var finding = Only(For(DevbookFolder.Domain, block, level, level == DevbookMetadataLevel.File ? "context-map.md" : null), "type");
 
         Assert.Equal(DevbookFindingSeverity.Error, finding.Severity);
+        Assert.Contains(what, finding.Message, StringComparison.Ordinal);
+        Assert.Contains("039-context-map-joins-c4", finding.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_deployment_on_a_chapter_that_is_not_a_bounded_context_is_a_warning()
+    public void A_retired_type_drawn_as_a_mark_is_still_judged_by_its_type()
     {
-        var finding = Only(For(DevbookFolder.Domain, "type: aggregate\ndeployment: service"), "deployment");
+        // MarkdownView hands the strip the record with `type` taken out wherever
+        // the heading draws it as a mark. The block still states it.
+        var drawn = MetadataReader.Parse("type: bounded-context").WithoutType();
 
-        Assert.Equal(DevbookFindingSeverity.Warning, finding.Severity);
+        Assert.Null(drawn.Type);
+        Assert.Equal(DevbookFindingSeverity.Error, Only(DevbookMetadataFindings.For(DevbookFolder.Domain, DevbookMetadataLevel.Chapter, drawn), "type").Severity);
+    }
+
+    [Theory]
+    [InlineData(DevbookFolder.Domain, DevbookMetadataLevel.File, "type: context\ndeployment: module")]
+    [InlineData(DevbookFolder.Domain, DevbookMetadataLevel.Chapter, "type: aggregate\ndeployment: service")]
+    [InlineData(DevbookFolder.Arc42, DevbookMetadataLevel.Chapter, "deployment: service")]
+    public void A_deployment_left_from_before_contract_39_is_an_error_naming_the_migration(DevbookFolder folder, DevbookMetadataLevel level, string block)
+    {
+        var finding = Only(For(folder, block, level), "deployment");
+
+        Assert.Equal(DevbookFindingSeverity.Error, finding.Severity);
+        Assert.Contains("039-context-map-joins-c4", finding.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(DevbookFolder.Tech, "rating: adopted\nc4: [shop.api]", "c4")]
+    [InlineData(DevbookFolder.Ai, "rating: adopted\nc4-touches: [shop.api]", "c4-touches")]
+    [InlineData(DevbookFolder.Design, "c4: [shop.api]", "c4")]
+    public void C4_fields_outside_arc42_and_domain_are_a_warning(DevbookFolder folder, string block, string field)
+    {
+        Assert.Equal(DevbookFindingSeverity.Warning, Only(For(folder, block), field).Severity);
     }
 
     [Fact]
-    public void A_file_level_deployment_off_context_md_is_a_warning_and_unjudged_without_a_name()
+    public void C4_fields_in_arc42_report_nothing()
     {
-        var finding = Only(For(DevbookFolder.Domain, "type: domain\ndeployment: service", DevbookMetadataLevel.File, "domain.md"), "deployment");
-        Assert.Equal(DevbookFindingSeverity.Warning, finding.Severity);
-
-        Assert.Empty(For(DevbookFolder.Domain, "type: domain\ndeployment: service", DevbookMetadataLevel.File));
+        Assert.Empty(For(DevbookFolder.Arc42, "c4: [shop.api]\nc4-touches: [shop.db]"));
     }
 
     [Theory]

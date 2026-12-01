@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Insights.UI.Extensions;
 
 /// <summary>
-/// Puts the Dashboard's page on the settings screen: the weekly usage reset and
+/// Puts Insights' page on the settings screen: the weekly usage reset and
 /// the spend budget. The working week is Work's, and its page is the plan UI's
 /// (<c>RoadmapSettingsRegistration</c>, local ADR 0073 §1).
 /// </summary>
@@ -22,7 +22,7 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// </remarks>
 public static class InsightsSettingsRegistration
 {
-    /// <summary>The Dashboard page's place among the Product areas pages: first.</summary>
+    /// <summary>The Insights page's place among the Product areas pages: first.</summary>
     public const int Order = 10;
 
     public static IServiceCollection AddInsightsSettings(this IServiceCollection services)

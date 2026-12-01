@@ -58,7 +58,6 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(
             [
                 // Product areas
-                AppFeatures.InboxPane,
                 Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview,
                 DevbookFeatures.LobesAtlas,
                 DevbookFeatures.Search,
@@ -176,18 +175,19 @@ public sealed class AppFeatureSettingsStoreTests
     }
 
     [Fact]
-    public void Inbox_pane_stays_off_until_it_is_asked_for()
+    public void An_unfinished_opt_in_feature_stays_off_until_it_is_asked_for()
     {
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
+        const string weeklyReview = Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview;
 
         var store = new AppFeatureSettingsStore(AppFeatures.All, path);
 
-        Assert.False(store.IsEnabled(AppFeatures.InboxPane));
+        Assert.False(store.IsEnabled(weeklyReview));
 
-        store.SetEnabled(AppFeatures.InboxPane, enabled: true);
+        store.SetEnabled(weeklyReview, enabled: true);
 
-        Assert.True(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(AppFeatures.InboxPane));
+        Assert.True(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(weeklyReview));
     }
 
     [Fact]
@@ -273,8 +273,8 @@ public sealed class AppFeatureSettingsStoreTests
 
     /// <summary>
     /// The always-on switches are retired: the roadmap, the Devbook, the dashboard,
-    /// additional repositories, feedback reporting and the copy button are permanent,
-    /// and the backlog never was switchable. A file that switched any of them off
+    /// additional repositories, feedback reporting, the copy button and the Inbox are
+    /// permanent, and the backlog never was switchable. A file that switched any of them off
     /// still loads, the choice beside them keeps, and the next save carries none of
     /// the retired keys.
     /// </summary>
@@ -284,7 +284,7 @@ public sealed class AppFeatureSettingsStoreTests
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
         string[] retired =
-            ["roadmap", "repository-devbook", "dashboard", "additional-repositories", "feedback-reporting", "copy-entries", "backlog"];
+            ["roadmap", "repository-devbook", "dashboard", "additional-repositories", "feedback-reporting", "copy-entries", "backlog", "inbox-pane"];
 
         File.WriteAllText(path, JsonSerializer.Serialize(new
         {
@@ -300,6 +300,43 @@ public sealed class AppFeatureSettingsStoreTests
         var saved = JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(path))
             .GetProperty("disabledFeatures").EnumerateArray().Select(key => key.GetString()).ToList();
         Assert.Equal([AppFeatureKeys.CopilotCli, TasksFeatures.GitHubIntegration], saved);
+    }
+
+    /// <summary>
+    /// The Inbox's flag is retired: <c>inbox-pane</c> left the catalog with its key
+    /// unrenamed. A file that switched it on, or off, still loads, every other choice
+    /// in it keeps, and the next save writes the key in neither list.
+    /// </summary>
+    [Theory]
+    [InlineData("enabledFeatures")]
+    [InlineData("disabledFeatures")]
+    public void A_stored_inbox_pane_choice_loads_and_is_dropped_on_the_next_save(string list)
+    {
+        using var temp = new TemporaryDirectory("backlog-feature-tests");
+        var path = temp.Combine("features.json");
+        const string weeklyReview = Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview;
+
+        File.WriteAllText(path, JsonSerializer.Serialize(new Dictionary<string, string[]>
+        {
+            ["enabledFeatures"] = list == "enabledFeatures" ? ["inbox-pane", weeklyReview] : [weeklyReview],
+            ["disabledFeatures"] = list == "disabledFeatures"
+                ? ["inbox-pane", TasksFeatures.GitHubIntegration]
+                : [TasksFeatures.GitHubIntegration],
+        }));
+
+        var store = new AppFeatureSettingsStore(AppFeatures.All, path);
+
+        Assert.True(store.IsEnabled(weeklyReview));
+        Assert.False(store.IsEnabled(TasksFeatures.GitHubIntegration));
+        Assert.DoesNotContain("inbox-pane", store.Current.EnabledFeatures);
+        Assert.DoesNotContain("inbox-pane", store.Current.DisabledFeatures);
+
+        store.SetEnabled(AppFeatureKeys.CopilotCli, enabled: false);
+
+        Assert.DoesNotContain("inbox-pane", File.ReadAllText(path), StringComparison.Ordinal);
+        var reloaded = new AppFeatureSettingsStore(AppFeatures.All, path);
+        Assert.True(reloaded.IsEnabled(weeklyReview));
+        Assert.False(reloaded.IsEnabled(TasksFeatures.GitHubIntegration));
     }
 
     /// <summary>

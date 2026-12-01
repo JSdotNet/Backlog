@@ -308,19 +308,19 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("RoadmapBandVisible", home, StringComparison.Ordinal);
     }
 
+    /// <summary>The Inbox's option is guarded only by its surface being registered:
+    /// the registration carries no feature key and the shell reads no Inbox flag.</summary>
     [Fact]
-    public void Inbox_option_and_surface_are_guarded_by_feature_flag()
+    public void Inbox_option_and_surface_are_guarded_by_registration_alone()
     {
         var home = NormalizeLineEndings(File.ReadAllText(FindHomeRazor()));
+        var registration = NormalizeLineEndings(File.ReadAllText(FindModuleFile("Inbox", "InboxSurfaceRegistration.cs")));
 
         Assert.Contains("@if (InboxPaneOptionVisible)", home, StringComparison.Ordinal);
-        Assert.Contains("AppFeatures.InboxPane", home, StringComparison.Ordinal);
+        Assert.DoesNotContain("inbox-feature-status", home, StringComparison.Ordinal);
         Assert.Contains("private bool InboxVisible => TakeoverVisible(InboxSurfaceId);", home, StringComparison.Ordinal);
         Assert.Contains("private bool InboxPaneOptionVisible => TakeoverOffered(InboxSurfaceId);", home, StringComparison.Ordinal);
-        Assert.Contains(
-            "InboxFeatures.Pane,",
-            NormalizeLineEndings(File.ReadAllText(FindModuleFile("Inbox", "InboxSurfaceRegistration.cs"))),
-            StringComparison.Ordinal);
+        Assert.Contains("FeatureKey: null,", registration, StringComparison.Ordinal);
     }
 
     /// <summary>

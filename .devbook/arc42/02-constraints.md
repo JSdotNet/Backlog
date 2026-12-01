@@ -28,9 +28,17 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 - **A repository devbook stays markdown-canonical:** The graph, reading outline, retrieval and diagram indexes are generated and never authoritative. A reader falls back to the markdown when they are absent (`.devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md`).
 - **Cloud is a thin sync/coordination layer:** This is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`). It does no inbox fetching, domain CRUD or full-text search. A replica held only to reconcile devices counts as sync state: it enforces no invariant, answers no UI query and runs no domain logic (`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`). Its one compute beyond coordination is a stateless transcription relay: it hands a phone dictation to Foundry and returns the text, keeping neither (`.devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md`).
 - **Scope-portable dot-folder contract:** A repository's devbook folders sit under
-  `.devbook/` (`.devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md`).
+  `.devbook/` ([Devbook Folders](#devbook-folders)).
   The Brain is one folder per user, outside every repository
   (`.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`).
+
+## Devbook Folders
+
+```meta
+related: [".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md"]
+```
+
+The devbook folders, `arc42`, `domain`, `tech`, `design`, and `ai`, sit under `.devbook/` on the devbook convention, because the devbook checker supports only that layout; keeping the root-level dot-folders would have meant a fork of the generator. `components.devbook` in `.devbook/config.json` records the release and adopted folders, and `devbook:update` is its only writer. The derived layer stays a local build output (local ADRs 0004 and 0015), so nothing under `_meta/` is committed. The product still reads a root-level `.<name>` as the legacy fallback. [Local ADR 0016](adr/0016-knowledge-folders-adopt-the-devbook-convention.md) keeps the history of the move.
 
 ## Organizational & Process Constraints
 

@@ -114,35 +114,8 @@ classDiagram
 
 ## Relationship notes
 
-- `InboxItem` is the aggregate root of an item; `Tag`, `RoutingTarget`,
-  `Source` and `Attachment` are owned value objects.
-- An `Attachment` has two halves. What the capture said about the file (`id`,
-  `name`, `content_type`, `size_bytes`, `sha256`) is fixed once recorded. This
-  machine's copy (`local_path`, `downloaded_at`, `last_error`) changes on
-  every fetch. The bytes are not on the item; they sit in its
-  [attachment folder](domain.md#attachment-folder).
-- `InboxList` and `InboxGroup` are two further, small aggregate roots. An item
-  relates to a list by `list_id`, and a list to a group by `group_id`. These are
-  id references only, never containment. So deleting a list is a write across
-  the items it held, clearing each `list_id`, and ungrouping is a write across
-  the group's lists. Both are local-only and hard-deleted, and nothing
-  replicates them.
-- `Source` carries the `CaptureSource` channel, mirrored from Capture, and the
-  optional person who shared the item.
-- `ContentKind` says what the content is, and `CaptureSource` says how it
-  arrived. The two are independent: the same video can arrive through any
-  channel.
-- `repo_ids` on the root are the repositories a reader assigned while the item
-  waits. `RoutingTarget.repo_ids` are the ones it was routed with, frozen at
-  that moment. `RoutingTarget.task_ids` name the entries Tasks created, one per
-  repository or one when none was assigned. They are ids in another context,
-  not references.
 - Capture sets `captured_at` and the Inbox preserves it. The Inbox sets
-  `received_at` on intake, and the two are kept distinct on purpose. An item
-  that arrived through sync reuses the capture's id as its own.
-- Routing does not embed the target aggregate. It records the destination
-  (`domain`, `repo_ids`, `task_ids`) and hands off via `ItemTriaged`. Tasks and
-  Devbook own the created entities.
+  `received_at` on intake, and the two are kept distinct on purpose.
 - The store keeps two sync flags beside the item: whether it is
   [replica-backed](domain.md#replica-backed-item), and whether its
   acknowledgement to the replica is still pending. They are bookkeeping for the

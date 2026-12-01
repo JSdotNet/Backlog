@@ -237,6 +237,43 @@ public sealed class DevbookMenuTests : IDisposable
     }
 
     /// <summary>
+    /// The menu walked <c>.claude/</c> whole, so every Claude Code worktree under
+    /// it — each a full checkout, build output and dependencies included — was
+    /// listed file by file. With a few hundred of them the load ran for minutes,
+    /// and every area's menu, loaded in the same pass, sat on its skeleton. The
+    /// menu skips what discovery skips.
+    /// </summary>
+    [Fact]
+    public async Task Skips_claude_worktrees_and_build_output_in_the_instruction_folders()
+    {
+        var repo = TempDir();
+        Directory.CreateDirectory(Path.Combine(repo, ".claude", "rules"));
+        Directory.CreateDirectory(Path.Combine(repo, ".claude", "worktrees", "feature", "src"));
+        Directory.CreateDirectory(Path.Combine(repo, ".claude", "skills", "run", "node_modules", "pkg"));
+        Directory.CreateDirectory(Path.Combine(repo, ".github", "obj"));
+        File.WriteAllText(Path.Combine(repo, ".claude", "rules", "style.md"), "# Style");
+        File.WriteAllText(Path.Combine(repo, ".claude", "worktrees", "feature", "src", "app.cs"), "class App;");
+        File.WriteAllText(Path.Combine(repo, ".claude", "skills", "run", "SKILL.md"), "# Run");
+        File.WriteAllText(Path.Combine(repo, ".claude", "skills", "run", "node_modules", "pkg", "README.md"), "# Pkg");
+        File.WriteAllText(Path.Combine(repo, ".github", "obj", "cache.json"), "{}");
+
+        var settings = NewSettingsStore();
+        ConfigureRepository(settings, repo);
+
+        var tree = await new DevbookMenu(new DevbookFolderSource(settings)).LoadAsync(["instructions"], cancellationToken: TestContext.Current.CancellationToken);
+
+        var paths = Flatten(Assert.Single(tree.Roots).Children).Select(node => node.Path).ToList();
+        Assert.Contains(".claude/rules/style.md", paths);
+        Assert.Contains(".claude/skills/run/SKILL.md", paths);
+        Assert.DoesNotContain(paths, path => path.StartsWith(".claude/worktrees", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(paths, path => path.Contains("node_modules", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(paths, path => path.StartsWith(".github/obj", StringComparison.OrdinalIgnoreCase));
+
+        static IEnumerable<DevbookMenuNode> Flatten(IEnumerable<DevbookMenuNode> nodes) =>
+            nodes.SelectMany(node => new[] { node }.Concat(Flatten(node.Children)));
+    }
+
+    /// <summary>
     /// The menu built its roots out of folders, so a file sitting at the root had
     /// no row: CLAUDE.md was discovered, listed in the loading comparison, and
     /// impossible to open from the menu that is supposed to reach it.

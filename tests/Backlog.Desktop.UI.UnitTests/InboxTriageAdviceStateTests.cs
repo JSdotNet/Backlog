@@ -9,8 +9,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The Inbox state's AI triage (local ADR 0023): it asks only while the
 /// advisor can run, only for an item opened in triage, once per item per app
-/// session — and whenever the advisor is off, fails or throws, it exposes no
-/// advice, so the pane has nothing to draw.
+/// session unless the person presses Ask again — and whenever the advisor is
+/// off, fails or throws, it exposes no advice, so the pane has nothing to draw.
 /// </summary>
 public sealed class InboxTriageAdviceStateTests : IDisposable
 {
@@ -217,6 +217,169 @@ public sealed class InboxTriageAdviceStateTests : IDisposable
         inbox.TriageAdvisorAvailable = false;
 
         Assert.Null(state.TriagePassError);
+    }
+
+    /// <summary>Ask again sends the item to the advisor once more and the new
+    /// answer replaces the cards (requirements.md#ai-triage, "unless Ask again is
+    /// pressed").</summary>
+    [Fact]
+    public async Task Ask_again_asks_the_advisor_once_more_and_replaces_the_cards()
+    {
+        var (inbox, state, item) = await Triaging();
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.LoadTriageAdviceAsync();
+        Assert.Equal("Fix the login page", state.TriageAdvice?.Duplicate?.TargetTitle);
+
+        inbox.TriageAdvice[item.Id] = Result.Success(new InboxTriageAdviceDto(
+            item.Id,
+            new InboxTriageDuplicateDto(InboxTriageTargetKind.Task, Guid.NewGuid(), "Repair sign-in", "The same fix, named since."),
+            null,
+            ["acme/web"]));
+
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Equal(2, inbox.AdviceRequests.Count);
+        Assert.All(inbox.AdviceRequests, request => Assert.Equal(item.Id, request.Id));
+        Assert.Equal("Repair sign-in", state.TriageAdvice?.Duplicate?.TargetTitle);
+
+        // Opening the item again keeps the new answer and asks nothing more.
+        await state.LoadTriageAdviceAsync();
+        Assert.Equal(2, inbox.AdviceRequests.Count);
+    }
+
+    /// <summary>A card turned down for the item comes back only when the new
+    /// answer carries it; one the new answer leaves out stays gone.</summary>
+    [Fact]
+    public async Task Ask_again_brings_a_dismissed_card_back_only_if_the_new_answer_carries_it()
+    {
+        var (inbox, state, item) = await Triaging();
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.LoadTriageAdviceAsync();
+        state.DismissTriageCard(item.Id, InboxTriageCardKind.Duplicate);
+        Assert.Null(state.TriageAdvice);
+
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Equal([InboxTriageCardKind.Duplicate], state.TriageCards);
+
+        state.DismissTriageCard(item.Id, InboxTriageCardKind.Duplicate);
+        inbox.TriageAdvice[item.Id] = Result.Success(InboxTriageAdviceDto.None(item.Id));
+
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Null(state.TriageAdvice);
+        Assert.Empty(state.TriageCards);
+    }
+
+    /// <summary>Ask again is offered once the item's answer has arrived — with
+    /// cards, with none, or after a failure — and only while the advisor can run.</summary>
+    [Fact]
+    public async Task Ask_again_is_offered_once_an_answer_arrived_with_or_without_cards()
+    {
+        var (inbox, state, item) = await Triaging();
+        Assert.False(state.TriageAdviceAnswered);
+
+        inbox.TriageAdvice[item.Id] = Result.Failure<InboxTriageAdviceDto>(InboxErrors.TriageFailed("busy"));
+        await state.LoadTriageAdviceAsync();
+        Assert.Null(state.TriageAdvice);
+        Assert.True(state.TriageAdviceAnswered);
+
+        inbox.TriageAdvice[item.Id] = Result.Success(InboxTriageAdviceDto.None(item.Id));
+        await state.AskTriageAdviceAgainAsync();
+        Assert.Null(state.TriageAdvice);
+        Assert.True(state.TriageAdviceAnswered);
+
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.AskTriageAdviceAgainAsync();
+        Assert.NotNull(state.TriageAdvice);
+        Assert.True(state.TriageAdviceAnswered);
+        Assert.Equal(3, inbox.AdviceRequests.Count);
+
+        inbox.TriageAdvisorAvailable = false;
+        Assert.False(state.TriageAdviceAnswered);
+    }
+
+    /// <summary>Ask again is a no-op outside triage, without the advisor, and
+    /// before the item was asked about at all: it re-asks, it never asks first.</summary>
+    [Fact]
+    public async Task Ask_again_asks_nothing_outside_triage_without_the_advisor_or_before_a_first_answer()
+    {
+        var (inbox, state, item) = await Triaging();
+
+        await state.AskTriageAdviceAgainAsync();
+        Assert.Empty(inbox.AdviceRequests);
+
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.LoadTriageAdviceAsync();
+
+        state.SetTriageMode(false);
+        await state.AskTriageAdviceAgainAsync();
+        state.SetTriageMode(true);
+
+        inbox.TriageAdvisorAvailable = false;
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Single(inbox.AdviceRequests);
+    }
+
+    /// <summary>While a call for the item is out, a second press asks nothing
+    /// more; the state says the call is pending so the button can be disabled,
+    /// and the cards already on screen stay until the new answer replaces them.</summary>
+    [Fact]
+    public async Task Ask_again_while_a_call_is_pending_asks_nothing_more()
+    {
+        var (inbox, state, item) = await Triaging();
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.LoadTriageAdviceAsync();
+        var gate = new TaskCompletionSource();
+        inbox.BeforeTriageAdvice = () => gate.Task;
+
+        var asking = state.AskTriageAdviceAgainAsync();
+        Assert.True(state.TriageAdvicePending);
+        Assert.NotNull(state.TriageAdvice);
+
+        await state.AskTriageAdviceAgainAsync();
+        gate.SetResult();
+        await asking;
+
+        Assert.Equal(2, inbox.AdviceRequests.Count);
+        Assert.False(state.TriageAdvicePending);
+    }
+
+    /// <summary>A failed Ask again is no answer: the cards the person had stay,
+    /// and so do the ones they turned down.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_failed_ask_again_keeps_the_previous_cards_and_dismissals(bool throws)
+    {
+        var (inbox, state, item) = await Triaging();
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.LoadTriageAdviceAsync();
+
+        if (throws) inbox.TriageThrows = new HttpRequestException("refused");
+        else inbox.TriageAdvice[item.Id] = Result.Failure<InboxTriageAdviceDto>(InboxErrors.TriageFailed("busy"));
+
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Equal(2, inbox.AdviceRequests.Count);
+        Assert.Equal("Fix the login page", state.TriageAdvice?.Duplicate?.TargetTitle);
+        Assert.False(state.TriageAdvicePending);
+
+        // A card turned down stays turned down through another failure.
+        state.DismissTriageCard(item.Id, InboxTriageCardKind.Duplicate);
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Equal(3, inbox.AdviceRequests.Count);
+        Assert.Null(state.TriageAdvice);
+        Assert.Empty(state.TriageCards);
+
+        // And a later answer that lands still clears it, as Ask again promises.
+        inbox.TriageThrows = null;
+        inbox.TriageAdvice[item.Id] = Result.Success(Advice(item.Id));
+        await state.AskTriageAdviceAgainAsync();
+
+        Assert.Equal([InboxTriageCardKind.Duplicate], state.TriageCards);
     }
 
     private async Task<(FakeInboxItems Inbox, InboxDesktopState State, InboxItemDto Item)> Triaging()

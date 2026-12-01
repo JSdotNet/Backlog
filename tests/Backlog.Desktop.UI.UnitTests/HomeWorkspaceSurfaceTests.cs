@@ -270,9 +270,7 @@ public sealed class HomeWorkspaceSurfaceTests
     public void Every_header_item_pops_out_its_own_surface_and_leaves_this_window_as_it_was()
     {
         var windows = new RecordingShellWindows();
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.InboxPane, true),
-            configureServices: services => services.AddSingleton<IShellWindows>(windows));
+        using var harness = CreateHarness(configureServices: services => services.AddSingleton<IShellWindows>(windows));
         var component = Render(harness);
 
         (string Surface, string Option, string Name)[] items =
@@ -650,7 +648,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public void The_nav_reads_inbox_views_devbook_then_the_work_in_progress_and_the_other_takeovers()
     {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.InboxPane, true));
+        using var harness = CreateHarness();
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -748,11 +746,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public void Ask_ai_offers_the_inbox_alone_while_it_has_the_screen()
     {
-        using var harness = CreateHarness(features =>
-        {
-            features.SetEnabled(AppFeatures.AiAssistant, true);
-            features.SetEnabled(AppFeatures.InboxPane, true);
-        });
+        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.AiAssistant, true));
         var component = Render(harness);
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='inbox-pane-option']")));
@@ -1086,9 +1080,7 @@ public sealed class HomeWorkspaceSurfaceTests
         var path = temp.Combine("shell", "shell-navigation.json");
 
         var shellNavigation = new ShellNavigationStore(path);
-        using (var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.InboxPane, true),
-            shellNavigation: shellNavigation))
+        using (var harness = CreateHarness(shellNavigation: shellNavigation))
         {
             var component = Render(harness);
             component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='inbox-pane-option']")));
@@ -1097,9 +1089,7 @@ public sealed class HomeWorkspaceSurfaceTests
         }
 
         var restarted = new ShellNavigationStore(path);
-        using var again = CreateHarness(
-            features => features.SetEnabled(AppFeatures.InboxPane, true),
-            shellNavigation: restarted);
+        using var again = CreateHarness(shellNavigation: restarted);
         var reopened = Render(again);
 
         reopened.WaitForAssertion(() =>
@@ -1588,7 +1578,7 @@ public sealed class HomeWorkspaceSurfaceTests
     public void Each_header_option_leads_with_a_hidden_glyph_and_keeps_its_word_as_its_name(
         string option, string glyph, string name)
     {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.InboxPane, true));
+        using var harness = CreateHarness();
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -1627,7 +1617,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [InlineData("roadmap-view-option", "Roadmap", 4)]
     public void Each_header_option_word_folds_in_its_tier(string option, string name, int tier)
     {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.InboxPane, true));
+        using var harness = CreateHarness();
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -1771,7 +1761,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public void The_devbook_and_the_inbox_each_take_the_screen_over_the_roadmap()
     {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.InboxPane, true));
+        using var harness = CreateHarness();
         var component = Render(harness);
 
         OpenTheRoadmap(component);
@@ -1820,35 +1810,6 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Empty(component.FindAll("[data-testid='sessions-toggle-button']"));
             Assert.NotEmpty(component.FindAll("[data-testid='workspace']"));
         });
-    }
-
-    /// <summary>
-    /// A shell remembered on the Inbox reopens on the workspace while the Inbox
-    /// flag is off: there is no option to leave it by, so it must not have the
-    /// screen. The stored surface is kept for when the flag comes back.
-    /// </summary>
-    [Fact]
-    public void A_stored_inbox_surface_with_its_feature_off_shows_the_workspace()
-    {
-        using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
-        var path = temp.Combine("shell", "shell-navigation.json");
-
-        var shellNavigation = new ShellNavigationStore(path);
-        shellNavigation.SetLastSurface("Inbox");
-
-        using var harness = CreateHarness(
-            features => features.SetEnabled(AppFeatures.InboxPane, false),
-            shellNavigation: shellNavigation);
-        var component = Render(harness);
-
-        component.WaitForAssertion(() =>
-        {
-            Assert.NotEmpty(component.FindAll("[data-testid='workspace'] [data-testid='backlog-pane']"));
-            Assert.Empty(component.FindAll("[data-testid='inbox-surface']"));
-            Assert.Empty(component.FindAll("[data-testid='inbox-pane-option']"));
-            Assert.Equal("true", component.Find("[data-testid='tasks-view-option']").GetAttribute("aria-pressed"));
-        });
-        Assert.Equal("inbox", shellNavigation.LastSurface);
     }
 
     /// <summary>
@@ -2023,28 +1984,48 @@ public sealed class HomeWorkspaceSurfaceTests
     /// The maturity flag follows an unfinished feature out of the settings screen
     /// and onto the control that leads to it.
     ///
-    /// <para>Inbox is the catalog's <c>Dev</c> feature and ships off, which makes
-    /// it the pair worth testing: the option only exists in the header once the
-    /// feature is on, and the badge only exists once the option does.</para>
+    /// <para>The weekly review is a catalog <c>Dev</c> feature and ships off, which
+    /// makes it the pair worth testing: the option only exists in the header once
+    /// the feature is on, and the badge only exists once the option does.</para>
     /// </summary>
     [Fact]
     public void An_enabled_unfinished_feature_carries_its_flag_into_the_header()
     {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.InboxPane, true));
+        using var harness = CreateHarness(features => features.SetEnabled(GoalsFeatures.WeeklyReview, true));
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
         {
-            var badge = component.Find("[data-testid='inbox-feature-status']");
+            var badge = component.Find("[data-testid='weekly-review-feature-status']");
 
             Assert.Contains("badge--feature-dev", badge.ClassList);
             Assert.Equal("DEV", badge.TextContent.ToUpperInvariant());
 
             // On the control itself, not floating near it.
             Assert.Equal(
-                component.Find("[data-testid='inbox-pane-option']"),
+                component.Find("[data-testid='weekly-review-option']"),
                 badge.ParentElement);
         });
+    }
+
+    /// <summary>
+    /// The Inbox is always on: with every feature at its default the header offers
+    /// it, and the option wears no maturity badge, there being no flag left to
+    /// describe (<c>.devbook/domain/inbox/context.md</c>).
+    /// </summary>
+    [Fact]
+    public void The_inbox_option_shows_with_no_flag_and_no_status_badge()
+    {
+        using var harness = CreateHarness();
+        var component = Render(harness);
+
+        component.WaitForAssertion(() =>
+        {
+            var option = component.Find("[data-testid='inbox-pane-option']");
+            Assert.Empty(option.QuerySelectorAll(".badge"));
+            Assert.Empty(component.FindAll("[data-testid='inbox-feature-status']"));
+        });
+        Assert.DoesNotContain(AppFeatures.All, feature => feature.Key == "inbox-pane");
     }
 
     /// <summary>
@@ -2054,7 +2035,7 @@ public sealed class HomeWorkspaceSurfaceTests
     [Fact]
     public void The_weekly_review_option_is_absent_while_its_flag_is_off()
     {
-        using var harness = CreateHarness(features => features.SetEnabled(AppFeatures.InboxPane, true));
+        using var harness = CreateHarness();
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
@@ -2074,7 +2055,6 @@ public sealed class HomeWorkspaceSurfaceTests
     {
         using var harness = CreateHarness(features =>
         {
-            features.SetEnabled(AppFeatures.InboxPane, true);
             features.SetEnabled(GoalsFeatures.WeeklyReview, true);
         });
         var component = Render(harness);
@@ -3918,7 +3898,6 @@ public sealed class HomeWorkspaceSurfaceTests
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, true);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, true);
         _ = featureSettings.SetEnabled(RepositoriesFeatures.PullRequests, true);
-        _ = featureSettings.SetEnabled(AppFeatures.InboxPane, false);
         _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);
         _ = featureSettings.SetEnabled(TasksFeatures.GitHubIntegration, false);
 

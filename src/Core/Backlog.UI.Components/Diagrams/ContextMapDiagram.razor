@@ -3,21 +3,24 @@
 @*
     The Context map's Map tab in the Domain view (local ADR 0047): every bounded
     context as a card on an ellipse, in the order that crosses the fewest lines,
-    and one line per pair of contexts the map's Mermaid fence joins. A line between
-    two core contexts is amber, any other grey; a relation the map draws -.-> (named,
-    not built) is dashed; a pair that relies on each other has a head at both ends.
+    and one line per pair of contexts the C4 workspace's relationships join — or,
+    before devbook contract 39, the map's Mermaid fence. A line between two core
+    contexts is amber, any other grey; a relation named and not built (-.-> in the
+    fence, "not built" in the workspace) is dashed; a pair that relies on each other
+    has a head at both ends.
     A card says core or supporting and how many lines touch it. Pointing at or
     focusing a card fades every line that does not touch it, and the card says
     "zoom in" when picking it opens its context. A
-    line's tooltip and accessible name are the dependency table's reason, and no
-    pattern name reaches the map. Picking a card hands its context to OnOpen.
+    line's tooltip and accessible name are the dependency table's reason, or the
+    relationship's description, after the DDD pattern the workspace names for it;
+    no pattern is drawn on the canvas. Picking a card hands its context to OnOpen.
 *@
 
 <section class="context-map" data-testid="@TestId" aria-label="Map">
     @if (Map.IsEmpty)
     {
         <EmptyState Title="No contexts"
-                    Description="The context map's Mermaid fence names no bounded context."
+                    Description="Neither the C4 workspace nor a context map names a bounded context."
                     TestId="context-map-empty" />
     }
     else
@@ -52,6 +55,7 @@
                            data-both-ways="@(stroke.Line.BothWays ? "true" : "false")"
                            data-built="@(stroke.Line.Built ? "true" : "false")"
                            data-core="@(stroke.Core ? "true" : "false")"
+                           data-pattern="@(stroke.Line.Pattern.Length > 0 ? stroke.Line.Pattern : null)"
                            role="img"
                            aria-label="@words">
                             <title>@words</title>

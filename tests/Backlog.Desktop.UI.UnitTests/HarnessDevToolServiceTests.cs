@@ -602,7 +602,7 @@ public sealed class HarnessDevToolServiceTests : IDisposable
             Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
             catalog);
 
-        return (DevToolService.CatalogOnly(TaskStoreFor(root)), DevToolConfigurationPaths.FromRepositoryRoot(root));
+        return (DevToolService.CatalogOnly(TaskStoreFor(root), TestMachine.DevPc), DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc));
     }
 
     private static ITaskStore TaskStoreFor(string root) =>

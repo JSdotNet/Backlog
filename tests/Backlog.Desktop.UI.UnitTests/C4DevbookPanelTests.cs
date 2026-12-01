@@ -613,6 +613,48 @@ public sealed class C4DevbookPanelTests : IDisposable
         Assert.Contains("Desktop App", embed.TextContent, StringComparison.Ordinal);
     }
 
+    /// <summary>A workspace whose desktop container holds a component with an image
+    /// view (devbook contract 39): its code, drawn from a generated Mermaid file.</summary>
+    private static readonly string ImageWorkspace = Workspace
+        .Replace("desktop = container \"Desktop App\" \"Windows client\" \".NET MAUI\"", "desktop = container \"Desktop App\" \"Windows client\" \".NET MAUI\" {\n                tasks = component \"Tasks\" \"The task list\"\n            }", StringComparison.Ordinal)
+        .Replace("container backlog \"containers-backlog\" \"Container Diagram\" { include * }", "container backlog \"containers-backlog\" \"Container Diagram\" { include * }\n        image backlog.desktop.tasks tasks-code {\n            title \"Tasks code\"\n            mermaid c4/generated/code/tasks.mmd\n        }", StringComparison.Ordinal);
+
+    private const string ImageChapter =
+        "# 05. Building Block View\n\n```meta\nstatus: active\n```\n\n" +
+        "## Structure\n\n```meta\n```\n\n![The task types](c4:tasks-code)\n";
+
+    [Fact]
+    public async Task An_image_view_embed_draws_the_generated_mermaid_file_where_the_image_was()
+    {
+        await using var harness = CreateHarness(
+            workspace: ImageWorkspace,
+            chapter: ImageChapter,
+            extraFiles: new Dictionary<string, string> { ["c4/generated/code/tasks.mmd"] = "classDiagram\n    class TaskItem\n" });
+
+        var component = harness.Render(ChapterPath);
+        harness.Settle(component);
+
+        var embed = component.WaitForElement("[data-testid='devbook-c4-image']");
+        Assert.Equal("tasks-code", embed.GetAttribute("data-c4-view"));
+        Assert.Equal("The task types", embed.GetAttribute("aria-label"));
+        Assert.NotNull(embed.QuerySelector("[data-testid='diagram-view']"));
+        Assert.Empty(embed.QuerySelectorAll("[data-testid='devbook-c4-image-missing']"));
+        Assert.Empty(component.FindAll("[data-testid='devbook-c4-embed-diagram']"));
+    }
+
+    [Fact]
+    public async Task An_image_view_whose_generated_file_is_missing_says_so_in_its_place()
+    {
+        await using var harness = CreateHarness(workspace: ImageWorkspace, chapter: ImageChapter);
+
+        var component = harness.Render(ChapterPath);
+        harness.Settle(component);
+
+        var missing = component.WaitForElement("[data-testid='devbook-c4-image-missing']");
+        Assert.Contains("generated Mermaid file", missing.TextContent, StringComparison.Ordinal);
+        Assert.Empty(component.FindAll("[data-testid='diagram-view']"));
+    }
+
     [Fact]
     public async Task Open_in_the_C4_model_under_an_embedded_view_opens_that_view()
     {

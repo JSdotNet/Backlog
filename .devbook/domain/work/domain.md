@@ -299,8 +299,7 @@ the order the dependencies imply, which nodes are reachable from which, and wher
 the plan holds a [Contradiction](#contradiction).
 
 It [reports a contradiction and never corrects it](domain.invariants.md#invariant-a-contradiction-is-reported-never-corrected).
-A plan may be temporarily wrong: that is how a person discovers a date does not
-fit, and silently shifting dependent work would hide that fact. Cycle rejection
+Cycle rejection
 stays [a rule of the root](domain.plan.invariants.md#invariant-a-cycle-is-refused).
 
 It is a service because each answer needs the whole graph. Invocation semantics:
@@ -351,12 +350,11 @@ on the read path and holds none, so an unreachable supplier degrades a total and
 never corrupts a plan.
 
 - **[Something reached both ways is counted once](domain.invariants.md#invariant-something-reached-both-ways-is-counted-once)**,
-  and carried in the result as reached both ways. A person may both link a task
-  and tag it, and a single count would hide that and invite deleting the link
-  that was holding the work.
-- **The total is the [total registered effort](#effort)**, with the count of
-  gathered things that registered no estimate reported beside it. Folding them in
-  silently would make the total read smaller than the work.
+  and carried in the result as reached both ways.
+- **The total is the [total registered effort](#effort)**,
+  [summed over registered estimates](domain.invariants.md#invariant-registered-effort-is-summed),
+  and [no estimate is invented](domain.invariants.md#invariant-no-estimate-is-invented)
+  for the rest. Folding them in silently would make the total read smaller than the work.
 
 Each gathered thing is carried with **how far along it is** and **what else in the
 same gathering it waits on**, so the item reads as a sequence of steps and not
@@ -468,8 +466,8 @@ on the [Task](domain.task.md#task), and a plan's on its
 dates the same way, from the date, the reader's current local date, whether the work
 is finished and the person's
 [Clear My Day overnight](context.md#clear-my-day-overnight) setting. It is one
-service over the two aggregates rather than a rule of either, because a task and a
-plan must never be in today's My Day by different rules. Nothing rewrites a date
+service over the two aggregates rather than a rule of either, because
+[a task and a plan are in My Day by one rule](domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule). Nothing rewrites a date
 when a day passes. Its rules are in [its invariants](domain.invariants.md#my-day).
 
 With the setting on, a task or a plan is in My Day only while its date is today, so
@@ -478,9 +476,10 @@ earlier date stays in My Day, **carried**, until it is finished or taken out. Wo
 with a later date is never in today's My Day.
 
 A plan is finished, for the rule, on the day the last entry it gathers is ticked
-off; a plan that gathers none stays open. Putting a plan tag that
-no item carries on My Day creates the item, with the tag as its title and a one-day
-window on that day for the person to place. The date never moves the plan's window.
+off; a plan that gathers none stays open.
+[A plan tag with no Roadmap Item gets one](requirements.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day),
+with the tag as its title, for the person to place.
+[The date never moves the plan's window](domain.invariants.md#invariant-putting-a-plan-on-my-day-never-moves-its-window).
 
 It is deliberately not a deadline: My Day is this morning's choice, a `Due Date` is
 a commitment. A task in My Day may also carry an
@@ -678,10 +677,8 @@ two things finished before starting is ordinary. It is written `after:<id>` in
 the metadata line.
 
 It is a weak reference across an aggregate boundary, and
-[an id resolving to nothing still blocks](domain.task.invariants.md#invariant-a-dependency-naming-no-task-still-blocks).
-Treating it as satisfied would let a chain claim to be ready when the step it
-waits on is merely missing from view. That is the one failure that looks exactly
-like success.
+[an id resolving to nothing still blocks](domain.task.invariants.md#invariant-a-dependency-naming-no-task-still-blocks):
+a missing step read as satisfied is the one failure that looks exactly like success.
 
 Dependency cycles are surfaced rather than prevented: nothing refuses one, and
 [every member of a loop reads blocked](domain.task.invariants.md#invariant-every-task-in-a-dependency-loop-reads-blocked).
@@ -721,10 +718,9 @@ content. It is always revisable and never a measurement. Tasks and devbook
 chapters register effort; a plan only **totals** it.
 
 The *total registered effort* of a Roadmap Item is plain arithmetic over the
-points actually registered, reported beside the count of gathered things that
-registered none. It is never a measurement of time or an inference, and
-unestimated work is not a zero hidden in the sum. The total never sets any task's
-value.
+points actually registered
+([invariants](domain.invariants.md#roadmap-item-gathering)). It is never a
+measurement of time or an inference, and the total never sets any task's value.
 
 ### Roadmap
 
@@ -893,8 +889,8 @@ next sync still asks from there, and the next success clears it.
 
 It never holds credentials. Disconnecting a target keeps its tasks. The person
 can later delete the tasks a disconnected target left behind, which makes each
-one a [Tombstone](#tombstone) marked as deleted with its source. Connecting the
-target again brings those tasks back with its next sync. A connected target
+one a [Tombstone](#tombstone) marked as deleted with its source, which
+[the next sync of the target connected again restores](requirements.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it). A connected target
 with deleted tasks can also
 [restore every one of them](requirements.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target),
 the ones deleted one by one included.
@@ -1003,11 +999,9 @@ related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/domain.md#ow
 
 A [Task](domain.task.md#task) a plan gathered that is filed under several
 repositories, such as a sign-off every repository in a rollout takes part in. It
-counts in full in each of its bands that still holds open
-[own tasks](#own-task). When none does, it counts in the bands whose own work
-ended last, or in all of them when none had own tasks. A shared task therefore
-keeps no band open whose own work is done while another of its bands still has
-own work open.
+[counts where own work is still open](requirements.md#requirement-a-shared-task-counts-where-own-work-is-still-open),
+measured by each band's [own tasks](#own-task), so it keeps no band open whose own
+work is done while another of its bands still has own work open.
 
 ### Column Head
 

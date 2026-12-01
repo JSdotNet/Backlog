@@ -203,6 +203,42 @@ public sealed class InboxBacklogTargetTests
             tasks.Saves.Select(save => EntryTextParser.Parse(save.RawText).RepoIds!.Single()));
     }
 
+    /// <summary>"Add to an existing plan…": each entry is saved on its own,
+    /// carrying the existing plan's <c>+tag</c> — never an import, which would
+    /// clear the plan's not-started entries before writing its own.</summary>
+    [Fact]
+    public async Task A_plan_tag_is_written_on_every_entry_and_no_import_runs()
+    {
+        var tasks = new RecordingTaskItems(existing: 2);
+        var request = new InboxRouteRequestDto(Item, "Ship the thing", string.Empty, null, ["deploy"], ["JSdotNet/Backlog", "JSdotNet/Other"])
+        {
+            PlanTag = "+sync-polish",
+        };
+
+        var result = await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, Assert.IsType<Ok<IReadOnlyList<Guid>>>(result.Value).Value.Count);
+        Assert.Empty(tasks.Imports);
+        Assert.All(tasks.Saves, save =>
+        {
+            var parsed = EntryTextParser.Parse(save.RawText);
+            Assert.Contains("+sync-polish", parsed.Tags);
+            Assert.Contains("deploy", parsed.Tags);
+            Assert.Equal(Item.ToString("D"), save.SourceInboxId);
+        });
+    }
+
+    [Fact]
+    public async Task A_route_with_no_plan_tag_writes_none()
+    {
+        var tasks = new RecordingTaskItems(existing: 0);
+        var request = new InboxRouteRequestDto(Item, "Ship the thing", string.Empty, null, [], []);
+
+        await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(EntryTextParser.Parse(Assert.Single(tasks.Saves).RawText).Tags, tag => tag.StartsWith('+'));
+    }
+
     [Fact]
     public async Task No_repository_makes_exactly_one_entry()
     {

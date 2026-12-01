@@ -180,7 +180,7 @@ public sealed class DevToolDownloadTests : IDisposable
     {
         var root = _temp.Combine(Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Path.Combine(root, ".tools"));
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(root, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
         await File.WriteAllTextAsync(paths.CatalogPath, json);
         return paths;
     }

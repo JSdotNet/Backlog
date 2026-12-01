@@ -175,6 +175,8 @@ public class BacklogMcpToolsTests
         // The dispatcher tools have the queue's own key, off by default (local ADR 0038 §5).
         Assert.Equal(SessionFeatures.SessionRequests, BacklogMcpTools.SessionRequests.FeatureKey);
         Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
+        // The Inbox is always on: its flag is retired, so its tools carry no key.
+        Assert.Null(BacklogMcpTools.Inbox.FeatureKey);
         // Events is withdrawn whole by its own key (local ADR 0050 §6).
         Assert.Equal(EventsFeatures.Events, BacklogMcpTools.Events.FeatureKey);
         // open_window has no flag (local ADR 0043 §7): a surface's own flag hides it in the catalog.
@@ -196,10 +198,10 @@ public class BacklogMcpToolsTests
     /// <para>
     /// The groups of an area no switch turns off carry no key at all: the backlog,
     /// the roadmap and the devbook are permanent, Goals has no switch of its own
-    /// (local ADR 0035 §10), and <c>open_window</c> is ungated (local ADR 0043 §7).
-    /// The keys the groups name are five: sessions, the session request queue's
-    /// <c>session-requests</c>, the notification tools' <c>notifications</c>, the Inbox
-    /// tools' <c>inbox-pane</c>, and the Events tool's <c>events</c>.
+    /// (local ADR 0035 §10), the Inbox's flag is retired, and <c>open_window</c> is
+    /// ungated (local ADR 0043 §7). The keys the groups name are four: sessions, the
+    /// session request queue's <c>session-requests</c>, the notification tools'
+    /// <c>notifications</c>, and the Events tool's <c>events</c>.
     /// </para>
     /// </summary>
     [Fact]
@@ -216,6 +218,7 @@ public class BacklogMcpToolsTests
                 SyncDirectionTools.Group,
                 BacklogMcpTools.Impediments,
                 BacklogMcpTools.Goals,
+                BacklogMcpTools.Inbox,
                 BacklogMcpTools.Windows,
                 AccessTools.Group,
                 GrantTools.Group
@@ -227,7 +230,7 @@ public class BacklogMcpToolsTests
             .GroupBy(group => group.FeatureKey!, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.ToList(), StringComparer.Ordinal);
 
-        Assert.Equal(5, byKey.Count);
+        Assert.Equal(4, byKey.Count);
 
         Assert.Equal(
             [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops],
@@ -513,8 +516,8 @@ public class BacklogMcpToolsTests
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
     }
 
-    /// <summary>The backlog, the roadmap and the devbook are permanent: their
-    /// groups carry no key, so no switch takes their tools out of the list.</summary>
+    /// <summary>The backlog, the roadmap, the devbook and the Inbox are permanent:
+    /// their groups carry no key, so no switch takes their tools out of the list.</summary>
     [Fact]
     public void The_permanent_areas_stay_listed_whatever_is_switched_off()
     {
@@ -528,8 +531,12 @@ public class BacklogMcpToolsTests
             BacklogMcpTools.Work.ToolNames
                 .Concat(BacklogMcpTools.Tracker.ToolNames)
                 .Concat(BacklogMcpTools.Roadmap.ToolNames)
-                .Concat(BacklogMcpTools.Devbook.ToolNames),
+                .Concat(BacklogMcpTools.Devbook.ToolNames)
+                .Concat(BacklogMcpTools.Inbox.ToolNames),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
+        Assert.Equal(
+            [InboxTools.ListInboxItems, InboxTools.ReadInboxItem, InboxTools.ArchiveInboxItem, InboxTools.CaptureToInbox],
+            BacklogMcpTools.Inbox.ToolNames);
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using Backlog.Modules.Inbox.Abstractions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -6,8 +5,9 @@ namespace Backlog.Modules.Inbox.UI;
 
 /// <summary>
 /// Puts the Inbox in the shell as a takeover-group <see cref="ShellSurface"/> (local
-/// ADR 0043 §1), offered behind <see cref="InboxFeatures.Pane"/>, the flag its header
-/// option has always gated on. Escape does not close it: the Inbox's own keys use
+/// ADR 0043 §1), offered wherever it is registered: it carries no feature key, the
+/// <c>inbox-pane</c> flag that gated it while it was built being retired. Escape does
+/// not close it: the Inbox's own keys use
 /// Escape to leave triage. On the precedent of <c>AddDevbookSurface</c>; safe to call
 /// twice.
 /// </summary>
@@ -39,7 +39,7 @@ public static class InboxSurfaceRegistration
             ShellSurfaceGroup.Takeover,
             Order,
             typeof(InboxSurface),
-            InboxFeatures.Pane,
+            FeatureKey: null,
             QueryKeys: [ItemKey],
             EscapeCloses: false));
 

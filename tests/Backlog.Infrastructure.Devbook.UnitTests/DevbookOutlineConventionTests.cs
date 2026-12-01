@@ -37,7 +37,6 @@ public sealed class DevbookOutlineConventionTests : IDisposable
         Write(".devbook/arc42/tdr/0002-hidden.md", "# TDR 0002: Hidden\n\n```meta\nindex: exclude\n```\n");
 
         Write(".devbook/domain/_reading-order.json", StrayOrder);
-        Write(".devbook/domain/context-map.md", "# Context Map\n");
         Write(".devbook/domain/zeta/context.md", "# Zeta\n");
         Write(".devbook/domain/zeta/model.md", "# Zeta\n\n```meta\ntype: aggregate\n```\n");
         Write(".devbook/domain/zeta/domain.md", "# Zeta\n");
@@ -74,8 +73,9 @@ public sealed class DevbookOutlineConventionTests : IDisposable
         Assert.All(areas, row => Assert.Equal("area", row.Type));
         Assert.Equal(["arc42", "domain", "tech", "design", "ai"], areas.Select(row => row.Kind));
 
-        // An area is titled by its root document; arc42 names none.
-        Assert.Equal([".devbook/arc42", "Context Map", "Technology Graph", "Design", "Adoption Map"], areas.Select(row => row.Title));
+        // An area is titled by its root document; arc42 names none, and domain none
+        // since devbook contract 39.
+        Assert.Equal([".devbook/arc42", ".devbook/domain", "Technology Graph", "Design", "Adoption Map"], areas.Select(row => row.Title));
     }
 
     [Fact]
@@ -103,10 +103,10 @@ public sealed class DevbookOutlineConventionTests : IDisposable
     }
 
     [Fact]
-    public void The_domain_folder_reads_its_context_map_and_then_its_contexts()
+    public void The_domain_folder_has_no_root_and_reads_its_contexts_by_name()
     {
-        Assert.Equal(["context-map.md", "alpha", "zeta"], Names(".devbook/domain", ".devbook/domain"));
-        Assert.True(Children(".devbook/domain", ".devbook/domain")[0].IsRoot);
+        Assert.Equal(["alpha", "zeta"], Names(".devbook/domain", ".devbook/domain"));
+        Assert.DoesNotContain(Children(".devbook/domain", ".devbook/domain"), row => row.IsRoot);
     }
 
     [Fact]

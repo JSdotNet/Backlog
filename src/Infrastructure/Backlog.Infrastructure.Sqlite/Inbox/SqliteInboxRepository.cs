@@ -24,7 +24,7 @@ namespace Backlog.Infrastructure.Sqlite.Inbox;
 /// </para>
 /// <para>
 /// This repository creates <em>only</em> its own tables, and never reads
-/// <c>tasks</c> or <c>roadmap_plan</c>. Inherited ADR 0014 puts persistence in
+/// <c>tasks</c> or <c>work_plan</c>. Inherited ADR 0014 puts persistence in
 /// the hands of the module that owns the data; what the adapters here share is
 /// a file, not a schema. The tables are created by idempotent
 /// <c>IF NOT EXISTS</c> DDL on any open the file is not yet stamped for (local

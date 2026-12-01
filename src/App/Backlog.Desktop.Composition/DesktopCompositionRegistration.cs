@@ -112,13 +112,21 @@ public static partial class DesktopCompositionRegistration
         // The workspace settings file, and the two module ports the adapters over it
         // answer. The knowledge resolver is what both ports share, so neither context
         // has to see the other's settings.
-        services.AddSingleton<WorkspaceSettingsStore>();
+        if (options.WorkspaceSettings is { } workspaceSettings)
+        {
+            services.AddSingleton(workspaceSettings);
+        }
+        else
+        {
+            services.AddSingleton<WorkspaceSettingsStore>();
+        }
+
         services.AddSingleton<ITaskStore>(sp => new WorkspaceTaskStore(
             sp.GetRequiredService<WorkspaceSettingsStore>()));
 
         // Which hours the reader means to be working and when the assistant's weekly
         // allowance resets: kernel ports, because the settings screen writes them and
-        // the dashboard reads them, and neither may reach through the other. How many
+        // Insights reads them, and neither may reach through the other. How many
         // points the reader gets through in a week, which Roadmap reads through
         // IPlanningVelocitySettings over this store (AddRoadmapCrossContextAdapters).
         // And which surface the shell was last showing, so it reopens there.
@@ -150,7 +158,7 @@ public static partial class DesktopCompositionRegistration
         // process-wide, because each window has a scope of its own.
         services.AddSingleton<MainWindowSurfaces>();
         // Which machine this installation is. Sessions stamps every record with it
-        // and the Dashboard filters by it, and neither owns the answer.
+        // and Insights filters by it, and neither owns the answer.
         services.AddSingleton(options.DeviceIdentity);
 
         // The Tasks module brings its use cases and the host picks the adapter behind
@@ -407,7 +415,7 @@ public static partial class DesktopCompositionRegistration
             options.ClaudeSettings,
             sp => sp.GetRequiredService<WorkspaceSettingsStore>().SpendCacheDirectory);
 
-        // The Dashboard module brings its derivations; the adapters beside it decide
+        // The Insights module brings its derivations; the adapters beside it decide
         // which providers are behind them. Every part reports itself unavailable
         // with a reason until the credential it needs exists.
         services.AddInsightsModule();
@@ -449,7 +457,7 @@ public static partial class DesktopCompositionRegistration
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
         // layers it reads (local ADR 0056), the Roadmap, Goals — and the takeovers: the
-        // Inbox, the Devbook, Events, Sessions, the Dashboard, the notification centre,
+        // Inbox, the Devbook, Events, Sessions, Insights, the notification centre,
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
@@ -714,7 +722,7 @@ public static partial class DesktopCompositionRegistration
 
         // When those sessions were producing, read out of the transcripts' bodies.
         // This machine's transcripts only: a replicated record's file never left the
-        // machine it describes. Then the join between the Dashboard's sessions part
+        // machine it describes. Then the join between Insights' sessions part
         // and the Sessions context, after both of the ports it sits between.
         services.AddAgentActivitySource();
         services.AddInsightsCrossContextAdapters();

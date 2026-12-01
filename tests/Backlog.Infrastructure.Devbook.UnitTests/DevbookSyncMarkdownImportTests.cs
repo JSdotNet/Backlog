@@ -14,7 +14,7 @@ public sealed class DevbookSyncMarkdownImportTests : IDisposable
     private readonly TemporaryDirectory _temp = new("backlog-devbook-sync-import-tests");
 
     [Fact]
-    public void A_context_and_a_unit_stating_a_direction_are_imported_by_address()
+    public void A_context_and_a_unit_stating_a_direction_are_imported_by_address_and_a_retired_context_map_is_not()
     {
         Write("orders/context.md", "# Orders\n\n```meta\ntype: context\nsync: pull\n```\n");
         Write("orders/domain.md", "# Orders\n\n```meta\ntype: domain\n```\n\n## Order\n\n```meta\ntype: aggregate\nsync: Push\n```\n");
@@ -22,9 +22,10 @@ public sealed class DevbookSyncMarkdownImportTests : IDisposable
 
         var imported = DevbookSyncMarkdownImport.Read(_temp.Path, DevbookFolder.Domain);
 
+        // Devbook contract 39 removed context-map.md: a sync line left on one is
+        // no level, so nothing is imported for it.
         Assert.Equal(
             [
-                ("domain/context-map.md", "report"),
                 ("domain/orders/context.md", "pull"),
                 ("domain/orders/domain.md#order", "push"),
             ],

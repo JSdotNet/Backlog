@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
+using Backlog.SharedKernel.Domain;
 
 namespace Backlog.Modules.DevPc.Abstractions;
 
@@ -224,7 +225,7 @@ public sealed record DevToolApplication(
     string Id,
     string Name,
     DevToolProvider Provider,
-    bool Enabled)
+    bool Enabled) : IValueObject
 {
     /// <summary>How the row is addressed, minted the same way every other kind's
     /// key is.</summary>
@@ -344,7 +345,7 @@ public sealed record DevToolMcpServer(
     string Id,
     string IdName,
     DevToolMcpMechanism Mechanism,
-    bool Enabled)
+    bool Enabled) : IValueObject
 {
     /// <summary>How the row is addressed, minted the same way every other kind's
     /// key is — and from <see cref="Id"/>, so a key carries whichever identity
@@ -1106,9 +1107,6 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
     /// </summary>
     public string? LegacyPcConfigPath { get; init; }
 
-    public static DevToolConfigurationPaths CreateDefault(string? machineName = null, string? startPath = null, string? storageRootDirectory = null) =>
-        FromStorageRoot(DefaultStorageRoot(startPath, storageRootDirectory), machineName);
-
     /// <summary>
     /// The default paths with the per-PC folder keyed by <paramref name="machine"/>'s
     /// id rather than its name (local ADR 0073 §7), so a rename keeps the machine's
@@ -1127,31 +1125,6 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
         return FindCatalogRoot(startPath ?? AppContext.BaseDirectory)
             ?? FindCatalogRoot(Environment.CurrentDirectory)
             ?? DefaultRepositoryRoot;
-    }
-
-    public static DevToolConfigurationPaths FromRepositoryRoot(string repositoryRoot, string? machineName = null)
-        => FromStorageRoot(repositoryRoot, machineName);
-
-    public static DevToolConfigurationPaths FromStorageRoot(string storageRoot, string? machineName = null)
-    {
-        var expandedRoot = Environment.ExpandEnvironmentVariables(storageRoot);
-        var pcName = NormalizeMachineName(machineName ?? Environment.MachineName);
-        var toolFolder = Path.Combine(expandedRoot, ToolFolderName);
-
-        return new DevToolConfigurationPaths(
-            Path.Combine(toolFolder, CatalogFileName),
-            Path.Combine(toolFolder, pcName, CatalogFileName));
-    }
-
-    public static DevToolConfigurationPaths FromCatalogPath(string catalogPath, string? machineName = null)
-    {
-        var expandedCatalog = Environment.ExpandEnvironmentVariables(catalogPath);
-        var toolRoot = Path.GetDirectoryName(expandedCatalog) ?? Environment.CurrentDirectory;
-        var pcName = NormalizeMachineName(machineName ?? Environment.MachineName);
-
-        return new DevToolConfigurationPaths(
-            expandedCatalog,
-            Path.Combine(toolRoot, pcName, CatalogFileName));
     }
 
     /// <inheritdoc cref="CreateDefault(Machine, string?, string?)" />

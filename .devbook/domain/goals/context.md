@@ -3,8 +3,8 @@
 ```meta
 index: root
 type: context
-deployment: module
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+c4: [backlog.desktop.goals]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement]
 ```
 
 Goals owns the goals a person's work is attached to, the impediments that hold it back, and the stand-up that reads both over an iteration.
@@ -39,24 +39,15 @@ flowchart LR
     Impediment -->|holds back| PR
 ```
 
-Goals reads each piece of work from its owner on every reading, naming it by:
-
-- a task by its id;
-- a plan by its [plan tag](../work/domain.plan.md#roadmap-tag);
-- a pull request by its repository and number;
-- a session by its agent and session id.
+Goals reads each piece of work from its owner on every reading and keeps no copy ([local ADR 0028 §2](../../arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md#2-references-are-ids-and-tags-read-on-every-reading)). It names a task, a plan and a pull request as [local ADR 0035 §2](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#2-a-goal-gathers-work-toward-a-due-date) does, and a session by its agent and session id.
 
 An impediment names the work it holds back the same way, sessions excepted. A session is [Sessions](../sessions/context.md)'s, and attaching one writes nothing there.
 
-A task's blocked mark is Tasks' alone and raises nothing in Goals: a person raises an impediment and links the task. Tasks does not call Goals and stores no impediment id. The pace a stand-up plans against is
-[Work](../work/context.md#story-points-a-week)'s. Why goals and
-impediments sit here is local
-[ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md). The
+A task's blocked mark raises nothing in Goals, and Tasks knows no goal or impediment ([local ADR 0035 §6](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#6-tasks-knows-no-goals-or-impediments)). The pace a stand-up plans against is
+[Work](../work/context.md#story-points-a-week)'s. The
 relationships are in [dependencies.md](dependencies.md).
 
-ADR 0035 retires the sprint series Goals used to lay over repositories, with their settings and the parts of local [ADR 0028](../../arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md) that described them. The plan `+goals-standup` retired their code.
-
-Goals, impediments and the stand-up are always on. The `goals` flag switched the context while it was built, and kept the In progress view for a person who had it off. Both are retired (local [ADR 0035 §10](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#10-the-view-is-goals-always-on)). The [weekly review](features.md#the-weekly-review) is the one Goals feature still behind a flag, [Weekly review](#weekly-review).
+Goals, impediments and the stand-up are always on (local [ADR 0035 §10](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#10-the-view-is-goals-always-on)), which also retires the sprints. The [weekly review](features.md#the-weekly-review) is the one Goals feature still behind a flag, [Weekly review](#weekly-review).
 
 ## Weekly review
 
@@ -64,12 +55,12 @@ Goals, impediments and the stand-up are always on. The `goals` flag switched the
 type: feature-flag
 key: weekly-review
 default: off
-related: [".devbook/domain/goals/features.md#the-weekly-review", ".devbook/domain/inbox/context.md#inbox-pane", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md"]
+related: [".devbook/domain/goals/features.md#the-weekly-review", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md"]
 ```
 
 Turning it on shows the Weekly review option in the Home shell's header, right after the Inbox's. It gives the [weekly review](features.md#the-weekly-review) the whole screen in place of the main view, as the Inbox does. Pressed again, or Escape, returns to that view.
 
-It ships off and marked `DEV` while the review is new. The key is Goals' own, `GoalsFeatures.WeeklyReview`, which the surface's registration and the Shell both read. The settings screen lists it from the feature catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`.
+It ships off and marked `DEV` while the review is new. The key is Goals' own; how a switch is listed and kept is [Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement).
 
 ## Iteration length
 
@@ -96,9 +87,6 @@ The date two-week iterations are counted from; each window starts on it or a who
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). Both groups are always listed.
-
-- `GoalTools`: `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`.
-- `ImpedimentTools`: `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6), over one group for goals and one for impediments, both always listed; the channel names their tools.
 
 They name tasks by id and plans by tag, as the context does, and read neither aggregate.

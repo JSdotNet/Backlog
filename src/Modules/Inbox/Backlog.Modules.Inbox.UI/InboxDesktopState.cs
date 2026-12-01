@@ -63,6 +63,7 @@ public sealed class InboxDesktopState : IDisposable
     /// composes none, which offers the active repositories only.</summary>
     private readonly IShowArchivedRepositories? _showArchived;
     private readonly IBacklogTagSource _backlogTags;
+    private readonly IBacklogPlanSource _backlogPlans;
     private readonly IToastChannel? _toasts;
     private readonly TimeProvider _clock;
 
@@ -90,7 +91,8 @@ public sealed class InboxDesktopState : IDisposable
         TimeProvider? clock = null,
         IBacklogTagSource? backlogTags = null,
         IShowArchivedRepositories? showArchived = null,
-        IInboxChangeSignal? writesElsewhere = null)
+        IInboxChangeSignal? writesElsewhere = null,
+        IBacklogPlanSource? backlogPlans = null)
     {
         _inbox = inbox;
         _writesElsewhere = writesElsewhere;
@@ -99,6 +101,7 @@ public sealed class InboxDesktopState : IDisposable
         _showArchived = showArchived;
         if (_showArchived is not null) _showArchived.Changed += OnShowArchivedChanged;
         _backlogTags = backlogTags ?? EmptyBacklogTagSource.Instance;
+        _backlogPlans = backlogPlans ?? EmptyBacklogPlanSource.Instance;
         _toasts = toasts;
         _clock = clock ?? TimeProvider.System;
     }
@@ -1819,8 +1822,9 @@ public sealed class InboxDesktopState : IDisposable
     // pass shows nothing, and triage carries on with the rule-based suggestions.
 
     /// <summary>The cards already asked for, by item, for the app session — one
-    /// model call per item opened in triage (ADR 0023 §2). An item whose call
-    /// failed is kept too, as no advice, so moving back to it does not ask again.</summary>
+    /// model call per item opened in triage (ADR 0023 §2), and one more each time
+    /// the person presses Ask again. An item whose call failed is kept too, as no
+    /// advice, so moving back to it does not ask again.</summary>
     private readonly Dictionary<Guid, InboxTriageAdviceDto?> _triageAdvice = [];
 
     /// <summary>The items whose cards are being asked for right now.</summary>
@@ -1882,11 +1886,54 @@ public sealed class InboxDesktopState : IDisposable
         if (!TriageAdvisorAvailable) return;
         if (_triageAdvice.ContainsKey(item.Id) || !_triageAdvicePending.Add(item.Id)) return;
 
+        await AskTriageAdvisorAsync(item, again: false);
+    }
+
+    /// <summary>Whether the advisor's answer for the item being read in triage has
+    /// arrived — with cards, with none, or as a failure — while the advisor can
+    /// run: when the AI section offers Ask again.</summary>
+    public bool TriageAdviceAnswered =>
+        TriageAdvisorAvailable
+        && TriageMode
+        && SelectedItem is { } item
+        && IsUndecided(item)
+        && _triageAdvice.ContainsKey(item.Id);
+
+    /// <summary>Whether a call for the item being read is out right now: Ask again
+    /// is disabled until it answers.</summary>
+    public bool TriageAdvicePending =>
+        SelectedItemId is { } id && _triageAdvicePending.Contains(id);
+
+    /// <summary>
+    /// Ask again: sends the item being read to the advisor once more, on the
+    /// person's press, and replaces its cards with the new answer (ADR 0023 §2,
+    /// requirements.md#ai-triage). Cards turned down for the item are forgotten
+    /// when the answer lands, so one comes back only if the new answer carries
+    /// it. The cards already on screen stay until then. A no-op outside triage,
+    /// without the advisor, before the item's first answer, and while a call for
+    /// it is out.
+    /// </summary>
+    public async Task AskTriageAdviceAgainAsync()
+    {
+        if (!TriageAdviceAnswered || SelectedItem is not { } item) return;
+        if (!_triageAdvicePending.Add(item.Id)) return;
+
+        Changed?.Invoke();
+        await AskTriageAdvisorAsync(item, again: true);
+    }
+
+    /// <summary>The one call to the advisor both asks make; the caller has
+    /// marked the item pending. A failed Ask again is no answer: the cards held
+    /// and the ones turned down stay as they were.</summary>
+    private async Task AskTriageAdvisorAsync(InboxItemDto item, bool again)
+    {
         InboxTriageAdviceDto? advice = null;
+        var answered = false;
         try
         {
             var answer = await _inbox.AdviseTriageAsync(item.Id, ConfiguredRepositories());
             advice = answer is Ok<InboxTriageAdviceDto>(var advised) ? advised : null;
+            answered = advice is not null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -1899,6 +1946,13 @@ public sealed class InboxDesktopState : IDisposable
             _triageAdvicePending.Remove(item.Id);
         }
 
+        if (again && !answered)
+        {
+            Changed?.Invoke();
+            return;
+        }
+
+        if (again) _dismissedTriageCards.RemoveWhere(card => card.ItemId == item.Id);
         _triageAdvice[item.Id] = advice;
         Changed?.Invoke();
     }
@@ -2520,6 +2574,111 @@ public sealed class InboxDesktopState : IDisposable
         IReadOnlyList<InboxItemDto> members = [.. plan.ItemIds.Select(id => byId.GetValueOrDefault(id)).OfType<InboxItemDto>()];
 
         return BeginRouteAsync(members, listId: null, plan.Title);
+    }
+
+    internal const string AddToPlanLabel = "Add to an existing plan";
+
+    /// <summary>The plans "Add to an existing plan…" offers, as
+    /// <see cref="LoadExistingPlansAsync"/> last read them: the open plans by tag
+    /// and title, sorted by title. Empty before the first read and when there
+    /// are none.</summary>
+    public IReadOnlyList<InboxBacklogPlanDto> ExistingPlans { get; private set; } = [];
+
+    /// <summary>Reads the plans to offer again, each time the picker opens, so a
+    /// plan made a moment ago is there. A read that fails offers none.</summary>
+    public async Task<IReadOnlyList<InboxBacklogPlanDto>> LoadExistingPlansAsync()
+    {
+        try
+        {
+            ExistingPlans = await _backlogPlans.ListPlansAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The picker says there are no plans rather than failing the pane.
+            ExistingPlans = [];
+        }
+
+        Changed?.Invoke();
+        return ExistingPlans;
+    }
+
+    /// <summary>
+    /// The plan card's "Add to an existing plan…": routes the item being read and
+    /// the captures the card groups with it into the plan <paramref name="planTag"/>
+    /// names — one at a time, each as a single route carrying the tag, never an
+    /// import, which would clear the plan's not-started entries
+    /// (<see cref="InboxPlanTag"/>). The other captures go first, so a refusal
+    /// there leaves the item being read untouched. Recorded as one undo step;
+    /// a decision on the item read, so triage moves on.
+    /// </summary>
+    public async Task<InboxBulkOutcome> AddTriagePlanToExistingAsync(string planTag)
+    {
+        if (string.IsNullOrWhiteSpace(planTag) || RoutingInFlight) return InboxBulkOutcome.Nothing;
+        if (SelectedItem is not { } item || !IsUndecided(item) || TriageAdvice?.Plan is null) return InboxBulkOutcome.Nothing;
+
+        // The advice is kept for the session, so only the members still open go.
+        IReadOnlyList<InboxItemDto> members = [.. TriagePlanMembers.Where(IsOpen), item];
+        var title = ExistingPlans.FirstOrDefault(existing => string.Equals(existing.Tag, planTag, StringComparison.OrdinalIgnoreCase))?.Title ?? planTag;
+
+        var before = VisibleItems;
+        RememberPosition();
+        RouteRunning = true;
+        Changed?.Invoke();
+
+        var steps = new List<InboxUndoStep>();
+        var routed = new List<InboxRoutedDto>();
+        var failures = new List<InboxBulkFailure>();
+        try
+        {
+            foreach (var member in members)
+            {
+                Result<InboxRoutedDto> result;
+                try
+                {
+                    result = await _inbox.RouteToPlanAsync(member.Id, planTag);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    // Thrown rather than refused: the members already routed are
+                    // still real, so the gesture stops here and stays undoable.
+                    result = Result.Failure<InboxRoutedDto>(Error.Unexpected("inbox.route.failed", ex.Message));
+                }
+
+                if (result.Value is Error refused)
+                {
+                    failures.Add(new InboxBulkFailure(member.Id, ItemTitle(member), refused));
+                    break;
+                }
+
+                if (result.Value is Ok<InboxRoutedDto>(var done))
+                {
+                    routed.Add(done);
+                    steps.Add(new InboxRouteUndoStep(InboxDecisionKind.MoveToBacklog, AddToPlanLabel, member.Id, DeleteTasks: true, DeferralOf(member)));
+                }
+            }
+        }
+        finally
+        {
+            // Recorded whatever ended the loop, so what was routed can be taken back.
+            RecordGroup(InboxDecisionKind.MoveToBacklog, AddToPlanLabel, steps);
+            RouteRunning = false;
+        }
+
+        await ReloadAsync();
+        if (TriageMode && routed.Any(done => done.InboxItemId == item.Id)) AdvancePast(before, item.Id);
+        Changed?.Invoke();
+
+        foreach (var done in routed) Routed?.Invoke(done);
+
+        var outcome = new InboxBulkOutcome(routed.Count, 0, failures);
+        var message = failures.Count == 0
+            ? $"Added {Counted(routed.Count, "item", "items")} to the plan {title}."
+            : $"Added {Counted(routed.Count, "item", "items")} to the plan {title}; {failures[0].Title} could not go: {failures[0].Error.Message}";
+        _toasts?.Publish(failures.Count > 0
+            ? ToastMessage.Warning(message, BulkResultTestId)
+            : ToastMessage.Info(message, BulkResultTestId));
+
+        return outcome;
     }
 
     /// <summary>The repositories the advisor would route the item being read

@@ -15,6 +15,12 @@
     IDE extension can reference this later without taking the backlog store, its
     schema and its migrations with them.
   -->
+  <PropertyGroup>
+    <!-- The Devbook component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Builds and reads the devbook database and draws the chapters, diagrams and C4 model.</Description>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- SQLitePCLRaw.bundle_e_sqlite3 arrives transitively and ships FTS5
          compiled in; an explicit SQLitePCLRaw reference would pin a second

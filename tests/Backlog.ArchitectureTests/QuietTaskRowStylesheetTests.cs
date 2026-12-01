@@ -10,26 +10,19 @@ namespace Backlog.ArchitectureTests;
 /// </summary>
 public class QuietTaskRowStylesheetTests
 {
-    [Theory]
-    [InlineData(@"\.badge--status-inprogress\) \{", "var(--color-text-secondary)")]
-    [InlineData(@"\.badge--status-ready \{", "var(--color-text-secondary)")]
-    [InlineData(@"\.badge--status-archived\) \{", "var(--color-text-disabled)")]
-    [InlineData(@"\.task-item--blocked-flag[^\n]*\.badge--status \{", "var(--color-error-text)")]
-    public void A_quiet_status_is_text_in_its_states_ink(string selectorEnd, string ink)
-    {
-        var rule = Rule(Stylesheet(), $@"^\.task-item--quiet[^\n]*{selectorEnd}");
-
-        Assert.Equal(ink, Declaration(rule, "color"));
-    }
-
+    /// <summary>The quiet row keeps the status pill: nothing scoped to it restyles
+    /// <c>.badge--status</c>, in the library's stylesheet or the desktop app's, so it
+    /// is drawn as on every other row.</summary>
     [Fact]
-    public void A_quiet_status_has_no_pill()
+    public void A_quiet_row_keeps_the_status_pill()
     {
-        var rule = Rule(Stylesheet(), @"^\.task-item--quiet \.task-item__actions \.badge--status,");
+        var appCss = File.ReadAllText(Path.Combine(
+            Repository.Root.FullName, "src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css")).ReplaceLineEndings("\n");
 
-        Assert.Equal("transparent", Declaration(rule, "background"));
-        Assert.Equal("0", Declaration(rule, "border"));
-        Assert.Equal("none", Declaration(rule, "text-transform"));
+        foreach (var css in new[] { Stylesheet(), appCss })
+        {
+            Assert.Empty(Regex.Matches(css, @"\.task-item--quiet[^{}]*\.badge--status"));
+        }
     }
 
     [Fact]

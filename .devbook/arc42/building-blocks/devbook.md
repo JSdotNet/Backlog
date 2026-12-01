@@ -2,7 +2,7 @@
 
 ```meta
 c4: [backlog.desktop.devbook]
-code: [src/Infrastructure/Backlog.Infrastructure.Devbook]
+code: [src/Infrastructure/Backlog.Infrastructure.Devbook, src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions]
 related: [".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation"]
 ```
 
@@ -45,8 +45,13 @@ database tables and the Brain's use of the same builder.
 | `Backlog.Modules.Devbook.Contracts.UI` | What the pane publishes to a mode from another context: `IDevbookPaneMode`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0073 §9) |
 | `Backlog.Infrastructure.Devbook` | The database builder and reader, search, and the C# code reader |
 
-`code` names `Backlog.Infrastructure.Devbook` alone, so the Code level of this
-component lists that project's types.
+`code` names `Backlog.Infrastructure.Devbook` and `Backlog.Modules.Devbook.Abstractions`,
+so the Code level of this component lists those two projects' types, and the generated
+component reads its description from the first project's `<Description>`. The
+Abstractions project holds the block's two aggregates, a reading note and a record's
+workflow state:
+
+![Code — Devbook](c4:backlog-desktop-devbook-code)
 
 ## Dependencies
 

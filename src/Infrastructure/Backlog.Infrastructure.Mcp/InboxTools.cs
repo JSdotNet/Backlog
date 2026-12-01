@@ -28,7 +28,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// optional only so a host composing none still serves the tools.
 /// </para>
 /// <para>
-/// Its own group behind the Inbox pane's key: switching the pane off withdraws these too.
+/// Its own group, which no flag gates: the tools are always listed.
 /// </para>
 /// </summary>
 [McpServerToolType]

@@ -11,12 +11,34 @@ paths:
 `src/Core/Backlog.UI.Components` with no application behind it. It is the review
 surface for everything `.devbook/design/` specifies.
 
-**The rules that govern this host are in
-`.devbook/design/README.md#living-reference-the-ui-storybook`. Read them before adding a
-page or a story.** They cover what a page may show, when a subject earns its own
-page, that every sample is its own section, and what folds. This file does not
-repeat them — a rule written in two places is a rule that can disagree with
-itself, which is the split the storybook exists to hold.
+Run it standalone with `dotnet run --project src/Harness/Backlog.UI.Storybook`, or as
+the `ui-storybook` Aspire resource.
+
+## The rules
+
+- **Nothing is shown before its parts.** The groups run: parts (input and action,
+  structure, feedback, content, knowledge metadata); subjects that are a convention
+  rather than a component (Integrations, Task list, Roadmap, Dashboard); then
+  *Combined usage*, whole surfaces composed from everything above.
+- Never restyle a library component; add page chrome only, so what it shows is what
+  the app shows.
+- A page states no design or UX rule. It says how a component is used and links the
+  `.devbook/design` chapter that governs it.
+- Every component page links back into `.devbook/design` at least once.
+- A page shows the one subject it is named for; a sample about another page's subject
+  is linked, not drawn again. Where the reading order forces a borrow,
+  `StorybookIndex` records it against the page.
+- A subject with a convention of its own gets its own page, not a row in a larger
+  group.
+- Every sample is its own section with its own name, anchor and test id.
+- A sample's explanation folds when it holds more than one paragraph, or one longer
+  than two lines (220 characters); shorter, it stays open.
+- Every sample carries its usage, and the content it was handed, in one collapsed
+  disclosure. A sample has at most two folds, both closed; the sample between them
+  is always shown.
+- `components.css` is the single declaration of tokens in code; the desktop's
+  `app.css` links it and adds app-specific values only. A token value changed there
+  is changed in `.devbook/design` too.
 
 ## The three chrome components
 
@@ -99,7 +121,7 @@ it wrong shows up only in the sidebar:
 3. `Exact: true` on the entry if another page's route sits under its path, or the
    parent stays highlighted while a child is open.
 
-Placement inside `StorybookIndex` follows the ordering rule in `.devbook/design`. Where a
+Placement inside `StorybookIndex` follows the ordering rule above. Where a
 page cannot honour it, record the bend in a comment on the entry saying which way
 the rule was bent and why — the file already carries several, and they only read
 as exceptions because the rule is written.

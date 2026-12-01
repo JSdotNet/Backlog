@@ -1,10 +1,14 @@
 # ADR 0016: The knowledge folders adopt the devbook convention under `.devbook/`; the derived layer stays a local build output
 
 ```meta
-date: 2026-09-26
+date: 2026-11-30
 related: [".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/work/domain.plan.md#plan", ".devbook/tech/tooling.md#devbook-meta-generator"]
 c4: [backlog.desktop.devbook]
 ```
+
+No longer a decision. Folder layout and adoption fail the migration test, so the
+reason now lives in [chapter 2](../02-constraints.md#devbook-folders); this record
+keeps the history of the move.
 
 ## Status
 
@@ -208,5 +212,6 @@ revisit that decision.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-11-30 | No longer a decision; the folder layout moves to chapter 2. | Layout and adoption fail the migration test. |
 | 2026-09-26 | The knowledge folders move under `.devbook/` on the devbook convention, and the delivery engine replaces the orch-* gate. | The current devbook checker supports only the `.devbook/` layout. |
 | 2026-08-03 | Root-level dot-folders (`.arc42`, `.domain`, `.tech`, `.design`, `.backlog`) under an installed `knowledge-base` generator. | The layout was the repository's own. |

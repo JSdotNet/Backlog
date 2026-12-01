@@ -232,12 +232,10 @@ Written by the device, never by hand.
 - `repo_ids` is a plain list of repository identifiers, not object references, so
   Tasks stays decoupled from Repositories. Projection records a
   `ProjectionRef` for a `repo_id` when the task is pushed to it.
-- `area` and `order` are plain scalars on the root, not separate value objects.
-  They place the task in the person's own working set, as a self-chosen grouping
-  and a manual rank, rather than describing the task's business state. They
-  therefore carry no relationships to other types.
-- `due_on`, `remind_at` and `in_my_day_on` are plain scalars on the root for the
-  same reason. They are three different kinds of fact rather than three
+- `area` and `order` are plain scalars on the root, not separate value objects,
+  and carry no relationships to other types.
+- `due_on`, `remind_at` and `in_my_day_on` are plain scalars on the root too.
+  They are three different kinds of fact rather than three
   spellings of one: a [Due Date](domain.md#due-date), a
   [Reminder](domain.md#reminder), and the date behind [My Day](domain.md#my-day).
   None of them is a `Timestamp`. `created_at` records when something happened and
@@ -250,24 +248,16 @@ Written by the device, never by hand.
   is read against a local calendar.
 - `Recurrence` is an owned value object rather than a scalar because a repeat has
   internal structure (`interval`, `unit`, and an optional `Weekday` set) and no
-  identity of its own. It describes the shape of the repeat only. The
-  `Occurrence Spawning` policy calculates the date of the next occurrence from
-  `due_on`, and nothing stores it.
+  identity of its own ([Recurrence](domain.task.md#recurrence)).
 - `depends_on` is the one self-association on the diagram. It is drawn dashed
-  because it is a weak id reference rather than an object graph. Every `Task` is
-  its own aggregate root, so a dependency crosses an aggregate boundary and
-  follows the `repo_ids` rule: plain identifiers, resolved by the reader rather
-  than navigated. The association is not guaranteed to have a target; see
-  [Dependency](domain.md#task-dependency).
+  because it is a weak id reference across aggregate roots rather than an object
+  graph; see [Dependency](domain.md#task-dependency).
 - `Readiness` is attached with a dashed dependency, not an association, because
   it is derived; see
   [its invariant](domain.task.invariants.md#invariant-readiness-is-derived-and-never-stored).
   How it relates to `TaskStatus` is in [Readiness](domain.task.md#readiness).
-- `recurrence_source_id` is a plain id in the same spirit as `source_inbox_id`:
-  provenance pointing back at the task an occurrence was spawned from, not
-  ownership. A spawned occurrence is a separate aggregate with its own lifecycle,
-  which is why there is no containment relationship between a series and its
-  members.
+- `recurrence_source_id` is a plain id, like `source_inbox_id`, so no containment
+  relationship is drawn between a series and its members.
 - `effort` is a plain scalar on the root, not a value object: the task's
   [Effort](domain.md#effort). It is neither a `Timestamp` nor a duration, and it
   carries no relationship to another type.

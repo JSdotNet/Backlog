@@ -4,13 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it, typed `entity`,
-> `value-object`, and `enum`. Value Objects/Enums shared across multiple
-> aggregates get their own chapter at the end instead of being duplicated.
-
 ## Remark
 
 ```meta
@@ -19,9 +12,9 @@ aliases: [DevbookAnnotation, remark, reading note]
 related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
 ```
 
-A person's own note on one block of a chapter, kept by the app and not the
-repository, so a reader can remark on a branch snapshot nobody can write to. The
-repository's alias is the name it has on every device, so one remark names the
+A person's own note on one block of a chapter, kept by the app and
+[never in the repository](domain.invariants.md#invariant-a-remark-is-never-written-into-a-repository).
+The repository's alias is the name it has on every device, so one remark names the
 same chapter on all of them. A remark holds:
 
 - the repository's alias;
@@ -33,7 +26,8 @@ same chapter on all of them. A remark holds:
 
 A remark's kind is one of a review note's four: comment, question, suggestion or
 flag. A remark that states none is a comment. A remark left on a named branch's
-snapshot keeps that branch's name and shows only on that branch. A remark left on
+snapshot keeps that branch's name
+([and shows only there](requirements.md#requirement-a-named-branchs-remarks-show-only-on-that-branch)). A remark left on
 the default branch keeps no branch name, whether the chapter was read from a clone
 or from a snapshot. So does a remark stored before remarks had a branch.
 
@@ -48,10 +42,8 @@ resolve, delete. No other record changes with it. It replicates as a whole docum
 its own (local ADR 0011).
 
 A live remark with an empty body is a *draft*, open in the read view and not yet
-written. A remark the sync service would refuse stays on this device: one filed
-under no repository, as a remark on the storage-folder devbook is, or one with a
-field past its bound. A warning names it, and it is offered again only after an
-edit. A deletion replicates without the remark's body.
+written. A remark on the storage-folder devbook is filed under no repository, so
+[it stays on this device](domain.invariants.md#invariant-a-remark-the-sync-service-would-refuse-stays-on-this-device).
 
 [The Remark invariants](domain.invariants.md#remark) say:
 
@@ -67,8 +59,8 @@ It is not a
 the open review notes on each registered repository's default branch once, as
 remarks of the same kind on the default branch (local ADR 0011). An imported
 remark keeps the note's author and date, and the note's replies are added to its
-body. The import never overwrites a remark the store holds, and a remark is never
-turned into a review note.
+body. [The import never overwrites a remark the store holds](domain.invariants.md#invariant-an-import-never-overwrites-a-remark-the-store-holds),
+and a remark is never turned into a review note.
 
 ## Subject State
 
@@ -111,24 +103,24 @@ A state has a second source: what a repository's default branch still states in
 its Markdown. Before the branch-true decision, a chapter's `meta` block stated a
 debt record's status, a proposed decision record's status, and a proposal's status
 with its approval and acceptance. The app imports these once for each registered
-repository, and never over a state the store holds. The import reads no archived
-repository and no Brain.
+repository
+([never over a state the store holds](domain.invariants.md#invariant-an-import-never-overwrites-a-state-the-store-holds)).
+The import reads no archived repository and no Brain.
 
-An imported state keeps the who, when and fingerprint the repository authored. A
-state with no such record is set by `devbook import`, at the time of the commit
-that added its file. A decision record is keyed by the pull request that added it,
+An imported state keeps the who and fingerprint the repository authored, and
+[its authored time](domain.invariants.md#invariant-an-imported-state-keeps-its-authored-time).
+A state with no such record is set by `devbook import`. A decision record is keyed by the pull request that added it,
 and is skipped when no pull request did.
 
 It replicates as a whole document through a replica container of its own (local
-ADR 0044). Its id is derived from the repository and the subject, so two devices
-that set a state on the same subject before either has synced land on one
-document. A state is never deleted, so it leaves no tombstone.
+ADR 0044), and
+[a subject has one id on every device](domain.invariants.md#invariant-a-subject-has-one-id-on-every-device).
 [The Subject State invariants](domain.invariants.md#subject-state) say how each
 change is stamped, which version wins, which state stays on this device, and where
 a state is stored.
 
-A state lives with the app, so a reader can set a debt record's state on a branch
-snapshot nobody can write to. An archived repository's states are read and never
+[A state lives with the app](domain.invariants.md#invariant-a-subjects-state-is-never-written-into-a-repository).
+An archived repository's states are read and never
 set ([Repositories](../repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook)).
 The panels show a state per
 [the requirements of Rendered devbook documents](requirements.md#rendered-devbook-documents).
@@ -184,8 +176,8 @@ be in, in workflow order.
 | `decision` | `proposed`, `decided`, `declined` |
 | `debt` | `identified`, `planned`, `in-progress`, `resolved` |
 
-The rows are closed within `devbook.decision@1`. A state outside its kind's row is
-refused and never stored.
+The rows are closed within `devbook.decision@1`
+([A state is one of its kind's row](domain.invariants.md#invariant-a-state-is-one-of-its-kinds-row)).
 
 ### Subject Decision
 
@@ -199,9 +191,7 @@ fingerprint of the change it was given at. Only a proposal has them. The
 fingerprint is the change's `devbook.chapter.fingerprint@1`, which is `sha256:`
 and eight lowercase hex characters, and the caller passes the one it read.
 
-An acceptance stands on an approval at the same fingerprint. A change that moved
-after it was approved therefore has to be approved again before anyone can accept
-it.
+[An acceptance stands on an approval at the same fingerprint](domain.invariants.md#invariant-an-acceptance-stands-on-an-approval-at-the-same-fingerprint).
 
 ## Instruction Review
 
@@ -309,7 +299,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [Devbook, Knowledge]
-related: [.devbook/domain/context-map.md#context-map, .devbook/domain/brain/domain.md#brain]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/brain/domain.md#brain]
 ```
 
 The bounded context. The module, pane, database and tooling are named after it.
@@ -489,8 +479,8 @@ beside the passage it is about. It has:
 It is the repository's shared review state: the convention's own tooling writes
 it, and Devbook only reads it. A review note is not chapter content
 ([A review note never travels as the chapter's content](requirements.md#requirement-a-review-note-never-travels-as-the-chapters-content)).
-The app imports each open review note on a repository's default branch once, as
-a [Remark](#remark) of the same kind. A resolved review note is not imported.
+[Each open review note on a repository's default branch is imported once](requirements.md#requirement-open-review-notes-are-imported-once-as-remarks)
+as a [Remark](#remark) of the same kind.
 
 ### Review Folder
 

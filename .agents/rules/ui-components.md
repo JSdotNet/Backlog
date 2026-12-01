@@ -130,7 +130,7 @@ screen that follows one reads that chapter before adding to it.
 The storybook (`src/Harness/Backlog.UI.Storybook`, or the `ui-storybook` Aspire
 resource) renders every component with no application behind it. It is where a
 component's behaviour is checked and where a new hook is demonstrated. See
-`.devbook/design/README.md#living-reference-the-ui-storybook`.
+`.agents/rules/storybook.md`.
 
 `UiLibraryBoundaryTests` keeps that possible by proving the library references no
 module, adapter, or application — a component that reads state instead of taking
