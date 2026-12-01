@@ -265,5 +265,6 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | §7's phone half built: a `journal` content kind rides the note sync, one item a day titled with the day, kept out of the desktop queue; the desktop appends each line its day's file lacks, ending `#phone`, and the file is the record of what arrived. | Plan entry brain-lens-journal-books:9 (`journal-sync`). |
 | 2026-12-01 | §5 built: the inbox tab is a clarify queue whose **File it** writes the copy at `suggested:` and moves the stamped original to `archive/processed/`. | Plan entry brain-lens-journal-books:6 (`inbox-clarify`). |
 | 2026-12-01 | Proposed: the life lens, lens folders, collections, `meta` over front matter, File, books and the journal. | The owner settled them in the design canvas (plan `brain-lens-journal-books`, entry `adr-brain-lens`). |

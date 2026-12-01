@@ -1284,7 +1284,7 @@ item are not part of the phone's note editor.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/06-runtime-view.md#mobile-note-sync]
+related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
 ```
 
 Jot a line on the phone without a title or a decision. Each line is stamped
@@ -1297,6 +1297,14 @@ each new line to the Brain's day file ([Journal](../brain/features.md#journal)).
 A journal item is not clarified in the Inbox. Its `[ ]` lines reach the Inbox
 as captures from the Brain's day file, at the time the person sets, 18:00 by
 default, or on **Send to Inbox now** (local ADR 0076 §7).
+
+The journal item is titled with its day, `yyyy-MM-dd`, and a line is saved on
+the phone first, as a note edit is. The desktop Inbox never lists it, and the
+phone's Inbox list leaves it out too. Each time the
+desktop pulls the item it appends the lines the day's file lacks, each ending
+`#phone`. The file is the record of what arrived, so a line is appended once
+however often the item is pulled, and on a second desktop sharing the Brain.
+The item stays on the phone.
 
 ### Notes on the desktop
 

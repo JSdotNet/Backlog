@@ -1926,6 +1926,57 @@ The system SHALL keep the kind of a note the reader records into as note.
 - **When** the reader records into it and presses Stop
 - **Then** the phone Inbox and the desktop Inbox both still show it as a Note
 
+## Journal on the phone
+
+```meta
+type: requirements
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: A day's journal lines are one journal item saved on the phone first
+
+```meta
+type: requirement
+```
+
+The phone SHALL write each journal line, stamped `- HH:MM`, into the one item of kind journal titled with that day, creating it with the day's first line, and keep it on the phone before it is sent.
+
+#### Scenario: Two lines on one day
+
+- **Given** the phone holds no journal item for today
+- **When** the reader writes a line at 09:12 and a task line at 10:40, with no signal
+- **Then** the phone holds one journal item titled with today's date, its body `- 09:12 …` then `- 10:40 [ ] …`
+- **And** the item is sent once the phone is back online
+
+### Requirement: A journal never waits in the desktop Inbox
+
+```meta
+type: requirement
+```
+
+The desktop SHALL keep an item of kind journal out of the Inbox queue and out of AI triage.
+
+#### Scenario: After the desktop syncs a journal
+
+- **Given** a journal item the phone saved
+- **When** the desktop syncs
+- **Then** the desktop Inbox does not list it, and no count includes it
+
+### Requirement: Each journal line reaches the day's file once, as the phone's
+
+```meta
+type: requirement
+```
+
+The desktop SHALL append each line of a journal item that the Brain's file for its day does not hold yet, ending `#phone`, and SHALL NOT append a line again when the item is pulled again.
+
+#### Scenario: The same item pulled twice
+
+- **Given** a journal item with two lines, the first already in the day's file as the phone's
+- **When** the desktop pulls the item, and then pulls it again
+- **Then** the day's file holds each line once, the second appended with `#phone`
+- **And** the journal item is still on the phone
+
 ## Recordings on a note
 
 ```meta

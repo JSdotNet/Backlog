@@ -266,8 +266,8 @@ public sealed record BrainJournalSend(int Sent, string? Error);
 /// The Brain's journal (local ADR 0076 §7): its days, a day's entries, the
 /// appender, and the end-of-day send of its task lines to the Inbox. The one
 /// writer of a journal file. The phone's lines reach a day through
-/// <see cref="AppendAsync"/> with <see cref="BrainJournalSource.Phone"/> — the seam
-/// the journal note kind's intake calls once it lands.
+/// <see cref="AppendAsync"/> with <see cref="BrainJournalSource.Phone"/>, called by
+/// the journal note kind's intake for each line the day's file lacks.
 /// </summary>
 public interface IBrainJournal
 {

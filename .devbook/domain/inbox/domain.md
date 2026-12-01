@@ -689,7 +689,7 @@ related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/do
 ```
 
 An Inbox Item of `Content Kind` `journal`: the lines the phone writes into one
-day's journal, `- HH:MM <text>` each, one item per day. It syncs as a
+day's journal, `- HH:MM <text>` each, one item per day, titled with the day. It syncs as a
 [Note](#note) does (local ADR 0025), and is never triaged: the desktop appends
 each new line to the Brain's [journal day](../brain/domain.md#journal-day) for
 that date. A line marked `[ ]` reaches the Inbox as a capture only from the

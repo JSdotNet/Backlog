@@ -24,7 +24,7 @@ public static class BrainAdapterRegistration
     /// Registers the Brain's adapters: its settings file, its folder source under
     /// the Brain's port and Devbook's personal-source port, the note writer and the
     /// link writer, the backlink and task-link readers, the folder watch, Show hidden, the
-    /// Inbox's To Brain target, Events' note-link read and its harvest of Talk notes. Call after the
+    /// Inbox's To Brain target and journal sink, Events' note-link read and its harvest of Talk notes. Call after the
     /// <see cref="DevbookDatabaseRefresher"/> is registered, which the watch
     /// resolves; each head starts the watch after <c>Build()</c>.
     /// </summary>
@@ -133,6 +133,14 @@ public static class BrainAdapterRegistration
                 return null;
             });
         });
+        // The phone's journal lines (local ADR 0076 §7): the Inbox hands each journal
+        // note it pulls to this sink, which appends the lines the day's file lacks as
+        // the phone's. A host that composes the Inbox without a Brain registers none,
+        // and the lines wait in the note.
+        services.AddSingleton<BrainJournalPhoneLines>(sp => new BrainJournalPhoneLines(
+            sp.GetRequiredService<IBrainJournal>(),
+            sp.GetService<ILogger<BrainJournalPhoneLines>>()));
+        services.Replace(ServiceDescriptor.Singleton<IInboxJournalSink>(sp => sp.GetRequiredService<BrainJournalPhoneLines>()));
         services.AddSingleton<IBrainJournalSchedule>(sp =>
             new BrainJournalSchedule(sp.GetService<ShellNavigationStore>()));
         services.AddSingleton(sp => new BrainJournalEndOfDay(
