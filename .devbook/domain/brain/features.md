@@ -195,7 +195,7 @@ Selecting a repository node shows the link's chip. A gold chip opens that reposi
 type: feature
 depends-on: [.devbook/domain/brain/features.md#atlas-edges]
 feature-flag: .devbook/domain/brain/context.md#lobes-atlas
-related: [.devbook/domain/brain/requirements.md#lobes-atlas, .devbook/domain/brain/features.md#para-organization, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#motion-and-reduced-motion]
+related: [.devbook/domain/brain/requirements.md#lobes-atlas, .devbook/domain/brain/features.md#para-organization, .devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#motion-and-reduced-motion, .devbook/design/accessibility.md#target-sizes-and-text, .devbook/design/accessibility.md#focus-visibility]
 ```
 
 See the Brain and the devbook of every repository registered on this machine in one atlas. It opens full-window from the shell header's **Atlas**, in place of whatever was on screen. It draws each of them as a brain: drag to rotate it, scroll to zoom. Each note or chapter on a brain is a **mark**, the same thing [Atlas edges](#atlas-edges) calls a node.
@@ -239,25 +239,13 @@ In a window 60rem wide or narrower nothing floats. The parts stack in one column
 - the map, with its list under it;
 - the foot.
 
-**The idle turn**
-
-```mermaid
-stateDiagram-v2
-    [*] --> Still : The atlas opens
-    Still --> Turning : Four seconds without input, then it eases in
-    Turning --> Still : A press, a scroll, or the pointer resting on a mark
-    Still --> Paused : Pause pressed
-    Turning --> Paused : Pause pressed
-    Paused --> Still : Pause pressed again
-```
+**The idle turn.** The brains turn slowly on their own while nobody touches them, and **Pause** holds the turn; when it starts, stops and pauses is the recorded deviation in [Motion and Reduced Motion](../../design/interaction-guidelines.md#motion-and-reduced-motion).
 
 **The camera.** The brains move like a globe in the hand. A drag carries the near face of a brain with the pointer, across as well as up and down. A brisk drag carries on after release and comes to rest within about a second.
 
 A press on brains still turning only stops them and selects nothing. A press on a mark that does not move selects the mark and leaves the camera where it is. A scroll zooms toward the point under the pointer, easing to each step, between half and 2.4 times.
 
-The idle turn is slow, about once in a hundred seconds. Showing or hiding a region, or turning Labels on or off, keeps the camera where it was and moving as it was. Under reduced motion nothing moves on its own: a drag turns the brains only while it lasts, and a scroll and a new layout land at once.
-
-**Pause** stops the turn on its own. It reads as pressed while the turn is held, and lasts while the atlas is open. A fling, a drag and the zoom still move the brains while paused.
+Showing or hiding a region, or turning Labels on or off, keeps the camera where it was and moving as it was. Under reduced motion a drag turns the brains only while it lasts, and a scroll and a new layout land at once.
 
 A repository alias the Brain links to that is not registered on this machine is a **ghost devbook**. It is drawn dashed in All while **Ghosts** is on, and its row in the panel steps into it alone, with its own card. Wherever it is drawn, it shows only its outline and the chapters the notes name, in the link's own words, because the atlas reads no repository ([Atlas edges](features.md#atlas-edges)).
 
@@ -295,7 +283,7 @@ A chapter a registered devbook's index does not hold is drawn dashed inside that
 
 **Counts.** Each scope counts its marks per region, its notes or chapters without the hubs, and the Brain notes that link into it. The Brain's count is the notes that link into any devbook. In All, the tag over each brain gives its name and count; a ghost devbook, which has no count here, reads *not registered* instead.
 
-**Colour and bundles.** Brain marks wear the Brain's accent, `color-band-2`; devbook marks are gold. In All, bundles run from the Brain's repository hubs to the chapters the notes link. In a devbook's scope, a Brain hub floats beside the devbook with those same bundles. A bundle is solid when the link resolves and dashed when it does not, as in [Atlas edges](features.md#atlas-edges).
+**Colour and bundles.** Brain marks and devbook marks take the colours of [The Brain's accent](../../design/color-scheme.md#the-brains-accent). In All, bundles run from the Brain's repository hubs to the chapters the notes link. In a devbook's scope, a Brain hub floats beside the devbook with those same bundles. A bundle is solid when the link resolves and dashed when it does not, as in [Atlas edges](features.md#atlas-edges).
 
 **The left panel.** In All it lists the scopes in view, each with its count. A registered one's row asks the header's scope for it alone, and a ghost's row steps into that ghost. With no header to ask, the rows are a plain legend. In a single scope it lists that scope's six regions, each with what it holds and its count; a row shows or hides the region. The panel's heading names what it lists: **Scopes**, **Anatomical regions** for the Brain, **Devbook folders** for a devbook.
 
@@ -318,7 +306,7 @@ With no header to ask, All's card offers none. A ghost devbook has no index of i
 
 **The foot.** The map's bottom edge holds the hint "Drag — rotate · Scroll — zoom", which ends with the zoom level. An orientation marker beside it draws the superior, anterior and left axes turning with the camera.
 
-**Every control.** Each control of the atlas is a real button at least 44 px square with a visible focus ring, and every toggle reports whether it is pressed.
+**Every control.** Each control of the atlas is a real button, sized and focused as [Target Sizes and Text](../../design/accessibility.md#target-sizes-and-text) and [Focus Visibility](../../design/accessibility.md#focus-visibility) require, and every toggle reports whether it is pressed.
 
 **Selecting a mark.** A mark selected on the map or in the list opens its details, as [Atlas edges](features.md#atlas-edges) does. A Brain note offers to open it in the pane. A chapter a note links to shows the link's chip: gold opens that repository's devbook at the chapter, dashed says why it cannot be followed. A devbook's own chapter opens in its devbook. Following any of them, or the card's **Open in the pane** or **Open devbook**, gives the Devbook the screen and closes the atlas.
 

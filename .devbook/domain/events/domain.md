@@ -4,11 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context. An Aggregate's owned
-> Entities, Value Objects, and Enums are chapters directly beneath it. Events
-> publishes no domain event.
-
 ## Knowledge Event
 
 ```meta

@@ -4,9 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context.
-
 ## Knowledge Note
 
 ```meta
@@ -141,7 +138,7 @@ Cross-Linking writes a link from a Knowledge Note to a Task or a plan into the n
 
 The service only appends, and only to those two lists in the note's top `meta` block. It never removes, reorders or rewrites a value. A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
 
-It is a second writer beside capture's `IBrainNoteWriter`, which only creates notes. Removing or reordering a link stays the person's edit to the note.
+It is a second writer beside capture, which only creates notes ([local ADR 0052 §6](../../arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md#6-capture-stays-create-only-and-the-link-writer-is-a-second-port)). Removing or reordering a link stays the person's edit to the note.
 
 Invocation semantics: invoked when the app makes a task or a plan from a note. A note whose top `meta` block is missing or does not parse is refused, and the caller is told why.
 

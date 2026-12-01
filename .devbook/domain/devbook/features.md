@@ -501,7 +501,7 @@ storage.
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/arc42/08-crosscutting-concepts.md#devbook-database]
+related: [.devbook/domain/devbook/requirements.md#c4-zoom-navigation, .devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md, .devbook/arc42/08-crosscutting-concepts.md#devbook-database, .devbook/design/accessibility.md#reduced-motion]
 ```
 
 ```mermaid
@@ -624,9 +624,9 @@ the current step drawn apart from the others. Its steps panel heads the right pa
 beside the picture, with the inspector of a selected element under it. Under the
 steps, "Decisions on this path" lists the ADRs that name an element on the view.
 
-Play walks every step on its own. With reduced motion asked for it still does, and
-the steps change without animation. A change of that preference while the surface is
-open takes effect at once.
+Play walks every step on its own, under reduced motion too, as
+[Reduced Motion](../../design/accessibility.md#reduced-motion) has it. A change of
+that preference while the surface is open takes effect at once.
 
 A deployment view switches between its environments from one switch in the view
 heading, beside the overlay switch, and draws another
@@ -696,7 +696,7 @@ mark, the `identified` rung.
 ```meta
 type: feature
 depends-on: [.devbook/domain/devbook/features.md#repository-devbook-areas]
-related: [.devbook/domain/devbook/requirements.md#technology-view, .devbook/tech/technology-graph.md#graph, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md#how-a-reader-degrades]
+related: [.devbook/domain/devbook/requirements.md#technology-view, .devbook/tech/technology-graph.md#graph, .devbook/design/component-libraries.md#diagram-and-graph-strategy, .devbook/design/color-scheme.md#chart-roles, .devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md#how-a-reader-degrades]
 ```
 
 See what a repository's technology stack rests on and what would break if one part
@@ -797,8 +797,8 @@ that technology is of its type, and otherwise for the type's most-used technolog
 Below the cards, the Lens per type table says what each lens shows and which
 metadata it reads.
 
-**Type families and status.** A technology's type decides its colour. The thirteen
-types fall into eight families, so the views stay readable:
+**Type families and status.** The thirteen technology types fall into eight
+families:
 
 1. framework;
 2. platform;
@@ -809,8 +809,8 @@ types fall into eight families, so the views stay readable:
 7. agent, service and format;
 8. protocol.
 
-Status is never left to colour: a technology not yet `adopted` is drawn hollow, so
-a candidate or a trial reads apart from an adopted choice in any family.
+How a family colours a technology, and how a status other than `adopted` is drawn
+apart from colour, is [Chart roles](../../design/color-scheme.md#chart-roles).
 
 **The inspector and its lenses.** The inspector opens on the same three facts for
 every technology: its status, what it sits on, and what uses it. Below them comes a
@@ -822,11 +822,9 @@ and the graph, and leaves out a fact the chapter does not record.
 Status stays editable from the inspector. A change is written back to the
 technology's chapter in its layer file under `.devbook/tech`.
 
-**Drawn as buttons, operated from a list.** The Clusters map and the Complexity
-scatter are components the app positions with CSS, and every technology on them is
-a real button. The first-party canvas atlas no longer draws the stack; it draws the
-Brain's atlas and the repository devbook atlas. That atlas offers no Technology scope
-and leaves `.tech` chapters out.
+**Drawn as buttons, operated from a list.** How the Clusters map and the
+Complexity scatter are drawn, and why the canvas atlas leaves the stack out, is
+[Diagram and Graph Strategy](../../design/component-libraries.md#diagram-and-graph-strategy).
 
 Every view a pointer operates has an on-screen list or table companion that
 operates the same selection, so a reader without a mouse or with a screen reader
@@ -838,7 +836,7 @@ loses nothing but the picture.
 type: feature
 feature-flag: .devbook/domain/devbook/context.md#new-domain-view
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md, .devbook/design/color-scheme.md#domain-view-element-tones]
+related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent]
 ```
 
 Read a repository's domain one unit at a time: the context map, then each bounded
@@ -963,8 +961,9 @@ another context supplies a published language.
 
 **The Domain page reads one unit at a time.** An unsplit `domain.md` offers its
 aggregates, domain services and Glossary in a chapter bar inside the page, under
-a caption naming the file: a segmented bar, the open unit filled, each aggregate
-led by a filled square and each domain service by an outlined one; a split
+a caption naming the file, drawn as
+[Domain View Element Tones](../../design/color-scheme.md#domain-view-element-tones)
+says; a split
 `domain.<name>.md` opens on its one aggregate. An aggregate's **About** is a
 summary of its chapter, not its prose. A card at the top holds the kind and
 status, the heading, the chapter's first sentence, a tile per group of its rules,
@@ -1102,9 +1101,9 @@ card, a model part and a glossary term carry a **◆ n note** badge counting the
 linking to the whole file names no unit, and shows only in the box under the
 page, which still lists every note linking anywhere in the file. A feature's
 detail and each requirement show the tasks whose Devbook references name the
-chapter as task chips: gold when this backlog holds the task, which pressing
-opens, and dashed, reading *not in this backlog*, when it does not. The box and
-the badge are the only teal on the view.
+chapter as task chips: one this backlog holds opens the task, and one it does not
+reads *not in this backlog*. Their tones, and the box's and badge's, are
+[The Brain's accent](../../design/color-scheme.md#the-brains-accent).
 
 The view is built behind the [New domain view](context.md#new-domain-view)
 switch. Until the switch is on, the Domain area reads as it always has.

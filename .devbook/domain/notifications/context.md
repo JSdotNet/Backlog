@@ -49,24 +49,17 @@ flowchart LR
 Android is the only phone platform. The local decision behind the storage and
 the realtime nudge is `.devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md`.
 
-The module is `Backlog.Modules.Notifications`. It is published to other contexts through
-`Backlog.Modules.Notifications.Abstractions`, with its screens in
-`Backlog.Modules.Notifications.UI`. The sync service's delivery adapters are
-`Backlog.Infrastructure.WebPubSub`, for the desktop nudge, and
-`Backlog.Infrastructure.NotificationHubs`, for the Android push. They sit behind
-`INotificationNudgeChannel` and `INotificationPushChannel` in
-`Backlog.Modules.Sync`.
-
-The module, its abstractions and its screens exist, with the
-owner's store as the `notifications` table in `backlog.db`. The MCP server
-publishes through it with its `notify`, `ask`, `get_answer` and `close` tools. So does
-the sync exchange: the owner desktop reads its notifications through
+The port other contexts publish through, the owner's store and what is built are
+[Notifications](../../arc42/08-crosscutting-concepts.md#notifications); the sync
+service's nudge and push adapters are the
+[Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
+The owner desktop's sync exchange reads its notifications through
 `INotificationReplication` and hands each reply to `INotificationReplies`. Every
 context that owns a [Subject](domain.md#subject) closes its notifications when
 the subject ends and answers the startup probe.
 
 A module never references another module, so a context reaches
-`Backlog.Modules.Notifications.Abstractions` through its adapter. The subject's
+the Notifications abstractions through its adapter. The subject's
 names and reason live as plain strings in the context's own abstractions. The
 adapter that notices the end calls `CloseForSubjectAsync`:
 
@@ -169,7 +162,7 @@ The centre's list follows the header's repository scope, by the rule the
 Sessions list keeps (local ADR 0027), as
 [its requirement](requirements.md#requirement-the-centre-follows-the-headers-repository-scope)
 says. A notification carries no repository of its own. The host works it out at read time
-from what its producer left on it (`NotificationRepositories`):
+from what its producer left on it:
 
 - a run's worktree or place;
 - a session's repository;
@@ -182,14 +175,10 @@ Brain's. One whose source could not be read has no repository the host can work
 out, and the centre lists it under every scope, so a failing source never hides a
 question.
 
-The owner desktop publishes that answer with each notification it pushes, worked
-out by the same rule when it pushes. The answer is the repository's alias, the name its header
-scope shows, or the Brain for a notification about no repository. One it could
-not work out goes out with neither and reads as not known. So does every
-notification an owner pushed before it published a repository. The phone keeps
-no aliases of its own, so this is what its Repository filter reads
+The owner desktop publishes that answer with each notification it pushes, and the
+phone's Repository filter reads it
 ([Answering from another device](features.md#answering-from-another-device);
-local ADR 0039).
+local [ADR 0039 §6](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#6-the-owner-publishes-the-repository-each-notification-is-about)).
 
 Three filters sit over the list, beside **Show settled**:
 
@@ -228,7 +217,7 @@ carries no delivery receipt.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6).
 
 - `NotificationTools`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
 
@@ -244,24 +233,26 @@ contract, as an open host service.
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Sync](../sync/context.md) | Conformist (Notifications = conformist) | A notification exchange in `Backlog.Infrastructure.Sync`, and the phone's device outbox | The replica protocol in `Backlog.Modules.Sync.Abstractions`; local ADR 0039 | Notifications and replies reach every paired device. |
-| Shared kernel device identity | Conformist | `DeviceIdentity` in `Backlog.SharedKernel` | `.devbook/domain/work/domain.md#device` | The owner instance is named by the device that published the notification. |
+| [Sync](../sync/context.md) | Conformist (Notifications = conformist) | Replica push and pull, and a reply mailbox | The replica protocol; local ADR 0039 | Notifications and replies reach every paired device. |
+| Shared kernel device identity | Conformist | Shared kernel port | `.devbook/domain/work/domain.md#device` | The device identity that names the owner instance. |
 
-- **Sync, the exchange.** The exchange pushes to the `notifications` container and
-  takes replies from `notificationReplies`. The push preview travels on each
-  `NotificationChange`. The sync service checks the owner before storing a reply.
+- **Sync, the exchange.** The owner pushes its notifications, each with its push
+  preview, and takes replies from their mailbox; the sync service checks the owner
+  before storing a reply. The containers and routes are the
+  [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's
+  (local [ADR 0039 §3](../../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#3-notifications-get-their-own-replica-containers)).
 - **Sync, the phone.** The phone posts replies through its device outbox, and
-  registers for the Android push through `PUT /api/sync/notifications/push`.
+  registers for the Android push.
 
 ### Inbound dependents (known)
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Sessions](../sessions/context.md) | OHS + Published Language (Notifications = supplier) | `INotifications.PublishAsync`, and `SessionValidationAnswers` for the `sessions` source; closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Abstractions`; a choice that takes text on the [Answer Spec](domain.md#answer-spec) | A question at Personal Validation is answered once and handed back to its handler. |
-| MCP server (`Backlog.Infrastructure.Mcp`) | OHS + Published Language (Notifications = supplier) | `notify` and `ask` publish as source `mcp`; `get_answer` and `close` read and withdraw | `Backlog.Modules.Notifications.Abstractions` | `ask` answers the id at once and never waits. |
-| [Sync](../sync/context.md) | OHS + Published Language (Notifications = supplier) | Publishes "Pair *device name*?", and `PairingAnswers` for the `sync` source; closes by subject | `Backlog.Modules.Notifications.Abstractions` | Allow keeps the device. Refuse revokes it once Windows Hello confirms; an unconfirmed Refuse keeps it and raises an alert. |
-| [Devbook](../devbook/context.md) | OHS + Published Language (Notifications = supplier) | Publishes an info alert when a remark left on another device syncs in | `Backlog.Modules.Notifications.Abstractions` | The alert links to the chapter. |
-| [Work](../work/domain.task.md#task) | OHS + Published Language (Notifications = supplier) | Closes by subject when a task ends, here or synced in; answers the startup probe | `Backlog.Modules.Notifications.Abstractions` | A question about a finished task is closed on every device. |
+| [Sessions](../sessions/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through the port with an answer handler; closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Abstractions`; a choice that takes text on the [Answer Spec](domain.md#answer-spec) | A question at Personal Validation is answered once and handed back to its handler. |
+| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language (Notifications = supplier) | MCP call, publishing through the port | `Backlog.Modules.Notifications.Abstractions` | `ask` answers the id at once and never waits. |
+| [Sync](../sync/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through the port with an answer handler; closes by subject | `Backlog.Modules.Notifications.Abstractions` | The pairing question is answered once and handed back to its handler. |
+| [Devbook](../devbook/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through the port | `Backlog.Modules.Notifications.Abstractions` | The alert links to the chapter. |
+| [Work](../work/domain.task.md#task) | OHS + Published Language (Notifications = supplier) | Closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Abstractions` | A question about a finished task is closed on every device. |
 
 - **Sessions.** It closes by subject when a
   session is archived or deleted, a run finishes, or a pull request merges or

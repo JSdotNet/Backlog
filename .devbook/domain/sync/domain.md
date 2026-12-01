@@ -87,7 +87,7 @@ invitation, not a credential, and the registration it allows burns it.
 ```meta
 type: aggregate
 aliases: [ConnectorClient, claude-connector, remote connector, connector secret]
-related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service]
+related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/domain/sync/features.md#capturing-from-claudeai, .devbook/arc42/05-building-block-view.md#cloud-service, .devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service]
 ```
 
 The one OAuth client the sync service's authorization server knows: claude.ai's
@@ -99,8 +99,8 @@ Its generation moves on every new secret and every revoke. Each
 [Connector Authorization](#connector-authorization),
 [Connector Refresh Token](#connector-refresh-token) and
 [Connector token](#connector-token) carries the generation it was issued under, so a
-new secret or a revoke kills all of them without a query. The client, its
-authorizations and its refresh tokens live in the `connectorCredentials` container.
+new secret or a revoke kills all of them without a query. Where they are stored is
+the [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
 
 ## Connector Authorization
 
