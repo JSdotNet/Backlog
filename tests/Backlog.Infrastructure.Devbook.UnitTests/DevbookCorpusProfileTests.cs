@@ -53,7 +53,7 @@ public class DevbookCorpusProfileTests : IDisposable
     }
 
     [Fact]
-    public void The_brains_fingerprint_keeps_the_lines_it_wrote_before_the_hook()
+    public void The_brains_fingerprint_names_the_profile_version_and_its_folders()
     {
         Write("CONVENTIONS.md", "# Conventions\n\n## Areas\n\n| Area | Folder |\n|---|---|\n| Work | work |\n| Design | design |\n");
         Write("work/standup.md", "# Standup\n");
@@ -61,7 +61,7 @@ public class DevbookCorpusProfileTests : IDisposable
 
         var lines = InputsText(_temp.Path, BrainCorpusProfile.Instance);
 
-        Assert.Equal("brain\twork,design", lines[1]);
+        Assert.Equal("brain-3\twork,design", lines[1]);
         Assert.StartsWith("design/palette.md\t", lines[2], StringComparison.Ordinal);
         Assert.StartsWith("work/standup.md\t", lines[3], StringComparison.Ordinal);
         Assert.StartsWith("CONVENTIONS.md\t", lines[4], StringComparison.Ordinal);

@@ -18,13 +18,23 @@ public static class DevbookSyncReadingScopes
     /// bare document path for its own block and <c>path#slug</c> for a chapter, with
     /// the direction or null to inherit. The pane turns the item path into the
     /// direction map's address.
+    /// <para>A direction is set per file on screen: only the file's own block
+    /// offers a picker, and a chapter inherits it and draws nothing. A chapter the
+    /// map — or an earlier picker, the MCP server, an import — gave a direction of
+    /// its own still shows it, read-only, since the sweeps still follow it.</para>
     /// </summary>
     public static DevbookSyncScope Scope(this DevbookSyncReading reading, string documentPath, Func<string, string?, Task>? write)
     {
         ArgumentNullException.ThrowIfNull(reading);
 
-        return new(reading.Describe, write is null
-            ? null
-            : (level, heading, direction) => write(reading.ItemPath(documentPath, level, heading), direction));
+        return new(
+            (level, heading) =>
+                reading.Describe(level, heading) is { } state && (state.Stated is not null || reading.IsFileBlock(level, heading))
+                    ? state
+                    : null,
+            write is null
+                ? null
+                : (level, heading, direction) => write(reading.ItemPath(documentPath, level, heading), direction),
+            reading.IsFileBlock);
     }
 }

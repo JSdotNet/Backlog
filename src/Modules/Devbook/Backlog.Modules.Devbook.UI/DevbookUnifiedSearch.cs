@@ -127,14 +127,17 @@ public sealed class DevbookUnifiedSearch
     /// The words answer, grouped: every source under Everywhere
     /// (<paramref name="only"/> null), or the one source a chip names.
     /// Synchronous, so the panel draws it on the keystroke that asked.
+    /// <paramref name="brainFilter"/> narrows the Brain's group to the notes it
+    /// keeps, by path — the life lens, while the pane shows the Brain (local ADR
+    /// 0076 §1); null keeps every note.
     /// </summary>
-    public IReadOnlyList<DevbookSearchGroup> Search(string? query, DevbookSearchSource? only, int limit) =>
-        DevbookSearchMerge.Group(Words(query, only, limit));
+    public IReadOnlyList<DevbookSearchGroup> Search(string? query, DevbookSearchSource? only, int limit, Func<string, bool>? brainFilter = null) =>
+        DevbookSearchMerge.Group(Words(query, only, limit, brainFilter));
 
     /// <summary>The words answer per source, in the order the sources were asked
     /// and not yet grouped — what <see cref="WithMeaningAsync"/> merges into.</summary>
-    public IReadOnlyList<DevbookSearchGroup> Words(string? query, DevbookSearchSource? only, int limit) =>
-        [.. Asked(only).Select(source => WordsOf(source, query, limit))];
+    public IReadOnlyList<DevbookSearchGroup> Words(string? query, DevbookSearchSource? only, int limit, Func<string, bool>? brainFilter = null) =>
+        [.. Asked(only).Select(source => WordsOf(source, query, limit, source.IsBrain ? brainFilter : null))];
 
     /// <summary>
     /// The words and the meaning answers merged, grouped. The question is embedded
@@ -145,14 +148,15 @@ public sealed class DevbookUnifiedSearch
         string? query,
         DevbookSearchSource? only,
         int limit,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<string, bool>? brainFilter = null)
     {
-        var words = Words(query, only, limit);
-        return DevbookSearchMerge.Group(await WithMeaningAsync(words, query, limit, cancellationToken).ConfigureAwait(false));
+        var words = Words(query, only, limit, brainFilter);
+        return DevbookSearchMerge.Group(await WithMeaningAsync(words, query, limit, cancellationToken, brainFilter).ConfigureAwait(false));
     }
 
     /// <summary>
-    /// <paramref name="words"/> — a <see cref="Words(string?, DevbookSearchSource?, int)"/>
+    /// <paramref name="words"/> — a <see cref="Words(string?, DevbookSearchSource?, int, Func{string, bool}?)"/>
     /// answer — with each source's meaning answer merged in, ungrouped. The words
     /// unchanged when search by meaning is off, the question is blank, or it could
     /// not be embedded; so the words a panel already drew are never asked twice.
@@ -161,7 +165,8 @@ public sealed class DevbookUnifiedSearch
         IReadOnlyList<DevbookSearchGroup> words,
         string? query,
         int limit,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<string, bool>? brainFilter = null)
     {
         ArgumentNullException.ThrowIfNull(words);
 
@@ -172,7 +177,7 @@ public sealed class DevbookUnifiedSearch
 
         if (vector is not { Count: > 0 }) return words;
 
-        return [.. words.Select(group => WithMeaning(group, vector, limit))];
+        return [.. words.Select(group => WithMeaning(group, vector, limit, group.Source.IsBrain ? brainFilter : null))];
     }
 
     private IEnumerable<DevbookSearchSource> Asked(DevbookSearchSource? only)
@@ -183,29 +188,44 @@ public sealed class DevbookUnifiedSearch
             : sources.Where(source => string.Equals(source.Key, only.Key, StringComparison.OrdinalIgnoreCase));
     }
 
-    private DevbookSearchGroup WordsOf(DevbookSearchSource source, string? query, int limit)
+    private DevbookSearchGroup WordsOf(DevbookSearchSource source, string? query, int limit, Func<string, bool>? filter)
     {
         var search = source.IsBrain ? _brainWords : _repositoryWords;
         if (search is null) return DevbookSearchGroup.NotSearchable(source, BrainIndexMissing);
 
-        var answer = search.Search(query, AliasOf(source), scope: null, limit);
+        var answer = search.Search(query, AliasOf(source), scope: null, AskFor(limit, filter));
 
         return answer.IsUnavailable
             ? DevbookSearchGroup.NotSearchable(source, source.IsBrain ? BrainUnavailableMessage() : answer.UnavailableMessage!)
-            : DevbookSearchGroup.For(source, answer.Hits);
+            : DevbookSearchGroup.For(source, Kept(answer.Hits, filter, limit));
     }
 
-    private DevbookSearchGroup WithMeaning(DevbookSearchGroup words, IReadOnlyList<float> vector, int limit)
+    /// <summary>How many hits to ask a source for: more under a filter, so the
+    /// notes it drops do not leave the group short. A heuristic: a Brain whose
+    /// matches are mostly of the other life can still come back short.</summary>
+    private static int AskFor(int limit, Func<string, bool>? filter) =>
+        filter is null ? limit : Math.Max(limit, limit * FilterHeadroom);
+
+    /// <summary>The hits <paramref name="filter"/> keeps, up to
+    /// <paramref name="limit"/>; every hit without one.</summary>
+    private static IReadOnlyList<DevbookSearchHit> Kept(IReadOnlyList<DevbookSearchHit> hits, Func<string, bool>? filter, int limit) =>
+        filter is null ? hits : [.. hits.Where(hit => filter(hit.Chapter.Path)).Take(limit)];
+
+    /// <summary>How many times the limit a filtered source is asked for.</summary>
+    private const int FilterHeadroom = 4;
+
+    private DevbookSearchGroup WithMeaning(DevbookSearchGroup words, IReadOnlyList<float> vector, int limit, Func<string, bool>? filter)
     {
         if (words.IsUnavailable) return words;
 
         var search = words.Source.IsBrain ? _brainMeaning : _repositoryMeaning;
         if (search is null) return words;
 
-        var meaning = search.Nearest(vector, AliasOf(words.Source), scope: null, limit);
-        if (meaning.IsUnavailable || meaning.Hits.Count == 0) return words;
+        var meaning = search.Nearest(vector, AliasOf(words.Source), scope: null, AskFor(limit, filter));
+        IReadOnlyList<DevbookSearchHit> kept = meaning.IsUnavailable ? [] : Kept(meaning.Hits, filter, limit);
+        if (kept.Count == 0) return words;
 
-        return words with { Hits = DevbookSearchMerge.Merge(words.Hits, meaning.Hits, limit) };
+        return words with { Hits = DevbookSearchMerge.Merge(words.Hits, kept, limit) };
     }
 
     /// <summary>The alias a search port takes: null for the Brain, whose source

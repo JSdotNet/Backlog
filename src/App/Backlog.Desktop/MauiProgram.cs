@@ -382,6 +382,11 @@ public static partial class MauiProgram
         // app was closed — or failed last time — is tried on this start.
         app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
 
+        // And the journal's catch-up (local ADR 0076 §7): every journal note handed to the
+        // Brain once on this start, so phone lines held back while no Brain was set, or an
+        // append failed, reach their day without waiting for the phone's next line.
+        app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
+
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker>();
 
@@ -532,6 +537,10 @@ public static partial class MauiProgram
         // to: it watches the folder the Brain setting names and follows the
         // setting from here on (local ADR 0026 §4).
         app.Services.GetRequiredService<BrainFolderWatch>().Start();
+
+        // And the journal's end-of-day send (local ADR 0076 §7): a minute check
+        // that sends the day's journal task lines to the Inbox at the set time.
+        app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
 
         // And the backlog:// links (local ADR 0043 §7): the one this launch carried and
         // any redirected here since the App constructor claimed the instance, held until

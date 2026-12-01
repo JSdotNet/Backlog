@@ -45,6 +45,25 @@ public sealed class SharedContentCompositionTests
     }
 
     [Fact]
+    public void A_share_is_for_the_capture_target_unless_it_came_through_the_journal_one()
+    {
+        Assert.Equal(ShareTarget.Capture, SharedContent.From("https://example.test", null).Target);
+        Assert.Equal(ShareTarget.Journal, SharedContent.ToJournal("https://example.test", null).Target);
+    }
+
+    [Fact]
+    public void A_journal_share_of_a_photo_alone_is_not_empty()
+    {
+        var photo = new PickedFile("IMG_2041.jpg", "image/jpeg", 3, _ => Task.FromResult<Stream>(new MemoryStream([1, 2, 3])));
+
+        var shared = SharedContent.ToJournal(text: null, subject: null, photo);
+
+        Assert.Equal(string.Empty, shared.Draft);
+        Assert.False(shared.IsEmpty);
+        Assert.Same(photo, shared.Photo);
+    }
+
+    [Fact]
     public void Surrounding_whitespace_from_the_sending_app_is_not_carried_into_the_draft()
     {
         var shared = SharedContent.From("  https://youtu.be/abc123\n", "  A title  ");

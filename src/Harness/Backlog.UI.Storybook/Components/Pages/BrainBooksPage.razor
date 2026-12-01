@@ -1,0 +1,353 @@
+@page "/devbook/brain-books"
+
+<PageTitle>Brain books — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Brain books"
+           Summary="The library parts BrainBookShelfView draws on the Brain's Books tab, the shelf of local ADR 0076 §6: Read and Wishlist with their counts, a search, Author and Series chips, the table, the selected book beside it, and Add book. The shelf itself lives in the Brain module and reads and writes book notes; it is not rendered here, and every value below is handed in, from the design's Books artboard."
+           Guidelines="@Rules">
+
+    <Story Name="Read"
+           Description="The shelf on Read, as it opens. A RadioGroup of Read and Wishlist, each with its count in a Badge, and Add book as the primary AppButton. Under them a SearchBox and two RadioGroups of chips — Author, then Series, narrowed to the author picked, with Standalone last — over a DataTable of title, series, author and rating. Beside it the book picked: its rating as a RadioGroup of five stars, the months it was read, its note in a TextArea, and its file's path. The chips, the search, the rows and the stars below all work."
+           Code="@ShelfCode">
+        @Shelf(_read)
+    </Story>
+
+    <Story Name="Wishlist"
+           Description="The same shelf on Wishlist: the table drops its Rating column, and the book picked offers Mark as read in place of the stars. Marking one moves it to Read here, the way the view writes its status into the book's note."
+           Code="@ShelfCode">
+        @Shelf(_wishlist)
+    </Story>
+
+    <Story Name="Add book"
+           Description="Add book opens a Modal: TextFields for title, author, series and its index, a RadioGroup choosing Read or Wishlist — Wishlist by default — and a ButtonGroup of Add book, disabled until there is a title, and Cancel."
+           Code="@AddCode">
+        <AppButton Variant="ButtonVariant.Primary" OnClick="() => _adding = true" TestId="brain-books-add">Add book</AppButton>
+        <p class="sb-state" data-testid="brain-books-add-state">Last added: @(_added ?? "(nothing yet)")</p>
+
+        <Modal Open="@_adding"
+               OpenChanged="open => _adding = open"
+               Title="Add book"
+               TestId="brain-books-add-dialog">
+            <ChildContent>
+                <div class="sb-stack">
+                    <TextField Label="Title" @bind-Value="_newTitle" TestId="brain-books-add-title" />
+                    <TextField Label="Author" @bind-Value="_newAuthor" TestId="brain-books-add-author" />
+                    <div class="sb-row">
+                        <TextField Label="Series" @bind-Value="_newSeries" HelpText="Empty for a standalone book." TestId="brain-books-add-series" />
+                        <TextField Label="Index" @bind-Value="_newIndex" TestId="brain-books-add-index" />
+                    </div>
+                    <RadioGroup TValue="string"
+                                Options="@Lists"
+                                @bind-Value="_newStatus"
+                                OptionLabel="@ListLabel"
+                                AriaLabel="Read or Wishlist"
+                                OptionTestId="@(list => $"brain-books-add-{list}")"
+                                TestId="brain-books-add-status" />
+                    <ButtonGroup AriaLabel="Add book actions" TestId="brain-books-add-actions">
+                        <AppButton Variant="ButtonVariant.Primary"
+                                   OnClick="Add"
+                                   Disabled="@string.IsNullOrWhiteSpace(_newTitle)"
+                                   TestId="brain-books-add-save">Add book</AppButton>
+                        <AppButton Variant="ButtonVariant.Ghost"
+                                   OnClick="() => _adding = false"
+                                   TestId="brain-books-add-cancel">Cancel</AppButton>
+                    </ButtonGroup>
+                </div>
+            </ChildContent>
+        </Modal>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#group-shape-says-cardinality", "Why the list, an author, a series and a rating are each one choice of several."),
+        new("interaction-guidelines.md#auto-save-no-save-buttons", "Why a rating and a note are written as they change, with no save button."),
+        new("color-scheme.md#badge-and-chip-tones", "What the count badges and the chips say by their tone."),
+        new("accessibility.md#target-sizes-and-text", "How large a chip and a star have to be, and why a star's rating is also said in words.")
+    ];
+
+    private const string Standalone = "\u0001standalone";
+
+    private static readonly IReadOnlyList<string> Lists = ["read", "wishlist"];
+
+    private static readonly IReadOnlyList<int> Ratings = [1, 2, 3, 4, 5];
+
+    private sealed class Book(string title, string author, string? series, int index, string status, int? rating, string? read, string note)
+    {
+        public string Title { get; } = title;
+        public string Author { get; } = author;
+        public string? Series { get; } = series;
+        public int Index { get; } = index;
+        public string Status { get; set; } = status;
+        public int? Rating { get; set; } = rating;
+        public string? Read { get; set; } = read;
+        public string Note { get; set; } = note;
+        public string Path => $"resources/books/{Slug(Title)}.md";
+        public string SeriesLine => Series is null ? "Standalone" : $"{Series} #{Index}";
+    }
+
+    private sealed class ShelfState(string list)
+    {
+        public string Key { get; } = list;
+        public string List { get; set; } = list;
+        public string? Search { get; set; }
+        public string? Author { get; set; }
+        public string? Series { get; set; }
+        public string? SelectedPath { get; set; }
+    }
+
+    // The design's Books artboard, book for book; each story keeps its own copy.
+    private static List<Book> ArtboardBooks() =>
+    [
+        new("The Way of Kings", "Brandon Sanderson", "The Stormlight Archive", 1, "read", 5, "2026-03", "Slow start, huge payoff. Kaladin arc."),
+        new("Words of Radiance", "Brandon Sanderson", "The Stormlight Archive", 2, "read", 5, "2026-05", "Better than book 1."),
+        new("Oathbringer", "Brandon Sanderson", "The Stormlight Archive", 3, "wishlist", null, null, ""),
+        new("The Final Empire", "Brandon Sanderson", "Mistborn", 1, "read", 4, "2025-11", ""),
+        new("Leviathan Wakes", "James S. A. Corey", "The Expanse", 1, "read", 4, "2026-08", "Great audiobook."),
+        new("Caliban’s War", "James S. A. Corey", "The Expanse", 2, "wishlist", null, null, "Recommended by a colleague"),
+        new("Guards! Guards!", "Terry Pratchett", "Discworld", 8, "read", 4, "2026-10", ""),
+        new("Getting Things Done", "David Allen", null, 0, "read", 3, "2026-11", "Weekly review is the useful part."),
+        new("Project Hail Mary", "Andy Weir", null, 0, "wishlist", null, null, "")
+    ];
+
+    // The artboard opens on Read with The Way of Kings picked.
+    private readonly (ShelfState State, List<Book> Books) _read =
+        (new ShelfState("read") { SelectedPath = "resources/books/the-way-of-kings.md" }, ArtboardBooks());
+    private readonly (ShelfState State, List<Book> Books) _wishlist = (new ShelfState("wishlist"), ArtboardBooks());
+
+    private bool _adding;
+    private string? _added;
+    private string? _newTitle;
+    private string? _newAuthor;
+    private string? _newSeries;
+    private string? _newIndex;
+    private string _newStatus = "wishlist";
+
+    private static string ListLabel(string list) => list == "read" ? "Read" : "Wishlist";
+
+    private static string Slug(string text) =>
+        string.Join('-', text.ToLowerInvariant().Split(text.Where(c => !char.IsLetterOrDigit(c)).Distinct().ToArray(), StringSplitOptions.RemoveEmptyEntries));
+
+    private static string Stars(int? rating) => rating is { } stars ? new string('★', stars) + new string('☆', 5 - stars) : "—";
+
+    private static IReadOnlyList<Book> InList((ShelfState State, List<Book> Books) shelf) =>
+        [.. shelf.Books.Where(book => book.Status == shelf.State.List)];
+
+    private static IReadOnlyList<string> AuthorOptions((ShelfState State, List<Book> Books) shelf) =>
+        ["", .. InList(shelf).Select(book => book.Author).Distinct()];
+
+    private static IReadOnlyList<Book> ByAuthor((ShelfState State, List<Book> Books) shelf) =>
+        [.. InList(shelf).Where(book => shelf.State.Author is null || book.Author == shelf.State.Author)];
+
+    private static IReadOnlyList<string> SeriesOptions((ShelfState State, List<Book> Books) shelf) =>
+        ["", .. ByAuthor(shelf).Select(book => book.Series).OfType<string>().Distinct(), Standalone];
+
+    private static IReadOnlyList<Book> Shown((ShelfState State, List<Book> Books) shelf)
+    {
+        var state = shelf.State;
+        return
+        [
+            .. ByAuthor(shelf)
+                .Where(book => state.Series is null || (state.Series == Standalone ? book.Series is null : book.Series == state.Series))
+                .Where(book => string.IsNullOrWhiteSpace(state.Search)
+                    || book.Title.Contains(state.Search, StringComparison.CurrentCultureIgnoreCase)
+                    || book.Author.Contains(state.Search, StringComparison.CurrentCultureIgnoreCase)
+                    || (book.Series?.Contains(state.Search, StringComparison.CurrentCultureIgnoreCase) ?? false))
+                .OrderBy(book => book.Series ?? "￿", StringComparer.CurrentCulture)
+                .ThenBy(book => book.Index)
+        ];
+    }
+
+    private static Book? Selected((ShelfState State, List<Book> Books) shelf) =>
+        Shown(shelf).FirstOrDefault(book => book.Path == shelf.State.SelectedPath) ?? Shown(shelf).FirstOrDefault();
+
+    private static IReadOnlyList<DataTableColumn> Columns(string list) =>
+        list == "read"
+            ? [new("Title"), new("Series"), new("Author"), new("Rating")]
+            : [new("Title"), new("Series"), new("Author")];
+
+    private static void PickList(ShelfState state, string list)
+    {
+        state.List = list;
+        state.Author = null;
+        state.Series = null;
+        state.SelectedPath = null;
+    }
+
+    private static void MarkRead(ShelfState state, Book book)
+    {
+        book.Status = "read";
+        book.Read = "2026-11";
+        state.List = "read";
+        state.Author = null;
+        state.Series = null;
+        state.SelectedPath = book.Path;
+    }
+
+    private void Add()
+    {
+        _added = $"{_newTitle} ({ListLabel(_newStatus)})";
+        _adding = false;
+        _newTitle = _newAuthor = _newSeries = _newIndex = null;
+        _newStatus = "wishlist";
+    }
+
+    private RenderFragment Shelf((ShelfState State, List<Book> Books) shelf) => __builder =>
+    {
+        var state = shelf.State;
+        <div class="sb-stack" data-testid="@($"brain-books-{state.Key}")">
+            <div class="sb-row">
+                <RadioGroup TValue="string"
+                            Options="@Lists"
+                            Value="@state.List"
+                            ValueChanged="@(list => PickList(state, list))"
+                            AriaLabel="List"
+                            OptionTestId="@(list => $"brain-books-list-{list}")"
+                            TestId="brain-books-lists">
+                    <OptionContent Context="list">@ListLabel(list) <Badge BaseClass="brain-books__count" Kind="" TestId="@($"brain-books-count-{list}")">· @shelf.Books.Count(book => book.Status == list)</Badge></OptionContent>
+                </RadioGroup>
+                <AppButton Variant="ButtonVariant.Primary" OnClick="() => _adding = true" TestId="brain-books-add-from-shelf">Add book</AppButton>
+            </div>
+
+            <section class="sb-stack" aria-label="Books">
+                <SearchBox Value="@state.Search"
+                           ValueChanged="@(search => state.Search = search)"
+                           Placeholder="Title, author or series"
+                           AriaLabel="Search books"
+                           DebounceMilliseconds="0"
+                           TestId="brain-books-search" />
+                <span>Author</span>
+                <RadioGroup TValue="string"
+                            Options="@AuthorOptions(shelf)"
+                            Value="@(state.Author ?? string.Empty)"
+                            ValueChanged="@(author => { state.Author = author.Length == 0 ? null : author; state.Series = null; })"
+                            OptionLabel="@(author => author.Length == 0 ? "All" : author)"
+                            AriaLabel="Filter by author"
+                            TestId="brain-books-authors" />
+                <span>Series</span>
+                <RadioGroup TValue="string"
+                            Options="@SeriesOptions(shelf)"
+                            Value="@(state.Series ?? string.Empty)"
+                            ValueChanged="@(series => state.Series = series.Length == 0 ? null : series)"
+                            OptionLabel="@(series => series.Length == 0 ? "All" : series == Standalone ? "Standalone" : series)"
+                            AriaLabel="Filter by series"
+                            TestId="brain-books-series" />
+
+                <DataTable TItem="Book"
+                           Items="@Shown(shelf)"
+                           Columns="@Columns(state.List)"
+                           RowKey="@(book => book.Path)"
+                           RowCssClass="@(book => book.Path == Selected(shelf)?.Path ? "brain-books__row--selected" : null)"
+                           AriaLabel="Books"
+                           EmptyMessage="No books match these filters."
+                           RowNoun="book"
+                           TestId="brain-books-table">
+                    <Row Context="book">
+                        <td>
+                            <AppButton Variant="ButtonVariant.None"
+                                       BaseClass="brain-books__pick"
+                                       OnClick="@(() => state.SelectedPath = book.Path)"
+                                       TestId="@($"brain-books-row-{Slug(book.Title)}")">
+                                <span>@book.Title</span>
+                                <span>@book.Note</span>
+                            </AppButton>
+                        </td>
+                        <td>@book.SeriesLine</td>
+                        <td>@book.Author</td>
+                        @if (state.List == "read")
+                        {
+                            <td data-testid="brain-books-rating">
+                                <span aria-hidden="true">@Stars(book.Rating)</span>
+                                <span class="sr-only">@(book.Rating is { } rating ? $"{rating} of 5" : "Not rated")</span>
+                            </td>
+                        }
+                    </Row>
+                </DataTable>
+            </section>
+
+            @if (Selected(shelf) is { } book)
+            {
+                <aside class="sb-stack" aria-label="Selected book" data-testid="brain-books-detail">
+                    <h2 data-testid="brain-books-detail-title">@book.Title</h2>
+                    <span>@book.Author · @book.SeriesLine</span>
+                    @if (book.Status == "read")
+                    {
+                        <span>Rating</span>
+                        <RadioGroup TValue="int"
+                                    Options="@Ratings"
+                                    Value="@(book.Rating ?? 0)"
+                                    ValueChanged="@(stars => book.Rating = stars)"
+                                    AriaLabel="Rating"
+                                    OptionVariantClass=""
+                                    OptionCssClass="brain-books__star"
+                                    CheckedOptionCssClass="brain-books__star brain-books__star--checked"
+                                    OptionTestId="@(stars => $"brain-books-star-{stars}")"
+                                    TestId="brain-books-stars">
+                            <OptionContent Context="stars"><span aria-hidden="true">@(stars <= (book.Rating ?? 0) ? "★" : "☆")</span><span class="sr-only">@stars of 5</span></OptionContent>
+                        </RadioGroup>
+                        @if (book.Read is { } read)
+                        {
+                            <span data-testid="brain-books-read">Read @read</span>
+                        }
+                    }
+                    else
+                    {
+                        <AppButton Variant="ButtonVariant.Primary"
+                                   OnClick="@(() => MarkRead(state, book))"
+                                   TestId="brain-books-mark-read">Mark as read</AppButton>
+                    }
+                    <TextArea Label="Note"
+                              Value="@book.Note"
+                              ValueChanged="@(note => book.Note = note ?? string.Empty)"
+                              Rows="5"
+                              HelpText="Saved into the book's file when you leave the field."
+                              TestId="brain-books-note" />
+                    <code data-testid="brain-books-path">@book.Path</code>
+                </aside>
+            }
+        </div>
+    };
+
+    private const string ShelfCode = """
+        <RadioGroup TValue="BrainBookStatus" Options="@Lists" Value="@_list" ValueChanged="PickList" AriaLabel="List">
+            <OptionContent Context="list">@ListLabel(list) <Badge BaseClass="brain-books__count" Kind="">· @Count(list)</Badge></OptionContent>
+        </RadioGroup>
+        <AppButton Variant="ButtonVariant.Primary" OnClick="OpenAdd">Add book</AppButton>
+
+        <SearchBox Value="@_search" ValueChanged="OnSearch" Placeholder="Title, author or series" AriaLabel="Search books" />
+        <RadioGroup TValue="string" Options="@AuthorOptions" Value="@(_author ?? string.Empty)" ValueChanged="PickAuthor"
+                    OptionLabel="@(author => author.Length == 0 ? "All" : author)" AriaLabel="Filter by author" />
+        <RadioGroup TValue="string" Options="@SeriesOptions" Value="@(_series ?? string.Empty)" ValueChanged="PickSeries"
+                    OptionLabel="@SeriesLabel" AriaLabel="Filter by series" />
+
+        <DataTable TItem="BrainBook" Items="@Shown" Columns="@Columns" RowKey="@(book => book.Path)"
+                   EmptyMessage="No books match these filters." RowNoun="book">
+            <Row Context="book">…</Row>
+        </DataTable>
+
+        <RadioGroup TValue="int" Options="@Ratings" Value="@(book.Rating ?? 0)"
+                    ValueChanged="@(stars => RateAsync(book, stars))" AriaLabel="Rating" OptionVariantClass="" />
+        <AppButton Variant="ButtonVariant.Primary" OnClick="@(() => MarkReadAsync(book))">Mark as read</AppButton>
+        <TextArea Label="Note" @bind-Value="_noteDraft" Rows="5"
+                  HelpText="Saved into the book's file when you leave the field." />
+        """;
+
+    private const string AddCode = """
+        <Modal Open="@_adding" OpenChanged="OnAddOpenChanged" Title="Add book">
+            <ChildContent>
+                <TextField Label="Title" @bind-Value="_newTitle" />
+                <TextField Label="Author" @bind-Value="_newAuthor" />
+                <TextField Label="Series" @bind-Value="_newSeries" HelpText="Empty for a standalone book." />
+                <TextField Label="Index" @bind-Value="_newIndex" />
+                <RadioGroup TValue="BrainBookStatus" Options="@Lists" @bind-Value="_newStatus"
+                            OptionLabel="@ListLabel" AriaLabel="Read or Wishlist" />
+                <ButtonGroup AriaLabel="Add book actions">
+                    <AppButton Variant="ButtonVariant.Primary" OnClick="AddAsync"
+                               Disabled="@(string.IsNullOrWhiteSpace(_newTitle) || _busy)">Add book</AppButton>
+                    <AppButton Variant="ButtonVariant.Ghost" OnClick="CloseAdd">Cancel</AppButton>
+                </ButtonGroup>
+            </ChildContent>
+        </Modal>
+        """;
+}

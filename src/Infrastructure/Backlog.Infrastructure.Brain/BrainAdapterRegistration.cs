@@ -24,7 +24,7 @@ public static class BrainAdapterRegistration
     /// Registers the Brain's adapters: its settings file, its folder source under
     /// the Brain's port and Devbook's personal-source port, the note writer and the
     /// link writer, the backlink and task-link readers, the folder watch, Show hidden, the
-    /// Inbox's To Brain target, Events' note-link read and its harvest of Talk notes. Call after the
+    /// Inbox's To Brain target and journal sink, Events' note-link read and its harvest of Talk notes. Call after the
     /// <see cref="DevbookDatabaseRefresher"/> is registered, which the watch
     /// resolves; each head starts the watch after <c>Build()</c>.
     /// </summary>
@@ -50,6 +50,13 @@ public static class BrainAdapterRegistration
         services.AddSingleton<IBrainShowHidden>(sp =>
             new BrainShowHidden(sp.GetService<ShellNavigationStore>()));
 
+        // The life lens (local ADR 0076 §1): All, Work or Personal, kept per device
+        // in the same file as Show hidden, and each note's life as the Brain's
+        // database carries it.
+        services.AddSingleton<IBrainLifeLensChoice>(sp =>
+            new BrainLifeLensChoice(sp.GetService<ShellNavigationStore>()));
+        services.AddSingleton<IBrainLives>(sp => new BrainLifeReader(sp.GetRequiredService<IBrainFolderSource>()));
+
         // The Brain's folder, asked of the person's setting on every resolve, under
         // a port of its own — registering it as a second IDevbookFolderSource would
         // replace the repository source every search, reference and annotation
@@ -70,6 +77,15 @@ public static class BrainAdapterRegistration
         // The second writer (local ADR 0052): a link appended to an existing note's
         // tasks or roadmap list, and a finished project note moved to the archive.
         services.AddSingleton<IBrainNoteLinkWriter>(sp => new BrainNoteLinkWriter(sp.GetRequiredService<BrainFolderSource>()));
+
+        // The third (local ADR 0076 §5): the inbox tab's clarify queue, which files
+        // a note at a home, adds it to today's journal or sets it aside, and moves
+        // the stamped original to archive/processed/ as tend-brain does.
+        services.AddSingleton<IBrainInbox>(sp => new BrainInbox(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>(), sp.GetRequiredService<IBrainJournal>()));
+
+        // The Books shelf (local ADR 0076 §6): every book note, and the rating,
+        // note, Mark as read and Add book it writes into a book's own file.
+        services.AddSingleton<IBrainBookShelf>(sp => new BrainBookShelf(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
 
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's
@@ -94,6 +110,44 @@ public static class BrainAdapterRegistration
         // Brain, where no plan is ever offered the move.
         services.AddSingleton<IRoadmapProjectNotes>(sp =>
             new BrainRoadmapProjectNotes(sp.GetRequiredService<BrainFolderSource>(), sp.GetRequiredService<IBrainNoteLinkWriter>()));
+
+        // The journal (local ADR 0076 §7): one file a day, its appender and its
+        // end-of-day send. A task line goes to the Inbox as a manual capture in a
+        // scope of its own, the Inbox's port being scoped; a host without the Inbox
+        // composes the journal and its send refuses. The send time is kept per
+        // device beside the lens, and each head starts the end-of-day check after
+        // Build().
+        services.AddSingleton<IBrainJournal>(sp =>
+        {
+            var scopes = sp.GetRequiredService<IServiceScopeFactory>();
+            return new BrainJournalStore(sp.GetRequiredService<BrainFolderSource>(), async (title, notes, cancellationToken) =>
+            {
+                using var scope = scopes.CreateScope();
+                if (scope.ServiceProvider.GetService<IInboxItems>() is not { } inbox) return BrainJournalStore.NoInbox;
+
+                var captured = await inbox.CaptureAsync(title, notes, BrainJournalStore.InboxChannel, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (captured is Backlog.SharedKernel.Results.Error failed) return failed.Message;
+
+                // An open Inbox reloads, as for any write outside its pane.
+                scope.ServiceProvider.GetService<IInboxChangeSignal>()?.Raise();
+                return null;
+            });
+        });
+        // The phone's journal lines (local ADR 0076 §7): the Inbox hands each journal
+        // note it pulls to this sink, which appends the lines the day's file lacks as
+        // the phone's. A host that composes the Inbox without a Brain registers none,
+        // and the lines wait in the note.
+        services.AddSingleton<BrainJournalPhoneLines>(sp => new BrainJournalPhoneLines(
+            sp.GetRequiredService<IBrainJournal>(),
+            sp.GetService<ILogger<BrainJournalPhoneLines>>()));
+        services.Replace(ServiceDescriptor.Singleton<IInboxJournalSink>(sp => sp.GetRequiredService<BrainJournalPhoneLines>()));
+        services.AddSingleton<IBrainJournalSchedule>(sp =>
+            new BrainJournalSchedule(sp.GetService<ShellNavigationStore>()));
+        services.AddSingleton(sp => new BrainJournalEndOfDay(
+            sp.GetRequiredService<IBrainJournal>(),
+            sp.GetRequiredService<IBrainJournalSchedule>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<BrainJournalEndOfDay>>()));
 
         // The watch ties the setting to the refresher; each head starts it after Build().
         services.AddSingleton(sp => new BrainFolderWatch(

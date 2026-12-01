@@ -35,6 +35,15 @@ public interface IBrainPickup
     Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes one draft task per line of <paramref name="lines"/> from the note at
+    /// <paramref name="notePath"/>, as <see cref="CreateTaskAsync"/> makes one, each
+    /// tagged with the note's <paramref name="life"/> (<c>#work</c>,
+    /// <c>#personal</c>) when it has one, and appends every id to the note's
+    /// <c>tasks</c> — the clarify queue's <b>Create n tasks</b>.
+    /// </summary>
+    Task<BrainPickupResult> CreateTasksAsync(string notePath, IReadOnlyList<string> lines, string? life, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Asks the plan drafter Create plan uses for a plan about the project note at
     /// <paramref name="notePath"/>, with the note and the Brain notes its
     /// <c>related</c> field names as input, imports it under a fresh Roadmap Tag with a
@@ -42,6 +51,19 @@ public interface IBrainPickup
     /// note's <c>roadmap</c>.
     /// </summary>
     Task<BrainPickupResult> PlanProjectAsync(string notePath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Points the tasks <paramref name="taskIds"/> (the note's <c>tasks</c>) at
+    /// <paramref name="toPath"/> where they point at <paramref name="fromPath"/>:
+    /// each <c>#brain:</c> reference to the note that moved, its heading kept,
+    /// becomes one to where the note now lives — what the clarify queue asks after
+    /// a move, so a task made with <b>Create n tasks</b> follows the note out of the
+    /// inbox. A task that points elsewhere, is gone, or refuses is left as it is.
+    /// Answers how many tasks now point at <paramref name="toPath"/>; none by
+    /// default.
+    /// </summary>
+    Task<int> RepointTasksAsync(IReadOnlyList<string> taskIds, string fromPath, string toPath, CancellationToken cancellationToken = default) =>
+        Task.FromResult(0);
 }
 
 /// <summary>How a pickup ended.</summary>

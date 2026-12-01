@@ -1926,6 +1926,190 @@ The system SHALL keep the kind of a note the reader records into as note.
 - **When** the reader records into it and presses Stop
 - **Then** the phone Inbox and the desktop Inbox both still show it as a Note
 
+## Journal on the phone
+
+```meta
+type: requirements
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: A day's journal lines are one journal item saved on the phone first
+
+```meta
+type: requirement
+```
+
+The phone SHALL write each journal line, stamped `- HH:MM`, into the one item of kind journal titled with that day, creating it with the day's first line, and keep it on the phone before it is sent.
+
+#### Scenario: Two lines on one day
+
+- **Given** the phone holds no journal item for today
+- **When** the reader writes a line at 09:12 and a task line at 10:40, with no signal
+- **Then** the phone holds one journal item titled with today's date, its body `- 09:12 …` then `- 10:40 [ ] …`
+- **And** the item is sent once the phone is back online
+
+### Requirement: A journal never waits in the desktop Inbox
+
+```meta
+type: requirement
+```
+
+The desktop SHALL keep an item of kind journal out of the Inbox queue and out of AI triage.
+
+#### Scenario: After the desktop syncs a journal
+
+- **Given** a journal item the phone saved
+- **When** the desktop syncs
+- **Then** the desktop Inbox does not list it, and no count includes it
+
+### Requirement: Each journal line reaches the day's file once, as the phone's
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_line_is_appended_once_however_often_the_note_is_handed_over, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_phone_line_edited_in_the_brain_file_is_not_appended_again, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.Start_runs_the_catch_up_once]
+```
+
+The desktop SHALL append each line of a journal item that the Brain's file for its day does not hold yet, ending `#phone`, on every pull of the item and, for the last seven days and today, once on every start, and SHALL NOT append a line again when the item is pulled again. A line SHALL count as held when the day's file has as many `#phone` lines at its minute as the item has up to and including it, whatever their words, life or task mark.
+
+The file is append-only (local ADR 0076 §7), so these stay as they are: a phone edit made after its line arrived does not reach the file, and a phone line taken out of the file, or moved to another minute, arrives again. A Brain folder set while the app runs takes the held-back lines at the item's next pull or the next start. A day older than a week waits for its next pull, since a start that reread all history would bring back every phone line ever taken out of a file.
+
+#### Scenario: The same item pulled twice
+
+- **Given** a journal item with two lines, the first already in the day's file as the phone's
+- **When** the desktop pulls the item, and then pulls it again
+- **Then** the day's file holds each line once, the second appended with `#phone`
+- **And** the journal item is still on the phone
+
+#### Scenario: A line reworded on either side
+
+- **Given** the day's file holds `- 09:12 cofee with Sam #phone`
+- **When** the reader rewords it on the phone to `coffee with Sam`, or edits the file's line to `- 09:12 [ ] Coffee with Sam, ask about the van #work #phone`, and the desktop pulls the item
+- **Then** the day's file still holds one line at 09:12, as it stood
+
+#### Scenario: Lines held back while no Brain was set
+
+- **Given** yesterday's journal item arrived while no Brain folder was set, and the phone writes nothing more to it
+- **When** the reader sets the Brain folder and starts the app again
+- **Then** yesterday's file holds the item's lines, each ending `#phone`
+
+### Requirement: A share through Journal is a line in today's journal
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_journal, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_before_the_app_was_drawn_is_added_to_the_journal_once, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_second_share_is_appended_under_the_first, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_is_attached_and_its_line_reads_the_file_name, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_with_no_signal_is_kept_on_the_phone_and_waits_to_sync, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_through_the_capture_entry_still_captures_to_the_inbox, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_whose_journal_write_fails_leaves_no_copy_in_the_outbox_folder]
+```
+
+The phone SHALL offer a Journal entry in the share sheet beside the capture one. A share through it SHALL write the shared text or link into today's journal item as a `- HH:MM` line stamped with the time now, with no life tag and no task mark, and keep it on the phone before it is sent. A shared photo SHALL be attached to the item under the line's time, and a share with no words SHALL read the photo's file name. A share whose write fails SHALL say why and SHALL leave no copy of its photo in the outbox folder.
+
+#### Scenario: A link shared with no signal
+
+- **Given** the phone offline at 09:12
+- **When** the reader shares a link to Journal from the browser
+- **Then** today's journal item ends `- 09:12` and the link, the Journal tab opens on today, and it says Waiting to sync
+- **And** nothing reaches the Inbox
+
+#### Scenario: A photo shared from the gallery
+
+- **Given** the reader at 09:12 with no journal item for today
+- **When** the reader shares `IMG_2041.jpg` to Journal
+- **Then** today's journal item reads `- 09:12 IMG_2041.jpg` and holds the photo as `09-12 IMG_2041.jpg`
+
+### Requirement: The Journal tab writes a stamped line into today's journal
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_journal_tab_follows_inbox_and_opens_on_today, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Send_stamps_the_time_and_writes_the_line_into_today_s_journal_note, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_task_line_reads_inbox_tonight_and_the_toggle_is_dropped_after_it, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_lens_chips_narrow_the_timeline_to_one_life, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_photo_goes_with_the_next_line_and_marks_it]
+```
+
+The phone SHALL offer a Journal tab after Inbox that opens on today's lines, and its send SHALL write the composer's words into today's journal item stamped with the time now, tagged with the composer's life and marked `[ ]` when → task is on.
+
+#### Scenario: A task line from the Journal tab
+
+- **Given** the Journal tab open on today at 09:12, its life Personal and → task on
+- **When** the reader writes "buy a hinge" and presses send
+- **Then** today's journal item ends `- 09:12 [ ] buy a hinge #personal`
+- **And** the timeline shows the line with Personal and → inbox tonight, and → task is off again
+
+#### Scenario: One life at a time
+
+- **Given** today's journal with a work line, a personal line and a line with neither
+- **When** the reader presses Work
+- **Then** the timeline shows the work line only, and All shows all three
+
+### Requirement: The Journal's past days list each day and open it editable
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.Today_s_back_control_opens_the_past_days, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.One_card_a_day_newest_first_with_its_counts_and_first_line, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.The_week_strip_ends_on_today_and_marks_it, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.Search_narrows_the_days_to_those_with_a_matching_line, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.A_card_opens_its_day_in_the_today_layout_and_a_line_written_there_joins_that_day, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.An_address_naming_today_or_a_day_to_come_opens_today]
+```
+
+The Journal's back control SHALL open the past days: a week strip of the last seven days with today marked, a search over the journal lines the phone holds, and one card per journal day, newest first, with its entry count, task-line count and first line. A card SHALL open its day in the Today layout, where send writes into that day's journal.
+
+#### Scenario: Cards for the days the phone holds
+
+- **Given** journals for Thursday 26 (three lines, two tasks), Friday 27 (two lines, one task) and today, Monday 30 (one line)
+- **When** the reader opens the past days
+- **Then** the cards read Today, Fri 27 Nov and Thu 26 Nov, with "1 entry", "2 entries · 1 → inbox" and "3 entries · 2 → inbox"
+- **And** the week strip runs 24 to 30 with 30 marked as today
+
+#### Scenario: Writing on a past day
+
+- **Given** the past days open at 09:12 on Monday 30
+- **When** the reader opens Fri 27 Nov and sends "Forgot: called the garage"
+- **Then** Friday's journal ends `- 09:12 Forgot: called the garage #work` and today's journal is unchanged
+
+### Requirement: A past day's task line says where it goes, not when
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_past_day_s_task_line_reads_inbox_not_tonight, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_task_line_reads_inbox_tonight_and_the_toggle_is_dropped_after_it]
+```
+
+The Journal tab SHALL label a `[ ]` line **→ inbox tonight** on today and **→ inbox** on a past day. The phone does not learn when the desktop sent a line, so a past day's label SHALL NOT name a time.
+
+#### Scenario: A task written on a past day
+
+- **Given** the Journal open on Fri 27 Nov, on Monday 30
+- **When** the reader turns on **→ task** and sends "Call the garage"
+- **Then** the line reads **→ inbox**
+
+### Requirement: Unsent words wait for their day
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Unsent_words_wait_for_their_day_when_the_tab_is_left, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Another_day_opens_on_its_own_draft_and_today_s_comes_back, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_line_whose_write_fails_keeps_its_words_and_lets_its_photo_go]
+```
+
+The Journal composer SHALL keep its unsent words, **→ task** and photo per day while the app runs: leaving the tab and coming back to that day SHALL bring them back, and another day SHALL open on its own draft. A send whose write fails SHALL keep the words and SHALL leave no copy of its photo in the outbox folder.
+
+#### Scenario: A glance at the Inbox mid-thought
+
+- **Given** "Half a thought" typed on today with **→ task** on
+- **When** the reader opens the Inbox tab and comes back to Journal
+- **Then** the composer reads "Half a thought" with **→ task** on
+
+#### Scenario: Two days, two drafts
+
+- **Given** "Meant for today" typed on today
+- **When** the reader opens Fri 27 Nov
+- **Then** the composer is empty, and today's draft is back when today opens again
+
+### Requirement: The Journal widget opens today's composer
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_that_launched_the_app_opens_the_journal_on_today_with_the_composer_focused, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_while_the_app_is_open_on_another_tab_opens_the_composer, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_on_a_past_day_opens_today_and_a_second_tap_focuses_the_composer_again, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_line_written_after_the_tap_with_no_signal_is_kept_on_the_phone, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.An_unpaired_phone_shows_the_pairing_box]
+```
+
+The phone SHALL offer a Journal widget for the Android home screen. A tap on it SHALL open the app on the Journal tab, on today, with the focus in the composer's field, whichever tab or day the app was on and whether or not the tap launched it, and without waiting on the network.
+
+#### Scenario: A tap with no signal
+
+- **Given** the phone offline at 09:12, the app closed
+- **When** the reader taps the Journal widget, writes "Train is late" and sends it
+- **Then** the app opens on today's journal with the composer focused
+- **And** today's journal item ends `- 09:12 Train is late #work` and the Journal says Waiting to sync
+
 ## Recordings on a note
 
 ```meta

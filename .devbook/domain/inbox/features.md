@@ -1234,8 +1234,9 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone]
 ```
 
-The phone has no Notes tab. Its tab bar is Today, Inbox, then Stand-up and
-Events where those areas are on. The phone Inbox is one list of two parts:
+The phone has no Notes tab. Its tab bar is Today, Inbox, Journal
+([Journal on the phone](#journal-on-the-phone)), then Notifications, Stand-up
+and Events where those areas are on. The phone Inbox is one list of two parts:
 
 | Part | Leaves the phone |
 | --- | --- |
@@ -1279,6 +1280,148 @@ These save at once:
 
 Pinning, a linked task, a formatting toolbar and turning a line into an Inbox
 item are not part of the phone's note editor.
+
+### Journal on the phone
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
+```
+
+Jot a line on the phone without a title or a decision. Each line is stamped
+with its time, `- HH:MM <text>`, may end with `#work` or `#personal`, and
+starts with `[ ]` when it is meant as a task. The phone keeps one
+[journal](domain.md#journal) Inbox item per day and writes every line of that
+day into it. It syncs as a note does (local ADR 0025), and the desktop appends
+each new line to the Brain's day file ([Journal](../brain/features.md#journal)).
+
+A journal item is not clarified in the Inbox. Its `[ ]` lines reach the Inbox
+as captures from the Brain's day file, at the time the person sets, 18:00 by
+default, or on **Send to Inbox now** (local ADR 0076 §7).
+
+The journal item is titled with its day, `yyyy-MM-dd`, and a line is saved on
+the phone first, as a note edit is. The desktop Inbox never lists it, and the
+phone's Inbox list leaves it out too. Each time the
+desktop pulls the item, and on every start for the last week's items, it appends the lines the day's
+file lacks, each ending `#phone`; the start catches up the lines held back while
+no Brain folder was set or an append failed. The file is the record of what
+arrived, so a line is appended once however often the item is pulled, and on a
+second desktop sharing the Brain. A line is told by its minute and its place
+among that minute's phone lines, not by its words: a line reworded on the phone
+after it arrived, or a `#phone` line edited in the file, is not appended again,
+and the file keeps what arrived first. A phone line taken out of the file
+arrives again. The item stays on the phone.
+
+The **Journal** tab follows Inbox and opens on today:
+
+```text
+ ‹                Today                  ● Synced
+                Monday 30 November
+[ All | Work | Personal ]
+ 07:40  Slept badly, coffee early.
+        (Personal)
+ 10:05  Ask Amsterdam about the cut-off
+        (Work) (→ inbox tonight)
+ 12:30  Lunch walk, whiteboard sketch
+        (Work) (photo)
+ ------------------------------------------
+ [Work] [→ task]
+ [ What's happening?        ] (mic) (cam) (↑)
+```
+
+- The header names the day and says **Synced**, or **Waiting to sync** while
+  the outbox still holds today's journal.
+- **All**, **Work** and **Personal** narrow the timeline to one life. A line
+  with no life tag shows under All only.
+- Each line shows its time, its words and its life. A `[ ]` line of today reads
+  **→ inbox tonight**; on a past day it reads **→ inbox**, since its send was
+  due at that day's end and only the desktop knows whether it ran. A sent one
+  reads **→ in the Inbox**. A line sent with a photo shows a photo mark.
+- The composer is pinned above the tab bar. Its life button flips between Work
+  and Personal and stays between lines. **→ task** marks the next line a task
+  and turns off after it. Dictation appends to the words. The camera takes or
+  picks one photo for the next line.
+- Unsent words belong to the day they were written for: leaving the tab keeps
+  them, with **→ task** and the photo, and another day opens on its own draft.
+  They last while the app runs.
+- A line whose write fails keeps its words and says why; its photo, already
+  readied to send, is let go rather than left in the outbox folder.
+- Send stamps the time now and writes the line into today's journal item. A
+  photo is attached to that item under a name that starts with the line's time,
+  `HH-mm`, which is how its line is marked. The line itself names no photo; the
+  desktop copies the photo next to the Brain's day file and links it at the end
+  of the line it appends ([Journal](../brain/features.md#journal)).
+- Every control is at least 44 px.
+
+The header's back control, **‹**, opens the past days:
+
+```text
+ Journal
+ [ Search all days                        ]
+  M   T   W   T   F   S  [M]
+  24  25  26  27  28  29 [30]
+ +------------------------------------------+
+ | Today              1 entry               |
+ | Slept badly, coffee early.               |
+ +------------------------------------------+
+ | Fri 27 Nov         2 entries · 1 → inbox |
+ | Ledger demo went well                    |
+ +------------------------------------------+
+```
+
+- The week strip shows the last seven days and ends on today, which is marked.
+  A day the phone holds no journal for is drawn faint.
+- The search field reads every line of the journals the phone holds and keeps
+  the days with a line holding its words. A card then shows the first line that
+  matches.
+- One card per day the phone holds a journal for, newest first: the day, its
+  number of lines, its task lines (`[ ]` and sent) as **→ inbox**, and its first
+  line.
+- A card opens that day in the Today layout, titled with the day. It is
+  editable: send writes the line into that day's journal, stamped with the
+  time now. An address naming today or a day to come opens today.
+
+### Share to journal
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/features.md#capture-attachments, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests]
+```
+
+The phone's share sheet offers two Backlog entries. **Backlog** makes a capture,
+as it always has. **Journal** jots what was shared into today's journal,
+without opening the composer:
+
+| Shared | Today's journal gets |
+| --- | --- |
+| Text or a link | `- HH:MM <text>`, the sending app's title before a link when it sends one |
+| A photo | The photo, attached under the line's time, and `- HH:MM <file name>` |
+| A photo with words | The photo, and the words as the line |
+
+The line has no life tag and no task mark. It is written the way the composer's
+send writes one, saved on the phone first, so a share with no signal waits to
+sync. The app then opens the Journal tab on today. Only the Journal entry takes
+a photo. A shared file that is no photo, or one too large to send, is not kept,
+and the Inbox says why. A share whose journal write fails is not kept either:
+the Inbox says why, and the photo's readied copy is deleted with it.
+
+### Journal widget
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/requirements.md#journal-on-the-phone]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests]
+```
+
+The phone offers a **Journal** widget for the Android home screen, two cells
+wide, that reads **What's happening?** beside the journal's mark. A tap anywhere
+on it opens the app on the Journal tab, on today, with the focus in the
+composer's field. It opens on today from any tab or past day, and from a closed
+app. A running app keeps a capture or a line typed but not sent.
+
+The widget shows nothing that changes, so it needs no signal and no update. The
+line is then written as the composer always writes one, on the phone first.
 
 ### Notes on the desktop
 

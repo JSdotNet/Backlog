@@ -1,4 +1,5 @@
 ﻿@inherits LayoutComponentBase
+@inject IEnumerable<Backlog.SharedKernel.ShellOverlay> Overlays
 
 @*
     The app shell: the routed page, and below it the one band that is not a page.
@@ -48,6 +49,13 @@
     @* The watch that offers to archive a finished plan's project note (local ADR
        0052 §5). It draws nothing; its offer is a toast in the tray above. *@
     <Backlog.Modules.Work.UI.Roadmap.ProjectNoteArchiveOfferHost />
+
+    @* The window-wide parts modules register (ShellOverlay) — the Brain journal's
+       Ctrl+J quick jot — outside the page, so they outlive every route. *@
+    @foreach (var overlay in Overlays)
+    {
+        <DynamicComponent @key="overlay.Id" Type="overlay.Component" />
+    }
 
     <AppFooter />
 </div>

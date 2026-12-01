@@ -38,6 +38,14 @@ public sealed class QuerySharedContentReceiver : BufferedSharedContentReceiver, 
     /// <summary>The sending app's title for it, standing in for <c>EXTRA_SUBJECT</c>.</summary>
     public const string SubjectParameter = "subject";
 
+    /// <summary>
+    /// The share target picked, standing in for which entry of the share sheet was
+    /// tapped: <c>journal</c> for the <b>Journal</b> target; absent, or anything else,
+    /// for the capture one. <c>/?shared=…&amp;to=journal</c> shares into today's journal.
+    /// A photo cannot travel in an address, so the harness shares text and links only.
+    /// </summary>
+    public const string TargetParameter = "to";
+
     private readonly NavigationManager _navigation;
 
     public QuerySharedContentReceiver(NavigationManager navigation)
@@ -66,6 +74,8 @@ public sealed class QuerySharedContentReceiver : BufferedSharedContentReceiver, 
 
         // No parameters at all is the ordinary case — someone opening the harness
         // to look at the inbox — and it has to capture nothing.
-        Publish(SharedContent.From(query[TextParameter], query[SubjectParameter]));
+        Publish(string.Equals(query[TargetParameter], "journal", StringComparison.OrdinalIgnoreCase)
+            ? SharedContent.ToJournal(query[TextParameter], query[SubjectParameter])
+            : SharedContent.From(query[TextParameter], query[SubjectParameter]));
     }
 }

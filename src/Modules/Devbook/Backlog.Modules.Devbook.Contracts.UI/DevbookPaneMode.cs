@@ -35,8 +35,38 @@ public interface IDevbookPaneMode
     /// <summary>The strip's first action while the mode is shown; null draws none.</summary>
     RenderFragment? StripAction(DevbookPaneModeContext context);
 
+    /// <summary>The control right of the tab strip while the mode is shown — the
+    /// Brain's life lens; null draws none, as it does by default.</summary>
+    RenderFragment? StripTrailing => null;
+
+    /// <summary>Which notes of <see cref="Source"/> the tabs' trees and the
+    /// search show, by path from its root — the Brain's life lens; null shows
+    /// every note, as it does by default. Asked off the render thread.</summary>
+    Func<string, bool>? NoteFilter => null;
+
+    /// <summary>Raised, on whichever thread moved it, when what
+    /// <see cref="NoteFilter"/> lets through changes. Never raised by
+    /// default.</summary>
+    event Action? NoteFilterChanged
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>One tab's panel.</summary>
     RenderFragment RenderTab(DevbookPaneModeTab tab);
+
+    /// <summary>Whether the mode draws <paramref name="tab"/> whole — a view of its
+    /// own in place of the chapter tree and the chapter beside it, as the Brain's
+    /// Books shelf is (local ADR 0076 §6) and its inbox's clarify queue (local ADR
+    /// 0054). The pane then draws no menu for it, and
+    /// <see cref="RenderTab"/> is handed the tab. None by default.</summary>
+    bool DrawsWholeTab(DevbookTab tab) => false;
+
+    /// <summary>What <paramref name="tab"/>'s title carries after its name — the
+    /// Brain inbox's to-clarify count; null draws nothing, as it does by
+    /// default.</summary>
+    RenderFragment? TabTrailing(DevbookTab tab) => null;
 
     /// <summary>The body while there is no tab to show.</summary>
     RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message);
@@ -99,7 +129,12 @@ public sealed record DevbookPaneModeTab(
     string? SelectedPath,
     EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter,
     Func<string, string?>? TaskTitleFor,
-    EventCallback<string> OnOpenTask);
+    EventCallback<string> OnOpenTask)
+{
+    /// <summary>The tab on screen, as the source listed it; null when the pane
+    /// does not know it.</summary>
+    public DevbookTab? Tab { get; init; }
+}
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>
 public enum DevbookPaneModeStatus

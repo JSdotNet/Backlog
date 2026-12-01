@@ -22,12 +22,20 @@ namespace Backlog.UI.Components.Devbook;
 /// for a block that is no sync level — it then shows only what it states.</param>
 /// <param name="change">Writes a direction to that block, null removing the
 /// field. Null for a pane that cannot write — a folder read from a branch.</param>
+/// <param name="editable">Which of the described blocks offer a picker; null for
+/// every one. A block it refuses still shows its direction, read-only.</param>
 public sealed class DevbookSyncScope(
     Func<DevbookMetadataLevel, string?, DevbookSyncState?> describe,
-    Func<DevbookMetadataLevel, string?, string?, Task>? change = null)
+    Func<DevbookMetadataLevel, string?, string?, Task>? change = null,
+    Func<DevbookMetadataLevel, string?, bool>? editable = null)
 {
     /// <summary>Whether a reader may change a direction here.</summary>
     public bool CanChange => change is not null;
+
+    /// <summary>Whether a reader may change the direction of the block at a level
+    /// and heading.</summary>
+    public bool CanChangeAt(DevbookMetadataLevel level, string? heading) =>
+        change is not null && (editable?.Invoke(level, heading) ?? true);
 
     /// <summary>The block's state, or null for one that takes no direction.</summary>
     public DevbookSyncState? Describe(DevbookMetadataLevel level, string? heading) => describe(level, heading);

@@ -252,7 +252,7 @@ public sealed class InboxBrainTargetTests : IDisposable
         var destinations = await new InboxBrainTarget(new BrainNoteWriter(brain), brain).ListDestinationsAsync(Cancellation);
 
         Assert.Equal(
-            ["_inbox", "projects", "projects", "someday", "areas", "resources", "people", "journal", "archive"],
+            ["_inbox", "projects", "projects", "areas", "resources", "someday", "archive"],
             destinations.Select(destination => destination.Folder));
         Assert.True(destinations[0].IsInbox);
         Assert.True(destinations[2].IsProject);
