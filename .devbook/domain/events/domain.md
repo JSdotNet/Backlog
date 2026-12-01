@@ -50,7 +50,7 @@ It holds:
 - its [Note Links](#note-link) and [Event Task Links](#event-task-link);
 - a [Verdict](#verdict).
 
-Every field but the title is optional. A dotNET Friday afternoon is entered in
+[Every field but the title is optional](requirements.md#requirement-an-event-needs-only-a-title). A dotNET Friday afternoon is entered in
 seconds, while a three-day conference fills most of them. An event with a start and
 no end lasts its start day.
 
@@ -85,13 +85,13 @@ related: [.devbook/domain/events/domain.invariants.md#invariant-a-place-is-a-ven
 Where the event happens: online, or in person. An in-person place has a venue
 name in free text, such as "Kinepolis Antwerpen", an [Address](#address), or
 both. A place with an address also holds its [Address Lookup](#address-lookup),
-and the [Map Point](#map-point) when the lookup placed it. An online place has
-no venue name, no address, no lookup and no point. Equality is by value.
+and the [Map Point](#map-point) when the lookup placed it. An online place has no
+venue name, and [no address, lookup or point](domain.invariants.md#invariant-an-online-place-has-no-address-and-no-point).
+Equality is by value.
 
 The point is found by geocoding: the app sends the address to an online
-geocoder once, when the person saves the address new or changed, and keeps the
-answer on the event as its Address Lookup. Only a Placed address is on the map.
-The venue name is never geocoded. Why the address leaves the machine, and to
+geocoder [once, when the person saves it new or changed](requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved),
+and keeps the answer on the event as its Address Lookup. The venue name is never geocoded. Why the address leaves the machine, and to
 whom, is [the online map decision](../../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md).
 
 ### Address
@@ -123,9 +123,9 @@ What geocoding answered for a place's [Address](#address):
 - **Not looked up yet**: no answer came back, because the app was offline, had
   no map key, or the call failed. The next save of the event, or the person's
   retry, looks it up. When the person first saves the map key, that act looks up
-  each address not looked up yet, once. Nothing looks it up in the background.
+  each address not looked up yet, once.
 
-A new or changed address starts Not looked up yet, until the save that carries
+[A new or changed address starts Not looked up yet](domain.invariants.md#invariant-a-changed-address-is-not-looked-up-yet), until the save that carries
 it gets the geocoder's answer.
 
 ### Map Point
@@ -204,8 +204,8 @@ aliases: [KnowledgeEventState]
 
 The diagram on [Knowledge Event](#knowledge-event) draws the moves. The rules they
 keep are in [`domain.invariants.md`](domain.invariants.md#knowledge-event). A Going
-event that is called off, or whose ticket the person gives up, is Skipped. An
-Attended one cannot be.
+event that is called off, or whose ticket the person gives up, is Skipped.
+[An Attended one cannot be](domain.invariants.md#invariant-an-event-is-skipped-only-before-it-is-attended).
 
 ### Skip Reason
 
@@ -215,7 +215,7 @@ aliases: [SkipReason]
 ```
 
 Why the person decided against an event, in their own words. It is plain text and
-never empty. Equality is by value.
+[never empty](domain.invariants.md#invariant-a-skipped-event-has-a-reason). Equality is by value.
 
 ### Verdict
 
@@ -224,7 +224,7 @@ type: value-object
 ```
 
 Whether the event was worth it, in the person's own words. The person writes it
-once the event is Attended or Harvested. Equality is by value.
+[once the event is Attended or Harvested](domain.invariants.md#invariant-a-verdict-waits-for-the-event). Equality is by value.
 
 ### Note Link
 
@@ -260,7 +260,7 @@ related: [.devbook/domain/work/domain.task.md#task]
 ```
 
 A task the event points at, named by its id, with its [Task Purpose](#task-purpose).
-The task never names the event back. Two links are equal when they name the same
+[The task never names the event back](requirements.md#requirement-a-task-does-not-show-its-event). Two links are equal when they name the same
 task.
 
 ### Task Purpose
@@ -306,7 +306,7 @@ request, not content.
 The phone writes it once through its device outbox, so a request made offline is
 kept. It rides the person's task feed as a kind of its own. A desktop applies it by
 adding a [Note Link](#note-link) to the event, which keeps that title, then retires
-it with a tombstone. A request for a note the event already links changes nothing,
+it with a tombstone. [A request for a note the event already links changes nothing](domain.invariants.md#invariant-a-note-or-task-is-linked-once),
 so a second desktop applying it does no harm.
 
 A desktop that does not hold the event yet keeps the request and tries again after
@@ -339,23 +339,24 @@ flowchart TD
 ```
 
 The policy closes the loop after an event, because the harvest is the step a
-person forgets. A removed event is never due. It files one task `Harvest <event title>` with no repository, so it
-lands under the [Brain scope](../brain/features.md#brain-scope). It links that task
-to the event as its Harvest [Event Task Link](#event-task-link). Marking the event Harvested
-completes that task. The policy raises no notification.
+person forgets. [Only a Going event past its end day is due](domain.invariants.md#invariant-only-a-going-event-past-its-end-day-is-due).
+It files one task `Harvest <event title>` with no repository, so it lands under the
+[Brain scope](../brain/features.md#brain-scope). It links that task to the event as
+its Harvest [Event Task Link](#event-task-link). Marking the event Harvested
+[completes that task](requirements.md#requirement-harvested-completes-the-harvest-task), and
+[raises no notification](requirements.md#requirement-the-harvest-raises-no-notification).
 
 Marking the event Harvested also gives each Talk note one home, the Brain (local
-ADR 0073 §8, ADR 0054). Each Talk note the event links that is still open in the
-Inbox, Unprocessed or Deferred, with no files attached, is written as a new note in
-the Brain's inbox through the Brain's note writer, with its title and body
-unchanged, as To Brain writes one. Its
-[Note Link](#note-link) becomes a Brain link to that path, in the same place among
-the links, and the event is saved. Only then is the Inbox note archived, so a fault
-part-way leaves the words in the Brain or the Inbox, never in neither. A Talk note
-already routed or archived, one the Inbox no longer holds, or one with a photo or a
-recording attached keeps its link, because a Brain note would carry its words and
-lose its files. With
-no Brain set, every Talk note and its link stay as they are. A note that
+ADR 0073 §8, ADR 0054), as
+[the requirement](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain) says. A note is
+open in the Inbox while Unprocessed or Deferred. It is written through the Brain's
+note writer, as To Brain writes one, and its [Note Link](#note-link) becomes a Brain
+link in the same place among the links.
+[The Inbox note is archived only once that link is saved](domain.invariants.md#invariant-a-talk-note-leaves-the-inbox-only-once-its-brain-link-is-saved),
+so a fault part-way leaves the words in the Brain or the Inbox, never in neither. A
+Talk note already routed or archived, one the Inbox no longer holds, or one with a
+photo or a recording attached keeps its link, because a Brain note would carry its
+words and lose its files. A note that
 `tend-brain` later files away from the Brain's inbox shows as missing, as any moved
 Brain note does, and the person links it again.
 
@@ -374,8 +375,8 @@ another, before the deletion reached it, brings the task back. A harvest task fi
 before its id was derived carries a random id, and a duplicate made then stays.
 
 It spans the event, a task in Tasks and the notes, which is why it is a service and
-not a rule of the event. Tasks knows no event, so completing the task there leaves the event
-as it was.
+not a rule of the event. Tasks knows no event, so
+[completing the task there leaves the event as it was](requirements.md#requirement-finishing-the-task-leaves-the-event).
 
 Invocation semantics: scheduled by the [Desktop clock](context.md#desktop-clock)
 for filing, and event-triggered policy on the Harvested transition for completing.
@@ -422,8 +423,8 @@ related: [.devbook/domain/events/features.md#events-map, .devbook/domain/events/
 
 An event the map cannot show, because it has no [Map Point](#map-point). It is
 online, has no address yet, or its [Address Lookup](#address-lookup) reads
-Address not found or Not looked up yet. The pane says which of the four, and
-calls an event with no address No venue yet, whether or not it has a venue name.
+Address not found or Not looked up yet.
+[The pane says which of the four](requirements.md#requirement-an-event-off-the-map-says-why).
 
 ### Talk picks
 
