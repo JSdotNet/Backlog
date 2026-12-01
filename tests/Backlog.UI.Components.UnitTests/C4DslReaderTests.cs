@@ -337,6 +337,93 @@ public sealed class C4DslReaderTests
     }
 
     /// <summary>
+    /// Structurizr lets a deployment environment carry an identifier, as the
+    /// app-defaults arc42 workspace does. Reading only the bare form reported the
+    /// identifier as an unknown construct and dropped the environment, emptying
+    /// the deployment view that names it.
+    /// </summary>
+    [Fact]
+    public void A_deployment_environment_assigned_to_an_identifier_is_read()
+    {
+        var workspace = C4DslReader.Read("""
+            workspace {
+                model {
+                    app = softwareSystem "App" {
+                        api = container "API"
+                    }
+                    production = deploymentEnvironment "Azure" {
+                        host = deploymentNode "Azure Container Apps" {
+                            containerInstance api
+                        }
+                    }
+                }
+                views {
+                    deployment app "Azure" "Deployment" {
+                        include *
+                    }
+                }
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("Azure", workspace.Element("host")!.Environment);
+        var instance = Assert.Single(workspace.Elements, element => element.Kind == C4ElementKind.ContainerInstance);
+        Assert.Equal("api", instance.InstanceOfId);
+        Assert.Equal("Azure", instance.Environment);
+    }
+
+    [Fact]
+    public void A_deployment_view_may_name_its_environment_by_identifier()
+    {
+        var workspace = C4DslReader.Read("""
+            workspace {
+                model {
+                    app = softwareSystem "App"
+                    production = deploymentEnvironment "Azure" {
+                        deploymentNode "Azure Container Apps"
+                    }
+                }
+                views {
+                    deployment app production "Deployment" {
+                        include *
+                    }
+                }
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("Azure", Assert.Single(workspace.Views).Environment);
+    }
+
+    /// <summary>
+    /// Under hierarchical identifiers Structurizr puts a named environment's top
+    /// nodes under the environment, so two environments may each have a `host`.
+    /// </summary>
+    [Fact]
+    public void Hierarchical_identifiers_put_a_top_node_under_its_named_environment()
+    {
+        var workspace = C4DslReader.Read("""
+            workspace {
+                !identifiers hierarchical
+                model {
+                    staging = deploymentEnvironment "Staging" {
+                        host = deploymentNode "Host"
+                    }
+                    production = deploymentEnvironment "Production" {
+                        host = deploymentNode "Host"
+                    }
+                    staging.host -> production.host "Promotes to"
+                }
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("Staging", workspace.Element("staging.host")!.Environment);
+        Assert.Equal("Production", workspace.Element("production.host")!.Environment);
+        Assert.Single(workspace.Relationships);
+    }
+
+    /// <summary>
     /// A group inside a deployment environment must not overwrite the environment:
     /// the deployment view selects on the environment, and losing it empties the
     /// view.
