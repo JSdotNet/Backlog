@@ -228,7 +228,12 @@ public static partial class BrainNoteText
 
     private static bool IsInbox(BrainArea area) =>
         string.Equals(area.Name.Trim(), "Inbox", StringComparison.OrdinalIgnoreCase)
-        || string.Equals(area.Folder.TrimStart('_'), "inbox", StringComparison.OrdinalIgnoreCase);
+        || IsInboxFolder(area.Folder);
+
+    /// <summary>Whether <paramref name="folder"/>, a top folder of the Brain, is
+    /// an inbox by its name: <c>_inbox</c> or <c>inbox</c>, in any case.</summary>
+    public static bool IsInboxFolder(string? folder) =>
+        folder is not null && string.Equals(folder.TrimStart('_'), "inbox", StringComparison.OrdinalIgnoreCase);
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();

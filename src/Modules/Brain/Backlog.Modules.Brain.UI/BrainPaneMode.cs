@@ -136,24 +136,49 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         await context.OpenNoteAsync(inbox.Folder, path);
     }
 
+    private IBrainBookShelf? Shelf => services.GetService<IBrainBookShelf>();
+
+    private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
+
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
-    /// <summary>The key of the Journal collection's tab: its folder,
-    /// <see cref="BrainJournalText.Folder"/>, whether the folder is there yet or
-    /// the collection stands in for it.</summary>
-    private static readonly string JournalTabKey = DevbookTabKeys.PersonalTabKey(BrainJournalText.Folder);
+    /// <summary>
+    /// Three tabs are drawn whole, with no chapter tree beside them: the Books
+    /// collection as the shelf (local ADR 0076 §6), the Journal collection as the
+    /// journal with its days list (local ADR 0076 §7), and the inbox area as a
+    /// clarify queue (local ADR 0054, ADR 0076 §5) — an area tab whose folder is
+    /// <c>_inbox</c> or <c>inbox</c>, as <see cref="BrainNoteText.InboxArea"/>
+    /// recognises one by its folder. Each only where the host composed its port;
+    /// every other tab is the chapter tree and the note. Asked on every render: a
+    /// name compare, no disk walk.
+    /// </summary>
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsJournal(tab) || IsInboxQueue(tab);
 
-    /// <summary>The Journal tab is the journal's own view, its days list where the
-    /// chapter tree would be (local ADR 0076 §7), where the host composed the
-    /// journal.</summary>
-    public bool OwnsTab(string tabKey) =>
-        string.Equals(tabKey, JournalTabKey, StringComparison.Ordinal) && Journal is not null;
+    private bool IsShelf(DevbookTab? tab) =>
+        tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsJournal(DevbookTab? tab) =>
+        tab is not null && Journal is not null && string.Equals(tab.NoteType, BrainJournalText.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsInboxQueue(DevbookTab? tab) =>
+        tab is { NoteType: null, ListsFolder: true } && Inbox is not null && BrainNoteText.IsInboxFolder(tab.Folder);
 
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
 
-        if (tab.TabKey is { } key && OwnsTab(key) && Journal is { } journal)
+        if (IsShelf(tab.Tab) && Shelf is { } shelf)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainBookShelfView>(0);
+                builder.AddComponentParameter(1, nameof(BrainBookShelfView.Shelf), shelf);
+                builder.AddComponentParameter(2, nameof(BrainBookShelfView.Source), Source);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsJournal(tab.Tab) && Journal is { } journal)
         {
             return builder =>
             {
@@ -162,6 +187,21 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
                 builder.AddComponentParameter(2, nameof(BrainJournalView.Schedule), services.GetService<IBrainJournalSchedule>());
                 builder.AddComponentParameter(3, nameof(BrainJournalView.LifeLens), LifeLens);
                 builder.AddComponentParameter(4, nameof(BrainJournalView.Clock), services.GetService<TimeProvider>() ?? TimeProvider.System);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsInboxQueue(tab.Tab) && Inbox is { } inbox)
+        {
+            var filter = NoteFilter;
+            return builder =>
+            {
+                builder.OpenComponent<BrainInboxQueue>(0);
+                builder.AddComponentParameter(1, nameof(BrainInboxQueue.Inbox), inbox);
+                builder.AddComponentParameter(2, nameof(BrainInboxQueue.Brain), Source);
+                builder.AddComponentParameter(3, nameof(BrainInboxQueue.NoteFilter), filter);
+                builder.AddComponentParameter(4, nameof(BrainInboxQueue.TaskTitleFor), tab.TaskTitleFor);
+                builder.AddComponentParameter(5, nameof(BrainInboxQueue.OnOpenTask), tab.OnOpenTask);
                 builder.CloseComponent();
             };
         }

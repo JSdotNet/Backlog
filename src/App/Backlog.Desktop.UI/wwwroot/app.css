@@ -8942,6 +8942,325 @@ a.pull-request-detail-checks__name:hover {
     font-weight: var(--font-weight-semibold);
 }
 
+/* The Brain's inbox tab as a clarify queue (local ADR 0054, ADR 0076 §5): the
+   queue on the left, the note being clarified on the right; on a pane too narrow
+   for both, the queue sits above. Laid out on the pane's own width. */
+.brain-inbox {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-inbox__queue {
+    flex: 0 1 22rem;
+    min-width: 16rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-inbox__queue-head,
+.brain-inbox__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-xs) var(--spacing-sm);
+}
+
+.brain-inbox__heading {
+    margin: 0;
+    font-size: var(--font-size-base);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.brain-inbox__count,
+.brain-inbox__row-meta,
+.brain-inbox__home-why,
+.brain-inbox__outcome-hint {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-inbox__path {
+    font-family: var(--font-family-mono, monospace);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.brain-inbox__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.brain-inbox__group-name,
+.brain-inbox__label {
+    margin: var(--spacing-xs) 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-inbox__group-count {
+    font-weight: normal;
+}
+
+.brain-inbox__row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-inbox__row:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-inbox__row:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.brain-inbox__row--selected {
+    border-color: var(--color-primary);
+    background: var(--color-background-alt);
+}
+
+.brain-inbox__mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-inbox__row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.brain-inbox__row-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.brain-inbox__life {
+    flex: none;
+    padding: 0 var(--spacing-xs);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-primary);
+}
+
+.brain-inbox__life--work {
+    border-color: var(--color-band-2);
+}
+
+.brain-inbox__life--personal {
+    border-color: var(--color-band-4);
+}
+
+.brain-inbox__clarify {
+    flex: 999 1 30rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-inbox__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-inbox__card--decide {
+    border-color: var(--color-primary);
+}
+
+.brain-inbox__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-inbox__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-inbox__chip {
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    padding: 2px var(--spacing-sm);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-background-alt);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-primary);
+}
+
+.brain-inbox__chip-key {
+    color: var(--color-text-secondary);
+}
+
+.brain-inbox__home {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.brain-inbox__home-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.brain-inbox__home-text .brain-inbox__label {
+    margin: 0;
+}
+
+.brain-inbox__home-value {
+    font-size: var(--font-size-base);
+    overflow-wrap: anywhere;
+}
+
+.brain-inbox__outcomes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--spacing-xs);
+}
+
+.brain-inbox__outcome {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-inbox__outcome:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+}
+
+.brain-inbox__outcome:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.brain-inbox__outcome:disabled {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+}
+
+.brain-inbox__status {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-inbox__status--warning {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-inbox__lower {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+}
+
+.brain-inbox__words-card {
+    flex: 999 1 24rem;
+}
+
+.brain-inbox__actions {
+    flex: 1 1 16rem;
+}
+
+.brain-inbox__words {
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+}
+
+.brain-inbox__line {
+    min-height: 1.6em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* An action line: the raised ground and an accent bar at its start, so the text
+   keeps the primary text colour's contrast. */
+.brain-inbox__line--action {
+    padding-left: var(--spacing-xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-alt);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+    color: var(--color-text-primary);
+}
+
+.brain-inbox__hint {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+@container (max-width: 40rem) {
+    .brain-inbox__queue {
+        flex-basis: 100%;
+    }
+}
+
 .devbook-stack__repositories,
 .devbook-stack__nav {
     flex: 0 0 auto;
@@ -13477,6 +13796,213 @@ a.pull-request-detail-checks__name:hover {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
+}
+
+/* The Books shelf (local ADR 0076 §6, the canvas's "Books — shelf"): the lists
+   and Add book on one line, then the table and the selected book side by side,
+   the book dropping under the table when the pane is narrow. */
+.brain-books {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-books__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__add {
+    margin-left: auto;
+}
+
+.brain-books__count {
+    color: var(--color-text-secondary);
+}
+
+.brain-books__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+.brain-books__list {
+    flex: 999 1 36rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-books__filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__filter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__filter-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__heading {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-books__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-books__pick {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-books__pick:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width-2);
+}
+
+.brain-books__line {
+    max-width: 28rem;
+    overflow: hidden;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The list box is already the raised surface, so the selected row is tinted
+   with the brand, as other selected rows are, rather than one surface up. */
+.brain-books__row--selected {
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-books__stars {
+    color: var(--integration-live);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.brain-books__detail {
+    flex: 1 1 18rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-books__detail-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__detail-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-books__detail-by,
+.brain-books__read {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__rating {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__star {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--font-size-xl);
+    line-height: 1;
+}
+
+.brain-books__star:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-books__glyph {
+    color: var(--color-text-disabled);
+}
+
+.brain-books__glyph--on {
+    color: var(--integration-live);
+}
+
+.brain-books__mark-read {
+    align-self: flex-start;
+}
+
+.brain-books__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* Add book: the fields stacked, the series and its index side by side. */
+.brain-books-add__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-books-add__series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.brain-books-add__series > :first-child {
+    flex: 1 1 14rem;
+}
+
+.brain-books-add__index {
+    flex: 0 1 6rem;
 }
 
 /* The version control wears the same quiet pill as the atlas toggle — it is the

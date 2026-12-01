@@ -553,6 +553,15 @@
     /// <summary>The Brain tabs a divider comes before: the first collection after
     /// the areas (local ADR 0076 §3).</summary>
     private IReadOnlySet<string> _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The Brain's tabs by key, as the source listed them, so a tab the
+    /// mode draws whole — the Books shelf — is handed to it (local ADR 0076 §6).</summary>
+    private IReadOnlyDictionary<string, DevbookTab> _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
+
+    /// <summary>Whether the mode draws the tab on screen whole, with no chapter
+    /// tree beside it.</summary>
+    private bool ModeDrawsActiveTab =>
+        BrainMode && _mode is not null && _brainTabs.TryGetValue(EffectiveSection, out var tab) && _mode.DrawsWholeTab(tab);
     private string? _brainUnavailable;
     private IReadOnlyList<DevbookConflictPair> _brainConflicts = [];
     private bool _disposed;
@@ -623,6 +632,7 @@
             _brainAreas = [];
             _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
             _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
+            _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
             _brainUnavailable = null;
             _brainConflicts = [];
             return true;
@@ -660,6 +670,9 @@
         _brainAreas = [.. areas.Concat(hidden).Select(tab => new DevbookArea(DevbookMenu.PersonalTabKey(tab.Folder), tab.Label))];
         _hiddenAreaKeys = hidden.Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
         _groupStartKeys = areas.Where(tab => tab.StartsGroup).Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
+        _brainTabs = areas.Concat(hidden)
+            .GroupBy(tab => DevbookMenu.PersonalTabKey(tab.Folder), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         // A render while the read was out cached the areas from before it.
         _visibleAreas = null;
@@ -1863,11 +1876,7 @@
     /// search results are both readings of the whole area rather than of the one
     /// chapter a menu selects, so neither shares the width with it — and Technology
     /// never had a menu to begin with.</summary>
-    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeOwnsTab;
-
-    /// <summary>Whether the mode draws the open Brain tab whole — the Journal's days
-    /// list stands where the tree would.</summary>
-    private bool ModeOwnsTab => BrainMode && _mode!.OwnsTab(EffectiveSection);
+    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsActiveTab;
 
     private string? SelectedChapterPath =>
         SectionUsesMenu && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
@@ -2663,7 +2672,10 @@
     {
         if (DevbookMenu.IsPersonalTabKey(section) && _mode is not null)
         {
-            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask, section));
+            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask)
+            {
+                Tab = _brainTabs.GetValueOrDefault(section)
+            });
         }
 
         // RenderSection asks this only in Brain mode, which needs a mode.

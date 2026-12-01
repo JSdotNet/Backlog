@@ -12,6 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- FakeTimeProvider, the suite's one fixed clock (SharedTestDoubleTests). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Backlog.Modules.Brain.Abstractions" />
     <Using Include="Backlog.Infrastructure.Devbook" />
   </ItemGroup>

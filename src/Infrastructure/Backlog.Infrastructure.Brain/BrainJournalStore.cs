@@ -42,7 +42,9 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly BrainFolderSource _brain = brain ?? throw new ArgumentNullException(nameof(brain));
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    /// <summary>One journal write at a time in the process, whichever instance
+    /// writes: the box, Ctrl+J, the clarify queue and the end-of-day send.</summary>
+    private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public event Action? Changed;
 
@@ -92,20 +94,37 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         var line = BrainJournalText.FormatLine(TimeOnly.FromDateTime(entry.At), entry.Text, entry.Life, entry.IsTask, entry.Source);
         if (line is null) return new BrainJournalAppend(null, false, NothingToWrite);
 
+        return await WriteAsync(DateOnly.FromDateTime(entry.At), line, cancellationToken).ConfigureAwait(false);
+    }
+
+    public Task<BrainJournalAppend> AppendLinesAsync(DateOnly day, string lines, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+
+        var block = lines.ReplaceLineEndings("\n").TrimEnd('\n');
+        return block.Trim().Length == 0
+            ? Task.FromResult(new BrainJournalAppend(null, false, NothingToWrite))
+            : WriteAsync(day, block, cancellationToken);
+    }
+
+    /// <summary>Appends <paramref name="line"/> — one line, or a composed entry of
+    /// several — to the day's file, creating it from the template first.</summary>
+    private async Task<BrainJournalAppend> WriteAsync(DateOnly day, string line, CancellationToken cancellationToken)
+    {
         if (Unavailable() is { } reason) return new BrainJournalAppend(null, false, reason);
 
         var root = _brain.BrainRoot!;
-        var day = DateOnly.FromDateTime(entry.At);
         var path = FullPath(root, day);
         bool created;
 
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             created = !File.Exists(path);
             var markdown = created ? BrainJournalText.NewDay(Template(root), day) : ReadText(path);
+            var newline = markdown.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await File.WriteAllTextAsync(path, BrainJournalText.Append(markdown, line), Utf8NoBom, cancellationToken).ConfigureAwait(false);
+            await File.WriteAllTextAsync(path, BrainJournalText.Append(markdown, line.Replace("\n", newline, StringComparison.Ordinal)), Utf8NoBom, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -113,7 +132,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         }
         finally
         {
-            _gate.Release();
+            Gate.Release();
         }
 
         Written();
@@ -129,7 +148,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         var sent = 0;
         string? error = null;
 
-        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        await Gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             // Oldest first, so the Inbox receives a missed day's tasks before today's.
@@ -168,7 +187,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         }
         finally
         {
-            _gate.Release();
+            Gate.Release();
         }
 
         if (sent > 0) Written();

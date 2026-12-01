@@ -71,6 +71,38 @@ public sealed class BrainPickupTests : IDisposable
         Assert.Contains("Ask about the ladder.", Read("areas/home.md"));
     }
 
+    /// <summary>The clarify queue's Create n tasks: a draft per ticked line, in the
+    /// note's life, every id listed in the note's tasks.</summary>
+    [Fact]
+    public async Task Create_tasks_makes_one_draft_per_line_tagged_with_the_life_and_lists_them_all()
+    {
+        Note("_inbox/meeting.md", Plain);
+        var tasks = new PickupRecordingTaskItems();
+
+        var result = await Pickup(tasks).CreateTasksAsync("_inbox/meeting.md", ["- [ ] Buy a ladder", "Call the roofer!"], "Work", Ct);
+
+        Assert.Equal(BrainPickupOutcome.Linked, result.Outcome);
+        Assert.Equal(
+            ["# Buy a ladder\n`task` `!draft` `#work`\n", "# Call the roofer!\n`task` `!draft` `#work`\n"],
+            tasks.Saves.Select(save => save.RawText));
+        Assert.Equal(2, result.TaskIds.Count);
+        var note = Read("_inbox/meeting.md");
+        Assert.All(result.TaskIds, id => Assert.Contains(id.ToString("D"), note, StringComparison.Ordinal));
+        Assert.Equal("2 tasks created, and the note lists them.", result.Message);
+    }
+
+    [Fact]
+    public async Task Create_tasks_with_no_line_makes_nothing()
+    {
+        Note("_inbox/meeting.md", Plain);
+        var tasks = new PickupRecordingTaskItems();
+
+        var result = await Pickup(tasks).CreateTasksAsync("_inbox/meeting.md", [], null, Ct);
+
+        Assert.Equal(BrainPickupOutcome.Failed, result.Outcome);
+        Assert.Empty(tasks.Saves);
+    }
+
     [Fact]
     public async Task Create_task_from_a_selected_line_takes_the_line_as_its_title()
     {

@@ -35,6 +35,15 @@ public interface IBrainPickup
     Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes one draft task per line of <paramref name="lines"/> from the note at
+    /// <paramref name="notePath"/>, as <see cref="CreateTaskAsync"/> makes one, each
+    /// tagged with the note's <paramref name="life"/> (<c>#work</c>,
+    /// <c>#personal</c>) when it has one, and appends every id to the note's
+    /// <c>tasks</c> — the clarify queue's <b>Create n tasks</b>.
+    /// </summary>
+    Task<BrainPickupResult> CreateTasksAsync(string notePath, IReadOnlyList<string> lines, string? life, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Asks the plan drafter Create plan uses for a plan about the project note at
     /// <paramref name="notePath"/>, with the note and the Brain notes its
     /// <c>related</c> field names as input, imports it under a fresh Roadmap Tag with a

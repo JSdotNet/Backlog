@@ -288,6 +288,13 @@ public interface IBrainJournal
     /// on the day's first entry. Raises <see cref="Changed"/>.</summary>
     Task<BrainJournalAppend> AppendAsync(BrainJournalEntry entry, CancellationToken cancellationToken = default);
 
+    /// <summary>Appends <paramref name="lines"/> — an entry a caller composed
+    /// itself, such as the clarify queue's Journal outcome, its first line
+    /// <c>- HH:MM …</c> and the rest indented under it — to the day's file as
+    /// written, creating the file as <see cref="AppendAsync"/> does. Raises
+    /// <see cref="Changed"/>.</summary>
+    Task<BrainJournalAppend> AppendLinesAsync(DateOnly day, string lines, CancellationToken cancellationToken = default);
+
     /// <summary>Sends every open <c>[ ]</c> line of every day up to and including
     /// <paramref name="through"/> to the Inbox, one capture each linked back to its
     /// day and line, and marks each sent <c>[&gt;]</c>, changing nothing else in
