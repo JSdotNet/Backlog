@@ -13,15 +13,15 @@ related: [.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Work](../work/domain.task.md#task) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged` (realised as `InboxRouteRequestDto`) | Work creating one draft Task per assigned repository. |
-| [Brain](../brain/domain.md#knowledge-note) | OHS + Published Language (Inbox = supplier) | In-process port and adapter | `.devbook/domain/inbox/domain.md#itemtriaged` (realised as `InboxBrainNoteRequestDto`) | The Brain writing a Knowledge Note into its inbox area. |
+| [Work](../work/domain.task.md#task) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged` | Work creating one draft Task per assigned repository. |
+| [Brain](../brain/domain.md#knowledge-note) | OHS + Published Language (Inbox = supplier) | In-process port and adapter | `.devbook/domain/inbox/domain.md#itemtriaged` | The Brain writing a Knowledge Note into its inbox area. |
 | [Events](../events/context.md) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged`, route `events` | Events making a Spotted knowledge event. |
 | [Sync](../sync/context.md) | Customer/Supplier (Inbox = customer of the intake channel) | Replica intake and outbox ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md` | One sync path that brings captures in and reports their fate. |
 
-`IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`, and neither is an async event.
+Both routes are in-process ports the Inbox declares, not async events; their names and payloads are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 
 - **Tasks:** `ITaskItems` is what Tasks publishes. Several assigned repositories make sibling Tasks that name each other and share a `#from-inbox-` tag. A drafted plan goes through Tasks' plan import.
-- **Brain:** The port is `IInboxBrainTarget`, and the adapter is over `IBrainNoteWriter`. `IBrainNoteWriter` is Devbook's, the writer the Devbook pane's Capture uses. The Knowledge Note keeps the item's title and body.
+- **Brain:** The note is written by Devbook's writer, the one the Devbook pane's Capture uses. The Knowledge Note keeps the item's title and body.
 - **Sync:** The desktop sync client hands every `capture`-kind replica document, made on the phone or in the IDE, to the `IInboxIntake` port before the task merge. It drains the `IInboxCaptureOutbox` port into the ordinary tasks push as tombstones, which is how the phone learns a capture was dealt with.
 
 ## Inbound dependents (known)

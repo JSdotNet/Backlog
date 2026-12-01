@@ -39,7 +39,7 @@ The folder that holds the person's Brain, chosen on the Brain card in Settings â
 | A folder inside a repository's working tree, a relative path, or a file | Refused ([A folder that cannot hold the Brain is refused](requirements.md#requirement-a-folder-that-cannot-hold-the-brain-is-refused)) |
 | Nothing (the field blanked) | The setting is cleared |
 
-**Storage.** `BrainSettingsStore` keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder. The app must know the path before it can read the folder, so [the path stays out of the folder](requirements.md#requirement-the-path-stays-out-of-the-folder). It is not a key in `settings.json`, which decides where the backlog lives and is backed up; moving the backlog never moves the Brain.
+**Storage.** The path is kept on this machine, in a file of its own beside the workspace settings ([Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters)). The app must know the path before it can read the folder, so [the path stays out of the folder](requirements.md#requirement-the-path-stays-out-of-the-folder). It is not one of the workspace settings, which decide where the backlog lives and are backed up; moving the backlog never moves the Brain.
 
 **Readers.** Every reader takes the setting through the port the [building block view](../../arc42/05-building-block-view.md#desktop-app) names. `BrainSetup` holds the chip's two names and the link to the card.
 
