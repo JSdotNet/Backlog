@@ -71,8 +71,19 @@ public sealed class FlatListTests
     private static IReadOnlyList<string> Titles(IRenderedComponent<TasksPane> pane) =>
         [.. pane.FindAll("[data-testid='entry-list'] .task-item__title").Select(title => title.TextContent.Trim())];
 
-    private static Task TickAsync(IRenderedComponent<TasksPane> pane, EntryRow row) =>
-        pane.Find($"[data-testid='{RowTestId(row)}-select'] input").ClickAsync(new());
+    /// <summary>Ticks a row's box, pressing Select first when the boxes are not drawn
+    /// yet — Flat draws them only in the selection mode, as every other view does.</summary>
+    private static async Task TickAsync(IRenderedComponent<TasksPane> pane, EntryRow row)
+    {
+        var box = $"[data-testid='{RowTestId(row)}-select'] input";
+        if (pane.FindAll(box).Count == 0)
+        {
+            await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+        }
+
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll(box)));
+        await pane.Find(box).ClickAsync(new());
+    }
 
     private static string Text(AngleSharp.Dom.IElement element) => element.TextContent.Trim();
 
@@ -159,7 +170,30 @@ public sealed class FlatListTests
         Assert.Empty(pane.FindAll("[data-testid='readyinplan-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='status-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='tag-filter-row']"));
-        Assert.Empty(pane.FindAll("[data-testid='bulk-select-toggle']"));
+
+        // Select is the one scope toggle Flat keeps, as Plans does: the boxes are its mode.
+        Assert.Equal("Select", Text(pane.Find("[data-testid='bulk-select-toggle']")));
+    }
+
+    [Fact]
+    public async Task Rows_draw_no_box_until_Select_is_pressed()
+    {
+        var seeded = await SeedAsync();
+        using var host = seeded.Host;
+
+        var pane = RenderFlat(host);
+        pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
+
+        Assert.Empty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select']"));
+
+        await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select'] input")));
+        Assert.True(host.State.SelectionMode);
+
+        await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select']")));
     }
 
     [Fact]

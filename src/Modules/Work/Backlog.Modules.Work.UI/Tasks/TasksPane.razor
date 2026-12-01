@@ -796,7 +796,7 @@
                                       Tasks="@EntryTasks()"
                                       Universe="@DependencyUniverse()"
                                       SelectedId="@SelectedTaskId"
-                                      SelectionEnabled="@(State.SelectionMode || FlatListed)"
+                                      SelectionEnabled="@State.SelectionMode"
                                       SelectedIds="@State.SelectedIds"
                                       SelectedIdsChanged="OnSelectionChanged"
                                       OnDismiss="OnRowDismiss"
@@ -6748,13 +6748,24 @@
     }
 
     /// <summary>
-    /// Flat's bar (local ADR 0072 §3), left to right: the quick views, each with its
-    /// count; the Type, Source and #tag menus; the status tabs; and the sort. Text tabs
-    /// rather than chips — a radiogroup each where one of a set is in force, the menus
-    /// disclosures of the chips the other views draw on the bar.
+    /// Flat's bar (local ADR 0072 §3), left to right: Select, the toggle that draws the
+    /// row boxes, as on the Plans bar; the quick views, each with its count; the Type,
+    /// Source and #tag menus; the status tabs; and the sort. Text tabs rather than chips —
+    /// a radiogroup each where one of a set is in force, the menus disclosures of the
+    /// chips the other views draw on the bar.
     /// </summary>
     private RenderFragment RenderFlatBar() =>
         @<text>
+        <div class="filter-group" role="group" aria-label="Selection" @onkeydown="OnSelectionChipKeyDown">
+            <ToggleButton BaseClass="flat-tab"
+                          PressedCssClass="flat-tab--active"
+                          Pressed="@State.SelectionMode"
+                          TestId="bulk-select-toggle"
+                          Title="@(State.SelectionMode ? "Stop picking tasks" : "Pick tasks to act on in bulk")"
+                          PressedChanged="OnSelectionModeChanged">
+                Select
+            </ToggleButton>
+        </div>
         <div class="filter-group flat-bar__views" role="radiogroup" aria-label="Quick view" data-testid="flat-quick-views">
             @foreach (var view in Enum.GetValues<FlatQuickView>())
             {
