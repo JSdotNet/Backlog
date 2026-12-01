@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel.Mcp;
 
@@ -46,6 +48,52 @@ public static class McpToolScopes
     /// </summary>
     public static string? ScopeOf(string? toolName) =>
         toolName is not null && ByTool.TryGetValue(toolName, out var scope) ? scope : null;
+
+    /// <summary>
+    /// The arguments that need a scope beyond their tool's, and the scope: <c>images</c> on
+    /// <c>notify</c> and <c>ask</c> needs <see cref="McpScopes.RunsWrite"/> (local ADR 0039 §8).
+    /// Reporting a run already lets a caller send evidence screenshots, so that scope gains no new
+    /// reach, and the Question hook's grant, which holds <see cref="McpScopes.NotifyAsk"/> alone,
+    /// cannot attach.
+    /// </summary>
+    public static IReadOnlyList<(string Tool, string Argument, string Scope)> ArgumentScopes { get; } =
+    [
+        (NotificationTools.Notify, NotificationTools.ImagesArgument, McpScopes.RunsWrite),
+        (NotificationTools.Ask, NotificationTools.ImagesArgument, McpScopes.RunsWrite),
+    ];
+
+    /// <summary>
+    /// The argument of a call to <paramref name="toolName"/> that needs a scope beyond
+    /// <see cref="ScopeOf"/>, as the caller spelled it, and that scope; or null when its
+    /// <paramref name="arguments"/> need none. An argument counts when it is present and is neither
+    /// null nor an empty array, so a client that sends <c>images: []</c> is held to the tool's own
+    /// scope, as one that leaves it out. Tool and argument are both matched without regard to case:
+    /// <c>Images</c> needs the scope <c>images</c> does, whatever the SDK's binder makes of it,
+    /// which refuses too much rather than too little.
+    /// </summary>
+    public static (string Argument, string Scope)? ArgumentScopeOf(string? toolName, IDictionary<string, JsonElement>? arguments)
+    {
+        if (toolName is null || arguments is null) return null;
+
+        foreach (var (tool, argument, scope) in ArgumentScopes)
+        {
+            if (!string.Equals(tool, toolName, StringComparison.OrdinalIgnoreCase)) continue;
+
+            foreach (var (name, value) in arguments)
+            {
+                if (string.Equals(name, argument, StringComparison.OrdinalIgnoreCase) && Carries(value)) return (name, scope);
+            }
+        }
+
+        return null;
+
+        static bool Carries(JsonElement value) => value.ValueKind switch
+        {
+            JsonValueKind.Undefined or JsonValueKind.Null => false,
+            JsonValueKind.Array => value.GetArrayLength() > 0,
+            _ => true,
+        };
+    }
 
     private static Dictionary<string, string> Build()
     {

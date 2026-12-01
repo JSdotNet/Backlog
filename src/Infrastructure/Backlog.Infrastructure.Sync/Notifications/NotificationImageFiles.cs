@@ -21,11 +21,17 @@ public sealed class NotificationImageFiles : INotificationImageFiles
     /// — for good, as far as this notification is concerned — when the file or a folder on its way
     /// is missing, it is empty, past <see cref="NotificationImage.MaxBytes"/> or not an image type
     /// a notification may name, access is denied, the path is not one, or the path no longer leads
-    /// where it did when the source named it (<see cref="LocalPaths.RealPath"/>). That is asked
-    /// before the file is opened and again once its bytes are read, so a folder on the way swapped
-    /// for a link that is still in place when the read ends gives no bytes: the read through it is
-    /// dropped. One swapped and swapped back within the read is not seen. Busy when reading it failed in any other way — another program holds it open —
-    /// which may pass.
+    /// where it did when the source named it. That is asked twice. Before the open, the path must
+    /// lead to itself (<see cref="LocalPaths.RealPath"/>), so a path that now leads to a share or
+    /// through a link is never opened. Once the bytes are read, the opened file must really be the
+    /// stored path itself (<see cref="LocalPaths.OpenedFile.RealPath"/>) — a producer stores it in
+    /// <see cref="LocalPaths.CanonicalPath"/>'s spelling (local ADR 0039 §8). On Windows that is
+    /// the handle's own answer, so a folder on the way swapped for a link between the two asks gives
+    /// no bytes; elsewhere, where no handle answers it, the path is asked again, so a link swapped
+    /// in and back out while the bytes were read is not seen. A link swapped in between the first
+    /// ask and the open is followed by the open itself, a share included, before the second ask
+    /// can refuse it. Busy when reading it failed in any other way — another program holds it
+    /// open — which may pass.
     /// </summary>
     internal static async Task<ImageFileRead> Read(NotificationImage image, CancellationToken cancellationToken)
     {
@@ -35,23 +41,23 @@ public sealed class NotificationImageFiles : INotificationImageFiles
 
         try
         {
-            if (LocalPaths.RealPath(image.Path) is not { } real || !string.Equals(real, image.Path, LocalPaths.Comparison)) return ImageFileRead.Gone;
+            if (!string.Equals(LocalPaths.RealPath(image.Path), image.Path, LocalPaths.Comparison)) return ImageFileRead.Gone;
 
             byte[] bytes;
-            var stream = new FileStream(real, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 1, useAsync: true);
-            await using (stream.ConfigureAwait(false))
-            {
-                if (stream.Length is <= 0 or > NotificationImage.MaxBytes) return ImageFileRead.Gone;
+            string? real;
+            var opened = LocalPaths.OpenReal(image.Path, useAsync: true);
+            if (opened is null) return ImageFileRead.Gone;
 
-                bytes = new byte[stream.Length];
-                await stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+            await using (opened.ConfigureAwait(false))
+            {
+                if (opened.Stream.Length is <= 0 or > NotificationImage.MaxBytes) return ImageFileRead.Gone;
+
+                bytes = new byte[opened.Stream.Length];
+                await opened.Stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+                real = opened.RealPath();
             }
 
-            // Asked again after the read: a folder swapped for a link between the first answer and
-            // the open would have led the read elsewhere.
-            return LocalPaths.RealPath(image.Path) is { } after && string.Equals(after, image.Path, LocalPaths.Comparison)
-                ? new ImageFileRead(bytes, Busy: false)
-                : ImageFileRead.Gone;
+            return string.Equals(real, image.Path, LocalPaths.Comparison) ? new ImageFileRead(bytes, Busy: false) : ImageFileRead.Gone;
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException or PathTooLongException
             or UnauthorizedAccessException or ArgumentException or NotSupportedException)

@@ -179,6 +179,7 @@ public static partial class MauiProgram
             AppUpdateService = sp => ActivatorUtilities.CreateInstance<MsixAppUpdateService>(sp),
             CopilotCliLauncher = _ => new ProcessCopilotCliLauncher(),
             SessionRepositoryResolver = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
+            RegisteredClones = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             // One set per window (local ADR 0043, §5): the panes' state, the save-state
             // band, the toast channel, the Report issue channel, the update window's
             // requests, the Inbox's drafter and advisor and the Devbook's domain store

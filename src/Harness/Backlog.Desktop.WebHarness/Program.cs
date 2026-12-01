@@ -162,19 +162,10 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     CopilotCliLauncher = _ => new UnavailableCopilotCliLauncher(),
     // Run from a linked worktree, the seeded clone is that worktree alone, so its
     // main checkout is asked as well; see MainCheckoutSessionRepositoryResolver.
-    SessionRepositoryResolver = sp =>
-    {
-        var settings = sp.GetRequiredService<GitHubSettingsStore>();
-        var registered = new SettingsSessionRepositoryResolver(settings);
-        var checkout = ResolveRepositoryRoot(builder.Environment.ContentRootPath);
-        var main = DevelopmentWorkspace.MainCheckoutOf(checkout);
-        var seeded = settings.Current.Repositories.FirstOrDefault(repository =>
-            string.Equals(repository.CloneDirectory, checkout, StringComparison.OrdinalIgnoreCase));
-
-        return main is null || seeded is null
-            ? registered
-            : new MainCheckoutSessionRepositoryResolver(registered, new RegisteredClone(seeded.FullName, main));
-    },
+    SessionRepositoryResolver = HarnessCheckouts,
+    // The same folders listed, for the images an MCP notify or ask may name (local ADR 0039 §8):
+    // the registered clones and the main checkout of the worktree the harness runs from.
+    RegisteredClones = HarnessCheckouts,
     // Scoped rather than singleton, and that is forced rather than tidy: this host has
     // one circuit per visitor, a singleton over the modules' scoped services is a
     // captive dependency validate-on-build refuses, and a singleton channel would
@@ -815,6 +806,22 @@ static ClaudeSettingsStore CreateLocalDevelopmentClaudeSettingsStore(string cont
     }
 
     return new ClaudeSettingsStore(settingsPath);
+}
+
+// The harness's registered clones, and the main checkout of the worktree it runs from when
+// that is a linked worktree; see MainCheckoutSessionRepositoryResolver.
+MainCheckoutSessionRepositoryResolver HarnessCheckouts(IServiceProvider sp)
+{
+    var settings = sp.GetRequiredService<GitHubSettingsStore>();
+    var registered = new SettingsSessionRepositoryResolver(settings);
+    var checkout = ResolveRepositoryRoot(builder.Environment.ContentRootPath);
+    var main = DevelopmentWorkspace.MainCheckoutOf(checkout);
+    var seeded = settings.Current.Repositories.FirstOrDefault(repository =>
+        string.Equals(repository.CloneDirectory, checkout, StringComparison.OrdinalIgnoreCase));
+
+    return new MainCheckoutSessionRepositoryResolver(
+        registered,
+        main is null || seeded is null ? null : new RegisteredClone(seeded.FullName, main));
 }
 
 static string? ResolveRepositoryRoot(string contentRootPath)

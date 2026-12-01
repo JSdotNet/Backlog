@@ -24,8 +24,12 @@ namespace Backlog.Infrastructure.GitHub;
 /// not been told the clone of, and a workspace shared with someone who has cloned
 /// nothing resolves nothing.
 /// </para>
+/// <para>
+/// It lists the same clones as <see cref="IRegisteredClones"/>, so the folders an agent
+/// may name an image in are the ones a session is placed by, read off one store.
+/// </para>
 /// </summary>
-public sealed class SettingsSessionRepositoryResolver(GitHubSettingsStore settings) : ISessionRepositoryResolver
+public sealed class SettingsSessionRepositoryResolver(GitHubSettingsStore settings) : ISessionRepositoryResolver, IRegisteredClones
 {
     public string? RepositoryOf(string workingFolder)
     {
@@ -33,6 +37,8 @@ public sealed class SettingsSessionRepositoryResolver(GitHubSettingsStore settin
 
         return RegisteredClones.RepositoryContaining(workingFolder, Clones(settings.Current));
     }
+
+    public IReadOnlyList<RegisteredClone> List() => [.. Clones(settings.Current)];
 
     private static IEnumerable<RegisteredClone> Clones(GitHubSettings current) =>
         current.Repositories

@@ -14,6 +14,12 @@ public static class NotificationText
     /// <summary>What marks a cut.</summary>
     public const string Ellipsis = "…";
 
+    /// <summary>The most bytes of UTF-8 Markdown a notification's body holds, its image
+    /// references included once they are pushed: 32 KB
+    /// (<c>.devbook/domain/notifications/domain.invariants.md</c>). The one copy: the module refuses
+    /// a longer body, and every source and the exchange fit theirs to it.</summary>
+    public const int MaxBodyBytes = 32 * 1024;
+
     /// <summary>The least room worth showing a change in; see <see cref="Glance"/>.</summary>
     private const int MinChangeRoom = 12;
 

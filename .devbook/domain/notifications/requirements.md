@@ -106,6 +106,7 @@ related: [.devbook/domain/notifications/features.md#attaching-images-from-an-age
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.Notify_with_images_publishes_each_real_path_in_call_order_and_answers_the_id, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.Ask_which_of_two_layouts_carries_both_images_in_order, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_relayed_ask_with_images_is_refused_before_the_relay_is_asked, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.No_images_and_an_empty_list_publish_as_before_without_asking_for_the_checkouts]
 ```
 
 The system SHALL open the body of a notification that `notify` or `ask` publishes with the up to six images the call names by full path, SHALL answer the call without waiting for an upload, and SHALL refuse images on a relayed question.
@@ -134,6 +135,7 @@ The system SHALL open the body of a notification that `notify` or `ask` publishe
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#4-scopes-decide-who-may-call-a-tool-that-is-switched-on]
+tests: [unit:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.The_question_hook_naming_an_image_is_refused_for_want_of_runs_write, unit:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.An_images_argument_in_another_case_is_refused_for_want_of_runs_write, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.A_call_naming_images_needs_runs_write_as_well_as_notify_ask, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.A_call_naming_no_images_needs_notify_ask_alone, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.An_images_argument_in_any_case_needs_runs_write]
 ```
 
 The system SHALL refuse a `notify` or `ask` call that names images unless its caller holds both `notify:ask` and `runs:write`.
@@ -148,6 +150,7 @@ The system SHALL refuse a `notify` or `ask` call that names images unless its ca
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_path_outside_every_checkout_is_not_allowed_with_one_answer_whether_or_not_it_exists, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_junction_folder_inside_a_checkout_is_not_allowed, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_symbolic_link_folder_inside_a_checkout_is_not_allowed, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_symbolic_link_file_inside_a_checkout_is_not_allowed, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_path_refused_by_its_text_is_not_allowed_and_never_asks_for_the_checkouts, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_path_under_the_git_folder_is_not_allowed, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_worktree_outside_the_clone_folder_that_the_clone_names_back_is_attached, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_worktree_whose_git_file_names_another_entry_is_not_allowed, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_paired_worktree_whose_folder_is_a_junction_is_not_allowed, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationScreenshotTests.An_agents_alert_whose_image_folder_became_a_junction_after_the_call_uploads_nothing_from_it_and_still_goes, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationScreenshotTests.A_screenshot_whose_handle_answers_another_path_than_the_stored_one_gives_no_bytes]
 ```
 
 The system SHALL read an image an agent names only when its path is a full path on a local fixed drive, lies inside a registered clone or one of its worktrees and outside `.git`, passes through no symbolic link or junction below that checkout, and opens a file whose real path lies inside the same checkout, at the call and again at every later read.
@@ -187,6 +190,7 @@ The system SHALL read an image an agent names only when its path is a full path 
 ```meta
 type: requirement
 related: [.devbook/domain/notifications/domain.invariants.md#invariant-a-notification-opens-with-at-most-six-screenshots]
+tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_seven_megabyte_second_image_refuses_the_call_naming_image_2_and_the_5_MB_bound, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_text_file_named_like_a_png_is_refused_by_its_signature, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_seventh_image_refuses_the_call_naming_image_7, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.An_absent_file_inside_a_checkout_is_not_found, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.NotificationToolsImageTests.A_body_whose_image_references_pass_32_KB_is_refused_whole_and_not_cut, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationScreenshotTests.An_agents_alert_with_one_of_its_two_images_deleted_after_the_call_goes_with_the_other]
 ```
 
 The system SHALL publish nothing when any image a call names is refused, absent, over 5 MB, beyond the sixth, or not the `png`, `jpeg` or `webp` its extension names by its first bytes, or when the body and the image references together pass 32 KB, and SHALL name the image by its place in the list and the rule it broke.

@@ -51,9 +51,9 @@ internal static partial class ValidationQuestions
 
     /// <summary>The body's bound, in UTF-8 bytes
     /// (<c>.devbook/domain/notifications/domain.invariants.md#invariant-title-and-summary-stay-within-their-bounds</c>).
-    /// The Notifications module keeps its own copy internal; a body over it is refused, so
-    /// the handoff is cut to fit here.</summary>
-    internal const int MaxBodyBytes = 32 * 1024;
+    /// <see cref="NotificationText.MaxBodyBytes"/>: a body over it is refused, so the handoff is
+    /// cut to fit here.</summary>
+    internal const int MaxBodyBytes = NotificationText.MaxBodyBytes;
 
     private const string TruncatedLine = "*The handoff was truncated to fit; the full text is on the run's Personal Validation stage.*";
 
@@ -361,8 +361,10 @@ internal static partial class ValidationQuestions
     /// then as it really is (<see cref="LocalPaths.RealPath"/>, which refuses a worktree, or a
     /// link, on a network share): a link that leads outside the worktree is skipped,
     /// and one that stays inside is taken as the file it leads to, whose type, name, size and
-    /// path are the ones named. The worktree itself may be reached through a link. Each file is
-    /// looked at by a stat only: no byte of it is read here.
+    /// path are the ones named — the path in <see cref="LocalPaths.CanonicalPath"/>'s spelling,
+    /// the one the owner's later reads hold the opened file to. The worktree itself may be reached
+    /// through a link. Each file is looked at by a stat, and on Windows a handle opened for its
+    /// attributes alone: no byte of it is read here.
     /// </para>
     /// </summary>
     internal static IReadOnlyList<NotificationImage> Images(JsonObject run, string worktree)
@@ -436,7 +438,10 @@ internal static partial class ValidationQuestions
             if (NotificationImage.ContentTypeFor(file.Name) is not { } contentType || !NotificationImage.IsAllowedName(file.Name)) return null;
             if (!file.Exists || file.Length is <= 0 or > NotificationImage.MaxBytes) return null;
 
-            return new NotificationImage(file.Name, contentType, file.Length, file.FullName);
+            // Named in the one spelling a later read holds the opened file's real path to (local
+            // ADR 0039 §8): on Windows the file system's own, which a subst drive or a short name
+            // does not change.
+            return LocalPaths.CanonicalPath(real) is { } stored ? new NotificationImage(file.Name, contentType, file.Length, stored) : null;
         }
         catch (Exception exception) when (exception is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
         {
