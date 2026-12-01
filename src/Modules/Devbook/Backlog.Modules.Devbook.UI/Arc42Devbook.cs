@@ -382,6 +382,59 @@ public sealed record Arc42DevbookCatalog(string RootDirectory, bool Exists, IRea
     public static bool IsArc42Path(string path) =>
         Within(path).StartsWith(".arc42/", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// A document path as the classifiers above read it: a path already under
+    /// <c>.arc42/</c> or <c>.devbook/arc42/</c> unchanged, and one under a folder the
+    /// repository points arc42 at — <c>defaults/arc42/adr/0001-x.md</c> — in the
+    /// conventional spelling, <c>.arc42/adr/0001-x.md</c>.
+    /// <para>
+    /// The catalog spells its documents from the repository down, because that is
+    /// where the editor, the sync reading and the remark digests find the file; but
+    /// whether a document is a record, a building block or a chapter, and which
+    /// section a link to it opens, is a question about its place inside the arc42
+    /// folder. <see cref="DevbookChapterKey.Canonical"/> already answers that for the
+    /// remark keys, so the same mapping answers it here rather than each classifier
+    /// learning the configured folder. A path no arc42 folder claims comes back as it
+    /// was, so another section's path is never pulled into this one.
+    /// </para>
+    /// </summary>
+    /// <param name="folders">The repository's configured devbook folders.</param>
+    public static string ConventionalPath(string path, IReadOnlyList<DevbookFolderSetting>? folders)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+
+        if (IsArc42Path(path)) return path;
+
+        var canonical = DevbookChapterKey.Canonical(path, folders);
+        return IsArc42Path(canonical) ? canonical : path;
+    }
+
+    /// <summary>
+    /// This folder with every document spelled by <see cref="ConventionalPath"/>, for
+    /// the readers that classify — the surface's lists, its find field and an open
+    /// chapter's links. The catalog itself when every path already reads that way, as
+    /// it does for every repository that keeps arc42 at <c>.arc42</c> or
+    /// <c>.devbook/arc42</c>. Never handed to anything that reads or writes a file:
+    /// the path it changes is the one that names the file on disk.
+    /// </summary>
+    public Arc42DevbookCatalog InConventionalSpelling(IReadOnlyList<DevbookFolderSetting>? folders)
+    {
+        if (Documents.All(document => IsArc42Path(document.Path))) return this;
+
+        return this with { Documents = [.. Documents.Select(document => InConventionalSpelling(document, folders))] };
+    }
+
+    /// <summary>One document spelled by <see cref="ConventionalPath"/>; the document
+    /// itself where its path already reads that way. The same caveat as the catalog's:
+    /// never a document whose path a file is read or written by.</summary>
+    public static DevbookDocument InConventionalSpelling(DevbookDocument document, IReadOnlyList<DevbookFolderSetting>? folders)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+
+        var path = ConventionalPath(document.Path, folders);
+        return string.Equals(path, document.Path, StringComparison.Ordinal) ? document : document with { Path = path };
+    }
+
     /// <summary>A path folded to the legacy spelling, <c>.arc42/…</c>, whichever
     /// layout wrote it.</summary>
     private static string Within(string path)

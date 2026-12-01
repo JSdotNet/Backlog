@@ -210,6 +210,64 @@ public class Arc42DevbookTests
         Assert.Equal(["one", "two"], list.Items.Select(PlainText));
     }
 
+    // ---- the surface's spelling of a folder pointed elsewhere -------------------
+
+    private static IReadOnlyList<DevbookFolderSetting> Arc42At(string path) =>
+    [
+        .. DevbookFolderSetting.Defaults().Select(folder =>
+            string.Equals(folder.Key, ".arc42", StringComparison.OrdinalIgnoreCase) ? folder with { Path = path }
+            : string.Equals(folder.Key, ".design", StringComparison.OrdinalIgnoreCase) ? folder with { Path = "defaults/design" }
+            : folder)
+    ];
+
+    [Theory]
+    [InlineData("defaults/arc42", "defaults/arc42/adr/0001-x.md", ".arc42/adr/0001-x.md")]
+    [InlineData("defaults/arc42", "defaults/arc42/building-blocks/api.md", ".arc42/building-blocks/api.md")]
+    [InlineData("docs/arch", "docs/arch/tdr/0001-x.md", ".arc42/tdr/0001-x.md")]
+    [InlineData("defaults/arc42", "defaults/arc42/adr/README.md", ".arc42/adr/README.md")]
+    [InlineData("defaults/arc42", "defaults/arc42\\02-constraints.md", ".arc42/02-constraints.md")]
+    public void A_path_under_an_overridden_folder_reads_in_the_conventional_spelling(string configured, string path, string expected) =>
+        Assert.Equal(expected, Arc42DevbookCatalog.ConventionalPath(path, Arc42At(configured)));
+
+    [Theory]
+    [InlineData(".arc42/adr/0001-x.md")]
+    [InlineData(".devbook/arc42/adr/0001-x.md")]
+    [InlineData("defaults/design/x.md")]
+    [InlineData("src/Program.cs")]
+    public void A_conventional_path_or_another_sections_path_is_left_as_it_was(string path) =>
+        Assert.Equal(path, Arc42DevbookCatalog.ConventionalPath(path, Arc42At("defaults/arc42")));
+
+    [Fact]
+    public void The_classifiers_read_an_overridden_folder_through_the_conventional_spelling()
+    {
+        var folders = Arc42At("defaults/arc42");
+        string At(string path) => Arc42DevbookCatalog.ConventionalPath(path, folders);
+
+        Assert.True(Arc42DevbookCatalog.IsArchitectureDecision(At("defaults/arc42/adr/0001-x.md")));
+        Assert.True(Arc42DevbookCatalog.IsBuildingBlock(At("defaults/arc42/building-blocks/api.md")));
+        Assert.True(Arc42DevbookCatalog.IsDebtRecord(Arc42DevbookCatalog.ConventionalPath("docs/arch/tdr/0001-x.md", Arc42At("docs/arch"))));
+        Assert.False(Arc42DevbookCatalog.IsArchitectureDecision(At("defaults/arc42/adr/README.md")));
+    }
+
+    [Fact]
+    public void A_catalog_in_the_conventional_spelling_keeps_its_documents_otherwise_and_is_itself_when_nothing_moves()
+    {
+        var overridden = new Arc42DevbookCatalog("root", true,
+        [
+            DevbookMarkdownParser.Parse("defaults/arc42/adr/0001-x.md", "# ADR 0001: X\n\nWhy.\n"),
+            DevbookMarkdownParser.Parse("defaults/arc42/02-constraints.md", "# Constraints\n\nLimits.\n")
+        ]);
+
+        var surface = overridden.InConventionalSpelling(Arc42At("defaults/arc42"));
+
+        Assert.Equal([".arc42/adr/0001-x.md", ".arc42/02-constraints.md"], surface.Documents.Select(document => document.Path));
+        Assert.Equal(["ADR 0001: X", "Constraints"], surface.Documents.Select(document => document.Title));
+        Assert.Equal(["defaults/arc42/adr/0001-x.md", "defaults/arc42/02-constraints.md"], overridden.Documents.Select(document => document.Path));
+
+        var conventional = new Arc42DevbookCatalog("root", true, [DevbookMarkdownParser.Parse(".devbook/arc42/adr/0001-x.md", "# X\n")]);
+        Assert.Same(conventional, conventional.InConventionalSpelling(Arc42At("defaults/arc42")));
+    }
+
     private static GitHubSettingsStore ConfiguredSettings(string repo)
     {
         var path = Path.Combine(repo, "github.json");
