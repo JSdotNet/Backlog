@@ -31,8 +31,8 @@ sequenceDiagram
 Join a second machine to the same backlog by entering a short pairing code shown
 on the first, once. The first device enrols through the owner's GitHub sign-in, and
 later devices pair by code. The Devices settings page shows the code and takes it on
-the second machine. It lists every paired device, says who paired each, and offers
-Revoke on the rows this desktop paired.
+the second machine. It [lists every paired device and who paired each, and offers
+Revoke on the rows this desktop paired](requirements.md#requirement-a-refused-device-is-revoked).
 
 Each device makes a [Device key](domain.md#device-key) it cannot export and
 hands the service only its public half, so neither device holds a secret the other,
@@ -56,7 +56,7 @@ The desktop that showed the code learns of the redemption by reading the owner's
 device list while the code is open. The service does not tell it. It then
 asks its person "Pair *device name*?" in a notification only that desktop can
 answer (`.devbook/domain/notifications/context.md`). Allow keeps the device. Refuse
-revokes it once Windows Hello confirms, so it mints no further token. A Refuse not
+[revokes it](requirements.md#requirement-a-refused-device-is-revoked). A Refuse not
 confirmed within 2 minutes keeps the device and raises an alert.
 
 ## Syncing between devices
@@ -84,8 +84,8 @@ What syncing means for each kind of document is its owner's to say. For tasks it
 is [Multi-device sync](../work/features.md#multi-device-sync), and for session
 records [Sessions from another machine](../sessions/features.md#sessions-from-another-machine).
 Sync guarantees the same for all of them. A push never moves a document
-backwards ([Change Precedence](domain.md#change-precedence)), and a device only
-ever reads and writes its own owner's feeds.
+backwards ([Change Precedence](domain.md#change-precedence)), and a device
+[only ever reads and writes its own owner's feeds](requirements.md#requirement-every-sync-call-is-scoped-to-the-tokens-owner).
 
 The service and the apps are released apart, so a service can be newer than an
 app still installed somewhere. Then that app stops syncing and asks the person to
@@ -144,10 +144,12 @@ connector. The sync service is both its OAuth 2.1 authorization server and the
 nothing reaches the desktop but the replica.
 
 The owner sets it up from the desktop's MCP server page: the Remote connector card
-makes the [Connector Client](domain.md#connector-client)'s secret and shows it once,
-with the client id and redirect to enter in claude.ai. Revoking it there cuts
-claude.ai off at once. The connector starts with one scope, `inbox:capture`, and its
-one tool files a capture the way the phone does
+makes the [Connector Client](domain.md#connector-client)'s secret and
+[shows it once](requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner),
+with the client id and redirect to enter in claude.ai.
+[Revoking it there cuts claude.ai off at once](requirements.md#requirement-revoking-the-connector-secret-cuts-claudeai-off-at-once).
+The connector starts with one scope, `inbox:capture`, and its
+[one tool files a capture](requirements.md#requirement-a-capture-from-claudeai-lands-on-the-replica) the way the phone does
 ([Carrying captures to the Inbox](#carrying-captures-to-the-inbox)).
 
 The authorization server's errors take OAuth's shape rather than Problem Details,

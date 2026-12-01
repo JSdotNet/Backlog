@@ -35,7 +35,8 @@ namespace Backlog.Infrastructure.Mcp;
 /// assembly. A session that has misunderstood an instruction can undo a status
 /// change, a comment and a link by making the opposite request; a deleted entry
 /// is gone from every device the moment the tombstone replicates, and no
-/// sequence of tool calls brings it back. <c>TrackerToolsTests</c> holds the
+/// sequence of tool calls brings it back — only a person restoring the change
+/// set in the Changes surface does. <c>TrackerToolsTests</c> holds the
 /// absence rather than leaving it to be noticed.
 /// </para>
 /// <para>
@@ -496,22 +497,26 @@ public sealed class TrackerTools(
         CancellationToken cancellationToken = default)
     {
         var scope = RepositoryScope.Resolve(repositories, repository).ValueOrThrow();
-        var session = (sessionId ?? string.Empty).Trim();
+        var given = (sessionId ?? string.Empty).Trim();
 
-        if (session.Length == 0)
+        if (given.Length == 0)
         {
             throw RepositoryScope.Failure(Error.Validation(
                 "session.required",
                 "A session id is required."));
         }
 
+        // The transcript id is the key; a Claude desktop app id is an alias of it.
+        var aliases = await new DesktopSessionIds(sessions).AliasesAsync(given, cancellationToken).ConfigureAwait(false);
+        var session = aliases[0];
+
         var (existing, version) = await ReadPinnedAsync(id, expectedUpdatedAt, cancellationToken).ConfigureAwait(false);
 
         if (existing.Projections.Any(p =>
                 string.Equals(p.TargetType, EntryProjectionDto.SessionTargetType, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(p.ExternalId, session, StringComparison.OrdinalIgnoreCase)))
+                && aliases.Contains((p.ExternalId ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase)))
         {
-            await LinkSessionRequestsAsync(existing, session, cancellationToken).ConfigureAwait(false);
+            await LinkSessionRequestsAsync(existing, aliases, cancellationToken).ConfigureAwait(false);
 
             return new SessionLinkPayload(existing.Id, scope.Id, session, AlreadyLinked: true);
         }
@@ -523,7 +528,7 @@ public sealed class TrackerTools(
 
         var entry = linked.ValueOrThrow();
 
-        await LinkSessionRequestsAsync(entry, session, cancellationToken).ConfigureAwait(false);
+        await LinkSessionRequestsAsync(entry, aliases, cancellationToken).ConfigureAwait(false);
 
         return new SessionLinkPayload(entry.Id, scope.Id, session, AlreadyLinked: false);
     }
@@ -533,11 +538,13 @@ public sealed class TrackerTools(
     /// entry request on this entry, or a plan request for a plan the entry belongs to,
     /// that a dispatcher reported as Started with this very session. A link already
     /// recorded still tells the queue, because the request may have been reported
-    /// after the session first linked itself. A dispatcher reports the Claude desktop
-    /// app's id (<c>local_…</c>) while a session links itself by its transcript id, so the
-    /// queue is told under both.
+    /// after the session first linked itself. A request is stored under the transcript id
+    /// once the dispatcher's report resolves to one, and under the Claude desktop app's id
+    /// (<c>local_…</c>) when it was reported before the desktop record named its session,
+    /// or before the transcript id was canonical, so the queue is told under every id the
+    /// session is known by, the canonical one first.
     /// </summary>
-    private async Task LinkSessionRequestsAsync(TaskItemDto entry, string session, CancellationToken cancellationToken)
+    private async Task LinkSessionRequestsAsync(TaskItemDto entry, IReadOnlyList<string> aliases, CancellationToken cancellationToken)
     {
         if (sessionRequests is null) return;
         if (features is not null && !features.IsEnabled(SessionFeatures.SessionRequests)) return;
@@ -551,15 +558,8 @@ public sealed class TrackerTools(
                 .Where(tag => !string.IsNullOrWhiteSpace(tag))
         ];
 
-        await sessionRequests.LinkAsync(entry.Id, plans, session, cancellationToken).ConfigureAwait(false);
-
-        var desktop = await new DesktopSessionIds(sessions).ResolveAsync([session], cancellationToken).ConfigureAwait(false);
-
-        if (desktop[session] is { Length: > 0 } desktopId
-            && !string.Equals(desktopId, session, StringComparison.OrdinalIgnoreCase))
-        {
-            await sessionRequests.LinkAsync(entry.Id, plans, desktopId, cancellationToken).ConfigureAwait(false);
-        }
+        foreach (var alias in aliases)
+            await sessionRequests.LinkAsync(entry.Id, plans, alias, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -585,10 +585,15 @@ public sealed class TrackerTools(
     [McpServerTool(Name = CreateItem, Title = "Create a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Files a new backlog entry from a block of entry markdown - a `# Title` line, an optional metadata line of "
-        + "`task` `*high` `!ready` tokens, prose, and `##` headings for steps. Appended to the end of the backlog. "
-        + "Not idempotent: calling it twice files two entries.")]
+        + "`task` `*high` `!ready` tokens, prose, and `##` headings for steps. Every metadata token is wrapped in "
+        + "its own backticks; a line of bare tokens is refused, since it would be saved as prose. A plan entry "
+        + "carries its plan tag on the metadata line as `+plan` and names its plan item with `id:<slug>`. "
+        + "Appended to the end of the backlog. Not idempotent: calling it twice files two entries.")]
     public async Task<EntryRefPayload> CreateItemAsync(
-        [Description("The entry as markdown, starting with a `# Title` line.")]
+        [Description(
+            "The entry as markdown, starting with a `# Title` line, then optionally a metadata line whose tokens are "
+            + "each in backticks, e.g. `prompt` `!ready` `+plan` `id:<slug>` `effort:3` - the plan tag as `+plan`, "
+            + "the plan item as `id:<slug>`.")]
         string rawText,
         [Description(
             "Optional. The repository in owner/name form to file it against, applied only when the text names no "
@@ -598,13 +603,26 @@ public sealed class TrackerTools(
         string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
+        var text = rawText ?? string.Empty;
+
+        // Refused before anything is resolved or counted, the way Import refuses
+        // before resolution. The grammar reads a bare-token line as prose, so saving
+        // it would file the entry without its plan tag, id or type and with no word
+        // said; a session can retry in one step with the rewrite.
+        if (EntryTextParser.BareMetadataLine(text) is { } rewrite)
+        {
+            throw RepositoryScope.Failure(Error.Validation(
+                TaskEntryErrorCodes.MetadataLineNotBackticked,
+                "The line after the title is a metadata line written without backticks, so it would be saved as "
+                + "prose and the entry would lose its type, status, plan tag and id. Wrap every token in its own "
+                + $"backticks and send it again: {rewrite}"));
+        }
+
         var scope = string.IsNullOrWhiteSpace(repository)
             ? null
             : RepositoryScope.Resolve(repositories, repository).ValueOrThrow();
 
         var count = await entries.CountAsync(cancellationToken).ConfigureAwait(false);
-
-        var text = rawText ?? string.Empty;
 
         if (scope is not null && (EntryTextParser.Parse(text).RepoIds ?? []).Count == 0)
         {

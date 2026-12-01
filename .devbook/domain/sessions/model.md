@@ -199,36 +199,10 @@ classDiagram
 
 ## Relationship notes
 
-- **`Session Log` is scoped to one `Environment`, not to a fleet.** Only the environment
-  can read its own agents' records, so a log spanning several
-  would assert facts nobody gathered. A multi-environment view composes
-  several logs, so "group by environment" is a derivation on the diagram's
-  right-hand side, not a containment edge on its left.
-
 - **`Agent Session` is an entity, not a value object**, though nothing in this
   context ever changes one. It has identity, `Session Identity`. Two readings of the
   same session are the same session with a later `Activity Window`. Value equality would make a session that had moved on a
   different session.
-
-- **`Session State` is an attribute of a reading, not stored on the session.** The
-  dashed edges from `Liveness Assessment` show it: the service reads an
-  `Activity Window` and a clock and yields a state. Nothing persists or transitions into it, so
-  [Liveness Assessment](domain.md#liveness-assessment) draws the states as a reading,
-  not as a machine with events on its edges.
-
-- **`Session View` and `Session Grouping` are two operations, and only the view
-  subtracts.** Grouping yields `SessionGroup`s holding every session it was handed.
-  The view yields a list that may be shorter than the one it read, in the order it
-  received it, so the diagram gives it no `SessionGroup` edge. [Session View](domain.md#session-view) says in what
-  order the two compose.
-
-- **`Session View` depends on `SessionState` for Live and on the desktop record's
-  archived flag for Open, never on `ActivityWindow`.** By then,
-  `Liveness Assessment` has already turned a window and a clock into a state, so the
-  view's dashed edge stops at the state. Open reads `archived` on the session it
-  already reads, and null there is never open. That is why
-  "live" has one definition, and why changing view costs no
-  reading: no clock sits on that edge.
 
 - **`Session Catalog` points at the same `AgentSession` instances the log holds**, and
   also carries what could not be read and how many were discovered. It is the shape of
@@ -241,8 +215,7 @@ classDiagram
   proves it exists. The stream only enriches a known session with
   externally reported milestones.
 
-- **`Session Identity` is a pair on purpose.** A session id is only unique within
-  the agent that issued it, so the diagram never relates an
+- **`Session Identity` is a pair on purpose.** The diagram never relates an
   `AgentSession` to a bare `session_id`. The `Agent` enum hangs off the identity, not the session.
 
 - **`Session Activity Entry` separates identity from order.** `event_id` is what
@@ -254,12 +227,8 @@ classDiagram
   to write down, and never resolves it. An association to that context's aggregate
   would make this model depend on a lookup it does not perform.
 
-  The `resolved_repository` beside it is also a string. It is the
-  one lookup this context does perform: which registered clone directory contains the
-  working folder. It is asked of Repositories through a one-method port, on
-  the environment that read the session. It is a second attribute rather than a
-  fallback value for the first, so the recorded string stays exactly what the agent
-  wrote.
+  The `resolved_repository` beside it is also a string, the one lookup this context
+  does perform. It is asked of Repositories through a one-method port.
 
 - **`Session Enrichment Summary` is derived and therefore replaceable.** The model keeps
   no durable second timeline row beside each session, only the latest
@@ -271,14 +240,6 @@ classDiagram
   doing.
 
 - **`Delivery Run` is not owned by `Agent Session`, and the diagram has no edge saying
-  it is.** A run may name the sessions that drove it in `session_ids`, and many runs
-  name none. `Run Attachment` produces the `Session Row` that puts a run and
-  a session together. It matches by identity where the run names one, else from the worktree key
-  and the two windows. A run the reading cannot place is a row of its own. A
-  containment edge would promise a fact the evidence does not always carry. That is
-  also why the row, and not the session, is the unit the list shows.
-
-- **No aggregate here references a Machine.** `Environment` is this context's own
-  term. Where an environment and a registered Machine name the same box, that is a
-  correspondence to be resolved by a lookup, not a shared identity; see
-  `dependencies.md`.
+  it is.** Many runs name no session in `session_ids`, so a containment edge would
+  promise a fact the evidence does not always carry. `Run Attachment` produces the
+  `Session Row` that puts a run and a session together.

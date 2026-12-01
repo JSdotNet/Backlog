@@ -18,7 +18,7 @@ public sealed record ReceiveNoteCommand(InboxNoteDto Note);
 
 /// <summary>
 /// The desktop half of a note's two-way sync. A new id becomes an Inbox Item of
-/// kind <c>note</c>; the later copy of a note already here replaces its title,
+/// kind <c>note</c>, <c>meeting</c> or <c>journal</c>; the later copy of a note already here replaces its title,
 /// body and files; a tombstone archives it. The later
 /// <see cref="InboxNoteDto.UpdatedAt"/> wins, compared with the note's own
 /// <see cref="InboxItem.EditedAt"/>.
@@ -28,6 +28,11 @@ public sealed record ReceiveNoteCommand(InboxNoteDto Note);
 /// (<c>.devbook/domain/inbox/domain.md#note</c>). The phone never sends a
 /// tombstone either, since it never archives an item; a tombstone arriving here
 /// is another desktop's.
+/// </para>
+/// <para>
+/// A journal note (local ADR 0076 §7) is then handed to <see cref="IInboxJournalSink"/>
+/// on every pull that brings it, so its new lines reach the Brain's day file; the
+/// note itself stays, on the phone and here, out of the queue.
 /// </para>
 /// <para>
 /// The handler never fails: every document has an outcome, and the sync client
@@ -41,7 +46,8 @@ public sealed class ReceiveNoteCommandHandler(
     IInboxAttachmentSource? attachmentSource = null,
     IInboxAttachmentFiles? attachmentFiles = null,
     ILogger<ReceiveNoteCommandHandler>? logger = null,
-    IInboxRecordingQueue? recordings = null)
+    IInboxRecordingQueue? recordings = null,
+    IInboxJournalSink? journal = null)
     : ICommandHandler<ReceiveNoteCommand, Result<InboxIntakeOutcome>>
 {
     private readonly ILogger _logger = logger ?? NullLogger<ReceiveNoteCommandHandler>.Instance;
@@ -87,6 +93,8 @@ public sealed class ReceiveNoteCommandHandler(
         if (changed || added > 0) await items.SaveAsync(existing, cancellationToken).ConfigureAwait(false);
 
         await FetchAndKeepAsync(existing, cancellationToken).ConfigureAwait(false);
+
+        await DeliverJournalAsync(existing, cancellationToken).ConfigureAwait(false);
 
         return changed ? InboxIntakeOutcome.Updated : InboxIntakeOutcome.AlreadyKnown;
     }
@@ -149,13 +157,47 @@ public sealed class ReceiveNoteCommandHandler(
 
         await FetchAndKeepAsync(item, cancellationToken).ConfigureAwait(false);
 
+        await DeliverJournalAsync(item, cancellationToken).ConfigureAwait(false);
+
         return InboxIntakeOutcome.Received;
     }
 
-    /// <summary>The kind a new item takes from the document: a meeting when it says
-    /// so, a note otherwise — a note document never makes an item of any other kind.</summary>
-    private static ContentKind KindOf(InboxNoteDto note) =>
-        string.Equals(note.Kind, InboxEnumMap.MeetingKind, StringComparison.Ordinal) ? ContentKind.Meeting : ContentKind.Note;
+    /// <summary>The kind a new item takes from the document: a meeting or a journal
+    /// when it says so, a note otherwise — a note document never makes an item of any
+    /// other kind.</summary>
+    private static ContentKind KindOf(InboxNoteDto note) => note.Kind switch
+    {
+        InboxEnumMap.MeetingKind => ContentKind.Meeting,
+        InboxEnumMap.JournalKind => ContentKind.Journal,
+        _ => ContentKind.Note,
+    };
+
+    /// <summary>
+    /// Hands a journal note to the sink, which appends the lines the day's Brain file
+    /// lacks. Every pull of it, changed or not, and once more on every start
+    /// (<see cref="InboxJournalCatchUp"/>), so lines a missing Brain or a failed
+    /// append held back arrive without waiting for the phone; the sink appends each
+    /// line once however often it is asked. A failing sink never fails the pull: the
+    /// note is kept either way.
+    /// </summary>
+    private async Task DeliverJournalAsync(InboxItem item, CancellationToken cancellationToken)
+    {
+        if (journal is null || !item.IsJournal || item.Status is InboxStatus.Archived) return;
+
+        try
+        {
+            // The files go with it, fetched first, so a photo sent with a line reaches
+            // the day's file with that line.
+            await journal.DeliverAsync(InboxJournalCatchUp.JournalNoteOf(item), cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogJournalNotDelivered(_logger, item.Id, exception);
+        }
+    }
+
+    private static readonly Action<ILogger, Guid, Exception?> LogJournalNotDelivered =
+        LoggerMessage.Define<Guid>(LogLevel.Warning, new EventId(1, nameof(LogJournalNotDelivered)), "Journal note {NoteId} did not reach the Brain's day file; its next pull tries again.");
 
     private async Task<InboxIntakeOutcome> WithdrawAsync(InboxItem existing, InboxNoteDto note, CancellationToken cancellationToken)
     {

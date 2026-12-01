@@ -1881,5 +1881,48 @@ public class EntryTextParserTests
         Assert.Contains("`task` `*medium` `!in-progress`", cascaded, StringComparison.Ordinal);
         Assert.Equal(body, EntryTextParser.WithoutSubItemMetaLines(cascaded).Trim());
     }
+
+    // --- A metadata line written without backticks ------------------------
+
+    /// <summary>The incident line: every word a token the metadata line knows, written
+    /// bare. The answer is the same line with each word backticked.</summary>
+    [Fact]
+    public void A_bare_metadata_line_comes_back_backticked()
+    {
+        var rewrite = EntryTextParser.BareMetadataLine(
+            "# 22 - Show a TDR's decision chain\n\nprompt !ready +c4-zoom-navigation id:c4-tdr-chain repo:Backlog effort:3\n\nProse.");
+
+        Assert.Equal("`prompt` `!ready` `+c4-zoom-navigation` `id:c4-tdr-chain` `repo:Backlog` `effort:3`", rewrite);
+    }
+
+    /// <summary>A line with some words already backticked is still the metadata line,
+    /// and is lost just the same; its rewrite backticks every word once.</summary>
+    [Fact]
+    public void A_partly_backticked_metadata_line_comes_back_fully_backticked()
+    {
+        Assert.Equal(
+            "`task` `!ready` `+release-q4`",
+            EntryTextParser.BareMetadataLine("# Ship it\n`task` !ready +release-q4"));
+    }
+
+    [Theory]
+    [InlineData("# Ship it\n`task` `!ready` `+release-q4`\n\nProse.")]
+    [InlineData("# Ship it\n\nWrite a prompt for +c4-zoom-navigation that sets effort:3.")]
+    [InlineData("# Ship it\n\nprompt")]
+    [InlineData("# Ship it\n\nReady when the review lands.")]
+    [InlineData("# Ship it")]
+    [InlineData("# Ship it\n\n#deploy #infra")]
+    [InlineData("# Ship it\n\n## A step\nprompt !ready")]
+    [InlineData("# Ship it\n\ntask !ready due:friday")]
+    [InlineData("# Ship it\n\n*high @repos")]
+    [InlineData("# Fix X\n\n## Plan\nRead the logs.")]
+    [InlineData("# Fix X\n\n## Test\nRun it.")]
+    [InlineData("# Fix X\n\n## Draft\nWrite it.")]
+    [InlineData("# Fix X\n\n## Done\nShip it.")]
+    [InlineData("# Fix X\n\n### Plan\nRead the logs.")]
+    public void Prose_and_a_backticked_line_are_not_a_bare_metadata_line(string raw)
+    {
+        Assert.Null(EntryTextParser.BareMetadataLine(raw));
+    }
 }
 

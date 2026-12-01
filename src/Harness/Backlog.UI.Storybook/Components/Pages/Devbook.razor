@@ -276,7 +276,6 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
     private static readonly DesignGuideline[] Rules =
     [
         new("content-editing.md#knowledge-metadata-blocks", "Which block is drawn where — the file's in a header, a chapter's beside its heading."),
-        new("README.md#status-vocabulary", "The status words a devbook chapter may carry."),
         new("color-scheme.md#badge-and-chip-tones", "The tone each status and reference kind is drawn in."),
         new("content-editing.md#structured-metadata-sigils", "The fenced metadata grammar this block reads."),
         new("typography-and-layout.md#metadata-lines", "How a record of fields sits above the prose it describes.")
@@ -378,8 +377,8 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
     /// relations.</summary>
     private const string RoadmapBlock = """
         status: ready
-        implements: [.devbook/domain/tasks/features.md#feature-roadmap-planning]
-        related: [.devbook/domain/environment/features.md#feature-environment-aware-work-context]
+        implements: [.devbook/domain/work/features.md#owning-a-stored-plan]
+        related: [.devbook/domain/repositories/features.md#environment-quick-access]
         """;
 
     private static readonly MetadataRecord RoadmapMetadata = MetadataReader.Parse(RoadmapBlock);

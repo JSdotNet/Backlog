@@ -216,26 +216,26 @@ Which mattered because the field set never was folder-shaped: a field nobody wri
     <Story Name="The sync direction, beside the status"
            Description="Which way changes flow between a chapter and its code, for the sweeps that keep the two aligned: `push`, `pull`, `sync`, `report` or `off` (devbook contract 25). Stated on a folder overview, a `context.md`, a context page or a unit's root chapter, and resolved nearest wins — the unit, its page, its context, its folder, and `report` when nothing states one.
 
-`DevbookSyncSelector` draws the direction in force and where it came from. Editable, it is an arrow pad: four keys around that badge, each where its arrow points — up states `report`, left `pull`, right `push`, and down states nothing, so the block inherits; the host gets null and removes the line. The pressed key is what the block states, down while it states none. The centre opens a menu for `sync` and `off`, which have no key, and for inheriting again once something is stated. Read-only — a folder read from a branch — it is the badge, with the same words. A block the host cannot place shows only the word it states, as a plain badge.
+`DevbookSyncSelector` draws the direction in force and where it came from. Editable, it is a compact picker the size of the badge: one button naming that direction, which opens a menu of all five, each with what it does, and `inherit` once the block states one; the stated direction is drawn but cannot be taken. Read-only — a folder read from a branch — it is the badge, with the same words. A block the host cannot place shows only the word it states, as a plain badge.
 
-The pad is one tab stop. Inside it the arrow keys state their direction from any part, the centre included, and take the focus to their key, so Tab leaves and Shift+Tab returns where the ring last was. A held arrow states once, a key held with a modifier is never the pad's, and a key naming what the block already states raises nothing. Each key names its arrow in its label, its tooltip and `aria-keyshortcuts`.
+With the focus on the button the arrows are shortcuts that state a direction without opening the menu: up `report`, left `pull`, right `push`, and down states nothing, so the block inherits; the host gets null and removes the line. A held arrow states once, a key held with a modifier is never the picker's, and a key naming what the block already states raises nothing. The button names its arrows in its tooltip and `aria-keyshortcuts`.
 
-Outlined, like priority: a direction is how the sweeps treat the unit, never a second status. A devbook pane cascades a `DevbookSyncScope`, and every record in the open file asks it for its own block."
+A direction is set per file. A devbook pane cascades a `DevbookSyncScope` that describes only the file's own block, so the header carries the one picker and a chapter on the page — a unit's root chapter included — inherits it and draws none; a chapter given a direction of its own — by an earlier picker, the MCP server or an import — shows it read-only, because the sweeps still follow it. Outlined, like priority: a direction is how the sweeps treat the unit, never a second status."
            Code="@SyncCode">
         <div class="sb-row" data-testid="devbook-state-sync">
             <div class="sb-stack">
-                <p class="sb-label">A unit inheriting from its context — pick to state its own</p>
-                <DevbookSyncSelector State="@_inheriting" Editable="true" Label="Sync direction for Order" TestId="devbook-state-sync-inheriting" OnChanged="PickSync" />
+                <p class="sb-label">A file inheriting from its context — pick, or use the arrows, to state its own</p>
+                <DevbookSyncSelector State="@_inheriting" Editable="true" Label="Sync direction" TestId="devbook-state-sync-inheriting" OnChanged="PickSync" />
                 <p class="sb-state" data-testid="devbook-state-sync-picked">@_syncPicked</p>
             </div>
             <div class="sb-stack">
-                <p class="sb-label">A unit stating its own</p>
-                <DevbookSyncSelector State="@_stated" Editable="true" Label="Sync direction for Invoice" TestId="devbook-state-sync-stated"
+                <p class="sb-label">A file stating its own</p>
+                <DevbookSyncSelector State="@_stated" Editable="true" Label="Sync direction" TestId="devbook-state-sync-stated"
                                      OnChanged="@(direction => _stated = Restate(UnitDefault, direction))" />
             </div>
             <div class="sb-stack">
                 <p class="sb-label">Nothing states one: the default</p>
-                <DevbookSyncSelector State="@_default" Editable="true" Label="Sync direction for Billing" TestId="devbook-state-sync-default"
+                <DevbookSyncSelector State="@_default" Editable="true" Label="Sync direction" TestId="devbook-state-sync-default"
                                      OnChanged="@(direction => _default = Restate(DefaultReport, direction))" />
             </div>
             <div class="sb-stack">
@@ -248,12 +248,12 @@ Outlined, like priority: a direction is how the sweeps treat the unit, never a s
             </div>
         </div>
         <div class="sb-stack" data-testid="devbook-state-sync-record">
-            <p class="sb-label">Inside a record, from a cascaded scope</p>
+            <p class="sb-label">In the file's own record, from a cascaded scope</p>
             <CascadingValue Value="@SyncScope">
                 <MetadataView Metadata="@SyncRecord"
                               Vocabulary="@DevbookStatus.Vocabulary(DevbookFolder.Domain)"
                               Folder="DevbookFolder.Domain"
-                              HeadingText="Order"
+                              Level="DevbookMetadataLevel.File"
                               TestId="devbook-state-sync-view" />
             </CascadingValue>
         </div>
@@ -287,7 +287,7 @@ Derive the folder rather than asking for it: `DevbookFolders.FromPath` answers f
     private static readonly DevbookSyncState DefaultReport =
         new(DevbookSyncLevel.Page, null, new DevbookSyncDirection("report", null));
 
-    private static readonly MetadataRecord SyncRecord = MetadataReader.Parse("type: aggregate\nstatus: draft");
+    private static readonly MetadataRecord SyncRecord = MetadataReader.Parse("type: domain\nstatus: draft");
 
     /// <summary>What the stated unit is left with once it states nothing: no level
     /// above it states one either.</summary>
@@ -321,20 +321,21 @@ Derive the folder rather than asking for it: `DevbookFolders.FromPath` answers f
     private DevbookSyncScope SyncScope => new((_, _) => InheritedPush);
 
     private const string SyncCode = """
-        @* The direction in force, editable: an arrow pad.
-           ↑ report, ← pull, → push, ↓ inherit (null); sync and off in the centre's menu. *@
+        @* The direction in force, editable: a badge-sized button that opens a menu of
+           every direction, and inherit (null) once one is stated. With the focus on it,
+           ↑ report, ← pull, → push, ↓ inherit — no menu. *@
         <DevbookSyncSelector State="@state" Editable="true"
                              OnChanged="@(direction => direction is null ? ClearAsync() : WriteAsync(direction))" />
 
-        @* A pane cascades a scope; each record asks it for its own block. *@
-        <CascadingValue Value="@(new DevbookSyncScope(reading.Describe, canEdit ? WriteAsync : null))">
+        @* A pane cascades a scope that describes the file's own block alone, so only
+           the file's record draws a picker; a chapter inherits and draws none. *@
+        <CascadingValue Value="@reading.Scope(documentPath, canEdit ? WriteAsync : null)">
             <FileView ... />
         </CascadingValue>
         """;
 
     private static readonly DesignGuideline[] Rules =
     [
-        new("README.md#status-vocabulary", "The folders' vocabularies, and what each word means."),
         new("color-scheme.md#badge-and-chip-tones", "The one tone scale every vocabulary maps onto."),
         new("color-scheme.md#contrast-rules-wcag-aa-minimum", "The ratio a status pill has to clear.")
     ];

@@ -336,6 +336,17 @@ public static class InboxErrors
         WaitingForWhoRequiredCode,
         "Name who it waits on, without a backtick, so nothing was routed.");
 
+    /// <summary>The code <see cref="PlanTagInvalid"/> answers with.</summary>
+    public const string PlanTagInvalidCode = "inbox.route.plan_tag_invalid";
+
+    /// <summary>"Add to an existing plan…" named a plan tag entry text cannot
+    /// carry — not a <c>+</c> followed by a letter or digit and then letters,
+    /// digits, hyphens and underscores. The picker offers only the plan's own
+    /// tags, so this guards the port; nothing was routed.</summary>
+    public static Error PlanTagInvalid { get; } = Error.Validation(
+        PlanTagInvalidCode,
+        "That is not a plan tag an entry can carry, so nothing was routed.");
+
     /// <summary>The code <see cref="UnknownEntryType"/> answers with.</summary>
     public const string UnknownEntryTypeCode = "inbox.route.unknown_entry_type";
 

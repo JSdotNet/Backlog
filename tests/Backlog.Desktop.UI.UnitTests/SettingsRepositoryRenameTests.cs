@@ -7,6 +7,8 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 using Bunit;
@@ -51,6 +53,32 @@ public sealed class SettingsRepositoryRenameTests
         Assert.Equal(2, settings.GitHub.Current.Repositories.Count);
         Assert.Empty(settings.Component.FindAll("[data-testid='repo-rename']"));
         Assert.Empty(settings.Component.FindAll(".setting__status--error"));
+    }
+
+    /// <summary>
+    /// One rename is one person change set (local ADR 0071 §2): the entries, the
+    /// inbox items and the replicated documents the alias follower re-keys from the
+    /// registry save's alias move all join it. Read at each write the rename makes,
+    /// with a real follower subscribed to the same registry.
+    /// </summary>
+    [Fact]
+    public async Task A_rename_files_every_write_it_moves_under_one_person_change_set()
+    {
+        using var settings = RenderSettings(entriesMoved: 3, itemsMoved: 1);
+        var replicated = new ChangeSetRecordingReplicatedStore("backlog");
+        using var follower = new RepositoryAliasFollower(settings.GitHub, [replicated]);
+        await follower.StartAsync(TestContext.Current.CancellationToken);
+        OpenRepositoryCard(settings.Component);
+
+        Rename(settings.Component, "JSdotNet/Backlog-renamed");
+
+        var reKeyed = await replicated.Moved.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        var rename = Assert.Single(settings.Tasks.ChangeSets);
+        Assert.NotNull(rename);
+        Assert.Equal(ChangeActor.Person, rename.Actor);
+        Assert.Equal("renaming JSdotNet/Backlog to JSdotNet/Backlog-renamed", rename.Label);
+        Assert.Equal([rename], settings.Inbox.ChangeSets);
+        Assert.Equal(rename, reKeyed);
     }
 
     /// <summary>
@@ -467,9 +495,13 @@ public sealed class SettingsRepositoryRenameTests
     {
         public List<(string OldId, string NewId)> Renames { get; } = [];
 
+        /// <summary>The change set current at each rename call.</summary>
+        public List<ChangeSet?> ChangeSets { get; } = [];
+
         public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default)
         {
             Renames.Add((oldId, newId));
+            ChangeSets.Add(ChangeContext.Current);
             return Task.FromResult(refuse
                 ? Result.Failure<int>(Error.Unexpected("tasks.rename", "Entries could not follow the rename."))
                 : Result.Success(moved));
@@ -484,9 +516,9 @@ public sealed class SettingsRepositoryRenameTests
         public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
@@ -510,9 +542,13 @@ public sealed class SettingsRepositoryRenameTests
     {
         public List<(string OldId, string NewId)> Renames { get; } = [];
 
+        /// <summary>The change set current at each rename call.</summary>
+        public List<ChangeSet?> ChangeSets { get; } = [];
+
         public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default)
         {
             Renames.Add((oldId, newId));
+            ChangeSets.Add(ChangeContext.Current);
             return Task.FromResult(Result.Success(moved));
         }
 
@@ -556,6 +592,7 @@ public sealed class SettingsRepositoryRenameTests
         public Task<InboxBatchResultDto> DeleteAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<InboxRoutedDto>> RouteToBacklogAsync(Guid id, string? entryType = null, InboxRouteScheduleDto? schedule = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<InboxRoutedDto>> RouteDoneNowAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<Result<InboxRoutedDto>> RouteToPlanAsync(Guid id, string planTag, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<InboxRoutedDto>> RouteWaitingForAsync(Guid id, InboxWaitingForDto waitingFor, InboxRouteScheduleDto? schedule = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<InboxBatchRoutedDto>> RouteToBacklogAsync(IReadOnlyList<Guid> ids, Guid? listId = null, InboxBatchRouteChoicesDto? choices = null, string? planTitle = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<InboxBatchProposalDto>> ProposeBatchAsync(IReadOnlyList<Guid> ids, Guid? listId = null, string? planTitle = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
@@ -573,6 +610,23 @@ public sealed class SettingsRepositoryRenameTests
         public Task<Result> RetryAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result<byte[]>> ReadAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<Result> OpenAttachmentAsync(Guid id, Guid attachmentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
+
+    /// <summary>A replicated store holding data under one alias, which records the
+    /// change set current when the follower first re-keys it.</summary>
+    private sealed class ChangeSetRecordingReplicatedStore(string alias) : IRepositoryAliasKeyedStore
+    {
+        public TaskCompletionSource<ChangeSet?> Moved { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public AliasKeyedStoreKind Kind => AliasKeyedStoreKind.Replicated;
+
+        public IReadOnlyCollection<string> HeldAliases() => [alias];
+
+        public Task<bool> MoveAliasesAsync(IReadOnlyDictionary<string, string> oldToNew, CancellationToken cancellationToken)
+        {
+            if (oldToNew.ContainsKey(alias)) Moved.TrySetResult(ChangeContext.Current);
+            return Task.FromResult(true);
+        }
     }
 
     private sealed record SettingsRenderContext(

@@ -63,6 +63,44 @@ public sealed class NotificationExchangeTests : IDisposable
         Assert.Equal(["yes", "no"], payload.Notification.AnswerSpec!.Choices.Select(choice => choice.Id));
     }
 
+    /// <summary>Local ADR 0039 §7 end to end: the owner uploads the run's screenshot, the
+    /// service takes the notification that names it, and the phone finds it listed, referenced
+    /// ahead of the handoff, and fetches the very bytes.</summary>
+    [Fact]
+    public async Task A_questions_screenshot_reaches_the_phone_byte_for_byte()
+    {
+        var owner = await OwnerWithViewersAsync();
+        var bytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
+        var path = _temp.Combine("board.png");
+        await File.WriteAllBytesAsync(path, bytes, Cancellation);
+
+        var published = Assert.IsType<Ok<Guid>>((await owner.Notifications.PublishAsync(
+            new NotificationDraft(
+                new NotificationSource("sessions", "run-58"),
+                new NotificationSubject("sessions", "session", "run-58"),
+                NotificationKind.Question,
+                NotificationSeverity.Warning,
+                "Approve the validation of run-58?",
+                "Personal Validation",
+                "## Handoff",
+                new AnswerSpec([new AnswerChoice("approve", "Approve"), new AnswerChoice("revise", "Revise")]),
+                Images: [new NotificationImage("board.png", "image/png", bytes.Length, path)]),
+            Cancellation)).Value).Value;
+
+        await owner.Session.SyncAsync(Cancellation);
+
+        var arrived = Assert.Single((await owner.Phone.PullNotifications()).Notifications).Change;
+        Assert.Equal(published, arrived.Id);
+        var listed = Assert.Single(arrived.Attachments!);
+        Assert.StartsWith(
+            $"![board.png](backlog-attachment:{listed.Id:D})",
+            NotificationPayloads.Read(arrived)!.Notification.BodyMarkdown,
+            StringComparison.Ordinal);
+
+        var fetched = await owner.Phone.GetByteArrayAsync(SyncRoutes.AttachmentFor(listed.Id), Cancellation);
+        Assert.Equal(bytes, fetched);
+    }
+
     /// <summary>Local ADR 0039 §6: the repository the owner worked out rides on the document,
     /// and the sync service, which reads none of it, hands it to the phone as it was written.</summary>
     [Fact]

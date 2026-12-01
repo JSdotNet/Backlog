@@ -392,25 +392,6 @@ public sealed class GoalsHostTests : IDisposable
     }
 
     [Fact]
-    public void An_impediments_state_change_is_one_person_change_set()
-    {
-        var host = Render();
-        var picker = $"[data-testid='goals-board-stand-up-impediment-{BankId}-state'] select";
-        host.WaitForAssertion(() => host.Find(picker));
-
-        host.Find(picker).Change(nameof(StandUpImpedimentState.BeingHandled));
-
-        host.WaitForAssertion(() =>
-        {
-            var saved = Assert.Single(_impediments.WrittenUnder);
-            Assert.NotNull(saved);
-            Assert.Equal(ChangeActor.Person, saved.Actor);
-            Assert.Equal("moving an impediment", saved.Label);
-        });
-        Assert.Null(ChangeContext.Current);
-    }
-
-    [Fact]
     public void A_refused_move_shows_why_and_the_picker_goes_back_to_the_stored_state()
     {
         _impediments.Failure = Error.Validation("goals.impediment_move_not_allowed", "Escalated cannot move to New.");
@@ -726,24 +707,6 @@ public sealed class GoalsHostTests : IDisposable
             Assert.Equal((PaidId, new SetGoalRequest("Customers paid sooner", "Paid within 14 days", Oct(30))), Assert.Single(_goals.Edited));
             Assert.Equal(before + 1, _standUp.Reads);
         });
-    }
-
-    [Fact]
-    public void A_goal_edit_is_one_person_change_set()
-    {
-        var host = Render();
-        host.WaitForAssertion(() => host.Find(PaidField("title")));
-
-        host.Find(PaidField("title")).Change("Customers paid sooner");
-
-        host.WaitForAssertion(() =>
-        {
-            var saved = Assert.Single(_goals.WrittenUnder);
-            Assert.NotNull(saved);
-            Assert.Equal(ChangeActor.Person, saved.Actor);
-            Assert.Equal("editing a goal", saved.Label);
-        });
-        Assert.Null(ChangeContext.Current);
     }
 
     [Fact]

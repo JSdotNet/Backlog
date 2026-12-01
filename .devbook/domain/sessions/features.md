@@ -305,8 +305,7 @@ A self-refreshing list would claim to be live, and the evidence does
 not support that: one of the two agents leaves no liveness marker. A loop session is
 one exception, because its check-ins are the liveness marker. A run recorded here is the
 other: this application writes it, so it knows the moment the run starts, moves a stage or
-ends. Reading the runs again leaves the reader where they were: the row on screen, the
-run card and stage they opened, and the filters stay.
+ends.
 
 Records arriving from another machine change nothing. They arrive on their own schedule, into what this environment has a record of, which is what the
 list reads. Nothing appears on screen until the reader opens the list or asks again.
@@ -431,8 +430,9 @@ type: sub-feature
 related: [.devbook/domain/sessions/requirements.md#name-the-source-that-could-not-be-read]
 ```
 
-When one agent's records are there but cannot be read, the other agent's sessions are
-still shown and the unreadable one is named. A source is unreadable when this user may
+When one agent's records are there but cannot be read,
+[the other agent's sessions are still shown](requirements.md#requirement-one-unreadable-source-costs-only-its-own-sessions)
+and the unreadable one is named. A source is unreadable when this user may
 not read it, or when reading fails.
 
 An agent that was never installed is not unreadable: one agent is the ordinary case, so the absent agent is an empty source and is not
@@ -648,7 +648,7 @@ The list shows only what a run file recorded:
 
 - A status word is shown as the dashboard wrote it, made readable but never mapped onto
   a smaller vocabulary.
-- A figure the file does not carry is left out, not shown as zero.
+- [A figure the file does not carry is left out](requirements.md#requirement-a-figure-a-run-did-not-measure-is-left-out).
 - A stage whose name the writer lost is numbered.
 - A run file cut off mid-write costs that run and nothing else.
 - A dashboard folder that cannot be read is named beside the agents that cannot be, in
@@ -755,10 +755,9 @@ A run recorded here shows what it cost the way a dashboard's run does:
 The session reports these itself, from the moments its own tools run, because a tool call arriving here is not the session that made it. So the
 figures come from the session's side or not at all.
 
-A session reports only to a run it is driving. One with no run under way reports
-nothing. A run started later does not count the conversation before
-it, and a run another session drives is left alone. If the
-plugin is not installed or the host is not Claude Code, the run lacks these figures, and they are left out, not shown as zero.
+[A session reports only to a run it is driving](requirements.md#requirement-a-sessions-telemetry-reaches-only-a-run-it-drives),
+and [a run started later does not count the conversation before it](requirements.md#requirement-a-run-never-counts-what-came-before-its-session-was-seen).
+If the plugin is not installed or the host is not Claude Code, the run lacks these figures.
 
 [The cost of a run and its stages](#the-cost-of-a-run-and-its-stages) extends these
 figures with what the run and each stage cost in money.
@@ -1198,7 +1197,8 @@ Once a weekly-limit hit has been recorded, each run also shows an estimated perc
 of the weekly limit. Fable has a limit of its own, so its percentage counts the Fable requests only and is a
 line of its own. [Weekly Usage](domain.md#weekly-usage) has the full rule.
 
-The percentage is always labelled an estimate. Nothing the product reads states the size
+[The percentage is always labelled an estimate](requirements.md#requirement-a-share-of-the-weekly-limit-is-labelled-an-estimate).
+Nothing the product reads states the size
 of the weekly limit; the product learns it only from the moment a session was refused
 for reaching it, and the usage up to then. Without that hit, none is shown.
 
@@ -1405,6 +1405,8 @@ depends-on: [.devbook/domain/sessions/features.md#session-inventory]
 related: [.devbook/domain/sessions/domain.md#session-activity-publishing, .devbook/domain/sessions/domain.md#session-activity-enrichment]
 ```
 
+> **Not built yet:** neither the reporting path nor the enrichment exists; TDRs [0024](../../arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md), [0025](../../arc42/tdr/0025-the-session-activity-stream-is-unbuilt.md) and [0026](../../arc42/tdr/0026-session-activity-enrichment-is-unbuilt.md) record the debt.
+
 Layer externally reported session activity onto the same session list, so a reader can
 see what a session has been doing, without replacing the locally read record that says
 the session existed.
@@ -1591,7 +1593,7 @@ the Manager session in Claude Desktop, picks it up, starts the session with a fi
 one-line brief, and says which session it started. The session then links itself to
 the entry, as a pasted one does. Until then the entry shows the request as waiting, with a Cancel action.
 
-Nothing the entry says reaches the brief. The session reads the entry by its id
+[Nothing the entry says reaches the brief](requirements.md#requirement-a-dispatcher-is-handed-no-entry-text). The session reads the entry by its id
 through `run-plan-item`, which first checks it is still outstanding, so a request
 answered twice, or late, does no harm.
 
@@ -1622,7 +1624,8 @@ decides it, and it sits behind the `session-requests` flag, off by default.
   | Queued with plan | The plan is queued and the entry is ready. |
   | Ready | The plan is not queued and the entry is ready. |
 
-  The first row that holds wins, top to bottom. A finished entry is past every other
+  [The first row that holds wins](requirements.md#requirement-the-first-plan-entry-state-that-holds-wins),
+  top to bottom. A finished entry is past every other
   state, a merge into the plan branch is past the session, a `test` or `task` is the
   person's however the run stands, and a held entry stays held while the run goes on
   beside it. Held for you reads only the entry's blocked status, so an entry blocked
@@ -1680,9 +1683,8 @@ decides it, and it sits behind the `session-requests` flag, off by default.
     and selects that plan.
   - Showing a plan from elsewhere, such as the roadmap, lets go of the queue's entry.
 
-  At 48rem wide or narrower the column folds back into the button below. A folded
-  queue keeps the entry it filtered the list to, behind a "Showing *entry* · Show all"
-  chip on the filter bar; pressing it shows the whole list again.
+  [At 48rem wide or narrower the column folds back into the button below](requirements.md#requirement-the-queue-docks-beside-a-wide-list),
+  and [keeps its filter behind Show all](requirements.md#requirement-a-folded-queue-keeps-its-filter-behind-show-all).
 - **The folded session queue** is a button at the right end of the Tasks filter bar. It shows
   while the flag is on and counts every open request, entry and plan alike. It reads
   "Session queue, N waiting", or "Session queue, empty" with a muted 0, and adds
@@ -1701,22 +1703,18 @@ decides it, and it sits behind the `session-requests` flag, off by default.
   move control. Drag-and-drop and undo are not offered yet, a known departure from the
   [reordering guidelines](../../design/interaction-guidelines.md#drag-and-drop-reordering).
 - **What a move does.** The new order shows at once, the move is announced as "Moved to
-  position 2 of 3.", and the row keeps focus. Entry and plan requests share the one
-  order, and a new request joins at the end. A move the app refuses, because a
-  dispatcher claimed the request meanwhile, puts the previous order back and says so in
-  a toast. The order is kept on this machine and is the order dispatchers take requests
-  in.
-- When a request waits Requested and no dispatcher has reached the app for more than
-  two minutes, counted from the app's start when none has, the popover warns that
-  nothing is starting the requests. The warning names
+  position 2 of 3.", and the row keeps focus.
+  [A new request joins at the end](requirements.md#requirement-a-new-request-joins-the-end-of-the-queue).
+  A move the app refuses, because a dispatcher claimed the request meanwhile, says so in
+  a toast. The order is kept on this machine.
+- [When a request waits and no dispatcher has been heard for two minutes](requirements.md#requirement-a-silent-dispatcher-is-warned-of),
+  the popover warns that nothing is starting the requests. The warning names
   `/loop /backlog-tools:dispatch-sessions` in a pinned Claude Desktop session as the
   remedy.
-- **Pause queue** at the top of the popover holds every request where it is: no
-  dispatcher is handed a request or can claim one, so nothing new starts. While paused
-  the button reads **Resume queue**, and a "Queue paused" callout says nothing new will
-  start until the person resumes. The person can still queue and cancel requests, a
-  session already being started still reports in, and answers keep reaching waiting
-  sessions. The pause lasts across a restart of the app, stays on this machine, and is
+- **Pause queue** at the top of the popover holds every request where it is:
+  [nothing new starts](requirements.md#requirement-a-paused-queue-starts-no-new-session).
+  While paused the button reads **Resume queue**, and a "Queue paused" callout says
+  nothing new will start until the person resumes. The pause lasts across a restart of the app, stays on this machine, and is
   shown beside the no-dispatcher warning when both apply. A pause that fails says so
   under the button and leaves the queue running. Only the app pauses: no MCP tool does.
 - **Long-running agents**, below the list, names the agents a person starts under
@@ -1748,7 +1746,7 @@ hook registers the question with Backlog, which reads the person's
 [Presence](domain.md#presence) to decide. A dialog asked while the person is away
 never opens: the hook waits for the answer and hands it to the session. Any other
 answer reaches the session as a message from the Manager session, which wakes it.
-Answering in the session closes the question everywhere.
+[Answering in the session closes the question everywhere](requirements.md#requirement-an-answer-in-the-session-closes-the-question).
 
 Local [ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)
 decides it. It sits behind the `notifications` flag, and it is built: the hook, the relay and
@@ -1772,8 +1770,8 @@ need them.
 Each scheduled run reports to Backlog itself. A `backlog-tools` hook has it report its start,
 and another reports its finish with its verdict and any Needs-you lines. A run that ends on an
 error reports a failure with the error line, and a run that skips itself names the earlier run
-that holds it where it can. The app never reads
-Claude Desktop's own schedule or run files. A schedule appears here after its first report.
+that holds it where it can.
+[A schedule is known only from its runs' reports](requirements.md#requirement-a-schedule-is-known-only-from-its-runs-reports).
 Local
 [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)
 decides it.
@@ -1884,12 +1882,9 @@ related: [.devbook/domain/sessions/domain.md#capacity-reading]
 ```
 
 A loop's detail shows the `/loop` command it runs, and four tiles that say how much room the
-machine has, each against the limit the loop checked in with. Backlog measures them itself:
-
-- the dispatched sessions working, with Waiting sessions not counted;
-- plan usage, the app's own [weekly usage estimate](#share-of-the-week-and-the-weekly-limit);
-- CPU, its busy share over the last 30 seconds;
-- free memory.
+machine has, each against the limit the loop checked in with.
+[Backlog measures them itself](requirements.md#requirement-the-app-measures-capacity-for-a-loop),
+as the [Capacity Reading](domain.md#capacity-reading) lists them.
 
 Beside the tiles, the detail's facts say when the loop last checked in, how long it has run,
 and for the Manager how many session requests it dispatched today.
@@ -1915,6 +1910,7 @@ type: sub-feature
 related: [.devbook/domain/sessions/domain.md#waiting-question, .devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere]
 ```
 
-A row whose session is Waiting shows the question it asked, as **Asks**, with an **Answer** link.
+[A row whose session is Waiting shows the question it asked](requirements.md#requirement-a-waiting-row-shows-the-question-its-session-asks),
+as **Asks**, with an **Answer** link.
 The link opens the question in the notification centre, so the person answers without opening the
 session.

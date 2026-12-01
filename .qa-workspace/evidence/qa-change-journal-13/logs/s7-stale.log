@@ -1,0 +1,64 @@
+== read
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"markdown\":\"# QA13 journal probe A\\n\\u0060task\\u0060 \\u0060*medium\\u0060 \\u0060!ready\\u0060 \\u0060\\u002Bqa13-journal\\u0060\\n\\nProbe entry for the change-journal end-to-end validation (plan entry 13).\\n\",\"devbookReferences\":[]}"
+  }
+ ]
+}
+
+== sequential pair
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"
+  }
+ ]
+}
+{
+ "content": [
+  {
+   "type": "text",
+   "text": "{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"
+  }
+ ]
+}
+== parallel round 1
+{"content":[{"type":"text","text":"{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"}]}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+== parallel round 2
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+{"content":[{"type":"text","text":"{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"}]}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+== parallel round 3
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+{"content":[{"type":"text","text":"{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"}]}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+== parallel round 4
+{"content":[{"type":"text","text":"{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"}]}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+== parallel round 5
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+{"content":[{"type":"text","text":"{\"id\":\"a52f5649-a032-4ea2-a73f-5dfb5cd986e7\",\"title\":\"QA13 journal probe A\",\"status\":\"ready\",\"subItems\":0}"}]}
+{"content":[{"type":"text","text":"An error occurred invoking 'comment': tasks.stale_write: This entry changed somewhere else while the change was being made, so nothing was written. Read the entry again, then retry the change on the version you read."}],"isError":true}
+Probe entry for the change-journal end-to-end validation (plan entry 13).
+
+2026-11-25: QA13 seq one
+
+2026-11-25: QA13 seq two
+
+2026-11-25: QA13 par 1 a
+
+2026-11-25: QA13 par 2 b
+
+2026-11-25: QA13 par 3 b
+
+2026-11-25: QA13 par 4 a
+
+2026-11-25: QA13 par 5 b
+QA13 lines: 7
+[('agent', 'web harness, no token', 'qa13-stale', 'comment on QA13 journal probe A', 1)]

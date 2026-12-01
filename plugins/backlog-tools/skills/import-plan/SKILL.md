@@ -27,8 +27,8 @@ mechanics; use only the syntax it defines.
   [A Brain note as the source](#a-brain-note-as-the-source)), or, if nothing is written down
   yet, the planning notes given inline.
 - **Plan subject.** What the batch delivers; derives the shared `+tag`.
-- **Target repositories.** One or more repository names the prompts target. Do not check
-  whether a name is already registered in Backlog — Import auto-registers an unknown one.
+- **Target repositories.** One or more repository names the prompts target, taken as
+  given: Import auto-registers one Backlog does not know yet.
 - **Output.** Never asked: the plan is delivered as the review artifact (step 6) plus the
   full text inline (step 7). A `.md` file is written only when the user names a path.
 - **Level.** Step-level (the default) or, when asked, [roadmap-level](#roadmap-level-mode).
@@ -162,7 +162,9 @@ Nothing else — an interview answer, a sizing table, the plan text — ends a t
      entry — and `repo:` once per repository the plan targeted. Its body asks whoever runs it to read the source material
      against what actually landed: every entry done, and nothing dropped, deferred or left
      half-finished along the way; anything still outstanding is written up as a new entry
-     rather than noted and forgotten. It opens with the marker and session-name line like
+     rather than noted and forgotten — filed with the `backlog` server's `create_item`, its
+     metadata line written like a step's, every token in its own backticks, carrying the
+     plan's `` `+tag` `` and a new `` `id:<slug>` ``, since bare tokens are refused. It opens with the marker and session-name line like
      every other prompt, then — when the source has an address — a `Read first:` line
      naming all of it, and
      carries no devbook reminder — it changes no

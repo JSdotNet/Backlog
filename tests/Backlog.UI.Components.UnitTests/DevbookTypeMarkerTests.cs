@@ -29,16 +29,17 @@ public sealed class DevbookTypeMarkerTests
     {
         using var context = new BunitContext();
 
-        // Contract 16's sets, and the counts are asserted so a value quietly
+        // Contract 16's sets less the two contract 39 retired, `bounded-context`
+        // and `context-map`, and the counts are asserted so a value quietly
         // dropped from one of them cannot make this pass by having less to check.
-        // Twenty-two and eleven make thirty-one, not thirty-three: `requirements`
+        // Twenty-one and ten make twenty-nine, not thirty-one: `requirements`
         // and `invariants` are in both sets with one meaning, so the union lists
         // each once. (Contract 9 was eleven and seven, all distinct, with `naming`
         // among the files — see Naming_is_an_additional_page_not_a_file_type.)
-        Assert.Equal(22, DevbookTypeMarkers.ChapterTypes.Count);
-        Assert.Equal(11, DevbookTypeMarkers.FileTypes.Count);
-        Assert.Equal(31, DevbookTypeMarkers.All.Count);
-        Assert.Equal(31, DevbookTypeMarkers.All.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(21, DevbookTypeMarkers.ChapterTypes.Count);
+        Assert.Equal(10, DevbookTypeMarkers.FileTypes.Count);
+        Assert.Equal(29, DevbookTypeMarkers.All.Count);
+        Assert.Equal(29, DevbookTypeMarkers.All.Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         foreach (var value in DevbookTypeMarkers.All)
         {

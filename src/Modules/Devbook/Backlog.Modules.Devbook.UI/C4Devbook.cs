@@ -270,7 +270,7 @@ public sealed class C4DevbookStore : IDisposable
         if (!HasAuthoredWorkspace(location)) return Derive(location, directory);
 
         var problems = new List<C4WorkspaceProblem>();
-        var authored = ReadReferences(Path.Combine(directory, ReferenceDirectory), problems);
+        var authored = InConventionalSpelling(ReadReferences(Path.Combine(directory, ReferenceDirectory), problems), location);
 
         C4Workspace workspace;
         try
@@ -280,7 +280,8 @@ public sealed class C4DevbookStore : IDisposable
                 ?? C4DslReader.Read(File.ReadAllText(workspacePath), new C4ReadOptions
                 {
                     File = WorkspaceFile,
-                    Include = DevbookC4Includes.Resolver(directory, workspacePath)
+                    Include = DevbookC4Includes.Resolver(directory, workspacePath),
+                    Source = DevbookC4Includes.SourceResolver(directory, workspacePath)
                 });
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -358,9 +359,11 @@ public sealed class C4DevbookStore : IDisposable
 
     /// <summary>
     /// Every chapter of the folders, read, for the record links. Found by the rule the
-    /// chapter catalogs use — recursive, skipping any underscored segment — and spelled
-    /// the way they spell it, so a record's path is the path the chapter list holds.
-    /// A file that will not read is handed on with its reason, to be reported.
+    /// chapter catalogs use — recursive, skipping any underscored segment. An
+    /// architecture chapter is spelled as the surface's chapter list spells it
+    /// (<see cref="ConventionalSpelling"/>), its on-disk path kept beside; a domain
+    /// chapter as the domain catalog spells it. A file that will not read is handed on
+    /// with its reason, to be reported.
     /// </summary>
     private static IEnumerable<C4RecordLinks.Chapter> ChaptersIn(IEnumerable<C4RecordLinks.Folder> folders)
     {
@@ -388,7 +391,8 @@ public sealed class C4DevbookStore : IDisposable
                     error = exception.Message;
                 }
 
-                yield return new C4RecordLinks.Chapter(path, text, folder.IsDomain, error);
+                var spelled = folder.IsDomain ? path : ConventionalSpelling(path, folder.FullPath, file);
+                yield return new C4RecordLinks.Chapter(spelled, text, folder.IsDomain, error) { OnDisk = spelled == path ? null : path };
             }
         }
     }
@@ -420,7 +424,7 @@ public sealed class C4DevbookStore : IDisposable
         var sources = new List<C4MermaidSource>();
         var problems = new List<C4WorkspaceProblem>();
 
-        foreach (var (file, chapter) in Chapters(location))
+        foreach (var (file, chapter, onDisk) in Chapters(location))
         {
             try
             {
@@ -428,7 +432,7 @@ public sealed class C4DevbookStore : IDisposable
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                problems.Add(new C4WorkspaceProblem(DerivedWorkspaceFile, new C4Problem(0, chapter, exception.Message)));
+                problems.Add(new C4WorkspaceProblem(DerivedWorkspaceFile, new C4Problem(0, onDisk, exception.Message)));
             }
         }
 
@@ -555,7 +559,7 @@ public sealed class C4DevbookStore : IDisposable
     {
         var embeds = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (file, chapter) in Chapters(location))
+        foreach (var (file, chapter, onDisk) in Chapters(location))
         {
             string text;
             try
@@ -564,7 +568,7 @@ public sealed class C4DevbookStore : IDisposable
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                problems.Add(new C4WorkspaceProblem(WorkspaceFile, new C4Problem(0, chapter, exception.Message)));
+                problems.Add(new C4WorkspaceProblem(WorkspaceFile, new C4Problem(0, onDisk, exception.Message)));
                 continue;
             }
 
@@ -586,12 +590,14 @@ public sealed class C4DevbookStore : IDisposable
     }
 
     /// <summary>
-    /// The architecture chapters on disk, each with its path as the chapter catalog
-    /// spells it — found by the rule that catalog uses, recursive and skipping any
-    /// underscored segment — so the path a view documents is the path the chapter list
-    /// holds.
+    /// The architecture chapters on disk — found by the rule the chapter catalog uses,
+    /// recursive and skipping any underscored segment — each with its path in the
+    /// spelling the architecture surface classifies and links by
+    /// (<see cref="ConventionalSpelling"/>), so the path a view documents is the path
+    /// the surface's chapter list holds, and with the path the file has on disk, which
+    /// a problem names.
     /// </summary>
-    private static IEnumerable<(string File, string Chapter)> Chapters(DevbookFolderLocation location)
+    private static IEnumerable<(string File, string Chapter, string OnDisk)> Chapters(DevbookFolderLocation location)
     {
         var folder = location.FullPath!;
         if (!Directory.Exists(folder)) yield break;
@@ -603,9 +609,56 @@ public sealed class C4DevbookStore : IDisposable
 
         foreach (var file in files)
         {
-            yield return (file, Path.GetRelativePath(root, file).Replace('\\', '/'));
+            var onDisk = Path.GetRelativePath(root, file).Replace('\\', '/');
+            yield return (file, ConventionalSpelling(onDisk, folder, file), onDisk);
         }
     }
+
+    /// <summary>The reference map with each entry the repository spells inside this
+    /// folder — <c>defaults/arc42/05-x.md</c> — in the spelling the embeds carry
+    /// (<see cref="ConventionalSpelling"/>), so an authored entry and the embed of the
+    /// same chapter are one reference. Entries in either conventional layout, and those
+    /// naming another folder, are kept as written.</summary>
+    private static Dictionary<string, string[]> InConventionalSpelling(Dictionary<string, string[]> references, DevbookFolderLocation location)
+    {
+        var folder = location.FullPath!;
+        var prefix = Path.GetRelativePath(Arc42DevbookReader.ResolveRoot(folder, location.RootPath), folder).Replace('\\', '/').TrimEnd('/') + "/";
+        if (Arc42DevbookCatalog.IsArc42Path(prefix) || prefix.StartsWith("../", StringComparison.Ordinal)) return references;
+
+        string Spelled(string entry)
+        {
+            var trimmed = entry.StartsWith("./", StringComparison.Ordinal) ? entry[2..] : entry;
+            return trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                ? $"{FolderKey}/{trimmed[prefix.Length..]}"
+                : entry;
+        }
+
+        return new Dictionary<string, string[]>(
+            references.Select(pair => KeyValuePair.Create(pair.Key, pair.Value.Select(Spelled).ToArray())),
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// A file of the architecture folder in the conventional spelling,
+    /// <c>.arc42/…</c>: the path as the repository spells it when that already sits in
+    /// <c>.arc42/</c> or <c>.devbook/arc42/</c>, and otherwise — a folder the
+    /// repository points at <c>defaults/arc42</c> or <c>docs/arch</c> — the file's
+    /// place inside the folder under <c>.arc42/</c>.
+    /// <para>
+    /// The surface classifies a record and matches a link in that spelling
+    /// (<see cref="Arc42DevbookCatalog.ConventionalPath"/>), and
+    /// <see cref="C4ViewEntry.FileOf"/> folds only the two conventional layouts, so a
+    /// record spelled <c>defaults/arc42/adr/…</c> here would name no element there. The
+    /// folder this store reads is the architecture folder, so its own path answers
+    /// what the configured folders answer for the surface, without the store learning
+    /// the settings. The on-disk path is kept beside it wherever a file or a stored
+    /// state is looked up by it (<see cref="C4LinkedRecord.StoredAs"/>).
+    /// </para>
+    /// </summary>
+    internal static string ConventionalSpelling(string onDisk, string folder, string file) =>
+        Arc42DevbookCatalog.IsArc42Path(onDisk)
+            ? onDisk
+            : $"{FolderKey}/{Path.GetRelativePath(folder, file).Replace('\\', '/')}";
 
     /// <summary>
     /// The reference map the panel draws: the sections that embed each view, then any

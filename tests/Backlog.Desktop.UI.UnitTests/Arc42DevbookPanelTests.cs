@@ -2,6 +2,7 @@
 using Backlog.UI.Components.Diagrams.C4;
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -300,6 +301,137 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Contains("Goals.", component.Markup, StringComparison.Ordinal);
     }
 
+    // ---- an arc42 folder pointed somewhere other than .arc42 or .devbook/arc42 ----
+    //
+    // The catalog spells its documents from the repository down, so a folder pointed
+    // at defaults/arc42 lists defaults/arc42/adr/0001-….md. Every one of these was
+    // dead before: a press went nowhere because the path named no section, the ADRs
+    // read as numbered chapters, and the Decisions fold counted nothing. These press
+    // the navigation itself rather than set SelectedPath, because setting it never
+    // took the path that failed.
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task Pressing_a_chapter_line_in_an_overridden_folder_opens_that_chapter(string configuredPath)
+    {
+        await using var harness = CreateOverriddenHarness(configuredPath);
+        var component = harness.Render(null);
+        component.WaitForAssertion(() => Assert.Contains("Goals.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+
+        await SurfaceChapter(component, "Constraints").ClickAsync(new());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("The limits.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal);
+            Assert.Equal("page", SurfaceChapter(component, "Constraints").GetAttribute("aria-current"));
+        });
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task An_overridden_folder_lists_its_records_under_their_folds_and_not_among_the_chapters(string configuredPath)
+    {
+        await using var harness = CreateOverriddenHarness(configuredPath);
+        var component = harness.Render(null);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("1", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim());
+            Assert.Equal("1", component.Find("[data-testid='arc42-surface-debt-count']").TextContent.Trim());
+
+            // The two numbered chapters and the building block; no record, no index.
+            var chapters = component.FindAll("[data-testid='arc42-surface-chapter']").Select(line => line.TextContent).ToList();
+            Assert.Equal(3, chapters.Count);
+            Assert.Contains(chapters, line => line.Contains("Api", StringComparison.Ordinal));
+            Assert.DoesNotContain(chapters, line => line.Contains("Test decision", StringComparison.Ordinal));
+            Assert.DoesNotContain(chapters, line => line.Contains("Debt", StringComparison.Ordinal));
+        });
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task Pressing_a_decision_record_in_an_overridden_folder_opens_it_and_asks_the_host_by_the_folder_relative_path(string configuredPath)
+    {
+        await using var harness = CreateOverriddenHarness(configuredPath);
+        var asked = new List<DevbookChapterLink>();
+        var component = harness.Render(null, asked);
+        component.WaitForAssertion(() => Assert.Contains("Goals.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+
+        await component.Find("[data-testid='arc42-surface-decisions']").ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-surface-decision-log'] [data-testid='arc42-surface-record']")));
+        await component.Find("[data-testid='arc42-surface-decision-log'] [data-testid='arc42-surface-record']").ClickAsync(new());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Contains("Original prose.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal);
+            Assert.Equal("page", component.Find("[data-testid='arc42-surface-decision-log'] [data-testid='arc42-surface-record']").GetAttribute("aria-current"));
+        });
+
+        var link = Assert.Single(asked);
+        Assert.Equal("arc42", link.AreaKey);
+        Assert.Equal("adr/0001-decision.md", link.RelativePath);
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task Choosing_a_find_hit_for_a_record_in_an_overridden_folder_opens_it(string configuredPath)
+    {
+        await using var harness = CreateOverriddenHarness(configuredPath);
+        var component = harness.Render(null);
+        component.WaitForAssertion(() => Assert.Contains("Goals.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+
+        await component.InvokeAsync(() => component.Find("[data-testid='arc42-surface-find'] input").InputAsync(new ChangeEventArgs { Value = "Test decision" }));
+        await component.InvokeAsync(() => component.FindAll("[role='option']").Single().ClickAsync(new()));
+
+        component.WaitForAssertion(() =>
+            Assert.Contains("Original prose.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_relative_link_in_a_chapter_of_an_overridden_folder_opens_its_target(string configuredPath)
+    {
+        await using var harness = CreateOverriddenHarness(configuredPath);
+        var component = harness.Render($"{configuredPath}/adr/README.md");
+        component.WaitForAssertion(() => Assert.Contains("The decision log:", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+
+        await component.Find("[data-testid='arc42-chapter-file'] .devbook-ref--action").ClickAsync(new());
+
+        component.WaitForAssertion(() =>
+            Assert.Contains("Original prose.", component.Find("[data-testid='arc42-chapter-file']").TextContent, StringComparison.Ordinal));
+    }
+
+    /// <summary>An arc42 folder at <paramref name="configuredPath"/>, unindexed, with
+    /// two numbered chapters, a decision record and the index beside it, a building
+    /// block and a debt record.</summary>
+    private Harness CreateOverriddenHarness(string configuredPath)
+    {
+        var harness = CreateHarness(withArc42Folder: true, configuredPath: configuredPath, withIndex: false);
+        var folder = Path.Combine(harness.Root, configuredPath.Replace('/', Path.DirectorySeparatorChar));
+
+        void Write(string relative, string text)
+        {
+            var file = Path.Combine(folder, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        Write("02-constraints.md", "# Constraints\n\nThe limits.\n");
+        Write("adr/README.md", "# Decisions\n\nThe decision log: [ADR 0001](0001-decision.md).\n");
+        Write("building-blocks/api.md", "# Api\n\nThe API building block.\n");
+        Write("tdr/0001-debt.md", "# TDR 0001: Debt\n\nThe debt.\n");
+
+        return harness;
+    }
+
+    private static AngleSharp.Dom.IElement SurfaceChapter(IRenderedComponent<Arc42DevbookPanel> component, string title) =>
+        component.FindAll("[data-testid='arc42-surface-chapter']").Single(line => line.TextContent.Contains(title, StringComparison.Ordinal));
+
     [Fact]
     public async Task A_decision_record_in_an_unindexed_folder_is_the_chapter_that_opens()
     {
@@ -336,10 +468,10 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         var before = File.ReadAllBytes(viewPath);
 
         var component = harness.Render(".arc42/05-building-block-view.md");
-        component.WaitForAssertion(() => Assert.Single(component.FindAll(".file-view__header [role='group'][aria-label='Sync direction']")));
+        component.WaitForAssertion(() => Assert.Single(component.FindAll(".file-view__header .sync-select__value")));
 
-        // The pad's left key states pull.
-        component.Find(".file-view__header [role='group'][aria-label='Sync direction'] .sync-pad__key--left").Click();
+        // Left on the picker states pull.
+        component.Find(".file-view__header .sync-select__value").KeyDown(new KeyboardEventArgs { Key = "ArrowLeft" });
 
         IDevbookSyncDirectionStore directions = harness.Subjects!;
         component.WaitForAssertion(
@@ -876,6 +1008,114 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal("decides", mobile.GetAttribute("data-role"));
     }
 
+    // ---- the model's links, for an arc42 folder pointed somewhere else ------------
+    //
+    // The model's store reads the chapters' c4 and c4-touches fields off disk, where
+    // a folder pointed at defaults/arc42 spells its records defaults/arc42/adr/….
+    // The panel classifies and links in the conventional .arc42/… spelling, so before
+    // the store spelled them that way too, no record of such a folder found its
+    // element: the record said it named none, the inspector listed nothing and every
+    // debt record read as cross-cutting.
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_decision_record_in_an_overridden_folder_marks_what_it_decides_and_touches(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+
+        var component = harness.Render($"{configuredPath}/adr/0005-replica.md");
+        component.WaitForAssertion(() => Assert.Single(
+            component.FindAll("[data-testid='arc42-record-tile'][data-role='decides']"),
+            tile => tile.GetAttribute("data-element") == "backlog.cloud"));
+
+        var roles = component.FindAll("[data-testid='arc42-record-tile']")
+            .ToDictionary(tile => tile.GetAttribute("data-element")!, tile => tile.GetAttribute("data-role"));
+
+        Assert.Equal("decides", roles["backlog.cloudDb"]);
+        Assert.Equal("touches", roles["backlog.store"]);
+        Assert.Equal("touches", roles["backlog.desktop"]);
+        Assert.Equal("outside", roles["backlog.mobile"]);
+        Assert.Contains("GitHub (touches)", component.Find("[data-testid='arc42-record-beyond']").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("names no element", component.Find("[data-testid='arc42-record-model']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_debt_record_in_an_overridden_folder_lands_on_its_element(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+
+        var component = harness.Render($"{configuredPath}/tdr/0001-debt.md");
+        component.WaitForAssertion(() => Assert.Equal("decides", component.FindAll("[data-testid='arc42-record-tile']")
+            .Single(tile => tile.GetAttribute("data-element") == "backlog.mobile").GetAttribute("data-role")));
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task The_inspector_and_the_debt_tray_list_an_overridden_folders_records(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+
+        var component = harness.Render(null!);
+        component.WaitForState(() => component.FindComponents<C4ZoomExplorer>().Count > 0);
+        var explorer = component.FindComponent<C4ZoomExplorer>();
+
+        component.WaitForAssertion(() =>
+        {
+            var records = explorer.Instance.RecordsFor!("backlog.cloud");
+            var decision = Assert.Single(records.Decisions);
+            Assert.Equal("0005", decision.Number);
+            Assert.Equal(".arc42/adr/0005-replica.md", decision.Path);
+
+            var debt = Assert.Single(explorer.Instance.RecordsFor!("backlog.mobile").Debt);
+            Assert.Equal("0001", debt.Number);
+            Assert.NotNull(debt.Detail);
+
+            // Only the debt that names no element is cross-cutting; TDR 0001 names the
+            // mobile app.
+            Assert.Equal(["0002", "0003"], explorer.Instance.CrossCuttingDebt.Select(record => record.Number));
+        });
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_chapter_in_an_overridden_folder_still_draws_the_view_it_embeds(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+        File.WriteAllText(
+            Path.Combine(harness.Folder, "06-runtime-view.md"),
+            "# 06. Runtime View\n\n```meta\n```\n\n![The containers](c4:containers-backlog)\n");
+
+        var component = harness.Render($"{configuredPath}/06-runtime-view.md");
+
+        var embed = component.WaitForElement("[data-testid='devbook-c4-embed']");
+        Assert.Equal("containers-backlog", embed.GetAttribute("data-c4-view"));
+    }
+
+    /// <summary>A <c>references.json</c> entry spelled from the repository down names the
+    /// same chapter as the embed in it, so the view lists that chapter once.</summary>
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task An_overridden_folders_reference_entry_and_embed_are_one_reference(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+        File.WriteAllText(
+            Path.Combine(harness.Folder, "06-runtime-view.md"),
+            "# 06. Runtime View\n\n```meta\n```\n\n![The containers](c4:containers-backlog)\n");
+        File.WriteAllText(
+            Path.Combine(harness.Folder, C4DevbookStore.ReferenceDirectory, C4DevbookStore.ReferenceFile),
+            $$"""{ "views": { "containers-backlog": ["{{configuredPath}}/06-runtime-view.md"] } }""");
+
+        var catalog = await harness.Context.Services.GetRequiredService<C4DevbookStore>().LoadAsync(harness.RepositoryAlias);
+
+        Assert.Equal([".arc42/06-runtime-view.md"], Assert.Single(catalog.Views, view => view.Key == "containers-backlog").Documents);
+    }
+
     private static List<string> Numbers(IRenderedComponent<Arc42DevbookPanel> component, string key) =>
         [.. component.FindAll($"[data-testid='arc42-record-{key}'] [data-testid='arc42-record-chip'] .devbook-record-model__number")
             .Select(chip => chip.TextContent)];
@@ -922,13 +1162,17 @@ public sealed class Arc42DevbookPanelTests : IDisposable
     /// (proposed) and ADR 0007 build on it; TDR 0001 names it and the mobile app; and
     /// chapter 05's Containers section cites it.
     /// </summary>
-    private ModelHarness CreateModelHarness()
+    /// <param name="configuredPath">Where the arc42 folder is pointed, relative to the
+    /// repository; null for the conventional <c>.arc42</c>, configured by its full path
+    /// as before. The files inside are the same either way, their <c>related:</c>
+    /// lists included, which spell the conventional folder.</param>
+    private ModelHarness CreateModelHarness(string? configuredPath = null)
     {
         var temp = new TemporaryDirectory("backlog-arc42-panel-tests");
         _temps.Add(temp);
         var root = temp.Path;
 
-        var arc42 = Path.Combine(root, ".arc42");
+        var arc42 = Path.Combine(root, (configuredPath ?? ".arc42").Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.Combine(arc42, "adr"));
         Directory.CreateDirectory(Path.Combine(arc42, "tdr"));
         Directory.CreateDirectory(Path.Combine(arc42, C4DevbookStore.ReferenceDirectory));
@@ -983,7 +1227,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
             [
                 .. DevbookFolderSetting.Defaults().Select(folder =>
                     string.Equals(folder.Key, ".arc42", StringComparison.OrdinalIgnoreCase)
-                        ? folder with { Path = arc42 }
+                        ? folder with { Path = configuredPath ?? arc42 }
                         : folder)
             ]
         };
@@ -1000,10 +1244,10 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<C4DevbookStore>();
 
-        return new ModelHarness(context, repository.Alias);
+        return new ModelHarness(context, repository.Alias, arc42);
     }
 
-    private sealed record ModelHarness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
+    private sealed record ModelHarness(BunitContext Context, string RepositoryAlias, string Folder) : IAsyncDisposable
     {
         public IRenderedComponent<Arc42DevbookPanel> Render(string selectedPath, List<DevbookChapterLink>? asked = null) =>
             Context.Render<Arc42DevbookPanel>(parameters =>
@@ -1175,6 +1419,13 @@ public sealed class Arc42DevbookPanelTests : IDisposable
             Context.Render<Arc42DevbookPanel>(parameters => parameters
                 .Add(panel => panel.RepositoryAlias, RepositoryAlias)
                 .Add(panel => panel.SelectedPath, selectedPath));
+
+        /// <summary>The same, recording every chapter the panel asks the host for.</summary>
+        public IRenderedComponent<Arc42DevbookPanel> Render(string? selectedPath, List<DevbookChapterLink> asked) =>
+            Context.Render<Arc42DevbookPanel>(parameters => parameters
+                .Add(panel => panel.RepositoryAlias, RepositoryAlias)
+                .Add(panel => panel.SelectedPath, selectedPath)
+                .Add(panel => panel.OnNavigateToChapter, EventCallback.Factory.Create<DevbookChapterLink>(this, asked.Add)));
 
         /// <summary>
         /// Awaited disposal, because the editing surface this harness renders

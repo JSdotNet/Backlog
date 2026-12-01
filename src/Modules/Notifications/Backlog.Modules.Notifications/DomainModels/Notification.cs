@@ -1,7 +1,9 @@
 using System.Text;
 
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.SharedKernel.Domain;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Notifications.DomainModels;
 
@@ -30,7 +32,7 @@ namespace Backlog.Modules.Notifications.DomainModels;
 /// what lets the replica carry it without merge rules.
 /// </para>
 /// </summary>
-public sealed class Notification
+public sealed class Notification : IAggregateRoot
 {
     /// <summary>The most characters a title holds.</summary>
     public const int MaxTitleLength = 80;
@@ -39,7 +41,7 @@ public sealed class Notification
     public const int MaxSummaryLength = 180;
 
     /// <summary>The most bytes of UTF-8 Markdown a body holds: 32 KB.</summary>
-    public const int MaxBodyBytes = 32 * 1024;
+    public const int MaxBodyBytes = NotificationText.MaxBodyBytes;
 
     private Notification(
         Guid id,
@@ -56,10 +58,12 @@ public sealed class Notification
         bool isPrivate,
         DateTimeOffset createdAt,
         NotificationOrigin? origin,
-        IReadOnlyList<NotificationAction>? actions = null)
+        IReadOnlyList<NotificationAction>? actions = null,
+        IReadOnlyList<NotificationImage>? images = null)
     {
         Origin = origin;
         Actions = actions ?? [];
+        Images = images ?? [];
         Id = id;
         OwnerInstanceId = ownerInstanceId;
         Source = source;
@@ -108,6 +112,10 @@ public sealed class Notification
     /// <summary>What an alert offers to open in Backlog beside Acknowledge; empty for none
     /// and for every question.</summary>
     public IReadOnlyList<NotificationAction> Actions { get; }
+
+    /// <summary>The screenshots it opens with, as files on this desktop (local ADR 0039 §7);
+    /// empty for none.</summary>
+    public IReadOnlyList<NotificationImage> Images { get; }
 
     public DateTimeOffset CreatedAt { get; }
 
@@ -175,27 +183,79 @@ public sealed class Notification
         if (Encoding.UTF8.GetByteCount(body) > MaxBodyBytes) return NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown");
 
         var origin = Checked(draft.Origin);
-        if (origin is not Ok<NotificationOrigin?>(var checkedOrigin)) return (Error)origin.Value!;
+        return origin switch
+        {
+            Ok<NotificationOrigin?>(var checkedOrigin) => WithActions(checkedOrigin),
+            Error error => error,
+        };
 
-        var actions = Checked(draft.Actions, draft.Kind);
-        if (actions is not Ok<IReadOnlyList<NotificationAction>>(var checkedActions)) return (Error)actions.Value!;
+        Result<Notification> WithActions(NotificationOrigin? checkedOrigin)
+        {
+            var actions = Checked(draft.Actions, draft.Kind);
+            return actions switch
+            {
+                Ok<IReadOnlyList<NotificationAction>>(var checkedActions) => Made(checkedOrigin, checkedActions),
+                Error error => error,
+            };
+        }
 
-        return new Notification(
-            id,
-            ownerInstanceId,
-            draft.Source with { Context = draft.Source.Context.Trim(), Key = draft.Source.Key.Trim() },
-            draft.Subject,
-            draft.Kind,
-            draft.Severity,
-            title,
-            summary,
-            body,
-            draft.Answer,
-            string.IsNullOrWhiteSpace(draft.DeepLink) ? null : draft.DeepLink.Trim(),
-            draft.IsPrivate,
-            createdAt,
-            checkedOrigin,
-            checkedActions);
+        Result<Notification> Made(NotificationOrigin? checkedOrigin, IReadOnlyList<NotificationAction> checkedActions)
+        {
+            var images = Checked(draft.Images);
+            return images switch
+            {
+                Ok<IReadOnlyList<NotificationImage>>(var checkedImages) => new Notification(
+                    id,
+                    ownerInstanceId,
+                    draft.Source with { Context = draft.Source.Context.Trim(), Key = draft.Source.Key.Trim() },
+                    draft.Subject,
+                    draft.Kind,
+                    draft.Severity,
+                    title,
+                    summary,
+                    body,
+                    draft.Answer,
+                    string.IsNullOrWhiteSpace(draft.DeepLink) ? null : draft.DeepLink.Trim(),
+                    draft.IsPrivate,
+                    createdAt,
+                    checkedOrigin,
+                    checkedActions,
+                    checkedImages),
+                Error error => error,
+            };
+        }
+    }
+    /// <summary>
+    /// The draft's screenshots, as named; empty when it has none. Refused
+    /// (<c>notification.image_invalid</c>) for more than <see cref="NotificationImage.MaxImages"/>,
+    /// a type off <see cref="NotificationImage.ContentTypes"/>, an empty file or one over
+    /// <see cref="NotificationImage.MaxBytes"/>, a name that is not allowed
+    /// (<see cref="NotificationImage.IsAllowedName"/>), and a path that is not fully qualified. The file itself is not looked at: publishing reads nothing.
+    /// </summary>
+    private static Result<IReadOnlyList<NotificationImage>> Checked(IReadOnlyList<NotificationImage>? images)
+    {
+        if (images is null || images.Count == 0) return Result.Success<IReadOnlyList<NotificationImage>>([]);
+
+        if (images.Count > NotificationImage.MaxImages)
+            return NotificationsErrors.ImageInvalid($"A notification opens with at most {NotificationImage.MaxImages} screenshots.");
+
+        foreach (var image in images)
+        {
+            if (image is null) return NotificationsErrors.ImageInvalid("A screenshot is named.");
+
+            if (!NotificationImage.IsAllowedName(image.Name))
+                return NotificationsErrors.ImageInvalid($"A screenshot's name is one line of 1 to {NotificationImage.MaxNameLength} characters.");
+            if (!NotificationImage.IsAllowedType(image.ContentType))
+                return NotificationsErrors.ImageInvalid("A screenshot is a png, jpeg or webp.");
+            if (image.SizeBytes is <= 0 or > NotificationImage.MaxBytes)
+                return NotificationsErrors.ImageInvalid("A screenshot weighs at most 5 MB.");
+            if (string.IsNullOrWhiteSpace(image.Path) || !System.IO.Path.IsPathFullyQualified(image.Path))
+                return NotificationsErrors.ImageInvalid("A screenshot names the file it is by its full path.");
+        }
+
+        // The same file named twice is one screenshot; the first naming stands. Two spellings
+        // are the same file by this file system's own rule for case.
+        return Result.Success<IReadOnlyList<NotificationImage>>([.. images.DistinctBy(image => image.Path, LocalPaths.Comparer)]);
     }
 
     /// <summary>
@@ -294,8 +354,9 @@ public sealed class Notification
         NotificationAnswer? answer,
         DateTimeOffset? answerDeliveredAt,
         NotificationOrigin? origin = null,
-        IReadOnlyList<NotificationAction>? actions = null) =>
-        new(id, ownerInstanceId, source, subject, kind, severity, title, summary, bodyMarkdown, answerSpec, deepLink, isPrivate, createdAt, origin, actions)
+        IReadOnlyList<NotificationAction>? actions = null,
+        IReadOnlyList<NotificationImage>? images = null) =>
+        new(id, ownerInstanceId, source, subject, kind, severity, title, summary, bodyMarkdown, answerSpec, deepLink, isPrivate, createdAt, origin, actions, images)
         {
             State = state,
             SettledAt = settledAt,

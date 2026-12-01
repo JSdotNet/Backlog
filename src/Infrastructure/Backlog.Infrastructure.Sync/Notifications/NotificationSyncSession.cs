@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
@@ -49,6 +51,15 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// Processing is idempotent, so a reply whose delete failed is safe to see again: one that is
 /// already the answer, or already rejected, is only deleted.
 /// </para>
+/// <para>
+/// A notification that opens with screenshots (ADR 0039 §7) is pushed only once each of them is
+/// on the attachment store: here, in the exchange and never in the call that published it, each
+/// file is read, hashed and uploaded under the id <see cref="NotificationAttachments.IdFor"/>
+/// derives, then the push names them. A failure that may pass holds the notification for the next
+/// cycle; an image the store refuses, or that is gone from disk, is left out and the notification
+/// still goes. So is a file another program holds open, which holds the notification too — until
+/// <see cref="BusyScreenshotWait"/> after the question was asked, when it goes without that image.
+/// </para>
 /// </summary>
 public sealed partial class NotificationSyncSession
 {
@@ -76,6 +87,11 @@ public sealed partial class NotificationSyncSession
     /// reads the owner as offline: one <see cref="PresenceRefresh"/>, a cycle of the worker
     /// that pushes it, and a margin for a slow pull.</summary>
     public static readonly TimeSpan PresenceWindow = TimeSpan.FromMinutes(15);
+
+    /// <summary>How long after a notification was published a screenshot another program holds
+    /// open keeps it from being pushed. Past this the notification goes without that image, so
+    /// one locked file never keeps a question from the phone.</summary>
+    internal static readonly TimeSpan BusyScreenshotWait = TimeSpan.FromMinutes(10);
 
     /// <summary>The most rejections one notification carries. More is a viewer replying in a
     /// loop; the oldest drop off.</summary>
@@ -168,31 +184,52 @@ public sealed partial class NotificationSyncSession
         MarkLocalChanges(open);
 
         var pushed = await PushDirtyAsync(cancellationToken).ConfigureAwait(false);
-        if (pushed is not Ok<(int Pushed, bool Settled)>(var pushCounts)) return (Error)pushed.Value!;
-
-        // Replies are listed while a question is open, and once more in the cycle that pushes a
-        // notification as settled: a reply that reached the service before the question closed
-        // here is then rejected as closed rather than left waiting for the backstop expiry.
-        if ((!pollReplies || !open.Any(notification => notification.Kind == NotificationKind.Question)) && !pushCounts.Settled)
+        return pushed switch
         {
-            Prune();
-            return Result.Success(new NotificationSyncSummary(pushCounts.Pushed, 0, 0, PolledReplies: false, _time.GetUtcNow()));
+            Ok<(int Pushed, bool Settled)>(var pushCounts) => await RepliedAsync(pushCounts).ConfigureAwait(false),
+            Error error => error,
+        };
+
+        async Task<Result<NotificationSyncSummary>> RepliedAsync((int Pushed, bool Settled) pushCounts)
+        {
+            // Replies are listed while a question is open, and once more in the cycle that pushes a
+            // notification as settled: a reply that reached the service before the question closed
+            // here is then rejected as closed rather than left waiting for the backstop expiry.
+            if ((!pollReplies || !open.Any(notification => notification.Kind == NotificationKind.Question)) && !pushCounts.Settled)
+            {
+                Prune();
+                return Result.Success(new NotificationSyncSummary(pushCounts.Pushed, 0, 0, PolledReplies: false, _time.GetUtcNow()));
+            }
+
+            var processed = await ProcessRepliesAsync(me, cancellationToken).ConfigureAwait(false);
+            return processed switch
+            {
+                Ok<(int Accepted, int Rejected)>(var replyCounts) => await PushedAfterAsync(replyCounts).ConfigureAwait(false),
+                Error error => error,
+            };
+
+            async Task<Result<NotificationSyncSummary>> PushedAfterAsync((int Accepted, int Rejected) replyCounts)
+            {
+                var pushedAfter = await PushDirtyAsync(cancellationToken).ConfigureAwait(false);
+                return pushedAfter switch
+                {
+                    Ok<(int Pushed, bool Settled)>(var laterPushCounts) => Summed(laterPushCounts),
+                    Error error => error,
+                };
+
+                Result<NotificationSyncSummary> Summed((int Pushed, bool Settled) laterPushCounts)
+                {
+                    Prune();
+
+                    return Result.Success(new NotificationSyncSummary(
+                        pushCounts.Pushed + laterPushCounts.Pushed,
+                        replyCounts.Accepted,
+                        replyCounts.Rejected,
+                        PolledReplies: true,
+                        _time.GetUtcNow()));
+                }
+            }
         }
-
-        var processed = await ProcessRepliesAsync(me, cancellationToken).ConfigureAwait(false);
-        if (processed is not Ok<(int Accepted, int Rejected)>(var replyCounts)) return (Error)processed.Value!;
-
-        var pushedAfter = await PushDirtyAsync(cancellationToken).ConfigureAwait(false);
-        if (pushedAfter is not Ok<(int Pushed, bool Settled)>(var laterPushCounts)) return (Error)pushedAfter.Value!;
-
-        Prune();
-
-        return Result.Success(new NotificationSyncSummary(
-            pushCounts.Pushed + laterPushCounts.Pushed,
-            replyCounts.Accepted,
-            replyCounts.Rejected,
-            PolledReplies: true,
-            _time.GetUtcNow()));
     }
 
     /// <summary>Follows a new pairing. Under the same owner the instance keeps its progress and
@@ -290,10 +327,15 @@ public sealed partial class NotificationSyncSession
             foreach (var snapshot in held)
             {
                 var id = snapshot.Id;
-                var entry = _state.Current.Tracked[id];
                 var repository = repositories.TryGetValue(id, out var alias) ? PublishedRepository.Of(alias) : null;
 
-                var change = NotificationPayloads.ToChange(snapshot, entry.RejectedReplies, StampAfter(entry.PushedAt), _credentials.Current?.DeviceName, repository);
+                var (waiting, attachments) = await AttachmentsOfAsync(snapshot, cancellationToken).ConfigureAwait(false);
+
+                // Held for the next cycle, still dirty: an upload failed in a way that may pass.
+                if (waiting) continue;
+
+                var entry = _state.Current.Tracked[id];
+                var change = NotificationPayloads.ToChange(snapshot, entry.RejectedReplies, StampAfter(entry.PushedAt), _credentials.Current?.DeviceName, repository, attachments);
 
                 if (NotificationRecordLimits.WhyRefused(change) is { } reason)
                 {
@@ -310,38 +352,161 @@ public sealed partial class NotificationSyncSession
             if (batch.Count == 0) continue;
 
             var response = await _client.PushAsync([.. batch.Select(item => item.Change)], cancellationToken).ConfigureAwait(false);
-            if (response is not Ok<PushNotificationsResponse>(var answer)) return (Error)response.Value!;
-
-            pushed += answer.Accepted;
-
-            var notOwned = (answer.NotOwned ?? []).ToHashSet();
-
-            foreach (var id in notOwned)
+            Error? failure = response switch
             {
-                // An id the replica holds under another owner instance: a collision nothing
-                // here can mend, so it is named once and not offered on every cycle.
-                LogNotificationNotOwned(_log, id);
-            }
+                Ok<PushNotificationsResponse>(var answer) => await SentAsync(answer).ConfigureAwait(false),
+                Error error => error,
+            };
+            if (failure is { } failed) return failed;
 
-            foreach (var (change, snapshot) in batch)
+            // Null once the batch is counted, marked and its foreign ids closed, so the loop goes on.
+            async Task<Error?> SentAsync(PushNotificationsResponse answer)
             {
-                settled |= change.State != NotificationStates.Open;
+                pushed += answer.Accepted;
 
-                Update(change.Id, _state.Current.Tracked[change.Id] with
+                var notOwned = (answer.NotOwned ?? []).ToHashSet();
+                var attachmentsMissing = (answer.AttachmentsMissing ?? []).ToHashSet();
+
+                foreach (var id in notOwned)
                 {
-                    Dirty = false,
-                    PushedState = change.State,
-                    SettledAt = snapshot.SettledAt,
-                    PushedAt = change.UpdatedAt,
-                    Withheld = notOwned.Contains(change.Id),
-                });
-            }
+                    // An id the replica holds under another owner instance: a collision nothing
+                    // here can mend, so it is named once and not offered on every cycle.
+                    LogNotificationNotOwned(_log, id);
+                }
 
-            await CloseOwnedElsewhereAsync(notOwned, cancellationToken).ConfigureAwait(false);
+                foreach (var (change, snapshot) in batch)
+                {
+                    if (attachmentsMissing.Contains(change.Id))
+                    {
+                        // The store no longer holds an image the push named — its lifecycle rule took
+                        // it, or a restart lost it. Not written: the next cycle uploads again, under
+                        // the same ids, and pushes it then.
+                        LogNotificationAttachmentsMissing(_log, change.Id);
+                        Update(change.Id, _state.Current.Tracked[change.Id] with { Dirty = true, Attachments = null });
+                        continue;
+                    }
+
+                    settled |= change.State != NotificationStates.Open;
+
+                    Update(change.Id, _state.Current.Tracked[change.Id] with
+                    {
+                        Dirty = false,
+                        PushedState = change.State,
+                        SettledAt = snapshot.SettledAt,
+                        PushedAt = change.UpdatedAt,
+                        Withheld = notOwned.Contains(change.Id),
+                    });
+                }
+
+                await CloseOwnedElsewhereAsync(notOwned, cancellationToken).ConfigureAwait(false);
+                return null;
+            }
         }
 
         return (pushed, settled);
     }
+
+    /// <summary>
+    /// The screenshots <paramref name="snapshot"/> names, as they are on the attachment store —
+    /// uploaded now when this entry has not recorded them yet — or none when it names none.
+    /// <c>Waiting</c> when an upload failed in a way that may pass: the notification then waits
+    /// for the next cycle rather than going without an image the person would have seen. An image
+    /// gone from disk, past its bound, or refused by the store is left out, by its place in the
+    /// list and never its path. One another program holds open waits like a failed upload, until
+    /// <see cref="BusyScreenshotWait"/> after <see cref="NotificationSnapshot.CreatedAt"/>; then it
+    /// is left out too.
+    /// </summary>
+    private async Task<(bool Waiting, IReadOnlyList<AttachmentMetadata>? Attachments)> AttachmentsOfAsync(
+        NotificationSnapshot snapshot,
+        CancellationToken cancellationToken)
+    {
+        if (snapshot.Images is not { Count: > 0 } images) return (false, null);
+
+        var entry = _state.Current.Tracked[snapshot.Id];
+        if (entry.Attachments is { } known) return (false, known);
+
+        var named = new List<AttachmentMetadata>(images.Count);
+
+        for (var index = 0; index < images.Count; index++)
+        {
+            var image = images[index];
+            var read = await NotificationImageFiles.Read(image, cancellationToken).ConfigureAwait(false);
+
+            if (read.Busy)
+            {
+                if (_time.GetUtcNow() - snapshot.CreatedAt < BusyScreenshotWait)
+                {
+                    LogScreenshotBusy(_log, snapshot.Id, index);
+                    return (true, null);
+                }
+
+                LogScreenshotBusyLeftOut(_log, snapshot.Id, index);
+                continue;
+            }
+
+            if (read.Bytes is not { } bytes)
+            {
+                LogScreenshotUnreadable(_log, snapshot.Id, index);
+                continue;
+            }
+
+            var sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes));
+            var attachment = new AttachmentMetadata(
+                NotificationAttachments.IdFor(snapshot.Id, sha256),
+                image.Name.Trim(),
+                image.ContentType.Trim().ToLowerInvariant(),
+                bytes.Length,
+                sha256);
+
+            var uploaded = await _client.PutAttachmentAsync(attachment, bytes, cancellationToken).ConfigureAwait(false);
+
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            var waiting = uploaded switch
+            {
+                Ok<StoredAttachment> => Named(),
+                Error refusal => Refused(refusal),
+            };
+
+            if (waiting) return (true, null);
+
+            bool Named()
+            {
+                named.Add(attachment);
+                return false;
+            }
+
+            bool Refused(Error refusal)
+            {
+                if (IsRefusal(refusal))
+                {
+                    LogScreenshotRefused(_log, snapshot.Id, index, refusal.Code);
+                    return false;
+                }
+
+                LogScreenshotUploadFailed(_log, snapshot.Id, index, refusal.Code);
+                return true;
+            }
+        }
+
+        // Two screenshots with the same bytes derive the same id: one attachment, named once,
+        // or the service refuses the notification for naming it twice.
+        IReadOnlyList<AttachmentMetadata> once = [.. named.DistinctBy(attachment => attachment.Id)];
+
+        Update(snapshot.Id, entry with { Attachments = once });
+        return (false, once);
+    }
+
+
+    /// <summary>Whether the store refused the upload for good — too large, a type it does not
+    /// keep, different bytes under the id, a malformed upload — so a retry would be refused too.</summary>
+    private static bool IsRefusal(Error error) => error.Code is
+        SyncErrorCodes.AttachmentTooLarge
+        or SyncErrorCodes.AttachmentTypeNotAllowed
+        or SyncErrorCodes.AttachmentConflict
+        or SyncErrorCodes.AttachmentInvalid
+        or "sync.http_409"
+        or "sync.http_413"
+        or "sync.http_415";
 
     /// <summary>The repository each of <paramref name="notifications"/> is about, as it stands
     /// now (local ADR 0039 §6), or nothing at all without a source. A source that fails is a
@@ -400,81 +565,88 @@ public sealed partial class NotificationSyncSession
     private async Task<Result<(int Accepted, int Rejected)>> ProcessRepliesAsync(DeviceCredential me, CancellationToken cancellationToken)
     {
         var listed = await _client.ListRepliesAsync(_identity.Current.Id, NotificationSyncClient.DefaultMaxReplies, cancellationToken).ConfigureAwait(false);
-        if (listed is not Ok<PullNotificationRepliesResponse>(var replyPage)) return (Error)listed.Value!;
-
-        _state.Save(_state.Current with { LastReplyPoll = _time.GetUtcNow() });
-
-        var accepted = 0;
-        var rejected = 0;
-
-        // Each device's standing is read once a cycle, however many of its replies it takes.
-        var standings = new Dictionary<Guid, DeviceStanding>();
-
-        // The order the service took them in; its stamp is in seconds, so two replies in the
-        // same second are put in the order the people made them.
-        foreach (var record in replyPage.Replies.OrderBy(record => record.ServerTimestamp).ThenBy(record => record.Reply.RepliedAt))
+        return listed switch
         {
-            var reply = record.Reply;
-            var snapshot = await _notifications.GetAsync(reply.NotificationId, cancellationToken).ConfigureAwait(false);
+            Ok<PullNotificationRepliesResponse>(var replyPage) => await ProcessedAsync(replyPage).ConfigureAwait(false),
+            Error error => error,
+        };
 
-            if (!AlreadyProcessed(record, snapshot))
+        async Task<Result<(int Accepted, int Rejected)>> ProcessedAsync(PullNotificationRepliesResponse replyPage)
+        {
+            _state.Save(_state.Current with { LastReplyPoll = _time.GetUtcNow() });
+
+            var accepted = 0;
+            var rejected = 0;
+
+            // Each device's standing is read once a cycle, however many of its replies it takes.
+            var standings = new Dictionary<Guid, DeviceStanding>();
+
+            // The order the service took them in; its stamp is in seconds, so two replies in the
+            // same second are put in the order the people made them.
+            foreach (var record in replyPage.Replies.OrderBy(record => record.ServerTimestamp).ThenBy(record => record.Reply.RepliedAt))
             {
-                Result<NotificationAnswer> outcome;
+                var reply = record.Reply;
+                var snapshot = await _notifications.GetAsync(reply.NotificationId, cancellationToken).ConfigureAwait(false);
 
-                if (record.OwnerId != me.OwnerId)
+                if (!AlreadyProcessed(record, snapshot))
                 {
-                    outcome = Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyForeignOwner());
+                    Result<NotificationAnswer> outcome;
+
+                    if (record.OwnerId != me.OwnerId)
+                    {
+                        outcome = Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyForeignOwner());
+                    }
+                    else
+                    {
+                        var paired = await FromPairedDeviceAsync(record, snapshot, me, standings, cancellationToken).ConfigureAwait(false);
+
+                        // Stop here, before the delete: the reply is listed again next cycle.
+                        if (paired is Error unread) return Result.Failure<(int, int)>(unread);
+
+                        outcome = paired is Ok<bool> { Value: true }
+                            ? await _replies.AcceptReplyAsync(ToReply(record, me), cancellationToken).ConfigureAwait(false)
+                            : Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyUnpairedDevice());
+                    }
+
+                    // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+                    var taken = outcome switch
+                    {
+                        Ok<NotificationAnswer> => Accept(),
+                        Error refusal => Refuse(refusal),
+                    };
+
+                    if (taken) accepted++;
+                    else rejected++;
+
+                    bool Accept()
+                    {
+                        MarkDirty(reply.NotificationId);
+                        return true;
+                    }
+
+                    bool Refuse(Error refusal)
+                    {
+                        // Logged by id and code only: an open answer is the person's own text.
+                        LogReplyRejected(_log, reply.Id, reply.NotificationId, refusal.Code);
+
+                        // A reply to a notification this instance does not hold has nowhere to
+                        // say so; it is only deleted.
+                        if (snapshot is not null) Reject(record, refusal);
+                        return false;
+                    }
                 }
-                else
+
+                var deleted = await _client.DeleteReplyAsync(reply.Id, cancellationToken).ConfigureAwait(false);
+                if (deleted is Error notDeleted && notDeleted.Code != SyncErrorCodes.NotificationReplyNotFound)
                 {
-                    var paired = await FromPairedDeviceAsync(record, snapshot, me, standings, cancellationToken).ConfigureAwait(false);
-
-                    // Stop here, before the delete: the reply is listed again next cycle.
-                    if (paired is Error unread) return Result.Failure<(int, int)>(unread);
-
-                    outcome = paired is Ok<bool> { Value: true }
-                        ? await _replies.AcceptReplyAsync(ToReply(record, me), cancellationToken).ConfigureAwait(false)
-                        : Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyUnpairedDevice());
-                }
-
-                // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
-                var taken = outcome switch
-                {
-                    Ok<NotificationAnswer> => Accept(),
-                    Error refusal => Refuse(refusal),
-                };
-
-                if (taken) accepted++;
-                else rejected++;
-
-                bool Accept()
-                {
-                    MarkDirty(reply.NotificationId);
-                    return true;
-                }
-
-                bool Refuse(Error refusal)
-                {
-                    // Logged by id and code only: an open answer is the person's own text.
-                    LogReplyRejected(_log, reply.Id, reply.NotificationId, refusal.Code);
-
-                    // A reply to a notification this instance does not hold has nowhere to
-                    // say so; it is only deleted.
-                    if (snapshot is not null) Reject(record, refusal);
-                    return false;
+                    // Stop here: the reply is still listed next time, and processing it again
+                    // only deletes it.
+                    return notDeleted;
                 }
             }
 
-            var deleted = await _client.DeleteReplyAsync(reply.Id, cancellationToken).ConfigureAwait(false);
-            if (deleted is Error notDeleted && notDeleted.Code != SyncErrorCodes.NotificationReplyNotFound)
-            {
-                // Stop here: the reply is still listed next time, and processing it again
-                // only deletes it.
-                return notDeleted;
-            }
+            return (accepted, rejected);
         }
-
-        return (accepted, rejected);
     }
 
     /// <summary>
@@ -618,6 +790,24 @@ public sealed partial class NotificationSyncSession
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Leaving notification {NotificationId} out of the push, because the sync service would refuse it. {Reason}")]
     private static partial void LogNotificationLeftOutOfPush(ILogger logger, Guid notificationId, string reason);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Screenshot {Index} of notification {NotificationId} is gone from disk, unreadable or past its bound; it is left out of the push.")]
+    private static partial void LogScreenshotUnreadable(ILogger logger, Guid notificationId, int index);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Screenshot {Index} of notification {NotificationId} is held open by another program; the notification waits for the next cycle.")]
+    private static partial void LogScreenshotBusy(ILogger logger, Guid notificationId, int index);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Screenshot {Index} of notification {NotificationId} is still held open by another program; it is left out of the push.")]
+    private static partial void LogScreenshotBusyLeftOut(ILogger logger, Guid notificationId, int index);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The attachment store refused screenshot {Index} of notification {NotificationId} ({Code}); it is left out of the push.")]
+    private static partial void LogScreenshotRefused(ILogger logger, Guid notificationId, int index, string code);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Screenshot {Index} of notification {NotificationId} did not upload ({Code}); the notification waits for the next cycle.")]
+    private static partial void LogScreenshotUploadFailed(ILogger logger, Guid notificationId, int index, string code);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The sync service did not find the screenshots notification {NotificationId} names, so it was not written; they are uploaded again next cycle.")]
+    private static partial void LogNotificationAttachmentsMissing(ILogger logger, Guid notificationId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The sync service holds notification {NotificationId} under another owner instance, so it was not written.")]
     private static partial void LogNotificationNotOwned(ILogger logger, Guid notificationId);

@@ -43,11 +43,11 @@
     because it is what every layout rule in app.css is written against.
 
     There are seven, and exactly one of them renders: the workspace — the main view
-    the view switch picks, Tasks or Roadmap — the tools surface, the dashboard, the
+    the view switch picks, Tasks or Roadmap — the tools surface, Insights, the
     session list, the pull requests list, the Inbox and the Devbook. The Inbox and
     then the Devbook took the screen when each outgrew a side pane (local ADR 0022,
     amendments of 2026-10-12 and 2026-10-15); the four before them are takeovers —
-    Dev PC Management, the Dashboard and
+    Dev PC Management, Insights and
     Sessions are whole domains, and opening one means the reader has stopped
     looking at the backlog, so it takes the screen and hides every other domain
     concern rather than docking beside them. The roadmap was one of them until it
@@ -63,10 +63,10 @@
     shows the workspace.
 
     What is inside a surface is not the shell's business: Inbox, Backlog
-    Management, Devbook, Roadmap, Dev PC Management, Sessions and the
-    Dashboard each render themselves from their own project, and the only thing
+    Management, Devbook, Roadmap, Dev PC Management, Sessions and
+    Insights each render themselves from their own project, and the only thing
     that crosses between them here is the repository scope handed to the knowledge
-    pane and the dashboard, and the triaged item handed back from the inbox.
+    pane and Insights, and the triaged item handed back from the inbox.
 *@
 
 @* Read as this render begins, so a change that lands after it is compared with
@@ -85,8 +85,8 @@
        here.
 
        One row at every width. When the row runs out of room the navigation
-       options give up their words before anything wraps, in tiers — the
-       Dashboard first, then the Goals group, then the Inbox, then the view
+       options give up their words before anything wraps, in tiers —
+       Insights first, then the Goals group, then the Inbox, then the view
        switch — and keep their glyphs. backlogHeaderFit in app.js measures the row
        and picks the fewest tiers that fit; the word stays in the button as a
        visually hidden span, so the option's name does not change, and its title
@@ -142,9 +142,6 @@
                                   OnClick="ToggleInbox">
                         <InboxIcon />
                         <span class="header-nav-label header-nav-label--tier-3">Inbox</span>
-                        <FeatureStatusBadge Status="@FeatureStatusSlug(AppFeatures.InboxPane)"
-                                            Title="@FeatureStatusTitle(AppFeatures.InboxPane)"
-                                            TestId="inbox-feature-status" />
                     </ToggleButton>)
                 }
 
@@ -228,7 +225,7 @@
                    destination, so it follows the view switch rather than leading the
                    header (interaction-guidelines.md#shell-header). One repository on a
                    plain press, one more with Ctrl held — while the task list, the
-                   dashboard or the session list is on screen; see ScopeRepository below.
+                   Insights or the session list is on screen; see ScopeRepository below.
                    The anchor — the first one taken, the one Devbook reads — is marked
                    only once a second chip is pressed. Fused, because the repositories
                    are siblings read as one control, several of which can be on at once.
@@ -417,7 +414,7 @@
                 }
             </ButtonGroup>
 
-            @* The remaining takeovers, loose: the Dashboard and Dev PC Management's
+            @* The remaining takeovers, loose: Insights and Dev PC Management's
                Tools, related only by each taking the screen. The takeover on screen is
                one field because a takeover cannot coexist with the workspace or
                with another takeover, and a group of pressed states describes that
@@ -527,7 +524,7 @@
                blocks nothing when GitHub cannot be reached.
 
                Only while the task list is on screen — the list is what a check
-               refreshes, and the dashboard fetches from GitHub on its own.
+               refreshes, and Insights fetches from GitHub on its own.
 
                AppButton rather than IconButton for its Busy: a check takes as long
                as GitHub does, so the glyph gives way to a spinner and the button
@@ -563,7 +560,7 @@
             @* Offered while there is content to ask about — while at least one area
                with an Ask AI source behind it is on screen. The panel answers from that
                area's own content, not from what the screen is showing of it, so a
-               takeover no longer hides the button: the Dashboard and Tools are areas
+               takeover no longer hides the button: Insights and Tools are areas
                too. What does hide it is a screen with no area at all, which is the one
                case where the button would open nothing about this screen. *@
             @if (AiAssistantOffered)
@@ -712,7 +709,7 @@
 
        A takeover is a module's surface, rendered from its catalog entry (local ADR
        0043 §1) with the query this window shows it with: the Inbox, the Devbook,
-       the session and pull request lists, the Dashboard, the notification centre and
+       the session and pull request lists, Insights, the notification centre and
        Tools. Escape closes it, as the takeovers always closed, except where its
        registration keeps Escape for keys of its own — the Inbox, which uses it to
        leave triage, so it carries no Escape-closes marker and no surface key
@@ -937,7 +934,7 @@
         _tasksViewWiring = Services.GetService<TasksViewWiring>();
         WireTasksViews();
 
-        // The Dashboard's Ask AI, which only this window offers: Ask AI stays in the
+        // Insights' Ask AI, which only this window offers: Ask AI stays in the
         // main window (local ADR 0043 §4).
         _dashboardWiring = Services.GetService<Backlog.Modules.Insights.UI.InsightsSurfaceWiring>();
         WireInsights();
@@ -1184,7 +1181,7 @@
 
     /// <summary>Whether what is on screen can show several repositories at once:
     /// the task list, the Calendar — whose Tasks layer the scope narrows (local ADR
-    /// 0056 §2) — the Dashboard, the session list, or the pull requests list —
+    /// 0056 §2) — Insights, the session list, or the pull requests list —
     /// and the Inbox, which shows none but routes into the list: it sat beside the
     /// list before it took the screen, and a triage session must not cost the reader
     /// the scope the list goes back to.
@@ -1240,7 +1237,7 @@
     /// <summary>The sentence under the panel's title, naming the area that answers.</summary>
     private string AiPanelBody => $"Answers from the {OpenAiArea?.AreaTitle} content.";
 
-    /// <summary>Whether the loose takeover group — the Dashboard, Notifications, Tools and the Atlas — is
+    /// <summary>Whether the loose takeover group — Insights, Notifications, Tools and the Atlas — is
     /// offered at all: with both features off it would be an empty group. Sessions
     /// and Pull requests have a group of their own. The name is older than that and
     /// is kept; nothing persists it.</summary>
@@ -1616,11 +1613,11 @@
         wiring.LinkedWork = _linkedWork;
     }
 
-    /// <summary>The window's Dashboard wiring, or null in a host that composes none.</summary>
+    /// <summary>The window's Insights wiring, or null in a host that composes none.</summary>
     private Backlog.Modules.Insights.UI.InsightsSurfaceWiring? _dashboardWiring;
 
-    /// <summary>What the shell hands the Dashboard's parts: their Ask AI, while the
-    /// assistant is on and a Dashboard source answers — again whenever a feature switch
+    /// <summary>What the shell hands Insights' parts: their Ask AI, while the
+    /// assistant is on and an Insights source answers — again whenever a feature switch
     /// moves that. Raised on this page's dispatcher, which owns the panel it opens.</summary>
     private Func<string, Task>? _dashboardAskAi;
 
@@ -1935,16 +1932,16 @@
     /// render: see <see cref="AskAiQuestion"/>.</summary>
     private void KeepAiQuestion(string question) => _aiQuestion = question;
 
-    /// <summary>Whether the Dashboard's parts offer Ask AI: the assistant is on and a
-    /// Dashboard source was composed, so the panel the control opens can answer.</summary>
+    /// <summary>Whether Insights' parts offer Ask AI: the assistant is on and an
+    /// Insights source was composed, so the panel the control opens can answer.</summary>
     private bool InsightsAskAiOffered =>
         IsFeatureEnabled(AppFeatures.AiAssistant) && _aiSources.ContainsKey("insights");
 
     /// <summary>
-    /// A dashboard part's Ask AI: the panel opens on the Dashboard with a question
+    /// An Insights part's Ask AI: the panel opens on Insights with a question
     /// that names the part, for the reader to finish.
     /// <para>
-    /// The chart goes into the question and not into the content. The Dashboard's
+    /// The chart goes into the question and not into the content. Insights'
     /// source sends every tab's figures whichever part was pressed, because what is on
     /// screen is not a source's business; the reader's question is where something
     /// about the screen belongs, and the prefix is just the start of one. A question
@@ -2084,7 +2081,8 @@
     private const string InboxPaneId = "inbox-pane";
 
     /// <summary>Whether the Inbox has the screen. The same shape as the takeovers
-    /// above: its flag switched off returns the reader to the workspace.</summary>
+    /// above: a host with no Inbox surface registered returns the reader to the
+    /// workspace.</summary>
     private bool InboxVisible => TakeoverVisible(InboxSurfaceId);
 
     /// <summary>Whether there is any knowledge to offer: the Devbook's surface in the
@@ -2407,7 +2405,7 @@
     /// Everything the shell draws that a Tasks or Inbox change can move without one
     /// of the shell's own events firing: the scope chips and the Brain chip, the
     /// Colors switch and the identity marks, the GitHub check, the Devbook option and
-    /// surface and what the Devbook reads — and through the scope, what the Dashboard and
+    /// surface and what the Devbook reads — and through the scope, what Insights and
     /// the two lists are handed. The rest of the page moves only by the shell's own
     /// handlers, which draw it anyway.
     /// <para>
@@ -2680,7 +2678,7 @@
     /// The scope holds several repositories only while something on screen can show
     /// several — see <see cref="RepositoryScopeTakesSeveral"/>.
     /// <para>
-    /// Several at once is a list affordance: the backlog list and the dashboard can
+    /// Several at once is a list affordance: the backlog list and Insights can
     /// show more than one repository, and Tools shows none. So when the list goes —
     /// left behind for a screen that cannot show several — the scope drops back to
     /// the anchor, the repository the Devbook reads. Called from every path that
@@ -2788,7 +2786,7 @@
     /// </para>
     /// <para>
     /// The modifier counts only while what is on screen can show several — the task
-    /// list, the Dashboard, or the session list; see <see cref="RepositoryScopeTakesSeveral"/>. Without
+    /// list, Insights, or the session list; see <see cref="RepositoryScopeTakesSeveral"/>. Without
     /// one of those there is nothing a second repository could be shown in, so the
     /// press is an ordinary one.
     /// </para>

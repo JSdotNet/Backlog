@@ -50,6 +50,12 @@ graph LR
     u27["Scheduled package update"]:::trial
     u28["Scheduled reports"]:::trial
     u29["Scheduled security review"]:::candidate
+    u30["Plugins from versioned marketplaces"]:::adopted
+    u31["Skills loaded on demand"]:::adopted
+    u32["MCP servers for live state"]:::adopted
+    u33["Flows configured by the stack config"]:::adopted
+    u34["Backlog Tools skills"]:::adopted
+    u35["Devbook convention and its tools"]:::adopted
     u01 --- specify
     u01 --- thread
     u02 --- specify
@@ -84,11 +90,17 @@ graph LR
     u27 --- upkeep
     u28 --- operate
     u29 --- operate
+    u30 --- harness
+    u31 --- harness
+    u32 --- harness
+    u33 --- harness
+    u34 --- harness
+    u35 --- harness
     u01 -->|agreed spec| u02
     u01 -->|apply-change| u05
     u02 -->|prompt entries| u06
     u03 -->|effort:| u02
-    u04 -->|answers in the chapter| u01
+    u04 -->|chapter fixes an answer needs| u01
     u05 -->|verify| u15
     u05 -->|spec check| u17
     u06 -->|through the gate| u05
@@ -117,7 +129,7 @@ hand-off its `feeds` records.
   - pasted plan items and the code gate at `code`
   - the QA agent and Personal Validation at `verify`
 
-  Five more adopted usages are the `harness` they stand on. All twelve have recorded evidence. No
+  Eleven more adopted usages are the `harness` they stand on. All eighteen have recorded evidence. No
   usage in the `upkeep` loop is adopted, and neither is any whose home is `integrate`,
   `release` or `operate`.
 - **Trial is wired, not proven.** None of the twelve `trial` usages has recorded evidence:
@@ -138,7 +150,8 @@ hand-off its `feeds` records.
   at `verify`; the sync sweeps that would level it between runs are a `candidate`. The
   upkeep loop's devbook and instruction schedules land draft pull requests at `integrate`;
   package update leaves each major bump to a person. The harness holds what
-  every session stands on: roles, worktrees, rules, run tracking, and telemetry. It also
+  every session stands on: plugins, skills, MCP servers, the stack config, roles, worktrees,
+  rules, run tracking, and telemetry. It also
   holds the limits every schedule runs under, and the retired guidance servers.
 
 ## Usage files
@@ -150,6 +163,7 @@ hand-off its `feeds` records.
 | `03-test.md` | Proving a change: the QA agent, repository procedures, devbook checks around a flow, and Personal Validation. |
 | `04-release-operate.md` | Getting a change to `main` and a production failure back into the loop. |
 | `05-unattended-runs.md` | The schedules selected from the catalog, and what an unattended run may and may not do. |
+| `06-harness.md` | What every session stands on: plugins, skills, MCP servers, the stack config, Backlog Tools, and the devbook convention. |
 | `concepts.md` | The ideas the practices above rest on. |
 
 `02-code.md` holds these usages:
@@ -166,18 +180,111 @@ hand-off its `feeds` records.
 
 ## What the adoption left out
 
-The `devbook-adoption` plan took the stack almost whole; local ADR 0016's status table
-records what landed. Three parts were left out on purpose, and none has a chapter, because
-nobody works that way here:
+The parts of the stack left out on purpose have no chapter, because nobody works that way
+here; [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status)
+names each and why. The `security-review` schedule stays a
+[candidate](05-unattended-runs.md#scheduled-security-review).
 
-| Left out | Why |
-| --- | --- |
-| `devbook-collaboration` | Dropped at the owner's decision on 2026-09-28. It is not installed or stamped. |
-| The `security-review` schedule | The owner kept it unselected: CodeQL and Dependabot run in CI instead. |
-| The `devbook-update` schedule | Added to the catalog in 1.10.0 and not taken. Stack updates run by hand through `devbook-config:update`. |
+## AI development vocabulary
 
-`decide-adoption-scope` had asked for `devbook-collaboration`, and `05-unattended-runs.md`
-keeps the `security-review` schedule as a `candidate`.
+The [AI Coding Dictionary](https://www.aicodingdictionary.com/) names the
+concepts of agent-driven development. The tables below index its terms: the
+right-hand column says what each denotes **in this repository** and links the chapter
+that records the usage, or the `.devbook/tech` chapter that registers the technology.
+
+### The model
+
+| Term | In this repository |
+|---|---|
+| Model provider | Two: Anthropic for the harness, via [Claude Code](../tech/ai-development.md#claude-code), and [Azure AI Foundry](../tech/cloud.md#azure-ai-foundry) for the product |
+| Model, inference, next-token prediction, parameters, training | Vendor-side concepts. Nothing here configures them. |
+| Harness | [Claude Code](../tech/ai-development.md#claude-code) |
+| Effort | Not configured. `CLAUDE.md` records that this repository sets no model or effort override. |
+| Token, input/output tokens, cache tokens, prefix cache | Not configured. The product measures them: [Insights](../domain/insights/context.md#ai-usage-metrics). |
+| Non-determinism | Why the [testing layer](../tech/testing.md) exists in the shape it does. |
+
+- **Effort:** Runs take each plugin's default.
+- **Non-determinism:** Deterministic checks (`dotnet test`, the devbook-meta check, CodeQL)
+  gate what a non-deterministic agent produces.
+
+### Sessions, context windows, and turns
+
+| Term | In this repository |
+|---|---|
+| Agent | Every `flow-*` run of the [delivery engine](06-harness.md#flows-configured-by-the-stack-config), plus its [specialist agents](02-code.md#roles-bound-to-specialist-agents) |
+| Session | One worktree's run, the isolation unit: a [worktree session per change](02-code.md#worktree-session-per-change), on [Git](../tech/tooling.md#git) |
+| System prompt | Composed from the harness plus [repository instruction files](02-code.md#rules-wrapped-per-host) |
+| Context window | The budget a run's record on the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces) outlives: a resumed session reattaches to it |
+| Turn, stateful, stateless | Harness-level. The repository's own statefulness is the dashboard run record and the checked-in devbook folders. |
+
+- **Session:** `.claude/` holds per-session state.
+
+### Tools and environment
+
+| Term | In this repository |
+|---|---|
+| MCP | [MCP servers for live state](06-harness.md#mcp-servers-for-live-state) |
+| Tool, tool call, tool result | The MCP surfaces above, plus the harness's own file and shell tools |
+| Environment | [.NET Aspire](../tech/shared.md#net-aspire)'s app model: a running system, logs, and traces for an agent to observe |
+| Filesystem | The worktree. `.agents/rules/context-loading.md` limits which devbook folders a given workflow may read. |
+| Sandbox | The git worktree, plus `aspire start --isolated` for ports and user-secrets state |
+| Permission mode, permission request | Harness-level and unpinned. The repository-level equivalent is Personal Validation, which no run may skip. |
+
+- **MCP:** The servers are Backlog's own, Aspire, [Playwright](../tech/testing.md#playwright), Microsoft Learn, and the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces). Guidance is not one of them. It is checked in under
+  `.devbook/arc42/adr/guidelines/` and `.devbook/design/`.
+
+### Failure modes
+
+| Term | In this repository |
+|---|---|
+| Knowledge cutoff | Why agents consult the `microsoft-learn` MCP server and the guidelines under `.devbook/arc42/adr/guidelines/` rather than memory |
+| Parametric vs. contextual knowledge | The whole reason the five `.devbook/` folders are checked in: project facts are read, not recalled |
+| Attention degradation, smart zone | Why long runs hand off rather than continue, and why chapters are kept short |
+| Hallucination | Deterministic checks catch it: a broken `depends-on` fails the devbook-meta check, a wrong API the build |
+| Sycophancy | Every `flow-*` run closes on a review and on Personal Validation: a person decides, not the agent |
+
+### Handoffs
+
+| Term | In this repository |
+|---|---|
+| Handoff, handoff artifact | The run record on the [delivery surfaces](02-code.md#run-tracking-on-delivery-surfaces): a resumed session reattaches instead of opening a duplicate |
+| Compaction, autocompact, clearing | Harness-level. The standing brief and the devbook folders make a fresh session cheap to start. |
+| Primary source | The code, `Directory.Packages.props`, the workflows, `.devbook/arc42` — what a `.devbook/tech` chapter is written *from* |
+| Secondary source | This folder. `.devbook/tech` records outcomes and `.devbook/arc42` the reasoning; `.devbook/arc42` wins a disagreement. |
+| Spec, ticket | Backlog entries (local ADR 0007) and the GitHub issues they sync with |
+
+### Memory and steering
+
+| Term | In this repository |
+|---|---|
+| AGENTS.md | `AGENTS.md`, imported by `CLAUDE.md` — see [repository instruction files](02-code.md#rules-wrapped-per-host) |
+| Context pointer | Every `related` and `depends-on` reference, and the standing brief's links into `.agents/rules/` |
+| Progressive disclosure | The design of the whole devbook convention, from a short brief down to its chapters |
+| Skill | [Skills loaded on demand](06-harness.md#skills-loaded-on-demand): the plugin `flow-*` and `schedule-*` skills, and the `.agents/skills/` procedures |
+| Subagent | [Roles bound to specialist agents](02-code.md#roles-bound-to-specialist-agents) — `architecture:architect`, `csharp-coding:coding`, `qa:qa`, and the rest |
+| Memory system | Not adopted. Cross-session state is the checked-in devbook folders and the delivery surfaces' run record. |
+
+- **Progressive disclosure:** A short brief points at scoped instruction files, which point
+  at chapters, which point at each other.
+- **Memory system:** Keeping cross-session state in those two places is deliberate, because
+  a human can read both.
+
+### Patterns of work
+
+| Term | In this repository |
+|---|---|
+| Automated check | The deterministic gates listed below |
+| Automated review | The [scheduled merge review](05-unattended-runs.md#scheduled-merge-review), and the `phase-verify` stage every code-modifying flow runs |
+| Human review | [Personal Validation](03-test.md#personal-validation-gate) — the gate no flow may skip and no agent may self-approve |
+| Human-in-the-loop | The default mode of every `flow-*` run |
+| AFK | The [unattended runs](05-unattended-runs.md) selected from the `delivery-schedule` catalog |
+| AX | What `src/Harness/` is for: it gives the UI a URL an agent can drive |
+| DX | The Aspire one-command start, and MSBuild defaults a new project cannot forget |
+| Design concept, grilling, prototyping | `.devbook/design/` and the `ux-design` plugin's wireframe and review skills |
+| Vibe coding | Explicitly not the model here: the [code gate](02-code.md#code-gate-through-flow-code) exists to prevent it |
+
+- **Automated check:** `dotnet test`, `dotnet build`, CodeQL, the devbook-meta check and `check-metadata.mjs`, and `apksigner verify`.
+- **AX:** An agent cannot drive a MAUI head, so the harnesses serve the same UI at a URL.
 
 ## Reading and extending the folder
 

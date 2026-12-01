@@ -230,7 +230,7 @@
 
     private const string ContextCode = """
         <DomainContextView ContextName="@context.DisplayName"
-                           ContextSummary="@DomainViewContextPage.Summary(mapKind, overview.Deployment, context.Status)"
+                           ContextSummary="@DomainViewContextPage.Summary(mapKind, overview.Host, context.Status)"
                            Overview="@(DomainContextOverview.Read(contextMd, contextPath, otherFilesWithPaths) with { Subdomain = mapKind })"
                            Neighbours="@DomainNeighbours.Read(dependenciesMd, dependenciesPath)"
                            DocumentPath="@contextPath"

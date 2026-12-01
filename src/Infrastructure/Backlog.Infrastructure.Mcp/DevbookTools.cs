@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 
 using ModelContextProtocol.Server;
 
@@ -327,7 +328,7 @@ public sealed class DevbookTools(
         // Containment is decided on the spelling, and a link makes the spelling
         // lie: a folder in the Brain that links to the user profile would pass
         // ResolveWithin and serve whatever is behind it as a note.
-        if (ChapterPaths.PassesThroughLink(location.FullPath, fullPath))
+        if (LocalPaths.PassesThroughLink(location.FullPath, fullPath))
         {
             throw RepositoryScope.Failure(Error.Validation(
                 "chapter.not_a_chapter",

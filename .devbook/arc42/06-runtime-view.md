@@ -319,9 +319,8 @@ sequenceDiagram
   - a `DeletedAt` hides the row, which is kept so page order never changes the result;
   - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0009), a `note` folds into its own view (ADR 0025).
 - **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0032).
-- **The roadmap plan is kept the same way.** A `roadmap-plan` document — or a `work-plan` one, its kind since local ADR 0073 §10 — is taken out of the page whole, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
-- **My Day is arithmetic**, as `.devbook/domain/work/domain.md#my-day` defines it. With Clear My Day overnight on, the list is the rows whose `in_my_day_on` is the phone's local date and whose status is not `archived`. With it off, an unfinished row with an earlier date stays. A row with `completed_on` today is in Done today. The phone applies the desktop's rule (ADR 0032 §5).
-- **A plan is in by the same rule.** Its stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug; it is finished on the day its last entry was ticked. Each plan in is one line above the task groups: name, done of total and run state, never its entries. The phone has no session queue, so the run state reads off the entries alone: In progress, Blocked, the ready count, Draft or Done.
+- **The roadmap plan is kept the same way.** A `roadmap-plan` document, or a `work-plan` one since local ADR 0073 §10, is taken out of the page whole. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
+- **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
 - **Other rows group by agenda time** against the phone's clock into Now, Agenda and Anytime today (`.devbook/domain/work/features.md#my-day`); a carried row has none and sits in Anytime today.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
 - **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0005).
@@ -359,8 +358,7 @@ sequenceDiagram
 ```
 
 - **The phone never spawns an occurrence.** The desktop's merge runs Occurrence Spawning, as the desktop's own tick does. The successor is a desktop write that the next sync pushes and the phone pulls.
-- **Nothing spawns twice.** A re-pull changes nothing, because the merge refuses a version it holds. A task that arrives already ticked, never seen before, spawns nothing. Two desktops derive the same successor id, so the replica keeps one document. A desktop holding the successor, live or deleted, spawns nothing.
-- **An untick leaves the successor**, as the desktop's own untick does (`.devbook/domain/work/domain.md#occurrence-spawning`).
+- **Nothing spawns twice.** The merge refuses a version it holds, and two desktops derive the same successor id, so the replica keeps one document. Which tick spawns and which does not is [Recurring tasks](../domain/work/requirements.md#recurring-tasks).
 
 ## Sync Item Lifecycle
 
@@ -532,7 +530,7 @@ sequenceDiagram
 related: [".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/features.md#notes", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#capture-attachments", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md"]
 ```
 
-A note (`.devbook/domain/inbox/domain.md#note`) and a meeting are the Inbox items that sync both ways; a meeting travels as a note does. The phone pulls every note and pushes those it creates or edits; the desktop pushes its own edits and a tombstone on archive or delete. Both sides are built. `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md` records why notes ride the task feed.
+A note (`.devbook/domain/inbox/domain.md#note`), a meeting and a journal are the Inbox items that sync both ways; a meeting and a journal travel as a note does, with their kind beside the note type. The desktop hands each journal it pulls to the Brain, which appends the day's new lines (local ADR 0076 §7). The phone pulls every note and pushes those it creates or edits; the desktop pushes its own edits and a tombstone on archive or delete. Both sides are built. `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md` records why notes ride the task feed.
 
 ![A note syncing both ways](c4:mobile-note-sync)
 
@@ -543,7 +541,7 @@ The phone's tab upserts the `note_view` row with `UpdatedAt` now and server stam
 - **Pushed through the outbox.** The row is written at once, and the entry takes every outbox entry's order, backoff and waiting marker. A retry is idempotent. Each edit is its own entry, so offline edits go out in order. An edit is never stamped earlier than the copy it replaces, so a slow phone clock cannot undo it.
 - **The desktop owns triage.** Its merge hands each `note` document to the Inbox's note port, which creates the item or applies the later edit by the note's `edited_at`. On each push the desktop sends every live note it changed itself and has not pushed yet. A flag tracks these rather than a watermark, because a note's stamp may come from the phone's clock. A note it only pulled is never sent back. A local change is stamped after the copy it replaces, whatever the clocks say.
 - **Archive and delete.** The acknowledgement outbox pushes the tombstone as a `note` document, and the phone drops the row on its next pull. A phone edit arriving after the archive or deletion leaves it standing and owes the tombstone again under a later stamp. The deleted id is kept, so no later copy remakes it. The phone never pushes a tombstone.
-- **Files keep their own path.** Photos and files travel as **Capture Attachments** describes, uploaded before the note document that names them; an edit uploads only added files. The service releases them when it takes the note's tombstone, as for a capture. A note edit that drops a file releases that file: `PushTasksCommand` reads the dropped files from the copy the replica held before the push and releases only those the note the replica holds after it no longer names, so an edit refused as stale releases nothing (local ADR 0049 amending ADR 0014).
+- **Files keep their own path.** Photos and files travel as **Capture Attachments** describes, uploaded before the note document that names them; an edit uploads only added files. The service releases them when it takes the note's tombstone, as for a capture. A note edit that drops a file releases that file (local ADR 0049 amending ADR 0014). `PushTasksCommand` reads the dropped files from the copy the replica held before the push. It releases only those that the note the replica holds after the push no longer names, so an edit refused as stale releases nothing.
 
 ## Notification Reply
 
@@ -583,11 +581,11 @@ sequenceDiagram
 
 - **The push carries no body.** It is data-only; the OS notification shows the title and summary. The phone pulls the feed before showing the entry, since the actions come from the pulled answer spec, and pulls the body when the person opens it.
 - **Only a transition pushes.** The service pushes when a notification is new or changes state; the owner's 10-minute presence re-push sends nothing.
-- **The tray answers only what fits.** A single-choice question with up to three choices gets one action per choice. An open answer gets an inline reply, beside up to two choices. Any other question, an owner-only one included, gets no actions; a tap opens the notification in the app.
+- **The tray answers only what fits.** Which questions get actions is [Answering from another device](../domain/notifications/requirements.md#answering-from-another-device); any other question opens in the app.
 - **An offline owner delays the answer, not the reply.** The reply waits in the `notificationReplies` container. The phone shows "delivers on wake" until Desktop A wakes, pulls and accepts it.
 - **A missed nudge costs only time.** Desktop A runs a full exchange on every nudge and one to catch up when its socket opens. While a question is open and the socket is down, it polls for replies every two minutes.
 - **The answer survives a restart.** Desktop A stores the accepted answer in SQLite before calling the source's handler and replays it to a handler that was not running. The handler must therefore accept the same answer twice.
-- **A late reply is rejected with its reason.** A reply to a question already answered or closed is rejected, and the phone shows which answer won.
+- **A late reply is rejected with its reason**, by the [Reply](../domain/notifications/domain.invariants.md#invariant-a-reply-to-a-closed-question-is-rejected) invariant, and the phone shows which answer won.
 
 ## Talk Note Attach
 

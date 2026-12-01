@@ -146,8 +146,9 @@ nor clears it. Each figure stays within
 [the bounds a figure has](domain.task.invariants.md#invariant-a-planned-hours-figure-is-more-than-none-and-at-most-a-day),
 and the task holds
 [one figure a day](domain.task.invariants.md#invariant-a-task-holds-one-planned-hours-figure-a-day).
-A recurring task's next occurrence starts with none, since the days belonged to
-this one.
+A recurring task's next occurrence
+[starts with none](requirements.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh),
+since the days belonged to this one.
 
 `attachment` names the one place on disk where the task's material lives, as an
 [Attachment](#attachment). It carries no invariant and is never validated. Its
@@ -208,9 +209,9 @@ machines:
 - `updated_at` is the moment the task last changed, in UTC.
   [Every edit restamps it](domain.task.invariants.md#invariant-every-edit-restamps-the-task),
   a change to `order` or `area` included, which is what makes those travel.
-  On this device it is also what a save is checked against: a task read from the
+  On this device it is also what a write is checked against: a task read from the
   store carries the `updated_at` it was read at, and
-  [a save made on an older version is refused](requirements.md#requirement-a-save-made-on-an-older-version-is-refused).
+  [a write made on an older version is refused](requirements.md#requirement-a-write-made-on-an-older-version-is-refused).
 - `deleted_at` makes the task a [Tombstone](domain.md#tombstone).
 
 Neither carries a lifecycle invariant, and the device writes both.

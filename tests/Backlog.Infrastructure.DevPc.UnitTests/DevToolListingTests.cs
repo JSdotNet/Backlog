@@ -34,13 +34,13 @@ public sealed class DevToolListingTests : IDisposable
         Directory.CreateDirectory(_temp.Combine(".tools"));
         Directory.CreateDirectory(_mirror);
 
-        _catalogPath = DevToolConfigurationPaths.FromRepositoryRoot(_temp.Path, "dev-pc").CatalogPath;
+        _catalogPath = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc).CatalogPath;
         _desktopConfig = [_temp.Combine("claude-desktop", "claude_desktop_config.json")];
         File.WriteAllText(_catalogPath, Catalog(_mirror));
     }
 
     private DevToolService Service(ScriptedRunner runner, int concurrency, TimeSpan? probeTimeout = null) =>
-        new(_catalogPath, runner, concurrency, probeTimeout, _desktopConfig);
+        new(_catalogPath, runner, concurrency, probeTimeout, _desktopConfig) { Machine = TestMachine.DevPc };
 
     public void Dispose() => _temp.Dispose();
 
@@ -185,7 +185,7 @@ public sealed class DevToolListingTests : IDisposable
         var catalog = await Service(new ScriptedRunner(), concurrency: 5).ListAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            _temp.Combine(".tools", Environment.MachineName.ToLowerInvariant(), "ai-tools.json"),
+            _temp.Combine(".tools", TestMachine.Folder, "ai-tools.json"),
             catalog.PcConfigPath,
             ignoreCase: true);
     }

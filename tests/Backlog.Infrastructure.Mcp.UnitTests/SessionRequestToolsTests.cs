@@ -39,7 +39,7 @@ public class SessionRequestToolsTests
         var entryId = Guid.Parse("cec5cf9f-a7c2-4d55-b487-eb1a2f9ded45");
         var request = Entry(entryId);
 
-        var answer = await _tools.ClaimSessionRequestAsync(request.Id, " manager-1 ", TestContext.Current.CancellationToken);
+        var answer = await _tools.ClaimSessionRequestAsync(request.Id, " manager-1 ", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(answer.Claimed);
         Assert.Null(answer.Refusal);
@@ -55,9 +55,9 @@ public class SessionRequestToolsTests
     public async Task A_claim_on_a_request_another_dispatcher_holds_reports_it_taken()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
-        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-2", TestContext.Current.CancellationToken);
+        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-2", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(answer.Claimed);
         Assert.Contains("Claimed", answer.Refusal, StringComparison.Ordinal);
@@ -70,10 +70,10 @@ public class SessionRequestToolsTests
     public async Task A_repeated_claim_by_the_holder_reports_it_held_without_renewing_the_lease()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
         _clock.Advance(TimeSpan.FromSeconds(30));
 
-        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(answer.Claimed);
         Assert.Null(answer.Refusal);
@@ -84,14 +84,14 @@ public class SessionRequestToolsTests
     public async Task A_claim_whose_lease_ran_out_can_be_taken_by_another_dispatcher()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         _clock.Advance(TimeSpan.FromMinutes(2));
 
         var listed = await _tools.ListSessionRequestsAsync("requested", TestContext.Current.CancellationToken);
         Assert.Equal(request.Id, Assert.Single(listed.Requests).Id);
 
-        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-2", TestContext.Current.CancellationToken);
+        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-2", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(answer.Claimed);
         Assert.Equal("manager-2", answer.Request.ClaimedBy);
@@ -103,7 +103,7 @@ public class SessionRequestToolsTests
         var id = Guid.NewGuid();
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            _tools.ClaimSessionRequestAsync(id, "manager-1", TestContext.Current.CancellationToken));
+            _tools.ClaimSessionRequestAsync(id, "manager-1", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains(id.ToString("D"), failure.Message, StringComparison.Ordinal);
     }
@@ -114,7 +114,7 @@ public class SessionRequestToolsTests
         var request = Entry();
 
         await Assert.ThrowsAsync<McpException>(() =>
-            _tools.ClaimSessionRequestAsync(request.Id, "  ", TestContext.Current.CancellationToken));
+            _tools.ClaimSessionRequestAsync(request.Id, "  ", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Equal(SessionRequestState.Requested, (await _queue.GetAsync(request.Id, TestContext.Current.CancellationToken))!.State);
     }
@@ -123,7 +123,7 @@ public class SessionRequestToolsTests
     public async Task Marking_started_records_the_session_and_ends_the_lease()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         var answer = await _tools.MarkSessionRequestAsync(request.Id, "Started", "manager-1", "session-a", TestContext.Current.CancellationToken);
 
@@ -134,11 +134,30 @@ public class SessionRequestToolsTests
         Assert.Null(answer.Request.LeaseEndsAt);
     }
 
+    /// <summary>The transcript id is the key: a dispatcher that reports the Claude desktop
+    /// app's id has the request stored under the transcript id the desktop record names,
+    /// and an id no record names yet is kept as reported.</summary>
+    [Theory]
+    [InlineData("local_1", "cli-1")]
+    [InlineData("cli-1", "cli-1")]
+    [InlineData("local_new", "local_new")]
+    public async Task Marking_started_stores_the_transcript_id_a_desktop_alias_resolves_to(string reported, string stored)
+    {
+        var tools = new SessionRequestTools(_queue, _clock, sessions: new StubSessionSource(StubSessionSource.Claude("cli-1", "local_1")));
+        var request = Entry();
+        await tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
+
+        var answer = await tools.MarkSessionRequestAsync(request.Id, "started", "manager-1", reported, TestContext.Current.CancellationToken);
+
+        Assert.True(answer.Marked);
+        Assert.Equal(stored, answer.Request.SessionId);
+    }
+
     [Fact]
     public async Task Marking_started_after_the_lease_ran_out_still_records_the_session_while_nobody_else_claimed()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
         _clock.Advance(TimeSpan.FromMinutes(3));
 
         var answer = await _tools.MarkSessionRequestAsync(request.Id, "started", "manager-1", "session-a", TestContext.Current.CancellationToken);
@@ -153,7 +172,7 @@ public class SessionRequestToolsTests
     public async Task Marking_started_without_a_session_id_is_refused_and_moves_nothing()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<McpException>(() =>
             _tools.MarkSessionRequestAsync(request.Id, "started", "manager-1", null, TestContext.Current.CancellationToken));
@@ -165,7 +184,7 @@ public class SessionRequestToolsTests
     public async Task Marking_released_puts_the_request_back_to_requested()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         var answer = await _tools.MarkSessionRequestAsync(request.Id, "released", "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -179,7 +198,7 @@ public class SessionRequestToolsTests
     public async Task A_dispatcher_that_does_not_hold_the_claim_cannot_mark_it()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         var answer = await _tools.MarkSessionRequestAsync(request.Id, "started", "manager-2", "session-b", TestContext.Current.CancellationToken);
 
@@ -216,7 +235,7 @@ public class SessionRequestToolsTests
         Assert.Equal("plan", plan.Kind);
         Assert.Equal("session-dispatch", plan.PlanTag);
         Assert.Null(plan.EntryId);
-        Assert.Equal("/backlog-tools:execute-plan +session-dispatch branch", plan.Brief);
+        Assert.Equal("/backlog-desktop:execute-plan +session-dispatch branch", plan.Brief);
     }
 
     [Fact]
@@ -256,7 +275,7 @@ public class SessionRequestToolsTests
     {
         var waiting = Entry();
         var claimed = Entry();
-        await _tools.ClaimSessionRequestAsync(claimed.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(claimed.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         var answer = await _tools.ListSessionRequestsAsync("Claimed", TestContext.Current.CancellationToken);
 
@@ -273,7 +292,7 @@ public class SessionRequestToolsTests
         var request = Entry();
         await _queue.SetPausedAsync(true, TestContext.Current.CancellationToken);
 
-        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(answer.Claimed);
         Assert.Equal("The session queue is paused.", answer.Refusal);
@@ -285,10 +304,10 @@ public class SessionRequestToolsTests
     public async Task The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim()
     {
         var request = Entry();
-        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
         await _queue.SetPausedAsync(true, TestContext.Current.CancellationToken);
 
-        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
+        var answer = await _tools.ClaimSessionRequestAsync(request.Id, "manager-1", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(answer.Claimed);
         Assert.Null(answer.Refusal);

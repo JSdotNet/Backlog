@@ -43,10 +43,37 @@ public sealed class C4ViewImages : IDevbookImageSource
     /// picture.</summary>
     public const string OpenLabel = "Open in the C4 model";
 
-    public RenderFragment? Image(string target, string caption, string? documentPath) =>
-        Resolve(target) is { } resolved
-            ? Draw(resolved.Workspace, resolved.View, string.IsNullOrWhiteSpace(caption) ? resolved.Entry.Title : caption)
-            : Next?.Image(target, caption, documentPath);
+    public RenderFragment? Image(string target, string caption, string? documentPath)
+    {
+        if (Resolve(target) is { } resolved)
+        {
+            return Draw(resolved.Workspace, resolved.View, string.IsNullOrWhiteSpace(caption) ? resolved.Entry.Title : caption);
+        }
+
+        if (ResolveImage(target) is { } image)
+        {
+            return DrawImage(image, string.IsNullOrWhiteSpace(caption) ? image.Title ?? image.Key : caption);
+        }
+
+        return Next?.Image(target, caption, documentPath);
+    }
+
+    /// <summary>The <see cref="C4ViewKind.Image"/> view an embed target names — a
+    /// component's code, drawn from its generated Mermaid file (devbook contract
+    /// 39) — or null. Looked up in the authored workspaces, which are the only ones
+    /// that can declare one.</summary>
+    public C4View? ResolveImage(string? target)
+    {
+        var key = Key(target);
+        if (key is null) return null;
+
+        foreach (var workspace in Catalog.Workspaces)
+        {
+            if (workspace.Workspace.Image(key) is { } image) return image;
+        }
+
+        return null;
+    }
 
     /// <summary>The view an embed target names, or null when it is not a <c>c4:</c>
     /// target or names no view the catalog can draw.</summary>
@@ -80,6 +107,14 @@ public sealed class C4ViewImages : IDevbookImageSource
         builder.AddComponentParameter(2, nameof(C4EmbeddedView.View), view);
         builder.AddComponentParameter(3, nameof(C4EmbeddedView.Caption), caption);
         builder.AddComponentParameter(4, nameof(C4EmbeddedView.OnOpen), OnOpen);
+        builder.CloseComponent();
+    };
+
+    private static RenderFragment DrawImage(C4View view, string caption) => builder =>
+    {
+        builder.OpenComponent<C4ImageEmbed>(0);
+        builder.AddComponentParameter(1, nameof(C4ImageEmbed.View), view);
+        builder.AddComponentParameter(2, nameof(C4ImageEmbed.Caption), caption);
         builder.CloseComponent();
     };
 }

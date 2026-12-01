@@ -47,6 +47,52 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         }
     }
 
+    private IBrainLifeLensChoice? LifeLens => services.GetService<IBrainLifeLensChoice>();
+
+    private IBrainLives? Lives => services.GetService<IBrainLives>();
+
+    /// <summary>The All / Work / Personal lens right of the tab strip (local ADR
+    /// 0076 §1), where the host composed the choice.</summary>
+    public RenderFragment? StripTrailing => LifeLens is { } lens
+        ? builder =>
+        {
+            builder.OpenComponent<BrainLifeLensSwitch>(0);
+            builder.AddComponentParameter(1, nameof(BrainLifeLensSwitch.Choice), lens);
+            builder.CloseComponent();
+        }
+        : null;
+
+    /// <summary>On Work or Personal, the notes of that life — the database's,
+    /// else the folders' (<see cref="IBrainLives"/>); on All, or with no lens
+    /// composed, every note.</summary>
+    public Func<string, bool>? NoteFilter
+    {
+        get
+        {
+            if (LifeLens?.Lens is not { } lens || lens == BrainLifeLens.All) return null;
+
+            var lives = Lives;
+            return path => lens.Shows(lives is null ? BrainLife.FromPath(path) : lives.LifeOf(path));
+        }
+    }
+
+    /// <summary>The lens moved, or the lives were read again after a rebuild —
+    /// so a tree the source's own notice reloaded before the lives were cleared
+    /// is read once more under the fresh ones.</summary>
+    public event Action? NoteFilterChanged
+    {
+        add
+        {
+            if (LifeLens is { } lens) lens.Changed += value;
+            if (Lives is { } lives) lives.Changed += value;
+        }
+        remove
+        {
+            if (LifeLens is { } lens) lens.Changed -= value;
+            if (Lives is { } lives) lives.Changed -= value;
+        }
+    }
+
     public RenderFragment? MenuHeadingTrailing => ShowHidden is { } showHidden
         ? builder =>
         {
@@ -90,9 +136,98 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         await context.OpenNoteAsync(inbox.Folder, path);
     }
 
+    private IBrainBookShelf? Shelf => services.GetService<IBrainBookShelf>();
+
+    private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
+
+    private IBrainJournal? Journal => services.GetService<IBrainJournal>();
+
+    /// <summary>
+    /// Three tabs are drawn whole, with no chapter tree beside them: the Books
+    /// collection as the shelf (local ADR 0076 §6), the Journal collection as the
+    /// journal with its days list (local ADR 0076 §7), and the inbox area as a
+    /// clarify queue (local ADR 0054, ADR 0076 §5) — the area tab that reads as
+    /// the inbox the way <see cref="BrainNoteText.InboxArea"/> picks it: named
+    /// Inbox, whatever folder <c>CONVENTIONS.md</c> declares it under, or in an
+    /// <c>_inbox</c> or <c>inbox</c> folder. Each only where the host composed its
+    /// port; every other tab is the chapter tree and the note. Asked on every
+    /// render: a name compare, no disk walk.
+    /// </summary>
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsJournal(tab) || IsInboxQueue(tab);
+
+    private bool IsShelf(DevbookTab? tab) =>
+        tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsJournal(DevbookTab? tab) =>
+        tab is not null && Journal is not null && string.Equals(tab.NoteType, BrainJournalText.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsInboxQueue(DevbookTab? tab) =>
+        tab is { NoteType: null, ListsFolder: true } && Inbox is not null && BrainNoteText.IsInbox(new BrainArea(tab.Label, tab.Folder, 0));
+
+    /// <summary>
+    /// The to-clarify count on the inbox tab itself, as the artboards "Inbox —
+    /// clarify queue" and "Structure" draw it: the notes in the inbox area the
+    /// life lens lets through, the number the queue's header counts. None on any
+    /// other tab, or while the host composed no inbox.
+    /// </summary>
+    public RenderFragment? TabTrailing(DevbookTab tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        if (!IsInboxQueue(tab) || Inbox is not { } inbox) return null;
+
+        var filter = NoteFilter;
+        return builder =>
+        {
+            builder.OpenComponent<BrainInboxTabCount>(0);
+            builder.AddComponentParameter(1, nameof(BrainInboxTabCount.Inbox), inbox);
+            builder.AddComponentParameter(2, nameof(BrainInboxTabCount.Brain), Source);
+            builder.AddComponentParameter(3, nameof(BrainInboxTabCount.NoteFilter), filter);
+            builder.CloseComponent();
+        };
+    }
+
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
+
+        if (IsShelf(tab.Tab) && Shelf is { } shelf)
+        {
+            var filter = NoteFilter;
+            return builder =>
+            {
+                builder.OpenComponent<BrainBookShelfView>(0);
+                builder.AddComponentParameter(1, nameof(BrainBookShelfView.Shelf), shelf);
+                builder.AddComponentParameter(2, nameof(BrainBookShelfView.Source), Source);
+                builder.AddComponentParameter(3, nameof(BrainBookShelfView.NoteFilter), filter);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsJournal(tab.Tab) && Journal is { } journal)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainJournalView>(0);
+                builder.AddComponentParameter(1, nameof(BrainJournalView.Journal), journal);
+                builder.AddComponentParameter(2, nameof(BrainJournalView.Schedule), services.GetService<IBrainJournalSchedule>());
+                builder.AddComponentParameter(3, nameof(BrainJournalView.LifeLens), LifeLens);
+                builder.AddComponentParameter(4, nameof(BrainJournalView.Clock), services.GetService<TimeProvider>() ?? TimeProvider.System);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsInboxQueue(tab.Tab) && Inbox is { } inbox)
+        {
+            var filter = NoteFilter;
+            return builder =>
+            {
+                builder.OpenComponent<BrainInboxQueue>(0);
+                builder.AddComponentParameter(1, nameof(BrainInboxQueue.Inbox), inbox);
+                builder.AddComponentParameter(2, nameof(BrainInboxQueue.Brain), Source);
+                builder.AddComponentParameter(3, nameof(BrainInboxQueue.NoteFilter), filter);
+                builder.CloseComponent();
+            };
+        }
 
         return builder =>
         {

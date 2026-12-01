@@ -48,19 +48,19 @@ public sealed class DevbookMenuReadingOrderTests : IDisposable
         var repo = TempDir();
         var domain = Path.Combine(repo, ".domain");
         Directory.CreateDirectory(domain);
-        File.WriteAllText(Path.Combine(domain, "context-map.md"), "# Context map");
         foreach (var context in DomainContexts)
         {
             Directory.CreateDirectory(Path.Combine(domain, context));
             File.WriteAllText(Path.Combine(domain, context, "domain.md"), $"# {context}");
         }
 
-        WriteStrayReadingOrder(domain, ".domain", "context-map.md", DomainContexts);
+        WriteStrayReadingOrder(domain, ".domain", DomainContexts[^1], DomainContexts);
 
         var tree = await LoadAsync(repo, "domain");
 
+        // No root document since devbook contract 39: the contexts by name.
         Assert.Equal(
-            ["context-map.md", .. DomainContexts.Order(StringComparer.Ordinal)],
+            [.. DomainContexts.Order(StringComparer.Ordinal)],
             tree.Children.Select(node => node.Path));
     }
 

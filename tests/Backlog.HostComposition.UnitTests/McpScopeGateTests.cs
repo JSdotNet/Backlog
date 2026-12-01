@@ -278,6 +278,52 @@ public sealed class McpScopeGateTests
         Assert.Equal(TestGrant, call.Caller);
     }
 
+    /// <summary>The question hook names an image: a <c>notify</c> whose arguments carry
+    /// <c>images</c> needs <c>runs:write</c> beside <c>notify:ask</c> (local ADR 0039 §8), so the
+    /// Question hook's grant, which holds <c>notify:ask</c> alone, is refused it in-band and told
+    /// which scope it lacks; the same call without images, or with both scopes, is not refused by
+    /// its scope.</summary>
+    [Fact]
+    public async Task The_question_hook_naming_an_image_is_refused_for_want_of_runs_write()
+    {
+        var audit = new RecordingAuditLog();
+        await using var harness = new Harness(audit);
+        using var client = harness.CreateClient();
+        string[] images = [@"D:\Repos\Backlog\shot.png"];
+
+        var hook = await CallToolAsync(client, "notify", [McpScopes.NotifyAsk], new { title = "Look", images });
+        var plain = await CallToolAsync(client, "notify", [McpScopes.NotifyAsk], new { title = "Look" });
+        var both = await CallToolAsync(client, "notify", [McpScopes.NotifyAsk, McpScopes.RunsWrite], new { title = "Look", images });
+
+        Assert.Contains("needs the scope " + Escaped(McpScopes.RunsWrite), hook, StringComparison.Ordinal);
+        Assert.DoesNotContain("needs the scope", plain, StringComparison.Ordinal);
+        Assert.DoesNotContain("needs the scope", both, StringComparison.Ordinal);
+        // Past the gate, the tool itself judges the path.
+        Assert.Contains("notification.image_", both, StringComparison.Ordinal);
+        Assert.Equal(McpCallOutcome.Refused, audit.Records[0].Outcome);
+        Assert.Equal(["notify", "notify", "notify"], audit.Records.Select(record => record.Tool));
+    }
+
+    /// <summary>The argument is matched without regard to case over the real endpoint too: a
+    /// <c>notify:ask</c>-only grant sending <c>Images</c> is refused for want of
+    /// <c>runs:write</c>, and the refusal names the argument as it was sent.</summary>
+    [Fact]
+    public async Task An_images_argument_in_another_case_is_refused_for_want_of_runs_write()
+    {
+        var audit = new RecordingAuditLog();
+        await using var harness = new Harness(audit);
+        using var client = harness.CreateClient();
+
+        var body = await CallToolAsync(client, "notify", [McpScopes.NotifyAsk], new Dictionary<string, object>
+        {
+            ["title"] = "Look",
+            ["Images"] = new[] { @"D:\Repos\Backlog\shot.png" },
+        });
+
+        Assert.Contains("with Images needs the scope " + Escaped(McpScopes.RunsWrite), body, StringComparison.Ordinal);
+        Assert.Equal(McpCallOutcome.Refused, Assert.Single(audit.Records).Outcome);
+    }
+
     /// <summary>A scope as the JSON body spells it inside the message: in escaped apostrophes.</summary>
     private static string Escaped(string scope) => @"\u0027" + scope + @"\u0027";
 

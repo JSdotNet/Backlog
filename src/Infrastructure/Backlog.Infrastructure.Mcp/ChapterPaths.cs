@@ -145,41 +145,6 @@ internal static class ChapterPaths
             && !segments.Any(DevbookInstructionSources.IsExcludedName);
     }
 
-    /// <summary>
-    /// Whether the file at <paramref name="fullPath"/>, or any folder between it
-    /// and <paramref name="rootPath"/>, is a symbolic link or a junction.
-    /// <para>
-    /// The root itself is not asked: it is the folder the person picked, and a
-    /// Brain kept behind a link of their own making is their arrangement, not an
-    /// escape. Everything below it is reached by a path a client sent, and
-    /// <see cref="ResolveWithin"/> only checks how that path is spelled. A path
-    /// that cannot be inspected counts as a link — refusing a note is cheaper
-    /// than reading something that is not one.
-    /// </para>
-    /// </summary>
-    internal static bool PassesThroughLink(string rootPath, string fullPath)
-    {
-        try
-        {
-            var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(rootPath));
-
-            if (new FileInfo(fullPath).LinkTarget is not null) return true;
-
-            for (var directory = Path.GetDirectoryName(fullPath);
-                 directory is not null && directory.Length > root.Length;
-                 directory = Path.GetDirectoryName(directory))
-            {
-                if (new DirectoryInfo(directory).LinkTarget is not null) return true;
-            }
-
-            return false;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            return true;
-        }
-    }
-
     /// <summary>The folder names a path may carry: the key, the configured path,
     /// its last segment, and each of those without a leading dot.</summary>
     private static IEnumerable<string> Prefixes(DevbookFolderSetting folder)

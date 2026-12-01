@@ -28,7 +28,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// optional only so a host composing none still serves the tools.
 /// </para>
 /// <para>
-/// Its own group behind the Inbox pane's key: switching the pane off withdraws these too.
+/// Its own group, which no flag gates: the tools are always listed.
 /// </para>
 /// </summary>
 [McpServerToolType]
@@ -149,12 +149,19 @@ public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = 
         var captured = await inbox
             .CaptureAsync(title, body, InboxEnumMap.ManualChannel, sourceUrl, cancellationToken)
             .ConfigureAwait(false);
-        if (captured is not Ok<InboxItemDto>(var item)) throw RepositoryScope.Failure((Error)captured.Value!);
+        return captured switch
+        {
+            Ok<InboxItemDto>(var item) => Captured(item),
+            Error error => throw RepositoryScope.Failure(error),
+        };
 
-        // Heard by an open Inbox, which reloads; the pane learns of no other way.
-        changes?.Raise();
+        InboxItemSummaryPayload Captured(InboxItemDto item)
+        {
+            // Heard by an open Inbox, which reloads; the pane learns of no other way.
+            changes?.Raise();
 
-        return InboxItemSummaryPayload.From(item);
+            return InboxItemSummaryPayload.From(item);
+        }
     }
 
     private async Task<InboxItemDto> FindAsync(Guid id, CancellationToken cancellationToken)

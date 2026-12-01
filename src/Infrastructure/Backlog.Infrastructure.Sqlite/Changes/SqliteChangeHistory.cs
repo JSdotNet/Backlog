@@ -14,9 +14,10 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// restore never meets a change set missing part of what it replaced.
 /// </para>
 /// <para>
-/// Deleting leaves the freed pages inside the file, and a backup copies the file
-/// whole (local ADR 0010). So a purge that deleted anything is followed by
-/// <c>VACUUM</c> and a truncating checkpoint, and the file on disk shrinks.
+/// Deleting leaves the freed pages inside the file. So a purge that deleted anything
+/// is followed by <c>VACUUM</c> and a truncating checkpoint, and the live file on disk
+/// shrinks. A backup is not what it shrinks: the backup's copy already leaves the
+/// journal out (local ADR 0071 §6).
 /// </para>
 /// <para>
 /// A database file that is not there yet is left alone: there is no history in it,

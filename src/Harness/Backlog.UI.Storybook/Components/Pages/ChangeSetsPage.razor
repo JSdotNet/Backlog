@@ -5,7 +5,7 @@
 <PageTitle>Change sets — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Change sets"
-           Summary="The change journal read back: every change set newest first with who made it, a filter by who, and — opened in place — each document's text before the change set beside its text now, and — where the host can — a restore that takes a change set back as a later save, confirmed in the row."
+           Summary="The change journal read back: every change set newest first with who made it, a filter by who, and — opened in place — each document's text before the change set beside its text now, and — where the host can — a restore that takes a change set back as a later save, confirmed in the row, then says what it restored, kept and could not write."
            Guidelines="@Rules">
 
     <Story Name="Who changed what"
@@ -50,6 +50,24 @@ Open the agent's row to see each task's entry text before the change beside its 
         {
             <Alert Message="Restore pressed." Role="status" TestId="story-change-restore-confirmed" />
         }
+    </Story>
+
+    <Story Name="What a restore did"
+           Description="After Restore, one sentence says what it did: how many documents were restored and how many were kept as they are. A restore that wrote everything it meant to is a status note, not an error."
+           Code="@OutcomeCode">
+        <ChangeSetRestoreOutcome Outcome="@Restored" TestId="story-change-restore-outcome" />
+    </Story>
+
+    <Story Name="A restore that could not write everything"
+           Description="A document whose write failed is named apart from the ones kept on purpose, and the sentence wears the error style: it is still as it was, and nobody chose that. The documents beside it were still restored."
+           Code="@FailedCode">
+        <ChangeSetRestoreOutcome Outcome="@PartlyFailed" TestId="story-change-restore-failed" />
+    </Story>
+
+    <Story Name="A restore that wrote nothing"
+           Description="A restore that wrote no document at all says so first, then names what was kept and what could not be written; it recorded no change set of its own."
+           Code="@NothingWrittenCode">
+        <ChangeSetRestoreOutcome Outcome="@NothingWritten" TestId="story-change-restore-nothing-written" />
     </Story>
 
     <Story Name="Already restored"
@@ -133,6 +151,12 @@ Open the agent's row to see each task's entry text before the change beside its 
             new(new DocumentKey("goal", "g-1"), "Ship the journal", RestoreAction.Revert, Conflict: false),
         ]);
 
+    private static readonly RestoreOutcome Restored = new(Restore.Id, Restore.Label!, Restored: 2, Kept: 1, Failed: 0);
+
+    private static readonly RestoreOutcome PartlyFailed = new(Restore.Id, Restore.Label!, Restored: 2, Kept: 0, Failed: 1);
+
+    private static readonly RestoreOutcome NothingWritten = new(null, Restore.Label!, Restored: 0, Kept: 1, Failed: 2);
+
     private static string Time(DateTimeOffset at) => at.UtcDateTime.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture);
 
     private const string ListCode = """
@@ -155,6 +179,21 @@ Open the agent's row to see each task's entry text before the change beside its 
                                Busy="@restoring"
                                OnConfirm="RestoreAsync"
                                OnCancel="() => plan = null" />
+        """;
+
+    private const string OutcomeCode = """
+        @* outcome = await restore.RestoreAsync(changeSetId, restoreAnyway); *@
+        <ChangeSetRestoreOutcome Outcome="@outcome" />
+        """;
+
+    private const string FailedCode = """
+        @* outcome: Restored 2, Kept 0, Failed 1 *@
+        <ChangeSetRestoreOutcome Outcome="@outcome" />
+        """;
+
+    private const string NothingWrittenCode = """
+        @* outcome: RestoreChangeSetId null, Restored 0, Kept 1, Failed 2 *@
+        <ChangeSetRestoreOutcome Outcome="@outcome" />
         """;
 
     private const string RestoredCode = """

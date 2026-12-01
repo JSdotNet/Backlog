@@ -193,17 +193,24 @@ The system SHALL keep the Brain folder's path in the app's settings and write it
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_scaffolds_an_empty_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_readme_already_there, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_scaffolds_the_folder_and_then_goes_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_leaves_the_persons_readme_unchanged, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_ignore_the_templates_folder, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_scaffolds_an_empty_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_readme_already_there, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_scaffolds_the_folder_and_then_goes_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_leaves_the_persons_readme_unchanged, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_ignore_the_templates_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_declare_four_collections_and_an_empty_lens, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_writes_each_note_template_with_its_meta_block, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_note_template_already_there, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
 ```
 
-The system SHALL write `README.md` marked `index: root`, `CONVENTIONS.md` with an `## Ignore` section listing `_templates`, and every area folder they declare on **Create conventions**, and leave every file already there unchanged.
+The system SHALL write `README.md` marked `index: root`, `CONVENTIONS.md` with an `## Ignore` section listing `_templates` and `archive/processed`, every area folder they declare, and the `meeting-note`, `book` and `journal` templates in `_templates/` on **Create conventions**, and leave every file already there unchanged.
 
 #### Scenario: An empty folder
 
 - **Given** an empty Brain folder
 - **When** the reader presses Create conventions
-- **Then** the folder holds `README.md` with `index: root`, `CONVENTIONS.md`, and the folders `_inbox`, `projects`, `areas`, `resources`, `people`, `journal` and `archive`
-- **And** `CONVENTIONS.md` lists `_templates` under `## Ignore`
+- **Then** the folder holds `README.md` with `index: root`, `CONVENTIONS.md`, and the folders `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`
+- **And** `CONVENTIONS.md` lists `_templates` and `archive/processed` under `## Ignore`, declares the Journal, People, Meetings and Books collections, and has an empty `## Lens` table
+- **And** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`, each with a `meta` block naming its `type` and that type's fields
+
+#### Scenario: A note template already there
+
+- **Given** a Brain folder whose `_templates/meeting-note.md` the person wrote
+- **When** the reader presses Create conventions
+- **Then** `_templates/meeting-note.md` is unchanged and the other two templates are written
 
 #### Scenario: A README already there
 
@@ -413,6 +420,21 @@ The system SHALL leave branch updates, sync verdicts and scenario marks out of t
 - **When** the pane shows it for a repository, and then shows the Brain
 - **Then** the repository view draws the update action, the verdict badges and the scenario mark, and the Brain view draws none of them
 
+### Requirement: Open in VS Code opens the whole Brain
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.The_open_in_vs_code_button_opens_the_whole_brain_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookFolderOpenServiceTests.Opens_the_brain_root_folder]
+```
+
+The system SHALL open the Brain's root folder in VS Code from the tree heading's *Open Brain in VS Code* button, whichever tab is on screen.
+
+#### Scenario: A tab below the root
+
+- **Given** the pane shows the Brain with the `work` tab open
+- **When** the reader presses *Open Brain in VS Code*
+- **Then** VS Code opens the Brain's root folder, not `work`
+
 ### Requirement: The header toggle names what the pane shows
 
 ```meta
@@ -454,6 +476,21 @@ The system SHALL let the reader edit any Brain note in the pane and save it to i
 - **Given** the pane shows a note in the Brain's `projects` area
 - **When** the reader changes its body
 - **Then** the note's file in the folder holds the new body
+
+### Requirement: A note's meta block is its Properties panel
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.The_top_meta_block_is_a_properties_panel_in_the_blocks_order, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.The_block_is_left_out_of_the_rendered_body, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.A_note_without_a_meta_block_draws_no_panel, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPropertiesTests.The_editor_still_edits_the_raw_block, unit:dotnet:Backlog.SharedKernel.UnitTests.MetadataPropertiesTests.Every_field_comes_back_in_the_order_the_block_writes_it]
+```
+
+The system SHALL draw the `meta` block under a Brain note's title as a Properties panel of key and value rows in the block's order, leave the block out of the rendered body, and show the raw block in the editor.
+
+#### Scenario: A filed meeting note
+
+- **Given** a Brain note whose block writes `type`, `date`, `customer` and `attendees`
+- **When** the pane shows the note
+- **Then** the Properties panel lists those four keys with their values in that order, the body does not show the block, and Edit shows the block as written
 
 ### Requirement: A remark on a Brain note is the Brain's
 
@@ -499,6 +536,86 @@ The system SHALL build the Brain's database in the app's storage under the folde
 - **Given** a Brain folder holding notes
 - **When** the app has built the Brain's database
 - **Then** the folder holds no SQLite file and no sidecar, and the database is in the app's storage
+
+## Life lens
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+> The All / Work / Personal lens over the Brain mode of the Devbook pane (local
+> ADR 0076 §1), and the life a lens folder gives its notes (§2).
+
+### Requirement: The lens names its three choices in words
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.The_lens_is_three_worded_radios_and_all_is_chosen_by_default]
+```
+
+The system SHALL show, right of the tab strip while the pane shows the Brain, one choice of *All*, *Work* and *Personal*, each labelled in words, with *All* chosen until the reader picks another.
+
+#### Scenario: First look
+
+- **Given** the reader has never picked a lens on this device
+- **When** the pane shows the Brain
+- **Then** the lens reads *All*, *Work*, *Personal*, and *All* is chosen
+
+### Requirement: Work and Personal narrow every tab and the Brain's search
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.Work_lists_only_the_work_notes_in_every_tab_and_all_brings_the_rest_back, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.A_lens_moved_elsewhere_reloads_the_tree_and_a_note_with_no_life_is_under_all_only, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_note_filter_keeps_the_tabs_and_lists_only_the_notes_it_lets_through, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_brain_group_only, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_meaning_hits_too]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, list in every Brain tab and in the Brain's search results only the notes of that [life](domain.md#life), and list a note with no life under *All* only.
+
+#### Scenario: Work
+
+- **Given** `projects/launch.md` names `life: work`, `areas/personal/garden.md` sits in a `personal` folder, and `projects/plan.md` has neither
+- **When** the reader picks *Work*
+- **Then** Projects lists *Launch* alone and Areas lists nothing
+
+#### Scenario: Search under a lens
+
+- **Given** *Personal* is chosen and the Brain's notes `work/standup.md` and `personal/standup.md` both say *standup*
+- **When** the reader searches for *standup*
+- **Then** the Brain's group lists `personal/standup.md` alone, and every repository's group is unchanged
+
+### Requirement: The lens is kept per device
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainLifeLensChoiceTests.The_lens_is_all_until_chosen_and_survives_a_restart, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainLifeLensChoiceTests.All_writes_no_key, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainLifeLensChoiceTests.Changed_fires_only_when_the_lens_moves]
+```
+
+The system SHALL remember the chosen lens on this device, in the app's own settings, and write nothing into the Brain folder for it.
+
+#### Scenario: A restart
+
+- **Given** the reader picked *Personal*
+- **When** the app starts again
+- **Then** the pane shows the Brain under *Personal*, and the Brain folder holds no file the lens wrote
+
+### Requirement: A lens folder gives its notes its life
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/domain.md#lens-folder]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+```
+
+The system SHALL give every note in a folder `CONVENTIONS.md` lists under `## Lens` that folder's life, whatever the folder is called and in any case, unless the note's own `life` field names one, and SHALL record that life in the Brain's database the same way from either builder.
+
+#### Scenario: A Dutch work folder
+
+- **Given** a `CONVENTIONS.md` listing `| Werk | work |` under `## Lens`, and notes `Werk/projects/launch.md` and `Werk/home.md`, the second naming `life: personal`
+- **When** the reader picks *Work*
+- **Then** `Werk/projects/launch.md` shows and `Werk/home.md` does not
 
 ## Repo links and backlinks
 
@@ -629,13 +746,13 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_lists_its_tasks_known_ones_followable_and_unknown_ones_dashed, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainTaskLinkTests.A_note_naming_no_task_draws_no_tasks_section, unit:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_known_task_is_a_gold_chip_that_opens_it, unit:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.An_unknown_task_is_a_dashed_chip_saying_so_with_nothing_to_press]
 ```
 
-The system SHALL show under a Brain note's repo links a Tasks section with one chip per task its `tasks` field names, opening a task this backlog holds and reading *not in this backlog* otherwise.
+The system SHALL show in a Brain note's Properties panel a `tasks` row with one chip per task its `tasks` field names, opening a task this backlog holds and reading *not in this backlog* otherwise.
 
 #### Scenario: A known and an unknown task
 
 - **Given** a Brain note naming one task this backlog holds and one it does not
 - **When** the pane shows the note
-- **Then** the Tasks section shows the first by its title as a chip that opens it, and the second as a dashed chip reading not in this backlog, and no error is shown
+- **Then** the `tasks` row shows the first by its title as a chip that opens it, and the second as a dashed chip reading not in this backlog, and no error is shown
 
 ### Requirement: A task row counts the notes naming it, for the owner only
 
@@ -689,13 +806,13 @@ type: requirement
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_lists_the_new_task_on_the_open_note_at_once, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_reads_the_note_it_named_the_plan_in_again, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_lists_no_task_the_note_does_not_name]
 ```
 
-The system SHALL read the open note again once Create task or Plan this project has linked it, listing in its Tasks section every task its `tasks` field names, before the Brain database is rebuilt.
+The system SHALL read the open note again once Create task or Plan this project has linked it, listing in its Properties panel every task its `tasks` field names, before the Brain database is rebuilt.
 
 #### Scenario: The new task's chip without reopening the note
 
 - **Given** a project note open in the Brain pane, its `tasks` field empty
 - **When** the reader presses Create task and the pane says the note lists the task
-- **Then** the note's Tasks section shows the new task's chip without the note being opened again
+- **Then** the note's `tasks` row shows the new task's chip without the note being opened again
 
 ### Requirement: A refused link keeps the work
 
@@ -1453,23 +1570,24 @@ type: requirements
 related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
 ```
 
-> Local ADR 0054 decides these. Only the first is built.
+> Local ADR 0054 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books` (local ADR 0076): `someday` moved after `resources`, and People and the journal became collections.
 
-### Requirement: The PARA default holds someday after projects
+### Requirement: The PARA default holds someday after resources
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_eight_areas_with_someday_after_projects, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_eight_para_areas_are_the_tabs]
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_six_areas_with_someday_after_resources, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs]
 ```
 
-The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the area `someday` directly after `projects`, and SHALL add no `someday` area to a Brain that declares its own.
+The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the areas `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive` in that order, then the default collections, and SHALL add no `someday` area to a Brain that declares its own.
 
 #### Scenario: No declaration
 
 - **Given** a `CONVENTIONS.md` declaring no areas
 - **And** no other top folder holds a note
 - **When** the pane shows the Brain
-- **Then** it shows the tabs `_inbox`, `projects`, `someday`, `areas`, `resources`, `people`, `journal` and `archive`, in that order
+- **Then** it shows the tabs `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`, in that order
+- **And** after a divider, the collections Journal, People, Meetings and Books
 
 #### Scenario: Declared areas
 
@@ -1514,3 +1632,302 @@ The system SHALL keep the `review` value of a note's top `meta` block in the Bra
 - **When** the app asks for the notes due on any day
 - **Then** the note is listed as a warning and left out of the due notes
 - **And** the build and the other notes' answer go on as before
+
+
+## Tabs, lens folders and collections
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#collections, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: One area folder is one tab
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.An_underscored_folder_is_the_declared_area_it_reads_as, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_folder_on_disk_in_another_case_is_one_tab, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.Two_folders_that_read_the_same_keep_distinct_tab_names]
+```
+
+The system SHALL show one tab for a declared area whose folder is on disk in another case or with a `_` or `-` at either end, listing that folder.
+
+#### Scenario: An underscored archive
+
+- **Given** a Brain with no `CONVENTIONS.md` and an `_archive` folder holding a note
+- **When** the pane shows the Brain
+- **Then** it shows one Archive tab, listing `_archive`
+
+### Requirement: A lens folder is no tab
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own]
+```
+
+The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Lens`, SHALL list its first-level folder named like an area's folder in that area's tab, and SHALL list the rest of it under the Areas tab in a group named after the lens folder.
+
+#### Scenario: A Work lens folder
+
+- **Given** a `CONVENTIONS.md` listing `Work` under `## Lens`, and notes in `Work/projects/` and `Work/customers/`
+- **When** the pane shows the Brain
+- **Then** there is no Work tab
+- **And** the Projects tab lists `Work/projects` in a row named Work
+- **And** the Areas tab lists `Work/customers` in a group named Work
+
+### Requirement: A lens folder's note keeps its folder as its para
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para]
+```
+
+The system SHALL record as a lens folder's note's `para` the lens folder it lives in, including a note the pane merges into an area's tab, unless the note's own `para` field names another area.
+
+#### Scenario: A note merged into Projects
+
+- **Given** a `CONVENTIONS.md` listing `Work` under `## Lens`, and a note `Work/projects/launch.md` with no `para` field
+- **When** the Brain's database is built
+- **Then** the note's `para` is `Work`, while the pane lists it under the Projects tab
+
+### Requirement: A collection lists its notes by type
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
+```
+
+The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default four for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
+
+#### Scenario: Books filed in two places
+
+- **Given** a `book` note in `resources/books/` and another in `Work/resources/`, and a note whose only `type` is in `---` front matter
+- **When** the reader opens the Books tab
+- **Then** it lists the two `book` notes and not the front-matter one
+
+### Requirement: A deeper ignored folder is in no tab
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_deeper_ignored_folder_is_a_path_not_an_area_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere]
+```
+
+The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `## Ignore`, such as `archive/processed`, in any tab until Show hidden is on.
+
+#### Scenario: Processed originals
+
+- **Given** `archive/processed` listed under `## Ignore`, and notes in `archive/` and `archive/processed/`
+- **When** the reader opens the Archive tab
+- **Then** it lists the note in `archive/` and not those in `archive/processed/`
+
+
+## Journal
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+> The journal on the desktop (local ADR 0076 §7). The phone's journal note kind
+> reaches a day through the same appender once it lands.
+
+### Requirement: The Journal tab opens on today with its days
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.The_journal_tab_opens_on_today_with_its_days_list_instead_of_the_tree, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_days_list_newest_first_with_their_entry_counts]
+```
+
+The system SHALL show, on the Brain's Journal tab, today's day and its file `journal/YYYY/MM/YYYY-MM-DD.md`, and in place of the chapter tree a list of every day with a file, newest first, each with its entry count, today first even before its first entry.
+
+#### Scenario: A morning with an older day
+
+- **Given** a journal with a file for 27 November holding two entries, and none yet for today, 30 November
+- **When** the reader opens the Journal tab
+- **Then** it shows Monday 30 November and `journal/2026/11/2026-11-30.md`
+- **And** the days list reads today with 0, then Friday 27 with 2
+
+### Requirement: An open Journal turns the day at midnight
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.An_open_journal_on_today_turns_the_day_at_midnight, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_past_day_picked_by_hand_stays_past_midnight_and_the_list_names_the_new_today]
+```
+
+The system SHALL, when the Journal tab is left open past midnight on today, show the new today with its entry box, and SHALL keep a past day the reader picked, naming the new today in the days list.
+
+#### Scenario: Still up after midnight
+
+- **Given** the Journal tab open on Monday 30 November
+- **When** the clock passes midnight
+- **Then** it shows Tuesday 1 December, `journal/2026/12/2026-12-01.md` and the entry box
+
+### Requirement: A clarify Journal outcome adds its entry once
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainInboxTests.Journal_retried_after_a_failed_stamp_adds_the_entry_once, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainInboxTests.Journal_starts_todays_day_appends_the_note_and_moves_the_original]
+```
+
+The system SHALL, when the clarify queue's Journal outcome is retried after its entry was appended and setting the note aside failed, find the entry in today's file and set the note aside without appending it again. A retry on a later day finds no entry in that day's file and appends one there.
+
+#### Scenario: The stamp failed, then the retry
+
+- **Given** the Journal outcome appended *Gutter* to today's file and could not write the stamped note into `archive/processed/`
+- **When** the reader presses Journal again on the note still in the inbox
+- **Then** today's file holds the *Gutter* entry once, and the note is stamped and moved
+
+### Requirement: An entry is a timed line, tagged with the lens
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Enter_appends_a_timed_line_tagged_with_the_lens_and_the_task_toggle_makes_it_a_task, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_line_is_written_with_its_time_task_mark_and_lens_tag_on_one_line, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_first_entry_creates_the_day_from_the_brain_s_own_template, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.Without_a_template_of_its_own_the_shipped_one_is_used_and_later_entries_append, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_line_parses_into_its_time_words_life_task_and_source]
+```
+
+The system SHALL append, on Enter in the entry box, `- HH:MM <text>` to today's file, ending `#work` or `#personal` while the lens shows that life, with `[ ]` after the time while **→ task** is on, and SHALL create the day's file from the Brain's `_templates/journal.md`, else the shipped template, on its first entry.
+
+#### Scenario: A task under the Work lens
+
+- **Given** the lens on *Work* and no file for today
+- **When** the reader types *Ask Amsterdam*, turns on **→ task** and presses Enter at 09:12
+- **Then** today's file is created from the template and ends `- 09:12 [ ] Ask Amsterdam #work`
+- **And** the entry shows 09:12, its words, *desktop*, *Work* and *→ task*
+
+### Requirement: A phone photo lands beside the day's file, linked once
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/inbox/features.md#journal-on-the-phone]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_photo_sent_with_a_line_is_copied_beside_the_day_and_ends_its_line, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_photo_reaches_the_day_once_however_often_the_note_is_handed_over, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_different_photo_in_the_same_minute_gets_its_own_name, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_file_that_is_no_photo_or_not_here_leaves_the_line_words_only, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_photo_link_ends_the_line_and_is_read_off_before_the_tags, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.A_photo_is_fetched_before_the_journal_is_handed_over_and_goes_with_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_phone_line_with_a_photo_reads_phone_photo_and_shows_its_words_only]
+```
+
+The system SHALL, when it appends a phone line whose journal item holds a photo attached under that line's time, copy the photo into the month's `journal/YYYY/MM/att/` folder as `YYYY-MM-DD-HHmm.<ext>`, `-2`, `-3` for another photo of that minute, and end the line with `![](att/<name>)` after its tags. It SHALL link a photo once a day however often the item is pulled, and SHALL NOT rewrite a line already appended. The entry SHALL read *phone, photo*.
+
+#### Scenario: A lunch walk with a photo
+
+- **Given** today's journal item holds `- 12:30 Lunch walk #work` and a photo attached as `12-30 IMG_0042.jpg`
+- **When** the desktop pulls the item, and then pulls it again
+- **Then** `journal/2026/11/att/2026-11-30-1230.jpg` holds the photo
+- **And** the day's file holds one line `- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg)`
+- **And** the entry shows 12:30, *Lunch walk* and *phone, photo*
+
+### Requirement: Ctrl+J jots from anywhere
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Ctrl_j_opens_a_box_that_appends_to_today_without_leaving_the_screen]
+```
+
+The system SHALL open, on Ctrl+J anywhere in the app, a box whose entry is appended to today's journal file as the entry box appends it, and SHALL close the box and leave the screen behind it as it was.
+
+#### Scenario: A thought during triage
+
+- **Given** the reader is in the Inbox
+- **When** they press Ctrl+J, type *Cat flap stuck*, turn on **→ task** and press Enter
+- **Then** today's file ends `- 09:12 [ ] Cat flap stuck` and the Inbox is still on screen
+
+### Requirement: A task line is sent to the Inbox once
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_task_line_is_sent_once_and_only_its_mark_changes, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_capture_that_fails_leaves_its_line_open_and_later_days_wait, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.A_day_after_the_one_asked_for_is_not_sent, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_end_of_day_sends_once_after_the_set_time, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalTests.The_send_time_is_18_00_until_set_and_kept_per_device, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Send_to_inbox_now_sends_the_task_lines_and_marks_them_sent]
+```
+
+The system SHALL, at the time **Send journal tasks to Inbox at** holds on the device, 18:00 by default, and on **Send to Inbox now**, make one Inbox capture of each `[ ]` line of today and earlier days, whose notes name the day's file and the line, and SHALL then mark that line `[>]` and change nothing else in the file. A line whose capture failed SHALL stay `[ ]`.
+
+#### Scenario: Two tasks at the end of the day
+
+- **Given** today's file holds a plain line, two `[ ]` lines and one `[>]` line
+- **When** the reader presses **Send to Inbox now**, and presses it again
+- **Then** the Inbox gains two captures, each naming `journal/2026/11/2026-11-30.md` and its line
+- **And** the two lines read `[>]`, every other byte of the file is as it was, and the second press sends nothing
+
+## Books shelf
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.md#book, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The Books tab is the shelf
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_is_the_shelf_with_read_first_in_series_order, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
+```
+
+The system SHALL show the Books tab as a shelf with no chapter tree: Read and Wishlist with their counts from `status`, and a table of title with the note's first line, series and index, author and, on Read, the rating as stars, sorted by series then `series-index` with standalone books last.
+
+#### Scenario: A shelf of read books
+
+- **Given** five read books, two of them in one series, and one on the wishlist
+- **When** the reader opens the Books tab
+- **Then** Read shows 5 and Wishlist 1
+- **And** the table lists the series books by index, the standalone book last
+
+### Requirement: The life lens narrows the shelf
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#books]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_narrows_the_lists_their_counts_and_the_chips_and_follows_the_lens]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, count and list on the shelf only the books of that [life](domain.md#life), offer Author and Series chips from those books alone, let go of a chip the lens leaves no book under, and follow the lens when it moves.
+
+#### Scenario: Work
+
+- **Given** a read and a wishlist book under `resources/books/work/` and two read books under `resources/books/personal/`
+- **When** the reader picks *Work*
+- **Then** Read shows 1 and Wishlist 1, and the Author chips name only the work books' authors
+
+### Requirement: Author narrows the series chips
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.An_author_narrows_the_series_chips_and_standalone_and_search_filter]
+```
+
+The system SHALL filter the shelf by a search over title, author and series, by an Author chip and by a Series chip or Standalone, and SHALL narrow the Series chips to the picked author's series.
+
+#### Scenario: Picking an author
+
+- **Given** books by two authors, each with their own series
+- **When** the reader picks one author
+- **Then** the Series chips list only that author's series, then Standalone
+
+### Requirement: Shelf changes land in the book's own file
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
+```
+
+The system SHALL write a rating, given only on a read book, a note and Mark as read into the selected book's `meta` block or body and nowhere else, leaving every other line as it was, and Mark as read SHALL set `status: read` and add the current month to `read`.
+
+#### Scenario: Mark as read
+
+- **Given** a wishlist book with no `read` field
+- **When** the reader selects it and presses Mark as read
+- **Then** its file says `status: read` and `read:` the current month
+- **And** it moves to Read, where it takes a rating
+
+### Requirement: Add book writes from the template
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance]
+```
+
+The system SHALL write Add book's title, author, series, index and Read or Wishlist as a new note `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields without one, and SHALL never overwrite a file.
+
+#### Scenario: A slug already taken
+
+- **Given** `resources/books/dune.md` exists
+- **When** the reader adds a book titled Dune
+- **Then** it is written to `resources/books/dune-2.md` and `dune.md` is unchanged

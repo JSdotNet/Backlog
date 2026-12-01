@@ -240,47 +240,17 @@ values above. Ratios are as reported by the Foundations page of
 
 Every pair improved on the guide's own values.
 
-**Known gap.** `color-border` does not meet the 3:1 this document requires of UI
-component boundaries. It did not meet it under the guide's values either
-(2.36:1), so the gap is inherited from the org palette rather than introduced by
-the deviation. A neutral around `#616166` clears 3:1 against the current base, if
-the heavier divider weight is judged acceptable.
-`[TODO: clarify]` whether to raise this against the org guide or override locally.
+`color-border` misses 3:1, as it did under the guide's values; [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+records the gap.
 
 ## Full Token Reference
 
 ```meta
 ```
 
-Copy-paste reference of every color token and its single dark value.
-
-| Token | Value |
-|---|---|
-| `color-primary` | `#F2C14E` |
-| `color-primary-light` | `#FFD166` |
-| `color-primary-dark` | `#D4A72C` |
-| `color-secondary` | `#ADB5BD` |
-| `color-success` | `#1A3A22` |
-| `color-success-text` | `#72C086` |
-| `color-warning` | `#3D2E00` |
-| `color-error` | `#3D0A0D` |
-| `color-error-text` | `#EC8E97` |
-| `color-info` | `#0A2C31` |
-| `color-text-primary` | `#F8F9FA` |
-| `color-text-secondary` | `#CED4DA` |
-| `color-text-disabled` | `#6C757D` |
-| `color-text-inverse` | `#212529` |
-| `color-text-link` | `#F2C14E` |
-| `color-background` | `#121214` |
-| `color-background-alt` | `#202023` |
-| `color-background-raised` | `#353539` |
-| `color-background-overlay` | `rgba(0,0,0,0.60)` |
-| `color-border` | `#545459` |
-| `color-border-strong` | `#737379` |
-| `color-border-focus` | `#F2C14E` |
-
-The tokens above are the whole colour palette. Every other colour family in this
-file takes its values from it, as the diagram at the top of this file shows.
+The tables under [Dark Palette](#dark-palette) declare the whole colour palette,
+each token once. Every other colour family in this file takes its values from
+it, as the diagram at the top of this file shows.
 
 The code theme spends a few hues of its own. The band set and the role tokens add
 no value the palette and the code theme do not already carry. `components.css`
@@ -365,7 +335,7 @@ use one:
   - the header's Devbook toggle while it reads **Brain**
   - the **Brain** badge after the Devbook pane's title
   - the **From your Brain** box under a repository chapter
-  - a Brain note's Tasks section
+  - a Brain note's Properties panel
   - the **◆ n note** badge on a task row
   - a Brain note's edges in the Brain's atlas
 
@@ -548,9 +518,9 @@ repository's devbook*.
 | A resolved `repo:` link chip in a Brain note | gold: the `live` tone of [Badge and chip tones](#badge-and-chip-tones), by the followable-badge rule |
 | An unresolved `repo:` link chip | the `quiet` tone inside a dashed `color-border-strong` edge, with *not on this machine* in words |
 | A Brain note's **Tasks** section, and the **◆ n note** badge on a task row | the band painting: 4px `color-band-2` leading border, its 24% surface, `color-text-primary` ink |
-| A task chip in a note's Tasks section | gold, the `live` tone, when this backlog holds the task; otherwise the `quiet` tone |
+| A task chip in a note's `tasks` row | gold, the `live` tone, when this backlog holds the task; otherwise the `quiet` tone |
 | The **From your Brain** box under a unit, feature or glossary term of the Domain view, and the **◆ n note** badge on a model part or a glossary term | the band painting, as the box under a chapter and the badge on a task row; nothing else on the Domain view is teal |
-| A task chip on a feature or requirement of the Domain view | as a task chip in a note's Tasks section: gold when this backlog holds the task, dashed with *not in this backlog* when it does not |
+| A task chip on a feature or requirement of the Domain view | as a task chip in a note's `tasks` row: gold when this backlog holds the task, dashed with *not in this backlog* when it does not |
 
 - **The header's Devbook toggle, pressed:** `color-band-2` takes
   `color-primary`'s place on its border and a 16% fill, with
@@ -616,7 +586,7 @@ The Context map's lines between two core contexts take `#F0A33A`, an amber of
 their own. `color-primary` is the gold that says a thing is followable, and a
 line is not a control; every other line on the map takes
 `color-border-strong`. The card says core in words, in the same amber, and so
-does the heading over List's Core group; the legend names both colours, so the
+does the heading over List's Core group. The legend names both colours, so the
 amber is never the only thing that says which contexts are core. The card a pick
 would open says *zoom in* in `color-primary`, because that is followable.
 
@@ -630,9 +600,9 @@ The Context map and a context's Neighbours never show at once, so amber's two
 meanings never meet on one screen. It is one token, not a second row.
 
 The Requirements page marks the requirement kind in `#8FB4F0`, a soft blue of
-its own: the top edge of the card that says what a requirement is, the word
-*SHALL* in each requirement's sentence, the edge of the open feature in the
-feature list and the tested part of each feature's bar. The Features page spends
+its own. It colours the top edge of the card that says what a requirement is, the
+word *SHALL* in each requirement's sentence, the edge of the open feature in the
+feature list, and the tested part of each feature's bar. The Features page spends
 it the same way: a card's *n req · m tested* tally, and the tested part of the
 bar in the picked feature's *What it promises* pane. It is not gold, because
 none of these is followable, and not teal, which is the Brain's. Each sits beside
@@ -702,7 +672,7 @@ Like the code theme, these are **themes, not a second palette**. Unlike the code
 theme, **every value below is derived.** Each is a `var()` of a palette token, or
 a `color-mix()` of one against the surface it is drawn on. None holds a colour of
 its own, so the palette does not grow and no value here can disagree with it.
-[Full Token Reference](#full-token-reference) lists the palette, and the diagram
+[Dark Palette](#dark-palette) lists the palette, and the diagram
 at the top of this file shows where each family takes its values from.
 
 ### Badge and chip tones
@@ -1142,7 +1112,7 @@ Rules:
   tokens are backgrounds, as this file requires.
 - `integration-edge` misses the 3:1 a component boundary owes its surface. That
   is the inherited `color-border` gap recorded in
-  [Surface and Border Deviation](#surface-and-border-deviation). It is acceptable
+  [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md). It is acceptable
   in this family only because an edge is never a sole carrier. Every chip also
   has a stroked icon at or above 3:1 and a text label.
 - `integration-ai-edge` is the tint that says a machine wrote something. It is a
@@ -1244,8 +1214,8 @@ Rules:
   host theme variables for content surfaces.
 - A build-time token pipeline (e.g. a shared JSON/Style Dictionary source
   emitting XAML + CSS) is the recommended mechanism to keep the three stacks in
-  sync. `[TODO: clarify]` whether such a pipeline is in scope for the first
-  release or tokens are hand-maintained per stack.
+  sync. Only the web stack has tokens today;
+  [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
 
 ## Materialization
 
@@ -1253,37 +1223,7 @@ Rules:
 related: [".devbook/design/README.md#living-reference-the-ui-storybook"]
 ```
 
-| Aspect | Where |
-|---|---|
-| Declaration | `src/Core/Backlog.UI.Components/wwwroot/components.css`, `:root`, the only place these values exist in code. |
-| Review surface | Storybook → *Foundations* → **Colour** |
-
-The desktop's `app.css` links that declaration and adds app-specific values
-only.
-
-The Foundations page does not transcribe this file. It reads the tokens out of
-the live document, computes each ratio, and scores it against the thresholds in
-[Contrast Rules](#contrast-rules-wcag-aa-minimum). A value edited in
-`components.css` and not here therefore shows up as a mismatch rather than
-passing unnoticed. The measured pairs in
-[Surface and Border Deviation](#surface-and-border-deviation) come from the same
-page, so the evidence the customization guide asks of an override is generated
-rather than asserted.
-
-`DesignTokenTests.Every_colour_the_library_declares_matches_the_value_in_dotdesign`
-closes the same loop at build time. It fails when:
-
-- a value here and a value in `components.css` disagree;
-- this file's own tables disagree with each other;
-- the stylesheet declares a colour this file does not name.
-
-The deviation chapter is excluded from that comparison, because its second column
-is deliberately a value the product does not use.
-
-Materialized: every palette token, every code-theme token, and every band
-identity token. Each band reuses a value the palette or the code theme already
-carries.
-
-Not yet materialized: the per-stack mapping above is web-only in practice.
-There is no mobile MAUI `ResourceDictionary` and no IDE webview yet, so the CSS
-custom properties are currently the whole story.
+Where these tokens are declared and what checks them is in
+[Colour tokens](../arc42/05-building-block-view.md#colour-tokens). The gaps are
+debt records [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+and [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md).

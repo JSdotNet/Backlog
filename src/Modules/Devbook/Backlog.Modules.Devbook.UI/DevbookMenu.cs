@@ -90,8 +90,17 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// No generated outline is read: a chapter's place in its tab is its name,
     /// the same order the folder shows in any file browser.
     /// </para>
+    /// <para>
+    /// With <paramref name="include"/> — the mode's note filter, the Brain's life
+    /// lens — a tab lists only the notes it keeps, by path from the root, and a
+    /// folder left with none of its notes is not listed; the tabs themselves stay.
+    /// </para>
     /// </summary>
-    public async Task<DevbookMenuTree> LoadBrainAsync(IDevbookPersonalSource source, bool showHidden = false, CancellationToken cancellationToken = default)
+    public async Task<DevbookMenuTree> LoadBrainAsync(
+        IDevbookPersonalSource source,
+        bool showHidden = false,
+        CancellationToken cancellationToken = default,
+        Func<string, bool>? include = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
@@ -108,16 +117,47 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         return await Task.Run(() =>
         {
             IReadOnlyList<DevbookTab> tabs = showHidden ? [.. source.Tabs(), .. source.HiddenTabs()] : source.Tabs();
-            return new DevbookMenuTree([.. tabs.Select(tab => ReadPersonalTab(tree, root, tab, showHidden, cancellationToken))]);
+            return new DevbookMenuTree([.. tabs
+                .Select(tab => ReadPersonalTab(tree, root, tab, showHidden, cancellationToken))
+                .Select(tab => include is null ? tab : tab with { Children = Kept(tab.Children, include) })]);
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The rows <paramref name="include"/> keeps: every note it lets
+    /// through, every folder still holding one or whose own row is a note it lets
+    /// through (a folder opening on its index note), and every message row.</summary>
+    private static IReadOnlyList<DevbookMenuNode> Kept(IReadOnlyList<DevbookMenuNode> nodes, Func<string, bool> include)
+    {
+        var kept = new List<DevbookMenuNode>(nodes.Count);
+        foreach (var node in nodes)
+        {
+            switch (node.Kind)
+            {
+                case DevbookMenuNodeKind.File when include(node.Path):
+                    kept.Add(node);
+                    break;
+                case DevbookMenuNodeKind.Folder:
+                    var children = Kept(node.Children, include);
+                    var ownNote = node.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && include(node.Path);
+                    if (children.Count > 0 || ownNote) kept.Add(node with { Children = children });
+                    break;
+                case DevbookMenuNodeKind.Message:
+                    kept.Add(node);
+                    break;
+            }
+        }
+
+        return kept;
     }
 
     private static DevbookMenuNode ReadPersonalTab(IDevbookFileTree tree, string root, DevbookTab tab, bool showHidden, CancellationToken cancellationToken)
     {
         var tabKey = PersonalTabKey(tab.Folder);
         var folder = Path.Combine(root, tab.Folder);
+        var hasFolder = tab.ListsFolder && tree.DirectoryExists(folder);
+        var excluded = showHidden ? [] : tab.Excluded;
 
-        if (!tree.DirectoryExists(folder))
+        if (!hasFolder && tab.Chapters is null && tab.MergedFolders.Count == 0 && tab.Groups.Count == 0)
         {
             return new DevbookMenuNode(
                 tabKey,
@@ -130,9 +170,40 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                 $"There is no {tab.Folder} folder in the Brain yet.");
         }
 
-        var children = EnumerateChildren(tree, folder, folder, tabKey, DevbookMenuOutline.None, cancellationToken, skipDotEntries: !showHidden);
-        IEnumerable<DevbookMenuNode> rebased = children.Select(child => RebaseOnRoot(child, tab.Folder, tabKey));
-        if (tab.NewestFirst) rebased = NewestFirst(rebased);
+        var rows = new List<DevbookMenuNode>();
+        if (hasFolder) rows.AddRange(ListPersonalFolder(tree, root, tab.Folder, tabKey, tabKey, excluded, showHidden, cancellationToken));
+
+        // A lens folder's sub-folder named like this area, then — on the Areas
+        // tab — the rest of each lens folder: one row each, named after the lens
+        // folder, keyed apart so `Work/projects/plan.md` never shares a key with
+        // `projects/plan.md` (local ADR 0076 §2).
+        foreach (var group in tab.MergedFolders.Concat(tab.Groups))
+        {
+            if (!tree.DirectoryExists(Path.Combine(root, group.Folder))) continue;
+
+            var groupKey = tabKey + "/@" + group.Folder.ToLowerInvariant();
+            var children = ListPersonalFolder(tree, root, group.Folder, groupKey, tabKey, [.. excluded, .. group.Excluded], showHidden, cancellationToken);
+            rows.Add(new DevbookMenuNode(groupKey, group.Label, group.Folder, DevbookMenuNodeKind.Folder, tabKey, [.. children], true));
+        }
+
+        // A collection's notes filed elsewhere, one row each, by the name on disk
+        // (local ADR 0076 §3).
+        if (tab.Chapters is { } chapters)
+        {
+            rows.AddRange(chapters
+                .Where(path => !Excluded(path, excluded) && tree.FileExists(Path.Combine(root, path)))
+                .Select(path => new DevbookMenuNode(
+                    tabKey + "/@" + path.ToLowerInvariant(),
+                    FileLabel(path),
+                    path,
+                    DevbookMenuNodeKind.File,
+                    tabKey,
+                    [],
+                    true)));
+        }
+
+        IEnumerable<DevbookMenuNode> ordered = rows;
+        if (tab.NewestFirst) ordered = NewestFirst(ordered);
 
         return new DevbookMenuNode(
             tabKey,
@@ -140,8 +211,43 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             tab.Folder,
             DevbookMenuNodeKind.Folder,
             tabKey,
-            [.. rebased],
+            [.. ordered],
             true);
+    }
+
+    /// <summary>The rows of one folder of a personal tab, keyed under
+    /// <paramref name="keyPrefix"/>, re-pathed relative to the devbook's root,
+    /// without the <paramref name="excluded"/> folders.</summary>
+    private static IEnumerable<DevbookMenuNode> ListPersonalFolder(
+        IDevbookFileTree tree,
+        string root,
+        string relativeFolder,
+        string keyPrefix,
+        string tabKey,
+        IReadOnlyList<string> excluded,
+        bool showHidden,
+        CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(root, relativeFolder);
+        var children = EnumerateChildren(tree, folder, folder, tabKey, DevbookMenuOutline.None, cancellationToken, skipDotEntries: !showHidden);
+        return Prune(children.Select(child => RebaseOnRoot(child, relativeFolder, keyPrefix)), excluded);
+    }
+
+    /// <summary>The rows without those at or under an <paramref name="excluded"/>
+    /// folder, at every level.</summary>
+    private static IEnumerable<DevbookMenuNode> Prune(IEnumerable<DevbookMenuNode> nodes, IReadOnlyList<string> excluded) =>
+        excluded.Count == 0
+            ? nodes
+            : nodes
+                .Where(node => !Excluded(node.Path, excluded))
+                .Select(node => node.Children.Count == 0 ? node : node with { Children = [.. Prune(node.Children, excluded)] });
+
+    private static bool Excluded(string path, IReadOnlyList<string> excluded)
+    {
+        var normalized = path.Replace('\\', '/');
+        return excluded.Any(folder =>
+            string.Equals(normalized, folder, StringComparison.OrdinalIgnoreCase)
+            || normalized.StartsWith(folder.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -196,6 +302,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             // the generated titles are both settled here and handed down the walk.
             var outline = DevbookMenuOutline.Read(fullPath, areaKey);
             var children = EnumerateChildren(tree, fullPath, fullPath, areaKey, outline, cancellationToken, domainUnits: domainUnits);
+            if (domainUnits) children = WithContextMapRow(tree, children, fullPath, areaKey);
             return new DevbookMenuNode(areaKey, folder.DisplayName, folder.Key, DevbookMenuNodeKind.Folder, areaKey, children, true);
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -280,7 +387,17 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     {
         // No outline: the instruction area is assembled out of agent folders
         // rather than being a devbook folder with a reading order of its own.
-        var nodes = EnumerateChildren(tree, repositoryRoot, directory, areaKey, DevbookMenuOutline.None, cancellationToken, includeAllFiles: true);
+        // Pruned as it descends, by the same rule discovery walks by: `.claude`
+        // holds Claude Code's worktrees, and each is a whole checkout.
+        var nodes = EnumerateChildren(
+            tree,
+            repositoryRoot,
+            directory,
+            areaKey,
+            DevbookMenuOutline.None,
+            cancellationToken,
+            includeAllFiles: true,
+            descends: path => DevbookInstructionSources.Descends(repositoryRoot, path));
         return nodes.Select(node => RewriteInstructionPath(node, displayRoot, sourceRoot)).ToList();
     }
 
@@ -308,7 +425,8 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         CancellationToken cancellationToken,
         bool includeAllFiles = false,
         bool skipDotEntries = false,
-        bool domainUnits = false)
+        bool domainUnits = false,
+        Func<string, bool>? descends = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -322,13 +440,14 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         {
             var directories = tree.EnumerateDirectories(directory)
                 .Where(Listed)
+                .Where(path => descends is null || descends(path))
                 .Select(path => (DiskPath: path, Node: new DevbookMenuNode(
                     Key(root, path),
                     Humanize(Path.GetFileName(path)),
                     DirectoryNodePath(tree, areaKey, root, path),
                     DevbookMenuNodeKind.Folder,
                     areaKey,
-                    EnumerateChildren(tree, root, path, areaKey, outline, cancellationToken, includeAllFiles, skipDotEntries, domainUnits),
+                    EnumerateChildren(tree, root, path, areaKey, outline, cancellationToken, includeAllFiles, skipDotEntries, domainUnits, descends),
                     true)));
 
             // The file the directory's own row opens is not listed again beneath it.
@@ -384,6 +503,36 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                     ex.Message)
             ];
         }
+    }
+
+    /// <summary>
+    /// The Domain area's Context map row, kept once <c>context-map.md</c> is gone:
+    /// devbook contract 39 moves the map into the C4 workspace, and the page that
+    /// draws it reads the workspace (<see cref="DomainContextMapSource"/>), so the row
+    /// opens the same page on the same path with no file behind it. Only a folder
+    /// holding a bounded context, with the architecture folder's workspace beside it,
+    /// gets one: a domain folder that never had a map is not opened on an empty one.
+    /// </summary>
+    private static IReadOnlyList<DevbookMenuNode> WithContextMapRow(IDevbookFileTree tree, IReadOnlyList<DevbookMenuNode> children, string root, string areaKey)
+    {
+        const string file = "context-map.md";
+        if (children.Any(child => string.Equals(child.Path, file, StringComparison.OrdinalIgnoreCase))) return children;
+        if (!children.Any(child => child.Kind == DevbookMenuNodeKind.Folder)) return children;
+        if (!HasWorkspaceBeside(tree, root)) return children;
+
+        var path = Path.Combine(root, file);
+        return [new DevbookMenuNode(Key(root, path), FileLabel(path, areaKey), file, DevbookMenuNodeKind.File, areaKey, [], true), .. children];
+    }
+
+    /// <summary>Whether the architecture folder beside a domain folder holds
+    /// <c>workspace.dsl</c>: <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or
+    /// the legacy <c>.arc42/</c> beside <c>.domain/</c>.</summary>
+    private static bool HasWorkspaceBeside(IDevbookFileTree tree, string domainRoot)
+    {
+        var full = Path.GetFullPath(domainRoot).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (Path.GetDirectoryName(full) is not { } parent) return false;
+        return tree.FileExists(Path.Combine(parent, "arc42", C4DevbookStore.WorkspaceFile))
+            || tree.FileExists(Path.Combine(parent, ".arc42", C4DevbookStore.WorkspaceFile));
     }
 
     internal static string AreaKey(string folderKey) => DevbookTabKeys.AreaKey(folderKey);

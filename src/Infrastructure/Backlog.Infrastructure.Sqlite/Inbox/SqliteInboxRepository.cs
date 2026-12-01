@@ -24,7 +24,7 @@ namespace Backlog.Infrastructure.Sqlite.Inbox;
 /// </para>
 /// <para>
 /// This repository creates <em>only</em> its own tables, and never reads
-/// <c>tasks</c> or <c>roadmap_plan</c>. Inherited ADR 0014 puts persistence in
+/// <c>tasks</c> or <c>work_plan</c>. Inherited ADR 0014 puts persistence in
 /// the hands of the module that owns the data; what the adapters here share is
 /// a file, not a schema. The tables are created by idempotent
 /// <c>IF NOT EXISTS</c> DDL on any open the file is not yet stamped for (local
@@ -78,18 +78,25 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
     // --- Items --------------------------------------------------------------
 
     public Task SaveAsync(InboxItem item, CancellationToken cancellationToken = default) =>
-        SaveCoreAsync(item, held: null, conditional: false, cancellationToken);
+        SaveCoreAsync(item, held: null, conditional: false, forgetDeletion: false, cancellationToken);
 
     /// <summary>
     /// Saves <paramref name="item"/> as <see cref="SaveAsync"/> does, but only while its
     /// row still holds the stamp <paramref name="held"/> — or, with
     /// <paramref name="held"/> null, while there is no row — so a restore never writes
     /// over an edit made since (local ADR 0071 §4). True when it wrote.
+    /// <para>
+    /// A row written where none was held brings back an item a delete removed, so the
+    /// same transaction drops what that delete left behind for the id: its deleted-capture
+    /// row, whose tombstone would otherwise go to the phone on every drain for an item that
+    /// exists again, and its dismissed-capture row. The item's own flags carry what the
+    /// phone is owed now.
+    /// </para>
     /// </summary>
     internal Task<bool> SaveIfHeldAsync(InboxItem item, string? held, CancellationToken cancellationToken = default) =>
-        SaveCoreAsync(item, held, conditional: true, cancellationToken);
+        SaveCoreAsync(item, held, conditional: true, forgetDeletion: held is null, cancellationToken);
 
-    private async Task<bool> SaveCoreAsync(InboxItem item, string? held, bool conditional, CancellationToken cancellationToken)
+    private async Task<bool> SaveCoreAsync(InboxItem item, string? held, bool conditional, bool forgetDeletion, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(item);
 
@@ -193,6 +200,18 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         if (conditional && written == 0) return false;
 
         await SaveAttachmentsAsync(connection, transaction, item, cancellationToken).ConfigureAwait(false);
+
+        if (forgetDeletion)
+        {
+            await using var forget = connection.CreateCommand();
+            forget.Transaction = transaction;
+            forget.CommandText = """
+                DELETE FROM inbox_deleted_captures WHERE id = $id;
+                DELETE FROM inbox_dismissed_captures WHERE id = $id;
+                """;
+            forget.Parameters.AddWithValue("$id", item.Id.ToString());
+            await forget.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
         return true;
@@ -378,10 +397,12 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
 
         // One transaction, so the item never goes without its acknowledgement
-        // staying behind when it owes one.
-        await using var transaction = (SqliteTransaction)await connection
-            .BeginTransactionAsync(cancellationToken)
+        // staying behind when it owes one. It names the current change set (local
+        // ADR 0071 §2), so the delete trigger files the item's before-image under it.
+        await using var journal = await ChangeSetTransaction
+            .BeginAsync(connection, requireTransaction: true, cancellationToken)
             .ConfigureAwait(false);
+        var transaction = journal.Transaction!;
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = """
@@ -429,7 +450,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             await dismiss.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<InboxDeletedCapture>> ListDeletedCapturesAsync(CancellationToken cancellationToken = default) =>
@@ -649,13 +670,15 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
     /// <summary>The triggers that write an <c>inbox-item</c> revision for every insert
-    /// into and update of <c>inbox_items</c> (local ADR 0071 §2), the before-image keyed
-    /// by every column <see cref="ItemColumns"/> names. The attachment rows are the
-    /// files' bookkeeping and are not journalled; a deleted item leaves no row and no
-    /// revision.</summary>
+    /// into, update of and delete from <c>inbox_items</c> (local ADR 0071 §2), the
+    /// before-image keyed by every column <see cref="ItemColumns"/> names. An item is
+    /// deleted outright, with no tombstone, so the delete is journalled too: restoring
+    /// it writes the row back. The attachment rows are the files' bookkeeping and are
+    /// not journalled, so a restored item comes back without the attachments the delete
+    /// removed.</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
         owner: "journal:inbox_items",
-        ddl: SqliteJournal.Triggers("inbox_items", InboxItemKind, ItemColumnNames));
+        ddl: SqliteJournal.Triggers("inbox_items", InboxItemKind, ItemColumnNames, journalDeletes: true));
 
     /// <summary>What <c>revisions.document_kind</c> calls an inbox item.</summary>
     internal const string InboxItemKind = "inbox-item";
@@ -705,7 +728,8 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
     /// and an archive through <see cref="InboxItem.Restore"/>, each of which withdraws the
     /// acknowledgement and stamps the reopening. Any other change gets the prior row back
     /// as it was, its files and its replica bookkeeping kept as they stand now, stamped
-    /// past the version held; a note's text change is pushed to the phone again.
+    /// past the version held; a note's text change, or a deleted note written back, is
+    /// pushed to the phone again.
     /// </para>
     /// </summary>
     internal async Task<bool> WriteBackAsync(string beforeJson, string? held, DateTimeOffset now, CancellationToken cancellationToken = default)
@@ -741,7 +765,9 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             var textChanged = current is not null
                 && (!string.Equals(current.Title, prior.Title, StringComparison.Ordinal)
                     || !string.Equals(current.BodyMd, prior.BodyMd, StringComparison.Ordinal));
-            var pushNote = prior.IsNote && textChanged;
+            // A deleted note written back is pushed again too: the deletion's tombstone
+            // may already have reached the phone, which then dropped the note.
+            var pushNote = prior.IsNote && (textChanged || current is null);
 
             prior.LoadState(
                 prior.Status,
@@ -751,7 +777,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
                 stamp,
                 prior.DuplicateOf,
                 prior.DuplicateOfTask,
-                pushNote ? (stamp > current!.EditedAt ? stamp : current.EditedAt.AddTicks(1)) : current?.EditedAt ?? prior.EditedAt,
+                pushNote ? Later(stamp, current?.EditedAt ?? prior.EditedAt) : current?.EditedAt ?? prior.EditedAt,
                 pushNote || (current?.NotePushPending ?? prior.NotePushPending),
                 current?.RestoredAt ?? prior.RestoredAt);
             written = prior;
@@ -759,6 +785,9 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
 
         return await SaveIfHeldAsync(written, held, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary><paramref name="now"/>, or a tick past <paramref name="edited"/> when that is not earlier.</summary>
+    private static DateTimeOffset Later(DateTimeOffset now, DateTimeOffset edited) => now > edited ? now : edited.AddTicks(1);
 
     internal static readonly SqliteSchemaDefinition Schema = new(
         owner: "inbox",

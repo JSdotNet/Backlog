@@ -1913,22 +1913,13 @@ h1, h2, h3 {
     font-size: var(--font-size-sm);
 }
 
+/* Flat's acts, inside the selection bar's Actions slot. */
 .flat-selection {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--spacing-xs);
-    padding: var(--spacing-2xs) var(--spacing-sm);
-    border-bottom: 1px solid var(--color-border);
     font-size: var(--font-size-sm);
-}
-
-.flat-selection__count {
-    color: var(--color-text-primary);
-}
-
-.flat-action--clear {
-    margin-left: auto;
 }
 
 .flat-selection__options {
@@ -3513,19 +3504,6 @@ h1, h2, h3 {
         min-height: 0;
         padding: 0;
         color: transparent;
-    }
-
-    /* The quiet row (TaskItem Quiet) draws its status as ink with no fill, so its
-       dot is filled with that ink instead: the same state colour, said shorter.
-       Scoped one class deeper than the quiet rule in components.css so the dot, not
-       the word, wins at this width. */
-    .task-item--quiet .entry-row__pickers .badge--status {
-        width: var(--spacing-md);
-        min-width: var(--spacing-md);
-        height: var(--spacing-md);
-        border: var(--border-width) solid currentColor;
-        border-radius: var(--border-radius-full);
-        background: currentColor;
     }
 }
 
@@ -6205,6 +6183,25 @@ h1, h2, h3 {
     outline-offset: 2px;
 }
 
+/* A row that offers Changes: the row and whatever is stacked over it keep the first
+   column, and the Changes button, their sibling, takes a column of its own at the
+   end, centred on the row. Beside the row rather than over it, so it covers none of
+   the facts and is never pressed as part of the row. */
+.sessions-group__item--changes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.sessions-group__item--changes > * {
+    grid-area: 1 / 1;
+}
+
+.sessions-group__item--changes > .sessions-row__changes {
+    grid-area: 1 / 2;
+}
+
 /* What the title's prefix said, as a small pill before the title. Each purpose wears
    its own edge; the word is always drawn, so the hue is never the only carrier. A
    skill-written title (a plan run, an entry) is outlined dashed: nobody typed it. */
@@ -8633,12 +8630,32 @@ a.pull-request-detail-checks__name:hover {
     flex: 0 0 auto;
 }
 
+/* The Brain inbox's to-clarify count on its own tab (artboards "Inbox — clarify
+   queue" and "Structure"): a small figure after the name, tabular so it does not
+   shift the tabs beside it as it counts down. */
+.devbook-stack__tab-count {
+    flex: 0 0 auto;
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+}
+
 /* A tab Show hidden brought back — a folder the Brain ignores, or a dot-folder
    (local ADR 0026 §2). Dimmed below the other tabs, pressed or not, and the
    hidden badge after its name says the same in words. */
 .devbook-stack__tab-title--hidden {
     font-style: italic;
     opacity: 0.7;
+}
+
+/* The first Brain collection after the areas (local ADR 0076 §3): a divider
+   before it. The strip is the shared Tabs component's, which draws no separator,
+   so the line is the title's own and decorative — the tabs either side say in
+   words what they are. */
+.devbook-stack__tab-title--group-start::before {
+    content: "";
+    align-self: stretch;
+    border-left: var(--border-width) solid var(--color-border);
+    margin-right: var(--spacing-sm);
 }
 
 /* The pane's title, on the strip and only while there can be two devbooks — on
@@ -8656,6 +8673,14 @@ a.pull-request-detail-checks__name:hover {
 .devbook-stack__switch {
     flex: 0 0 auto;
     align-self: center;
+}
+
+/* The Brain's life lens, at the far right of the strip (local ADR 0076 §1): it
+   keeps its three words whole rather than wrapping inside a segment. */
+.devbook-stack__life-lens {
+    flex: 0 0 auto;
+    align-self: center;
+    white-space: nowrap;
 }
 
 .devbook-stack__brain-badge {
@@ -8785,38 +8810,103 @@ a.pull-request-detail-checks__name:hover {
     border-radius: var(--border-radius-sm);
 }
 
-/* A Brain note's own `related` links into repository devbooks: one line of chips
-   above the body, since the title block they sit in is not drawn as prose. */
-.brain-note__repo-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--spacing-xs);
-    margin: 0 0 var(--spacing-sm);
+/* A Brain note's read view: its top `meta` block as a Properties panel beside the
+   body (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane). The
+   note's own column decides the layout, not the pane's or the window's: under
+   46rem there is no room for a readable body beside a 17.5rem panel, so the
+   panel, first in the markup, sits above the note. */
+.brain-note__frame {
+    container: brain-note / inline-size;
 }
 
-/* The tasks a Brain note names, under its links into devbooks: the note's own
-   section, so it wears the Brain's band painting on its leading edge
-   (color-scheme.md#the-brains-accent); each task is a chip inside it. */
-.brain-note__tasks {
-    margin: 0 0 var(--spacing-sm);
-    padding: var(--spacing-xs) var(--spacing-sm);
+.brain-note__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+    align-items: start;
+}
+
+.brain-note__body {
+    min-width: 0;
+}
+
+@container brain-note (min-width: 46rem) {
+    .brain-note__layout {
+        grid-template-columns: minmax(0, 1fr) 17.5rem;
+    }
+
+    .brain-note__properties {
+        grid-column: 2;
+        grid-row: 1;
+        position: sticky;
+        top: 0;
+    }
+
+    .brain-note__body {
+        grid-column: 1;
+        grid-row: 1;
+    }
+}
+
+/* The panel: a card of key and value rows, the key on the left in the secondary
+   text colour, the value on the right. It is the note's own, so it wears the
+   Brain's band painting on its leading edge (color-scheme.md#the-brains-accent). */
+.brain-note__properties {
+    min-width: 0;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 1px solid var(--color-border);
     border-left: var(--border-width-4) solid var(--color-band-2);
-    border-radius: var(--border-radius-sm);
-    background: color-mix(in srgb, var(--color-band-2) 24%, var(--color-background));
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
     color: var(--color-text-primary);
 }
 
-.brain-note__tasks-title {
-    margin: 0 0 var(--spacing-2xs);
-    font-size: var(--font-size-sm);
+.brain-note__properties-title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-secondary);
 }
 
-.brain-note__tasks-list {
+.brain-note__property-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+}
+
+.brain-note__property {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: var(--spacing-sm);
+    align-items: baseline;
+}
+
+.brain-note__property-key {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.brain-note__property-value {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+/* Task and repository chips inside a value wrap as a line of chips, the way they
+   sat above the body before the panel. */
+.brain-note__property-chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--spacing-xs);
-    margin: 0;
+}
+
+.brain-note__property-text {
+    display: block;
+    margin-top: var(--spacing-2xs);
 }
 
 /* Picking work up from a Brain note: Create task and Plan this project, then the
@@ -8837,6 +8927,325 @@ a.pull-request-detail-checks__name:hover {
 .brain-note__pickup-status--warning {
     color: var(--color-text-primary);
     font-weight: var(--font-weight-semibold);
+}
+
+/* The Brain's inbox tab as a clarify queue (local ADR 0054, ADR 0076 §5): the
+   queue on the left, the note being clarified on the right; on a pane too narrow
+   for both, the queue sits above. Laid out on the pane's own width. */
+.brain-inbox {
+    container-type: inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-inbox__queue {
+    flex: 0 1 22rem;
+    min-width: 16rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-inbox__queue-head,
+.brain-inbox__title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-xs) var(--spacing-sm);
+}
+
+.brain-inbox__heading {
+    margin: 0;
+    font-size: var(--font-size-base);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.brain-inbox__count,
+.brain-inbox__row-meta,
+.brain-inbox__home-why,
+.brain-inbox__outcome-hint {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-inbox__path {
+    font-family: var(--font-family-mono, monospace);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.brain-inbox__group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.brain-inbox__group-name,
+.brain-inbox__label {
+    margin: var(--spacing-xs) 0;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-inbox__group-count {
+    font-weight: normal;
+}
+
+.brain-inbox__row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-inbox__row:hover {
+    background: var(--color-background-alt);
+}
+
+.brain-inbox__row:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.brain-inbox__row--selected {
+    border-color: var(--color-primary);
+    background: var(--color-background-alt);
+}
+
+.brain-inbox__mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-inbox__row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.brain-inbox__row-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.brain-inbox__life {
+    flex: none;
+    padding: 0 var(--spacing-xs);
+    border: 1px solid var(--color-border-strong);
+    border-radius: 999px;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-primary);
+}
+
+.brain-inbox__life--work {
+    border-color: var(--color-band-2);
+}
+
+.brain-inbox__life--personal {
+    border-color: var(--color-band-4);
+}
+
+.brain-inbox__clarify {
+    flex: 999 1 30rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-inbox__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    padding: var(--spacing-md) var(--spacing-lg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-inbox__card--decide {
+    border-color: var(--color-primary);
+}
+
+.brain-inbox__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-inbox__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-inbox__chip {
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    padding: 2px var(--spacing-sm);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-background-alt);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-primary);
+}
+
+.brain-inbox__chip-key {
+    color: var(--color-text-secondary);
+}
+
+.brain-inbox__home {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.brain-inbox__home-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.brain-inbox__home-text .brain-inbox__label {
+    margin: 0;
+}
+
+.brain-inbox__home-value {
+    font-size: var(--font-size-base);
+    overflow-wrap: anywhere;
+}
+
+.brain-inbox__outcomes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--spacing-xs);
+}
+
+.brain-inbox__outcome {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-inbox__outcome:hover:not(:disabled) {
+    border-color: var(--color-border-strong);
+}
+
+.brain-inbox__outcome:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.brain-inbox__outcome:disabled {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+}
+
+.brain-inbox__status {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-inbox__status--warning {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.brain-inbox__lower {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+}
+
+.brain-inbox__words-card {
+    flex: 999 1 24rem;
+}
+
+.brain-inbox__actions {
+    flex: 1 1 16rem;
+}
+
+.brain-inbox__words {
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+}
+
+.brain-inbox__line {
+    min-height: 1.6em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* An action line: the raised ground and an accent bar at its start, so the text
+   keeps the primary text colour's contrast. */
+.brain-inbox__line--action {
+    padding-left: var(--spacing-xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-alt);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+    color: var(--color-text-primary);
+}
+
+.brain-inbox__hint {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+@container (max-width: 40rem) {
+    .brain-inbox__queue {
+        flex-basis: 100%;
+    }
 }
 
 .devbook-stack__repositories,
@@ -10168,6 +10577,12 @@ a.pull-request-detail-checks__name:hover {
    of prose does, and the controls float over the diagram's empty corner. */
 .md-block--affordance:has(> .md-p > .devbook-c4-embed) {
     padding-inline-end: 0;
+}
+
+/* An image view's generated file that could not be read: said in the picture's place. */
+.devbook-c4-embed__missing {
+    color: var(--color-text-secondary);
+    font-style: italic;
 }
 
 .devbook-c4-embed__caption {
@@ -13157,11 +13572,430 @@ a.pull-request-detail-checks__name:hover {
     }
 }
 
+/* The Brain's Journal tab (local ADR 0076 §7; the design's "Journal — desktop,
+   today"): the days list, the day with its entry box, and the end-of-day card with
+   the day's file, three columns that wrap to one on a narrow pane. Life and task
+   marks are words on quiet pills, never colour alone. */
+.brain-journal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-md) 0;
+}
+
+.brain-journal__days {
+    flex: 0 1 15rem;
+    min-width: 12rem;
+    background: var(--color-background-raised);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-md);
+}
+
+.brain-journal__month,
+.brain-journal__card-title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-journal__day-list {
+    list-style: none;
+    margin: 0 0 var(--spacing-sm);
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-journal__day {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 2.25rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-journal__day:hover {
+    color: var(--color-text-primary);
+    background: var(--color-background-alt);
+}
+
+.brain-journal__day:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.brain-journal__day--selected {
+    color: var(--color-text-primary);
+    background: var(--color-background-alt);
+    border-color: var(--color-primary);
+}
+
+.brain-journal__count {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+}
+
+.brain-journal__today {
+    flex: 999 1 30rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-journal__heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+}
+
+.brain-journal__title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-xl);
+}
+
+.brain-journal__path,
+.brain-journal__time {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-sm);
+}
+
+.brain-journal__entry-field {
+    flex: 1 1 18rem;
+    min-width: 0;
+}
+
+.brain-journal__lines {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.brain-journal__line {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.brain-journal__source,
+.brain-journal__empty,
+.brain-journal__hidden {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__marks {
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.brain-journal__life {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+.brain-journal__task {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--border-radius-full);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+.brain-journal__task--sent {
+    border-style: dashed;
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__side {
+    flex: 1 1 18rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-journal__card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    background: var(--color-background-raised);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    padding: var(--spacing-md);
+}
+
+.brain-journal__card--end-of-day {
+    border-color: var(--color-primary);
+}
+
+.brain-journal__card-text {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-journal__file {
+    margin: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    white-space: pre-wrap;
+    color: var(--color-text-secondary);
+}
+
+/* Ctrl+J's box: the field, then the task toggle and Add. */
+.brain-quick-jot__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
 /* Capture's dialog: the two fields stacked, the actions under them. */
 .devbook-capture__form {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
+}
+
+/* The Books shelf (local ADR 0076 §6, the canvas's "Books — shelf"): the lists
+   and Add book on one line, then the table and the selected book side by side,
+   the book dropping under the table when the pane is narrow. */
+.brain-books {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-books__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__add {
+    margin-left: auto;
+}
+
+.brain-books__count {
+    color: var(--color-text-secondary);
+}
+
+.brain-books__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+.brain-books__list {
+    flex: 999 1 36rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-books__filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__filter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__filter-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__heading {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-books__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-books__pick {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-books__pick:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width-2);
+}
+
+.brain-books__line {
+    max-width: 28rem;
+    overflow: hidden;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The list box is already the raised surface, so the selected row is tinted
+   with the brand, as other selected rows are, rather than one surface up. */
+.brain-books__row--selected {
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-books__stars {
+    color: var(--integration-live);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.brain-books__detail {
+    flex: 1 1 18rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-books__detail-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__detail-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-books__detail-by,
+.brain-books__read {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__rating {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__star {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--font-size-xl);
+    line-height: 1;
+}
+
+.brain-books__star:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-books__glyph {
+    color: var(--color-text-disabled);
+}
+
+.brain-books__glyph--on {
+    color: var(--integration-live);
+}
+
+.brain-books__mark-read {
+    align-self: flex-start;
+}
+
+.brain-books__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* Add book: the fields stacked, the series and its index side by side. */
+.brain-books-add__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-books-add__series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.brain-books-add__series > :first-child {
+    flex: 1 1 14rem;
+}
+
+.brain-books-add__index {
+    flex: 0 1 6rem;
 }
 
 /* The version control wears the same quiet pill as the atlas toggle — it is the
@@ -13197,18 +14031,12 @@ a.pull-request-detail-checks__name:hover {
 }
 
 /* The count sits immediately left of the button and belongs to it, so the gap
-   between the two is tighter than the strip's own. */
+   between the two is tighter than the strip's own. Its fill, edge and ink are
+   the shared alert tone (.badge--tone-alert); this places it and nothing more. */
 .devbook-stack__update-badge {
     flex: 0 0 auto;
     align-self: center;
     margin-right: calc(-1 * var(--spacing-2xs));
-    padding: var(--spacing-2xs) var(--spacing-xs);
-    border-radius: var(--border-radius-full);
-    background: var(--color-background-alt);
-    color: var(--color-primary);
-    font-size: var(--font-size-xs);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
 }
 
 /* One line under the strip, and none at all until somebody has asked: Alert
@@ -13226,6 +14054,14 @@ a.pull-request-detail-checks__name:hover {
 .devbook-stack__update-status--ok { color: var(--color-text-secondary); }
 .devbook-stack__update-status--available { color: var(--color-primary); }
 .devbook-stack__update-status--blocked { color: var(--color-error-text); }
+
+/* "Pull needed": the alert tone of .devbook/design/color-scheme.md#badge-and-chip-tones.
+   --color-warning is a surface and never an ink, so the line is filled with it
+   and keeps the primary text colour. */
+.devbook-stack__update-status--behind {
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}
 
 /* The AI section's tab strip: four tabs that outgrow a phone-width pane. The
    strip wraps onto a second row rather than clipping, and no tab squeezes or

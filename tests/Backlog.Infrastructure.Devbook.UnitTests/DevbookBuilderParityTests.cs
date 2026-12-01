@@ -238,7 +238,7 @@ public class DevbookBuilderParityTests : IDisposable
         // And the fixture exercised what it is for.
         using var app = Open(fromApp);
         Assert.Equal(
-            ["name=TEXT:_inbox", "name=TEXT:work", "name=TEXT:design", "name=TEXT:projects", "name=TEXT:alpha", "name=TEXT:kitap", "name=TEXT:loose", "name=TEXT:Meetings", "name=TEXT:_drafts", "name=TEXT:ılık"],
+            ["name=TEXT:_inbox", "name=TEXT:work", "name=TEXT:design", "name=TEXT:projects", "name=TEXT:alpha", "name=TEXT:kitap", "name=TEXT:loose", "name=TEXT:Meetings", "name=TEXT:odd", "name=TEXT:thuis", "name=TEXT:werk", "name=TEXT:_drafts", "name=TEXT:ılık"],
             Rows(app, "outline_entry WHERE scope = '.' AND parent_id IS NULL", "ordinal").Select(row => row.Split(" | ")[5]));
         Assert.Contains(Rows(app, "node", "id"), row => row.Contains("path=TEXT:loose/not-an-area.md", StringComparison.Ordinal));
         Assert.Contains(Rows(app, "node", "id"), row => row.Contains("path=TEXT:Meetings/2026/10/standup.md", StringComparison.Ordinal));
@@ -252,6 +252,19 @@ public class DevbookBuilderParityTests : IDisposable
         Assert.Contains(Rows(app, "node_attribute", "node_id, name, value"), row => row.Contains("name=TEXT:review | value=TEXT:next week", StringComparison.Ordinal));
         Assert.Contains(Rows(app, "node_attribute", "node_id, name, value"), row => row.Contains("name=TEXT:review | value=TEXT:2026-11-20,2026-12-01", StringComparison.Ordinal));
         Assert.DoesNotContain(Rows(app, "node_attribute", "node_id, name, value"), row => row.Contains("name=TEXT:review | value=TEXT:2026-01-01", StringComparison.Ordinal));
+
+        // A lens folder by another name gives its notes its life; a row with
+        // another life lists no lens folder.
+        string? LifeOf(string path) =>
+            Rows(app, "node_attribute", "node_id, name, value")
+                .Where(row => row.Contains($"node_id=TEXT:{path} |", StringComparison.Ordinal) && row.Contains("name=TEXT:life", StringComparison.Ordinal))
+                .Select(row => row[(row.LastIndexOf("value=TEXT:", StringComparison.Ordinal) + "value=TEXT:".Length)..])
+                .SingleOrDefault();
+        Assert.Equal("work", LifeOf("werk/projects/launch.md"));
+        Assert.Equal("work", LifeOf("werk/personal/aside.md"));
+        Assert.Equal("personal", LifeOf("werk/home.md"));
+        Assert.Equal("personal", LifeOf("thuis/garden.md"));
+        Assert.Null(LifeOf("odd/plan.md"));
         Assert.Contains(Rows(app, "edge", "id"), row => row.Contains("type=TEXT:repo-link", StringComparison.Ordinal));
         Assert.Contains(Rows(app, "edge", "id"), row => row.Contains("target=TEXT:repo:backlog/.devbook/arc42/05-building-block-view.md#devbook", StringComparison.Ordinal));
         Assert.DoesNotContain(Rows(app, "node", "id"), row => row.Contains("id=TEXT:repo:", StringComparison.Ordinal));
@@ -259,6 +272,86 @@ public class DevbookBuilderParityTests : IDisposable
         Assert.All(Rows(app, "chapter", "id"), row => Assert.Contains("open_annotations=INTEGER:0", row, StringComparison.Ordinal));
         Assert.All(Rows(app, "node", "id"), row => Assert.Contains("status=NULL", row, StringComparison.Ordinal));
     }
+
+    /// <summary>
+    /// An image view (devbook contract 39): a component's code, its source a
+    /// generated Mermaid file under <c>c4/generated/</c>, embedded in its building
+    /// block's <c>## Structure</c>. The app writes it as a <c>view</c> node of kind
+    /// <c>image</c> with the file as its <c>source</c> attribute, the shape devbook
+    /// 1.38.0's <c>c4-graph.mjs</c> gives it and <c>build-database.mjs</c> writes
+    /// (<c>build-database.test.mjs</c> pins that side). Built by the app alone: the
+    /// generator this repository has installed predates contract 39 and reads no
+    /// image view, so the two writers are compared on one only once
+    /// <c>devbook:update</c> installs 1.38.0.
+    /// </summary>
+    [Fact]
+    public void The_app_writes_an_image_view_with_its_generated_source()
+    {
+        var fixture = _temp.Combine("image");
+        foreach (var (path, text) in ImageCase)
+        {
+            var file = Path.Combine(fixture, path.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
+        var fromApp = _temp.Combine("image-app.db");
+        Assert.True(DevbookDatabaseBuilder.Build(fixture, fromApp, TestContext.Current.CancellationToken));
+
+        using var app = Open(fromApp);
+        var nodes = Rows(app, "node", "id");
+        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4-view:orders-code |", StringComparison.Ordinal)
+            && row.Contains("type=TEXT:view", StringComparison.Ordinal)
+            && row.Contains("kind=TEXT:image", StringComparison.Ordinal)
+            && row.Contains("label=TEXT:Orders code", StringComparison.Ordinal));
+        Assert.Contains(nodes, row => row.StartsWith("id=TEXT:c4-view:gone |", StringComparison.Ordinal) && row.Contains("kind=TEXT:image", StringComparison.Ordinal));
+
+        // The missing generated file leaves its view without a source.
+        var attributes = Rows(app, "node_attribute", "node_id, name, value");
+        var source = Assert.Single(attributes, row => row.Contains("name=TEXT:source", StringComparison.Ordinal));
+        Assert.Contains("node_id=TEXT:c4-view:orders-code", source, StringComparison.Ordinal);
+        Assert.Contains("value=TEXT:.devbook/arc42/c4/generated/code/orders.mmd", source, StringComparison.Ordinal);
+
+        Assert.Contains(Rows(app, "edge", "id"), row => row.StartsWith("id=TEXT:embeds:.devbook/arc42/building-blocks/orders.md", StringComparison.Ordinal)
+            && row.Contains("->c4-view:orders-code |", StringComparison.Ordinal));
+    }
+
+    private static readonly (string Path, string Text)[] ImageCase =
+    [
+        (".devbook/arc42/workspace.dsl", """
+            workspace "Image" {
+                !identifiers hierarchical
+                model {
+                    shop = softwareSystem "Shop" "Sells things." {
+                        api = container "API" "Takes orders." {
+                            orders = component "Orders" "Order handling."
+                        }
+                    }
+                }
+                views {
+                    image shop.api.orders orders-code {
+                        title "Orders code"
+                        mermaid c4/generated/code/orders.mmd
+                    }
+                    image shop.api.orders gone {
+                        mermaid c4/generated/code/gone.mmd
+                    }
+                }
+            }
+            """),
+        (".devbook/arc42/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n"),
+        (".devbook/arc42/building-blocks/orders.md", """
+            # Orders
+
+            ```meta
+            c4: [shop.api.orders]
+            ```
+
+            ## Structure
+
+            ![Orders code](c4:orders-code)
+            """),
+    ];
 
     private static readonly (string Path, string Text)[] BrainCases =
     [
@@ -290,6 +383,14 @@ public class DevbookBuilderParityTests : IDisposable
             | Folder | Why |
             |---|---|
             | attic | Old things. |
+
+            ## Lens
+
+            | Folder | Life |
+            |---|---|
+            | `Werk` | Work |
+            | Thuis | personal |
+            | odd | hobby |
             """),
         ("_templates/meeting.md", "# Meeting template\n"),
         ("attic/old.md", "# Old\n"),
@@ -311,6 +412,17 @@ public class DevbookBuilderParityTests : IDisposable
         ("work/clients/later.md", "# Later\n\n```meta\nreview: next week\n```\n"),
         ("work/clients/blocks.md", "# Blocks\n\n```meta\ntype: note\ntasks:\n  - c5a14485\n  # a comment\n\n  - \"bb8ce071\"\nroadmap:\n  - +gtd-para\nrepos:\n- backlog\nrelated:\n  - work/standup.md\n```\n\n## Again\n\n```meta\ntasks:\n  - c5a14485\ntasks: [d1]\nroadmap: [sync]\nrepos:\n```\n"),
         ("work/clients/twice.md", "# Twice\n\n```meta\nreview: [2026-11-20, 2026-12-01]\n```\n\n## Aside\n\n```meta\nreview: 2026-01-01\n```\n"),
+        ("work/clients/home.md", "# Home\n\n```meta\nlife: \" Personal \"\n```\n\n## Aside\n\n```meta\nlife: work\n```\n"),
+        ("work/clients/odd.md", "# Odd\n\n```meta\nlife: hobby\n```\n"),
+        ("work/clients/untitled.md", "Just a line, no heading.\n"),
+        ("design/Personal/sketch.md", "# Sketch\n"),
+        ("werk/projects/launch.md", "# Launch\n"),
+        ("werk/personal/aside.md", "# Aside\n"),
+        ("werk/home.md", "# Home\n\n```meta\nlife: personal\n```\n"),
+        ("werk/top.md", "# Top\n"),
+        ("thuis/garden.md", "# Garden\n"),
+        ("odd/plan.md", "# Plan\n"),
+        ("design/work.md", "# Not a folder\n\n```meta\nlife: [work, personal]\n```\n"),
         ("design/README.md", "# Design notes\n"),
         ("design/palette.md", "# Palette\n\n```meta\ntype: guideline\n```\n\n## Teal\n\nA calm accent.\n"),
         ("projects/brain.md", """

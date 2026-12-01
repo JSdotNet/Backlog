@@ -89,6 +89,17 @@
                          Source="@codeBlock.Text"
                          Language="@codeBlock.Language" />
         }
+        else if (CodeLanguages.IsSupported(codeBlock.Language))
+        {
+            @* Bare and unwrapped: the fence keeps the block's own <pre>, class and
+               all, and only its text gains colour. A line's shape is part of what a
+               listing says, so a long one scrolls. *@
+            <CodeView Source="@codeBlock.Text"
+                      Language="@codeBlock.Language"
+                      Bare="true"
+                      Wrap="false"
+                      CssClass="@CodeCssClass" />
+        }
         else
         {
             <pre class="@CodeCssClass"><code>@codeBlock.Text</code></pre>
@@ -151,7 +162,8 @@
     public string? QuoteCssClass { get; set; } = "md-quote";
 
     /// <summary>The class on the <c>pre</c> a fenced block that is not a diagram
-    /// renders as. The <c>code</c> inside it carries none, here or anywhere.</summary>
+    /// renders as. A fence in a language <see cref="CodeLanguages"/> knows is
+    /// coloured inside it; any other is the text as written.</summary>
     [Parameter]
     public string? CodeCssClass { get; set; } = "md-code";
 

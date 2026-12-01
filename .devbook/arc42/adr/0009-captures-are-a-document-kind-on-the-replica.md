@@ -129,7 +129,7 @@ Positive:
   filters on changed value; the shapes the other heads speak are untouched.
 - **Captures never touch the task table.** The Inbox owns its own rows and its
   own lifecycle, and Tasks learns of an inbox item only through the entries the
-  Inbox asks it to make — which is the boundary `.devbook/domain/context-map.md` always
+  Inbox asks it to make — which is the boundary the context map always
   drew and the projection never honoured.
 - **Acknowledgement is durable and batched.** An offline route or archive is
   not lost, and an outbox that grew past the push limit cannot wedge the sync

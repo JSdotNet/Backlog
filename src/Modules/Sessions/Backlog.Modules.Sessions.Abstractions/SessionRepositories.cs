@@ -29,6 +29,24 @@ public interface ISessionRepositoryResolver
     string? RepositoryOf(string workingFolder);
 }
 
+/// <summary>
+/// PORT — the clones registered on this machine, listed.
+/// <para>
+/// Beside <see cref="ISessionRepositoryResolver"/> rather than a second method on it, because
+/// its one reader is a different question: which folders an agent may name a file in, for the
+/// images a notification carries (local ADR 0039 §8). That reader needs the folders themselves,
+/// to find each clone's worktrees and to judge a path by its segments, where the resolver answers
+/// only a repository name. Like the resolver, it can only answer, so the reader cannot register a
+/// folder by accident.
+/// </para>
+/// </summary>
+public interface IRegisteredClones
+{
+    /// <summary>Every registered repository with a clone folder on this machine, as it stands
+    /// now; empty when there is none.</summary>
+    IReadOnlyList<RegisteredClone> List();
+}
+
 /// <summary>One registered clone, as the resolver needs it: the repository it
 /// is a clone of, and where on this disk it sits.</summary>
 /// <param name="Repository">The <c>owner/name</c> the clone was registered against.</param>

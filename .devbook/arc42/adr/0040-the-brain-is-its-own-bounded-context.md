@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-29
-related: [".devbook/domain/brain/context.md", ".devbook/domain/devbook/context.md", ".devbook/domain/context-map.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
+related: [".devbook/domain/brain/context.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
 ```
 
 The Brain is a bounded context of its own, beside Devbook. It may link into a

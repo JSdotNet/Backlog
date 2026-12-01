@@ -100,6 +100,11 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     McpAuditLogPath = Environment.GetEnvironmentVariable("BACKLOG_DESKTOP_MCP_AUDIT_PATH") is { Length: > 0 } mcpAuditPath
         ? mcpAuditPath
         : Path.Combine(localDevelopment, "mcp-audit.db"),
+    // Opt-in, and unlike every path above not scoped to this worktree by default:
+    // unset, the harness keeps the per-user workspace every worktree shares. Set, the
+    // workspace — settings.json, backlog.db and the rest — is that folder's, for QA on
+    // a seeded or old-shape workspace.
+    WorkspaceSettings = HarnessWorkspace.SettingsFrom(Environment.GetEnvironmentVariable("BACKLOG_DESKTOP_WORKSPACE_PATH")),
     // Resolved the way the desktop head resolves it, so the Settings page behaves the
     // same here; under Aspire with nothing entered that is this AppHost run's sync
     // resource. A shared file would point both harnesses at whatever one was told.
@@ -162,19 +167,10 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     CopilotCliLauncher = _ => new UnavailableCopilotCliLauncher(),
     // Run from a linked worktree, the seeded clone is that worktree alone, so its
     // main checkout is asked as well; see MainCheckoutSessionRepositoryResolver.
-    SessionRepositoryResolver = sp =>
-    {
-        var settings = sp.GetRequiredService<GitHubSettingsStore>();
-        var registered = new SettingsSessionRepositoryResolver(settings);
-        var checkout = ResolveRepositoryRoot(builder.Environment.ContentRootPath);
-        var main = DevelopmentWorkspace.MainCheckoutOf(checkout);
-        var seeded = settings.Current.Repositories.FirstOrDefault(repository =>
-            string.Equals(repository.CloneDirectory, checkout, StringComparison.OrdinalIgnoreCase));
-
-        return main is null || seeded is null
-            ? registered
-            : new MainCheckoutSessionRepositoryResolver(registered, new RegisteredClone(seeded.FullName, main));
-    },
+    SessionRepositoryResolver = HarnessCheckouts,
+    // The same folders listed, for the images an MCP notify or ask may name (local ADR 0039 §8):
+    // the registered clones and the main checkout of the worktree the harness runs from.
+    RegisteredClones = HarnessCheckouts,
     // Scoped rather than singleton, and that is forced rather than tidy: this host has
     // one circuit per visitor, a singleton over the modules' scoped services is a
     // captive dependency validate-on-build refuses, and a singleton channel would
@@ -300,6 +296,9 @@ _ = app.Services.GetRequiredService<TaskSyncWorker>();
 // desktop head starts it, against the harness's local Foundry stand-in.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
 
+// And the journal's catch-up on start (local ADR 0076 §7), as the desktop head runs it.
+app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
+
 // And session replication's own loop, for the same reason and with the same
 // failure if it is left out. A sibling rather than a second exchange inside the
 // worker above: see SessionSyncWorker for why one loop over two independently
@@ -374,6 +373,10 @@ _ = app.Services.GetRequiredService<DevbookDatabaseRefresher>();
 // And the Brain's folder watch, after the refresher, for the desktop head's
 // reason: the Brain is watched from startup and follows the setting.
 app.Services.GetRequiredService<BrainFolderWatch>().Start();
+
+// And the journal's end-of-day send (local ADR 0076 §7): a minute check
+// that sends the day's journal task lines to the Inbox at the set time.
+app.Services.GetRequiredService<BrainJournalEndOfDay>().Start();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -815,6 +818,22 @@ static ClaudeSettingsStore CreateLocalDevelopmentClaudeSettingsStore(string cont
     }
 
     return new ClaudeSettingsStore(settingsPath);
+}
+
+// The harness's registered clones, and the main checkout of the worktree it runs from when
+// that is a linked worktree; see MainCheckoutSessionRepositoryResolver.
+MainCheckoutSessionRepositoryResolver HarnessCheckouts(IServiceProvider sp)
+{
+    var settings = sp.GetRequiredService<GitHubSettingsStore>();
+    var registered = new SettingsSessionRepositoryResolver(settings);
+    var checkout = ResolveRepositoryRoot(builder.Environment.ContentRootPath);
+    var main = DevelopmentWorkspace.MainCheckoutOf(checkout);
+    var seeded = settings.Current.Repositories.FirstOrDefault(repository =>
+        string.Equals(repository.CloneDirectory, checkout, StringComparison.OrdinalIgnoreCase));
+
+    return new MainCheckoutSessionRepositoryResolver(
+        registered,
+        main is null || seeded is null ? null : new RegisteredClone(seeded.FullName, main));
 }
 
 static string? ResolveRepositoryRoot(string contentRootPath)

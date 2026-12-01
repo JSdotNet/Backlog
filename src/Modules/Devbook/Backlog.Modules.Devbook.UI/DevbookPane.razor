@@ -190,11 +190,13 @@
            cannot pull what you have not found out is there. *@
         @if (ShowUpdateControl)
         {
+            @* The shared alert tone: a clone behind its upstream wants attention,
+               and is not a fault. *@
             @if (BehindLabel is { } behind)
             {
-                <Badge Kind="devbook-update"
-                       Slug="behind"
-                       BaseClass="devbook-stack__update-badge"
+                <Badge Kind="tone"
+                       Slug="alert"
+                       CssClass="devbook-stack__update-badge"
                        TestId="devbook-update-behind"
                        Title="@_updateState.Message">
                     @behind
@@ -267,6 +269,14 @@
                 @(_atlasOpen ? "Hide atlas" : "Atlas")
             </AppButton>
         }
+        @* The mode's control right of the tab strip, last so it sits at the far
+           right — the Brain's All / Work / Personal lens (local ADR 0076 §1). It
+           narrows every tab and the search, so it is offered only on a Brain the
+           pane can read. *@
+        @if (BrainMode && _brainRoot is not null && _brainUnavailable is null)
+        {
+            @_mode!.StripTrailing
+        }
         @* No close of its own (interaction-guidelines.md#shell-header, "A surface
            draws no close of its own"): in the main window the Devbook's header
            option pressed again, or Escape, is the way back; in a window of its own
@@ -279,10 +289,11 @@
            always a sentence — "on the latest version", or the reason git gave for
            refusing. Role status, because it answers something the reader asked
            for and interrupting them with it would be too much. *@
-        @* Not for a state the branch overview seeded on opening: nobody asked,
-           and a sentence on every open would be noise. The badge and the button
-           already say what the seeded answer found. *@
-        <Alert Message="@(_updateStateSeeded ? null : _updateState.Message)"
+        @* A clone behind its upstream is the exception to "nobody asked": the
+           "pull needed" warning shows as soon as the branch overview finds it,
+           without a press. Any other state the overview seeded on opening says
+           nothing — "on the latest version" on every open would be noise. *@
+        <Alert Message="@DevbookUpdatePresentation.StatusMessage(_updateState, _updateStateSeeded)"
                BaseClass="@DevbookUpdatePresentation.StatusClass(_updateState)"
                Role="status"
                TestId="devbook-update-status" />
@@ -330,6 +341,7 @@
                                            HeadingTrailing="@(BrainMode ? _mode!.MenuHeadingTrailing : null)"
                                            RootFolder="ActiveMenuRoot"
                                            ShowOpenButton="@CanOpenActiveFolder"
+                                           OpenButtonText="@(BrainMode ? $"Open {BrainScope.Name} in VS Code" : null)"
                                            Nodes="ActiveMenuNodes"
                                            IsLoading="_menuLoading"
                                            OpenErrorMessage="@_folderOpenError"
@@ -377,9 +389,17 @@
                                    alone never carries a meaning. *@
                                 <span class="devbook-stack__tab-title devbook-stack__tab-title--hidden"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label <Badge Kind="tone" Slug="quiet" TestId="@($"devbook-tab-hidden-{area.Key}")">hidden</Badge></span>
                             }
+                            else if (BrainMode && _groupStartKeys.Contains(area.Key))
+                            {
+                                @* The first collection after the areas: a divider
+                                   before it, drawn by the title's own class since the
+                                   strip is the shared Tabs component's, and only a
+                                   line — the tabs either side name what they are. *@
+                                <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start" data-testid="@($"devbook-tab-group-start-{area.Key}")"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
+                            }
                             else
                             {
-                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label</span>
+                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
                             }
                         </TitleContent>
                         <ChildContent>
@@ -391,7 +411,7 @@
                         }
                         else if (_searchOpen)
                         {
-                            <DevbookSearchView OnOpen="OpenSearchResultAsync" />
+                            <DevbookSearchView OnOpen="OpenSearchResultAsync" AppliesNoteFilter="BrainMode" />
                         }
                         else if (BrainMode && _atlasOpen)
                         {
@@ -454,6 +474,14 @@
     private string _loadedMenuVisibleKeyFingerprint = string.Empty;
     private bool? _loadedMenuBrain;
     private int _menuLoadSequence;
+
+    /// <summary>What the load in flight was asked for, or null once what it reads
+    /// has been declared stale (<see cref="ReloadMenuAsync"/>).</summary>
+    private (string? RepositoryAlias, string Fingerprint)? _loadingMenu;
+
+    /// <summary>The wait of the latest menu load. A load nobody asks for any more
+    /// is cancelled, so its walk stops instead of running on unread.</summary>
+    private CancellationTokenSource? _menuCancellation;
     private readonly Dictionary<bool, string> _sectionsByMode = [];
     private DevbookUpdateState _updateState = DevbookUpdateState.NotChecked;
 
@@ -532,6 +560,24 @@
     /// <summary>The keys of the tabs Show hidden added — the folders the mode
     /// hides — drawn marked hidden. Empty while it is off.</summary>
     private IReadOnlySet<string> _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The Brain tabs a divider comes before: the first collection after
+    /// the areas (local ADR 0076 §3).</summary>
+    private IReadOnlySet<string> _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The Brain's tabs by key, as the source listed them, so a tab the
+    /// mode draws whole — the Books shelf — is handed to it (local ADR 0076 §6).</summary>
+    private IReadOnlyDictionary<string, DevbookTab> _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
+
+    /// <summary>Whether the mode draws the tab on screen whole, with no chapter
+    /// tree beside it.</summary>
+    private bool ModeDrawsActiveTab =>
+        BrainMode && _mode is not null && _brainTabs.TryGetValue(EffectiveSection, out var tab) && _mode.DrawsWholeTab(tab);
+
+    /// <summary>What the mode draws after a tab's name — the Brain inbox's
+    /// to-clarify count; nothing outside the mode.</summary>
+    private RenderFragment? TabTrailing(string key) =>
+        BrainMode && _mode is not null && _brainTabs.TryGetValue(key, out var tab) ? _mode.TabTrailing(tab) : null;
     private string? _brainUnavailable;
     private IReadOnlyList<DevbookConflictPair> _brainConflicts = [];
     private bool _disposed;
@@ -601,6 +647,8 @@
             _brainRoot = null;
             _brainAreas = [];
             _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
+            _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
+            _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
             _brainUnavailable = null;
             _brainConflicts = [];
             return true;
@@ -637,6 +685,10 @@
         // The hidden tabs after every other one, in the order the menu lists them.
         _brainAreas = [.. areas.Concat(hidden).Select(tab => new DevbookArea(DevbookMenu.PersonalTabKey(tab.Folder), tab.Label))];
         _hiddenAreaKeys = hidden.Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
+        _groupStartKeys = areas.Where(tab => tab.StartsGroup).Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
+        _brainTabs = areas.Concat(hidden)
+            .GroupBy(tab => DevbookMenu.PersonalTabKey(tab.Folder), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         // A render while the read was out cached the areas from before it.
         _visibleAreas = null;
@@ -771,6 +823,28 @@
     /// <summary>Whether the folders the mode hides are shown, read from the
     /// mode on every ask; with no mode, they are not.</summary>
     private bool ShowHidden => _mode?.ShowsHidden == true;
+
+    /// <summary>The mode's note filter moved — the Brain's life lens, here or in
+    /// another window: the menu is read again under it. The tabs stay, so the
+    /// Brain itself is not. Raised on whichever thread moved it.</summary>
+    private async void OnNoteFilterChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed || !BrainMode) return;
+
+                await ReloadMenuAsync();
+                if (!_disposed) StateHasChanged();
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+        }
+    }
 
     /// <summary>The mode's hidden folders were shown or hidden, here or in another
     /// window: the tabs and the menu are read again, as on a Brain change. Raised
@@ -931,6 +1005,7 @@
         {
             _mode.Source.Changed += OnBrainChanged;
             _mode.ShowsHiddenChanged += OnShowHiddenChanged;
+            _mode.NoteFilterChanged += OnNoteFilterChanged;
         }
         _review = Services.GetService<DevbookBranchReview>();
         _overview = Services.GetService<DevbookBranchOverview>();
@@ -974,6 +1049,9 @@
 
     private DevbookScenarioStore? _scenarioStore;
     private DevbookScenarioCatalog _scenarios = DevbookScenarioCatalog.Empty;
+
+    /// <summary>The repository <see cref="_scenarios"/> was asked of.</summary>
+    private string? _scenariosRepositoryAlias;
     private DevbookScenarioImages _scenarioImages = null!;
 
     /// <summary>The scenario pages of the active repository, with their runs.
@@ -991,6 +1069,16 @@
         }
 
         var alias = ActiveRepositoryAlias;
+
+        // The menu is drawn while this is read, and two repositories can have a
+        // scenarios file at the same path: the one left is not drawn on this one.
+        if (!string.Equals(alias, _scenariosRepositoryAlias, StringComparison.Ordinal))
+        {
+            _scenariosRepositoryAlias = alias;
+            _scenarios = DevbookScenarioCatalog.Empty;
+            _scenarioImages.Catalog = _scenarios;
+        }
+
         var catalog = _scenarioStore is null ? DevbookScenarioCatalog.Empty : await _scenarioStore.LoadAsync(alias);
         if (!string.Equals(alias, ActiveRepositoryAlias, StringComparison.Ordinal) || ReferenceEquals(catalog, _scenarios)) return;
 
@@ -1076,14 +1164,19 @@
         _reviewCancellation?.Cancel();
         _reviewCancellation?.Dispose();
         _reviewCancellation = null;
+
+        // Before the cancel, so a load asked for from here on — a parameter set
+        // or a change already queued on the dispatcher — never starts.
+        _disposed = true;
+        CancelMenuLoad();
         DevbookMenu.Changed -= OnDevbookChanged;
         if (_scenarioStore is not null) _scenarioStore.Changed -= OnScenariosChanged;
         if (_mode is not null)
         {
             _mode.Source.Changed -= OnBrainChanged;
             _mode.ShowsHiddenChanged -= OnShowHiddenChanged;
+            _mode.NoteFilterChanged -= OnNoteFilterChanged;
         }
-        _disposed = true;
         OpenChapter.Clear();
     }
 
@@ -1804,8 +1897,11 @@
         </div>
     };
 
-    private bool CanOpenActiveFolder => !BrainMode &&
-        DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
+    /// <summary>The Brain is always a folder on this machine, so it always offers
+    /// the editor; a repository does unless its devbook is a branch snapshot.</summary>
+    private bool CanOpenActiveFolder => BrainMode
+        ? PersonalSource is not null
+        : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
 
     private bool SectionUsesMenu => !string.Equals(EffectiveSection, "tech", StringComparison.Ordinal);
 
@@ -1813,7 +1909,7 @@
     /// search results are both readings of the whole area rather than of the one
     /// chapter a menu selects, so neither shares the width with it — and Technology
     /// never had a menu to begin with.</summary>
-    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0);
+    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsActiveTab;
 
     private string? SelectedChapterPath =>
         SectionUsesMenu && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
@@ -2194,17 +2290,25 @@
         var key = MenuNodeKey(node);
         _folderOpenError = null;
         _openingFolders.Add(key);
+        var label = BrainMode ? BrainScope.Name : node.Label;
         try
         {
-            await DevbookFolderOpen.OpenAsync(node.AreaKey, node.Path, ActiveRepositoryAlias);
+            if (BrainMode && PersonalSource is { } brain)
+            {
+                await DevbookFolderOpen.OpenBrainAsync(brain);
+            }
+            else
+            {
+                await DevbookFolderOpen.OpenAsync(node.AreaKey, node.Path, ActiveRepositoryAlias);
+            }
         }
         catch (DevbookFolderOpenException ex)
         {
-            _folderOpenError = BuildFolderOpenError(node.Label, ex.Message);
+            _folderOpenError = BuildFolderOpenError(label, ex.Message);
         }
         catch (InvalidOperationException ex)
         {
-            _folderOpenError = BuildFolderOpenError(node.Label, ex.Message);
+            _folderOpenError = BuildFolderOpenError(label, ex.Message);
         }
         finally
         {
@@ -2257,6 +2361,37 @@
 
         _overviewRequestedAlias = alias;
         _ = LoadBranchOverviewAsync(_overview, alias);
+
+        // After the load is asked for, so this waits for that load's look at the
+        // clone rather than answering from before it.
+        _ = SeedFromCloneCheckAsync(_overview, alias);
+    }
+
+    /// <summary>
+    /// Takes up the clone's answer as soon as the overview's <c>git fetch</c>
+    /// lands, ahead of the branch comparisons, so a clone found behind warns
+    /// "pull needed" without waiting minutes for GitHub. Only over a state
+    /// nobody pressed for: a press answered more recently.
+    /// </summary>
+    private async Task SeedFromCloneCheckAsync(DevbookBranchOverview overview, string alias)
+    {
+        try
+        {
+            await overview.WhenLocalCheckedAsync(alias, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // The full load still lands and seeds as it always did.
+            return;
+        }
+
+        await InvokeAsync(() =>
+        {
+            if (_disposed || !string.Equals(alias, ActiveRepositoryAlias, StringComparison.Ordinal)) return;
+
+            if (_updateStateSeeded || _updateState.Availability is DevbookUpdateAvailability.NotChecked) ReseedUpdateState();
+            StateHasChanged();
+        });
     }
 
     /// <summary>
@@ -2389,6 +2524,7 @@
     {
         _loadedMenuRepositoryAlias = null;
         _loadedMenuVisibleKeyFingerprint = string.Empty;
+        _loadingMenu = null;
         await RefreshMenuAsync();
     }
 
@@ -2397,6 +2533,8 @@
     /// click cost a folder walk.</summary>
     private async Task RefreshMenuAsync()
     {
+        if (_disposed) return;
+
         var repositoryAlias = ActiveRepositoryAlias;
         var brain = BrainMode;
         var visibleKeys = VisibleAreas.Select(area => area.Key).ToArray();
@@ -2414,23 +2552,32 @@
             // answers a question nobody is asking any more, so it is dropped.
             if (_menuLoading)
             {
-                _menuLoadSequence++;
+                CancelMenuLoad();
                 _menuLoading = false;
             }
 
             return;
         }
 
+        // Already being loaded. The shell hands the pane its parameters on every
+        // render of its own, and starting over on each one would drop the load
+        // that was about to land: a load slower than the renders never would.
+        if (_menuLoading && _loadingMenu == (repositoryAlias, fingerprint)) return;
+
         // Only the latest load lands. Two can be out at once — the switch flips
         // the pane between the Brain and a repository faster than a folder walk —
         // and the one finishing last is not always the one asked for last.
-        var load = ++_menuLoadSequence;
+        CancelMenuLoad();
+        var load = _menuLoadSequence;
+        _menuCancellation = new CancellationTokenSource();
+        var cancellationToken = _menuCancellation.Token;
         _menuLoading = true;
+        _loadingMenu = (repositoryAlias, fingerprint);
         try
         {
             var tree = brain && PersonalSource is not null
-                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden)
-                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias);
+                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, cancellationToken, _mode?.NoteFilter)
+                : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias, cancellationToken);
             if (load != _menuLoadSequence) return;
 
             _menuTree = tree;
@@ -2461,12 +2608,18 @@
 
             EnsureSelectedChapter();
         }
+        // Cancelling can surface as something else — a killed gh process, say —
+        // and the failure of a load nobody reads is not news either.
+        catch (Exception) when (load != _menuLoadSequence)
+        {
+            return;
+        }
         finally
         {
             if (load == _menuLoadSequence) _menuLoading = false;
         }
 
-        await LoadScenariosAsync();
+        if (_disposed) return;
 
         // After the flag drops, so the reference goes through the same check a
         // reference pressed now would.
@@ -2475,6 +2628,24 @@
             _pendingChapter = null;
             SelectChapter(pending);
         }
+
+        // Drawn now rather than when the scenarios are in: the render a lifecycle
+        // method ends in comes after everything it awaited, and the scenarios are
+        // read after the menu, never in front of it. With nothing to wait for that
+        // render follows at once, and one more here would only be a second one.
+        var scenarios = LoadScenariosAsync();
+        if (!scenarios.IsCompleted) StateHasChanged();
+        await scenarios;
+    }
+
+    /// <summary>Drops the menu load still out, if any: its answer no longer lands
+    /// and its walk stops.</summary>
+    private void CancelMenuLoad()
+    {
+        _menuLoadSequence++;
+        _menuCancellation?.Cancel();
+        _menuCancellation?.Dispose();
+        _menuCancellation = null;
     }
 
     private void EnsureSelectedChapter()
@@ -2601,7 +2772,10 @@
     {
         if (DevbookMenu.IsPersonalTabKey(section) && _mode is not null)
         {
-            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask));
+            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask)
+            {
+                Tab = _brainTabs.GetValueOrDefault(section)
+            });
         }
 
         // RenderSection asks this only in Brain mode, which needs a mode.

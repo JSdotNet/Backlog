@@ -200,12 +200,19 @@ internal sealed partial class EventsPane(
             return EventsErrors.SeriesNotFound(named);
 
         var created = KnowledgeEvent.Create(Guid.CreateVersion7(clock.GetUtcNow()), title);
-        if (created is not Ok<KnowledgeEvent>(var added)) return (Error)created.Value!;
+        return created switch
+        {
+            Ok<KnowledgeEvent>(var added) => await SavedAsync(added).ConfigureAwait(false),
+            Error error => error,
+        };
 
-        added.SetSeries(seriesId);
-        await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
-        saved?.Raise();
-        return await ReadAsync(added, cancellationToken).ConfigureAwait(false);
+        async Task<Result<KnowledgeEventDto>> SavedAsync(KnowledgeEvent added)
+        {
+            added.SetSeries(seriesId);
+            await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
+            saved?.Raise();
+            return await ReadAsync(added, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // Built whole on the aggregate before anything is saved, so a field the rules refuse leaves
@@ -217,47 +224,64 @@ internal sealed partial class EventsPane(
         using var mark = BeginWrite();
 
         var created = KnowledgeEvent.Create(Guid.CreateVersion7(clock.GetUtcNow()), request.Title);
-        if (created is not Ok<KnowledgeEvent>(var added)) return (Error)created.Value!;
-
-        if (Fill(added, request) is Error filledError) return filledError;
-
-        var joined = await SeriesNamedAsync(request.SeriesName, cancellationToken).ConfigureAwait(false);
-        if (joined is not Ok<(EventSeries Series, bool IsNew)?>(var seriesNamed)) return (Error)joined.Value!;
-
-        // The stores have no transaction and a series no delete, so a series started here stays
-        // if the event's save then fails. It is announced either way, so the sync loop pushes it
-        // within seconds rather than on its next tick.
-        var startedSeries = false;
-        try
+        return created switch
         {
-            if (seriesNamed is { } named)
+            Ok<KnowledgeEvent>(var added) => await FilledAsync(added).ConfigureAwait(false),
+            Error error => error,
+        };
+
+        async Task<Result<KnowledgeEventDto>> FilledAsync(KnowledgeEvent added)
+        {
+            if (Fill(added, request) is Error filledError) return filledError;
+
+            var joined = await SeriesNamedAsync(request.SeriesName, cancellationToken).ConfigureAwait(false);
+            return joined switch
             {
-                if (named.IsNew)
+                Ok<(EventSeries Series, bool IsNew)?>(var seriesNamed) => await SavedAsync(added, seriesNamed).ConfigureAwait(false),
+                Error error => error,
+            };
+        }
+
+        async Task<Result<KnowledgeEventDto>> SavedAsync(KnowledgeEvent added, (EventSeries Series, bool IsNew)? seriesNamed)
+        {
+            // The stores have no transaction and a series no delete, so a series started here stays
+            // if the event's save then fails. It is announced either way, so the sync loop pushes it
+            // within seconds rather than on its next tick.
+            var startedSeries = false;
+            try
+            {
+                if (seriesNamed is { } named)
                 {
-                    await series.SaveAsync(named.Series, cancellationToken).ConfigureAwait(false);
-                    startedSeries = true;
+                    if (named.IsNew)
+                    {
+                        await series.SaveAsync(named.Series, cancellationToken).ConfigureAwait(false);
+                        startedSeries = true;
+                    }
+
+                    added.SetSeries(named.Series.Id);
                 }
 
-                added.SetSeries(named.Series.Id);
+                await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
+            }
+            catch
+            {
+                if (startedSeries) AnnounceBestEffort();
+                throw;
             }
 
-            await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
+            saved?.Raise();
+
+            // The write is over once it is saved and announced: the geocoder call after it runs
+            // unmarked, as after SetPlaceAsync, so work this save started and that announces a
+            // change while the call is out is heard as made elsewhere. The answer's save marks itself.
+            // The answer's save files under this write's change set, read before the mark puts the
+            // flow's back (local ADR 0071 §2).
+            var origin = ChangeContext.Current;
+            mark.Dispose();
+            if (LookupDue(added) is not null) _ = QueueLookUp(added.Id, retry: false, origin, setsPlace: true);
+
+            return await ReadAsync(added, cancellationToken).ConfigureAwait(false);
         }
-        catch
-        {
-            if (startedSeries) AnnounceBestEffort();
-            throw;
-        }
-
-        saved?.Raise();
-
-        // The write is over once it is saved and announced: the geocoder call after it runs
-        // unmarked, as after SetPlaceAsync, so work this save started and that announces a
-        // change while the call is out is heard as made elsewhere. The answer's save marks itself.
-        mark.Dispose();
-        if (LookupDue(added) is not null) _ = QueueLookUp(added.Id, retry: false);
-
-        return await ReadAsync(added, cancellationToken).ConfigureAwait(false);
     }
 
     public Task<Result<KnowledgeEventDto>> RenameAsync(Guid id, string title, CancellationToken cancellationToken = default) =>
@@ -295,6 +319,9 @@ internal sealed partial class EventsPane(
     // not held for as long as the geocoder takes. The call runs after it (QueueLookUp).
     public async Task<Result<KnowledgeEventDto>> SetPlaceAsync(Guid id, PlaceDto? place, CancellationToken cancellationToken = default)
     {
+        // Opened here rather than only around the save, so the lookup the save queues joins the
+        // same change set as the place it looks up (local ADR 0071 §2).
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "Events pane edit");
         KnowledgeEvent found;
         using (await LockAsync(id, cancellationToken).ConfigureAwait(false))
         {
@@ -307,7 +334,7 @@ internal sealed partial class EventsPane(
             found = loaded;
         }
 
-        if (LookupDue(found) is not null) _ = QueueLookUp(id, retry: false);
+        if (LookupDue(found) is not null) _ = QueueLookUp(id, retry: false, ChangeContext.Current, setsPlace: true);
 
         return await ReadAsync(found, cancellationToken).ConfigureAwait(false);
     }
@@ -323,7 +350,7 @@ internal sealed partial class EventsPane(
         if (held.Lookup == AddressLookup.Placed && !IsLookingUp(id))
             return new AddressLookUpDto(await ReadAsync(found, cancellationToken).ConfigureAwait(false), Answer: null);
 
-        var answer = await QueueLookUp(id, retry: true).WaitAsync(cancellationToken).ConfigureAwait(false);
+        var answer = await QueueLookUp(id, retry: true, ChangeContext.Current, setsPlace: false).WaitAsync(cancellationToken).ConfigureAwait(false);
 
         return await events.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } read
             ? new AddressLookUpDto(await ReadAsync(read, cancellationToken).ConfigureAwait(false), answer?.Lookup)
@@ -344,7 +371,7 @@ internal sealed partial class EventsPane(
         int placed = 0, notFound = 0, notLookedUpYet = 0;
         foreach (var id in pending)
         {
-            var answer = await QueueLookUp(id, retry: false).WaitAsync(cancellationToken).ConfigureAwait(false);
+            var answer = await QueueLookUp(id, retry: false, ChangeContext.Current, setsPlace: false).WaitAsync(cancellationToken).ConfigureAwait(false);
             var lookup = answer?.Lookup
                 ?? (await events.GetAsync(id, cancellationToken).ConfigureAwait(false))?.Place?.Lookup
                 ?? AddressLookup.NotLookedUpYet;
@@ -412,12 +439,23 @@ internal sealed partial class EventsPane(
             foreach (var keyDate in keyDates)
             {
                 var one = KeyDate.Create(keyDate.Date, keyDate.Label);
-                if (one is not Ok<KeyDate>(var madeOne)) return (Error)one.Value!;
-                made.Add(madeOne);
+                Error? refused = one switch
+                {
+                    Ok<KeyDate>(var madeOne) => Added(madeOne),
+                    Error error => error,
+                };
+                if (refused is { } failed) return failed;
             }
 
             e.SetKeyDates(made);
             return Result.Success();
+
+            // Null when the date was made, so the loop goes on.
+            Error? Added(KeyDate madeOne)
+            {
+                made.Add(madeOne);
+                return null;
+            }
         }, cancellationToken);
     }
 
@@ -445,11 +483,18 @@ internal sealed partial class EventsPane(
     {
         using var mark = BeginWrite();
         var created = EventSeries.Create(Guid.CreateVersion7(clock.GetUtcNow()), name, organiser, link);
-        if (created is not Ok<EventSeries>(var started)) return (Error)created.Value!;
+        return created switch
+        {
+            Ok<EventSeries>(var started) => await SavedAsync(started).ConfigureAwait(false),
+            Error error => error,
+        };
 
-        await series.SaveAsync(started, cancellationToken).ConfigureAwait(false);
-        saved?.Raise();
-        return SeriesDto(started);
+        async Task<Result<EventSeriesDto>> SavedAsync(EventSeries started)
+        {
+            await series.SaveAsync(started, cancellationToken).ConfigureAwait(false);
+            saved?.Raise();
+            return SeriesDto(started);
+        }
     }
 
     public async Task<Result<KnowledgeEventDto>> SetSeriesAsync(Guid id, Guid? seriesId, CancellationToken cancellationToken = default)
@@ -504,10 +549,12 @@ internal sealed partial class EventsPane(
 
         // The title alone: the task never names the event (ADR 0050 §3).
         var filed = await tasks.FileAsync(trimmed, cancellationToken).ConfigureAwait(false);
-        if (filed is not Ok<string>(var taskId)) return (Error)filed.Value!;
-
-        // Loaded again: filing waits on Tasks, and a change saved elsewhere meanwhile is kept.
-        return await ChangeAsync(id, e => e.LinkTask(EventTaskLink.Create(taskId, TaskPurpose.Prep)), cancellationToken).ConfigureAwait(false);
+        return filed switch
+        {
+            // Loaded again: filing waits on Tasks, and a change saved elsewhere meanwhile is kept.
+            Ok<string>(var taskId) => await ChangeAsync(id, e => e.LinkTask(EventTaskLink.Create(taskId, TaskPurpose.Prep)), cancellationToken).ConfigureAwait(false),
+            Error error => error,
+        };
     }
 
     public async Task<Result<KnowledgeEventDto>> LinkExistingTaskAsync(Guid id, string taskId, CancellationToken cancellationToken = default)
@@ -572,8 +619,19 @@ internal sealed partial class EventsPane(
     /// its address looked up. The answer's own save marks itself; once the lookup is over the
     /// pane tells its own <see cref="Changed"/> handlers, which hear no own save otherwise.
     /// </para>
+    /// <para>
+    /// The answer's save files under <paramref name="origin"/>, the change set of the write
+    /// that queued it, captured on that write's flow (local ADR 0071 §2): the save moves the
+    /// event's stamp, so filed anywhere else it would make restoring that write a conflict.
+    /// With none — Look up now in the pane, Look up pending — it is the system's own pass. A
+    /// lookup that serves a later write too (<paramref name="setsPlace"/>) files under that
+    /// later write's change set: it records the address the latest write set, so filed under
+    /// the first, restoring the first would find no conflict and wipe the later address (§4).
+    /// An ask that writes nothing — Look up now, Look up pending — leaves the change set as it
+    /// is, since the address is still that write's.
+    /// </para>
     /// </summary>
-    private Task<GeocodeAnswer?> QueueLookUp(Guid id, bool retry)
+    private Task<GeocodeAnswer?> QueueLookUp(Guid id, bool retry, ChangeSet? origin, bool setsPlace)
     {
         lock (_gate)
         {
@@ -584,12 +642,13 @@ internal sealed partial class EventsPane(
             if (queue.Waiting is { } waiting)
             {
                 waiting.Retry |= retry;
+                if (setsPlace) waiting.Origin = origin;
                 return waiting.Answer;
             }
 
             queue.Count++;
             var prior = queue.Tail;
-            var entry = new QueuedLookUp { Retry = retry };
+            var entry = new QueuedLookUp { Retry = retry, Origin = origin };
             entry.Answer = RunUnflowed(() => LookUpAfterAsync(prior, id, entry));
             _queued.Add(entry.Answer);
             queue.Waiting = entry;
@@ -612,10 +671,12 @@ internal sealed partial class EventsPane(
             await prior.ConfigureAwait(false);
 
             bool retry;
+            ChangeSet? origin;
             lock (_gate)
             {
                 if (_lookUps.TryGetValue(id, out var started) && ReferenceEquals(started.Waiting, entry)) started.Waiting = null;
                 retry = entry.Retry;
+                origin = entry.Origin;
             }
 
             if (await events.GetAsync(id, CancellationToken.None).ConfigureAwait(false) is not { } current) return null;
@@ -629,7 +690,15 @@ internal sealed partial class EventsPane(
             if (address is null) return null;
 
             var answer = await GeocodeAsync(address, CancellationToken.None).ConfigureAwait(false);
-            await RecordAsync(id, address, answer, CancellationToken.None).ConfigureAwait(false);
+
+            // The save's own mark joins whichever is current here (BeginWrite).
+            using (origin is { } queuedBy
+                ? ChangeContext.Enter(queuedBy)
+                : ChangeContext.Begin(ChangeActor.System, "looking up an address"))
+            {
+                await RecordAsync(id, address, answer, CancellationToken.None).ConfigureAwait(false);
+            }
+
             return answer;
         }
 #pragma warning disable CA1031 // Nobody awaits a save's lookup: a store that fails here is logged, the address stays Not looked up yet.
@@ -668,6 +737,10 @@ internal sealed partial class EventsPane(
         public Task<GeocodeAnswer?> Answer { get; set; } = Task.FromResult<GeocodeAnswer?>(null);
 
         public bool Retry { get; set; }
+
+        /// <summary>The change set of the last write it serves, or null for the system's own
+        /// pass. Moved to a later write's set while it waits; read once, as it starts.</summary>
+        public ChangeSet? Origin { get; set; }
     }
 
     /// <summary>Takes the event's lock for one load-change-save; disposing the answer lets it go.</summary>
@@ -877,12 +950,21 @@ internal sealed partial class EventsPane(
     private static Result ApplyTypedDates(KnowledgeEvent e, EventDateDto? start, EventDateDto? end)
     {
         var from = ToDate(start);
-        if (from is not Ok<EventDate?>(var fromDate)) return (Error)from.Value!;
+        return from switch
+        {
+            Ok<EventDate?>(var fromDate) => Until(fromDate),
+            Error error => error,
+        };
 
-        var to = ToDate(end);
-        if (to is not Ok<EventDate?>(var toDate)) return (Error)to.Value!;
-
-        return e.SetDates(fromDate, toDate, fromDate is null ? null : DateSource.Typed);
+        Result Until(EventDate? fromDate)
+        {
+            var to = ToDate(end);
+            return to switch
+            {
+                Ok<EventDate?>(var toDate) => e.SetDates(fromDate, toDate, fromDate is null ? null : DateSource.Typed),
+                Error error => error,
+            };
+        }
     }
 
     /// <summary>Sets the place, or clears it with null. The lookup and point the caller sent are
@@ -896,19 +978,30 @@ internal sealed partial class EventsPane(
             return Result.Success();
         }
 
-        Address? address = null;
-        if (place.Address is { } parts)
+        if (place.Address is not { } parts) return Placed(address: null);
+
+        var addressed = Address.Create(parts.Street, parts.Postcode, parts.Town, parts.Country);
+        return addressed switch
         {
-            var addressed = Address.Create(parts.Street, parts.Postcode, parts.Town, parts.Country);
-            if (addressed is not Ok<Address>(var madeAddress)) return (Error)addressed.Value!;
-            address = madeAddress;
+            Ok<Address>(var madeAddress) => Placed(madeAddress),
+            Error error => error,
+        };
+
+        Result Placed(Address? address)
+        {
+            var made = Place.Create(place.Venue, place.IsOnline, address, address is null ? null : AddressLookup.NotLookedUpYet, point: null);
+            return made switch
+            {
+                Ok<Place>(var placed) => Set(placed),
+                Error error => error,
+            };
         }
 
-        var made = Place.Create(place.Venue, place.IsOnline, address, address is null ? null : AddressLookup.NotLookedUpYet, point: null);
-        if (made is not Ok<Place>(var placed)) return (Error)made.Value!;
-
-        e.SetPlace(placed);
-        return Result.Success();
+        Result Set(Place placed)
+        {
+            e.SetPlace(placed);
+            return Result.Success();
+        }
     }
 
     /// <summary>Sets the cost, or clears it with null.</summary>
@@ -921,10 +1014,17 @@ internal sealed partial class EventsPane(
         }
 
         var made = Cost.Create(cost.Amount, cost.Currency);
-        if (made is not Ok<Cost>(var priced)) return (Error)made.Value!;
+        return made switch
+        {
+            Ok<Cost>(var priced) => Set(priced),
+            Error error => error,
+        };
 
-        e.SetCost(priced);
-        return Result.Success();
+        Result Set(Cost priced)
+        {
+            e.SetCost(priced);
+            return Result.Success();
+        }
     }
 
     /// <summary>The series a new event names by <paramref name="name"/>: the one series with that

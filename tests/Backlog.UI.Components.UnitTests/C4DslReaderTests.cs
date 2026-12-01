@@ -337,6 +337,93 @@ public sealed class C4DslReaderTests
     }
 
     /// <summary>
+    /// Structurizr lets a deployment environment carry an identifier, as the
+    /// app-defaults arc42 workspace does. Reading only the bare form reported the
+    /// identifier as an unknown construct and dropped the environment, emptying
+    /// the deployment view that names it.
+    /// </summary>
+    [Fact]
+    public void A_deployment_environment_assigned_to_an_identifier_is_read()
+    {
+        var workspace = C4DslReader.Read("""
+            workspace {
+                model {
+                    app = softwareSystem "App" {
+                        api = container "API"
+                    }
+                    production = deploymentEnvironment "Azure" {
+                        host = deploymentNode "Azure Container Apps" {
+                            containerInstance api
+                        }
+                    }
+                }
+                views {
+                    deployment app "Azure" "Deployment" {
+                        include *
+                    }
+                }
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("Azure", workspace.Element("host")!.Environment);
+        var instance = Assert.Single(workspace.Elements, element => element.Kind == C4ElementKind.ContainerInstance);
+        Assert.Equal("api", instance.InstanceOfId);
+        Assert.Equal("Azure", instance.Environment);
+    }
+
+    [Fact]
+    public void A_deployment_view_may_name_its_environment_by_identifier()
+    {
+        var workspace = C4DslReader.Read("""
+            workspace {
+                model {
+                    app = softwareSystem "App"
+                    production = deploymentEnvironment "Azure" {
+                        deploymentNode "Azure Container Apps"
+                    }
+                }
+                views {
+                    deployment app production "Deployment" {
+                        include *
+                    }
+                }
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("Azure", Assert.Single(workspace.Views).Environment);
+    }
+
+    /// <summary>
+    /// Under hierarchical identifiers Structurizr puts a named environment's top
+    /// nodes under the environment, so two environments may each have a `host`.
+    /// </summary>
+    [Fact]
+    public void Hierarchical_identifiers_put_a_top_node_under_its_named_environment()
+    {
+        var workspace = C4DslReader.Read("""
+            workspace {
+                !identifiers hierarchical
+                model {
+                    staging = deploymentEnvironment "Staging" {
+                        host = deploymentNode "Host"
+                    }
+                    production = deploymentEnvironment "Production" {
+                        host = deploymentNode "Host"
+                    }
+                    staging.host -> production.host "Promotes to"
+                }
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("Staging", workspace.Element("staging.host")!.Environment);
+        Assert.Equal("Production", workspace.Element("production.host")!.Environment);
+        Assert.Single(workspace.Relationships);
+    }
+
+    /// <summary>
     /// A group inside a deployment environment must not overwrite the environment:
     /// the deployment view selects on the environment, and losing it empties the
     /// view.
@@ -770,5 +857,176 @@ public sealed class C4DslReaderTests
         Assert.Equal("sys1.app4", component.ScopeId);
 
         Assert.Equal(6, workspace.Views.Count);
+    }
+
+    // ---- image views: the code level (devbook contract 39) ------------------
+
+    private static C4Workspace Image(string views, C4IncludeResolver? source = null, C4IdMode ids = C4IdMode.Drawing) =>
+        C4DslReader.Read($$"""
+            workspace "Shop" {
+                !identifiers hierarchical
+                model {
+                    s = softwareSystem "S" {
+                        api = container "API" {
+                            orders = component "Orders"
+                        }
+                    }
+                }
+                views {
+            {{views}}
+                }
+            }
+            """, new C4ReadOptions { File = ".devbook/arc42/workspace.dsl", Ids = ids, Source = source });
+
+    [Fact]
+    public void An_image_view_on_a_component_is_read_with_its_generated_mermaid_source()
+    {
+        var workspace = Image("""
+            image s.api.orders orders-code {
+                title "Orders code"
+                description "Its types"
+                mermaid c4/generated/code/orders.mmd
+            }
+            """);
+
+        Assert.Empty(workspace.Problems);
+        Assert.Empty(workspace.Views);
+
+        var image = Assert.Single(workspace.Images);
+        Assert.Equal(C4ViewKind.Image, image.Kind);
+        Assert.Equal("orders-code", image.Key);
+        Assert.Equal("s.api.orders", image.ScopeId);
+        Assert.Equal("Orders code", image.Title);
+        Assert.Equal("Its types", image.Description);
+        Assert.Equal(new C4ViewSource(".devbook/arc42/c4/generated/code/orders.mmd", null), image.Source);
+        Assert.Same(image, workspace.Image("orders-code"));
+        Assert.Null(workspace.View("orders-code"));
+    }
+
+    [Fact]
+    public void An_image_view_reads_its_source_text_through_the_resolver()
+    {
+        var asked = new List<(string Target, string? From)>();
+        var workspace = Image(
+            "image s.api.orders orders-code {\n    mermaid c4/generated/code/orders.mmd\n}",
+            (target, from) =>
+            {
+                asked.Add((target, from));
+                return new C4IncludedFile(".devbook/arc42/c4/generated/code/orders.mmd", "classDiagram\n    class Order\n");
+            });
+
+        Assert.Equal([("c4/generated/code/orders.mmd", (string?)".devbook/arc42/workspace.dsl")], asked);
+        Assert.Equal("classDiagram\n    class Order\n", workspace.Images[0].Source!.Text);
+    }
+
+    [Fact]
+    public void A_missing_generated_file_is_reported_and_leaves_no_source()
+    {
+        var workspace = Image("image s.api.orders gone {\n    mermaid c4/generated/code/gone.mmd\n}", (_, _) => null);
+
+        Assert.Contains(workspace.Problems, problem => problem.Message.Contains("no such file", StringComparison.Ordinal));
+        Assert.Null(Assert.Single(workspace.Images).Source);
+    }
+
+    [Theory]
+    [InlineData("image s.api api-code {\n    mermaid c4/generated/a.mmd\n}", "is not one")]
+    [InlineData("image {\n    mermaid c4/generated/a.mmd\n}", "needs a scope")]
+    [InlineData("image s.api.orders k {\n    title \"T\"\n}", "needs a `mermaid` source")]
+    [InlineData("image s.api.orders k {\n    plantuml c4/generated/a.puml\n}", "is outside the supported DSL subset")]
+    [InlineData("image s.api.orders k {\n    mermaid c4/generated/a.mmd\n    mermaid c4/generated/b.mmd\n}", "takes one source")]
+    [InlineData("image s.api.orders k {\n    mermaid c4/code/a.mmd\n}", "lands outside `.devbook/arc42/c4/generated`")]
+    [InlineData("image s.api.orders k {\n    mermaid c4/generated/../a.mmd\n}", "lands outside")]
+    [InlineData("image s.api.orders k {\n    mermaid c4/generated/a.md\n}", "is not a `.mmd` file")]
+    [InlineData("image s.api.orders k {\n    mermaid https://example.com/a.mmd\n}", "only a relative path")]
+    [InlineData("image s.api.orders k {\n    mermaid c4/generated/a.mmd\n    include *\n}", "inside `image view`")]
+    public void What_c4_mjs_refuses_in_an_image_view_is_reported(string views, string message)
+    {
+        var workspace = Image(views);
+
+        Assert.Contains(workspace.Problems, problem => problem.Message.Contains(message, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_image_whose_key_a_view_already_has_is_reported()
+    {
+        var workspace = Image("component s.api orders-code {\n    include *\n}\nimage s.api.orders orders-code {\n    mermaid c4/generated/code/orders.mmd\n}");
+
+        Assert.Contains(workspace.Problems, problem => problem.Message.Contains("used by more than one view", StringComparison.Ordinal));
+        Assert.Equal("orders-code", Assert.Single(workspace.Views).Key);
+    }
+
+    [Fact]
+    public void The_generator_reading_keeps_an_image_view_among_the_views_in_order()
+    {
+        var workspace = Image(
+            "component s.api parts {\n    include *\n}\nimage s.api.orders orders-code {\n    title \"Orders code\"\n    mermaid c4/generated/code/orders.mmd\n}",
+            ids: C4IdMode.Generator);
+
+        Assert.Equal(["parts", "orders-code"], workspace.Views.Select(view => view.Key));
+        Assert.Equal(C4ViewKind.Image, workspace.Views[1].Kind);
+        Assert.Equal("Orders code", workspace.Views[1].Title);
+        Assert.Equal(".devbook/arc42/c4/generated/code/orders.mmd", workspace.Views[1].Source!.File);
+        Assert.Empty(workspace.Images);
+    }
+
+    // ---- !element ------------------------------------------------------------
+
+    /// <summary>
+    /// What a generated file under <c>c4/generated/</c> is written as (devbook 1.38.0,
+    /// <c>c4.mjs</c> <c>reopen</c>): <c>!element &lt;id&gt; { … }</c> at the top of the
+    /// model adds to a system or container declared before it, and a hand-written
+    /// <c>!element</c> adds to one a generated file declared.
+    /// </summary>
+    private const string Reopened = """
+        workspace {
+            !identifiers hierarchical
+            model {
+                shop = softwareSystem "Shop"
+                !element shop {
+                    api = container "API" "Takes orders" ".NET"
+                }
+                !element shop.api {
+                    orders = component "Orders" "Holds orders"
+                    tags "Edge"
+                }
+                shop.api.orders -> shop "Reports to"
+            }
+        }
+        """;
+
+    [Theory]
+    [InlineData(C4IdMode.Drawing)]
+    [InlineData(C4IdMode.Generator)]
+    public void An_element_block_declares_its_children_under_the_element_it_reopens(C4IdMode ids)
+    {
+        var workspace = C4DslReader.Read(Reopened, C4ReadOptions.Default with { Ids = ids });
+
+        Assert.Empty(workspace.Problems);
+        Assert.Equal("shop", workspace.Element("shop.api")!.ParentId);
+        Assert.Equal(C4ElementKind.Container, workspace.Element("shop.api")!.Kind);
+        Assert.Equal("shop.api", workspace.Element("shop.api.orders")!.ParentId);
+        Assert.Equal("shop.api.orders", Assert.Single(workspace.Relationships).SourceId);
+    }
+
+    /// <summary>The way the workspace gives a generated container back the tag its
+    /// generator cannot write, such as <c>Database</c> on a store.</summary>
+    [Fact]
+    public void Tags_inside_an_element_block_are_added_to_the_element()
+    {
+        var workspace = C4DslReader.Read(Reopened);
+
+        Assert.True(workspace.Element("shop.api")!.HasTag("Edge"));
+    }
+
+    [Theory]
+    [InlineData("!element shop.api.orders {\n    tags \"Core\"\n}", "reopens a component")]
+    [InlineData("!element nowhere {\n    tags \"Core\"\n}", "names no element declared before it")]
+    [InlineData("!element shop", "has no block")]
+    [InlineData("shop2 = softwareSystem \"Two\" {\n    !element shop {\n    }\n}", "stands at the top of the model")]
+    public void What_c4_mjs_refuses_in_an_element_block_is_reported(string statement, string message)
+    {
+        var workspace = C4DslReader.Read(Reopened.Replace("shop.api.orders -> shop \"Reports to\"", statement));
+
+        Assert.Contains(workspace.Problems, problem => problem.Message.Contains(message, StringComparison.Ordinal));
     }
 }

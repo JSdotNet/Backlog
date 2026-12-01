@@ -160,13 +160,18 @@ internal sealed class FakeInboxItems : IInboxItems
     /// <summary>Every ask for the pass, with the items and repositories it carried.</summary>
     public List<(IReadOnlyList<Guid> Ids, IReadOnlyList<string>? Repositories)> PassRequests { get; } = [];
 
-    public Task<Result<InboxTriageAdviceDto>> AdviseTriageAsync(Guid id, IReadOnlyList<string>? repositories = null, CancellationToken cancellationToken = default)
+    /// <summary>Awaited before the cards are answered, so a test can act while
+    /// the call is out. Null answers at once.</summary>
+    public Func<Task>? BeforeTriageAdvice { get; set; }
+
+    public async Task<Result<InboxTriageAdviceDto>> AdviseTriageAsync(Guid id, IReadOnlyList<string>? repositories = null, CancellationToken cancellationToken = default)
     {
         AdviceRequests.Add((id, repositories));
+        if (BeforeTriageAdvice is { } before) await before();
         if (TriageThrows is { } thrown) throw thrown;
-        if (!TriageAdvisorAvailable) return Task.FromResult(Result.Failure<InboxTriageAdviceDto>(InboxErrors.TriageNotConfigured));
+        if (!TriageAdvisorAvailable) return Result.Failure<InboxTriageAdviceDto>(InboxErrors.TriageNotConfigured);
 
-        return Task.FromResult(TriageAdvice.TryGetValue(id, out var answer) ? answer : Result.Success(InboxTriageAdviceDto.None(id)));
+        return TriageAdvice.TryGetValue(id, out var answer) ? answer : Result.Success(InboxTriageAdviceDto.None(id));
     }
 
     /// <summary>Awaited before the pass answers, so a test can act while it
@@ -710,6 +715,40 @@ internal sealed class FakeInboxItems : IInboxItems
         if (BeforeRoute is { } gate) await gate();
 
         if (Fails("route", id, out var refused)) return Result.Failure<InboxRoutedDto>(refused);
+
+        if (Find(id) is not { } item) return Result.Failure<InboxRoutedDto>(InboxErrors.ItemNotFound);
+        if (item.Routing is not null) return Result.Failure<InboxRoutedDto>(InboxErrors.InvalidTransition("Already routed."));
+
+        var taskIds = Enumerable.Range(0, Math.Max(1, item.RepoIds.Count)).Select(_ => Guid.NewGuid()).ToList();
+        OnRouted?.Invoke(item, taskIds);
+
+        await Update(id, current => current with
+        {
+            Status = InboxStatus.Triaged,
+            Routing = new InboxRoutingDto(RoutingDomain.Tasks, current.RepoIds, taskIds, Now)
+        });
+
+        return new InboxRoutedDto(id, taskIds);
+    }
+
+    /// <summary>Every "Add to an existing plan…" route asked for, in order: the
+    /// item and the plan tag it carried.</summary>
+    public List<(Guid Id, string PlanTag)> PlanRoutes { get; } = [];
+
+    /// <summary>The module's route into an existing plan, restated: refused
+    /// through <see cref="FailAct"/> under <c>"route-to-plan"</c>, else the item is
+    /// routed as Move to backlog routes it.</summary>
+    /// <summary>Items whose route into a plan throws instead of answering, for
+    /// the "a call throws part way" path.</summary>
+    public HashSet<Guid> ThrowOnPlanRoute { get; } = [];
+
+    public async Task<Result<InboxRoutedDto>> RouteToPlanAsync(Guid id, string planTag, CancellationToken cancellationToken = default)
+    {
+        PlanRoutes.Add((id, planTag));
+        if (BeforeRoute is { } gate) await gate();
+        if (ThrowOnPlanRoute.Contains(id)) throw new HttpRequestException("refused");
+
+        if (Fails("route-to-plan", id, out var refused)) return Result.Failure<InboxRoutedDto>(refused);
 
         if (Find(id) is not { } item) return Result.Failure<InboxRoutedDto>(InboxErrors.ItemNotFound);
         if (item.Routing is not null) return Result.Failure<InboxRoutedDto>(InboxErrors.InvalidTransition("Already routed."));

@@ -1,0 +1,458 @@
+@page "/devbook/brain-journal"
+
+<PageTitle>Journal — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Journal"
+           Summary="The library parts the journal of local ADR 0076 §7 is drawn with: BrainJournalView on the Brain's Journal tab and the Ctrl+J quick-jot on the desktop, and the phone's Journal pages — today and the past days. The views themselves live in the Brain module and the phone app and are not rendered here; every value below is handed in, from the design's Journal artboards, on Monday 30 November 2026."
+           Guidelines="@Rules">
+
+    <Story Name="Today on the desktop"
+           Description="BrainJournalView, opened on today. On the left the days, newest first under their month, each an AppButton with its entry count in a quiet Badge, today marked with aria-current. In the middle the day's title and file path, the entry form — a TextField whose help names Ctrl+J, a → task ToggleButton and Add, disabled until there are words — and the day's lines: time, words, the device that wrote it, its life and a → task mark. On the right the end-of-day card, with the time journal tasks go to the Inbox and Send to Inbox now, and the day's file as written. The form below adds its line here."
+           Code="@DesktopCode">
+        <div class="sb-stack" data-testid="brain-journal">
+            <nav aria-label="Journal days" data-testid="brain-journal-days">
+                <h2>November 2026</h2>
+                <ul class="sb-stack">
+                    @foreach (var (label, count, today) in Days)
+                    {
+                        <li>
+                            <AppButton BaseClass="@(today ? "brain-journal__day brain-journal__day--selected" : "brain-journal__day")"
+                                       Variant="ButtonVariant.None"
+                                       aria-current="@(today ? "date" : null)"
+                                       TestId="@($"brain-journal-day-{label.Split(' ')[1]}")">
+                                <span>@label</span>
+                                <Badge Kind="tone" Slug="quiet" BaseClass="brain-journal__count" Title="@($"{count} entries")">@(today ? _desktopLines.Count : count)</Badge>
+                            </AppButton>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <section aria-labelledby="brain-journal-heading" class="sb-stack">
+                <h1 id="brain-journal-heading" data-testid="brain-journal-title">Monday 30 November</h1>
+                <code data-testid="brain-journal-path">journal/2026/11/2026-11-30.md</code>
+
+                <form class="sb-row" data-testid="brain-journal-entry" @onsubmit="AddDesktopLine">
+                    <TextField Label="New entry"
+                               Value="@_desktopDraft"
+                               ValueChanged="value => _desktopDraft = value"
+                               Placeholder="Jot it down…"
+                               HelpText="Enter adds it. Ctrl+J jots from anywhere."
+                               TestId="brain-journal-entry-text" />
+                    <ToggleButton Pressed="_desktopTask"
+                                  PressedChanged="pressed => _desktopTask = pressed"
+                                  Title="Write the line as a task: it goes to the Inbox at the end of the day"
+                                  TestId="brain-journal-entry-task">→ task</ToggleButton>
+                    <AppButton Type="submit"
+                               Variant="ButtonVariant.Primary"
+                               Disabled="@string.IsNullOrWhiteSpace(_desktopDraft)"
+                               TestId="brain-journal-entry-add">Add</AppButton>
+                </form>
+
+                <ol class="sb-stack" data-testid="brain-journal-lines">
+                    @foreach (var line in _desktopLines)
+                    {
+                        <li class="sb-row" data-testid="brain-journal-line">
+                            <span>@line.Time</span>
+                            <span>@line.Text <span>· @line.Source</span></span>
+                            <span class="brain-journal__life brain-journal__life--@line.Life.ToLowerInvariant()">@line.Life</span>
+                            @if (line.IsTask)
+                            {
+                                <span class="brain-journal__task">→ task</span>
+                            }
+                        </li>
+                    }
+                </ol>
+            </section>
+
+            <aside aria-label="End of day" class="sb-stack">
+                <div class="sb-stack" data-testid="brain-journal-end-of-day">
+                    <h2>End of day · @_sendAt</h2>
+                    <p data-testid="brain-journal-open-tasks">@OpenTasksText</p>
+                    <TextField Label="Send journal tasks to Inbox at"
+                               Type="time"
+                               Value="@_sendAt"
+                               ValueChanged="value => _sendAt = value ?? _sendAt"
+                               Compact="true"
+                               TestId="brain-journal-send-at" />
+                    <AppButton Variant="ButtonVariant.Secondary"
+                               OnClick="SendNow"
+                               TestId="brain-journal-send-now">Send to Inbox now</AppButton>
+                    <Alert Message="@_sendStatus" Role="status" TestId="brain-journal-send-status" />
+                </div>
+                <div class="sb-stack" data-testid="brain-journal-file">
+                    <h2>The file</h2>
+                    <pre>@DayFile</pre>
+                    <p>One file per day. Phone and desktop append lines; your sync carries it.</p>
+                </div>
+            </aside>
+        </div>
+    </Story>
+
+    <Story Name="Quick-jot"
+           Description="Ctrl+J, anywhere in the desktop app, opens BrainQuickJot: a Modal titled Jot into today's journal, holding an Entry TextField, an Alert for a failed write, and a ButtonGroup of → task and Add. Adding appends the line to today's file and closes, leaving the screen behind it as it was. The app hears the key itself; here the button stands in for it."
+           Code="@QuickJotCode">
+        <div class="sb-row">
+            <AppButton Variant="ButtonVariant.Secondary" OnClick="() => _jotOpen = true" TestId="brain-quick-jot-open">Press Ctrl+J</AppButton>
+        </div>
+        <p class="sb-state" data-testid="brain-quick-jot-state">Last jotted: @(_jotted ?? "(nothing yet)")</p>
+
+        <Modal Open="@_jotOpen"
+               OpenChanged="open => _jotOpen = open"
+               Title="Jot into today's journal"
+               TestId="brain-quick-jot">
+            <ChildContent>
+                <form class="sb-stack" @onsubmit="Jot">
+                    <TextField Label="Entry"
+                               Value="@_jotDraft"
+                               ValueChanged="value => _jotDraft = value"
+                               Placeholder="Jot it down…"
+                               HelpText="Enter adds it to today's journal."
+                               TestId="brain-quick-jot-text" />
+                    <Alert Message="@_jotError" Role="alert" TestId="brain-quick-jot-error" />
+                    <ButtonGroup AriaLabel="Jot actions" TestId="brain-quick-jot-actions">
+                        <ToggleButton Pressed="_jotTask"
+                                      PressedChanged="pressed => _jotTask = pressed"
+                                      Title="Write the line as a task: it goes to the Inbox at the end of the day"
+                                      TestId="brain-quick-jot-task">→ task</ToggleButton>
+                        <AppButton Type="submit"
+                                   Variant="ButtonVariant.Primary"
+                                   Disabled="@string.IsNullOrWhiteSpace(_jotDraft)"
+                                   TestId="brain-quick-jot-add">Add</AppButton>
+                    </ButtonGroup>
+                </form>
+            </ChildContent>
+        </Modal>
+    </Story>
+
+    <Story Name="Today on the phone"
+           Description="The phone's Journal tab, on today. A header with the back control to the past days, Today over the date, and the day's sync state; All, Work and Personal as a ButtonGroup of ToggleButtons narrowing the timeline to one life, a line with no life showing under All only. Each line shows its time, its words, and Badges for its life, → inbox tonight while it is a task, and photo when a photo went with it. Pinned at the bottom, the composer: an AppButton switching the line's life, a → task ToggleButton, a bare TextArea, and the dictate, photo and send controls, every one at least 44px. The lens and the composer below both work."
+           Code="@PhoneTodayCode">
+        <div class="sb-phone sb-stack" data-testid="journal-today">
+            <header class="sb-row">
+                <a href="devbook/brain-journal#past-days-on-the-phone" aria-label="Past days" title="Past days" data-testid="journal-back">‹</a>
+                <div class="sb-stack">
+                    <h1>Today</h1>
+                    <span data-testid="journal-date">Monday 30 November</span>
+                </div>
+                <span role="status" data-testid="journal-sync">Synced</span>
+            </header>
+
+            <ButtonGroup AriaLabel="Show entries" TestId="journal-lenses" data-roving-buttons>
+                @foreach (var (lens, label) in PhoneLenses)
+                {
+                    <ToggleButton Pressed="@(_phoneLens == lens)"
+                                  PressedChanged="_ => _phoneLens = lens"
+                                  tabindex="@(_phoneLens == lens ? "0" : "-1")"
+                                  TestId="@($"journal-lens-{lens}")">@label</ToggleButton>
+                }
+            </ButtonGroup>
+
+            @if (PhoneShown.Count == 0)
+            {
+                <EmptyState Title="No lines in this life today"
+                            Description="Lines for the other life are under All."
+                            TestId="journal-empty" />
+            }
+            else
+            {
+                <ol class="sb-stack" aria-label="Entries" data-testid="journal-entries">
+                    @foreach (var entry in PhoneShown)
+                    {
+                        <li class="sb-row" data-testid="journal-entry">
+                            <span data-testid="journal-entry-time">@entry.Time</span>
+                            <span data-testid="journal-entry-text">@entry.Text</span>
+                            <span class="sb-row">
+                                <Badge BaseClass="journal-entry__chip" Kind="life" Slug="@entry.Life.ToLowerInvariant()" TestId="journal-entry-life">@entry.Life</Badge>
+                                @if (entry.IsTask)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="task" TestId="journal-entry-task"
+                                           Title="A task line: it reaches the Inbox at the end of the day">→ inbox tonight</Badge>
+                                }
+                                @if (entry.HasPhoto)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="photo" TestId="journal-entry-photo" Title="A photo was sent with this line">
+                                        <ImageIcon Size="12" /> photo
+                                    </Badge>
+                                }
+                            </span>
+                        </li>
+                    }
+                </ol>
+            }
+
+            <div class="sb-stack" role="group" aria-label="New entry" data-testid="journal-composer">
+                <div class="sb-row">
+                    <AppButton OnClick="ToggleLife"
+                               aria-label="@($"Life: {_phoneLife}. Switch to {OtherLife}")"
+                               title="@($"Switch to {OtherLife}")"
+                               TestId="journal-life">@_phoneLife</AppButton>
+                    <ToggleButton Pressed="_phoneTask" PressedChanged="pressed => _phoneTask = pressed"
+                                  Title="Write the line as a task: it goes to the Inbox tonight"
+                                  TestId="journal-task">→ task</ToggleButton>
+                </div>
+                <div class="sb-row">
+                    <TextArea Value="@_phoneDraft" ValueChanged="value => _phoneDraft = value ?? string.Empty" AriaLabel="Journal entry"
+                              Placeholder="What's happening?" Rows="2" Bare="true" TestId="journal-draft" />
+                    <ToggleButton Pressed="false" Disabled="true"
+                                  AriaLabel="Dictate" Title="Dictate"
+                                  TestId="journal-dictate">
+                        <MicIcon Size="18" />
+                    </ToggleButton>
+                    <IconButton AriaLabel="Take photo" Title="Take photo" TestId="journal-photo">
+                        <CameraIcon Size="18" />
+                    </IconButton>
+                    <IconButton AriaLabel="Add entry" Title="Add entry" Disabled="@string.IsNullOrWhiteSpace(_phoneDraft)" OnClick="AddPhoneLine" TestId="journal-send">
+                        <ChevronUpIcon Size="20" />
+                    </IconButton>
+                </div>
+            </div>
+        </div>
+    </Story>
+
+    <Story Name="Past days on the phone"
+           Description="The phone's past days, opened from the back control of today. A TextField searching every day the phone holds; a week strip of the last seven days ending on today, which is marked, a day with no journal named so in words; then one link a day, newest first, with how many lines it holds and how many of them are tasks, and its first line. A card opens that day in the Today layout, where it can still be written to."
+           Code="@PhoneDaysCode">
+        <div class="sb-phone sb-stack" data-testid="journal-days">
+            <h1>Journal</h1>
+            <TextField Value="@_daysQuery" ValueChanged="value => _daysQuery = value ?? string.Empty" AriaLabel="Search the journal"
+                       Placeholder="Search all days" TestId="journal-search" />
+
+            <ol class="sb-row" aria-label="This week" data-testid="journal-week">
+                @foreach (var (initial, number, name, held, today) in Week)
+                {
+                    <li aria-current="@(today ? "date" : null)" data-testid="journal-week-day">
+                        <span aria-hidden="true">@initial</span>
+                        <span aria-hidden="true">@number</span>
+                        <span class="sr-only">@WeekLabel(name, held, today)</span>
+                    </li>
+                }
+            </ol>
+
+            @if (DaysShown.Count == 0)
+            {
+                <EmptyState Title="No day holds those words"
+                            Description="Search reads every line of the days this phone holds."
+                            TestId="journal-days-empty" />
+            }
+            else
+            {
+                <ol class="sb-stack" aria-label="Days" data-testid="journal-day-list">
+                    @foreach (var (name, counts, first) in DaysShown)
+                    {
+                        <li>
+                            <a href="devbook/brain-journal#today-on-the-phone" data-testid="journal-day">
+                                <span data-testid="journal-day-name">@name</span>
+                                <span data-testid="journal-day-counts">@counts</span>
+                                <span data-testid="journal-day-first">@first</span>
+                            </a>
+                        </li>
+                    }
+                </ol>
+            }
+        </div>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#auto-save-no-save-buttons", "Why a line is written as it is added, with no save button and no title."),
+        new("interaction-guidelines.md#group-shape-says-cardinality", "Why the lens is one choice of three, and → task a toggle on its own."),
+        new("color-scheme.md#badge-and-chip-tones", "What the count, life, task and photo marks each say by their tone."),
+        new("accessibility.md#target-sizes-and-text", "How large every phone control has to be, and why a life is a word and not a colour alone."),
+        new("interaction-guidelines.md#offline", "Why the phone's day says Synced or Waiting to sync as a calm line rather than an error.")
+    ];
+
+    private sealed record Line(string Time, string Text, string Life, bool IsTask, string Source, bool HasPhoto = false);
+
+    // The design's Journal artboards: one day, five lines.
+    private static List<Line> ArtboardDay() =>
+    [
+        new("07:40", "Slept badly, coffee early. Run postponed to tonight.", "Personal", false, "phone"),
+        new("09:12", "Standup: ledger demo moved to Thursday.", "Work", false, "desktop"),
+        new("10:05", "Ask Amsterdam about the SEPA cut-off time", "Work", true, "phone"),
+        new("12:30", "Lunch walk — whiteboard sketch of the clarify flow", "Work", false, "phone, photo", HasPhoto: true),
+        new("15:48", "Cat flap stuck again, buy a hinge", "Personal", true, "phone")
+    ];
+
+    private static readonly (string Label, int Count, bool Today)[] Days =
+    [
+        ("Mon 30 · today", 5, true),
+        ("Fri 28", 8, false),
+        ("Thu 27", 3, false),
+        ("Wed 26", 6, false),
+        ("Tue 25", 2, false)
+    ];
+
+    private static readonly (string Lens, string Label)[] PhoneLenses = [("all", "All"), ("work", "Work"), ("personal", "Personal")];
+
+    private static readonly (string Initial, int Number, string Name, bool Held, bool Today)[] Week =
+    [
+        ("M", 24, "Monday 24 November", true, false),
+        ("T", 25, "Tuesday 25 November", true, false),
+        ("W", 26, "Wednesday 26 November", true, false),
+        ("T", 27, "Thursday 27 November", true, false),
+        ("F", 28, "Friday 28 November", true, false),
+        ("S", 29, "Saturday 29 November", false, false),
+        ("M", 30, "Monday 30 November", true, true)
+    ];
+
+    private static readonly (string Name, string Counts, string First)[] PastDays =
+    [
+        ("Today", "5 entries · 2 → inbox", "Slept badly, coffee early. Run postponed to tonight."),
+        ("Fri 28 Nov", "8 entries", "Ledger demo went well, follow-up on dossier closing…"),
+        ("Thu 27 Nov", "3 entries", "Dentist 14:00. Read 40 pages of GTD."),
+        ("Wed 26 Nov", "6 entries", "Whiteboard: inbox clarify flow v2"),
+        ("Tue 25 Nov", "2 entries", "Quiet day.")
+    ];
+
+    private readonly List<Line> _desktopLines = ArtboardDay();
+    private readonly List<Line> _phoneLines = ArtboardDay();
+
+    private string? _desktopDraft;
+    private bool _desktopTask;
+    private string _sendAt = "18:00";
+    private string? _sendStatus;
+
+    private bool _jotOpen;
+    private string? _jotDraft;
+    private bool _jotTask;
+    private string? _jotted;
+
+    private string _phoneLens = "all";
+    private string _phoneLife = "Work";
+    private bool _phoneTask;
+    private string _phoneDraft = string.Empty;
+
+    private string _daysQuery = string.Empty;
+
+    private int OpenTasks => _desktopLines.Count(line => line.IsTask);
+
+    private string OpenTasksText => OpenTasks switch
+    {
+        0 => "No line of this day is waiting as a task. Mark one → task and it goes to the Inbox as a capture, linked back to this day. The page stays as you wrote it.",
+        1 => "1 line is marked → task. It goes to the Inbox as a capture, linked back to this day. The page stays as you wrote it.",
+        var count => $"{count} lines are marked → task. They go to the Inbox as captures, linked back to this day. The page stays as you wrote it.",
+    };
+
+    private string DayFile =>
+        "```meta\ntype: journal\ndate: 2026-11-30\n```\n"
+        + string.Join('\n', _desktopLines.Select(line => $"- {line.Time} {(line.IsTask ? "[ ] " : null)}{line.Text} #{line.Life.ToLowerInvariant()}"));
+
+    private string OtherLife => _phoneLife == "Work" ? "Personal" : "Work";
+
+    private IReadOnlyList<Line> PhoneShown =>
+        [.. _phoneLines.Where(line => _phoneLens == "all" || line.Life.Equals(_phoneLens, StringComparison.OrdinalIgnoreCase))];
+
+    private IReadOnlyList<(string Name, string Counts, string First)> DaysShown =>
+        [.. PastDays.Where(day => _daysQuery.Trim().Length == 0 || day.First.Contains(_daysQuery.Trim(), StringComparison.CurrentCultureIgnoreCase))];
+
+    // A write that failed would say so here; the sample's writes do not fail.
+    private readonly string? _jotError = null;
+
+    private static string WeekLabel(string name, bool held, bool today) =>
+        name + (today ? ", today" : null) + (held ? null : ", nothing jotted");
+
+    private void SendNow() =>
+        _sendStatus = OpenTasks == 0 ? "No journal task is waiting." : $"Sent {OpenTasks} journal tasks to the Inbox.";
+
+    private void ToggleLife() => _phoneLife = OtherLife;
+
+    // A fixed time, so the sample reads the same every time.
+    private void AddDesktopLine()
+    {
+        if (string.IsNullOrWhiteSpace(_desktopDraft)) return;
+
+        _desktopLines.Add(new("16:02", _desktopDraft.Trim(), "Work", _desktopTask, "desktop"));
+        _desktopDraft = null;
+        _desktopTask = false;
+    }
+
+    private void Jot()
+    {
+        if (string.IsNullOrWhiteSpace(_jotDraft)) return;
+
+        _jotted = (_jotTask ? "[ ] " : null) + _jotDraft.Trim();
+        _jotDraft = null;
+        _jotTask = false;
+        _jotOpen = false;
+    }
+
+    private void AddPhoneLine()
+    {
+        if (string.IsNullOrWhiteSpace(_phoneDraft)) return;
+
+        _phoneLines.Add(new("16:02", _phoneDraft.Trim(), _phoneLife, _phoneTask, "phone"));
+        _phoneDraft = string.Empty;
+        _phoneTask = false;
+    }
+
+    private const string DesktopCode = """
+        <AppButton BaseClass="@(selected ? "brain-journal__day brain-journal__day--selected" : "brain-journal__day")"
+                   Variant="ButtonVariant.None" aria-current="@(selected ? "date" : null)" OnClick="() => SelectAsync(day.Day)">
+            <span>@DayLabel(day.Day)</span>
+            <Badge Kind="tone" Slug="quiet" BaseClass="brain-journal__count" Title="@CountLabel(day.EntryCount)">@day.EntryCount</Badge>
+        </AppButton>
+
+        <form class="brain-journal__entry" @onsubmit="AddAsync">
+            <TextField Label="New entry" Value="@_draft" ValueChanged="value => _draft = value"
+                       Placeholder="Jot it down…" HelpText="@EntryHelp" />
+            <ToggleButton Pressed="_isTask" PressedChanged="pressed => _isTask = pressed">→ task</ToggleButton>
+            <AppButton Type="submit" Variant="ButtonVariant.Primary"
+                       Disabled="@(string.IsNullOrWhiteSpace(_draft) || _busy)" Busy="_busy" BusyLabel="Adding">Add</AppButton>
+        </form>
+
+        <TextField Label="Send journal tasks to Inbox at" Type="time" Value="@SendAt.ToString("HH:mm", Culture)"
+                   ValueChanged="SetSendAt" Compact="true" />
+        <AppButton Variant="ButtonVariant.Secondary" OnClick="SendNowAsync" Busy="_sending" BusyLabel="Sending">Send to Inbox now</AppButton>
+        <Alert Message="@_sendStatus" Role="status" />
+        """;
+
+    private const string QuickJotCode = """
+        <Modal Open="@_open" OpenChanged="OnOpenChanged" Title="Jot into today's journal" CssClass="brain-quick-jot">
+            <ChildContent>
+                <form class="brain-quick-jot__form" @onsubmit="JotAsync">
+                    <TextField Label="Entry" Value="@_draft" ValueChanged="value => _draft = value"
+                               Placeholder="Jot it down…" HelpText="@Help" />
+                    <Alert Message="@_error" Role="alert" />
+                    <ButtonGroup AriaLabel="Jot actions">
+                        <ToggleButton Pressed="_isTask" PressedChanged="pressed => _isTask = pressed">→ task</ToggleButton>
+                        <AppButton Type="submit" Variant="ButtonVariant.Primary"
+                                   Disabled="@(string.IsNullOrWhiteSpace(_draft) || _busy)">Add</AppButton>
+                    </ButtonGroup>
+                </form>
+            </ChildContent>
+        </Modal>
+        """;
+
+    private const string PhoneTodayCode = """
+        <ButtonGroup CssClass="journal-today__lenses" AriaLabel="Show entries" data-roving-buttons>
+            @foreach (var (lens, label) in Lenses)
+            {
+                <ToggleButton Pressed="@(_lens == lens)" PressedChanged="_ => _lens = lens"
+                              tabindex="@(_lens == lens ? "0" : "-1")">@label</ToggleButton>
+            }
+        </ButtonGroup>
+
+        <Badge BaseClass="journal-entry__chip" Kind="life" Slug="@life">@LifeLabel(life)</Badge>
+        <Badge BaseClass="journal-entry__chip" Kind="task">→ inbox tonight</Badge>
+        <Badge BaseClass="journal-entry__chip" Kind="photo"><ImageIcon Size="12" /> photo</Badge>
+
+        <AppButton OnClick="ToggleLife" CssClass="@($"journal-composer__life journal-composer__life--{_life}")">@LifeLabel(_life)</AppButton>
+        <ToggleButton Pressed="_isTask" PressedChanged="pressed => _isTask = pressed">→ task</ToggleButton>
+        <TextArea Value="@_draft" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
+                  Placeholder="What's happening?" Rows="2" Bare="true" />
+        <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync" AriaLabel="Dictate"><MicIcon Size="18" /></ToggleButton>
+        <IconButton AriaLabel="Take photo" OnClick="PickPhotoAsync"><CameraIcon Size="18" /></IconButton>
+        <IconButton AriaLabel="Add entry" Disabled="@(!CanSend)" OnClick="SendAsync"><ChevronUpIcon Size="20" /></IconButton>
+        """;
+
+    private const string PhoneDaysCode = """
+        <TextField Value="@_query" ValueChanged="OnQueryChanged" AriaLabel="Search the journal"
+                   Placeholder="Search all days" CssClass="journal-days__search" />
+
+        <EmptyState Title="No day holds those words"
+                    Description="Search reads every line of the days this phone holds." />
+        """;
+}

@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Domain;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -229,7 +231,7 @@ public sealed record AgentSession(
     DateTimeOffset LastActivityAt,
     AgentSessionState State,
     int? TurnCount,
-    AgentSessionOrigin Origin)
+    AgentSessionOrigin Origin) : IEntity
 {
     /// <summary>
     /// The repository this product places the session in — <c>owner/name</c>, from
@@ -519,7 +521,7 @@ public enum AgentSessionDetail
 public sealed record AgentSessionCatalog(
     IReadOnlyList<AgentSession> Sessions,
     IReadOnlyList<string> Unreadable,
-    int Discovered)
+    int Discovered) : IValueObject
 {
     public static AgentSessionCatalog Empty { get; } = new([], [], 0);
 
@@ -831,11 +833,20 @@ public static class AgentSessionGroups
     /// were reading, so machines sort by name and assistants sort in the order
     /// <see cref="AgentSessionKind"/> declares them.
     /// </para>
+    /// <para>
+    /// The moment and the zone <see cref="AgentSessionGrouping.When"/> reads come from
+    /// <paramref name="clock"/> (app-defaults ADR 0005): the system's when not given, which
+    /// suits every grouping that reads neither.
+    /// </para>
     /// </summary>
     public static IReadOnlyList<AgentSessionGroup> Of(
         IReadOnlyList<SessionRow> rows,
-        AgentSessionGrouping grouping) =>
-        Of(rows, grouping, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
+        AgentSessionGrouping grouping,
+        TimeProvider? clock = null)
+    {
+        var time = clock ?? TimeProvider.System;
+        return Of(rows, grouping, time.GetUtcNow(), time.LocalTimeZone);
+    }
 
     /// <summary>
     /// The same sections, against a clock and a time zone — the two things

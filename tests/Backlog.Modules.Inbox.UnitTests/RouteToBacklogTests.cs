@@ -461,6 +461,62 @@ public sealed class RouteToBacklogTests
         Assert.Null(Assert.Single(target.Requests).WaitingFor);
     }
 
+    /// <summary>"Add to an existing plan…": the plan's tag travels as a fact on
+    /// the request, sigil and all, and the target writes it.</summary>
+    [Theory]
+    [InlineData("+sync-polish", "+sync-polish")]
+    [InlineData(" +Sync-Polish ", "+Sync-Polish")]
+    [InlineData("sync-polish", "+sync-polish")]
+    public async Task A_plan_tag_reaches_the_target(string planTag, string expected)
+    {
+        var store = new InMemoryInboxStore();
+        var target = new FakeBacklogTarget();
+        var item = Items.Manual();
+        store.Seed(item);
+
+        var result = await new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
+            .Handle(new RouteToBacklogCommand(item.Id, PlanTag: planTag), TestContext.Current.CancellationToken);
+
+        Assert.IsType<Ok<InboxRoutedDto>>(result.Value);
+        Assert.Equal(expected, Assert.Single(target.Requests).PlanTag);
+        Assert.NotNull(item.Routing);
+    }
+
+    /// <summary>A plan tag goes into entry text as a token, so one that is not a
+    /// tag — blank inside, a space, a backtick — is refused before anything is made.</summary>
+    [Theory]
+    [InlineData("+")]
+    [InlineData("+two words")]
+    [InlineData("+tick`tock")]
+    [InlineData("+-leading")]
+    public async Task A_plan_tag_that_is_not_a_tag_is_refused_before_the_target_is_asked(string planTag)
+    {
+        var store = new InMemoryInboxStore();
+        var target = new FakeBacklogTarget();
+        var item = Items.Manual();
+        store.Seed(item);
+
+        var result = await new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
+            .Handle(new RouteToBacklogCommand(item.Id, PlanTag: planTag), TestContext.Current.CancellationToken);
+
+        Assert.Equal(InboxErrors.PlanTagInvalidCode, Assert.IsType<Error>(result.Value).Code);
+        Assert.Empty(target.Requests);
+        Assert.Null(item.Routing);
+    }
+
+    [Fact]
+    public async Task A_plain_route_carries_no_plan_tag()
+    {
+        var store = new InMemoryInboxStore();
+        var target = new FakeBacklogTarget();
+        var item = Items.Manual();
+        store.Seed(item);
+
+        await Route(store, target, item.Id);
+
+        Assert.Null(Assert.Single(target.Requests).PlanTag);
+    }
+
     private static Task<Result<Abstractions.DataTransferObjects.InboxRoutedDto>> WaitingFor(
         InMemoryInboxStore store,
         FakeBacklogTarget target,

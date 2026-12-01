@@ -25,7 +25,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// One set per window, with the window's view state, built from the window's
 /// <see cref="TasksDesktopState"/> and navigator — so a surface draws the same in the
 /// main window and in a window of its own, and its jumps land in the window they were
-/// pressed in. What only the main window's shell holds — the Dashboard's Ask AI — the
+/// pressed in. What only the main window's shell holds — Insights' Ask AI — the
 /// shell adds to the window's wiring itself.
 /// </para>
 /// </summary>

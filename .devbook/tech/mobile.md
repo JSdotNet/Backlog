@@ -33,32 +33,6 @@ The mobile app shell is documented once, in
 because the desktop channel uses the same framework
 ([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)).
 
-## Local Offline Store
-
-```meta
-rating: adopted
-type: library
-depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#microsoftdatasqlite", ".devbook/tech/shared.md#json"]
-related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/tech/desktop.md#local-task-store"]
-alternatives: ["JSON files on the device"]
-```
-
-One SQLite file on the device, written through Microsoft.Data.Sqlite, for work
-made while offline. The stores in `Backlog.Mobile.UI` share it, each with its
-own tables.
-
-- **Used for** — `SqliteDeviceStore` holds the outbox of captures and tasks
-  waiting for the next sync flush. It also holds the cached inbox the phone draws
-  before it asks the service. Five view stores hold the phone's projections of
-  the feeds: tasks, notes, progress, notifications and events. Each is a
-  `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic
-  `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping.
-  The tables are created additively and never migrated, so the names and columns
-  a mapping declares are the layout every phone already has.
-- **Why** — mobile is not canonical, so it needs only a durable queue and a
-  cache, not the whole task database. It keeps a schema of its own rather than
-  sharing the desktop's adapter.
-
 ## SkiaSharp
 
 ```meta
@@ -76,11 +50,8 @@ enter the outbox. It serves the Notes editor and the capture sheet's photo.
 - **Used for** — decoding a photo, resizing it to a 1600 px longest edge
   and re-encoding it as JPEG. The downscaler carries the EXIF orientation over by
   hand and drops everything else in EXIF.
-- **Why** — it is MIT-licensed, with the Android and Windows natives in the
-  package. The MAUI head, the browser harness and the unit tests therefore run
-  one codec, and the downscaler has one implementation a test can hold. The
-  alternatives were ImageSharp, with its split licence, and a per-platform pair
-  of Android `Bitmap` beside a browser canvas.
+- **Why** — it is MIT-licensed with the Android and Windows natives in the
+  package, so the MAUI head, the browser harness and the unit tests run one codec.
 
 ## Android MediaRecorder
 
@@ -97,15 +68,13 @@ foreground service of type microphone for a meeting recording.
 
 - **Used for** — `AndroidAudioRecorder` records a cloud dictation turn as M4A
   (local ADR 0045). A meeting recording writes an AAC ADTS stream, 16 kHz mono
-  at 32 kbps (local ADR 0048), from `RecordingService`: a foreground service of
-  type microphone, started while the note is on screen, whose ongoing
+  at 32 kbps (local ADR 0048), from `RecordingService`. That is a foreground service
+  of type microphone, started while the note is on screen, whose ongoing
   notification carries the timer, Pause and Stop. The manifest declares
   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` and the service.
-- **Why** — the platform API writes the file itself, with no package between,
-  for the reason the speech code gives. Android cuts a background app off the
-  microphone, and only a visible foreground service of that type keeps it with
-  the screen off. `AudioRecord` would need an encoder of our own; a wrapper
-  package hides the output format this choice depends on.
+- **Why** — the platform API writes the AAC ADTS file itself inside a microphone
+  foreground service
+  ([local ADR 0048](../arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md)).
 - **Rating** — `adopted` for dictation and for meeting recording.
   `AndroidMeetingRecorder` writes the ADTS stream through a pipe into 24 MiB part
   files, and `RecordingService` holds the microphone in the background.
@@ -129,11 +98,8 @@ Android push through (local ADR 0039).
   in the Android head takes both. The reference sits in `Backlog.Mobile` under
   an Android-only condition, so `Backlog.Mobile.UI` and its web harness stay free
   of it.
-- **Why** — the Microsoft-maintained binding, with an explicit
-  `net10.0-android36.0` group. Its Play Services targets turn
-  `google-services.json` into the resources Firebase reads at start.
-  `Plugin.Firebase` is a community package with a much wider surface than one
-  token and one message.
+- **Why** — it is the Microsoft-maintained binding, whose Play Services targets
+  turn `google-services.json` into the resources Firebase reads at start.
 - **How** — Firebase's Play Services graph lifts AndroidX Collection, Fragment
   and Lifecycle past MAUI's own pins. So `Backlog.Mobile` also references their
   `-ktx` and companion packages at the matching versions, which keeps each class
@@ -181,38 +147,11 @@ depends-on: [".devbook/tech/mobile.md#android", ".devbook/tech/mobile.md#android
 related: [".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/05-building-block-view.md#mobile-app"]
 ```
 
-The packaging and release format for the Android client.
+The packaging and release format for the Android client: a signed APK sideloaded
+from GitHub Releases, whose signing, versioning, trust and update channel are
+[Installation and Updates (Mobile)](../arc42/07-deployment-view.md#installation-and-updates-mobile).
 
-- **Used for** — building the mobile app as a signed, sideloadable APK and
-  publishing it to GitHub Releases; `build/Install-AndroidApp.ps1` uses the
-  same publish shape for developer sideloads.
-- **Why** — the app is installed by sideloading rather than through Google
-  Play. It requires an `.apk`, not an `.aab`, because only the Play Store can
-  consume `.aab` bundles.
+- **Why** — sideloading needs an `.apk`; only the Play Store consumes an `.aab`.
 - **How** — `dotnet publish` targets `net11.0-android` with
-  `AndroidPackageFormat=apk`. `ApplicationDisplayVersion` is the semantic
-  version. `ApplicationVersion` is a packed integer `versionCode`
-  (`major*10^7 + minor*10^5 + patch`), so `0.1.123` packs to `100123` and a
-  newer release always installs over an older one. The release number comes
-  from `build/Get-NextReleaseVersion.ps1`, which the desktop MSIX shares.
-- **Signing** — `.github/workflows/release-all.yml` passes these signing values
-  on the publish command line from repository secrets:
-  - `AndroidSigningKeyStore`;
-  - `AndroidSigningKeyAlias`;
-  - `AndroidSigningStorePass`;
-  - `AndroidSigningKeyPass`.
-
-  `Backlog.Mobile.csproj` carries none of them. The
-  workflow refuses to produce an unsigned package and runs `apksigner verify`
-  before publishing. The keystore is self-signed, and Android rejects signature
-  changes, so an APK signed with a different key cannot upgrade an existing
-  install.
-- **Update channel** — `BacklogUpdateRepository` is the GitHub repository, as
-  `owner/repository`, whose releases the installed APK checks for a newer one.
-  Only `release-all.yml` passes it (`-p:BacklogUpdateRepository=`), because
-  only its APKs carry the release key a later release can update. A target in
-  `Backlog.Mobile.csproj` compiles it into `UpdateChannelBuildDefaults.Repository`
-  and fails the build on a value that is not `owner/repository`. Empty is the
-  default and means a development build. `build/Install-AndroidApp.ps1` and a
-  debug deploy leave it out, and their update window reports that the build
-  cannot update itself.
+  `AndroidPackageFormat=apk`; `build/Install-AndroidApp.ps1` uses the same
+  publish shape for developer sideloads.

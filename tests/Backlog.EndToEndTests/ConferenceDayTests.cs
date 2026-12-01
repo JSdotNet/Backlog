@@ -64,7 +64,7 @@ public sealed class ConferenceDayTests
             await PhoneHarness.ResetAsync(appHost, cancellationToken);
             var desktop = await DesktopHarness.OpenAsync(browser, appHost, cancellationToken);
             tidyDesktop = desktop;
-            await desktop.EnableSyncAndInboxAsync();
+            await desktop.EnableSyncAsync();
             var phone = await PhoneHarness.OpenAsync(browser, appHost, cancellationToken);
 
             // Runs a desktop sync, then the check, until the check holds: what the

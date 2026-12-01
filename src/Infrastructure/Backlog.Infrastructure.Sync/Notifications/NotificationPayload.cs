@@ -122,24 +122,35 @@ public static class NotificationPayloads
     /// repository it is about as <paramref name="repository"/> — null when not known, which
     /// leaves it off the document — with the Android push preview on its envelope (local ADR
     /// 0039 §4) — a private notification's without its summary, which then never leaves this
-    /// desktop in a push. The repository rides on the document only, never the preview (§6).</summary>
+    /// desktop in a push. The repository rides on the document only, never the preview (§6).
+    /// <para>
+    /// <paramref name="attachments"/> are the screenshots already on the attachment store (§7):
+    /// the body travels opening with one image reference each, ahead of the handoff, and the
+    /// envelope lists them so the service can check them and a viewer can fetch them. The local
+    /// paths of <see cref="NotificationSnapshot.Images"/> never travel.
+    /// </para></summary>
     public static NotificationChange ToChange(
         NotificationSnapshot snapshot,
         IReadOnlyList<NotificationReplyRejection> rejected,
         DateTimeOffset updatedAt,
         string? ownerName = null,
-        PublishedRepository? repository = null)
+        PublishedRepository? repository = null,
+        IReadOnlyList<AttachmentMetadata>? attachments = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         ArgumentNullException.ThrowIfNull(rejected);
+
+        var named = attachments is { Count: > 0 } ? attachments : null;
+        var travelling = snapshot with { BodyMarkdown = NotificationAttachments.Compose(named, snapshot.BodyMarkdown), Images = null };
 
         return new NotificationChange(
             snapshot.Id,
             snapshot.OwnerInstanceId,
             StateOf(snapshot.State),
             updatedAt,
-            JsonSerializer.SerializeToElement(new NotificationPayload(snapshot, rejected, ownerName, repository), Options),
-            PreviewOf(snapshot));
+            JsonSerializer.SerializeToElement(new NotificationPayload(travelling, rejected, ownerName, repository), Options),
+            PreviewOf(snapshot),
+            named is null ? null : [.. named]);
     }
 
     /// <summary>What the Android push may say about <paramref name="snapshot"/>: kind and

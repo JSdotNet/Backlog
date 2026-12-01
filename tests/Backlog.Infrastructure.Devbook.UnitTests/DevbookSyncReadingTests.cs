@@ -89,7 +89,6 @@ public sealed class DevbookSyncReadingTests : IDisposable
                 "domain/orders/domain.md#order-line",
                 "domain/orders/domain.md#order-placed",
                 "domain/orders/context.md",
-                "domain/context-map.md",
             ],
             asked);
     }
@@ -207,6 +206,26 @@ public sealed class DevbookSyncReadingTests : IDisposable
 
         // The directory's entry point is no building block.
         Assert.Null(DevbookSyncReading.Read(_temp.Path, DevbookFolder.Arc42, "building-blocks/README.md", map).Describe(DevbookMetadataLevel.File, null));
+    }
+
+    /// <summary>The screen offers a direction on the file's own block alone: the
+    /// title, reported as the file or as a chapter heading, is it; a unit chapter
+    /// below the title is not, though its direction still resolves.</summary>
+    [Fact]
+    public void Only_the_files_own_block_is_the_file_block()
+    {
+        Write("orders/domain.md", Orders);
+
+        var reading = DevbookSyncReading.Read(_temp.Path, DevbookFolder.Domain, "orders/domain.md", Map());
+
+        Assert.True(reading.IsFileBlock(DevbookMetadataLevel.File, null));
+        Assert.True(reading.IsFileBlock(DevbookMetadataLevel.Chapter, "Orders"));
+        Assert.False(reading.IsFileBlock(DevbookMetadataLevel.Chapter, "Order"));
+        Assert.False(reading.IsFileBlock(DevbookMetadataLevel.Chapter, "Order Line"));
+        Assert.False(reading.IsFileBlock(DevbookMetadataLevel.Chapter, "Not Here"));
+        Assert.NotNull(reading.Describe(DevbookMetadataLevel.Chapter, "Order"));
+
+        Assert.False(DevbookSyncReading.None.IsFileBlock(DevbookMetadataLevel.File, null));
     }
 
     public void Dispose() => _temp.Dispose();

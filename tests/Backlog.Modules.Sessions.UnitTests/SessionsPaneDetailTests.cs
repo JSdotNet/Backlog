@@ -20,6 +20,20 @@ public sealed class SessionsPaneDetailTests
 
     private static readonly string Worktree = DeliveryRunWorktrees.KeyOf(Folder)!;
 
+    /// <summary>How long ago a row was active is measured from the moment the list was
+    /// read, on the pane's injected clock (app-defaults ADR 0005).</summary>
+    [Fact]
+    public void A_rows_age_is_measured_on_the_injected_clock()
+    {
+        using var context = Context([Claude], []);
+        context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Noon));
+
+        var pane = context.Render<SessionsPane>();
+
+        pane.WaitForAssertion(() =>
+            Assert.Equal("3 minutes ago", pane.Find("[data-testid='sessions-last-activity']").TextContent.Trim()));
+    }
+
     [Fact]
     public void The_first_row_drawn_is_in_the_panel_until_another_is_pressed()
     {
@@ -63,6 +77,27 @@ public sealed class SessionsPaneDetailTests
         Assert.Equal(Copilot.Id, opened);
     }
 
+    /// <summary>Every row offers Changes for its own session, without picking it first;
+    /// pressing it opens that session's changes and leaves the selection where it was.</summary>
+    [Fact]
+    public void Each_rows_changes_action_opens_that_sessions_changes_without_selecting_it()
+    {
+        using var context = Context([Claude, Copilot], []);
+        string? opened = null;
+
+        var pane = context.Render<SessionsPane>(parameters => parameters
+            .Add(p => p.OnOpenChanges, (string session) => opened = session));
+
+        pane.WaitForAssertion(() => Assert.Equal(2, pane.FindAll("[data-testid='sessions-row-changes']").Count));
+        Assert.Equal(["true", "false"], pane.FindAll("[data-testid='sessions-row']").Select(row => row.GetAttribute("aria-pressed")));
+
+        pane.FindAll("[data-testid='sessions-row-changes']")[1].Click();
+
+        Assert.Equal(Copilot.Id, opened);
+        Assert.Equal(["true", "false"], pane.FindAll("[data-testid='sessions-row']").Select(row => row.GetAttribute("aria-pressed")));
+        Assert.Equal("keen-bose-667825", pane.Find("[data-testid='sessions-detail-title']").TextContent.Trim());
+    }
+
     /// <summary>Without a way to open the view, no session offers the action.</summary>
     [Fact]
     public void Without_a_changes_view_no_session_offers_the_action()
@@ -73,6 +108,7 @@ public sealed class SessionsPaneDetailTests
 
         pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='sessions-detail']")));
         Assert.Empty(pane.FindAll("[data-testid='sessions-open-changes']"));
+        Assert.Empty(pane.FindAll("[data-testid='sessions-row-changes']"));
     }
 
     /// <summary>A panel about a row the filters hide would contradict the list, so a

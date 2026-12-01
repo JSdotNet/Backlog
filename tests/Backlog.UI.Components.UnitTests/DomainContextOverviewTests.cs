@@ -254,7 +254,7 @@ public sealed class DomainContextOverviewTests
         ```meta
         status: draft
         type: context
-        deployment: module
+        c4: [backlog.desktop.tasks]
         ```
 
         Tasks keeps a personal backlog. It turns triaged [Inbox Items](../inbox/domain.md#inbox-item) into tasks.
@@ -513,12 +513,12 @@ public sealed class DomainContextOverviewTests
     }
 
     [Fact]
-    public void The_header_reads_the_context_mds_own_status_and_deployment()
+    public void The_header_reads_the_context_mds_own_status_and_c4_host()
     {
         var overview = DomainContextOverview.Read(Boundary, Root, []);
 
         Assert.Equal("draft", overview.Status);
-        Assert.Equal("module", overview.Deployment);
+        Assert.Equal("backlog.desktop.tasks", overview.Host);
         Assert.Null(overview.Subdomain);
     }
 

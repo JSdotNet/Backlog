@@ -15,7 +15,14 @@
  * Editing: open this folder in c4hero, which writes the file back and keeps node
  * positions in a c4hero sidecar file beside it. The app does not read
  * that sidecar and does not need it. A large model may split into files under
- * `c4/`, which this workspace includes; none exist yet.
+ * `c4/`, which this workspace includes.
+ *
+ * The containers, the components a building block names in `code`, and each
+ * component's Code level are generated from the code into `c4/generated/` by
+ * devbook:c4-update, and included below; never edit a file there. The AppHost
+ * mapping the container level reads, `c4/aspire-map.json`, is hand-written and
+ * holds each container's name and description. A generated component takes its
+ * description from its project's <Description>.
  *
  * See tools/diagrams/C4.md.
  */
@@ -30,45 +37,53 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         backlog = softwareSystem "Prompt Backlog" "Local-first personal productivity system: capture, triage, tasks, roadmap, devbook and monitoring." {
 
-            desktop = container "Desktop App" "Windows client, and the only channel that runs the capture sources and manages every domain." ".NET MAUI Blazor Hybrid" {
-                shell = component "Shell" "Hosts the panes, the settings screen and the Ask AI panel, and decides which areas are offered." "Blazor"
-                work = component "Work" "Tasks and plans (local ADR 0073 §1): entries, sub-items and the entry text language, the Tasks pane, and the Roadmap view over planned work." "Class Library, Razor Class Library"
-                inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." "Class Library, Razor Class Library"
-                capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library"
-                goals = component "Goals" "Goals and impediments, and the pull requests that move them." "Class Library, Razor Class Library"
-                events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." "Class Library, Razor Class Library"
-                calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library"
-                devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." "Razor Class Library"
-                brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library"
-                insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library"
-                devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library"
-                sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library"
-                notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." "Class Library, Razor Class Library"
-                repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library"
-                sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library"
-                mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"
-                components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
-                workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
-                persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON"
-            }
-
-            mobile = container "Mobile App" "Capture-first client with offline storage." ".NET MAUI Blazor Hybrid"
-
-            ide = container "IDE Extension" "VS Code extension that captures into the inbox as a paired device." "TypeScript"
-
-            cloud = container "Cloud Service" "Thin optional sync layer: device sync, attachments, dictation transcription and push." "ASP.NET Core" {
-                gateway = component "API Gateway & Auth" "Minimal REST surface, device sessions and rate limiting." "ASP.NET Core"
-                syncService = component "Sync Service" "The only domain-aware service: stores sync state and serves the delta feeds." "ASP.NET Core"
-                transcription = component "Dictation Transcription" "Relays dictation audio to Foundry and keeps none of it." "ASP.NET Core"
-                webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
-                notificationService = component "Notification Service" "Tells a device to pull notifications, and carries no document itself." "Web PubSub, Notification Hubs"
-            }
-
             taskStore = container "Local Task Store" "Canonical desktop store for tasks, inbox and roadmap; a task's content is markdown text inside the database." "SQLite (backlog.db)" "Database"
-
-            cloudDb = container "Cloud Database" "Sync state, the replica containers and the device registry." "Cosmos DB" "Database"
-            attachments = container "Attachments" "Capture attachments, owner-scoped, beside the replica." "Azure Blob Storage" "Database"
         }
+
+        # --- generated from the AppHost: the containers the AppHost runs ---------
+
+        !include c4/generated/containers.dsl
+
+        !element backlog.desktop {
+            shell = component "Shell" "Hosts the panes, the settings screen and the Ask AI panel, and decides which areas are offered." "Blazor"
+            work = component "Work" "Tasks and plans (local ADR 0073 §1): entries, sub-items and the entry text language, the Tasks pane, and the Roadmap view over planned work." "Class Library, Razor Class Library" "Core"
+            inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." "Class Library, Razor Class Library" "Core"
+            capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
+            goals = component "Goals" "Goals and impediments, and the pull requests that move them." "Class Library, Razor Class Library" "Supporting"
+            events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." "Class Library, Razor Class Library" "Supporting"
+            calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library" "Composition"
+            brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
+            insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library" "Supporting"
+            devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
+            sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
+            notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." "Class Library, Razor Class Library" "Generic"
+            repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
+            sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library" "Generic"
+            mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"
+            components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
+            workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
+            persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON"
+        }
+
+        !element backlog.cloud {
+            gateway = component "API Gateway & Auth" "Minimal REST surface, device sessions and rate limiting." "ASP.NET Core"
+            syncService = component "Sync Service" "The only domain-aware service: stores sync state and serves the delta feeds." "ASP.NET Core"
+            transcription = component "Dictation Transcription" "Relays dictation audio to Foundry and keeps none of it." "ASP.NET Core"
+            webhookReceiver = component "GitHub Webhook Receiver" "Validates and forwards GitHub webhook events; not built." "ASP.NET Core"
+            notificationService = component "Notification Service" "Tells a device to pull notifications, and carries no document itself." "Web PubSub, Notification Hubs"
+        }
+
+        !element backlog.cloudDb {
+            tags "Database"
+        }
+
+        !element backlog.attachments {
+            tags "Database"
+        }
+
+        # --- generated from the project graph: the components building blocks name ---
+
+        !include c4/generated/components.dsl
 
         group "Capture sources" {
             youtube = softwareSystem "YouTube" "Subscription feed for content capture." "External"
@@ -104,7 +119,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         # --- desktop ------------------------------------------------------------
 
-        backlog.desktop.shell -> backlog.desktop.work "Offers the pane"
+        backlog.desktop.shell -> backlog.desktop.work "OHS + Published Language: offers the pane, and asks Work which task a session or a pull request belongs to, ITaskLookup"
         backlog.desktop.shell -> backlog.desktop.inbox "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.capture "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.goals "Offers the pane"
@@ -123,26 +138,28 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.work -> backlog.desktop.persistence "Reads and writes entries and planned work"
         backlog.desktop.inbox -> backlog.desktop.persistence "Reads and writes items"
         backlog.desktop.goals -> backlog.desktop.persistence "Reads and writes goals"
-        backlog.desktop.inbox -> backlog.desktop.work "Routes items to the backlog, through a port"
-        backlog.desktop.capture -> backlog.desktop.inbox "Delivers captured items"
-        backlog.desktop.work -> backlog.desktop.repositories "Reads linked pull-request state, through an adapter"
-        backlog.desktop.goals -> backlog.desktop.repositories "Reads goal pull-request state, through an adapter"
+        backlog.desktop.inbox -> backlog.desktop.work "OHS + Published Language: ItemTriaged, routing items to the backlog through the IInboxBacklogTarget port Work's ITaskItems answers"
+        backlog.desktop.capture -> backlog.desktop.inbox "OHS + Published Language: ItemCaptured, delivering captured items through the IInboxIntake port"
+        backlog.desktop.work -> backlog.desktop.repositories "Customer/Supplier: repo registry lookup by id and by alias, and linked pull-request status and verdict through an adapter, ILinkedPullRequestStates"
+        backlog.desktop.goals -> backlog.desktop.repositories "Customer/Supplier: repo registry lookup by alias, and goal pull-request status through an adapter, IGoalPullRequestReader"
         backlog.desktop.repositories -> backlog.desktop.persistence "Remembers merged pull requests"
-        backlog.desktop.brain -> backlog.desktop.devbook "Is indexed and read by the devbook builder, and opens in its pane through Devbook.Contracts.UI"
+        backlog.desktop.brain -> backlog.desktop.devbook "Customer/Supplier: is indexed and read by the devbook builder, opens in its pane through Devbook.Contracts.UI, and reads every registered devbook read-only"
+        backlog.desktop.brain -> backlog.desktop.devbook "One-way reference: its repo: links run one way into a repository chapter"
         backlog.desktop.events -> backlog.desktop.persistence "Reads and writes knowledge events and series"
-        backlog.desktop.events -> backlog.desktop.work "Files prep and harvest tasks, through an adapter"
-        backlog.desktop.events -> backlog.desktop.brain "Reads the notes an event links, through an adapter"
-        backlog.desktop.inbox -> backlog.desktop.events "Routes items to an event, through an adapter"
-        backlog.desktop.calendar -> backlog.desktop.work "Hosts the Tasks layer Work offers; reads the Plans layer and the working week, through an adapter"
-        backlog.desktop.calendar -> backlog.desktop.events "Reads the Events layer, through an adapter"
+        backlog.desktop.events -> backlog.desktop.work "Customer/Supplier: files and completes prep and harvest tasks under the Brain scope by id through an adapter, IEventTaskTarget; Work never shows the event"
+        backlog.desktop.events -> backlog.desktop.brain "One-way reference: reads the notes an event links by path through an adapter, and writes harvested Talk notes into its inbox; the Brain knows no event"
+        backlog.desktop.inbox -> backlog.desktop.events "OHS + Published Language: ItemTriaged, routing items to an event through an adapter"
+        backlog.desktop.calendar -> backlog.desktop.work "Customer/Supplier: hosts the Tasks layer Work offers, ICalendarTasks; reads the Plans layer and the working week through an adapter, ICalendarPlans"
+        backlog.desktop.calendar -> backlog.desktop.events "Customer/Supplier: reads the Events layer over the read contract through an adapter, ICalendarEvents"
         backlog.desktop.persistence -> backlog.taskStore "Reads and writes" "file system"
 
         backlog.desktop.workers -> backlog.desktop.sync "Runs the task, session, annotation, notification and knowledge event sync loops"
         backlog.desktop.workers -> backlog.desktop.persistence "Commits the daily backup"
         backlog.desktop.workers -> backlog.desktop.mcp "Hosts the listener"
-        backlog.desktop.sync -> backlog.desktop.inbox "Hands over synced captures"
-        backlog.desktop.sync -> backlog.desktop.notifications "Hands over synced notifications"
-        backlog.desktop.sync -> backlog.desktop.events "Replicates knowledge events and hands over the phone's attachment requests"
+        backlog.desktop.sync -> backlog.desktop.inbox "Customer/Supplier: hands over synced capture-kind documents through IInboxIntake"
+        backlog.desktop.sync -> backlog.desktop.notifications "Conformist: hands over synced notifications and replies"
+        backlog.desktop.sync -> backlog.desktop.notifications "OHS + Published Language: the pairing flow publishes its question through INotifications and takes the answer through the answer handler"
+        backlog.desktop.sync -> backlog.desktop.events "Conformist: replicates knowledge events and hands over the phone's attachment requests on the task feed"
         backlog.desktop.mcp -> backlog.desktop.work "Reads and writes entries and plans"
         backlog.desktop.mcp -> backlog.desktop.devbook "Reads chapters and notes"
         backlog.desktop.mcp -> backlog.desktop.sessions "Records runs and questions"
@@ -232,6 +249,36 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
                 }
             }
         }
+
+        # --- bounded contexts: the relationships between contexts, each opening with its DDD pattern (devbook contract 39) ---
+
+        backlog.desktop.inbox -> backlog.desktop.brain "OHS + Published Language: ItemTriaged, To Brain"
+        backlog.desktop.brain -> backlog.desktop.work "Partnership: task links by id, coordinated by Cross-Linking"
+        backlog.desktop.brain -> backlog.desktop.repositories "Customer/Supplier: repo registry lookup by alias"
+        backlog.desktop.work -> backlog.desktop.devbook "Customer/Supplier: chapters by tag and ref, and their registered effort"
+        backlog.desktop.repositories -> backlog.desktop.devbook "Customer/Supplier: every registered devbook's tech/, read-only, for portfolio adoption; not built"
+        backlog.desktop.work -> backlog.desktop.insights "OHS + Published Language: AIWorkLogged; StatusChanged, TaskProjected, TaskCompleted and RoadmapItemScheduled are not built"
+        backlog.desktop.work -> backlog.desktop.insights "Customer/Supplier: reads productivity summaries"
+        backlog.desktop.insights -> backlog.desktop.work "Customer/Supplier: plan progress, pace and working week"
+        backlog.desktop.insights -> backlog.desktop.devbook "Customer/Supplier: sync verdicts of the drifted units"
+        backlog.desktop.insights -> backlog.desktop.repositories "Customer/Supplier: registered repositories, archived skipped"
+        backlog.desktop.insights -> backlog.desktop.devPc "Customer/Supplier: machine registry, this device and the machines records name, IMachineRegistry"
+        backlog.desktop.devPc -> backlog.desktop.insights "OHS + Published Language: MachineStatusChanged and ComplianceUpdated; not built"
+        backlog.desktop.sessions -> backlog.desktop.devPc "Customer/Supplier: machine identity for an environment; not built"
+        backlog.desktop.devPc -> backlog.desktop.sessions "Customer/Supplier: session records naming the other machines"
+        backlog.desktop.insights -> backlog.desktop.sessions "Customer/Supplier: agent session facts from the Session Log; the stalled-session alert is not built"
+        backlog.desktop.work -> backlog.desktop.sessions "Customer/Supplier: linked session state, dated work, actual hours"
+        backlog.desktop.sessions -> backlog.desktop.work "Customer/Supplier: file a follow-up after an entry, ITaskFollowUps"
+        backlog.desktop.goals -> backlog.desktop.sessions "Customer/Supplier: attached session state and branch; not built"
+        backlog.desktop.goals -> backlog.desktop.work "Customer/Supplier: task by id with status, due date, effort, blocked mark and linked pull requests; plan tag vocabulary, plan order, pace"
+        backlog.desktop.sync -> backlog.desktop.work "OHS + Published Language: task replica feed, with the plan and the pace"
+        backlog.desktop.sync -> backlog.desktop.sessions "OHS + Published Language: session record replica"
+        backlog.desktop.sync -> backlog.desktop.devbook "OHS + Published Language: annotation replica"
+        backlog.desktop.sessions -> backlog.desktop.notifications "OHS + Published Language: INotifications, and the answer handler"
+        backlog.desktop.devbook -> backlog.desktop.notifications "OHS + Published Language: INotifications"
+        backlog.desktop.work -> backlog.desktop.notifications "OHS + Published Language: INotifications, close by subject"
+        backlog.desktop.capture -> backlog.desktop.events "OHS + Published Language: event facts on the capture, through the Inbox; watched pages stay Capture's targets"
+        backlog.desktop.events -> backlog.desktop.inbox "Triage only: a Talk note leaves the Inbox for the Brain on harvest and is archived; the Inbox knows no event"
     }
 
     views {
@@ -255,6 +302,8 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             include *
             autolayout tb
         }
+
+        !include c4/generated/code.dsl
 
         dynamic backlog "capture-to-issue" "Capturing an item and pushing it to GitHub" {
             me -> backlog.desktop "Captures an entry"

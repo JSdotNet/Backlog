@@ -83,18 +83,33 @@ public static partial class BrainConventions
     /// <summary>The heading the folders that are never areas are listed under.</summary>
     public const string IgnoreHeading = "Ignore";
 
+    /// <summary>The heading the lens folders are listed under (local ADR 0076 §2).</summary>
+    public const string LensHeading = "Lens";
+
+    /// <summary>The heading the collections are declared under (local ADR 0076 §3).</summary>
+    public const string CollectionsHeading = "Collections";
+
+    /// <summary>The collections a Brain has when its <c>CONVENTIONS.md</c>
+    /// declares none — the four the shipped template declares (local ADR 0076 §3).</summary>
+    public static IReadOnlyList<BrainCollection> DefaultCollections { get; } =
+    [
+        new("Journal", "journal", true),
+        new("People", "person", false),
+        new("Meetings", "meeting-note", true),
+        new("Books", "book", false)
+    ];
+
     /// <summary>The PARA set, in its reading order: the areas a Brain has when it
-    /// declares none. <c>someday</c> follows <c>projects</c> (local ADR 0054 §3).</summary>
+    /// declares none — Inbox, Projects, Areas, Resources, Someday, Archive. People
+    /// and the journal are collections, not areas (local ADR 0076 §3).</summary>
     public static IReadOnlyList<BrainArea> Para { get; } =
     [
         new("Inbox", "_inbox", 1, "Notes not yet filed; where a capture lands."),
         new("Projects", "projects", 2, "Active work with a goal and a deadline."),
-        new("Someday", "someday", 3, "Possibilities not committed to."),
-        new("Areas", "areas", 4, "Ongoing responsibilities without a deadline."),
-        new("Resources", "resources", 5, "Reference material and collected knowledge."),
-        new("People", "people", 6, "Notes about the people the work involves."),
-        new("Journal", "journal", 7, "Dated entries."),
-        new("Archive", "archive", 8, "Inactive notes kept for future search.")
+        new("Areas", "areas", 3, "Ongoing responsibilities without a deadline."),
+        new("Resources", "resources", 4, "Reference material and collected knowledge."),
+        new("Someday", "someday", 5, "Possibilities not committed to."),
+        new("Archive", "archive", 6, "Inactive notes kept for future search.")
     ];
 
     /// <summary>
@@ -122,8 +137,11 @@ public static partial class BrainConventions
     /// <paramref name="ignored"/> is never an area, declared or not, so ignoring
     /// every declared area leaves none rather than bringing the PARA set back.
     /// Folders compare case-insensitively throughout, and only a discovered
-    /// candidate is ever probed. Orders run from 1. Nothing declared, ignored or
-    /// discovered answers <see cref="Para"/> itself.
+    /// candidate is ever probed. A declared area whose folder is missing takes a
+    /// top folder that reads the same — case aside, and the <c>_</c> or <c>-</c> at
+    /// either end (<see cref="SameArea"/>) — so <c>_archive</c> on disk is the
+    /// PARA Archive, not a second Archive tab. Orders run from 1. Nothing declared,
+    /// ignored or discovered answers <see cref="Para"/> itself.
     /// </summary>
     public static IReadOnlyList<BrainArea> Resolve(
         IReadOnlyList<BrainArea> declared,
@@ -138,20 +156,50 @@ public static partial class BrainConventions
 
         var leading = declared.Count > 0 ? declared : Para;
         var skipped = new HashSet<string>(ignored, StringComparer.OrdinalIgnoreCase);
+        var present = topFolders
+            .Where(folder => IsAreaFolder(folder) && !skipped.Contains(folder))
+            .Distinct(StringComparer.Ordinal)
+            .Order(FolderOrder)
+            .ToList();
         var named = new HashSet<string>(leading.Select(area => area.Folder), StringComparer.OrdinalIgnoreCase);
 
-        var kept = leading.Where(area => !skipped.Contains(area.Folder)).ToList();
-        var discovered = topFolders
-            .Where(folder => IsAreaFolder(folder) && !skipped.Contains(folder) && named.Add(folder))
-            .Order(FolderOrder)
+        // One area is one tab, whatever its folder's case or a leading `_`: a
+        // declared area whose folder is not on disk takes the folder that is and
+        // reads the same — `_archive` for `archive` — rather than leaving that one
+        // to become a second tab of the same name.
+        var kept = new List<BrainArea>();
+        foreach (var area in leading.Where(area => !skipped.Contains(area.Folder)))
+        {
+            var folder = present.Any(candidate => string.Equals(candidate, area.Folder, StringComparison.OrdinalIgnoreCase))
+                ? null
+                : present.FirstOrDefault(candidate => !named.Contains(candidate) && SameArea(candidate, area.Folder));
+            if (folder is not null) named.Add(folder);
+            kept.Add(folder is null ? area : area with { Folder = folder });
+        }
+
+        var discovered = present
+            .Where(folder => named.Add(folder))
             .Where(holdsNote)
             .ToList();
 
-        if (declared.Count == 0 && kept.Count == Para.Count && discovered.Count == 0) return Para;
+        if (declared.Count == 0 && discovered.Count == 0 && kept.SequenceEqual(Para)) return Para;
 
         var areas = new List<BrainArea>(kept.Count + discovered.Count);
-        foreach (var area in kept) areas.Add(area with { Order = areas.Count + 1 });
-        foreach (var folder in discovered) areas.Add(new BrainArea(NameFor(folder), folder, areas.Count + 1));
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var area in kept)
+        {
+            names.Add(area.Name);
+            areas.Add(area with { Order = areas.Count + 1 });
+        }
+
+        foreach (var folder in discovered)
+        {
+            // Two folders on disk that read as one name — `archive` and `_archive`
+            // both there — keep two tabs, the second named by its folder as written.
+            var name = NameFor(folder);
+            areas.Add(new BrainArea(names.Add(name) ? name : folder, folder, areas.Count + 1));
+        }
+
         return areas;
     }
 
@@ -253,52 +301,237 @@ public static partial class BrainConventions
         return [.. Section(markdown, IgnoreHeading).Select(candidate => candidate.Folder).Where(folder => IsAreaFolder(folder) && seen.Add(folder))];
     }
 
+    /// <summary>
+    /// The deeper folders <paramref name="markdown"/> lists under <c>Ignore</c> —
+    /// <c>archive/processed</c> — as paths from the Brain's root with <c>/</c>
+    /// between segments, each segment one plain folder name. They are no tab's:
+    /// the pane leaves them out of the tab they sit in, and a collection leaves
+    /// their notes out. A top folder is <see cref="Ignored"/>'s.
+    /// </summary>
+    public static IReadOnlyList<string> IgnoredPaths(string? markdown)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var paths = new List<string>();
+        foreach (var candidate in Section(markdown, IgnoreHeading))
+        {
+            var segments = candidate.Folder.Replace('\\', '/').Trim('/').Split('/');
+            if (segments.Length < 2 || !segments.All(IsAreaFolder)) continue;
+
+            var path = string.Join('/', segments);
+            if (seen.Add(path)) paths.Add(path);
+        }
+
+        return paths;
+    }
+
+    /// <summary>The lens folders the Brain at <paramref name="brainRoot"/> lists
+    /// (<see cref="Lens(string)"/>); none while no folder is set or its
+    /// <c>CONVENTIONS.md</c> cannot be read. Never throws.</summary>
+    public static IReadOnlyList<BrainLensFolder> ReadLens(string? brainRoot) =>
+        string.IsNullOrWhiteSpace(brainRoot) ? [] : Lens(ReadConventions(brainRoot));
+
+    /// <summary>
+    /// The lens folders <paramref name="markdown"/> lists under <c>Lens</c>
+    /// (local ADR 0076 §2): a table with a <c>Folder</c> column and a <c>Life</c>
+    /// column reading <c>work</c> or <c>personal</c>. A row with another life, or
+    /// a folder that is not one plain segment, is skipped; a folder listed twice
+    /// counts once. Empty when there is no such section or it has no rows — a
+    /// Brain has no lens folder it did not list.
+    /// </summary>
+    public static IReadOnlyList<BrainLensFolder> Lens(string? markdown)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var lens = new List<BrainLensFolder>();
+        foreach (var row in TableRows(markdown, LensHeading))
+        {
+            var folder = row.GetValueOrDefault("folder");
+            var life = row.GetValueOrDefault("life")?.Trim().ToLowerInvariant();
+            if (!IsAreaFolder(folder) || life is not (BrainLensFolder.Work or BrainLensFolder.Personal) || !seen.Add(folder!)) continue;
+            lens.Add(new BrainLensFolder(folder!, life));
+        }
+
+        return lens;
+    }
+
+    /// <summary>
+    /// The collections <paramref name="markdown"/> declares under
+    /// <c>Collections</c> (local ADR 0076 §3), in the order written: a table with
+    /// a <c>Collection</c> (or <c>Name</c>) column, a <c>Type</c> column and a
+    /// <c>Dated</c> column reading <c>yes</c> for a collection that lists newest
+    /// first. A row without a type is skipped, one without a name is named after
+    /// its type, and a type or a name declared twice counts once.
+    /// <see cref="DefaultCollections"/> when there is no such section; a section
+    /// with no row declares none, which is how a Brain turns the defaults off.
+    /// </summary>
+    public static IReadOnlyList<BrainCollection> Collections(string? markdown)
+    {
+        if (!HasSection(markdown, CollectionsHeading)) return DefaultCollections;
+
+        var types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var collections = new List<BrainCollection>();
+        foreach (var row in TableRows(markdown, CollectionsHeading))
+        {
+            var type = row.GetValueOrDefault("type")?.Trim();
+            if (string.IsNullOrEmpty(type) || type.Any(char.IsWhiteSpace)) continue;
+
+            var name = (row.GetValueOrDefault("collection") ?? row.GetValueOrDefault("name"))?.Trim();
+            if (string.IsNullOrEmpty(name)) name = NameFor(type);
+            if (!types.Add(type) || !names.Add(name)) continue;
+
+            var dated = row.GetValueOrDefault("dated")?.Trim().ToLowerInvariant() is "yes" or "y" or "true" or "dated";
+            collections.Add(new BrainCollection(name, type, dated));
+        }
+
+        return collections;
+    }
+
+    /// <summary>
+    /// The types a note's <c>type</c> names, as the Brain database stores it: one
+    /// value, or a list — <c>type: [book, x]</c> is held as <c>book,x</c> — each
+    /// trimmed, brackets and quotes dropped. Empty for none.
+    /// </summary>
+    public static IReadOnlyList<string> TypesOf(string? kind)
+    {
+        if (string.IsNullOrWhiteSpace(kind)) return [];
+
+        return
+        [
+            .. kind.Trim().TrimStart('[').TrimEnd(']')
+                .Split(',')
+                .Select(value => value.Trim().Trim('"', '\'').Trim())
+                .Where(value => value.Length > 0)
+        ];
+    }
+
+    /// <summary>Whether a note whose <c>type</c> is <paramref name="kind"/>
+    /// (<see cref="TypesOf"/>) belongs to the collection of
+    /// <paramref name="type"/>: one of its values names it, ignoring case.</summary>
+    public static bool HasType(string? kind, string type) =>
+        TypesOf(kind).Contains(type, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// How the Brain at <paramref name="brainRoot"/> lays out as tabs
+    /// (<see cref="Arrange"/>): its areas (<see cref="Read"/>), its lens folders
+    /// and its collections, from one read of its <c>CONVENTIONS.md</c> and a
+    /// listing of each lens folder. The default collections come with the PARA
+    /// set; a Brain declaring its own areas has the collections it declares. The
+    /// PARA set and the default collections
+    /// while no folder is set. Never throws.
+    /// </summary>
+    public static BrainLayout ReadLayout(string? brainRoot)
+    {
+        if (string.IsNullOrWhiteSpace(brainRoot)) return Arrange(Para, [], DefaultCollections, _ => []);
+
+        var markdown = ReadConventions(brainRoot);
+        var declared = Declared(markdown);
+        var areas = Resolve(declared, Ignored(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
+
+        // A Brain on the PARA set gets the default collections with it; one that
+        // declares its own areas has the collections it declares, none until it
+        // does, so a convention written before collections keeps its tabs. An
+        // empty `## Collections` section declares none, either way.
+        var collections = declared.Count == 0 || HasSection(markdown, CollectionsHeading) ? Collections(markdown) : [];
+        return Arrange(areas, Lens(markdown), collections, folder => TopFolders(System.IO.Path.Combine(brainRoot, folder))) with
+        {
+            // A deeper ignored path follows its area onto the folder on disk:
+            // `archive/processed` is `_archive/processed` where Archive is `_archive`.
+            IgnoredPaths = [.. IgnoredPaths(markdown).Select(path => OnDisk(path, areas))]
+        };
+    }
+
+    /// <summary>
+    /// The tabs over <paramref name="areas"/> (local ADR 0076 §2 and §3):
+    /// <list type="bullet">
+    /// <item>a lens folder is no tab. Each of its first-level folders that names
+    /// an area's folder (<see cref="SameArea"/>) merges into that area's tab —
+    /// <c>Work/projects</c> into Projects — and the rest of it lists under the
+    /// Areas tab, as a group named after the lens folder. A Brain with no Areas
+    /// tab keeps the lens folder as a tab of its own, so no note goes
+    /// unlisted.</item>
+    /// <item>an area whose folder names a collection — <c>people</c> for People,
+    /// <c>journal</c> for Journal — is that collection's folder rather than a tab
+    /// of its own, so one kind is one tab.</item>
+    /// </list>
+    /// Collections follow the areas, in their declared order. Orders run from 1.
+    /// </summary>
+    /// <param name="subfolders">The first-level folders of a top folder, by its
+    /// name.</param>
+    public static BrainLayout Arrange(
+        IReadOnlyList<BrainArea> areas,
+        IReadOnlyList<BrainLensFolder> lens,
+        IReadOnlyList<BrainCollection> collections,
+        Func<string, IEnumerable<string>> subfolders)
+    {
+        ArgumentNullException.ThrowIfNull(areas);
+        ArgumentNullException.ThrowIfNull(lens);
+        ArgumentNullException.ThrowIfNull(collections);
+        ArgumentNullException.ThrowIfNull(subfolders);
+
+        var lensFolders = new HashSet<string>(lens.Select(folder => folder.Folder), StringComparer.OrdinalIgnoreCase);
+        var absorbed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var collectionTabs = new List<BrainCollectionTab>(collections.Count);
+        foreach (var collection in collections)
+        {
+            var folder = areas.FirstOrDefault(area => !lensFolders.Contains(area.Folder) && !absorbed.Contains(area.Folder) && NamesCollection(area.Folder, collection))?.Folder;
+            if (folder is not null) absorbed.Add(folder);
+            collectionTabs.Add(new BrainCollectionTab(collection, folder));
+        }
+
+        var tabAreas = areas.Where(area => !lensFolders.Contains(area.Folder) && !absorbed.Contains(area.Folder)).ToList();
+        var merged = tabAreas.ToDictionary(area => area.Folder, _ => new List<string>(), StringComparer.OrdinalIgnoreCase);
+        var groups = new List<BrainLensGroup>();
+        var areasTab = tabAreas.FirstOrDefault(area => SameArea(area.Folder, "areas"));
+        var ownTabs = new List<BrainArea>();
+
+        foreach (var lensArea in areas.Where(area => lensFolders.Contains(area.Folder)))
+        {
+            if (areasTab is null)
+            {
+                ownTabs.Add(lensArea);
+                continue;
+            }
+
+            var excluded = new List<string>();
+            foreach (var child in subfolders(lensArea.Folder).Order(FolderOrder))
+            {
+                if (tabAreas.FirstOrDefault(area => SameArea(area.Folder, child)) is not { } target) continue;
+
+                var path = lensArea.Folder + "/" + child;
+                merged[target.Folder].Add(path);
+                excluded.Add(path);
+            }
+
+            groups.Add(new BrainLensGroup(lensArea.Name, lensArea.Folder, excluded));
+        }
+
+        var tabs = new List<BrainAreaTab>(tabAreas.Count + ownTabs.Count);
+        foreach (var area in tabAreas.Concat(ownTabs))
+        {
+            tabs.Add(new BrainAreaTab(
+                area with { Order = tabs.Count + 1 },
+                merged.TryGetValue(area.Folder, out var folders) ? folders : [],
+                ReferenceEquals(area, areasTab) ? groups : []));
+        }
+
+        return new BrainLayout(tabs, collectionTabs, lens, []);
+    }
+
     /// <summary>Every folder a section under <paramref name="headingName"/>
     /// names, as written: table rows with a <c>Folder</c> column and list items,
     /// outside code fences.</summary>
     private static List<(string? Name, string Folder, long? Order, string Holds)> Section(string? markdown, string headingName)
     {
         var candidates = new List<(string? Name, string Folder, long? Order, string Holds)>();
-        if (string.IsNullOrEmpty(markdown)) return candidates;
-
-        // A byte order mark is not text: File.ReadAllText drops it, Node keeps it.
-        if (markdown[0] == '\uFEFF') markdown = markdown[1..];
-
-        var lines = markdown.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
-        var fence = (string?)null;
-        int? sectionLevel = null;
         string[]? header = null;
 
-        foreach (var raw in lines)
+        foreach (var raw in SectionLines(markdown, headingName))
         {
-            var fenceMatch = FenceLine().Match(raw);
-            if (fence is not null)
+            if (raw is null)
             {
-                if (fenceMatch.Success && fenceMatch.Groups[1].Value[0] == fence[0] && fenceMatch.Groups[1].Length >= fence.Length) fence = null;
+                header = null;
                 continue;
             }
-
-            if (fenceMatch.Success)
-            {
-                fence = fenceMatch.Groups[1].Value;
-                continue;
-            }
-
-            var heading = Heading().Match(raw);
-            if (heading.Success)
-            {
-                var level = heading.Groups[1].Length;
-                if (sectionLevel is { } open && level <= open) sectionLevel = null;
-                if (sectionLevel is null && string.Equals(heading.Groups[2].Value.Trim().TrimEnd('#').Trim(), headingName, StringComparison.OrdinalIgnoreCase))
-                {
-                    sectionLevel = level;
-                    header = null;
-                }
-
-                continue;
-            }
-
-            if (sectionLevel is null) continue;
 
             var line = raw.Trim();
             if (line.StartsWith('|'))
@@ -310,7 +543,7 @@ public static partial class BrainConventions
                     continue;
                 }
 
-                if (cells.All(cell => cell.Length > 0 && cell.All(c => c is '-' or ':' or ' '))) continue;
+                if (IsDelimiterRow(cells)) continue;
 
                 var folderColumn = Array.IndexOf(header, "folder");
                 if (folderColumn < 0 || folderColumn >= cells.Length) continue;
@@ -351,6 +584,113 @@ public static partial class BrainConventions
         return candidates;
     }
 
+    /// <summary>The rows of every table under <paramref name="headingName"/>, each
+    /// cell keyed by its column's header in lower case, backticks dropped. A list
+    /// or a paragraph in the section is not a row.</summary>
+    private static List<Dictionary<string, string>> TableRows(string? markdown, string headingName)
+    {
+        var rows = new List<Dictionary<string, string>>();
+        string[]? header = null;
+
+        foreach (var raw in SectionLines(markdown, headingName))
+        {
+            var line = raw?.Trim();
+            if (line is null || !line.StartsWith('|'))
+            {
+                header = null;
+                continue;
+            }
+
+            var cells = Cells(line);
+            if (header is null)
+            {
+                header = [.. cells.Select(cell => cell.ToLowerInvariant())];
+                continue;
+            }
+
+            if (IsDelimiterRow(cells)) continue;
+
+            var row = new Dictionary<string, string>(StringComparer.Ordinal);
+            for (var column = 0; column < header.Length && column < cells.Length; column++)
+            {
+                row.TryAdd(header[column], Unquote(cells[column]));
+            }
+
+            rows.Add(row);
+        }
+
+        return rows;
+    }
+
+    /// <summary>The lines of every section under <paramref name="headingName"/>,
+    /// at any level, outside code fences: <see langword="null"/> where a section
+    /// opens, then its lines as written.</summary>
+    private static IEnumerable<string?> SectionLines(string? markdown, string headingName)
+    {
+        if (string.IsNullOrEmpty(markdown)) yield break;
+
+        // A byte order mark is not text: File.ReadAllText drops it, Node keeps it.
+        if (markdown[0] == '﻿') markdown = markdown[1..];
+
+        var fence = (string?)null;
+        int? sectionLevel = null;
+
+        foreach (var raw in markdown.Split('\n').Select(line => line.TrimEnd('\r')))
+        {
+            var fenceMatch = FenceLine().Match(raw);
+            if (fence is not null)
+            {
+                if (fenceMatch.Success && fenceMatch.Groups[1].Value[0] == fence[0] && fenceMatch.Groups[1].Length >= fence.Length) fence = null;
+                continue;
+            }
+
+            if (fenceMatch.Success)
+            {
+                fence = fenceMatch.Groups[1].Value;
+                continue;
+            }
+
+            var heading = Heading().Match(raw);
+            if (heading.Success)
+            {
+                var level = heading.Groups[1].Length;
+                if (sectionLevel is { } open && level <= open) sectionLevel = null;
+                if (sectionLevel is null && string.Equals(heading.Groups[2].Value.Trim().TrimEnd('#').Trim(), headingName, StringComparison.OrdinalIgnoreCase))
+                {
+                    sectionLevel = level;
+                    yield return null;
+                }
+
+                continue;
+            }
+
+            if (sectionLevel is not null) yield return raw;
+        }
+    }
+
+    /// <summary>Whether <paramref name="folder"/> is the folder named after
+    /// <paramref name="collection"/> — <c>people</c> for People, and
+    /// <c>meeting-notes</c> for Meeting notes, its spaces read as hyphens.</summary>
+    private static bool NamesCollection(string folder, BrainCollection collection) =>
+        SameArea(folder, collection.Name) || SameArea(folder, collection.Name.Trim().Replace(' ', '-'));
+
+    /// <summary><paramref name="path"/> with its first segment spelt as the area
+    /// folder on disk that reads the same, when one does.</summary>
+    private static string OnDisk(string path, IReadOnlyList<BrainArea> areas)
+    {
+        var slash = path.IndexOf('/', StringComparison.Ordinal);
+        var top = path[..slash];
+        var area = areas.FirstOrDefault(candidate => string.Equals(candidate.Folder, top, StringComparison.OrdinalIgnoreCase))
+                   ?? areas.FirstOrDefault(candidate => SameArea(candidate.Folder, top));
+        return area is null ? path : area.Folder + path[slash..];
+    }
+
+    private static bool HasSection(string? markdown, string headingName) =>
+        SectionLines(markdown, headingName).Any(line => line is null);
+
+    private static bool IsDelimiterRow(string[] cells) =>
+        cells.All(cell => cell.Length > 0 && cell.All(c => c is '-' or ':' or ' '));
+
     /// <summary>Whether <paramref name="folder"/> can be an area: one plain path
     /// segment, not a dot-folder, with no character a folder name cannot hold.</summary>
     public static bool IsAreaFolder(string? folder) =>
@@ -368,6 +708,15 @@ public static partial class BrainConventions
         var words = folder.Trim('_', '-', ' ').Replace('-', ' ').Replace('_', ' ');
         return words.Length == 0 ? folder : char.ToUpperInvariant(words[0]) + words[1..];
     }
+
+    /// <summary>Whether two folders name one area: equal once the <c>_</c>,
+    /// <c>-</c> and spaces at either end are dropped, ignoring case —
+    /// <c>_archive</c>, <c>Archive</c> and <c>archive</c> are one area.
+    /// <c>brain.mjs</c> compares the same way.</summary>
+    public static bool SameArea(string left, string right) =>
+        string.Equals(AreaKey(left), AreaKey(right), StringComparison.OrdinalIgnoreCase);
+
+    private static string AreaKey(string folder) => folder.Trim('_', '-', ' ');
 
     /// <summary>Folder names in tab order: ordinal and case-insensitive, then
     /// ordinal, so two names that differ only in case still sort the same way
@@ -550,3 +899,43 @@ public static partial class BrainConventions
 /// folder, its place in the tab order, from 1, and a line on what goes there
 /// (empty where the declaration gives none).</summary>
 public sealed record BrainArea(string Name, string Folder, int Order, string Holds = "");
+
+/// <summary>A lens folder (local ADR 0076 §2): a top folder <c>CONVENTIONS.md</c>
+/// lists under <c>## Lens</c>, with the life every note in it takes unless its
+/// own <c>life</c> field says otherwise. Never a tab.</summary>
+public sealed record BrainLensFolder(string Folder, string Life)
+{
+    /// <summary>The life of a work note.</summary>
+    public const string Work = "work";
+
+    /// <summary>The life of a personal note.</summary>
+    public const string Personal = "personal";
+}
+
+/// <summary>A collection (local ADR 0076 §3): a tab over every note whose
+/// <c>type</c> is <paramref name="Type"/>, wherever it is filed, newest first
+/// when <paramref name="Dated"/>.</summary>
+public sealed record BrainCollection(string Name, string Type, bool Dated);
+
+/// <summary>How a Brain lays out as tabs (<see cref="BrainConventions.Arrange"/>):
+/// the area tabs, then — after a divider — the collection tabs, with the lens
+/// folders behind them and the deeper ignored folders no tab lists.</summary>
+public sealed record BrainLayout(
+    IReadOnlyList<BrainAreaTab> Areas,
+    IReadOnlyList<BrainCollectionTab> Collections,
+    IReadOnlyList<BrainLensFolder> Lens,
+    IReadOnlyList<string> IgnoredPaths);
+
+/// <summary>One area tab: the area, the lens folders' sub-folders that merge
+/// into it (<c>Work/projects</c> into Projects), and — on the Areas tab — one
+/// group per lens folder for the rest of it.</summary>
+public sealed record BrainAreaTab(BrainArea Area, IReadOnlyList<string> MergedFolders, IReadOnlyList<BrainLensGroup> LensGroups);
+
+/// <summary>A lens folder's notes that merge into no area, listed under the
+/// Areas tab as one group named <paramref name="Name"/>, without the
+/// <paramref name="Excluded"/> sub-folders that merged elsewhere.</summary>
+public sealed record BrainLensGroup(string Name, string Folder, IReadOnlyList<string> Excluded);
+
+/// <summary>One collection tab, and the top folder named after it whose notes
+/// it lists too (<c>journal</c> for Journal), or null when there is none.</summary>
+public sealed record BrainCollectionTab(BrainCollection Collection, string? Folder);

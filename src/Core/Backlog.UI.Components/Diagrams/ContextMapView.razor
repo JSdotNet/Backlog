@@ -1,8 +1,9 @@
 @using System.Globalization
 
 @*
-    The Domain view's Context map page (local ADR 0047): the map's title — its
-    file's heading — and a sentence of counts, then a Map | List bar that opens on
+    The Domain view's Context map page (local ADR 0047), read from the C4 workspace
+    or, before devbook contract 39, context-map.md: the map's title — that file's
+    heading, while it exists — and a sentence of counts, then a Map | List bar that opens on
     Map. Map is ContextMapDiagram. List names the contexts in the Subdomain
     landscape table's reading order, Core first and Supporting after, each card its
     "Why" cell; then the published languages as a table under the chapter's own
@@ -46,7 +47,7 @@
                 @if (Map.IsEmpty)
                 {
                     <EmptyState Title="No contexts"
-                                Description="The context map's Mermaid fence names no bounded context."
+                                Description="Neither the C4 workspace nor a context map names a bounded context."
                                 TestId="context-map-list-empty" />
                 }
                 @foreach (var (title, contexts, key) in Groups())

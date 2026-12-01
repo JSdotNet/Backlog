@@ -5,6 +5,7 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Infrastructure.Sessions;
@@ -34,6 +35,13 @@ namespace Backlog.Infrastructure.Sessions;
 /// A decision the desktop recorded after the question was asked wins over a late answer:
 /// the answer is recorded only while the run's approval is not newer than the question.
 /// </para>
+/// <para>
+/// The question opens with the run's screenshots on the other devices (local ADR 0039 §7):
+/// <see cref="Images"/> names up to six from the stages' scenario evidence on the draft, by a
+/// stat alone. Nothing here reads, hashes or uploads a file — the owner's notification
+/// exchange does, outside the run's gate, and writes the image references into the body it
+/// pushes.
+/// </para>
 /// </summary>
 internal static partial class ValidationQuestions
 {
@@ -43,9 +51,9 @@ internal static partial class ValidationQuestions
 
     /// <summary>The body's bound, in UTF-8 bytes
     /// (<c>.devbook/domain/notifications/domain.invariants.md#invariant-title-and-summary-stay-within-their-bounds</c>).
-    /// The Notifications module keeps its own copy internal; a body over it is refused, so
-    /// the handoff is cut to fit here.</summary>
-    internal const int MaxBodyBytes = 32 * 1024;
+    /// <see cref="NotificationText.MaxBodyBytes"/>: a body over it is refused, so the handoff is
+    /// cut to fit here.</summary>
+    internal const int MaxBodyBytes = NotificationText.MaxBodyBytes;
 
     private const string TruncatedLine = "*The handoff was truncated to fit; the full text is on the run's Personal Validation stage.*";
 
@@ -132,20 +140,28 @@ internal static partial class ValidationQuestions
 
                 var published = await port.PublishAsync(Draft(run, runId, worktree, handoff, shown, repositories), cancellationToken).ConfigureAwait(false);
 
-                if (published is not Ok<Guid>(var notificationId))
+                // Nothing follows in this branch, so a refusal that leaves the run as it was ends
+                // the step as the early return it replaces did.
+                var question = published switch
                 {
-                    QuestionNotPublished(logger, runId, ((Error)published.Value!).Message);
-                    return;
-                }
-
-                run[Key] = new JsonObject
-                {
-                    ["notificationId"] = notificationId.ToString("D"),
-                    ["askedAt"] = Stamp(DateTimeOffset.UtcNow),
-                    ["answered"] = false,
-                    ["closed"] = false,
-                    ["armed"] = false
+                    Ok<Guid>(var notificationId) => new JsonObject
+                    {
+                        ["notificationId"] = notificationId.ToString("D"),
+                        ["askedAt"] = Stamp((clock ?? TimeProvider.System).GetUtcNow()),
+                        ["answered"] = false,
+                        ["closed"] = false,
+                        ["armed"] = false
+                    },
+                    Error error => NotPublished(error),
                 };
+
+                if (question is not null) run[Key] = question;
+
+                JsonObject? NotPublished(Error error)
+                {
+                    QuestionNotPublished(logger, runId, error.Message);
+                    return null;
+                }
             }
             else
             {
@@ -198,7 +214,7 @@ internal static partial class ValidationQuestions
     /// moved past, changes nothing; one the desktop decided first only marks the question
     /// answered; Dismiss writes nothing on the approval and only marks the question dismissed.
     /// </summary>
-    internal static ValidationRecord Record(JsonObject run, NotificationAnswer answer, Guid? followUpEntryId = null)
+    internal static ValidationRecord Record(JsonObject run, NotificationAnswer answer, Guid? followUpEntryId = null, TimeProvider? clock = null)
     {
         if (!Waiting(run, answer, out var asked)) return ValidationRecord.Unchanged;
 
@@ -216,7 +232,7 @@ internal static partial class ValidationQuestions
 
             // When it was withdrawn, for whoever reads the run file; re-asking compares the
             // approval with askedAt instead, because a phone may deliver the dismiss late.
-            asked["dismissedAt"] = Stamp(DateTimeOffset.UtcNow);
+            asked["dismissedAt"] = Stamp((clock ?? TimeProvider.System).GetUtcNow());
             return ValidationRecord.Dismissed;
         }
 
@@ -299,6 +315,8 @@ internal static partial class ValidationQuestions
         // The phone opens no loopback or file address, so those stay on the run's own panel.
         var review = links.Where(link => ReviewLinks.Classify(link.Url) is ReviewLinkKind.Web).ToList();
 
+        var images = Images(run, worktree);
+
         return new NotificationDraft(
             new NotificationSource(SessionNotificationSubjects.Context, SessionNotificationSubjects.ValidationSourceKey(runId, worktree)),
             new NotificationSubject(SessionNotificationSubjects.Context, SessionNotificationSubjects.Run, runId),
@@ -309,7 +327,9 @@ internal static partial class ValidationQuestions
             pulls.Count > 0
                 ? "The run reached Personal Validation. Your answer is recorded on the run; approving lets the desktop session mark the pull request ready for review."
                 : "The run reached Personal Validation. Your answer is recorded on the run; the pull request is still opened at the desktop.",
-            Body(handoff, pulls, review),
+            // Cut with room for the image lines the exchange puts ahead of it, so a cut handoff
+            // still ends with the line that says so on every device.
+            Body(handoff, pulls, review, NotificationImage.ReferenceBytes(images)),
             new AnswerSpec(
                 [
                     new AnswerChoice(SessionNotificationSubjects.ApproveChoice, "Approve", AnswerChoiceStyle.Primary),
@@ -323,7 +343,110 @@ internal static partial class ValidationQuestions
                 ]),
             // The title names the run, so the place is the repository alone and the card does
             // not print the run twice.
-            Origin: NotificationOrigin.Fit(NotificationOrigins.ClaudeCode, repository, via: NotificationOrigins.AgentSession));
+            Origin: NotificationOrigin.Fit(NotificationOrigins.ClaudeCode, repository, via: NotificationOrigins.AgentSession),
+            Images: images.Count > 0 ? images : null);
+    }
+
+    /// <summary>
+    /// The screenshots the question opens with: from every stage's <c>scenarios[].evidence</c>,
+    /// the stages newest report first — <c>completedAt</c>, else <c>startedAt</c>, else the later
+    /// stage — and within a stage the reverse of the order sent; each a png, jpeg or webp of at
+    /// most <see cref="NotificationImage.MaxBytes"/>, with a name a notification takes
+    /// (<see cref="NotificationImage.IsAllowedName"/>), inside <paramref name="worktree"/>, and
+    /// present now; each file once; at most <see cref="NotificationImage.MaxImages"/>. A file
+    /// skipped for any of these takes no place among them.
+    /// <para>
+    /// A path is resolved against the worktree as the stage sent it, and must stay inside it as
+    /// spelled — that stops a network path sent as evidence before anything looks at it — and
+    /// then as it really is (<see cref="LocalPaths.RealPath"/>, which refuses a worktree, or a
+    /// link, on a network share): a link that leads outside the worktree is skipped,
+    /// and one that stays inside is taken as the file it leads to, whose type, name, size and
+    /// path are the ones named — the path in <see cref="LocalPaths.CanonicalPath"/>'s spelling,
+    /// the one the owner's later reads hold the opened file to. The worktree itself may be reached
+    /// through a link. Each file is looked at by a stat, and on Windows a handle opened for its
+    /// attributes alone: no byte of it is read here.
+    /// </para>
+    /// </summary>
+    internal static IReadOnlyList<NotificationImage> Images(JsonObject run, string worktree)
+    {
+        if (run["stages"] is not JsonArray stages || string.IsNullOrWhiteSpace(worktree)) return [];
+
+        string root;
+        string realRoot;
+        try
+        {
+            var full = Path.GetFullPath(worktree);
+            root = Path.TrimEndingDirectorySeparator(full) + Path.DirectorySeparatorChar;
+
+            if (LocalPaths.RealPath(full) is not { } real) return [];
+            realRoot = Path.TrimEndingDirectorySeparator(real) + Path.DirectorySeparatorChar;
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return [];
+        }
+
+        var newestFirst = stages
+            .Select((node, index) => (Stage: node as JsonObject, Index: index))
+            .Where(stage => stage.Stage is not null)
+            .OrderByDescending(stage => Instant(Text(stage.Stage!, "completedAt")) ?? Instant(Text(stage.Stage!, "startedAt")) ?? DateTimeOffset.MinValue)
+            .ThenByDescending(stage => stage.Index);
+
+        var images = new List<NotificationImage>(NotificationImage.MaxImages);
+        var seen = new HashSet<string>(LocalPaths.Comparer);
+
+        foreach (var (stage, _) in newestFirst)
+        {
+            if (stage!["scenarios"] is not JsonArray scenarios) continue;
+
+            foreach (var scenario in scenarios.Reverse().OfType<JsonObject>())
+            {
+                if (scenario["evidence"] is not JsonArray evidence) continue;
+
+                foreach (var sent in evidence.Reverse())
+                {
+                    if (sent is not JsonValue value || !value.TryGetValue<string>(out var relative) || string.IsNullOrWhiteSpace(relative)) continue;
+                    if (Image(root, realRoot, relative.Trim()) is not { } image || !seen.Add(image.Path)) continue;
+
+                    images.Add(image);
+                    if (images.Count == NotificationImage.MaxImages) return images;
+                }
+            }
+        }
+
+        return images;
+    }
+
+    /// <summary>The screenshot at <paramref name="sent"/> under <paramref name="root"/>, as the file
+    /// it really is under <paramref name="realRoot"/>; or null for a path outside either, a type
+    /// off the list or a name a notification refuses — of the sent path or the real file — or a
+    /// file absent, empty or past its bound.</summary>
+    private static NotificationImage? Image(string root, string realRoot, string sent)
+    {
+        // A cheap first look, so evidence that is no image is never looked at on disk.
+        if (NotificationImage.ContentTypeFor(sent) is null) return null;
+
+        try
+        {
+            // As spelled first: a sent network path stops here, before any stat reaches it.
+            var path = Path.GetFullPath(Path.Combine(root, sent));
+            if (!path.StartsWith(root, LocalPaths.Comparison)) return null;
+
+            if (LocalPaths.RealPath(path) is not { } real || !real.StartsWith(realRoot, LocalPaths.Comparison)) return null;
+
+            var file = new FileInfo(real);
+            if (NotificationImage.ContentTypeFor(file.Name) is not { } contentType || !NotificationImage.IsAllowedName(file.Name)) return null;
+            if (!file.Exists || file.Length is <= 0 or > NotificationImage.MaxBytes) return null;
+
+            // Named in the one spelling a later read holds the opened file's real path to (local
+            // ADR 0039 §8): on Windows the file system's own, which a subst drive or a short name
+            // does not change.
+            return LocalPaths.CanonicalPath(real) is { } stored ? new NotificationImage(file.Name, contentType, file.Length, stored) : null;
+        }
+        catch (Exception exception) when (exception is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
@@ -338,7 +461,8 @@ internal static partial class ValidationQuestions
     private static string Body(
         string? handoff,
         IReadOnlyList<DeliveryStageLink> pulls,
-        IReadOnlyList<DeliveryStageLink> links)
+        IReadOnlyList<DeliveryStageLink> links,
+        int headroom = 0)
     {
         var body = new StringBuilder();
 
@@ -365,7 +489,7 @@ internal static partial class ValidationQuestions
             body.Append("## Handoff\n\n").Append(HandoffText.Structure(handoff)).Append('\n');
         }
 
-        return Fit(body.ToString());
+        return Fit(body.ToString(), MaxBodyBytes - headroom);
     }
 
     /// <summary>One list line: the link and its description.</summary>
@@ -426,15 +550,15 @@ internal static partial class ValidationQuestions
         }
     }
 
-    /// <summary>The body as it is when it fits; otherwise cut on a character boundary so
-    /// that, with the truncation line, it is within <see cref="MaxBodyBytes"/>.</summary>
-    private static string Fit(string body)
+    /// <summary>The body as it is when it fits <paramref name="bound"/> bytes; otherwise cut on a
+    /// character boundary so that, with the truncation line, it is within them.</summary>
+    private static string Fit(string body, int bound)
     {
         var bytes = Encoding.UTF8.GetBytes(body);
-        if (bytes.Length <= MaxBodyBytes) return body;
+        if (bytes.Length <= bound) return body;
 
         var tail = "\n\n" + TruncatedLine;
-        var room = MaxBodyBytes - Encoding.UTF8.GetByteCount(tail);
+        var room = bound - Encoding.UTF8.GetByteCount(tail);
 
         // Back off to the start of a UTF-8 sequence: a continuation byte is 10xxxxxx.
         while (room > 0 && (bytes[room] & 0xC0) == 0x80) room--;

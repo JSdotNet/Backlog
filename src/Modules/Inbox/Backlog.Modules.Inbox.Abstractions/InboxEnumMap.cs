@@ -36,6 +36,11 @@ public static class InboxEnumMap
     /// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).</summary>
     public const string MeetingKind = "meeting";
 
+    /// <summary>The slug of <see cref="ContentKind.Journal"/>. A journal's document
+    /// carries the <see cref="NoteKind"/> type with this kind beside it, as a
+    /// meeting's does (local ADR 0076 §7).</summary>
+    public const string JournalKind = "journal";
+
     private static readonly WireTokenMap<InboxStatus> Statuses = new("inbox status", new Dictionary<InboxStatus, string>
     {
         [InboxStatus.Unprocessed] = "unprocessed",
@@ -57,7 +62,8 @@ public static class InboxEnumMap
         [ContentKind.Voice] = "voice",
         [ContentKind.ClaudeArtifact] = "claude-artifact",
         [ContentKind.Note] = NoteKind,
-        [ContentKind.Meeting] = MeetingKind
+        [ContentKind.Meeting] = MeetingKind,
+        [ContentKind.Journal] = JournalKind
     });
 
     private static readonly WireTokenMap<RoutingDomain> RoutingDomains = new(
@@ -91,12 +97,13 @@ public static class InboxEnumMap
 
     public static RoutingDomain ParseRoutingDomain(string value) => RoutingDomains.Parse(value);
 
-    /// <summary>Whether a kind slug names a note or a meeting: the kinds that change
+    /// <summary>Whether a kind slug names a note, a meeting or a journal: the kinds that change
     /// after they are captured and travel as a <see cref="NoteKind"/> document,
     /// their tombstones included. Ordinal, as every token on the feed is compared.</summary>
     public static bool IsNoteKind(string? slug) =>
         string.Equals(slug, NoteKind, StringComparison.Ordinal)
-        || string.Equals(slug, MeetingKind, StringComparison.Ordinal);
+        || string.Equals(slug, MeetingKind, StringComparison.Ordinal)
+        || string.Equals(slug, JournalKind, StringComparison.Ordinal);
 
     /// <summary>
     /// The channel token an item is filed under, from whatever a client wrote as

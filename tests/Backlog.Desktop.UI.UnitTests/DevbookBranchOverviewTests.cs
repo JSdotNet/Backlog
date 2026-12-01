@@ -381,6 +381,51 @@ public sealed class DevbookBranchOverviewTests : IDisposable
         Assert.Same(pulled, harness.Overview.Current(Alias)!.Local);
     }
 
+    // --- The clone's answer ahead of the branches -----------------------------
+
+    /// <summary>The clone check is one quick <c>git fetch</c>; the comparisons can
+    /// take minutes. The clone's answer is handed out as soon as it lands, while
+    /// the branch list — and the generation a screen keys it on — waits for the
+    /// comparisons.</summary>
+    [Fact]
+    public async Task The_clones_answer_is_handed_out_before_the_comparisons_land()
+    {
+        var harness = Harness(withClone: true, branches: ["main", "feature/a"]);
+        harness.Comparisons.Gate = new TaskCompletionSource();
+        var behind = new LocalGitRepositoryUpdateCheck(LocalGitRepositoryCurrency.Behind, 0, 3, false, "origin/main", "3 commits behind origin/main.");
+        harness.Git.NextCheck = behind;
+
+        var load = harness.Overview.LoadAsync(Alias, TestContext.Current.CancellationToken);
+        var local = await harness.Overview.WhenLocalCheckedAsync(Alias, TestContext.Current.CancellationToken);
+
+        Assert.Same(behind, local);
+        Assert.Same(behind, harness.Overview.CurrentLocal(Alias));
+        Assert.True(harness.Overview.IsLoading(Alias));
+        Assert.Null(harness.Overview.Current(Alias));
+        Assert.Equal(0, harness.Overview.Generation(Alias));
+
+        harness.Comparisons.Gate.SetResult();
+        var list = await load;
+
+        Assert.Same(behind, list.Local);
+        Assert.Equal(1, harness.Overview.Generation(Alias));
+    }
+
+    [Fact]
+    public async Task Waiting_for_the_clone_with_no_load_running_answers_what_is_known()
+    {
+        var harness = Harness(withClone: true, branches: ["main"]);
+
+        Assert.Null(await harness.Overview.WhenLocalCheckedAsync(Alias, TestContext.Current.CancellationToken));
+
+        await harness.Overview.LoadAsync(Alias, TestContext.Current.CancellationToken);
+        var pulled = new LocalGitRepositoryUpdateCheck(LocalGitRepositoryCurrency.UpToDate, 0, 0, false, "origin/main", "Pulled.");
+        harness.Overview.RecordLocal(Alias, pulled);
+
+        Assert.Same(pulled, await harness.Overview.WhenLocalCheckedAsync(Alias, TestContext.Current.CancellationToken));
+        Assert.Same(pulled, harness.Overview.CurrentLocal(Alias));
+    }
+
     private static async Task WaitUntil(Func<bool> condition)
     {
         for (var i = 0; i < 200 && !condition(); i++) await Task.Delay(10, TestContext.Current.CancellationToken);

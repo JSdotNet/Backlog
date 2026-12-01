@@ -413,6 +413,97 @@ public static class EntryTextParser
             metadata.WaitingFor);
     }
 
+    /// <summary>
+    /// The first line after the title rewritten with every word backticked, when that
+    /// line is a metadata line written without its backticks; otherwise null.
+    /// <para>
+    /// <see cref="Parse"/> reads such a line as body prose, by design — a person's typing
+    /// stays tolerant — so the entry silently loses its type, status, plan tag and id.
+    /// This lets a caller that files text on someone's behalf refuse it instead and name
+    /// the form that works. It adds no grammar: the line is metadata only when every
+    /// word is a token <see cref="ParseMetadataLine"/> already recognizes, the line as a
+    /// whole leaves nothing unreadable, it has at least two words, and at least one of
+    /// them classifies the entry — a type word, a status or a <c>+plan</c> tag. That
+    /// last pair is what keeps a lone word and a line of <c>#tags</c> (which prose
+    /// reads anyway) out of it.
+    /// </para>
+    /// </summary>
+    public static string? BareMetadataLine(string raw)
+    {
+        var lines = Normalize(raw).Split('\n');
+        var i = 0;
+
+        while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i])) i++;
+        i++; // The title.
+        while (i < lines.Length && string.IsNullOrWhiteSpace(lines[i])) i++;
+        if (i >= lines.Length) return null;
+
+        var line = lines[i].Trim();
+        if (MetaLineRegex.IsMatch(line)) return null;
+
+        // A heading is structure, never metadata: `## Plan` would otherwise read as
+        // the tag `#` beside the plan kind and refuse an ordinary first step.
+        var hashes = line.Length - line.TrimStart('#').Length;
+        if (hashes > 0 && (hashes == line.Length || char.IsWhiteSpace(line[hashes]))) return null;
+
+        var words = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length < 2) return null;
+
+        var tokens = new List<string>(words.Length);
+        foreach (var word in words)
+        {
+            // A word already in backticks is taken as written, so a half-backticked
+            // line comes back with every token backticked once.
+            var token = word.Length > 2 && word[0] == '`' && word[^1] == '`' ? word[1..^1] : word;
+            if (token.Contains('`', StringComparison.Ordinal) || !IsMetadataToken(token)) return null;
+            tokens.Add($"`{token}`");
+        }
+
+        var rewrite = string.Join(' ', tokens);
+        var metadata = ParseMetadataLine(rewrite);
+        if (metadata.Unreadable is { Count: > 0 }) return null;
+
+        var classifies = metadata.Type is not null
+            || metadata.Kind == EntryKind.Plan
+            || metadata.Status is not null
+            || metadata.Tags.Any(tag => tag.StartsWith('+'));
+
+        return classifies ? rewrite : null;
+    }
+
+    /// <summary>Whether one word means anything on the metadata line, asked of
+    /// <see cref="ParseMetadataLine"/> itself so the vocabulary stays in one place. That
+    /// method drops an unknown word silently, so "recognized" is read off what the lone
+    /// token produced: a field set, or a known name whose value was refused.</summary>
+    private static bool IsMetadataToken(string token)
+    {
+        var m = ParseMetadataLine($"`{token}`");
+
+        return m.Type is not null
+            || m.Kind != EntryKind.Task
+            || m.Priority is not null
+            || m.Status is not null
+            || m.Area is not null
+            || m.Tags.Count > 0
+            || m.DueOn is not null
+            || m.RemindAt is not null
+            || m.Recurrence is not null
+            || m.InMyDayOn is not null
+            || m.DependsOn is { Count: > 0 }
+            || m.Unreadable is { Count: > 0 }
+            || m.View is not null
+            || m.Attachment is not null
+            || m.Effort is not null
+            || m.ImportItemId is not null
+            || m.RepoIds is { Count: > 0 }
+            || m.CompletedOn is not null
+            || m.StartedOn is not null
+            || m.DevbookReferences is { Count: > 0 }
+            || m.BlockedSince is not null
+            || m.AgendaTime is not null
+            || m.WaitingFor is not null;
+    }
+
     private static Metadata ParseMetadataLine(string line)
     {
         EntryType? type = null;

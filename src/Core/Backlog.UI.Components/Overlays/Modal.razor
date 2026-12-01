@@ -13,6 +13,11 @@
     sheet uses, out of `components.js` — and a backdrop click that does not close
     the dialog takes the focus back off the body the browser dropped it on.
 
+    Content that focuses a control of its own as the dialog opens — a menu its
+    first row — keeps the focus there; the dialog takes it only when nothing
+    inside has. `showModal()` putting it on the first control does not count,
+    so `components.js` settles the two in one step.
+
     Focus is borrowed, not taken: the control that opened the dialog is recorded
     before the focus moves in, and gets it back when the dialog closes. That is
     the accessibility rule for every overlay, and it cannot be done with an
@@ -297,14 +302,18 @@
         // is still the control that opened the dialog — and nothing else knows
         // which one that was. `showModal()` moves it, so it comes after this.
         await CaptureFocusAsync();
-        await ShowLayerAsync();
 
-        try
+        // Only where the script could not settle the focus itself: done here as a
+        // second call, it would take the focus back off the dialog's own content.
+        if (!await ShowLayerAsync())
         {
-            await _dialog.FocusAsync();
-        }
-        catch (JSException)
-        {
+            try
+            {
+                await _dialog.FocusAsync();
+            }
+            catch (JSException)
+            {
+            }
         }
 
         await ContainFocusAsync();
@@ -323,12 +332,16 @@
     /// <summary>Puts the layer in the top layer. The layer is already rendered
     /// <c>open</c>, so a failure here leaves the dialog shown in place rather than
     /// unseen.</summary>
-    private async Task ShowLayerAsync()
+    /// <returns>Whether the focus is inside the dialog: on what its content
+    /// focused, or on the dialog itself.</returns>
+    private async Task<bool> ShowLayerAsync()
     {
         try
         {
-            await Js.InvokeVoidAsync("backlogShowModalLayer", LayerId);
+            // Set first: a script that throws after showing the layer still has
+            // one to close.
             _shown = true;
+            return await Js.InvokeAsync<bool>("backlogShowModalLayer", LayerId, DialogId);
         }
         catch (JSException)
         {
@@ -340,6 +353,8 @@
         {
             // Prerendering: no element to show yet.
         }
+
+        return false;
     }
 
     /// <summary>The layer usually leaves the document before this runs — Blazor

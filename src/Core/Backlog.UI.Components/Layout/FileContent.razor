@@ -88,15 +88,26 @@
                the strip never hides what it does not show — which makes the
                unrecognised key a row rather than a reason to keep the noise.
 
-               No badge and no second visual language for them: the label is the
-               key as the file spells it and the value is text, in the same row the
-               two lists above use. A badge says "one of a set", and a key nothing
-               here recognises is not known to be one of anything. *@
+               The label is the key as the file spells it, in the same row the two
+               lists above use. A list — `tags` — is a badge per value, because a
+               badge says "one of a set" and a list is one; a single value is text,
+               since a key nothing here recognises is not known to be one of
+               anything. *@
             @foreach (var field in Frontmatter.Other)
             {
                 <div class="file-view__frontmatter-row" data-testid="@Suffix($"field-{field.Key.ToLowerInvariant()}")">
                     <span class="file-view__frontmatter-label">@field.Label</span>
-                    <span class="file-view__frontmatter-value">@field.Text</span>
+                    @if (field.Values.Count > 1)
+                    {
+                        @foreach (var value in field.Values)
+                        {
+                            <Badge Kind="tag">@value</Badge>
+                        }
+                    }
+                    else
+                    {
+                        <span class="file-view__frontmatter-value">@field.Text</span>
+                    }
                 </div>
             }
         </div>

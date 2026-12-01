@@ -1122,27 +1122,33 @@
         {
             var moveTo = drop ? null : _moveToId;
             var result = await tasks.RefileRepositoryTasksAsync(offer.Repository.FullName, moveTo, drop);
-            if (result is not Ok<int>(var refiled))
+            var done = result switch
             {
-                // Said on the dialog while it is up; on the page's status line if
-                // it has gone, so a refusal is never said to nobody.
-                var error = (Error)result.Value!;
-                if (_offer is null) _repoError = error.Message;
-                else _offerError = error.Message;
-                return;
-            }
-
-            var done = drop
-                ? $"{Plural(refiled, "open task", "open tasks")} dropped; each keeps its filing under {offer.Repository.FullName}."
-                : $"{Plural(refiled, "open task", "open tasks")} moved to {moveTo}.";
+                Ok<int>(var refiled) => Done(refiled),
+                Error error => Refused(error),
+            };
+            if (done is null) return;
 
             CloseOffer();
             if (offer.Archiving) Archive(offer.Repository, $"Archived. {done}");
             else SetArchiveNote(offer.Repository, done);
+
+            string Done(int refiled) => drop
+                ? $"{Plural(refiled, "open task", "open tasks")} dropped; each keeps its filing under {offer.Repository.FullName}."
+                : $"{Plural(refiled, "open task", "open tasks")} moved to {moveTo}.";
         }
         finally
         {
             _offerRunning = false;
+        }
+
+        // Said on the dialog while it is up; on the page's status line if
+        // it has gone, so a refusal is never said to nobody.
+        string? Refused(Error error)
+        {
+            if (_offer is null) _repoError = error.Message;
+            else _offerError = error.Message;
+            return null;
         }
     }
 
@@ -1391,6 +1397,12 @@
         // Busy from the press, so Enter pressed again while the entries and
         // inbox items are being carried across applies nothing twice.
         _renaming = true;
+
+        // One rename is one change set (local ADR 0071 §2). Opened before the
+        // registry save, because the save raises the alias move whose re-key of the
+        // replicated documents joins the set that is current as it is raised.
+        var newName = GitHubRepositoryRef.TryParse(_renameDraft, out _)?.FullName ?? _renameDraft.Trim();
+        using var change = ChangeContext.Begin(ChangeActor.Person, $"renaming {repository.FullName} to {newName}");
         try
         {
             // Read before the call: a merge is a rename onto an id another row
@@ -1465,8 +1477,8 @@
         var inbox = Services.GetService<IInboxItems>();
 
         // One rename is one change set (local ADR 0071 §2), every entry and inbox
-        // item it moves included.
-        using var change = ChangeContext.Begin(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
+        // item it moves included: the one ApplyRenameAsync opened when it is current.
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
 
         var entries = tasks is null ? 0 : await CountOrReport(tasks.RenameRepositoryAsync(rename.OldId, rename.NewId), "Entries");
         var items = inbox is null ? 0 : await CountOrReport(inbox.RenameRepositoryAsync(rename.OldId, rename.NewId), "Inbox items");
@@ -1483,11 +1495,18 @@
         async Task<int> CountOrReport(Task<Result<int>> rewrite, string what)
         {
             var result = await rewrite;
-            if (result is Ok<int>(var count)) return count;
+            return result switch
+            {
+                Ok<int>(var count) => count,
+                Error error => Reported(error),
+            };
 
-            var message = $"{what} could not follow the rename: {((Error)result.Value!).Message}";
-            _repoError = _repoError is null ? message : $"{_repoError} {message}";
-            return 0;
+            int Reported(Error error)
+            {
+                var message = $"{what} could not follow the rename: {error.Message}";
+                _repoError = _repoError is null ? message : $"{_repoError} {message}";
+                return 0;
+            }
         }
 
         static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";

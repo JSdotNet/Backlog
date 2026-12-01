@@ -80,6 +80,10 @@ public sealed record RestorePlan(Guid ChangeSetId, string? Label, Guid? UndoneBy
 /// nothing and so recorded none.</param>
 /// <param name="Label">That change set's label.</param>
 /// <param name="Restored">Documents written back or tombstoned.</param>
-/// <param name="Kept">Documents left as they are: conflicts kept, and kinds a restore
-/// cannot write.</param>
-public sealed record RestoreOutcome(Guid? RestoreChangeSetId, string Label, int Restored, int Kept);
+/// <param name="Kept">Documents left as they are by design: conflicts kept, including a
+/// document saved between the check and the write, and kinds a restore cannot
+/// write.</param>
+/// <param name="Failed">Documents a restore meant to write and could not: the write
+/// threw. Left as they are too, but not by design, so the person is told apart from
+/// <paramref name="Kept"/>.</param>
+public sealed record RestoreOutcome(Guid? RestoreChangeSetId, string Label, int Restored, int Kept, int Failed);

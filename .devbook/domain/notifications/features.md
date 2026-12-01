@@ -27,6 +27,24 @@ tools with its questions in the dialog's shape, and the Sessions
 [Question Relay](../sessions/domain.md#question-relay) decides when those reach
 the person.
 
+## Attaching images from an agent
+
+```meta
+type: feature
+related: [.devbook/domain/notifications/requirements.md#attaching-images-from-an-agent, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md#8-an-agent-attaches-images-by-path-and-only-registered-checkouts-are-read]
+```
+
+An agent shows the person a picture with its message: a screenshot with an alert, or two
+layouts with the question which one to take. It passes `notify` or `ask` the full paths of up
+to six images on the desktop. The images open the body, the same way as a Personal Validation
+question's screenshots do, and reach the phone the same way. A diagram needs no image: the
+body draws Mermaid.
+
+The desktop [reads an image only from a registered checkout](requirements.md#requirement-only-a-file-in-a-registered-checkout-is-read),
+so no MCP client can send the person's other files. A screenshot kept elsewhere
+is first copied into the checkout. [One refused image refuses the call](requirements.md#requirement-one-refused-image-refuses-the-call).
+An image that becomes unreadable after that is left out, and the message still reaches the person.
+
 ## Answering on the owner desktop
 
 ```meta
@@ -102,7 +120,7 @@ notification, a settled one included. Each card shows:
 The card draws the Markdown body, Mermaid included. A question takes choice
 buttons, checkboxes for multiple choice, or a plain-text answer. The reply leaves
 through the device outbox as a `notification-reply` entry, so a reply made offline
-is kept. A question that says `answerOn: owner` is read-only there.
+is kept.
 
 Once the owner's verdict syncs back the card reads:
 
@@ -110,26 +128,20 @@ Once the owner's verdict syncs back the card reads:
 - "Answered elsewhere", with the answer that won;
 - or the owner's reason for rejecting it, with the controls back.
 
-Each box that takes words (the open answer, a choice's own words, the note) can be dictated into instead of typed. What was heard is added to that box for
-the person to read, and nothing is sent until they press Send. One box listens at
+Each box that takes words (the open answer, a choice's own words, the note) can be dictated into instead of typed. What was heard is
+[added to that box for the person to read](requirements.md#requirement-a-dictated-answer-is-sent-only-when-the-person-sends-it). One box listens at
 a time, and listening stops when the reply is sent or the person moves to another
 notification. Words past the box's length limit are left out, and the phone says
 so. A phone with no speech recogniser shows the dictation control unavailable,
 and the box still takes typing.
 
 An open alert on the phone offers Dismiss, which sends an
-[Acknowledgement](domain.md#acknowledgement) to the owner desktop through the same
-outbox, as a `notification-reply` entry. Another desktop sends one from its
-centre's Acknowledge. The alert leaves the stack of the device that dismissed it at
-once, and every other device's stack once the owner takes it. It stays settled
+[Acknowledgement](domain.md#acknowledgement) [through the owner desktop](requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner)
+by the same outbox, as a `notification-reply` entry. Another desktop sends one from its
+centre's Acknowledge. It stays settled
 for as long as answered and closed notifications stay: in a desktop centre's list,
 and on the phone in its detail. There it reads "Acknowledged on this phone" or
 "Acknowledged elsewhere".
-
-Until the owner takes it, the phone's detail reads "Sending" while it is in the
-outbox, and "delivers on wake" while the owner is offline. When the alert closes first, it
-reads Closed with its reason. When cloud sync refuses the acknowledgement, the
-alert comes back into the stack with the reason.
 
 The phone reads presence off the owner's own pushes. An owner desktop pushes each
 open question again every 10 minutes, and a phone that has seen no push from it
@@ -143,20 +155,17 @@ pager's row, the only row above the card:
   source's label.
 - **Repository:** the repository the owner desktop published with the
   notification ([Owner screens](context.md#owner-screens)), and **Brain** for
-  those about no repository. A notification whose repository is not known stays
-  under every choice, as it does on the desktop.
+  those about no repository.
 
-Each starts at All. Each option counts what waits among what it would keep under
-the other filter, so a settled notification adds nothing and an option may read 0.
-A filter with fewer than two options is not shown. The phone remembers both on the
-device, and **Clear filters** sets both back to All. A filter that leaves nothing
+Each starts at All. [Each option counts what waits](requirements.md#requirement-each-phone-filter-counts-what-it-keeps-and-shows-only-a-real-choice)
+under the other filter, so a settled notification adds nothing and an option may read 0.
+[The phone remembers both](requirements.md#requirement-the-phone-remembers-its-filters-until-the-person-clears-them).
+A filter that leaves nothing
 shows an empty state with **Clear filters**, not "No notifications".
 
 What waits is the kind of item the pager's stack holds: every open question
 without a reply on its way, and every open alert. The filters change only what the
-screen shows. While one narrows the screen, the filter button shows and says that filters
-are on, and wears the number of waiting items they leave out. So a filter never
-hides what waits unseen. The Android push is sent whatever the filters hold.
+screen shows: [they never hide what waits](requirements.md#requirement-phone-filters-never-hide-what-waits).
 
 The phone also hears of a notification without being opened, through an Android
 push. When a notification is published or changes state, the phone gets an
@@ -205,10 +214,9 @@ Four contexts reach the person through notifications. A delivery run that
 reaches Personal Validation asks to be approved, and the answer is recorded on the
 run. The desktop session then opens the pull request, or marks ready for review the
 draft one it already opened. A device that redeems a
-pairing code is asked about on the desktop that showed the code, and only there:
-Allow keeps it. Refuse revokes it once Windows Hello confirms; an unconfirmed Refuse keeps
-it and raises an alert. A remark left on a Devbook chapter on another
-device raises an alert that links to the chapter. Sessions raises an alert when a
+pairing code is [asked about on the desktop that showed the code](requirements.md#requirement-a-redeemed-pairing-code-is-confirmed-on-the-desktop-that-showed-it).
+A [remark left on a Devbook chapter on another device](requirements.md#requirement-a-remark-left-elsewhere-raises-an-alert)
+raises an alert. Sessions raises an alert when a
 schedule or a loop session needs the person.
 
 Sessions publishes its alerts like any other source, so they reach the centre, the
@@ -223,28 +231,26 @@ comes back on, as long as its cause still holds.
 | Backlog · Sessions | a loop session reads Stalled, or Not running while work waits | Open Sessions, Acknowledge |
 
 A schedule's alert names its repository, so the centre groups it with that
-repository's other notifications. The actions open the Sessions takeover on this
-desktop only, and the phone offers Dismiss alone.
+repository's other notifications. The actions open the Sessions takeover and
+[stay on this desktop](requirements.md#requirement-an-alerts-actions-stay-on-its-owner).
 
-Each cause raises one alert, and Sessions closes it when the cause clears: the run's
+[Each cause raises one alert](requirements.md#requirement-a-schedule-or-loop-session-that-needs-the-person-raises-one-alert), and Sessions closes it when the cause clears: the run's
 session is archived, a missed schedule's run starts, or the loop checks in again. A
 Failed alert also closes once a later run of the same schedule finishes Review ready. A
 held schedule's later skipped runs raise nothing more. A schedule that reads Review
 ready shows it on its row and raises no alert
 ([Schedules and their runs](../sessions/requirements.md#requirement-a-schedule-that-needs-the-person-raises-one-alert-per-cause)).
 
-The Personal Validation question carries the gate's handoff as its body, so the
-person can review the run from the phone. The handoff is what the stage reports
+The Personal Validation question [carries the gate's handoff as its body](requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved),
+so the person can review the run from the phone. The handoff is what the stage reports
 for the person: its review links, what to check, the acceptance criteria and the
-paths of the evidence. The run's pull request comes first, whether the gate links it
-or an earlier stage did, and the other review links follow. A link only the desktop
+paths of the evidence. A link only the desktop
 can open — the running app on `localhost`, a `file:` path — is left out, since the
 phone cannot follow it; the run's own panel lists it. The body names neither the
 repository, which the origin shows, nor what each answer does, which the summary
 and the choices say.
 
-The question is asked on the first report of the stage that carries links or
-handoff text. A gate that has only gone in progress has nothing to show yet. A run
+A gate that has only gone in progress has nothing to show yet, and a run
 whose pull request already merged or closed is asked nothing, because the answer
 would change nothing. A question already asked closes itself once the pull request
 merges or closes, or once every session of the run is archived.
@@ -255,8 +261,11 @@ or `webp` file of at most 5 MB, sent as the run captured it. The handoff text
 follows, so cutting a long body to fit never drops an image. Any other evidence
 stays in the run's panel at the desktop. The desktop uploads the images after the
 stage reports and pushes the question once they are up, so the run never waits
-on them. The phone fetches each image it shows; one it cannot fetch, or one more
-than 30 days old, shows its file name instead.
+on them. The phone fetches each image it shows and checks it against the hash the question
+lists; one it cannot fetch, one whose bytes do not match, one the question does not
+list, or one more than 30 days old, shows its file name instead. Two images with the
+same bytes are shown once. The desktop that asked draws the images from its own files,
+above the handoff, and any other desktop shows each image's file name in its place.
 
 | Answer | Recorded on the run | What follows |
 | --- | --- | --- |
@@ -267,8 +276,6 @@ than 30 days old, shows its file name instead.
 | Reject, on a question an earlier build asked | a rejection with a fixed note and none of the person's words | `execute-plan` blocks the entry instead of revising it. |
 
 The question no longer offers Reject: a run that should end is ended at the desktop.
-The body carries the handoff alone. The origin names the repository and the buttons
-name the answers, so the body repeats neither.
 
 Dismiss is for a question that went stale. It is drawn as a small text action
 after the buttons, not as a button of its own.

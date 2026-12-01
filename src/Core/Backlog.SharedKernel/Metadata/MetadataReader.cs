@@ -53,7 +53,7 @@ public static class MetadataReader
             "status", "related", "depends-on", "implements", "issue",
             "order", "aliases", "alternatives", "type", "version",
             "effort", "roadmap", "feature-flag", "tests", "number", "index",
-            "date", "deployment", "sync", "rating", "change",
+            "date", "c4", "c4-touches", "sync", "rating", "change",
             .. DevbookSchema.StateFields
         ],
         StringComparer.Ordinal);
@@ -134,7 +134,8 @@ public static class MetadataReader
             Number = ParseNonNegative(Scalar(fields, "number")),
             Index = Scalar(fields, "index"),
             Date = Scalar(fields, "date"),
-            Deployment = Scalar(fields, "deployment"),
+            C4 = fields.GetValueOrDefault("c4", []),
+            C4Touches = fields.GetValueOrDefault("c4-touches", []),
             Sync = Scalar(fields, "sync"),
             Ext = ext,
             State = new MetadataState
@@ -206,6 +207,61 @@ public static class MetadataReader
 
     private static int? ParseNonNegative(string? value) =>
         int.TryParse(value, out var number) && number >= 0 ? number : null;
+
+    /// <summary>
+    /// Every field the block writes, as the person reads it: in the block's own
+    /// order, schema field or not, with the values <see cref="Parse"/> would read.
+    ///
+    /// <para>A Brain note's Properties panel draws this
+    /// (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane), and a
+    /// note carries fields no devbook schema names — <c>customer</c>,
+    /// <c>attendees</c> — so the typed record, which files those under
+    /// <see cref="MetadataRecord.Extra"/> without their place, cannot answer it.
+    /// A field with no value is left out, as <see cref="Parse"/> leaves it out; a
+    /// key written twice keeps its first place and its last value. An extension
+    /// key keeps its spelling and its value unsplit and unquoted, as
+    /// <see cref="MetadataRecord.Ext"/> does — but an empty one is left out here,
+    /// where <c>Ext</c> keeps it as an empty string: a row with no value says
+    /// nothing to the reader.</para>
+    /// </summary>
+    public static IReadOnlyList<MetadataProperty> ReadProperties(string? body)
+    {
+        if (string.IsNullOrWhiteSpace(body)) return [];
+
+        var lines = body.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
+        var properties = new List<MetadataProperty>();
+
+        for (var index = 0; index < lines.Length; index++)
+        {
+            var line = lines[index].Trim();
+            if (line.Length == 0 || IsItem(line)) continue;
+
+            var separator = line.IndexOf(':');
+            if (separator <= 0) continue;
+
+            var written = line[..separator].Trim();
+            var extension = DevbookSchema.IsExtensionKey(written);
+            var key = extension ? written : written.ToLowerInvariant();
+            if (key.Length == 0) continue;
+
+            var value = line[(separator + 1)..].Trim();
+            IReadOnlyList<string> values = extension
+                ? value.Length == 0 ? [] : [value]
+                : value.Length == 0 ? ReadBlockList(lines, ref index) : ReadInlineValue(value);
+
+            var at = properties.FindIndex(property => string.Equals(property.Key, key, StringComparison.Ordinal));
+            if (values.Count == 0)
+            {
+                if (at >= 0) properties.RemoveAt(at);
+                continue;
+            }
+
+            if (at >= 0) properties[at] = new MetadataProperty(key, values);
+            else properties.Add(new MetadataProperty(key, values));
+        }
+
+        return properties;
+    }
 
     private static string? Scalar(IReadOnlyDictionary<string, IReadOnlyList<string>> fields, string key) =>
         fields.TryGetValue(key, out var values) && values.Count > 0 ? values[0] : null;

@@ -32,7 +32,7 @@ is taught to this skill as another row of [Formats](#formats), never as a second
 - **Output.** A folder, or "paste it here". Ask if neither is stated. The review view is
   produced either way.
 
-Completed items are dropped. That is settled, so do not ask about it.
+Completed items are dropped without asking: that is settled.
 
 Ask for the two mappings after sniffing (step 1): list the tool's lists with their open
 item counts, and its labels with theirs, so the person maps names they can see.

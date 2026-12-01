@@ -125,10 +125,40 @@ public sealed class DevbookRuleTextContractTests
     }
 
     [Fact]
-    public void Deployment_and_index_values_are_the_rules()
+    public void Index_values_are_the_rules()
     {
-        Assert.Equal(DevbookRuleText.DeploymentValues(), DevbookSchema.DeploymentValues);
         Assert.Equal(DevbookRuleText.IndexValues(), DevbookSchema.IndexValues);
+    }
+
+    [Fact]
+    public void Contract_39_retired_the_context_map_type_its_section_type_and_deployment()
+    {
+        var (chapter, file) = DevbookRuleText.TypeRow39();
+
+        Assert.DoesNotContain(DevbookSchema.RetiredChapterType, chapter);
+        Assert.DoesNotContain(DevbookSchema.RetiredFileType, file);
+        Assert.DoesNotContain(DevbookSchema.RetiredChapterType, DevbookSchema.ChapterTypes(DevbookFolder.Domain));
+        Assert.DoesNotContain(DevbookSchema.RetiredFileType, DevbookSchema.FileTypes(DevbookFolder.Domain));
+        Assert.False(DevbookSchema.IsKnownType(DevbookFolder.Domain, DevbookMetadataLevel.Chapter, "bounded-context"));
+        Assert.False(DevbookSchema.IsKnownType(DevbookFolder.Domain, DevbookMetadataLevel.File, "context-map", "context-map.md"));
+        Assert.True(DevbookSchema.IsRetiredType(DevbookFolder.Domain, DevbookMetadataLevel.Chapter, "bounded-context"));
+        Assert.True(DevbookSchema.IsRetiredType(DevbookFolder.Domain, DevbookMetadataLevel.File, "context-map"));
+        Assert.False(DevbookSchema.IsRetiredType(DevbookFolder.Domain, DevbookMetadataLevel.File, "bounded-context"));
+        Assert.Equal(DevbookSchema.ContextMapMigration, DevbookRuleText.RetiredByMigration39());
+        Assert.DoesNotContain("**deployment**", DevbookRuleText.ChapterMetadata39, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Contract_39_puts_c4_on_context_md_in_the_folders_that_take_it()
+    {
+        Assert.True(DevbookRuleText.ContextCarriesC4());
+        Assert.Equal(["c4", "c4-touches"], DevbookSchema.C4Fields);
+
+        var folders = DevbookRuleText.C4Folders();
+        foreach (var folder in Enum.GetValues<DevbookFolder>().Where(folder => folder is not DevbookFolder.Unknown and not DevbookFolder.Backlog))
+        {
+            Assert.Equal(folders.Contains(FolderName(folder)), DevbookSchema.AllowsC4(folder));
+        }
     }
 
     [Fact]

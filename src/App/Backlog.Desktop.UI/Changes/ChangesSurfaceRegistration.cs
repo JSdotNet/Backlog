@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.Changes;
 public static class ChangesSurfaceRegistration
 {
     /// <summary>The view's place among the views: after the Roadmap (40) and Goals (50).
-    /// The header draws its option last in the view switch.</summary>
+    /// The header draws it as a loose tab after the Calendar's, outside the view switch.</summary>
     public const int Order = 60;
 
     public static IServiceCollection AddChangesSurface(this IServiceCollection services)

@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Domain;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>What a <see cref="SessionRequest"/> asks a session to run (local ADR 0038 §2).</summary>
@@ -6,7 +8,7 @@ public enum SessionRequestKind
     /// <summary>One prompt entry, briefed as <c>/backlog-tools:run-plan-item entry `&lt;id&gt;`:</c>.</summary>
     Entry,
 
-    /// <summary>A whole plan, briefed as <c>/backlog-tools:execute-plan +&lt;tag&gt; branch</c>.</summary>
+    /// <summary>A whole plan, briefed as <c>/backlog-desktop:execute-plan +&lt;tag&gt; branch</c>.</summary>
     Plan
 }
 
@@ -71,7 +73,7 @@ public sealed record SessionRequest(
     DateTimeOffset? LeaseEndsAt,
     string? SessionId,
     DateTimeOffset CreatedAt,
-    int? Rank = null)
+    int? Rank = null) : IEntity
 {
     /// <summary>The state the request reads as at <paramref name="now"/>: a claim whose
     /// lease has ended reads as Requested.</summary>
@@ -175,7 +177,7 @@ public static class SessionRequests
             SessionRequestKind.Entry when request.EntryId is { } entryId && entryId != Guid.Empty =>
                 $"/backlog-tools:run-plan-item entry `{entryId:D}`:",
             SessionRequestKind.Plan when IsPlanTag(request.PlanTag) =>
-                $"/backlog-tools:execute-plan +{request.PlanTag} branch",
+                $"/backlog-desktop:execute-plan +{request.PlanTag} branch",
             _ => throw new InvalidOperationException(
                 $"Session request {request.Id:D} has no well-formed target for a {request.Kind} brief.")
         };

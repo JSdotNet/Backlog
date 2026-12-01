@@ -198,6 +198,26 @@ public class McpToolCreationTests
     }
 
     /// <summary>
+    /// Every write takes the caller's <c>sessionId</c> (local ADR 0071 §3), so it can join the
+    /// session's change set: the change-set filter reads the argument by name, and a write
+    /// that does not declare it is filed under its caller alone. Over every writer the catalog
+    /// publishes, so the next one added is held to it too. <c>mark_session_request</c> and
+    /// <c>start_run</c> take one with their own meaning, which the filter reads as it is.
+    /// </summary>
+    [Fact]
+    public void Every_write_tool_takes_the_caller_s_session_id()
+    {
+        var missing = Tools()
+            .Where(tool => !ReadOnly.Contains(tool.ProtocolTool.Name, StringComparer.Ordinal))
+            .Where(tool => !Properties(tool.ProtocolTool.InputSchema).Contains("sessionId"))
+            .Select(tool => tool.ProtocolTool.Name)
+            .Order()
+            .ToList();
+
+        Assert.Empty(missing);
+    }
+
+    /// <summary>
     /// The input schema is the arguments a session has to supply, and nothing
     /// else. A <see cref="CancellationToken"/> is bound by the SDK and must not
     /// appear as a parameter a model is invited to fill in.
@@ -248,9 +268,10 @@ public class McpToolCreationTests
         Assert.Equal(["goalId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "attach_to_goal")));
         Assert.Equal(["goalId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "detach_from_goal")));
         Assert.Equal(["id", "sessionId"], schemas["delete_goal"]);
-        Assert.Equal(["title", "summary", "body", "severity", "sessionId"], schemas["notify"]);
+        // images last, after the server parameter the schema leaves out (local ADR 0039 §8).
+        Assert.Equal(["title", "summary", "body", "severity", "sessionId", "images"], schemas["notify"]);
         Assert.Equal(
-            ["title", "choices", "allowMultiple", "openAnswer", "placeholder", "summary", "body", "severity", "sessionId", "toolUseId", "questions", "kind"],
+            ["title", "choices", "allowMultiple", "openAnswer", "placeholder", "summary", "body", "severity", "sessionId", "toolUseId", "questions", "kind", "images"],
             schemas["ask"]);
         Assert.Equal(["id", "sessionId", "waitSeconds"], schemas["get_answer"]);
         Assert.Equal(["id", "reason", "sessionId", "answers"], schemas["close"]);
@@ -323,23 +344,23 @@ public class McpToolCreationTests
         // The surface is addressed by worktree rather than by repository, so
         // every operation but one opens with it. open_dashboard is the one: there
         // is a single application and it is either showing the pane or it is not,
-        // which is why its schema asks for nothing at all.
-        Assert.Empty(schemas["open_dashboard"]);
+        // which is why its schema asks for nothing but the caller's session id.
+        Assert.Equal(["sessionId"], schemas["open_dashboard"]);
         Assert.Equal(["worktree", "skillId", "title", "stages", "changeKind", "sessionId", "trigger", "schedule", "repo"], schemas["start_run"]);
-        Assert.Equal(["worktree", "runId", "prompt", "kind", "label"], schemas["record_prompt"]);
+        Assert.Equal(["worktree", "runId", "prompt", "kind", "label", "sessionId"], schemas["record_prompt"]);
         Assert.Equal(
-            ["worktree", "runId", "changeKind", "approval", "approvalNote", "model", "runContext"],
+            ["worktree", "runId", "changeKind", "approval", "approvalNote", "model", "runContext", "sessionId"],
             schemas["set_run_context"]);
         Assert.Equal(
-            ["worktree", "runId", "stageIndex", "status", "output", "links", "scenarios", "monitoring", "execution", "evidence"],
+            ["worktree", "runId", "stageIndex", "status", "output", "links", "scenarios", "monitoring", "execution", "evidence", "sessionId"],
             schemas["update_stage"]);
-        Assert.Equal(["worktree", "runId", "status", "summary", "verdicts", "quality"], schemas["finish_run"]);
+        Assert.Equal(["worktree", "runId", "status", "summary", "verdicts", "quality", "sessionId"], schemas["finish_run"]);
         Assert.Equal(["worktree"], schemas["list_runs"]);
         Assert.Equal(["worktree", "runId"], schemas["get_run"]);
 
         // The dispatcher tools take a request id and a dispatcher, never a brief
         // (local ADR 0038 §4).
-        Assert.Equal(["id", "dispatcher"], schemas["claim_session_request"]);
+        Assert.Equal(["id", "dispatcher", "sessionId"], schemas["claim_session_request"]);
         Assert.Equal(["id", "outcome", "dispatcher", "sessionId"], schemas["mark_session_request"]);
         Assert.Equal(["id", "outcome", "dispatcher"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "mark_session_request")));
         Assert.Equal(["state"], schemas["list_session_requests"]);
@@ -347,20 +368,20 @@ public class McpToolCreationTests
 
         // The surface and where to show it are required; the query keys of local ADR
         // 0043 §6 are each optional, and advertised so a model knows they exist.
-        Assert.Equal(["surface", "target", "plan", "entry", "chapter", "scope"], schemas["open_window"]);
+        Assert.Equal(["surface", "target", "plan", "entry", "chapter", "scope", "sessionId"], schemas["open_window"]);
         Assert.Equal(["surface", "target"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "open_window")));
-        Assert.Equal(["scopes", "folder"], schemas["request_access"]);
+        Assert.Equal(["scopes", "folder", "sessionId"], schemas["request_access"]);
         Assert.Equal(["scopes"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "request_access")));
         // The granting tools name a request or a grant by its id, and the scopes where they change any.
         Assert.Empty(schemas["list_agent_requests"]);
-        Assert.Equal(["requestId", "scopes"], schemas["grant_agent"]);
+        Assert.Equal(["requestId", "scopes", "sessionId"], schemas["grant_agent"]);
         Assert.Equal(["requestId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "grant_agent")));
-        Assert.Equal(["grantId", "scopes"], schemas["edit_agent_scopes"]);
+        Assert.Equal(["grantId", "scopes", "sessionId"], schemas["edit_agent_scopes"]);
         Assert.Equal(["grantId", "scopes"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "edit_agent_scopes")));
-        Assert.Equal(["grantId"], schemas["revoke_agent"]);
+        Assert.Equal(["grantId", "sessionId"], schemas["revoke_agent"]);
         // The delivery tools take a delivery id and a dispatcher, never a message (local ADR 0041).
-        Assert.Equal(["id", "dispatcher"], schemas["claim_delivery"]);
-        Assert.Equal(["id", "outcome", "dispatcher"], schemas["mark_delivery"]);
+        Assert.Equal(["id", "dispatcher", "sessionId"], schemas["claim_delivery"]);
+        Assert.Equal(["id", "outcome", "dispatcher", "sessionId"], schemas["mark_delivery"]);
         Assert.Equal(["state"], schemas["list_deliveries"]);
         Assert.Empty(Required(Tools().Single(tool => tool.ProtocolTool.Name == "list_deliveries")));
 

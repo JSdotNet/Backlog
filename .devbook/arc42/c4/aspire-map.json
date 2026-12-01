@@ -1,0 +1,68 @@
+{
+  "drop": [
+    "__dotnet-project-build",
+    "*-browser-logs",
+    "ui-storybook",
+    "mobile-web-harness",
+    "desktop-web-harness",
+    "azure-foundry-test",
+    "mobile-tunnel",
+    "mobile-tunnel-*",
+    "ide-vscode-build",
+    "foundry-local",
+    "chat"
+  ],
+  "resources": {
+    "desktop": {
+      "element": "backlog.desktop",
+      "name": "Desktop App",
+      "description": "Windows client, and the only channel that runs the capture sources and manages every domain.",
+      "technology": ".NET MAUI Blazor Hybrid"
+    },
+    "mobile-android": {
+      "element": "backlog.mobile",
+      "name": "Mobile App",
+      "description": "Capture-first client with offline storage.",
+      "technology": ".NET MAUI Blazor Hybrid"
+    },
+    "mobile-maui-android-emulator": { "element": "backlog.mobile" },
+    "ide-vscode-host": {
+      "element": "backlog.ide",
+      "name": "IDE Extension",
+      "description": "VS Code extension that captures into the inbox as a paired device.",
+      "technology": "TypeScript"
+    },
+    "sync": {
+      "element": "backlog.cloud",
+      "name": "Cloud Service",
+      "description": "Thin optional sync layer: device sync, attachments, dictation transcription and push.",
+      "technology": "ASP.NET Core"
+    },
+    "cosmos": {
+      "element": "backlog.cloudDb",
+      "name": "Cloud Database",
+      "description": "Sync state, the replica containers and the device registry.",
+      "technology": "Cosmos DB"
+    },
+    "backlog": { "element": "backlog.cloudDb" },
+    "annotations": { "element": "backlog.cloudDb" },
+    "assertionReplays": { "element": "backlog.cloudDb" },
+    "connectorCredentials": { "element": "backlog.cloudDb" },
+    "devbookSubjects": { "element": "backlog.cloudDb" },
+    "devices": { "element": "backlog.cloudDb" },
+    "knowledgeEvents": { "element": "backlog.cloudDb" },
+    "notificationReplies": { "element": "backlog.cloudDb" },
+    "notifications": { "element": "backlog.cloudDb" },
+    "pairingCodes": { "element": "backlog.cloudDb" },
+    "sessions": { "element": "backlog.cloudDb" },
+    "tasks": { "element": "backlog.cloudDb" },
+    "storage": {
+      "element": "backlog.attachments",
+      "name": "Attachments",
+      "description": "Capture attachments, owner-scoped, beside the replica.",
+      "technology": "Azure Blob Storage"
+    },
+    "storage-blobs": { "element": "backlog.attachments" },
+    "attachments": { "element": "backlog.attachments" }
+  }
+}

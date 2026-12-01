@@ -78,6 +78,45 @@ public sealed class MenuListTests
         Assert.Equal(["open"], selected);
     }
 
+    /// <summary>The focus goes with the cursor. A tab stop that moves alone leaves
+    /// the focus on the first row, where the next arrow starts over and Enter
+    /// activates the wrong item.</summary>
+    [Fact]
+    public void An_arrow_moves_the_focus_to_the_row_it_makes_the_tab_stop()
+    {
+        using var context = new BunitContext();
+
+        var menu = context.Render<MenuList>(parameters => parameters.Add(m => m.Items, Items));
+
+        // Read before the key: bUnit blanks the references on the next render.
+        var rows = menu.FindAll("[role='menuitem']");
+        var second = rows[1].GetAttribute("blazor:elementReference");
+
+        rows[0].KeyDown(new KeyboardEventArgs { Key = "ArrowDown" });
+
+        Assert.Equal(second, FocusedReference(context).Id);
+        Assert.Equal("0", menu.FindAll("[role='menuitem']")[1].GetAttribute("tabindex"));
+    }
+
+    /// <summary>The key that opened the menu, held: its repeats land on the first
+    /// row FocusFirstItem focused, and must not choose it.</summary>
+    [Theory]
+    [InlineData("Enter")]
+    [InlineData(" ")]
+    public void A_repeated_activation_key_chooses_nothing(string key)
+    {
+        using var context = new BunitContext();
+        var selected = new List<string>();
+
+        var menu = context.Render<MenuList>(parameters => parameters
+            .Add(m => m.Items, Items)
+            .Add(m => m.OnItemSelected, (MenuItem item) => selected.Add(item.Id)));
+
+        menu.FindAll("[role='menuitem']")[0].KeyDown(new KeyboardEventArgs { Key = key, Repeat = true });
+
+        Assert.Empty(selected);
+    }
+
     /// <summary>
     /// The keydown never refuses the default of the key it is handed: the
     /// browser, not the server, decides the row keys' default, so no flag armed

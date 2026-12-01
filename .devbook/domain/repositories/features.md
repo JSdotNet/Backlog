@@ -111,9 +111,7 @@ Removal is the other way to quiet a repository, and it forgets:
 | Devbook | Unavailable | Readable, and read-only |
 | GitHub reads | None | None |
 
-A person archives a repository from its row in the repository list; nothing archives one on its own. When GitHub reports the repository archived, or cannot find it, the row suggests Archive and waits for the person.
-
-Archiving asks what becomes of the repository's open tasks: move them to another repository, drop them, or keep them as they are. The same choice stays on the archived row for later.
+A person [archives a repository from its row](requirements.md#requirement-archive-and-unarchive-are-offered-on-the-repositorys-row); [nothing archives one on its own](requirements.md#requirement-archiving-is-suggested-and-never-inferred). Archiving [asks what becomes of its open tasks](requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks).
 
 [Its requirements](requirements.md#archiving-a-repository) say what each pane does with an archived repository. [Its invariants](domain.invariants.md#repository-registry) hold the registry's rules, such as the last active repository staying active. Local ADR 0029 records why the repository stays in the registry rather than being removed.
 
@@ -141,10 +139,12 @@ The choice can be given back, which returns the repository to its automatic plac
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
 ```
 
-Decide, per repository, which devbook folders the product may read and where they live. Each folder can be switched off, and most can point at a non-standard location. A folder is readable only when the repository has a local clone directory, the folder is switched on, and the resolved location exists. Otherwise the product explains which condition is missing rather than silently showing nothing.
+Decide, per repository, which devbook folders the product may read and where they live. Each folder can be switched off, and most can point at a non-standard location. A folder is readable when it is switched on and its location exists in the source the devbook is read from: the local clone, or a branch read from GitHub when there is no clone (local ADR 0008). Otherwise the product explains which condition is missing rather than silently showing nothing.
+
+Separately from these sections, the person lists the repository's [review folders](../devbook/domain.md#review-folder): folders inside the repository that are read for review and are not part of its devbook. The sections stay on this device, because a section may point at an absolute path. The review folders follow the repository to every device, because each is a path inside the repository and means the same everywhere (local ADR 0021). A review folder is refused when it leaves the repository, is the repository itself, or lies inside the devbook or the backlog folder.
 
 ## Package and dependency tracking
 
@@ -191,7 +191,7 @@ Read each repository's GitHub side:
 - whether the repository looks unmaintained;
 - the status of its GitHub Actions CI/CD runs.
 
-GitHub keeps an `archived` mark of its own on a repository, and an archived GitHub repository stays readable. Backlog never copies that mark into the registry. It suggests [archiving](#archiving-a-repository) the repository instead, as it does when GitHub cannot find the repository at all. It reads nothing from GitHub for an archived repository.
+GitHub keeps an `archived` mark of its own on a repository, and an archived GitHub repository stays readable. Backlog never copies that mark into the registry; it [suggests archiving](requirements.md#requirement-archiving-is-suggested-and-never-inferred) the repository instead.
 
 The open pull requests counted here for health are those whose [status](#pull-request-status) and [readiness](#pull-request-readiness) this context publishes. Health counts them per repository; readiness says what each is waiting on.
 
@@ -218,19 +218,14 @@ See whether a pull request can merge without opening it. Repositories publishes 
 - each open pull request card among a task's linked work in its side panel.
 
 
-Each carries the pull request's number, two marks and, when the pull request asks for your review, a "your review" label after them:
+Each carries the pull request's number, two marks and, when [the pull request asks for your review](requirements.md#requirement-a-pull-request-asking-for-your-review-says-so), a "your review" label after them:
 
-- **checks**: an icon and `passed/total`, such as `14/14`, with a running variant
-  (`9/14`, still running) and a failing one (`2/14`, failing);
-- **approvals**: an icon and `approvals/required`, such as `1/2`. Required is
-  the number of approvals the base branch's rules ask for: its protection rule or a
-  ruleset's pull request rule, whichever asks for more. A base branch no rule asks an
-  approval of has no required total, and neither does one whose rules GitHub will not
-  show.
+- **checks**: [passed over total](requirements.md#requirement-a-pull-request-row-shows-its-checks-as-passed-over-total), such as `14/14`;
+- **approvals**: [approvals over required](requirements.md#requirement-a-pull-request-row-shows-approvals-over-required), such as `1/2`. A base branch whose rules GitHub will not show has no required total either.
 
-The words "checks" and "approvals" are screen-reader labels only, so the row stays short. A merged pull request reads "merged" instead of both marks. Checks that have not run draw no checks mark. With no required total, the approvals read as the number received alone.
+The marks are [named for screen readers only](requirements.md#requirement-checks-and-approvals-are-named-for-screen-readers-only), so the row stays short. A merged pull request reads "merged" instead of both marks. Checks that have not run draw no checks mark. With no required total, the approvals read as the number received alone.
 
-"your review" shows while the pull request is open or a draft and a pending review request names you yourself, not a team you belong to. It is muted, so the words carry it, and a screen reader hears "your review is requested". A pull request in an archived repository never asks for it.
+"your review" is muted, so the words carry it, and a screen reader hears "your review is requested".
 
 The pull requests pane reads each base branch's rules once, beside its list, and keeps the answer for ten minutes. Its rows therefore carry the required total too. A branch whose rules cannot be read leaves its rows' approvals as the number received, with no verdict either way.
 
@@ -427,7 +422,7 @@ type: feature
 related: [.devbook/domain/repositories/domain.md#environment, .devbook/domain/repositories/domain.md#environment-launch, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories]
 ```
 
-Open the places a repository runs — its local harness, development, staging and production, its cloud dashboards — from the repository itself, without digging through portals, terminal history or documentation. Environment folded into this context, so these are a registered repository's own [environments](domain.md#environment) (local ADR 0073 §3). It is built on the repository's card in Settings → Repositories.
+Open the places a repository runs from the repository itself, without digging through portals, terminal history or documentation. They are its local harness, development, staging and production, and its cloud dashboards. Environment folded into this context, so these are a registered repository's own [environments](domain.md#environment) (local ADR 0073 §3). It is built on the repository's card in Settings → Repositories.
 
 ### A repository's environments
 
@@ -451,7 +446,7 @@ A destination no repository owns, such as a cloud portal, sits in the [no-reposi
 type: sub-feature
 ```
 
-An environment shows non-secret reminders of how to reach it — a tenant, a VPN, a profile, the credential store — and never stores a password or token.
+An environment shows non-secret reminders of how to reach it, such as a tenant, a VPN, a profile or the credential store. It never stores a password or token.
 
 ## Bulk operations
 

@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Reflection;
 
 using Backlog.Modules.Sessions.Abstractions;
@@ -868,6 +869,80 @@ public class TrackerToolsTests
         Assert.All(queue.Links, link => Assert.Contains("+session-dispatch", link.PlanTags));
     }
 
+    private static FakeAgentSessionSource DesktopSessionA() =>
+        new(new AgentSessionCatalog(
+            [Sessions.Session("session-a") with { DesktopSessionId = "local_desktop-a" }],
+            Unreadable: [],
+            Discovered: 1));
+
+    /// <summary>The transcript id is the key: a session that links itself by its Claude
+    /// desktop app alias is stored under the transcript id the alias resolves to, and the
+    /// queue is told under both.</summary>
+    [Fact]
+    public async Task Link_session_given_a_desktop_alias_stores_the_transcript_id()
+    {
+        var id = Guid.NewGuid();
+        var entries = new FakeTaskItems(Entries.Entry("Run the plan", id: id, importPlanId: "+session-dispatch"));
+        var queue = new RecordingSessionRequestStore();
+        var tools = new TrackerTools(
+            entries,
+            new FakeRepositoryDirectory([Backlog]),
+            new FakeDevbookReferenceResolver(),
+            sessionRequests: queue,
+            features: new FakeAppFeatureSettings(SessionFeatures.SessionRequests),
+            sessions: DesktopSessionA());
+
+        var answer = await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "local_desktop-a", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("session-a", answer.SessionId);
+        Assert.False(answer.AlreadyLinked);
+        Assert.Equal("session-a", Assert.Single(entries.Links).ExternalId);
+        Assert.Equal(["session-a", "local_desktop-a"], queue.Links.Select(link => link.SessionId));
+    }
+
+    /// <summary>A link stored under the desktop alias, before the transcript id was the
+    /// key, still answers for the session: linking it by its transcript id records nothing
+    /// new.</summary>
+    [Fact]
+    public async Task Link_session_finds_a_link_stored_under_the_desktop_alias()
+    {
+        var id = Guid.NewGuid();
+        var entries = new FakeTaskItems(Entries.Entry(
+            "Run the plan",
+            id: id,
+            projections: [new EntryProjectionDto("JSdotNet/Backlog", "local_desktop-a", EntryProjectionDto.SessionTargetType)]));
+        var tools = new TrackerTools(
+            entries,
+            new FakeRepositoryDirectory([Backlog]),
+            new FakeDevbookReferenceResolver(),
+            sessions: DesktopSessionA());
+
+        var answer = await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "session-a", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(answer.AlreadyLinked);
+        Assert.Equal("session-a", answer.SessionId);
+        Assert.Empty(entries.Links);
+    }
+
+    /// <summary>An alias no session record names yet is kept as given: nothing is
+    /// concluded from an id the app cannot resolve.</summary>
+    [Fact]
+    public async Task Link_session_keeps_a_desktop_alias_no_record_names()
+    {
+        var id = Guid.NewGuid();
+        var entries = new FakeTaskItems(Entries.Entry("Run the plan", id: id));
+        var tools = new TrackerTools(
+            entries,
+            new FakeRepositoryDirectory([Backlog]),
+            new FakeDevbookReferenceResolver(),
+            sessions: DesktopSessionA());
+
+        var answer = await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "local_unknown", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("local_unknown", answer.SessionId);
+        Assert.Equal("local_unknown", Assert.Single(entries.Links).ExternalId);
+    }
+
     [Fact]
     public async Task Link_session_leaves_the_queue_alone_while_the_flag_is_off()
     {
@@ -972,6 +1047,105 @@ public class TrackerToolsTests
         Assert.Contains("entry.title_required", failure.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>The incident behind entries 20–28 of <c>+c4-zoom-navigation</c>: a
+    /// metadata line written without backticks was saved as body prose, so the entry
+    /// lost its plan tag, id and effort and fell out of its plan into Flat. The tool
+    /// refuses it instead, naming the line rewritten with backticks so the session
+    /// can retry in one step, and saves nothing.</summary>
+    [Fact]
+    public async Task Create_item_refuses_a_metadata_line_written_without_backticks()
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        var failure = await Assert.ThrowsAsync<McpException>(() =>
+            tools.CreateItemAsync(
+                "# 22 - Show a TDR's decision chain\n\n"
+                + "prompt !ready +c4-zoom-navigation id:c4-tdr-chain repo:Backlog effort:3\n\n"
+                + "Walk the chain of decisions behind a TDR.",
+                cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Contains(TaskEntryErrorCodes.MetadataLineNotBackticked, failure.Message, StringComparison.Ordinal);
+        Assert.Contains(
+            "`prompt` `!ready` `+c4-zoom-navigation` `id:c4-tdr-chain` `repo:Backlog` `effort:3`",
+            failure.Message,
+            StringComparison.Ordinal);
+        Assert.Empty(entries.Saves);
+        Assert.Equal(0, entries.Counts);
+    }
+
+    /// <summary>The same entry with its metadata line backticked files into its plan:
+    /// type, status, plan tag, id, effort and repository all read off the line, and the
+    /// line is not left behind in the body.</summary>
+    [Fact]
+    public async Task Create_item_reads_a_backticked_metadata_line_into_the_entry()
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        await tools.CreateItemAsync(
+            "# 22 - Show a TDR's decision chain\n\n"
+            + "`prompt` `!ready` `+c4-zoom-navigation` `id:c4-tdr-chain` `repo:Backlog` `effort:3`\n\n"
+            + "Walk the chain of decisions behind a TDR.",
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        var saved = EntryTextParser.Parse(Assert.Single(entries.Saves).RawText);
+
+        Assert.Equal(EntryType.Prompt, saved.Type);
+        Assert.Equal(EntryStatus.Ready, saved.Status);
+        Assert.Contains("+c4-zoom-navigation", saved.Tags);
+        Assert.Equal("c4-tdr-chain", saved.ImportItemId);
+        Assert.Equal(3, saved.Effort);
+        Assert.Equal(["Backlog"], saved.RepoIds);
+        Assert.Equal("Walk the chain of decisions behind a TDR.", saved.Body);
+    }
+
+    /// <summary>Prose stays prose: a first body line that merely mentions a type word,
+    /// a <c>+tag</c> or a <c>key:value</c>, or is one bare word, saves as before.</summary>
+    [Theory]
+    [InlineData("Write a prompt for +c4-zoom-navigation that sets effort:3 on each entry.")]
+    [InlineData("prompt")]
+    [InlineData("Ready when the review lands.")]
+    public async Task Create_item_saves_a_prose_first_line_unchanged(string firstLine)
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        await tools.CreateItemAsync($"# A plain entry\n\n{firstLine}\n\nMore prose.", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.StartsWith(firstLine, EntryTextParser.Parse(Assert.Single(entries.Saves).RawText).Body, StringComparison.Ordinal);
+    }
+
+    /// <summary>A step heading as the first body line is structure, not a metadata
+    /// line: <c>## Plan</c> saves as an ordinary entry with its step.</summary>
+    [Fact]
+    public async Task Create_item_saves_an_entry_whose_first_body_line_is_a_step_heading()
+    {
+        var entries = new FakeTaskItems();
+        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+
+        await tools.CreateItemAsync("# Fix X\n\n## Plan\nRead the logs.", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.StartsWith("## Plan", EntryTextParser.Parse(Assert.Single(entries.Saves).RawText).Body, StringComparison.Ordinal);
+    }
+
+    /// <summary>The tool's own description is what a calling session reads before it
+    /// writes an entry, so it states the rule the refusal enforces.</summary>
+    [Fact]
+    public void Create_item_describes_the_backticked_metadata_line()
+    {
+        var method = typeof(TrackerTools).GetMethod(nameof(TrackerTools.CreateItemAsync))!;
+        var description = method.GetCustomAttribute<DescriptionAttribute>()!.Description;
+        var rawText = method.GetParameters().Single(p => p.Name == "rawText").GetCustomAttribute<DescriptionAttribute>()!.Description;
+
+        foreach (var text in new[] { description, rawText })
+        {
+            Assert.Contains("backtick", text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("`+plan`", text, StringComparison.Ordinal);
+            Assert.Contains("`id:<slug>`", text, StringComparison.Ordinal);
+        }
+    }
+
     // --- the shape of the surface -------------------------------------------
 
     /// <summary>
@@ -1064,7 +1238,11 @@ public class TrackerToolsTests
         "This entry changed somewhere else while the change was being made, so nothing was written. "
         + "Read the entry again, then retry the change on the version you read.");
 
-    public static TheoryData<string> StaleWriteTools => [TrackerTools.Transition, TrackerTools.SetBlocked, TrackerTools.Comment, TrackerTools.LinkChange];
+    public static TheoryData<string> StaleWriteTools =>
+    [
+        TrackerTools.Transition, TrackerTools.SetBlocked, TrackerTools.Comment,
+        TrackerTools.LinkChange, TrackerTools.LinkSession, TrackerTools.SetDevbookReferences,
+    ];
 
     /// <summary>A write the store refused as stale reaches the agent as a refusal
     /// naming <c>tasks.stale_write</c> and telling it to read the entry again and
@@ -1078,15 +1256,7 @@ public class TrackerToolsTests
         var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
         var token = TestContext.Current.CancellationToken;
 
-        Func<Task> call = tool switch
-        {
-            TrackerTools.Transition => () => tools.TransitionAsync(id, "in-progress", cancellationToken: token),
-            TrackerTools.SetBlocked => () => tools.SetBlockedAsync(id, blocked: true, cancellationToken: token),
-            TrackerTools.Comment => () => tools.CommentAsync(id, "A note.", cancellationToken: token),
-            _ => () => tools.LinkChangeAsync(id, "JSdotNet/Backlog", "12", cancellationToken: token),
-        };
-
-        var failure = await Assert.ThrowsAsync<McpException>(call);
+        var failure = await Assert.ThrowsAsync<McpException>(() => Call(tools, tool, id, expectedUpdatedAt: null, token));
 
         Assert.Contains(TaskEntryErrorCodes.StaleWrite, failure.Message, StringComparison.Ordinal);
         Assert.Contains("Read the entry again", failure.Message, StringComparison.Ordinal);

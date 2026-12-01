@@ -56,6 +56,8 @@ public sealed class AccessTools(McpCallContext call, IAgentAccessRequests? reque
         string[] scopes,
         [Description("Optional. The folder this agent works in, shown to the person beside the request.")]
         string? folder = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         if (requests is null)

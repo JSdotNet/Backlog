@@ -27,9 +27,10 @@ namespace Backlog.Modules.Inbox.Services;
 internal static class InboxTriageContext
 {
     /// <summary>Still waiting for its first decision: unprocessed, never
-    /// routed, not deleted. Deferred and triaged items are decided.</summary>
+    /// routed, not deleted. Deferred and triaged items are decided. A journal is
+    /// never triaged (local ADR 0076 §7), so it never waits.</summary>
     public static bool IsUnprocessed(InboxItem item) =>
-        !item.Deleted && item.Status == InboxStatus.Unprocessed && item.Routing is null;
+        !item.Deleted && !item.IsJournal && item.Status == InboxStatus.Unprocessed && item.Routing is null;
 
     /// <summary>Reads the context, leaving <paramref name="exclude"/> out of
     /// the other items — the item being advised on, or the pass's own items.</summary>

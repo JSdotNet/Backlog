@@ -58,7 +58,8 @@ public sealed class DevbookSyncReading
         ArgumentNullException.ThrowIfNull(stated);
 
         if (string.IsNullOrWhiteSpace(folderRoot) || string.IsNullOrWhiteSpace(documentPath)) return None;
-        if (DevbookSync.FolderOverview(folder) is not { } overview) return None;
+        if (!DevbookSync.TakesDirection(folder)) return None;
+        var overview = DevbookSync.FolderOverview(folder);
 
         var subject = DevbookSync.FolderRelative(folder, documentPath);
         if (ReadBlocks(folderRoot, subject) is not { } blocks) return None;
@@ -67,8 +68,8 @@ public sealed class DevbookSyncReading
             .Select(block => new StatedBlock(block, stated(DevbookSync.Address(folder, block.Level > 1 ? $"{subject}#{AddressSlug(block.Title)}" : subject))))
             .ToList();
 
-        // Above the document's own blocks: in domain/, the context and then the
-        // folder; elsewhere, the folder alone. A level that is the document itself
+        // Above the document's own blocks: in domain/, the context, which is its
+        // widest level; elsewhere, the folder alone. A level that is the document itself
         // — the overview, or context.md — is not asked twice.
         var above = new List<(DevbookSyncLevel, string?)>();
         if (folder == DevbookFolder.Domain && subject.Split('/') is [var context, var name] && name != "context.md")
@@ -76,7 +77,7 @@ public sealed class DevbookSyncReading
             above.Add((DevbookSyncLevel.Context, stated(DevbookSync.Address(folder, $"{context}/context.md"))));
         }
 
-        if (subject != overview) above.Add((DevbookSyncLevel.Folder, stated(DevbookSync.Address(folder, overview))));
+        if (overview is not null && subject != overview) above.Add((DevbookSyncLevel.Folder, stated(DevbookSync.Address(folder, overview))));
 
         return new DevbookSyncReading(folder, subject, statedBlocks, above);
     }
@@ -123,6 +124,12 @@ public sealed class DevbookSyncReading
 
         return new DevbookSyncState(at, found.Stated, DevbookSync.Resolve(Chain(at, found)));
     }
+
+    /// <summary>Whether the block a record reported is the file's own — the one
+    /// block a screen offers a direction on. A chapter's direction still resolves
+    /// through <see cref="Describe"/>; the screen just does not set one.</summary>
+    public bool IsFileBlock(DevbookMetadataLevel level, string? heading) =>
+        Find(level, heading) is { Block.Level: 1 };
 
     /// <summary>The block a record reported: the file's own for its level, else
     /// the first heading — the title included — whose slug matches.</summary>

@@ -49,8 +49,8 @@ internal static class DesignPalette
             var token = row.Groups[1].Value;
             var value = Normalized(row.Groups[2].Value);
 
-            // The file states most values twice, per-group and in the full
-            // reference. Those two copies have to agree as well.
+            // A token the file names more than once must hold the same value
+            // each time.
             Assert.True(
                 !specified.TryGetValue(token, out var earlier) || earlier == value,
                 $"color-scheme.md lists {token} as both {earlier} and {value}.");

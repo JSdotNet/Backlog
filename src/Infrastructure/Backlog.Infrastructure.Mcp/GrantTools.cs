@@ -67,6 +67,8 @@ public sealed class GrantTools(McpCallContext call, IAgentGrants? grants = null)
         string requestId,
         [Description("Optional. The scopes to grant, a subset of what it asked for. Omit to grant every scope it asked for that this granter may hand on.")]
         string[]? scopes = null,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var answer = await Host()
@@ -92,6 +94,8 @@ public sealed class GrantTools(McpCallContext call, IAgentGrants? grants = null)
         string grantId,
         [Description("The scopes it should hold, such as [\"work:read\", \"work:write\"].")]
         string[] scopes,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         if (scopes is not { Length: > 0 })
@@ -119,6 +123,8 @@ public sealed class GrantTools(McpCallContext call, IAgentGrants? grants = null)
     public async Task<AgentGrantPayload> RevokeAsync(
         [Description("The agent's grant id, from list_agent_requests: g_ and 16 characters.")]
         string grantId,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
         var answer = await Host()

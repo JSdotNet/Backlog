@@ -970,38 +970,6 @@ The system SHALL raise, move and change no impediment when a task is marked bloc
 - **When** the `blocked:` token is removed from the task
 - **Then** "Bank sample files missing" is still Being handled
 
-### Requirement: A blocked task raises one New impediment
-
-```meta
-type: requirement
-```
-
-When a task is marked blocked, by its `blocked:` token or a `set_blocked` call, the system SHALL raise a New impediment titled with the task's title that holds the task back, unless an impediment already holds it back that is not Resolved, or that was raised on or after the day the task was marked blocked.
-
-#### Scenario: Marking a task blocked
-
-- **Given** the task "Bank import mapping" is held back by no impediment
-- **When** an agent calls `set_blocked` on it
-- **Then** a New impediment "Bank import mapping" holds it back
-
-#### Scenario: Already held back
-
-- **Given** "Bank sample files missing", Escalated, holds back "Bank import mapping"
-- **When** the person adds a `blocked:` token to "Bank import mapping"
-- **Then** no impediment is raised
-
-#### Scenario: Held back only by a resolved impediment
-
-- **Given** the only impediment that held back "Bank import mapping" is Resolved
-- **When** the task is marked blocked again
-- **Then** a New impediment "Bank import mapping" holds it back
-
-#### Scenario: Resolved while the task is still blocked
-
-- **Given** "Bank import mapping" was marked blocked on 15 October, and the impediment that raised is Resolved on 16 October
-- **When** the task is written again with its mark unchanged
-- **Then** no impediment is raised
-
 ## Pull request status
 
 ```meta

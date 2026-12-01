@@ -127,7 +127,7 @@
 
         // On the surface a chapter that is no record has its own right-hand panel:
         // the views it documents, the decisions citing it, the debt on its elements.
-        var chapterLinks = recordPlacement is null && Arc42Surface.IsChapter(_selected) ? SurfaceChapterLinks() : null;
+        var chapterLinks = recordPlacement is null && Arc42Surface.IsChapter(InSurfaceSpelling(_selected)) ? SurfaceChapterLinks() : null;
         <div class="arc42-devbook-layout @(recordPlacement is null && chapterLinks is null ? null : "arc42-devbook-layout--record")">
             @* No longer a card. This article always holds a file view now, and the
                file view draws its own edge, so a card here framed a framed
@@ -186,17 +186,18 @@
                 <CascadingValue Value="@_syncScope" IsFixed="false">
                 <FileView @ref="_chapterView"
                           Name="@_selected.Title"
-                          Kind="@ChapterKind(_selected)"
+                          Kind="@ChapterKind(InSurfaceSpelling(_selected))"
                           Path="@_selected.Path"
                           Body="@_chapter.Text"
                           MaxHeight="@(null)"
                           TestId="arc42-chapter-file"
                           AllowCopy="@(_chapter.Chapter is not null)"
                           AllowChapterCopy="true"
+                          ShowFrontmatter="true"
                           RenderDevbookMetadata="true"
                           RenderDevbookMetadataFields="false"
                           DevbookFolder="DevbookFolder.Arc42"
-                          DevbookDocumentPath="@DocumentPath(_selected)"
+                          DevbookDocumentPath="@SurfacePath(DocumentPath(_selected))"
                           ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Folders, RepositoryAlias, DocumentPath(_selected))"
                           ChapterInsert="@ChapterC4Views()"
                           CanEditDevbookStatus="false"
@@ -639,7 +640,7 @@
         if (_selectedWorkspace is not null && !_c4.Workspaces.Contains(_selectedWorkspace)) _selectedWorkspace = null;
         _selected = selectedPath is null
             ? _catalog.Documents.FirstOrDefault(document => document.DiagramCount > 0) ?? _catalog.Documents.FirstOrDefault()
-            : _catalog.Documents.FirstOrDefault(document => DevbookPath.Matches(document.Path,selectedPath))
+            : _catalog.Documents.FirstOrDefault(document => Names(document, selectedPath))
                 ?? _catalog.Documents.FirstOrDefault(document => document.DiagramCount > 0)
                 ?? _catalog.Documents.FirstOrDefault();
         SelectRequestedDocument();
@@ -660,7 +661,7 @@
 
         _appliedSelectedPath = SelectedPath;
 
-        _selected = _catalog.Documents.FirstOrDefault(document => DevbookPath.Matches(document.Path,SelectedPath)) ?? _selected;
+        _selected = _catalog.Documents.FirstOrDefault(document => Names(document, SelectedPath)) ?? _selected;
     }
 
     /// <summary>
@@ -914,7 +915,7 @@
             return;
         }
 
-        if (reference is null || DevbookChapterLink.From(reference) is not { } target) return;
+        if (reference is null || ChapterLinkOf(reference) is not { } target) return;
 
         // On the surface the chapter opens inside it, in place of the picture, and is
         // opened here as well as asked of the host: the surface is this section's
@@ -923,6 +924,43 @@
 
         await OnNavigateToChapter.InvokeAsync(target);
     }
+
+    /// <summary>
+    /// The chapter a reference names, read in the surface's spelling. A document of a
+    /// folder pointed at <c>defaults/arc42</c> is named <c>defaults/arc42/…</c>, whose
+    /// first segment is no section, so it is read as the <c>.arc42/…</c> it is first —
+    /// which is also what makes the link's <see cref="DevbookChapterLink.RelativePath"/>
+    /// the folder-relative path the host selects by. Every other reference is read as
+    /// it was written.
+    /// </summary>
+    private DevbookChapterLink? ChapterLinkOf(DevbookReference reference)
+    {
+        var path = SurfacePath(reference.Path);
+        if (string.Equals(path, reference.Path, StringComparison.Ordinal)) return DevbookChapterLink.From(reference);
+
+        return DevbookChapterLink.From(reference.Slug is null ? path : $"{path}#{reference.Slug}");
+    }
+
+    /// <summary>A document path in the spelling the surface classifies and links by
+    /// (<see cref="Arc42DevbookCatalog.ConventionalPath"/>): unchanged for a folder at
+    /// <c>.arc42</c> or <c>.devbook/arc42</c>, <c>.arc42/…</c> for one pointed elsewhere.
+    /// Never a path a file is read or written by.</summary>
+    private string SurfacePath(string path) =>
+        Arc42DevbookCatalog.ConventionalPath(path, Folders.Folders(RepositoryAlias));
+
+    /// <summary>Whether a path names this document, in either spelling: the one the
+    /// file is read by, and the surface's, which the lists and links hand over. A
+    /// folder at <c>.arc42</c> or <c>.devbook/arc42</c> has only the one.</summary>
+    private bool Names(DevbookDocument document, string? path) =>
+        DevbookPath.Matches(document.Path, path)
+        || (SurfacePath(document.Path) is var surface
+            && !string.Equals(surface, document.Path, StringComparison.Ordinal)
+            && DevbookPath.Matches(surface, path));
+
+    /// <summary>A document as the surface classifies it; the document itself where its
+    /// path already reads that way.</summary>
+    private DevbookDocument InSurfaceSpelling(DevbookDocument document) =>
+        Arc42DevbookCatalog.InConventionalSpelling(document, Folders.Folders(RepositoryAlias));
 
     /// <summary>
     /// Into the editor, or back out of it.
@@ -1059,7 +1097,8 @@
             || !string.Equals(_embedsText, _chapter.Text, StringComparison.Ordinal)
             || !string.Equals(_embedsPath, path, StringComparison.Ordinal))
         {
-            _chapterEmbeds = C4ChapterViews.For(_c4, path, _chapter.Text);
+            // The model spells its chapters as the surface does (SurfacePath).
+            _chapterEmbeds = C4ChapterViews.For(_c4, SurfacePath(path), _chapter.Text);
             _embedsCatalog = _c4;
             _embedsText = _chapter.Text;
             _embedsPath = path;
@@ -1111,7 +1150,8 @@
             || !ReferenceEquals(_inspectorStates, states))
         {
             var c4 = _c4;
-            var chapters = _catalog?.Documents ?? [];
+            // In the spelling the model's links and views use, which is the surface's.
+            var chapters = _catalog?.InConventionalSpelling(Folders.Folders(RepositoryAlias)).Documents ?? [];
             _inspectorCatalog = _c4;
             _inspectorChapters = _catalog;
             _inspectorWorkspace = workspace;
@@ -1136,7 +1176,9 @@
             || !ReferenceEquals(_crossCuttingDebtFor.States, states))
         {
             _crossCuttingDebtFor = (_c4, _catalog, states);
-            _crossCuttingDebt = C4ElementInspection.CrossCuttingDebt(_c4, states.Apply(_catalog?.Documents ?? []));
+            // The stated folder: states looked up on disk, then the surface's spelling,
+            // which the model's links are matched in.
+            _crossCuttingDebt = C4ElementInspection.CrossCuttingDebt(_c4, StatedCatalog?.Documents ?? []);
         }
 
         return _crossCuttingDebt;
@@ -1167,7 +1209,12 @@
             || !ReferenceEquals(_recordPlacementFor.Record, _selected)
             || !ReferenceEquals(_recordPlacementFor.States, states))
         {
-            _recordPlacement = C4RecordPlacement.For(states.Apply(_catalog), _c4, states.Apply(_selected));
+            // Classified in the surface's spelling, as the lists are, so a record of a
+            // folder pointed elsewhere still gets its panel; its state is looked up under
+            // the on-disk path first. The map half reads the model's links, which the C4
+            // store spells the same way (C4DevbookStore.ConventionalSpelling).
+            var folders = Folders.Folders(RepositoryAlias);
+            _recordPlacement = C4RecordPlacement.For(StatedCatalog!, _c4, Arc42DevbookCatalog.InConventionalSpelling(states.Apply(_selected, folders), folders));
             _recordPlacementFor = (_catalog, _c4, _selected, states);
         }
 
@@ -1220,7 +1267,7 @@
                                 Chapters="@SurfaceLists.Chapters"
                                 Decisions="@SurfaceLists.Decisions"
                                 Debt="@SurfaceLists.Debt"
-                                OpenPath="@(ShowingDocument ? _selected?.Path : null)"
+                                OpenPath="@(ShowingDocument && _selected is not null ? SurfacePath(_selected.Path) : null)"
                                 HasModel="@(Workspace is not null)"
                                 OnOpenView="OpenIndexedView"
                                 OnOpenDocument="OpenSurfaceDocumentAsync" />
@@ -1237,7 +1284,7 @@
     {
         if (_catalog is null) return string.Empty;
 
-        var numbers = Arc42Surface.DocumentsView(_catalog, Workspace, view.Key)
+        var numbers = Arc42Surface.DocumentsView(StatedCatalog!, Workspace, view.Key)
             .Select(citation => citation.Number ?? citation.Title)
             .ToList();
 
@@ -1247,7 +1294,7 @@
     /// <summary>The chapters that document the view the zoom is at — kept while a
     /// document stands in for the picture, so the chapter list still marks them.</summary>
     private IReadOnlyList<Arc42SurfaceCitation> SurfaceDocumenting =>
-        _catalog is null ? [] : Arc42Surface.DocumentsView(_catalog, Workspace, _zoomLocation?.ViewKey);
+        StatedCatalog is not { } stated ? [] : Arc42Surface.DocumentsView(stated, Workspace, _zoomLocation?.ViewKey);
 
     private IReadOnlyList<C4ViewIndexEntry> _surfaceViews = [];
     private (C4Workspace? Workspace, C4ZoomCode? Code) _surfaceViewsFor;
@@ -1317,7 +1364,7 @@
             || !ReferenceEquals(_chapterLinksFor.Chapter, _selected))
         {
             _chapterLinksFor = (_catalog, _c4, _selected);
-            _chapterLinks = Arc42Surface.ChapterLinks(_catalog, _c4, _selected);
+            _chapterLinks = Arc42Surface.ChapterLinks(_catalog.InConventionalSpelling(Folders.Folders(RepositoryAlias)), _c4, InSurfaceSpelling(_selected));
         }
 
         return _chapterLinks;
@@ -1339,7 +1386,11 @@
             if (!ReferenceEquals(_statedCatalogFor.Catalog, _catalog) || !ReferenceEquals(_statedCatalogFor.States, states))
             {
                 _statedCatalogFor = (_catalog, states);
-                _statedCatalog = _catalog is null ? null : states.Apply(_catalog);
+                // The states first, against the paths they are stored under; then the
+                // spelling the surface classifies by, so a folder pointed elsewhere still
+                // lists its records under their folds (Arc42DevbookCatalog.ConventionalPath).
+                var folders = Folders.Folders(RepositoryAlias);
+                _statedCatalog = _catalog is null ? null : states.Apply(_catalog, folders).InConventionalSpelling(folders);
             }
 
             return _statedCatalog;
@@ -1392,7 +1443,7 @@
     /// happened to be selected under the name of the one asked for.</summary>
     private async Task OpenLocallyAsync(string path)
     {
-        if (_catalog?.Documents.FirstOrDefault(document => DevbookPath.Matches(document.Path, path)) is not { } document) return;
+        if (_catalog?.Documents.FirstOrDefault(document => Names(document, path)) is not { } document) return;
 
         _showDocument = true;
         _selected = document;

@@ -77,9 +77,11 @@ export const GENERATOR = 'tools/devbook/build-database.mjs';
  *  roadmap item tag slugs and not chapter addresses, so it must never become
  *  one — plus `aliases` and `alternatives`, which name things rather than
  *  address them — and `tests`, the `<level>:<runner>:<selector>` identifiers a
- *  chapter is proved by, which name tests rather than chapters. One row per
- *  value, so a reader filters instead of splitting. */
-const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', 'tests'];
+ *  chapter is proved by, which name tests rather than chapters — and `source`,
+ *  the generated Mermaid file a C4 `image` view draws a component's code from
+ *  (devbook contract 39, `c4-graph.mjs`), which only a view node carries. One
+ *  row per value, so a reader filters instead of splitting. */
+const LIST_ATTRIBUTES = ['feature-flag', 'roadmap', 'aliases', 'alternatives', 'tests', 'source'];
 
 /** Generated output and vendored trees hold no authored Markdown. `_archify` is
  *  skipped although this repository has none left: other repositories may still
@@ -576,7 +578,7 @@ export async function buildDatabase(repoRoot, target, generator = null) {
             problems.push({ scope: REPO_SCOPE, ...problem });
         }
 
-        // A Brain adds `para`, `repos`, `tasks` and `review` (brain.mjs); a devbook adds none.
+        // A Brain adds `para`, `repos`, `tasks`, `review` and `life` (brain.mjs); a devbook adds none.
         counts = insertGraph(db, graph, generator.listAttributes ?? []);
         counts.outline_entry = 0;
 

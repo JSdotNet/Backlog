@@ -204,12 +204,12 @@ public sealed class TaskQuietRowTests
         Assert.False(button.HasAttribute("disabled"));
     }
 
-    /// <summary>The quiet status is text, but still the host's <see cref="StatusSelector"/>:
+    /// <summary>The quiet row's status is still the host's <see cref="StatusSelector"/>:
     /// a press opens its list (<c>.devbook/design/interaction-guidelines.md#quiet-rows</c>).
     /// bUnit cannot open a native select, so this holds the select, its name, and that a
     /// change reaches the host.</summary>
     [Fact]
-    public void The_quiet_status_text_is_still_the_status_selector_and_a_change_reaches_the_host()
+    public void The_quiet_status_is_still_the_status_selector_and_a_change_reaches_the_host()
     {
         using var context = Context();
         string? chosen = null;

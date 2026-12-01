@@ -66,7 +66,7 @@ public class BrainDatabaseLocationTests : IDisposable
     }
 
     [Fact]
-    public void A_brain_database_built_before_the_corpus_profile_still_counts_as_current()
+    public void A_brain_database_built_before_the_life_field_is_rebuilt_once()
     {
         Write("CONVENTIONS.md", "# Conventions\n\n## Areas\n\n- `work`\n- `design`\n");
         Write("work/standup.md", "# Standup\n");
@@ -74,18 +74,22 @@ public class BrainDatabaseLocationTests : IDisposable
         var target = _temp.Combine("brain.db");
         Assert.True(DevbookDatabaseBuilder.Build(Brain, target, BrainCorpusProfile.Instance, TestContext.Current.CancellationToken));
 
-        // The text the builder hashed before the hook existed: the schema version,
-        // the brain line with the folders it resolved, the sorted walk, then the
-        // conventions file — each input by path, size and modification time.
+        // The text the builder hashed before the profile stored a note's life
+        // (local ADR 0076 §1): the schema version, the `brain` line with the
+        // folders it resolved, the sorted walk, then the conventions file — each
+        // input by path, size and modification time. The tag moved, so a database
+        // built then is no longer current and is rebuilt with the field.
         var before =
             $"{DevbookDatabaseSchema.Version.ToString(CultureInfo.InvariantCulture)}\n"
             + "brain\twork,design\n"
             + $"design/palette.md\t10\t{TouchedMilliseconds}\n"
             + $"work/standup.md\t10\t{TouchedMilliseconds}\n"
             + $"CONVENTIONS.md\t45\t{TouchedMilliseconds}\n";
+        Assert.True(DevbookDatabaseBuilder.IsCurrent(Brain, target, BrainCorpusProfile.Instance));
+
         RecordInputs(target, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(before))));
 
-        Assert.True(DevbookDatabaseBuilder.IsCurrent(Brain, target, BrainCorpusProfile.Instance));
+        Assert.False(DevbookDatabaseBuilder.IsCurrent(Brain, target, BrainCorpusProfile.Instance));
     }
 
     public void Dispose()

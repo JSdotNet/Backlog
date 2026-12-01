@@ -1,0 +1,39 @@
+@*
+    The life lens, right of the Brain's tab strip (local ADR 0076 §1): All, Work,
+    Personal — one choice, so a radiogroup, each labelled in words rather than by
+    colour alone. Pressing one only records the choice; the port's change notice
+    is what reads the tree again, so a press in another window lands the same way.
+*@
+
+<ButtonGroup Radio="true"
+             CssClass="devbook-stack__life-lens"
+             AriaLabel="Show notes from"
+             TestId="brain-life-lens">
+    @foreach (var (lens, label) in Lenses)
+    {
+        <ToggleButton Pressed="@(Choice.Lens == lens)"
+                      PressedChanged="_ => Choice.SetLens(lens)"
+                      TestId="@($"brain-life-lens-{lens.ToString().ToLowerInvariant()}")"
+                      Title="@TitleFor(lens)">@label</ToggleButton>
+    }
+</ButtonGroup>
+
+@code {
+    private static readonly (BrainLifeLens Lens, string Label)[] Lenses =
+    [
+        (BrainLifeLens.All, "All"),
+        (BrainLifeLens.Work, "Work"),
+        (BrainLifeLens.Personal, "Personal"),
+    ];
+
+    /// <summary>The device's lens.</summary>
+    [Parameter, EditorRequired]
+    public IBrainLifeLensChoice Choice { get; set; } = null!;
+
+    private static string TitleFor(BrainLifeLens lens) => lens switch
+    {
+        BrainLifeLens.Work => "Show only the Brain's work notes",
+        BrainLifeLens.Personal => "Show only the Brain's personal notes",
+        _ => "Show every note in the Brain",
+    };
+}

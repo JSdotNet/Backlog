@@ -37,9 +37,14 @@ public sealed class AndroidShareTargetReceiver : BufferedSharedContentReceiver
     {
         if (intent?.Action != Intent.ActionSend) return;
 
-        var content = SharedContent.From(
-            intent.GetStringExtra(Intent.ExtraText),
-            intent.GetStringExtra(Intent.ExtraSubject));
+        var text = intent.GetStringExtra(Intent.ExtraText);
+        var subject = intent.GetStringExtra(Intent.ExtraSubject);
+
+        // JournalShareActivity — the Journal entry of the share sheet — forwards its share
+        // here marked for the journal; only that target takes a picture.
+        var content = intent.GetStringExtra(JournalShareActivity.TargetExtra) == JournalShareActivity.JournalTarget
+            ? SharedContent.ToJournal(text, subject, PhotoOf(intent))
+            : SharedContent.From(text, subject);
 
         if (content.IsEmpty) return;
 
@@ -49,7 +54,62 @@ public sealed class AndroidShareTargetReceiver : BufferedSharedContentReceiver
         // original intent back whole, so MainActivity does not forward it at all.
         intent.RemoveExtra(Intent.ExtraText);
         intent.RemoveExtra(Intent.ExtraSubject);
+        intent.RemoveExtra(Intent.ExtraStream);
+        intent.RemoveExtra(JournalShareActivity.TargetExtra);
 
         Publish(content);
+    }
+
+    /// <summary>
+    /// The picture a share carries as <c>EXTRA_STREAM</c>, read through the content
+    /// resolver: its display name, type and size now, its bytes when the journal stages
+    /// it. Null for a share with no picture, or one whose address cannot be read.
+    /// </summary>
+    private static PickedFile? PhotoOf(Intent intent)
+    {
+        var type = intent.Type;
+        if (type is null || !type.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) return null;
+
+        if (StreamOf(intent) is not { } uri) return null;
+
+        var resolver = Android.App.Application.Context.ContentResolver;
+        if (resolver is null) return null;
+
+        string? name = null;
+        long size = 0;
+
+        try
+        {
+            using var cursor = resolver.Query(uri, [Android.Provider.IOpenableColumns.DisplayName, Android.Provider.IOpenableColumns.Size], null, null, null);
+            if (cursor is not null && cursor.MoveToFirst())
+            {
+                var nameColumn = cursor.GetColumnIndex(Android.Provider.IOpenableColumns.DisplayName);
+                var sizeColumn = cursor.GetColumnIndex(Android.Provider.IOpenableColumns.Size);
+                if (nameColumn >= 0 && !cursor.IsNull(nameColumn)) name = cursor.GetString(nameColumn);
+                if (sizeColumn >= 0 && !cursor.IsNull(sizeColumn)) size = cursor.GetLong(sizeColumn);
+            }
+        }
+        catch (Java.Lang.SecurityException)
+        {
+            return null;
+        }
+
+        return new PickedFile(
+            string.IsNullOrWhiteSpace(name) ? uri.LastPathSegment ?? "photo.jpg" : name,
+            resolver.GetType(uri) ?? type,
+            size,
+            _ => Task.FromResult(resolver.OpenInputStream(uri) ?? throw new IOException("The shared photo could not be opened.")));
+    }
+
+    private static Android.Net.Uri? StreamOf(Intent intent)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            return intent.GetParcelableExtra(Intent.ExtraStream, Java.Lang.Class.FromType(typeof(Android.Net.Uri))) as Android.Net.Uri;
+        }
+
+#pragma warning disable CA1422 // The typed overload above is API 33+; this is the only one before it.
+        return intent.GetParcelableExtra(Intent.ExtraStream) as Android.Net.Uri;
+#pragma warning restore CA1422
     }
 }

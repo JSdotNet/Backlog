@@ -20,6 +20,22 @@ public sealed record SharedContent(string Text, string? Subject)
         new((text ?? string.Empty).Trim(), string.IsNullOrWhiteSpace(subject) ? null : subject.Trim());
 
     /// <summary>
+    /// A share made through the <b>Journal</b> target: text, a link or a photo for
+    /// today's journal note (.devbook/domain/inbox/features.md#share-to-journal).
+    /// </summary>
+    public static SharedContent ToJournal(string? text, string? subject, PickedFile? photo = null) =>
+        From(text, subject) with { Target = ShareTarget.Journal, Photo = photo };
+
+    /// <summary>Which of Backlog's share targets the person picked in the share sheet.</summary>
+    public ShareTarget Target { get; init; } = ShareTarget.Capture;
+
+    /// <summary>
+    /// The photo shared into the journal, or <c>null</c>. Only the Journal target takes
+    /// one: the capture target is offered for text alone.
+    /// </summary>
+    public PickedFile? Photo { get; init; }
+
+    /// <summary>
     /// The title of the capture this share becomes.
     /// </summary>
     /// <remarks>
@@ -42,7 +58,17 @@ public sealed record SharedContent(string Text, string? Subject)
     }
 
     /// <summary>Whether this share carries nothing a screen could show.</summary>
-    public bool IsEmpty => Draft.Length == 0;
+    public bool IsEmpty => Draft.Length == 0 && Photo is null;
+}
+
+/// <summary>Backlog's entries in the phone's share sheet.</summary>
+public enum ShareTarget
+{
+    /// <summary><b>Backlog</b>: the share becomes a capture in the Inbox.</summary>
+    Capture,
+
+    /// <summary><b>Journal</b>: the share becomes a line in today's journal note.</summary>
+    Journal,
 }
 
 /// <summary>

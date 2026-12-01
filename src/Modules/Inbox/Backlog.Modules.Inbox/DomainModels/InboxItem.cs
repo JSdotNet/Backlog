@@ -1,4 +1,5 @@
 using Backlog.Modules.Inbox.Abstractions;
+using Backlog.SharedKernel.Domain;
 
 namespace Backlog.Modules.Inbox.DomainModels;
 
@@ -22,7 +23,7 @@ namespace Backlog.Modules.Inbox.DomainModels;
 /// the reader took such a decision back, which only the intake reads.
 /// </para>
 /// </summary>
-public sealed class InboxItem
+public sealed class InboxItem : IAggregateRoot
 {
     private readonly List<InboxTag> _tags = [];
     private readonly List<string> _repoIds = [];
@@ -227,10 +228,15 @@ public sealed class InboxItem
     /// </summary>
     public DateTimeOffset EditedAt { get; private set; }
 
-    /// <summary>A note or a meeting: the kinds that change after they are captured
-    /// and sync both ways with the phone. A meeting is a note in everything but its
-    /// kind (<c>.devbook/domain/inbox/domain.md#meeting</c>).</summary>
-    public bool IsNote => Kind is ContentKind.Note or ContentKind.Meeting;
+    /// <summary>A note, a meeting or a journal: the kinds that change after they are
+    /// captured and sync both ways with the phone. A meeting is a note in everything but
+    /// its kind (<c>.devbook/domain/inbox/domain.md#meeting</c>); a journal is one too,
+    /// save that it never waits in the queue (<see cref="IsJournal"/>).</summary>
+    public bool IsNote => Kind is ContentKind.Note or ContentKind.Meeting or ContentKind.Journal;
+
+    /// <summary>A day's journal lines from the phone (local ADR 0076 §7): never
+    /// triaged and never in the queue, its lines appended to the Brain's day file.</summary>
+    public bool IsJournal => Kind is ContentKind.Journal;
 
     /// <summary>
     /// True between this desktop changing a live note and the replica taking the

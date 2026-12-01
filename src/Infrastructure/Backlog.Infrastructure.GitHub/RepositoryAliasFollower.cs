@@ -191,9 +191,17 @@ public sealed partial class RepositoryAliasFollower : IDisposable
         // already waiting on the gate sees the edit coming.
         Interlocked.Increment(ref _pendingEdits);
 
+        // Read on the raising thread, before the flow is cut: a rename made in Settings
+        // opens its change set before the registry save, so the re-key joins the set
+        // that holds the rename's entries and inbox items (local ADR 0071 §2).
+        var rename = ChangeContext.Current;
+
         // Started off the registry save's flow, so the pass carries none of its
-        // ambient state. The edit's re-key is the person's: one change set for every
-        // document the relabel moves (local ADR 0071 §2). What follows is the system's.
+        // ambient state. The re-key joins whichever set raised the move — the person's
+        // rename in Settings, or the start pass's own system set for the one-time
+        // relabel it raises — and is a person's set of its own only when none was
+        // current: one change set for every document the relabel moves. What follows
+        // is the system's.
         using (ChangeContext.Detach())
         {
             Track(Task.Run(() => PassAsync(
@@ -201,7 +209,9 @@ public sealed partial class RepositoryAliasFollower : IDisposable
                 {
                     try
                     {
-                        using (ChangeContext.Begin(ChangeActor.Person, "renaming a repository"))
+                        using (rename is null
+                            ? ChangeContext.Begin(ChangeActor.Person, "renaming a repository")
+                            : ChangeContext.Enter(rename))
                         {
                             await ReKeyReplicatedAsync(moves, cancellationToken).ConfigureAwait(false);
                         }

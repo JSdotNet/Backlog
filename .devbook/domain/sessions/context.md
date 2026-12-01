@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.sessions]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
 ```
 
@@ -96,10 +96,8 @@ It is on by default and marked `DEV`, the settings screen's mark for a feature s
 under construction
 ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
 The key is `SessionFeatures.Sessions` in the Sessions module. Its string is the one
-`DevPcFeatures` used, so a choice a person already stored still applies. The settings
-screen lists it from the feature catalog in `AppFeatures.cs`, and a person's choice is
-kept in `features.json` beside the app's other per-device choices. It is retired when
-the Sessions area leaves `DEV`.
+Dev PC Management used, so a choice a person already stored still applies. It is
+retired when the Sessions area leaves `DEV`.
 
 ## Session requests
 
@@ -112,10 +110,10 @@ related: [".devbook/domain/sessions/features.md#start-a-session-from-an-entry", 
 
 Turning it on offers a queue icon on an entry and on a plan's roadmap item, marks each
 plan chip on the Tasks filter bar whose plan waits for a session, and shows the filter
-bar's session queue. It maps `GET /session-requests/wait` on the MCP listener and
-records each dispatcher's wait there as contact, and adds the tools a dispatcher claims
-and reports with. Off, the action, the marks and the queue are not shown, the route
-answers `404` and records nothing, and the tools leave the endpoint.
+bar's session queue. It also opens the dispatchers' wait route, which records each wait
+as contact, and the tools a dispatcher claims and reports with. Off, the action, the
+marks and the queue are not shown, and the route and the tools are gone (local
+[ADR 0038 §5](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#5-behind-the-flag-session-requests-off-by-default)).
 
 It is off by default while the dispatchers are built
 ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).

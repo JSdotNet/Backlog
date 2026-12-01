@@ -4,11 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it.
-
 ## Notification
 
 ```meta
@@ -32,8 +27,8 @@ instance writes it, so only the owner decides which [Reply](#reply) becomes the
 
 Its content is shown on every channel:
 
-- The title holds at most 80 characters, and the summary at most 180, both plain
-  text. Only they leave the replica in an OS notification
+- The title and the summary [stay within their bounds](domain.invariants.md#invariant-title-and-summary-stay-within-their-bounds).
+  Only they leave the replica in an OS notification
   or a push payload. A push also names the notification's id and kind, its severity
   and state, and its [origin](#origin) as "System · Place".
 - The body is Markdown, with Mermaid diagrams and images. Images travel as
@@ -46,8 +41,8 @@ Its content is shown on every channel:
   reads "Backlog has a question for you".
 - A notification may carry a deep link that opens the item that raised it.
 
-A notification has no deadline and no default answer. A question stays open until
-the owner accepts an answer, the publisher closes it, or its subject ends.
+[A notification has no deadline and no default answer](domain.invariants.md#invariant-no-deadline-and-no-default-answer):
+a question stays open until the owner accepts an answer, the publisher closes it, or its subject ends.
 
 A source that asks about something with an identity of its own may name the
 notification's id, derived from that thing. Publishing an id the owner already
@@ -83,15 +78,15 @@ related: [.devbook/domain/notifications/domain.invariants.md#invariant-an-origin
 Where the notification came from, in words a person reads. Optional: a
 notification without one is drawn by its source.
 
-| Part | Holds | Bound |
-|---|---|---|
-| System | The system that raised it: "Claude Code", "Backlog", "spec-manager". Required. | 40 characters |
-| Place | Where in that system: a repository and run title, a product and item, a chapter. | 120 characters |
-| Asked by | The person who asked, when known. | 80 characters |
-| Via | How it was asked: "Agent session", "MCP ask", "MCP notify". | 40 characters |
-| Open link | An `http` or `https` link that opens it at its origin, or none. | |
+| Part | Holds |
+|---|---|
+| System | The system that raised it: "Claude Code", "Backlog", "spec-manager". Required. |
+| Place | Where in that system: a repository and run title, a product and item, a chapter. |
+| Asked by | The person who asked, when known. |
+| Via | How it was asked: "Agent session", "MCP ask", "MCP notify". |
+| Open link | An `http` or `https` link that opens it at its origin, or none. |
 
-Every part is one line of plain text. The origin holds no content, so it
+Each part [stays within its bounds](domain.invariants.md#invariant-an-origin-stays-within-its-bounds). The origin holds no content, so it
 travels wherever the title does, a private push included.
 "System · Place" is the attribution line of a Windows notification, the
 subtitle of the phone's tray entry, and the push's `origin`, cut to 60
@@ -149,9 +144,9 @@ of the owner's app in the window it was pressed in. Pressing one only changes
 where the person looks: the alert stays Open, and Acknowledge stays its own
 control. A question offers none, because its answers are its controls.
 
-Only the owner keeps an alert's actions, and the replica carries none. A link
-opens a window of the owner's desktop, so it means nothing on another device.
-The phone and another desktop offer only the alert's
+[Only the owner keeps an alert's actions](requirements.md#requirement-an-alerts-actions-stay-on-its-owner),
+and the replica carries none. A link opens a window of the owner's desktop, so it
+means nothing on another device; elsewhere the alert offers its
 [Acknowledgement](#acknowledgement).
 Equality is by label and link.
 
@@ -164,7 +159,7 @@ aliases: [NotificationSubject]
 
 The entity the notification is about, named by its boundary, type and
 id, such as `sessions` / `session` / `sess-91`. The boundary that owns the
-entity says when it ends, and every open notification about it then closes. A
+entity says when it ends, and [every open notification about it then closes](requirements.md#requirement-a-notification-closes-when-its-subject-ends). A
 subject that comes back, such as a reopened task, does not reopen them. Two notifications are equal in subject when all three parts are
 equal.
 
@@ -231,7 +226,7 @@ ordinary button.
 A set choice of a single-choice question may also take text, with or without an
 open answer beside it. A reply that picks it carries the person's words as
 plain text. The open answer's length limit holds them, or 2,000 characters when the
-question has no open answer. A reply that picks it with no text does not fit. A
+question has no open answer, and [a reply that picks it comes with text](domain.invariants.md#invariant-a-choice-that-takes-text-comes-with-text). A
 multiple-choice question has no choice that takes text, because a reply carries
 one text and two picked choices could not each bring their words.
 
@@ -246,9 +241,8 @@ never answers on its own, and a question without one takes no note. A note is no
 the words of a choice that takes text: those travel as the reply's text, the note
 beside them.
 
-An answer spec may also say `answerOn: owner`. Only a reply made on the owner
-instance is then accepted. Without it, any paired viewer may answer, critical
-questions included.
+An answer spec may also say `answerOn: owner`, and then
+[takes only the owner's reply](domain.invariants.md#invariant-an-owner-only-question-takes-only-the-owners-reply).
 
 ### Notification Kind
 
@@ -297,7 +291,7 @@ stateDiagram-v2
   the device it came from.
 - **Answered**: a question whose owner accepted a reply as its answer.
 - **Closed**: the publisher closed it, or its subject ended. A closed question
-  needs no answer, and a reply sent after it is rejected as closed.
+  needs no answer, and [a reply sent after it is rejected](domain.invariants.md#invariant-a-reply-to-a-closed-question-is-rejected).
 
 A publisher closes its own notification once what raised it no longer holds.
 Sessions closes a schedule's or a loop session's alert when its cause clears:
@@ -310,7 +304,7 @@ Sessions closes a schedule's or a loop session's alert when its cause clears:
 Local [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)
 §5 decides it.
 
-Only the owner makes these transitions. Read marks are per device and not
+[Only the owner makes these transitions](domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification). Read marks are per device and not
 part of the state. A source may act on a transition outside Backlog. Acknowledging an alert
 raised for a spec-manager notification marks it read in
 spec-manager, and the publisher closes one read there.
@@ -328,20 +322,18 @@ an alert from a viewer. A reply is a proposal until the owner takes it. A viewer
 writes it once and never changes it; the phone writes it through its device
 outbox, so a reply made offline is kept.
 
-A reply addressed to an alert is an [Acknowledgement](#acknowledgement). It holds
-no choice, text or note. The owner takes the first one and moves the alert
-to Acknowledged. A later one changes nothing, and one that arrives after the alert
-closed is rejected as closed. The rest of this section is about a reply to a
+A reply addressed to an alert is an [Acknowledgement](#acknowledgement), which
+[settles only an open alert](domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert). The rest of this section is about a reply to a
 question.
 
 The owner reads each reply, checks it against the question's
 [Answer Spec](#answer-spec), and accepts or rejects it. It rejects a reply with a
 reason:
 
-- the question is already answered;
-- it is closed;
-- the reply came from a viewer when the question says `answerOn: owner`;
-- the reply does not fit the answer spec.
+- [the question is already answered](domain.invariants.md#invariant-a-question-has-at-most-one-answer);
+- [it is closed](domain.invariants.md#invariant-a-reply-to-a-closed-question-is-rejected);
+- [the reply came from a viewer when the question says `answerOn: owner`](domain.invariants.md#invariant-an-owner-only-question-takes-only-the-owners-reply);
+- [the reply does not fit the answer spec](domain.invariants.md#invariant-a-reply-fits-the-answer-spec).
 
 The viewer can reply again. The owner deletes a reply once it
 has processed it.
@@ -361,7 +353,7 @@ type: value-object
 aliases: [NotificationAnswer]
 ```
 
-The reply the owner accepted. A question has at most one answer. The owner stores
+The reply the owner accepted. [A question has at most one answer](domain.invariants.md#invariant-a-question-has-at-most-one-answer). The owner stores
 it, hands it to the source's handler, and replays it to a handler that was not
 running when it arrived. A handler therefore receives an answer at least
 once and treats a second delivery for the same notification as the same answer.
@@ -381,7 +373,7 @@ related: [.devbook/domain/work/domain.md#device]
 ```
 
 The desktop app instance that published a notification, named by its device
-identity. It is the only writer of that notification and the only instance that
+identity. It is [the only writer of that notification](domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification) and the only instance that
 decides its answer. A desktop is the owner of its own notifications and a viewer
 of every other desktop's. An unpaired owner keeps its notifications: no
 other instance takes them over, and they expire.

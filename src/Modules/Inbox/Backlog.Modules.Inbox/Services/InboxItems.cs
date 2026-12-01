@@ -223,6 +223,12 @@ internal sealed class InboxItems(
     public Task<Result<InboxRoutedDto>> RouteDoneNowAsync(Guid id, CancellationToken cancellationToken = default) =>
         routeToBacklog.Handle(new RouteToBacklogCommand(id, DoneNow: true), cancellationToken);
 
+    public Task<Result<InboxRoutedDto>> RouteToPlanAsync(Guid id, string planTag, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(planTag);
+        return routeToBacklog.Handle(new RouteToBacklogCommand(id, PlanTag: planTag), cancellationToken);
+    }
+
     public Task<Result<InboxRoutedDto>> RouteWaitingForAsync(
         Guid id,
         InboxWaitingForDto waitingFor,

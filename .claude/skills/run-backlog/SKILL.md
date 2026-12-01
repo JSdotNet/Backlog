@@ -19,6 +19,12 @@ aspire start --isolated --non-interactive --apphost src/Aspire/Backlog.Aspire.Ap
 - Always pass `--isolated`, in every worktree and every parallel session. It gives this run
   its own ports and user-secrets state. Other worktrees on this machine run their own AppHost
   at the same time.
+- To QA on a seeded or old-shape workspace without touching the shared `Backlog.Debug` one,
+  set `BACKLOG_DESKTOP_WORKSPACE_PATH` to an absolute folder before `aspire start`; the
+  desktop web harness then keeps its `settings.json` and `backlog.db` there. Seed it with a
+  `backlog.db` only, or drop `rootDirectory` from a copied `settings.json`, which would
+  otherwise send the database back to its old folder. The AppHost's reset-local-data
+  command still clears the shared workspace, not this one.
 - Use forward slashes in `--apphost`, and pass the same path to every later `aspire`
   command for this run.
 - **Never trust the exit code.** `aspire start` detaches and exits `0` even when the AppHost
@@ -132,7 +138,7 @@ The desktop app receives Claude Code's OpenTelemetry logs at `/v1/logs` and keep
   carries the token; the block drawn on the page hides it. A new MCP port, or a block copied
   before the telemetry token existed, means copying the block again.
 - **An app without the page does not serve it.** A desktop build from before the receiver
-  answers `404` on `/v1/logs` even with a valid token. Do not point Claude Code at it.
+  answers `404` on `/v1/logs` even with a valid token. Point Claude Code only at an app that shows the page.
 - **The harness serves it too.** `desktop-web-harness` maps `/v1/logs` on its own origin,
   with no token, and its Settings → Claude Code page shows that URL. Its port changes on
   every run, so use it in a project's `.claude/settings.json` or that shell's environment

@@ -7,7 +7,7 @@
            Guidelines="@Rules">
 
     <Story Name="Flow diagram with decisions"
-           Description="A process with branches, which is what most entries draw. Rendered by backlogDiagrams.render, which loads mermaid on first use and runs it on theme 'base' with themeVariables read from the live tokens, so the diagram takes the stylesheet's colours. The source stays available under the diagram."
+           Description="A process with branches, which is what most entries draw. Rendered by backlogDiagrams.render, which loads mermaid on first use and runs it on theme 'base' with themeVariables read from the live tokens, so the diagram takes the stylesheet's colours: the raised cards, muted lines and muted labels the Domain view draws its own flows with, and the C4 views' tiers for a C4 fence."
            Code="@FlowCode"
            Source="@FlowWithDecisions"
            SourceLanguage="mermaid"
@@ -22,6 +22,15 @@
            SourceLanguage="mermaid"
            SourceLabel="auto-save.mmd">
         <DiagramView Title="Auto-save" Language="mermaid" Source="@Sequence" />
+    </Story>
+
+    <Story Name="Inline, inside running text"
+           Code="@InlineCode"
+           Description="Inline draws the same diagram with spans throughout and no header, for a host that places it inside a paragraph — a building block's image embed of a C4 code-level view, whose generated Mermaid file is drawn where the image was written. A figure there would be invalid, and an HTML parser would close the paragraph on it. The host names the diagram and gives it its figure role."
+           Source="@Sequence"
+           SourceLanguage="mermaid"
+           SourceLabel="auto-save.mmd">
+        <p>The save path, drawn in the sentence that describes it: <DiagramView Title="Auto-save" Language="mermaid" Source="@Sequence" Inline="true" /></p>
     </Story>
 
     <Story Name="A click demo"
@@ -138,6 +147,10 @@ The places a chapter names in the demo are offered above the frame. The first is
 
     private const string SequenceCode = """
         <DiagramView Title="Auto-save" Language="mermaid" Source="@source" ShowSource="false" />
+        """;
+
+    private const string InlineCode = """
+        <DiagramView Title="Auto-save" Language="mermaid" Source="@source" Inline="true" />
         """;
 
     private static readonly string[] DemoPlaces = [StorybookDemos.Walkthrough, StorybookDemos.DeclinedScreen];

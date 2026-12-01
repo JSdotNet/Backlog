@@ -27,10 +27,10 @@ public sealed class MetadataReaderContractTests
     /// <summary>The <c>context.md</c> file block from <c>devbook-domain.md</c>'s
     /// structure.</summary>
     private const string ContextBlock = """
-        status: draft
         index: root
         type: context
-        deployment: module
+        c4: [<system>.<container>.<component>]
+        related: [.devbook/arc42/building-blocks/<block-slug>.md]
         """;
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class MetadataReaderContractTests
         Assert.Contains(TestsLine, DevbookRuleText.ChapterMetadata, StringComparison.Ordinal);
         Assert.Contains(InvariantTestsLine, DevbookRuleText.ChapterMetadata, StringComparison.Ordinal);
         Assert.Contains(ExtLine, DevbookRuleText.ChapterMetadata, StringComparison.Ordinal);
-        Assert.Contains(ContextBlock.Replace("\r\n", "\n"), DevbookRuleText.Domain.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains(ContextBlock.Replace("\r\n", "\n"), DevbookRuleText.Domain39.Replace("\r\n", "\n"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -98,15 +98,22 @@ public sealed class MetadataReaderContractTests
     }
 
     [Fact]
-    public void The_context_file_block_reads_its_index_type_and_deployment()
+    public void The_context_file_block_reads_its_index_type_and_c4_host()
     {
         var meta = MetadataReader.Parse(ContextBlock);
 
-        Assert.Equal("draft", meta.Status);
         Assert.Equal("root", meta.Index);
         Assert.Equal("context", meta.Type);
-        Assert.Equal("module", meta.Deployment);
+        Assert.Equal(["<system>.<container>.<component>"], meta.C4);
         Assert.Empty(meta.Extra);
+    }
+
+    [Fact]
+    public void A_deployment_left_from_before_contract_39_is_an_extra_key()
+    {
+        var meta = MetadataReader.Parse("type: context\ndeployment: module");
+
+        Assert.Equal(["module"], meta.Extra["deployment"]);
     }
 
     [Theory]

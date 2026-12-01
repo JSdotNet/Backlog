@@ -137,9 +137,10 @@ public static class BacklogMcpServerRegistration
         // (local ADR 0058 §4).
         services.AddMcpScopePolicies();
 
-        // The caller's principal, per request, for the one tool that must know which grant
-        // called it: request_access (local ADR 0058 §5). Set by the filter below before any
-        // tool runs.
+        // The caller's principal, per request, for the tools that must know which grant
+        // called them: request_access and the granting tools (local ADR 0058 §5), and
+        // propose_restore, which names it (local ADR 0071 §5). Set by the filter below before
+        // any tool runs.
         services.TryAddScoped<McpCallContext>();
 
         // The change sets MCP writes are grouped into (local ADR 0071 §3), held across the
@@ -264,11 +265,14 @@ public static class BacklogMcpServerRegistration
                     "The MCP request carries no authorization service, so its scope cannot be checked. "
                     + "AddBacklogMcpServer registers it; leave McpServerOptions.ScopeRequests at its default.");
 
-            if (!await McpScopePolicies.AuthorizeToolAsync(authorization, request.User, name).ConfigureAwait(false))
+            var arguments = request.Params?.Arguments;
+
+            if (!await McpScopePolicies.AuthorizeToolAsync(authorization, request.User, name, arguments).ConfigureAwait(false))
             {
                 // Names the scope and not what the caller holds: the caller knows its own
                 // grant, and a refusal is not where to list it.
                 var scope = McpToolScopes.ScopeOf(name);
+                var extra = McpToolScopes.ArgumentScopeOf(name, arguments);
 
                 throw new McpException(
                     McpScopePolicies.NeedsGrantToken(request.User, name)
@@ -277,7 +281,9 @@ public static class BacklogMcpServerRegistration
                             ? $"The tool '{name}' needs a grant that holds a scope beyond {SinglePurposeList}; ask with headersHelper --request."
                         : scope is null
                             ? $"The tool '{name}' is served under no scope, so no grant may call it."
-                            : $"The tool '{name}' needs the scope '{scope}', which this caller does not hold.");
+                        : extra is null
+                            ? $"The tool '{name}' needs the scope '{scope}', which this caller does not hold."
+                            : $"The tool '{name}' with {extra.Value.Argument} needs the scope '{extra.Value.Scope}' as well as '{scope}', which this caller does not both hold.");
             }
 
             return await next(request, cancellationToken).ConfigureAwait(false);

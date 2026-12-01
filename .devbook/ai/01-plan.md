@@ -61,13 +61,13 @@ related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-i
 date: 2026-09-25
 ```
 
-`import-plan` turns an agreed specification into a Backlog import plan: one `plan` entry,
-which Import turns into a Roadmap Item, and the step entries under it. An agent session runs
-a `prompt` step; only a person does a `task` or `test` step. Each step's `after:` field
-orders it behind the steps it waits for. The specification may be a project note in the
-person's Brain, `#brain:projects/<note>.md`: the skill reads it through the knowledge read
-tool under `#brain`, and the `plan` entry and its steps name it by that address (local
-ADR 0053).
+`import-plan` turns an agreed specification into a Backlog import plan, written in the entry
+grammar [local ADR 0007](../arc42/adr/0007-import-reuses-the-entry-text-grammar.md#decision)
+and [local ADR 0013](../arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#decision)
+define. An agent session runs its `prompt` steps; a person does the rest. The specification
+may be a project note in the person's Brain, which the skill reads over the Backlog MCP
+server and the plan names by its address
+([local ADR 0053](../arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md)).
 
 - **Used for** — breaking a multi-session feature into roadmap items and the prompts that
   deliver them, with a review page beside the raw plan.
@@ -110,7 +110,7 @@ rating: trial
 type: skill
 stage: [specify]
 substage: [specify/specify]
-feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: answers in the chapter"]
+feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: chapter fixes an answer needs"]
 evidence: partial
 depends-on: [".devbook/tech/ai-development.md#backlog-tools-plugin", ".devbook/tech/ai-development.md#model-context-protocol-servers"]
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
@@ -119,8 +119,8 @@ date: 2026-09-26
 
 A [remark](../domain/devbook/domain.md#remark) is the note a person leaves on a devbook
 chapter while reading it in the app. `handle-remarks` reads the open remarks over the Backlog
-MCP server, answers each in the chapter as an `annotation` fence, and only then resolves the
-remark in the app.
+MCP server, answers each with a reply in the app's own note store, and only then resolves
+it; a chapter fix an answer needs goes through `flow-spec`.
 
 - **Used for** — turning a reader's questions into written answers next to the passage they
   were asked about.
@@ -129,5 +129,5 @@ remark in the app.
 - **Evidence** — the answer loop shipped in PRs #580 and #581; no sweep of a full inbox is
   on record yet.
 - **Moves up when** — a full remark inbox is swept and the sweep is on record.
-- **Limits** — the app never writes the fence, and a remark is resolved only after its answer
-  is written.
+- **Limits** — the answer never goes into the chapter, and a remark is resolved only after
+  its answer is written.

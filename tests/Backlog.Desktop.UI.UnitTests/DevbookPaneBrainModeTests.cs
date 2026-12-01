@@ -47,7 +47,7 @@ public sealed class DevbookPaneBrainModeTests
     }
 
     [Fact]
-    public async Task With_no_areas_declared_the_eight_para_areas_are_the_tabs()
+    public async Task With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs()
     {
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("projects/plan.md", "# Plan\n");
@@ -55,8 +55,12 @@ public sealed class DevbookPaneBrainModeTests
         var component = harness.RenderBrain();
 
         component.WaitForAssertion(() => Assert.Equal(
-            ["Inbox", "Projects", "Someday", "Areas", "Resources", "People", "Journal", "Archive"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books"],
             DevbookPaneBrainHarness.Tabs(component)));
+
+        // The divider comes before the first collection, and only there.
+        var starts = component.FindAll("[data-testid^='devbook-tab-group-start-']");
+        Assert.Equal(["devbook-tab-group-start-brain/journal"], starts.Select(element => element.GetAttribute("data-testid")));
     }
 
     /// <summary>"The areas are the declared ones, then the discovered ones": a
@@ -272,7 +276,7 @@ public sealed class DevbookPaneBrainModeTests
     }
 
     /// <summary>None of what a repository devbook carries — a version to check, a
-    /// sync verdict, a scenario mark or its legend, the editor launch — is drawn, and the
+    /// sync verdict, a scenario mark or its legend — is drawn, and the
     /// repository source behind them is not even asked. Search is drawn: it asks
     /// the Brain and every repository at once, so it is the same search on either
     /// side. The atlas is offered, as the Brain's own map. Drawing either toggle
@@ -298,7 +302,6 @@ public sealed class DevbookPaneBrainModeTests
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-mark']"));
         Assert.Empty(component.FindAll("[data-testid='devbook-scenario-legend']"));
         Assert.Empty(component.FindComponents<DevbookSyncVerdictBadges>());
-        Assert.Empty(component.FindAll("[data-testid='devbook-open-vscode-button']"));
         Assert.Equal(0, harness.RepositoryFolders.Calls);
 
         // No branch overview either: a Brain has no branches to list. A load once
@@ -307,6 +310,44 @@ public sealed class DevbookPaneBrainModeTests
         Assert.False(overview.IsLoading(harness.RepositoryAlias));
         Assert.Null(overview.Current(harness.RepositoryAlias));
         Assert.Equal(0, harness.Catalog.HeadListings);
+    }
+
+    /// <summary>"Open in VS Code" on the Brain opens the whole Brain folder, not
+    /// the tab on screen: the Brain is one workspace with its rules at its root.
+    /// The repository side is never asked.</summary>
+    [Fact]
+    public async Task The_open_in_vs_code_button_opens_the_whole_brain_folder()
+    {
+        await using var harness = DevbookPaneBrainHarness.Create();
+        var launcher = new RecordingLauncher();
+        harness.Context.Services.AddSingleton<IFolderEditorLauncher>(launcher);
+        harness.WriteNote(BrainConventions.FileName, TwoAreas);
+        harness.WriteNote("work/standup.md", "# Standup\n\nToday.\n");
+        harness.RepositoryFolders.Reset();
+
+        var component = harness.RenderBrain();
+        component.WaitForAssertion(() => Assert.Contains("Today.", component.Markup, StringComparison.Ordinal));
+
+        var button = component.Find(".devbook-stack__menu-heading [data-testid='devbook-open-vscode-button']");
+        Assert.Equal("Open Brain in VS Code", button.GetAttribute("aria-label"));
+        await button.ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Equal(Path.GetFullPath(harness.BrainFolder), Path.GetFullPath(launcher.OpenedFolder!)));
+        Assert.Empty(component.FindAll("[data-testid='devbook-menu-open-error']"));
+        Assert.Equal(0, harness.RepositoryFolders.Calls);
+    }
+
+    private sealed class RecordingLauncher : IFolderEditorLauncher
+    {
+        public string? OpenedFolder { get; private set; }
+
+        public Task OpenFolderAsync(string folderPath, CancellationToken cancellationToken = default)
+        {
+            OpenedFolder = folderPath;
+            return Task.CompletedTask;
+        }
+
+        public Task OpenFileAsync(string filePath, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     /// <summary>The control for the test above: the same harness, the same

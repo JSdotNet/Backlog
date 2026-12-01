@@ -10,7 +10,9 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// </summary>
 public sealed class BrainFolderSetupTests : IDisposable
 {
-    private static readonly string[] ParaFolders = ["_inbox", "projects", "someday", "areas", "resources", "people", "journal", "archive"];
+    private static readonly string[] ParaFolders = ["_inbox", "projects", "areas", "resources", "someday", "archive"];
+
+    private static readonly string[] NoteTemplates = ["_templates/meeting-note.md", "_templates/book.md", "_templates/journal.md"];
 
     private readonly TemporaryDirectory _temp = new("brain-folder-setup-tests");
 
@@ -66,7 +68,7 @@ public sealed class BrainFolderSetupTests : IDisposable
             Assert.True(Directory.Exists(Path.Combine(_brain, folder)), folder);
         }
 
-        Assert.Equal(["README.md", "CONVENTIONS.md", .. ParaFolders.Select(folder => folder + "/")], result.Written);
+        Assert.Equal(["README.md", "CONVENTIONS.md", .. ParaFolders.Select(folder => folder + "/"), .. NoteTemplates], result.Written);
 
         var status = Setup().Inspect(_brain);
         Assert.False(status.NeedsConventions);
@@ -114,6 +116,42 @@ public sealed class BrainFolderSetupTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(_brain, "home")));
         Assert.False(Directory.Exists(Path.Combine(_brain, "projects")));
         Assert.Equal(["README.md", "work/", "home/"], result.Written);
+        Assert.False(Directory.Exists(Path.Combine(_brain, "_templates")), "a convention that does not ignore _templates gets no templates");
+    }
+
+    /// <summary>Local ADR 0076: each note template carries a fenced meta block
+    /// naming its type and the fields that type holds.</summary>
+    [Theory]
+    [InlineData("meeting-note.md", "type: meeting-note", new[] { "date:", "customer:", "attendees:" })]
+    [InlineData("book.md", "type: book", new[] { "author:", "series:", "series-index:", "status:", "read:", "rating:" })]
+    [InlineData("journal.md", "type: journal", new[] { "date:" })]
+    public void Create_conventions_writes_each_note_template_with_its_meta_block(string fileName, string type, string[] fields)
+    {
+        _ = Setup().CreateConventions(_brain);
+
+        var text = File.ReadAllText(Path.Combine(_brain, "_templates", fileName));
+        var start = text.IndexOf("```meta\n", StringComparison.Ordinal);
+        Assert.True(start > 0, "no meta block");
+        var end = text.IndexOf("\n```\n", start, StringComparison.Ordinal);
+        var meta = text[start..end];
+
+        Assert.Contains(type, meta, StringComparison.Ordinal);
+        Assert.All(fields, field => Assert.Contains("\n" + field, meta, StringComparison.Ordinal));
+        Assert.DoesNotContain("---\n", text[..start], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Create_conventions_never_overwrites_a_note_template_already_there()
+    {
+        Directory.CreateDirectory(Path.Combine(_brain, "_templates"));
+        const string mine = "# My meetings\n";
+        File.WriteAllText(Path.Combine(_brain, "_templates", "meeting-note.md"), mine);
+
+        var result = Setup().CreateConventions(_brain);
+
+        Assert.Equal(mine, File.ReadAllText(Path.Combine(_brain, "_templates", "meeting-note.md")));
+        Assert.Contains("_templates/meeting-note.md", result.Kept);
+        Assert.Contains("_templates/book.md", result.Written);
     }
 
     [Fact]
@@ -140,7 +178,7 @@ public sealed class BrainFolderSetupTests : IDisposable
             .Select(Path.GetFileName)
             .ToList();
 
-        Assert.Equal(["CONVENTIONS.md", "README.md"], files.Order(StringComparer.Ordinal));
+        Assert.Equal(["CONVENTIONS.md", "README.md", "book.md", "journal.md", "meeting-note.md"], files.Order(StringComparer.Ordinal));
     }
 
     public void Dispose() => _temp.Dispose();

@@ -3,7 +3,7 @@
 ```meta
 index: root
 type: context
-deployment: module
+c4: [backlog.desktop.devbook]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md]
 ```
 
@@ -130,8 +130,7 @@ bounded context's files as units, and each row opens a page drawn for the kind o
 file it is (local ADR 0047). Turned off, the Domain area is today's view,
 unchanged.
 
-It ships off and marked `DEV` until the new view is accepted. Only the Domain area reads it. The other areas of the Devbook, and the
-[Devbook pane](#devbook-pane) switch that offers the pane at all, do not. The
+It ships off and marked `DEV` until the new view is accepted. Only the Domain area reads it. The other areas of the Devbook do not. The
 settings screen lists it from the feature catalog in `AppFeatures.cs`, and a
 person's choice is kept in `features.json` beside the app's other per-device
 choices.
@@ -162,8 +161,7 @@ true**, which reads its rules from the invariants file beside the page; see
 [Domain view by unit](features.md#domain-view-by-unit).
 
 The Domain page draws each lifecycle and process a unit's chapter opens with in
-the lifecycle's own style, a legacy `flow.md` keeps its Flow row, and the Domain
-page's Glossary lists the context's terms and model chapters A to Z.
+the lifecycle's own style, and the Domain page's Glossary lists the context's terms and model chapters A to Z.
 
 The flag is retired when the old Domain view is removed, which a later plan does.
 The new view then always shows.

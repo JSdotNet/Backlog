@@ -6,6 +6,7 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Mcp;
 using Backlog.SharedKernel.Results;
 
@@ -60,6 +61,45 @@ public sealed class NotificationSyncTests
 
         Assert.Equal(0, fixture.SessionsResolved);
         Assert.Empty(fixture.Handler.Requests);
+    }
+
+    /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs
+    /// with no change set, so what it writes is not filed under the person's (local
+    /// ADR 0071 §2).</summary>
+    [Fact]
+    public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+
+        Task dispatched;
+        using (ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "A gesture")))
+        {
+            dispatched = fixture.Worker.RequestSyncAsync();
+        }
+
+        await dispatched.WaitAsync(Fixture.Patience, Cancellation);
+
+        Assert.Equal(1, fixture.SessionsResolved);
+        Assert.Null(fixture.ChangeSetDuringCycle);
+    }
+
+    /// <summary>A pairing saved inside a gesture starts the loop's timer on that call;
+    /// the timer must not take the gesture's execution context, or every cycle after
+    /// would run in its change set for the app's life.</summary>
+    [Fact]
+    public void A_timer_started_inside_a_change_set_does_not_take_its_execution_context()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: false);
+        var before = fixture.TimersCreated.Count;
+
+        using (ChangeContext.Enter(ChangeSet.Start(ChangeActor.Person, "Pairing")))
+        {
+            fixture.Credentials.Save(Paired);
+        }
+
+        var created = fixture.TimersCreated.Skip(before).ToList();
+        Assert.NotEmpty(created);
+        Assert.All(created, suppressed => Assert.True(suppressed, "A timer created inside a change set took its execution context."));
     }
 
     [Fact]
@@ -899,17 +939,21 @@ public sealed class NotificationSyncTests
         public static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
         private readonly HttpClient _http;
+        private readonly FlowRecordingClock _clock;
         private int _sessionsResolved;
+        private ChangeSet? _changeSetDuringCycle;
 
-        private Fixture(HttpClient http, StubHttpMessageHandler handler, KeyedFeatures features, InMemoryDeviceCredentialStore credentials, FakeTimeProvider clock)
+        private Fixture(HttpClient http, StubHttpMessageHandler handler, KeyedFeatures features, InMemoryDeviceCredentialStore credentials, FlowRecordingClock clock)
         {
             _http = http;
+            _clock = clock;
             Handler = handler;
             Features = features;
             Credentials = credentials;
             Clock = clock;
             Worker = new NotificationSyncWorker(new SessionProvider(() =>
             {
+                Volatile.Write(ref _changeSetDuringCycle, ChangeContext.Current);
                 Interlocked.Increment(ref _sessionsResolved);
                 return Session();
             }), features, credentials, clock);
@@ -934,6 +978,12 @@ public sealed class NotificationSyncTests
         public List<string> PushedBodies { get; } = [];
 
         public int SessionsResolved => Volatile.Read(ref _sessionsResolved);
+
+        /// <summary>The change set current when the last cycle resolved its session.</summary>
+        public ChangeSet? ChangeSetDuringCycle => Volatile.Read(ref _changeSetDuringCycle);
+
+        /// <summary>Per timer the worker created, whether the flow was suppressed.</summary>
+        public IReadOnlyList<bool> TimersCreated => _clock.Created;
 
         /// <summary>How many times the replies addressed to this instance were listed.</summary>
         public int ReplyListings => Handler.Requests.Count(request => request.Method == HttpMethod.Get);
@@ -970,7 +1020,7 @@ public sealed class NotificationSyncTests
             var http = new HttpClient(handler) { BaseAddress = new Uri("https://sync.test") };
             var credentials = paired ? new InMemoryDeviceCredentialStore(Paired) : new InMemoryDeviceCredentialStore();
 
-            fixture = new Fixture(http, handler, new KeyedFeatures(syncOn, notificationsOn), credentials, new FakeTimeProvider(Noon));
+            fixture = new Fixture(http, handler, new KeyedFeatures(syncOn, notificationsOn), credentials, new FlowRecordingClock(Noon));
             return fixture;
         }
 

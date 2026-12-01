@@ -72,6 +72,126 @@ The system SHALL open a result in the devbook it came from, moving the pane to t
 - **When** the reader opens that result
 - **Then** the pane shows the `backlog` devbook on that chapter, and the header's scope is unchanged
 
+## Repository devbook areas
+
+```meta
+type: requirements
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#archiving-a-repository]
+```
+
+> What a [review folder](domain.md#review-folder) promises. An archived
+> repository's review folders follow [its devbook's rules](../repositories/requirements.md#archiving-a-repository).
+
+### Requirement: A review folder is a path inside the repository
+
+```meta
+type: requirement
+```
+
+The system SHALL save a review folder only as a path relative to the repository's root, written with forward slashes and no leading or trailing slash, and SHALL refuse one that:
+
+- is absolute or rooted;
+- has a `.`, `..` or empty segment;
+- is empty or the repository's root;
+- equals or lies inside `.devbook/`, a legacy root devbook folder such as `.arc42`, or the backlog folder;
+- has a segment the devbook never reads, such as `.git`;
+- the repository already lists, in any case.
+
+#### Scenario: A path typed the Windows way
+
+- **Given** the repository `app-defaults` with no review folder
+- **When** the person adds `defaults\guides\`
+- **Then** the review folder is saved as `defaults/guides`
+
+#### Scenario: A path that leaves the repository
+
+- **Given** the repository `app-defaults`
+- **When** the person adds `../other-repo/docs`
+- **Then** the folder is refused, with the reason, and nothing is saved
+
+#### Scenario: A folder inside the devbook
+
+- **Given** the repository `app-defaults`
+- **When** the person adds `.devbook/arc42`
+- **Then** the folder is refused, because it is already part of the devbook
+
+#### Scenario: The same folder twice
+
+- **Given** `app-defaults` lists the review folder `defaults`
+- **When** the person adds `Defaults`
+- **Then** the folder is refused as already listed
+
+### Requirement: One file keeps one key, the section's first
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
+```
+
+The system SHALL keep the remarks and state of a review folder's file under one key: the name a devbook section gives the file when a section also reads it, and otherwise its path inside the repository.
+
+#### Scenario: A section points into the review folder
+
+- **Given** `app-defaults` lists the review folder `defaults`, and its architecture section points at `defaults/arc42`
+- **When** the reader leaves a remark on `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
+- **Then** the same remark shows on that record in the architecture area
+
+#### Scenario: No section reads the file
+
+- **Given** `app-defaults` lists the review folder `defaults`, and no section points into it
+- **When** the reader leaves a remark on `defaults/guides/setup.md`
+- **Then** the remark is kept for `defaults/guides/setup.md`, and shows there on every device
+
+### Requirement: A review folder is read-only
+
+```meta
+type: requirement
+```
+
+The system SHALL offer no edit on a review folder's file, even when the repository has a local clone and [Devbook editing](context.md#devbook-editing) is on.
+
+#### Scenario: A clone with editing on
+
+- **Given** `app-defaults` has a local clone, lists the review folder `defaults`, and Devbook editing is on
+- **When** the reader opens `defaults/guides/setup.md` in the review folder's tab
+- **Then** the file reads, and no Edit is offered
+
+### Requirement: Only a record in adr or tdr carries a state
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/domain.md#devbook-subject]
+```
+
+While [Devbook status](context.md#devbook-status) is on, the system SHALL offer a decision record's state on a Markdown file directly in an `adr/` folder inside a review folder and a debt record's state on one directly in a `tdr/` folder, and SHALL offer no state on any other file in a review folder.
+
+#### Scenario: A decision record in a review folder
+
+- **Given** Devbook status is on, and `app-defaults` lists the review folder `defaults`
+- **When** the reader opens `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
+- **Then** the record's decision state is shown and can be set
+
+#### Scenario: Any other file
+
+- **Given** Devbook status is on, and `app-defaults` lists the review folder `defaults`
+- **When** the reader opens `defaults/guides/setup.md`
+- **Then** remarks are offered, and no state is shown or offered
+
+### Requirement: Review folders follow the repository to every device
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+```
+
+The system SHALL carry a repository's review folders to every device the person's backlog syncs to, as part of the repository's registry entry.
+
+#### Scenario: A device with no clone
+
+- **Given** the person adds the review folder `defaults` to `app-defaults` on one device
+- **When** a second device with no clone of `app-defaults` syncs
+- **Then** the second device shows the `defaults` tab, read from the repository's branch
+
 ## Rendered devbook documents
 
 ```meta
@@ -496,16 +616,24 @@ The system SHALL, when the branch listing is refused, say why beside the source 
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_branch_shows_no_version_control, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_behind_offers_the_pull_without_a_check_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Only_a_scope_reading_its_clone_has_a_clone_to_update, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.The_overviews_look_at_the_clone_is_the_state_a_check_would_give, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Nothing_loaded_seeds_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.A_pull_leaves_the_overview_holding_the_clone_it_left]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_branch_shows_no_version_control, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_behind_warns_a_pull_is_needed_and_offers_it_without_a_check_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_behind_with_local_changes_warns_with_gits_reason, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.A_clone_found_not_behind_says_nothing_on_opening, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBranchOverviewTests.The_warning_shows_before_the_branch_comparisons_land, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.A_behind_clone_wears_the_warning_modifier_whether_or_not_a_pull_would_work, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookBranchOverviewTests.The_clones_answer_is_handed_out_before_the_comparisons_land, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Only_a_scope_reading_its_clone_has_a_clone_to_update, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.The_overviews_look_at_the_clone_is_the_state_a_check_would_give, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.Nothing_loaded_seeds_nothing, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUpdateServiceTests.A_pull_leaves_the_overview_holding_the_clone_it_left]
 ```
 
-The system SHALL show the version control only while the pane reads the local clone, start it from the clone's currency the session's branch load found, offering "Pull latest" at once for a clone found behind and announcing nothing, and pull only when the reader presses it.
+The system SHALL show the version control only while the pane reads the local clone, start it from the clone's currency the session's branch load found as soon as the clone's check lands, warn that a pull is needed whenever the clone is behind its upstream, offer "Pull latest" at once when a pull would work, announce nothing for a clone that is not behind, and pull only when the reader presses it.
 
 #### Scenario: A clone found behind on opening
 
 - **Given** the clone of `backlog` is 2 commits behind its upstream
 - **When** the pane opens on `backlog` and the branch load lands
-- **Then** the version control offers "Pull latest" without "Check now" pressed first, and nothing is pulled
+- **Then** a warning says the local devbook is 2 commits behind its upstream and a pull is needed
+- **And** the version control offers "Pull latest" without "Check now" pressed first, and nothing is pulled
+
+#### Scenario: A clone found behind with local changes on opening
+
+- **Given** the clone of `backlog` is 2 commits behind its upstream and holds uncommitted edits
+- **When** the pane opens on `backlog` and the clone's check lands
+- **Then** a warning says a pull is needed, followed by git's reason to commit or discard the edits first
+- **And** the version control still offers "Check now", not "Pull latest"
 
 #### Scenario: Reading a branch
 
@@ -2074,13 +2202,21 @@ type: requirement
 tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ContextMapTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewContextMapPageTests, unit:dotnet:Backlog.UI.Components.UnitTests.ContextMapTests.A_folder_the_map_names_nowhere_is_still_a_context_with_no_line, unit:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewContextMapPageTests.Every_context_folder_of_the_repositorys_own_devbook_is_listed]
 ```
 
-The system SHALL offer the context map, under its file's heading and a sentence counting its contexts as *parts of the product*, as a Map tab that draws the contexts and their relations and a List tab that names the contexts in reading order. Map and List hold every context the map names — a row of its Subdomain landscape table or a node of its Mermaid fence — and every context folder of the domain folder it names nowhere, in that order. A folder the map names nowhere is a supporting context with no "Why" and no line, and its page states no subdomain type. Map draws each context as a card on an ellipse, ordered to cross as few lines as it can, and one line per pair of contexts the fence joins, with a head at both ends when the pair points both ways. A line between two core contexts is amber and any other grey, and a line the fence draws `-.->` is dashed, the legend reading the first two *between core parts* and *with a supporting part*. Each card says whether its context is core or supporting and how many lines touch it, and no line runs beneath a card it does not join. Pointing at or focusing a card fades every line that does not touch it, and the card says it zooms in. A line's tooltip and accessible name are the "Why" of the matching row in the source context's dependency tables, or the other context's when the source keeps none. Picking a card opens that context's page. List's sentence says that picking a context opens it on its neighbours. List names the core contexts and then the supporting ones, each group headed by its kind, its count and what the kind is for and each context with its "Why" from the Subdomain landscape table, then the published-languages table under the chapter's own headings with each contract named short — an event or type as the map spells it, a term in words, never its devbook path — and each Owner cell opening the owner's Model on Events at that event when the contract names an event the owner's domain files document, the owner's page when it names none, and plain words for an owner the map does not know; and then each strategic rule as a card titled by its first sentence. No pattern name shows on either tab.
+The system SHALL offer the context map, under its file's heading and a sentence counting its contexts as *parts of the product*, as a Map tab that draws the contexts and their relations and a List tab that names the contexts in reading order. Map and List hold every context the map names — a row of its Subdomain landscape table or a node of its Mermaid fence — and every context folder of the domain folder it names nowhere, in that order. A folder the map names nowhere is a supporting context with no "Why" and no line, and its page states no subdomain type. A folder the map names as a composition — its fence node reads *composition, not a context*, or its list of the parts that are not contexts calls it one — is shown as a composition, not as a supporting context, counted among neither the core nor the supporting contexts nor the heading's *parts of the product*, and its page states no subdomain type. Map draws each context as a card on an ellipse, ordered to cross as few lines as it can, and one line per pair of contexts the fence joins, with a head at both ends when the pair points both ways. A line between two core contexts is amber and any other grey, and a line the fence draws `-.->` is dashed, the legend reading the first two *between core parts* and *with a supporting part*. Each card says whether its context is core or supporting and how many lines touch it, and no line runs beneath a card it does not join. Pointing at or focusing a card fades every line that does not touch it, and the card says it zooms in. A line's tooltip and accessible name are the "Why" of the matching row in the source context's dependency tables, or the other context's when the source keeps none. Picking a card opens that context's page. List's sentence says that picking a context opens it on its neighbours. List names the core contexts and then the supporting ones, each group headed by its kind, its count and what the kind is for and each context with its "Why" from the Subdomain landscape table, then the published-languages table under the chapter's own headings with each contract named short — an event or type as the map spells it, a term in words, never its devbook path — and each Owner cell opening the owner's Model on Events at that event when the contract names an event the owner's domain files document, the owner's page when it names none, and plain words for an owner the map does not know; and then each strategic rule as a card titled by its first sentence. No pattern name shows on either tab.
 
 #### Scenario: A context folder the map names nowhere
 
-- **Given** a domain folder with the context folders *capture*, *inbox* and *calendar*, and a context map whose landscape table and fence name Capture and Inbox only
+- **Given** a domain folder with the context folders *capture*, *inbox* and *ledger*, and a context map whose landscape table and fence name Capture and Inbox only
 - **When** the reader opens Context map, then picks List
-- **Then** Map draws three cards, Calendar's marked supporting with no line touching it, and List names Calendar among the supporting contexts with no "Why"
+- **Then** Map draws three cards, Ledger's marked supporting with no line touching it, and List names Ledger among the supporting contexts with no "Why"
+
+#### Scenario: A context folder the map names as a composition
+
+- **Given** the domain folder's *calendar* context folder, and a context map whose fence draws `Calendar(["Calendar<br/>(composition, not a context)"])` and whose parts that are not contexts name Calendar *a composition beside the shell*
+- **When** the reader opens Context map, then picks List
+- **Then** Map marks Calendar's card a composition, not supporting, List names Calendar as a composition outside the core and supporting groups, and Calendar's page states no subdomain type
+
+> The composition rule is spec-ahead: its code and tests follow in a flow-code run.
 
 #### Scenario: Contracts by their short names
 
@@ -2185,7 +2321,7 @@ The system SHALL offer, from the Domain page's chapter bar, a Glossary that list
 
 #### Scenario: A first sentence with a link
 
-- **Given** a term *Customer* whose first sentence reads *Whoever places the [order](domain.md#order) through `checkout`.*
+- **Given** a term *Customer* whose first sentence reads *Whoever places the order through `checkout`.*, with *order* linked to its context's *Order* chapter
 - **When** the reader opens the Glossary
 - **Then** *Customer*'s row reads *Whoever places the order through checkout.*, with *order* a link that opens the *Order* chapter and `checkout` as code
 

@@ -1,7 +1,45 @@
 ﻿@implements IAsyncDisposable
 @inject IJSRuntime Js
 
+@if (Inline)
+{
+    @* Inside running text — a chapter's `![…](c4:<key>)` image embed sits in the
+       paragraph the image was written in, where a figure, a div or a p is invalid and
+       an HTML parser closes the paragraph on it. So spans throughout, no header: the
+       host that places it names it and gives it its figure role. *@
+    <span class="@($"{FigureClass} diagram-view--inline")" data-testid="diagram-view">
+        <span class="diagram-view__canvas" role="img" aria-label="@AriaLabel">
+            @if (CanRender(Language))
+            {
+                <span @ref="_canvas" class="diagram-view__rendered" data-diagram-id="@_diagramId">
+                    @if (_renderError is { } error)
+                    {
+                        <span class="diagram-view__fallback" role="note">@error</span>
+                    }
+                    else
+                    {
+                        <span class="diagram-view__status" role="status">Rendering @Language diagram...</span>
+                    }
+                </span>
+            }
+            else
+            {
+                <code class="diagram-view__source">@Source</code>
+            }
+        </span>
+    </span>
+}
+else
+{
 <figure class="@FigureClass" data-testid="diagram-view" aria-label="@AriaLabel">
+    @if (!CanRender(Language))
+    {
+        @* Only over a source nothing can draw, which needs naming. A drawn diagram
+           has no caption, as the Domain view's figures and the C4 views have none:
+           the heading above it says what it is of.
+
+           Indented one step short of where it sits: Razor ships the whitespace
+           between two siblings as content, so this keeps the caption's own bytes. *@
     <figcaption class="diagram-view__header">
         <span class="diagram-view__title">@DiagramName</span>
         <span class="diagram-view__badges">
@@ -11,6 +49,7 @@
             }
         </span>
     </figcaption>
+    }
     <div class="diagram-view__canvas" role="img" aria-label="@AriaLabel">
         @if (CanRender(Language))
         {
@@ -37,6 +76,7 @@
        A language nothing can draw keeps its <pre> above — that is not a
        disclosure, it is the only rendering there is. *@
 </figure>
+}
 
 @code {
     private readonly string _diagramId = "diagram-" + Guid.NewGuid().ToString("N");
@@ -58,6 +98,12 @@
     /// somewhere a chapter's column rules do not fit.</summary>
     [Parameter]
     public string? CssClass { get; set; }
+
+    /// <summary>Spans throughout and no header, for a diagram drawn inside running
+    /// text, as <c>C4DiagramView</c>'s <c>Inline</c> is: the host names it. Off, the
+    /// diagram is a figure with its own caption.</summary>
+    [Parameter]
+    public bool Inline { get; set; }
 
     private string FigureClass => string.IsNullOrWhiteSpace(CssClass) ? "diagram-view" : $"diagram-view {CssClass}";
 
