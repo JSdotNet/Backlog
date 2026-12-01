@@ -113,14 +113,16 @@ stores is the one
 
 `in_my_day_on` is the plan's My Day date, the counterpart of a task's (local ADR 0072).
 It rides the plan document on the task feed (ADR 0018) with the rest of the item, and
-whether the plan is in today's My Day is read from it by the task rule, under the
-person's Clear My Day overnight setting (ADR 0032). It is not a window: it never moves
-the bar. Putting a plan tag that no item carries on My Day creates the item, with the
-tag as its title, the date, and a one-day window on that day for the person to place.
+[is read by the task rule](domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)
+(ADR 0032). It is not a window:
+[it never moves the bar](domain.invariants.md#invariant-putting-a-plan-on-my-day-never-moves-its-window).
+[A plan tag that no item carries gets one](requirements.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day)
+when it is put on My Day, with the tag as its title.
 
 It has no status and no percentage, because execution belongs to the [Task](domain.task.md#task). An item
 that gathers tasks shows their progress. An item that gathers none can be
-**completed by hand**: `completed_on` records the day, and reopening clears it.
+**completed by hand**: `completed_on` records the day, and
+[reopening clears it](domain.plan.invariants.md#invariant-reopening-clears-the-completion-day).
 Once tasks carry the item,
 [their progress wins](domain.plan.invariants.md#invariant-gathered-tasks-outrank-a-completion-by-hand)
 and the day is kept but not read. The id is stable across every reschedule,
@@ -148,8 +150,9 @@ It holds:
 - its `Milestone Kind`;
 - its optional `Repository Scope` and `Planning Lane`.
 
-A Milestone is an entity of this aggregate, not a degenerate Roadmap Item. It has
-no duration, rescheduling it moves one date rather than two, and "Is this late"
+A Milestone is an entity of this aggregate, not a degenerate Roadmap Item:
+[it is a day](domain.plan.invariants.md#invariant-a-milestone-is-a-day),
+rescheduling it moves one date rather than two, and "Is this late"
 is answered against a day rather than a span. It is also a dependency endpoint:
 work waits on a release, and a release waits on work. Both entities live in one
 aggregate so that a dependency between them is validated on one side of a
@@ -162,7 +165,8 @@ type: value-object
 aliases: [PlannedWindow, start, end, span]
 ```
 
-When an item is intended to run: `start` and `end`, both inclusive. Equality is
+When an item is intended to run: `start` and `end`,
+[both inclusive](domain.plan.invariants.md#invariant-a-window-counts-both-its-days). Equality is
 by value.
 
 It is inclusive on both ends because that is how a plan is spoken: "through the
@@ -249,8 +253,7 @@ drifts away from the title on purpose.
 
 Tags are **not required to be unique** across items:
 [two items may share one](domain.plan.invariants.md#invariant-two-items-may-share-a-tag)
-to group them. A tag names a grouping, so the plan reports the tags in use and the
-items under each.
+to group them. The plan reports the tags in use and the items under each.
 
 The [task](domain.task.md#task)'s tag picker offers every roadmap tag, and a
 devbook chapter names roadmap tags in its `roadmap` list. The tag's stability
