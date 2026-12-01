@@ -588,14 +588,15 @@ public sealed class ContextMapTests
 
         var layout = ContextMapLayout.Arrange(map);
 
-        Assert.Equal(14, layout.Cards.Count);
+        Assert.Equal(13, layout.Cards.Count);
         Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");
         // Devbook's component is generated from its building block (devbook:c4-update),
         // and devbook 1.38.0 neither writes a subdomain tag on a generated component nor
         // lets the workspace reopen one to add it, so its card reads untagged until it can.
-        Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug is "calendar" or "devbook", $"{c.Slug} names no tagged element"));
-        // The shell is the composition root, never a context (local ADR 0073 §6).
-        Assert.DoesNotContain(map.Contexts, c => c.Slug == "shell");
+        Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug is "devbook", $"{c.Slug} names no tagged element"));
+        // The shell and the Calendar are compositions, never contexts (local ADR 0073 §6):
+        // the Calendar keeps its domain folder, and its element's Composition tag leaves it off.
+        Assert.DoesNotContain(map.Contexts, c => c.Slug is "shell" or "calendar");
         Assert.Equal(map.Lines.Count, layout.Strokes.Count);
         var ids = map.Contexts.Select(c => c.Id).ToList();
         var pairs = map.Lines.Select(l => (ids.IndexOf(l.From), ids.IndexOf(l.To))).ToList();

@@ -51,7 +51,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
             capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
             goals = component "Goals" "Goals and impediments, and the pull requests that move them." "Class Library, Razor Class Library" "Supporting"
             events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." "Class Library, Razor Class Library" "Supporting"
-            calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library"
+            calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library" "Composition"
             brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
             insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library" "Supporting"
             devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"

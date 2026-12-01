@@ -155,9 +155,11 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var read = DomainViewContextMapPage.Read(view, catalog);
 
         Assert.Null(read.Problem);
-        Assert.Equal(14, read.Map.Contexts.Count);
+        Assert.Equal(13, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
-        Assert.Contains(read.Map.Contexts, context => context.Slug == "calendar");
+        // The Calendar is a composition, not a context (local ADR 0073 §6): its element's
+        // Composition tag leaves it off the map though its folder stays.
+        Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "calendar");
         // Every card is a context folder: the change journal, a landscape row of the
         // retired context-map.md with no folder, is no element any context.md names.
         Assert.All(read.Map.Contexts, context => Assert.NotNull(context.Slug));
@@ -166,8 +168,8 @@ public sealed class DomainViewContextMapPageTests : IDisposable
     }
 
     /// <summary>Every context folder of the repository's own devbook is listed —
-    /// as a row of the Domain menu, as a context the view loads, and as a card on
-    /// the Context map — whatever the map's table and fence happen to name. On 12
+    /// as a row of the Domain menu, as a context the view loads, and, unless it is a
+    /// composition, as a card on the Context map — whatever the map's table and fence happen to name. On 12
     /// Nov 2026 the view showed 12 of the 16 then on disk.</summary>
     [Fact]
     public async Task Every_context_folder_of_the_repositorys_own_devbook_is_listed()
@@ -191,7 +193,9 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var catalog = await DomainContextMapSource.CatalogAsync(services.GetRequiredService<C4DevbookStore>(), harness.RepositoryAlias);
         var read = DomainViewContextMapPage.Read(view, catalog);
         Assert.Null(read.Problem);
-        Assert.Equal(folders, read.Map.Contexts.Select(context => context.Slug).OfType<string>().Order(StringComparer.OrdinalIgnoreCase));
+        // Every folder but a composition's is a card: the Calendar's element is tagged
+        // Composition (local ADR 0073 §6).
+        Assert.Equal(folders.Where(name => name != "calendar"), read.Map.Contexts.Select(context => context.Slug).OfType<string>().Order(StringComparer.OrdinalIgnoreCase));
 
         var tree = await services.GetRequiredService<DevbookMenu>().LoadAsync(["domain"], harness.RepositoryAlias, TestContext.Current.CancellationToken);
         var root = Assert.Single(tree.Roots);
