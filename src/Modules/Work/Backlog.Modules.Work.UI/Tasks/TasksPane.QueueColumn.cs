@@ -183,7 +183,7 @@ public partial class TasksPane
 
         if (IsSessionQueuePlanSelected(bare))
         {
-            State.SelectRailItem(PlanRailItem.Plan, QueuePlanTag(bare), Today);
+            State.SelectRailItem(PlanRailItem.Plan, QueuePlanTag(bare));
             return;
         }
 
@@ -246,7 +246,7 @@ public partial class TasksPane
 
         if (TagText.Kind(tag) is TagKind.Plan && !State.IsRailItemSelected(PlanRailItem.Plan, tag))
         {
-            State.SelectRailItem(PlanRailItem.Plan, tag, Today);
+            State.SelectRailItem(PlanRailItem.Plan, tag);
         }
     }
 

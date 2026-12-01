@@ -872,7 +872,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="PlanRailItem.Plan"/>; ignored otherwise.</param>
     public bool IsRailItemSelected(PlanRailItem item, string? planTag = null) => item switch
     {
-        PlanRailItem.MyDay => MyDayOn is not null,
         PlanRailItem.NowAcrossPlans => NowAcrossPlansOnly,
         PlanRailItem.Plan => IsTagSelected(planTag),
         _ => false,
@@ -880,16 +879,15 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// Selects one item of the plan rail (local ADR 0072 §2): the list then shows that
-    /// plan or that list — today's My Day or the plan work in a session. One item at a time, so selecting one lets go of the others; selecting the
-    /// one already selected lets go of it, and the list is everything again. People and
-    /// general tags stay pressed, as a plan chip's press leaves them.
+    /// plan or the plan work in a session. One item at a time, so selecting one lets go of
+    /// the other, and of the header's My Day; selecting the one already selected lets go
+    /// of it, and the list is everything again. People and general tags stay pressed, as
+    /// a plan chip's press leaves them.
     /// </summary>
     /// <param name="item">The rail item.</param>
     /// <param name="planTag">The plan's tag, <c>+</c> and all, for
     /// <see cref="PlanRailItem.Plan"/>.</param>
-    /// <param name="today">The reader's local date, for <see cref="PlanRailItem.MyDay"/>:
-    /// the pane holds the clock.</param>
-    public void SelectRailItem(PlanRailItem item, string? planTag, DateOnly today)
+    public void SelectRailItem(PlanRailItem item, string? planTag)
     {
         if (item is PlanRailItem.Plan && TagText.Kind(planTag) is not TagKind.Plan)
         {
@@ -907,7 +905,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         {
             switch (item)
             {
-                case PlanRailItem.MyDay: MyDayOn = today; break;
                 case PlanRailItem.NowAcrossPlans: NowAcrossPlansOnly = true; break;
                 case PlanRailItem.Plan: _selectedTags.Add(planTag!.ToLowerInvariant()); break;
             }

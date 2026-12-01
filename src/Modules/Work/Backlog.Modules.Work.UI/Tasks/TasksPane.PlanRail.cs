@@ -116,7 +116,7 @@ public partial class TasksPane
     private int NowAcrossPlansCount => State.ScopedRows.Count(State.IsInPlanSession);
 
     private void OnRailItemPressed(PlanRailItem item, string? planTag = null) =>
-        State.SelectRailItem(item, planTag, Today);
+        State.SelectRailItem(item, planTag);
 
     /// <summary>The coloured text's slug, by run state: the badge wears it as
     /// <c>plan-rail__state--&lt;slug&gt;</c>.</summary>

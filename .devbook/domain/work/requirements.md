@@ -999,16 +999,16 @@ The Tasks list SHALL open on Plans in a window that never chose, and SHALL reope
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_My_Day_Now_and_each_plan_in_order_with_their_counts_and_no_Unplanned, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_Now_and_each_plan_in_order_with_their_counts_and_no_My_Day_or_Unplanned, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
 ```
 
-The Plans view SHALL list on its rail My Day, Now across plans, and each plan with a progress line, its done and total entry counts and its run state as text, in that order, and no Unplanned item.
+The Plans view SHALL list on its rail Now across plans and each plan with a progress line, its done and total entry counts and its run state as text, in that order, and no My Day or Unplanned item.
 
 #### Scenario: Plans in view
 
 - **Given** the plan `+zero-trust-auth` has 8 of 24 entries done and a running plan session, the plan `+gtd-para` is queued second, and 172 open entries carry no plan
 - **When** the person opens the Plans view
-- **Then** the rail lists My Day, Now across plans, `zero-trust-auth` with "8/24" and "Running", and `gtd-para` with "Queued 2nd", and no Unplanned item
+- **Then** the rail lists Now across plans, `zero-trust-auth` with "8/24" and "Running", and `gtd-para` with "Queued 2nd", and no My Day or Unplanned item
 
 ### Requirement: The selected plan reads as Now, Next and Later
 

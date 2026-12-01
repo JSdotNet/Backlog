@@ -4451,7 +4451,14 @@
     /// <summary>Turning the scope on pins it to today. The date is read here rather
     /// than in the state for the reason <c>#feature-my-day</c> gives: membership is
     /// arithmetic against the reader's local date, and one place reads it.</summary>
-    private void OnMyDayFilterChanged(bool pressed) => State.SetMyDayFilter(pressed ? Today : null);
+    private void OnMyDayFilterChanged(bool pressed)
+    {
+        // In Plans the sun is My Day's one control since it left the rail (local ADR
+        // 0072 §2), so pressing it does what the rail item did: lets go of a plan or Now
+        // across plans, so Plans today shows over the whole of today rather than one plan.
+        if (pressed && PlansGrouped) State.LetGoOfPlanSelection();
+        State.SetMyDayFilter(pressed ? Today : null);
+    }
 
     // --- The detail pane ---------------------------------------------------
 
@@ -7135,10 +7142,11 @@
     private static readonly TaskListGrouping[] ListGroupings = [TaskListGrouping.Plans, TaskListGrouping.Flat];
 
     /// <summary>
-    /// The Plans view's rail (local ADR 0072 §2), top to bottom: My Day, Now across
-    /// plans, each plan with a 2px progress line, done/total and its run state as
-    /// coloured text. No Unplanned: the entries in no plan are Flat's (§3). Each item is
-    /// a toggle: pressed, the list shows that plan or that list; pressed again, everything. One item at a time — see
+    /// The Plans view's rail (local ADR 0072 §2), top to bottom: Now across plans, then
+    /// each plan with a 2px progress line, done/total and its run state as coloured text.
+    /// No My Day — the header's sun is its control — and no Unplanned, which is Flat's
+    /// (§3). Each item is a toggle: pressed, the list shows that plan or that list; pressed
+    /// again, everything. One item at a time — see
     /// <see cref="TasksDesktopState.SelectRailItem"/>.
     /// </summary>
     private RenderFragment RenderPlanRail()
@@ -7147,17 +7155,6 @@
 
         return @<nav class="plan-rail" aria-label="Plans" data-testid="plan-rail">
             <div class="plan-rail__heading" data-testid="plan-rail-heading">Plans · @plans.Count</div>
-            <ToggleButton BaseClass="plan-rail__item"
-                          PressedCssClass="plan-rail__item--selected"
-                          Pressed="@State.IsRailItemSelected(PlanRailItem.MyDay)"
-                          TestId="plan-rail-myday"
-                          Title="Show what is in today's My Day"
-                          PressedChanged="_ => OnRailItemPressed(PlanRailItem.MyDay)">
-                <span class="plan-rail__line">
-                    <span class="plan-rail__name">My Day</span>
-                    <Badge BaseClass="plan-rail__count" Kind="" TestId="plan-rail-count">@MyDayCount</Badge>
-                </span>
-            </ToggleButton>
             <ToggleButton BaseClass="plan-rail__item"
                           PressedCssClass="plan-rail__item--selected"
                           Pressed="@State.IsRailItemSelected(PlanRailItem.NowAcrossPlans)"

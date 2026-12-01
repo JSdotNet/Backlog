@@ -879,12 +879,12 @@ view carry.
 
 **Plans** sets a plan rail beside the main column. The rail lists, top to bottom:
 
-- **My Day**, the plans and tasks picked for today;
 - **Now, across plans**, the entries in a session in any plan;
 - each plan, with a thin progress line, `done/total` and its run state as text, such
   as `Running`, `Queued 2nd`, `Blocked` or `2 ready`.
 
-The rail lists plans only; the entries in no plan are under **Flat**.
+The rail lists plans only; the entries in no plan are under **Flat**, and the plans and
+tasks picked for today are the header's **My Day** filter.
 
 The main column shows the plan selected on the rail, expanded in three groups:
 

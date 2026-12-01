@@ -269,7 +269,7 @@ public sealed class FlatListTests
         using var host = seeded.Host;
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
-        host.State.SelectRailItem(PlanRailItem.Plan, "+zta", Today);
+        host.State.SelectRailItem(PlanRailItem.Plan, "+zta");
         pane.WaitForAssertion(() => Assert.Equal("+zta", host.State.SelectedPlan));
 
         pane.Render(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
