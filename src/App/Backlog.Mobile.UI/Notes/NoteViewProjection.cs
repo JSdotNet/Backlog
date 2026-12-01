@@ -195,18 +195,35 @@ public sealed class NoteViewProjection : IDisposable
     /// titled with the day, <c>yyyy-MM-dd</c> — by the day's first line. Queued and
     /// written into the view as any note edit is, so it is saved on the phone first.
     /// Answers the journal note, or null for words that are blank.
+    /// <para>
+    /// <paramref name="photos"/> name files already placed in the outbox folder, as a
+    /// note's do: they are attached to the day's journal note in the same write, each
+    /// renamed after the line's time (<see cref="JournalLine.PhotoName"/>) so the
+    /// timeline can mark the line that brought it.
+    /// </para>
     /// </summary>
     public Task<NoteViewRow?> AppendJournalLineAsync(
         string? text,
         string? life = null,
         bool isTask = false,
+        CancellationToken cancellationToken = default) =>
+        AppendJournalLineAsync(text, life, isTask, photos: null, cancellationToken);
+
+    /// <inheritdoc cref="AppendJournalLineAsync(string?, string?, bool, CancellationToken)"/>
+    public Task<NoteViewRow?> AppendJournalLineAsync(
+        string? text,
+        string? life,
+        bool isTask,
+        IReadOnlyList<AttachmentMetadata>? photos,
         CancellationToken cancellationToken = default)
     {
         var local = _clock.GetLocalNow().DateTime;
-        var line = JournalLine.Format(TimeOnly.FromDateTime(local), text, life, isTask);
+        var time = TimeOnly.FromDateTime(local);
+        var line = JournalLine.Format(time, text, life, isTask);
         if (line is null) return Task.FromResult<NoteViewRow?>(null);
 
         var day = DateOnly.FromDateTime(local);
+        IReadOnlyList<AttachmentMetadata> named = [.. (photos ?? []).Select(photo => photo with { Name = JournalLine.PhotoName(time, photo.Name) })];
 
         return WriteAsync(
             rows =>
@@ -215,13 +232,19 @@ public sealed class NoteViewProjection : IDisposable
 
                 if (JournalOf(rows, day) is not { } current)
                 {
-                    return (NewNote(Guid.CreateVersion7(), JournalLine.TitleOf(day), line, [], now, NoteFold.JournalKind), []);
+                    return (NewNote(Guid.CreateVersion7(), JournalLine.TitleOf(day), line, named, now, NoteFold.JournalKind), [.. named.Select(file => file.Id)]);
                 }
 
+                var added = named.Where(file => current.Attachments.All(held => held.Id != file.Id)).ToList();
+                IReadOnlyList<AttachmentMetadata> files = [.. current.Attachments, .. added];
                 var body = string.IsNullOrEmpty(current.Body) ? line : current.Body.TrimEnd() + "\n" + line;
                 var stamp = now > current.UpdatedAt ? now : current.UpdatedAt.AddTicks(1);
 
-                return (new TaskChange(current.Id, stamp, DeletedAt: null, current.Note with { ContentMd = body }), []);
+                return (new TaskChange(current.Id, stamp, DeletedAt: null, current.Note with
+                {
+                    ContentMd = body,
+                    Attachments = files.Count > 0 ? files : null,
+                }), [.. added.Select(file => file.Id)]);
             },
             cancellationToken);
     }

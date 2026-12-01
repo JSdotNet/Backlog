@@ -1977,6 +1977,28 @@ The desktop SHALL append each line of a journal item that the Brain's file for i
 - **Then** the day's file holds each line once, the second appended with `#phone`
 - **And** the journal item is still on the phone
 
+### Requirement: The Journal tab writes a stamped line into today's journal
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_journal_tab_follows_inbox_and_opens_on_today, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Send_stamps_the_time_and_writes_the_line_into_today_s_journal_note, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_task_line_reads_inbox_tonight_and_the_toggle_is_dropped_after_it, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_lens_chips_narrow_the_timeline_to_one_life, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_photo_goes_with_the_next_line_and_marks_it]
+```
+
+The phone SHALL offer a Journal tab after Inbox that opens on today's lines, and its send SHALL write the composer's words into today's journal item stamped with the time now, tagged with the composer's life and marked `[ ]` when → task is on.
+
+#### Scenario: A task line from the Journal tab
+
+- **Given** the Journal tab open on today at 09:12, its life Personal and → task on
+- **When** the reader writes "buy a hinge" and presses send
+- **Then** today's journal item ends `- 09:12 [ ] buy a hinge #personal`
+- **And** the timeline shows the line with Personal and → inbox tonight, and → task is off again
+
+#### Scenario: One life at a time
+
+- **Given** today's journal with a work line, a personal line and a line with neither
+- **When** the reader presses Work
+- **Then** the timeline shows the work line only, and All shows all three
+
 ## Recordings on a note
 
 ```meta

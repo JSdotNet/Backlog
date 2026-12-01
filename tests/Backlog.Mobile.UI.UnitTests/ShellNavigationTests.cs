@@ -7,14 +7,14 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// A paired phone: two tabs that open on Today — no Notes tab, since notes are in
+/// A paired phone: three tabs that open on Today — no Notes tab, since notes are in
 /// the Inbox — a status line, and a draft that is still in the Inbox's field when
 /// the person comes back to it.
 /// </summary>
 public sealed class ShellNavigationTests
 {
     [Fact]
-    public void A_paired_phone_opens_on_today_with_two_tabs_and_today_lit()
+    public void A_paired_phone_opens_on_today_with_three_tabs_and_today_lit()
     {
         using var host = ShellHost.Paired();
 
@@ -23,8 +23,8 @@ public sealed class ShellNavigationTests
         app.WaitForAssertion(() => Assert.Equal("Today", app.Find("h1").TextContent));
 
         var tabs = app.FindAll("[data-testid='tab-bar'] a");
-        Assert.Equal(["Today", "Inbox"], tabs.Select(tab => tab.TextContent.Trim()));
-        Assert.Equal(["", "inbox"], tabs.Select(tab => tab.GetAttribute("href")));
+        Assert.Equal(["Today", "Inbox", "Journal"], tabs.Select(tab => tab.TextContent.Trim()));
+        Assert.Equal(["", "inbox", "journal"], tabs.Select(tab => tab.GetAttribute("href")));
         Assert.Contains("tab-bar__tab--active", app.Find("[data-testid='tab-bar-today']").ClassList);
         Assert.DoesNotContain("tab-bar__tab--active", app.Find("[data-testid='tab-bar-inbox']").ClassList);
 

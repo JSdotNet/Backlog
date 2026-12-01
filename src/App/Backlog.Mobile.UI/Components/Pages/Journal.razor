@@ -1,0 +1,432 @@
+@page "/journal"
+@using System.Globalization
+@using Backlog.Mobile.UI.Notes
+@using Backlog.Mobile.UI.TalkNotes
+@inject NoteViewProjection Notes
+@inject DeviceOutbox Outbox
+@inject TalkNoteFiles Files
+@inject TalkNoteComposer Composer
+@inject IAttachmentPicker Picker
+@inject ISpeechTranscriber Speech
+@inject TimeProvider Clock
+@inject AppLifecycle Lifecycle
+@implements IDisposable
+
+<PageTitle>Journal</PageTitle>
+
+@*
+    The phone's journal, on today (.devbook/domain/inbox/features.md#journal-on-the-phone,
+    local ADR 0076 §7): the day's lines as a timeline and a composer pinned above the
+    tab bar. Sending stamps the line with the time now and writes it into today's
+    journal note through NoteViewProjection.AppendJournalLineAsync, so it is saved on
+    the phone first and synced as a note is; the desktop appends it to the Brain's day
+    file. There is no save button and no title: a line is a thought, not a note.
+
+    The header names the day and says where its journal stands: Synced, or Waiting to
+    sync while the outbox still holds an edit of today's journal note. The All / Work /
+    Personal chips narrow the timeline to one life; a line with no life tag shows
+    under All only, as the desktop's lens shows it (ADR 0076 §1).
+
+    Each line shows its time, its words, its life, "→ inbox tonight" while it is a
+    task line - its [ ] reaches the Inbox at the end of the day, from the desktop -
+    and a photo mark when a photo was sent with it. The line names no photo: the
+    photo is attached to the day's journal note under a name that starts with the
+    line's time (JournalLine.PhotoName), which is what the mark reads.
+
+    The composer keeps its life between lines - a person jots a run of work lines -
+    and drops → task after each line, which is a decision about that line alone.
+    Dictation appends to the words, as it does in a note. Every control is at least
+    44px (accessibility.md#target-sizes-and-text).
+*@
+
+@{
+    var today = Today;
+    var row = Notes.Journal(today);
+    var entries = JournalLine.Parse(row?.Body);
+    var photoTimes = JournalLine.PhotoTimes((row?.Attachments ?? []).Select(file => file.Name));
+    var shown = entries.Where(entry => _lens == LensAll || entry.Life == _lens).ToList();
+}
+
+<section class="journal-today" data-testid="journal-today">
+    <header class="journal-today__header">
+        <div class="journal-today__titles">
+            <h1 class="journal-today__title">Today</h1>
+            <span class="journal-today__date" data-testid="journal-date">@today.ToString("dddd d MMMM", CultureInfo.InvariantCulture)</span>
+        </div>
+        @if (row is not null)
+        {
+            <span class="journal-today__sync @(_waiting ? "journal-today__sync--waiting" : null)"
+                  role="status" data-testid="journal-sync">@(_waiting ? "Waiting to sync" : "Synced")</span>
+        }
+    </header>
+
+    <ButtonGroup CssClass="journal-today__lenses" AriaLabel="Show entries" TestId="journal-lenses" data-roving-buttons>
+        @foreach (var (lens, label) in Lenses)
+        {
+            <ToggleButton Pressed="@(_lens == lens)"
+                          PressedChanged="_ => _lens = lens"
+                          CssClass="journal-today__lens"
+                          tabindex="@(_lens == lens ? "0" : "-1")"
+                          TestId="@($"journal-lens-{lens}")">@label</ToggleButton>
+        }
+    </ButtonGroup>
+
+    @if (shown.Count == 0)
+    {
+        <EmptyState Title="@(entries.Count == 0 ? "Nothing jotted today" : "No lines in this life today")"
+                    Description="@(entries.Count == 0 ? "Write a line below. It is stamped with the time and kept in today's journal." : "Lines for the other life are under All.")"
+                    TestId="journal-empty" />
+    }
+    else
+    {
+        <ol class="journal-today__entries" aria-label="Entries" data-testid="journal-entries">
+            @foreach (var entry in shown)
+            {
+                <li class="journal-entry" data-testid="journal-entry">
+                    <span class="journal-entry__time" data-testid="journal-entry-time">@entry.Time</span>
+                    <div class="journal-entry__body">
+                        <span class="journal-entry__text" data-testid="journal-entry-text">@entry.Text</span>
+                        @if (entry.Life is not null || entry.IsTask || entry.IsSent || photoTimes.Contains(entry.Time))
+                        {
+                            <span class="journal-entry__marks">
+                                @if (entry.Life is { } life)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="life" Slug="@life" TestId="journal-entry-life">@LifeLabel(life)</Badge>
+                                }
+                                @if (entry.IsTask)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="task" TestId="journal-entry-task"
+                                           Title="A task line: it reaches the Inbox at the end of the day">→ inbox tonight</Badge>
+                                }
+                                else if (entry.IsSent)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="sent" TestId="journal-entry-sent">→ in the Inbox</Badge>
+                                }
+                                @if (photoTimes.Contains(entry.Time))
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="photo" TestId="journal-entry-photo" Title="A photo was sent with this line">
+                                        <ImageIcon Size="12" /> photo
+                                    </Badge>
+                                }
+                            </span>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+
+    <div class="journal-composer" role="group" aria-label="New entry" data-testid="journal-composer">
+        @if (Picker is WebAttachmentPicker web)
+        {
+            <WebAttachmentInputs Picker="web" />
+        }
+
+        @if (_status is not null)
+        {
+            <Alert Message="@_status" Role="status" BaseClass="journal-composer__status" TestId="journal-status" />
+        }
+
+        <div class="journal-composer__toggles">
+            <AppButton OnClick="ToggleLife" CssClass="@($"journal-composer__life journal-composer__life--{_life}")"
+                       aria-label="@($"Life: {LifeLabel(_life)}. Switch to {LifeLabel(Other(_life))}")"
+                       title="@($"Switch to {LifeLabel(Other(_life))}")"
+                       TestId="journal-life">@LifeLabel(_life)</AppButton>
+            <ToggleButton Pressed="_isTask" PressedChanged="pressed => _isTask = pressed"
+                          CssClass="journal-composer__task"
+                          Title="Write the line as a task: it goes to the Inbox tonight"
+                          TestId="journal-task">→ task</ToggleButton>
+            @if (_photo is { } photo)
+            {
+                <AppButton Variant="ButtonVariant.Ghost" OnClick="RemovePhoto" CssClass="journal-composer__photo-chip"
+                           aria-label="@($"Remove the photo {photo.Name}")" TestId="journal-photo-remove">
+                    <Icon><ImageIcon Size="16" /></Icon>
+                    <ChildContent>Photo ×</ChildContent>
+                </AppButton>
+            }
+        </div>
+
+        <div class="journal-composer__row">
+            <TextArea Value="@_draft" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
+                      Placeholder="What's happening?" Rows="2" Bare="true" TestId="journal-draft" />
+            <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync"
+                          Disabled="@(_speechSupported != true)"
+                          AriaLabel="@(_listening ? "Stop dictating" : "Dictate")"
+                          Title="@(_listening ? "Stop dictating" : "Dictate")"
+                          CssClass="journal-composer__tool" TestId="journal-dictate">
+                <MicIcon Size="18" />
+            </ToggleButton>
+            <IconButton AriaLabel="@(_canTakePhoto ? "Take photo" : "Choose a photo")"
+                        Title="@(_canTakePhoto ? "Take photo" : "Choose a photo")"
+                        Disabled="_picking" OnClick="PickPhotoAsync"
+                        CssClass="journal-composer__tool" TestId="journal-photo">
+                <CameraIcon Size="18" />
+            </IconButton>
+            <IconButton AriaLabel="Add entry" Title="Add entry" Disabled="@(!CanSend)" OnClick="SendAsync"
+                        CssClass="journal-composer__tool journal-composer__send" TestId="journal-send">
+                <ChevronUpIcon Size="20" />
+            </IconButton>
+        </div>
+    </div>
+</section>
+
+@code {
+    private const string LensAll = "all";
+    private const string Work = "work";
+    private const string Personal = "personal";
+
+    private static readonly (string Lens, string Label)[] Lenses = [(LensAll, "All"), (Work, "Work"), (Personal, "Personal")];
+
+    private string _lens = LensAll;
+    private string _life = Work;
+    private bool _isTask;
+    private string _draft = string.Empty;
+    private DraftAttachment? _photo;
+    private bool _sending;
+    private bool _waiting;
+    private bool _disposed;
+    private string? _status;
+
+    private bool? _speechSupported;
+    private bool _listening;
+    private DictationSession? _dictation;
+
+    private bool _canTakePhoto;
+    private bool _picking;
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    private bool CanSend => !_sending && _draft.Trim().Length > 0;
+
+    private DictationSession Dictation => _dictation ??= new DictationSession(Speech);
+
+    private static string LifeLabel(string life) => life == Personal ? "Personal" : "Work";
+
+    private static string Other(string life) => life == Personal ? Work : Personal;
+
+    protected override void OnInitialized()
+    {
+        Notes.Changed += OnChanged;
+        Outbox.Changed += OnChanged;
+        Lifecycle.Resumed += OnResumed;
+        if (Picker is WebAttachmentPicker web) web.Unrequested += OnUnrequestedAsync;
+        RefreshWaiting();
+    }
+
+    /// <summary>Asked after the first render, as the note page asks: prerendered on the
+    /// server there is no browser to ask. A pull then brings a line another phone wrote
+    /// today; one that does not answer leaves the day as the phone holds it.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _canTakePhoto = await Picker.CanTakePhotoAsync();
+        _speechSupported = await Speech.IsSupportedAsync();
+        StateHasChanged();
+
+        await PullAsync();
+    }
+
+    private async Task PullAsync()
+    {
+        try
+        {
+            await Notes.PullAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The day is drawn from what the phone holds; the status line says sync is offline.
+        }
+    }
+
+    private void OnResumed() => _ = InvokeAsync(PullAsync);
+
+    private void OnChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+
+            RefreshWaiting();
+            StateHasChanged();
+        });
+    }
+
+    private void RefreshWaiting() =>
+        _waiting = Notes.Journal(Today) is { } row && NoteOutboxKind.Holds(Outbox, row.Id);
+
+    private void OnDraftChanged(string value) => _draft = value ?? string.Empty;
+
+    private void ToggleLife() => _life = Other(_life);
+
+    /// <summary>
+    /// Writes the line into today's journal, stamped with the time now, tagged with the
+    /// composer's life and marked a task when → task is on, with the photo when one is
+    /// waiting. The words, the photo and → task are cleared once it is kept; the life
+    /// stays. A write that fails keeps everything and says why.
+    /// </summary>
+    private async Task SendAsync()
+    {
+        if (!CanSend) return;
+
+        _sending = true;
+        _status = null;
+
+        try
+        {
+            IReadOnlyList<AttachmentMetadata>? photos = _photo is { } photo
+                ? [await Composer.PrepareAsync(photo, sendOriginals: false)]
+                : null;
+
+            var written = await Notes.AppendJournalLineAsync(_draft, _life, _isTask, photos);
+            if (written is null) return;
+
+            _draft = string.Empty;
+            _isTask = false;
+            _photo = null;
+            RefreshWaiting();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _status = $"Couldn't keep the line: {ex.Message}";
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task PickPhotoAsync()
+    {
+        _picking = true;
+        _status = null;
+
+        try
+        {
+            var pick = _canTakePhoto
+                ? await Picker.TakePhotoAsync(CancellationToken.None)
+                : await Picker.PickPicturesAsync(CancellationToken.None);
+            await AddAsync(pick);
+        }
+        finally
+        {
+            _picking = false;
+        }
+    }
+
+    /// <summary>Files set on the harness's input without a button press — Playwright's
+    /// way in — are taken like any other pick.</summary>
+    private Task OnUnrequestedAsync(AttachmentPick pick) => InvokeAsync(async () =>
+    {
+        await AddAsync(pick);
+        StateHasChanged();
+    });
+
+    /// <summary>
+    /// Stages the first picture picked, on the device at once — a browser file is
+    /// readable only until the next pick — to go with the next line. One photo a line:
+    /// a second pick replaces the first. A file that is no picture, or one the service
+    /// would refuse, is not kept and the line says why.
+    /// </summary>
+    private async Task AddAsync(AttachmentPick pick)
+    {
+        if (pick.IsError)
+        {
+            _status = pick.Error;
+            return;
+        }
+
+        if (pick.Files.FirstOrDefault() is not { } file) return;
+
+        try
+        {
+            var staged = await Files.StageAsync(file, alreadyOnStrip: 0);
+
+            if (!staged.IsPicture)
+            {
+                TalkNoteFiles.Discard(staged);
+                _status = $"{file.Name} is not a photo.";
+            }
+            else if (staged.Refusal is { } refusal)
+            {
+                TalkNoteFiles.Discard(staged);
+                _status = refusal;
+            }
+            else
+            {
+                if (_photo is { } replaced) TalkNoteFiles.Discard(replaced);
+                _photo = staged;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _status = $"Couldn't attach {file.Name}: {ex.Message}";
+        }
+    }
+
+    /// <summary>Takes the waiting photo off the next line and drops its staged copy.</summary>
+    private void RemovePhoto()
+    {
+        if (_photo is { } photo) TalkNoteFiles.Discard(photo);
+        _photo = null;
+    }
+
+    private async Task OnSpeechToggledAsync(bool pressed)
+    {
+        if (!pressed)
+        {
+            await Dictation.StopAsync();
+            return;
+        }
+
+        _listening = true;
+        _status = null;
+
+        // Not awaited: ListenAsync ends when recognition does, and the pressed state has
+        // to reach the screen before that.
+        _ = ListenAsync();
+    }
+
+    private async Task ListenAsync()
+    {
+        var result = await Dictation.ListenAsync(InvokeAsync, status =>
+        {
+            if (_disposed) return;
+
+            _status = status;
+            StateHasChanged();
+        });
+
+        _listening = false;
+
+        if (result.IsError)
+        {
+            _status = result.Error;
+        }
+        else if (result.Text.Length == 0)
+        {
+            _status = "Nothing was heard.";
+        }
+        else
+        {
+            _status = null;
+            var existing = _draft.TrimEnd();
+            _draft = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+        }
+
+        if (!_disposed) await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Notes.Changed -= OnChanged;
+        Outbox.Changed -= OnChanged;
+        Lifecycle.Resumed -= OnResumed;
+        if (Picker is WebAttachmentPicker web) web.Unrequested -= OnUnrequestedAsync;
+
+        _ = Dictation.LeaveAsync().AsTask();
+    }
+}

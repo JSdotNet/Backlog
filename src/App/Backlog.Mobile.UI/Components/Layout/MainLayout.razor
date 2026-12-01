@@ -35,7 +35,7 @@
     There is no Notes tab: notes and meetings are listed in the Inbox
     (.devbook/design/interaction-guidelines.md#phone-inbox).
 
-    The Stand-up tab sits after Inbox, and Notifications when that shows, once a desktop has sent the
+    The Stand-up tab sits after Journal, and Notifications when that shows, once a desktop has sent the
     stand-up, which the phone reads as holding a stand-up context
     (GoalsViewProjection.HoldsStandUp).
     The layout pulls Goals once it is drawn, again when the app comes back to
@@ -56,7 +56,10 @@
     action is the way back a phone has: pairing again, through the status line's
     own forget dialog, which says what becomes of anything still waiting.
 
-    The Notifications tab follows Inbox once the phone holds a notification
+    The Journal tab follows Inbox on every paired phone and opens on today's journal
+    (.devbook/domain/inbox/features.md#journal-on-the-phone).
+
+    The Notifications tab follows Journal once the phone holds a notification
     (NotificationViewProjection.HoldsAny): a desktop pushes them only with its
     notifications feature on, so a phone whose desktops have it off never shows
     the tab. It is icon-only - the bell, with the word as its hidden name and
@@ -138,6 +141,7 @@
     // (.devbook/design/interaction-guidelines.md#phone-tab-bar).
     private static readonly RenderFragment TodayGlyph = @<SunIcon Size="20" />;
     private static readonly RenderFragment InboxGlyph = @<InboxIcon Size="20" />;
+    private static readonly RenderFragment JournalGlyph = @<ScrollTextIcon Size="20" />;
     private static readonly RenderFragment StandUpGlyph = @<TargetIcon Size="20" />;
     private static readonly RenderFragment NotificationsGlyph = @<BellIcon Size="20" />;
     private static readonly RenderFragment EventsGlyph = @<CalendarIcon Size="20" />;
@@ -146,17 +150,21 @@
     private static readonly NavItem EventsTab = new("events", "Events", Icon: EventsGlyph);
 
     // No Notes tab: notes and meetings are listed in the Inbox
-    // (.devbook/design/interaction-guidelines.md#phone-inbox).
+    // (.devbook/design/interaction-guidelines.md#phone-inbox). The Journal tab follows
+    // Inbox on every phone: a line is jotted there, and it opens on today
+    // (.devbook/domain/inbox/features.md#journal-on-the-phone).
     private static readonly IReadOnlyList<NavItem> TabsWithoutStandUp =
     [
         new("", "Today", Match: true, Icon: TodayGlyph),
-        new("inbox", "Inbox", Icon: InboxGlyph)
+        new("inbox", "Inbox", Icon: InboxGlyph),
+        new("journal", "Journal", Icon: JournalGlyph)
     ];
 
     private static readonly IReadOnlyList<NavItem> TabsWithStandUp =
     [
         new("", "Today", Match: true, Icon: TodayGlyph),
         new("inbox", "Inbox", Icon: InboxGlyph),
+        new("journal", "Journal", Icon: JournalGlyph),
         new("standup", "Stand-up", Icon: StandUpGlyph)
     ];
 
@@ -181,10 +189,10 @@
             // Last: after the stand-up, events are what a person looks ahead to.
             if (EventView.IsOffered) tabs = [.. tabs, EventsTab];
 
-            // After Inbox: both are what reached the phone, and a question waiting is the
-            // tab a person comes back for. With no Notes tab the bar holds five at most:
-            // Today, Inbox, Notifications, Stand-up and Events.
-            return Notifications.HoldsAny ? [.. tabs.Take(2), NotificationsTab, .. tabs.Skip(2)] : tabs;
+            // After Inbox and Journal: what reached the phone, and a question waiting is
+            // the tab a person comes back for. The bar holds six at most: Today, Inbox,
+            // Journal, Notifications, Stand-up and Events.
+            return Notifications.HoldsAny ? [.. tabs.Take(3), NotificationsTab, .. tabs.Skip(3)] : tabs;
         }
     }
 
