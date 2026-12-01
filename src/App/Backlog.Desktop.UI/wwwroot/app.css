@@ -13259,6 +13259,213 @@ a.pull-request-detail-checks__name:hover {
     gap: var(--spacing-md);
 }
 
+/* The Books shelf (local ADR 0076 §6, the canvas's "Books — shelf"): the lists
+   and Add book on one line, then the table and the selected book side by side,
+   the book dropping under the table when the pane is narrow. */
+.brain-books {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    min-width: 0;
+}
+
+.brain-books__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__add {
+    margin-left: auto;
+}
+
+.brain-books__count {
+    color: var(--color-text-secondary);
+}
+
+.brain-books__body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+}
+
+.brain-books__list {
+    flex: 999 1 36rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-books__filters {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__filter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__filter-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__heading {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-books__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.brain-books__pick {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-books__pick:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width-2);
+}
+
+.brain-books__line {
+    max-width: 28rem;
+    overflow: hidden;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The list box is already the raised surface, so the selected row is tinted
+   with the brand, as other selected rows are, rather than one surface up. */
+.brain-books__row--selected {
+    background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
+}
+
+.brain-books__stars {
+    color: var(--integration-live);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.brain-books__detail {
+    flex: 1 1 18rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.brain-books__detail-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__detail-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.brain-books__detail-by,
+.brain-books__read {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__rating {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.brain-books__star {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--font-size-xl);
+    line-height: 1;
+}
+
+.brain-books__star:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: calc(-1 * var(--border-width-2));
+}
+
+.brain-books__glyph {
+    color: var(--color-text-disabled);
+}
+
+.brain-books__glyph--on {
+    color: var(--integration-live);
+}
+
+.brain-books__mark-read {
+    align-self: flex-start;
+}
+
+.brain-books__path {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* Add book: the fields stacked, the series and its index side by side. */
+.brain-books-add__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.brain-books-add__series {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.brain-books-add__series > :first-child {
+    flex: 1 1 14rem;
+}
+
+.brain-books-add__index {
+    flex: 0 1 6rem;
+}
+
 /* The version control wears the same quiet pill as the atlas toggle — it is the
    toggle's neighbour on the strip, and two differently shaped buttons on one
    line would read as two different kinds of thing. What it does not share is the

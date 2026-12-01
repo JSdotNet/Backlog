@@ -38,6 +38,12 @@ public interface IDevbookPaneMode
     /// <summary>One tab's panel.</summary>
     RenderFragment RenderTab(DevbookPaneModeTab tab);
 
+    /// <summary>Whether the mode draws <paramref name="tab"/> whole — a view of its
+    /// own in place of the chapter tree and the chapter beside it, as the Brain's
+    /// Books shelf is (local ADR 0076 §6). The pane then draws no menu for it, and
+    /// <see cref="RenderTab"/> is handed the tab. None by default.</summary>
+    bool DrawsWholeTab(DevbookTab tab) => false;
+
     /// <summary>The body while there is no tab to show.</summary>
     RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message);
 
@@ -99,7 +105,12 @@ public sealed record DevbookPaneModeTab(
     string? SelectedPath,
     EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter,
     Func<string, string?>? TaskTitleFor,
-    EventCallback<string> OnOpenTask);
+    EventCallback<string> OnOpenTask)
+{
+    /// <summary>The tab on screen, as the source listed it; null when the pane
+    /// does not know it.</summary>
+    public DevbookTab? Tab { get; init; }
+}
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>
 public enum DevbookPaneModeStatus

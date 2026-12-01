@@ -90,9 +90,28 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         await context.OpenNoteAsync(inbox.Folder, path);
     }
 
+    private IBrainBookShelf? Shelf => services.GetService<IBrainBookShelf>();
+
+    /// <summary>The Books collection is drawn whole, as the shelf (local ADR 0076
+    /// §6), where the host composed one; every other tab is the chapter tree and
+    /// the note.</summary>
+    public bool DrawsWholeTab(DevbookTab tab) =>
+        tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
+
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
+
+        if (tab.Tab is { } shown && DrawsWholeTab(shown) && Shelf is { } shelf)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainBookShelfView>(0);
+                builder.AddComponentParameter(1, nameof(BrainBookShelfView.Shelf), shelf);
+                builder.AddComponentParameter(2, nameof(BrainBookShelfView.Source), Source);
+                builder.CloseComponent();
+            };
+        }
 
         return builder =>
         {

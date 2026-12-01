@@ -1622,3 +1622,72 @@ The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `
 - **Given** `archive/processed` listed under `## Ignore`, and notes in `archive/` and `archive/processed/`
 - **When** the reader opens the Archive tab
 - **Then** it lists the note in `archive/` and not those in `archive/processed/`
+
+## Books shelf
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.md#book, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The Books tab is the shelf
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_is_the_shelf_with_read_first_in_series_order, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
+```
+
+The system SHALL show the Books tab as a shelf with no chapter tree: Read and Wishlist with their counts from `status`, and a table of title with the note's first line, series and index, author and, on Read, the rating as stars, sorted by series then `series-index` with standalone books last.
+
+#### Scenario: A shelf of read books
+
+- **Given** five read books, two of them in one series, and one on the wishlist
+- **When** the reader opens the Books tab
+- **Then** Read shows 5 and Wishlist 1
+- **And** the table lists the series books by index, the standalone book last
+
+### Requirement: Author narrows the series chips
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.An_author_narrows_the_series_chips_and_standalone_and_search_filter]
+```
+
+The system SHALL filter the shelf by a search over title, author and series, by an Author chip and by a Series chip or Standalone, and SHALL narrow the Series chips to the picked author's series.
+
+#### Scenario: Picking an author
+
+- **Given** books by two authors, each with their own series
+- **When** the reader picks one author
+- **Then** the Series chips list only that author's series, then Standalone
+
+### Requirement: Shelf changes land in the book's own file
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
+```
+
+The system SHALL write a rating, given only on a read book, a note and Mark as read into the selected book's `meta` block or body and nowhere else, leaving every other line as it was, and Mark as read SHALL set `status: read` and add the current month to `read`.
+
+#### Scenario: Mark as read
+
+- **Given** a wishlist book with no `read` field
+- **When** the reader selects it and presses Mark as read
+- **Then** its file says `status: read` and `read:` the current month
+- **And** it moves to Read, where it takes a rating
+
+### Requirement: Add book writes from the template
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance]
+```
+
+The system SHALL write Add book's title, author, series, index and Read or Wishlist as a new note `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields without one, and SHALL never overwrite a file.
+
+#### Scenario: A slug already taken
+
+- **Given** `resources/books/dune.md` exists
+- **When** the reader adds a book titled Dune
+- **Then** it is written to `resources/books/dune-2.md` and `dune.md` is unchanged

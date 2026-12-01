@@ -59,6 +59,7 @@ public sealed class BrainCollectionTabsTests : IDisposable
         var books = tabs.Single(tab => tab.Label == "Books");
         Assert.Equal(["Work/resources/clean-code.md", "resources/books/dune.md"], books.Chapters);
         Assert.False(books.NewestFirst);
+        Assert.Equal("book", books.NoteType);
     }
 
     [Fact]

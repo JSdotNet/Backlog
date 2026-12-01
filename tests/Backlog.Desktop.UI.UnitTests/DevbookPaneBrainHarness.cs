@@ -117,6 +117,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         context.Services.AddSingleton<IDevbookPersonalSource>(brain);
         context.Services.AddSingleton<IBrainSettings>(settings);
         if (noteWriter) context.Services.AddSingleton<IBrainNoteWriter>(new BrainNoteWriter(brain));
+        context.Services.AddSingleton<IBrainBookShelf>(new BrainBookShelf(brain));
         context.Services.AddBrainPane();
         var git = new ScriptedGitRepositoryService();
         context.Services.AddSingleton<ILocalGitRepositoryService>(git);
