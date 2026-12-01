@@ -158,5 +158,12 @@ jobs:
       - name: Restore the solution the code level reads
         run: dotnet restore Backlog.WithoutAppHeads.slnf
 
+      # The generator is built from a copy outside the checkout: inside it, Backlog's
+      # Directory.Packages.props turns on central package versions and rejects the
+      # versions the generator's own project file pins (NU1008).
       - name: Check the code level
-        run: dotnet run --project .devbook-generators/plugins/devbook/tools/devbook-c4/code-model -- --solution Backlog.WithoutAppHeads.slnf --root . --check
+        shell: pwsh
+        run: |
+          $generator = Join-Path $env:RUNNER_TEMP 'devbook-c4-code-model'
+          Copy-Item -Recurse .devbook-generators/plugins/devbook/tools/devbook-c4/code-model $generator
+          dotnet run --project $generator -- --solution Backlog.WithoutAppHeads.slnf --root . --check
