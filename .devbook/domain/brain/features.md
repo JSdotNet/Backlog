@@ -188,7 +188,36 @@ depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/features.md#capture-into-the-brain]
 ```
 
-File a note from the Brain's inbox area where tend-brain suggested, without leaving the app. A note in the inbox area whose `meta` block carries `suggested:` offers **File** above its body. The press does what tend-brain does: it writes a copy at the suggested home, then stamps the original and moves it to `archive/processed/`. The app computes no home of its own, so a note without `suggested:` offers no File (local ADR 0076 §5).
+File a note from the Brain's inbox area where tend-brain suggested, without leaving the app. A note in the inbox area whose `meta` block carries `suggested:` offers **File it** on its [clarify queue](#clarify-queue) card. The press does what tend-brain does: it writes a copy at the suggested home, then stamps the original `filed: YYYY-MM-DD` and moves it to `archive/processed/`. The app computes no home of its own: a note without `suggested:` is filed only where the reader picks with **Change…** (local ADR 0076 §5).
+
+The copy carries the original's `meta` fields but `suggested`, its life when only its folder gave one, and `source:` naming the processed original, then a link to that original and the person's words unchanged; a meeting's words sit under `## Raw notes`. A name already taken at either end gets the next free one, `name-2.md`, so no file is ever overwritten.
+
+## Clarify queue
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
+related: [.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens]
+```
+
+Clarify what waits in the Brain's inbox area, one note at a time, and send each to its one home (local ADR 0054). The inbox tab draws no menu: it is a queue beside the note being clarified.
+
+The queue lists every note in the inbox area, its subfolders included, grouped by its `type`: **Meetings to process**, **Captures** and **Book highlights**, then any other type. A row is titled by the note's title heading, else its first line with words, never its file name. It carries the kind's letter, a meta line — kind, date and how many action lines it holds — and its life. The header counts the notes and says how old the oldest is. The search narrows the queue to the notes holding every word typed, and the [life lens](#life-lens) filters it.
+
+The note picked shows its title and path, its properties as chips, and a **Suggested home** card with **File it** and **Change…** ([Filing an inbox note](#filing-an-inbox-note)). Under it come the six outcomes:
+
+| Outcome | Does |
+| --- | --- |
+| Task | Sets the note aside, then makes a draft task from it in its life, listed in the processed note's `tasks` |
+| Project | Files the note into the projects area, then runs **Plan this project** on the copy |
+| Reference | Files the note into an area folder the reader picks |
+| Someday | Files the note into the `someday` area |
+| Journal | Adds the note to today's [journal](#journal) day as one `- HH:MM` line, its other words indented under it, then sets it aside |
+| Trash | Stamps the note and moves it to `archive/processed/`, kept findable |
+
+Each says what it did, and a refusal says why and leaves the note where it was. An outcome that cannot run here stays on screen, disabled with its reason.
+
+**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists the lines that read as actions, each ticked: an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none.
 
 ## Books
 

@@ -53,6 +53,12 @@ public interface IDevbookPaneMode
         remove { }
     }
 
+    /// <summary>Whether the mode draws the whole of the tab over
+    /// <paramref name="folder"/> (from the source's root) itself, so the pane
+    /// draws no menu beside it — the Brain's inbox, drawn as a clarify queue
+    /// with its own list. False by default.</summary>
+    bool DrawsWholeTab(string folder) => false;
+
     /// <summary>One tab's panel.</summary>
     RenderFragment RenderTab(DevbookPaneModeTab tab);
 
@@ -113,11 +119,14 @@ public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, 
 /// <param name="TaskTitleFor">The title of a task by id, or null when the backlog
 /// holds none.</param>
 /// <param name="OnOpenTask">Raised with a task id the reader follows.</param>
+/// <param name="Folder">The tab's folder, from the source's root, as its key
+/// names it (lower case); null when the pane cannot say.</param>
 public sealed record DevbookPaneModeTab(
     string? SelectedPath,
     EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter,
     Func<string, string?>? TaskTitleFor,
-    EventCallback<string> OnOpenTask);
+    EventCallback<string> OnOpenTask,
+    string? Folder = null);
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>
 public enum DevbookPaneModeStatus

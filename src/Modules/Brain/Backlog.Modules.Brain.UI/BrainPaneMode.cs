@@ -136,9 +136,36 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         await context.OpenNoteAsync(inbox.Folder, path);
     }
 
+    private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
+
+    /// <summary>
+    /// The inbox area's tab is a clarify queue (local ADR 0054, ADR 0076 §5) where
+    /// the host composed the inbox — its folder named <c>_inbox</c> or
+    /// <c>inbox</c>, as <see cref="BrainNoteText.InboxArea"/> recognises one by its
+    /// folder — so the pane draws no menu beside it. Asked on every render: a name
+    /// compare, no disk walk.
+    /// </summary>
+    public bool DrawsWholeTab(string folder) =>
+        Inbox is not null && BrainNoteText.IsInboxFolder(folder);
+
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
+
+        if (tab.Folder is { } folder && Inbox is { } inbox && BrainNoteText.IsInboxFolder(folder))
+        {
+            var filter = NoteFilter;
+            return builder =>
+            {
+                builder.OpenComponent<BrainInboxQueue>(0);
+                builder.AddComponentParameter(1, nameof(BrainInboxQueue.Inbox), inbox);
+                builder.AddComponentParameter(2, nameof(BrainInboxQueue.Brain), Source);
+                builder.AddComponentParameter(3, nameof(BrainInboxQueue.NoteFilter), filter);
+                builder.AddComponentParameter(4, nameof(BrainInboxQueue.TaskTitleFor), tab.TaskTitleFor);
+                builder.AddComponentParameter(5, nameof(BrainInboxQueue.OnOpenTask), tab.OnOpenTask);
+                builder.CloseComponent();
+            };
+        }
 
         return builder =>
         {

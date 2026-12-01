@@ -1863,7 +1863,16 @@
     /// search results are both readings of the whole area rather than of the one
     /// chapter a menu selects, so neither shares the width with it — and Technology
     /// never had a menu to begin with.</summary>
-    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0);
+    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsWholeTab;
+
+    /// <summary>The folder of the personal tab on screen, as its key names it;
+    /// null on a repository's tab.</summary>
+    private string? ActivePersonalFolder =>
+        DevbookMenu.IsPersonalTabKey(EffectiveSection) ? EffectiveSection[DevbookTabKeys.PersonalTabPrefix.Length..] : null;
+
+    /// <summary>Whether the mode draws the whole tab on screen itself — the
+    /// Brain's inbox as a clarify queue — so no menu sits beside it.</summary>
+    private bool ModeDrawsWholeTab => BrainMode && ActivePersonalFolder is { } folder && _mode!.DrawsWholeTab(folder);
 
     private string? SelectedChapterPath =>
         SectionUsesMenu && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
@@ -2659,7 +2668,7 @@
     {
         if (DevbookMenu.IsPersonalTabKey(section) && _mode is not null)
         {
-            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask));
+            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask, section[DevbookTabKeys.PersonalTabPrefix.Length..]));
         }
 
         // RenderSection asks this only in Brain mode, which needs a mode.

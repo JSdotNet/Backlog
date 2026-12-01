@@ -78,6 +78,11 @@ public static class BrainAdapterRegistration
         // tasks or roadmap list, and a finished project note moved to the archive.
         services.AddSingleton<IBrainNoteLinkWriter>(sp => new BrainNoteLinkWriter(sp.GetRequiredService<BrainFolderSource>()));
 
+        // The third (local ADR 0076 §5): the inbox tab's clarify queue, which files
+        // a note at a home, adds it to today's journal or sets it aside, and moves
+        // the stamped original to archive/processed/ as tend-brain does.
+        services.AddSingleton<IBrainInbox>(sp => new BrainInbox(sp.GetRequiredService<BrainFolderSource>()));
+
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's
         // devbook shows its owner "From your Brain" and nothing is written there.

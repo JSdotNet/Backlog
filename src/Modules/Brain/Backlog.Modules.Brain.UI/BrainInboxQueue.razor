@@ -1,0 +1,572 @@
+@implements IDisposable
+@using global::Backlog.UI.Components.Badges
+@using global::Backlog.UI.Components.Menus
+@inject IServiceProvider Services
+
+@*
+    The Brain's inbox tab as a clarify queue (local ADR 0054, ADR 0076 §5,
+    .devbook/domain/brain/features.md#clarify-queue): the notes waiting in the
+    inbox area, grouped by their type, and for the one picked its properties,
+    tend-brain's suggested home, the six clarify outcomes and the lines in it that
+    read as actions — with its own words shown as written. It draws the whole tab:
+    the pane leaves the menu out beside it (IDevbookPaneMode.DrawsWholeTab).
+
+    Every move goes through IBrainInbox, which writes what tend-brain writes; the
+    task and plan outcomes go through IBrainPickup, as the note panel's Create task
+    and Plan this project do.
+*@
+
+<div class="brain-inbox" data-testid="brain-inbox">
+    <section class="brain-inbox__queue" aria-label="Inbox queue" data-testid="brain-inbox-queue">
+        <div class="brain-inbox__queue-head">
+            <h2 class="brain-inbox__heading">Inbox</h2>
+            <span class="brain-inbox__count" data-testid="brain-inbox-count">@CountLine</span>
+        </div>
+        <SearchBox Value="@_query"
+                   ValueChanged="OnQueryChanged"
+                   Placeholder="Words, customer, #tag"
+                   AriaLabel="Search the inbox"
+                   DebounceMilliseconds="0"
+                   CssClass="brain-inbox__search"
+                   TestId="brain-inbox-search" />
+
+        @if (!_loaded)
+        {
+            <Spinner Label="Reading the inbox" TestId="brain-inbox-loading" />
+        }
+        else if (Visible.Count == 0)
+        {
+            <EmptyState BaseClass="brain-inbox__empty"
+                        Title="@(_notes.Count == 0 ? "Nothing to clarify" : "No note matches")"
+                        TestId="brain-inbox-empty"
+                        role="status">
+                <DescriptionContent>
+                    @(_notes.Count == 0 ? "A note saved in the Brain's inbox area waits here until it is clarified." : "Change the search or the lens to see the rest.")
+                </DescriptionContent>
+            </EmptyState>
+        }
+        else
+        {
+            var current = Selected?.Path;
+            @foreach (var group in BrainInboxNotes.Group(Visible))
+            {
+                <div class="brain-inbox__group" data-testid="brain-inbox-group">
+                    <h3 class="brain-inbox__group-name">@group.Name <span class="brain-inbox__group-count">· @group.Notes.Count</span></h3>
+                    @foreach (var row in group.Notes)
+                    {
+                        var selected = string.Equals(row.Path, current, StringComparison.OrdinalIgnoreCase);
+                        var path = row.Path;
+                        <AppButton BaseClass="@(selected ? "brain-inbox__row brain-inbox__row--selected" : "brain-inbox__row")"
+                                   OnClick="@(() => Select(path))"
+                                   TestId="brain-inbox-row"
+                                   AdditionalAttributes="@RowAttributes(row, selected)">
+                            <span class="brain-inbox__mark" aria-hidden="true">@row.Mark</span>
+                            <span class="brain-inbox__row-text">
+                                <span class="brain-inbox__row-title" data-testid="brain-inbox-row-title">@row.Title</span>
+                                <span class="brain-inbox__row-meta" data-testid="brain-inbox-row-meta">@BrainInboxNotes.MetaLine(row)</span>
+                            </span>
+                            @if (row.Life is { } life)
+                            {
+                                <Badge BaseClass="brain-inbox__life" Kind="" Slug="@life" TestId="brain-inbox-row-life">@LifeLabel(life)</Badge>
+                            }
+                        </AppButton>
+                    }
+                </div>
+            }
+        }
+    </section>
+
+    <section class="brain-inbox__clarify" aria-label="Clarify" data-testid="brain-inbox-clarify">
+        @if (Selected is { } note)
+        {
+            <div class="brain-inbox__card">
+                <div class="brain-inbox__title-row">
+                    <h2 class="brain-inbox__title" data-testid="brain-inbox-title">@note.Title</h2>
+                    <span class="brain-inbox__path" data-testid="brain-inbox-path">@note.Path</span>
+                </div>
+                @if (note.Properties.Count > 0)
+                {
+                    <div class="brain-inbox__chips" aria-label="Properties" data-testid="brain-inbox-properties">
+                        @foreach (var property in note.Properties)
+                        {
+                            <Badge BaseClass="brain-inbox__chip" Kind="" TestId="@($"brain-inbox-property-{property.Key}")"><span class="brain-inbox__chip-key">@property.Key</span> @string.Join(", ", property.Values)</Badge>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="brain-inbox__card brain-inbox__card--decide">
+                <div class="brain-inbox__home" data-testid="brain-inbox-home">
+                    <div class="brain-inbox__home-text">
+                        <span class="brain-inbox__label">Suggested home</span>
+                        <span class="brain-inbox__home-value" data-testid="brain-inbox-home-value">@(HomeLabel ?? "No home suggested yet")</span>
+                        <span class="brain-inbox__home-why">@HomeWhy(note)</span>
+                    </div>
+                    <ButtonGroup AriaLabel="File this note" TestId="brain-inbox-home-actions">
+                        <AppButton Variant="ButtonVariant.Secondary"
+                                   Disabled="@(_busy || _destinations.Count == 0)"
+                                   title="@(_destinations.Count == 0 ? NoDestinations : "Pick another area folder for this note")"
+                                   OnClick="@(() => OpenPicker(fileOnChoose: false))"
+                                   TestId="brain-inbox-change">Change…</AppButton>
+                        <AppButton Variant="ButtonVariant.Primary"
+                                   Disabled="@(_busy || Home is null)"
+                                   Busy="@(_busy && _working == "file")"
+                                   BusyLabel="Filing"
+                                   title="@(Home is null ? "Pick a home with Change… first" : $"Write the note's copy into {Home} and move the original to {BrainInboxNotes.ProcessedFolder}/")"
+                                   OnClick="@(() => FileAsync(Home!, "file"))"
+                                   TestId="brain-inbox-file">File it</AppButton>
+                    </ButtonGroup>
+                </div>
+
+                <span class="brain-inbox__label">Or decide what it is</span>
+                <div class="brain-inbox__outcomes" role="group" aria-label="Clarify outcomes" data-testid="brain-inbox-outcomes">
+                    @Outcome("task", "Task", "One next action", TaskReason, TaskAsync)
+                    @Outcome("project", "Project", "Several steps → plan", ProjectReason, ProjectAsync)
+                    @Outcome("reference", "Reference", "Area or Resource", _destinations.Count == 0 ? NoDestinations : null, ReferenceAsync)
+                    @Outcome("someday", "Someday", "Not committed", SomedayFolder is null ? "This Brain has no someday area." : null, () => FileAsync(SomedayFolder!, "someday"))
+                    @Outcome("journal", "Journal", "Dated, personal", null, JournalAsync)
+                    @Outcome("trash", "Trash", "Archive original", null, TrashAsync)
+                </div>
+
+                <Alert Message="@_message"
+                       Inline="true"
+                       BaseClass="brain-inbox__status"
+                       CssClass="@(_failed ? "brain-inbox__status--warning" : null)"
+                       TestId="brain-inbox-status"
+                       Role="status" />
+            </div>
+
+            <div class="brain-inbox__lower">
+                <article class="brain-inbox__card brain-inbox__words-card" aria-labelledby="@WordsHeadingId">
+                    <h3 class="brain-inbox__label" id="@WordsHeadingId">Your words, unchanged</h3>
+                    <div class="brain-inbox__words" data-testid="brain-inbox-words">
+                        @for (var index = 0; index < note.Words.Count; index++)
+                        {
+                            var line = note.Words[index];
+                            var action = note.ActionLines.Any(a => a.Index == index);
+                            <div class="@(action ? "brain-inbox__line brain-inbox__line--action" : "brain-inbox__line")">@line</div>
+                        }
+                    </div>
+                </article>
+
+                <aside class="brain-inbox__card brain-inbox__actions" aria-labelledby="@ActionsHeadingId" data-testid="brain-inbox-actions">
+                    <h3 class="brain-inbox__label" id="@ActionsHeadingId">Action lines found · @note.ActionLines.Count</h3>
+                    @if (note.ActionLines.Count == 0)
+                    {
+                        <p class="brain-inbox__hint">No line reads as an action: an open <code>- [ ]</code> item, a line ending in <code>!</code>, or one starting with a verb.</p>
+                    }
+                    else
+                    {
+                        @foreach (var action in note.ActionLines)
+                        {
+                            var key = UntickKey(note.Path, action.Index);
+                            <Checkbox Checked="@(!_unticked.Contains(key))"
+                                      CheckedChanged="@((bool on) => Tick(key, on))"
+                                      Label="@action.Text"
+                                      CssClass="brain-inbox__action"
+                                      TestId="brain-inbox-action" />
+                        }
+                        <AppButton Variant="ButtonVariant.Secondary"
+                                   Disabled="@(_busy || Ticked.Count == 0 || TaskReason is not null)"
+                                   Busy="@(_busy && _working == "tasks")"
+                                   BusyLabel="Creating tasks"
+                                   title="@(TaskReason ?? "Make a draft task from each ticked line, in the note's life, and list them in its tasks")"
+                                   OnClick="CreateTasksAsync"
+                                   TestId="brain-inbox-create-tasks">@CreateTasksLabel(note)</AppButton>
+                        <p class="brain-inbox__hint">Tasks land in the backlog; the note links them in <code>tasks:</code>.</p>
+                    }
+                </aside>
+            </div>
+        }
+        else if (_loaded)
+        {
+            <p class="brain-inbox__hint" data-testid="brain-inbox-none">Pick a note to clarify it.</p>
+        }
+    </section>
+</div>
+
+<Modal Open="@_pickerOpen"
+       OpenChanged="OnPickerOpenChanged"
+       Title="@(_fileOnChoose ? "File as reference" : "Choose a home")"
+       TestId="brain-inbox-picker-dialog">
+    <ChildContent>
+        <MenuList Items="@Choices"
+                  AriaLabel="Brain folders"
+                  FocusFirstItem="true"
+                  TestId="brain-inbox-picker"
+                  OnItemSelected="OnChosenAsync" />
+    </ChildContent>
+</Modal>
+
+@code {
+    /// <summary>The inbox the queue reads and moves notes through.</summary>
+    [Parameter, EditorRequired]
+    public IBrainInbox Inbox { get; set; } = null!;
+
+    /// <summary>The Brain, whose change notice reads the queue again.</summary>
+    [Parameter, EditorRequired]
+    public IDevbookPersonalSource Brain { get; set; } = null!;
+
+    /// <summary>The life lens: which notes show, by path; null for every note.</summary>
+    [Parameter]
+    public Func<string, bool>? NoteFilter { get; set; }
+
+    /// <summary>Unused by the queue today; kept so a task chip can open its task.</summary>
+    [Parameter]
+    public Func<string, string?>? TaskTitleFor { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnOpenTask { get; set; }
+
+    private const string NoDestinations = "No Brain folder can be picked here.";
+
+    /// <summary>The prefix of every picker row's id; the rest is its index.</summary>
+    private const string ChoicePrefix = "home-";
+
+    private IReadOnlyList<BrainInboxNote> _notes = [];
+    private IReadOnlyList<BrainNoteDestination> _destinations = [];
+    /// <summary>The action lines unticked, keyed by note path and line, so an
+    /// untick never carries over to another note.</summary>
+    private readonly HashSet<string> _unticked = new(StringComparer.OrdinalIgnoreCase);
+
+    private static string UntickKey(string path, int index) => $"{path}#{index}";
+    private IBrainPickup? _pickup;
+    private TimeProvider _clock = TimeProvider.System;
+    private string? _query;
+    private string? _selectedPath;
+    private string? _home;
+    private string? _message;
+    private string? _working;
+    private bool _failed;
+    private bool _busy;
+    private bool _loaded;
+    private bool _disposed;
+    private bool _pickerOpen;
+    private bool _fileOnChoose;
+    private int _read;
+
+    private readonly string WordsHeadingId = $"brain-inbox-words-{Guid.NewGuid():n}";
+    private readonly string ActionsHeadingId = $"brain-inbox-actions-{Guid.NewGuid():n}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _pickup = Services.GetService<IBrainPickup>();
+        _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
+        Brain.Changed += OnBrainChanged;
+
+        if (Services.GetService<IBrainNoteWriter>() is { } writer)
+        {
+            try
+            {
+                _destinations = [.. (await writer.ListDestinationsAsync()).Where(destination => !destination.IsInbox)];
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _destinations = [];
+            }
+        }
+
+        await LoadAsync();
+    }
+
+    /// <summary>The notes the lens and the search let through, in queue order.</summary>
+    private IReadOnlyList<BrainInboxNote> Visible =>
+        [.. _notes.Where(note => NoteFilter is null || NoteFilter(note.Path)).Where(note => BrainInboxNotes.Matches(note, _query))];
+
+    /// <summary>The note on screen: the one picked while it is visible, else the
+    /// first of the queue.</summary>
+    private BrainInboxNote? Selected
+    {
+        get
+        {
+            var visible = Visible;
+            return visible.FirstOrDefault(note => string.Equals(note.Path, _selectedPath, StringComparison.OrdinalIgnoreCase))
+                ?? BrainInboxNotes.Group(visible).SelectMany(group => group.Notes).FirstOrDefault();
+        }
+    }
+
+    private string CountLine
+    {
+        get
+        {
+            var visible = Visible;
+            if (visible.Count == 0) return "Nothing to clarify";
+
+            var count = visible.Count == 1 ? "1 to clarify" : $"{visible.Count} to clarify";
+            var age = BrainInboxNotes.OldestAgeDays(visible, DateOnly.FromDateTime(_clock.GetLocalNow().DateTime));
+            return age switch
+            {
+                null => count,
+                0 => $"{count} · oldest today",
+                1 => $"{count} · oldest 1 day",
+                var days => $"{count} · oldest {days} days",
+            };
+        }
+    }
+
+    /// <summary>The home File it writes to: the one Change… picked, else the one
+    /// tend-brain suggested.</summary>
+    private string? Home => _home ?? Selected?.Suggested;
+
+    private string? HomeLabel => Home is { } home
+        ? _destinations.FirstOrDefault(d => string.Equals(d.Folder, home, StringComparison.OrdinalIgnoreCase))?.Label ?? home
+        : null;
+
+    private string HomeWhy(BrainInboxNote note) =>
+        _home is not null ? "Picked here with Change…"
+        : note.Suggested is not null ? "Suggested by tend-brain in the note's suggested field"
+        : "tend-brain has not suggested a home. Pick one with Change…, or decide below.";
+
+    private string? TaskReason => _pickup is null ? "The backlog is not available here." : _pickup.CreateTaskUnavailableReason;
+
+    private string? ProjectReason =>
+        _pickup is null ? "The backlog is not available here."
+        : ProjectsFolder is null ? "This Brain has no projects area."
+        : _pickup.PlanUnavailableReason;
+
+    private string? ProjectsFolder => FolderNamed(BrainNoteDestinations.ProjectsFolder, "Projects");
+
+    private string? SomedayFolder => FolderNamed("someday", "Someday");
+
+    private string? FolderNamed(string folder, string name) =>
+        _destinations.FirstOrDefault(d => !d.IsProject && string.Equals(d.Folder, folder, StringComparison.OrdinalIgnoreCase))?.Folder
+        ?? _destinations.FirstOrDefault(d => !d.IsProject && string.Equals(d.Area.Trim(), name, StringComparison.OrdinalIgnoreCase) && !d.Folder.Contains('/'))?.Folder;
+
+    private IReadOnlyList<string> Ticked =>
+        Selected is { } note ? [.. note.ActionLines.Where(a => !_unticked.Contains(UntickKey(note.Path, a.Index))).Select(a => a.Text)] : [];
+
+    private string CreateTasksLabel(BrainInboxNote note)
+    {
+        var count = Ticked.Count;
+        var tasks = count == 1 ? "Create 1 task" : $"Create {count} tasks";
+        return note.Life is { } life ? $"{tasks} · {LifeLabel(life)}" : tasks;
+    }
+
+    private IReadOnlyList<MenuItem> Choices =>
+        [.. _destinations.Select((destination, index) => new MenuItem(ChoicePrefix + index, destination.Label, destination.IsProject ? "↳" : "▤"))];
+
+    private static string LifeLabel(string life) => char.ToUpperInvariant(life[0]) + life[1..];
+
+    private static IReadOnlyDictionary<string, object> RowAttributes(BrainInboxNote note, bool selected) => new Dictionary<string, object>
+    {
+        ["aria-current"] = selected ? "true" : "false",
+        ["data-path"] = note.Path,
+    };
+
+    private RenderFragment Outcome(string key, string name, string hint, string? reason, Func<Task> act) => __builder =>
+    {
+        <AppButton BaseClass="brain-inbox__outcome"
+                   Disabled="@(_busy || reason is not null)"
+                   Busy="@(_busy && _working == key)"
+                   BusyLabel="@name"
+                   title="@(reason ?? hint)"
+                   OnClick="act"
+                   TestId="@($"brain-inbox-outcome-{key}")">
+            <b class="brain-inbox__outcome-name">@name</b>
+            <span class="brain-inbox__outcome-hint">@hint</span>
+        </AppButton>
+    };
+
+    private async Task LoadAsync()
+    {
+        var read = ++_read;
+        IReadOnlyList<BrainInboxNote> notes;
+        try
+        {
+            notes = await Inbox.ListAsync();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or OperationCanceledException)
+        {
+            notes = [];
+        }
+
+        if (read != _read || _disposed) return;
+        _notes = notes;
+        _loaded = true;
+    }
+
+    private void Select(string path)
+    {
+        if (string.Equals(path, _selectedPath, StringComparison.OrdinalIgnoreCase)) return;
+
+        _selectedPath = path;
+        _home = null;
+        _message = null;
+        _unticked.Clear();
+    }
+
+    private void OnQueryChanged(string? query) => _query = query;
+
+    private void Tick(string key, bool on)
+    {
+        if (on) _unticked.Remove(key);
+        else _unticked.Add(key);
+    }
+
+    private void OpenPicker(bool fileOnChoose)
+    {
+        _fileOnChoose = fileOnChoose;
+        _pickerOpen = true;
+    }
+
+    private void OnPickerOpenChanged(bool open) => _pickerOpen = open;
+
+    private async Task OnChosenAsync(MenuItem choice)
+    {
+        _pickerOpen = false;
+        if (!choice.Id.StartsWith(ChoicePrefix, StringComparison.Ordinal)
+            || !int.TryParse(choice.Id.AsSpan(ChoicePrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index)
+            || index >= _destinations.Count)
+        {
+            return;
+        }
+
+        var folder = _destinations[index].Folder;
+        if (_fileOnChoose) await FileAsync(folder, "reference");
+        else _home = folder;
+    }
+
+    private Task ReferenceAsync()
+    {
+        OpenPicker(fileOnChoose: true);
+        return Task.CompletedTask;
+    }
+
+    private Task FileAsync(string folder, string key) =>
+        RunAsync(key, async path =>
+        {
+            var move = await Inbox.FileAsync(path, folder);
+            return move.Moved
+                ? ($"Filed at {move.Written}. The original is in {move.Processed}.", false, true)
+                : (move.Error!, true, false);
+        });
+
+    private Task JournalAsync() =>
+        RunAsync("journal", async path =>
+        {
+            var move = await Inbox.JournalAsync(path);
+            return move.Moved
+                ? ($"Added to {move.Written}. The original is in {move.Processed}.", false, true)
+                : (move.Error!, true, false);
+        });
+
+    private Task TrashAsync() =>
+        RunAsync("trash", async path =>
+        {
+            var move = await Inbox.ProcessAsync(path);
+            return move.Moved
+                ? ($"Set aside in {move.Processed}.", false, true)
+                : (move.Error!, true, false);
+        });
+
+    /// <summary>Task: the note set aside first, then a draft task made from the
+    /// processed original, in the note's life — so the task points at the file
+    /// where it now lives, and that file lists the task in its <c>tasks</c>.</summary>
+    private Task TaskAsync() =>
+        RunAsync("task", async path =>
+        {
+            var note = Selected!;
+            var move = await Inbox.ProcessAsync(path);
+            if (!move.Moved) return (move.Error!, true, false);
+
+            var made = await _pickup!.CreateTasksAsync(move.Processed!, [note.Title], note.Life);
+            return made.Outcome is BrainPickupOutcome.Failed
+                ? ($"The note is in {move.Processed}, but no task was made: {made.Message}", true, true)
+                : ($"{made.Message} The original is in {move.Processed}.", made.Outcome is not BrainPickupOutcome.Linked, true);
+        });
+
+    /// <summary>Project: the note filed into the projects area, then Plan this
+    /// project on the filed copy.</summary>
+    private Task ProjectAsync() =>
+        RunAsync("project", async path =>
+        {
+            var move = await Inbox.FileAsync(path, ProjectsFolder!);
+            if (!move.Moved) return (move.Error!, true, false);
+
+            var planned = await _pickup!.PlanProjectAsync(move.Written!);
+            return ($"Filed at {move.Written}. {planned.Message}", planned.Outcome is not BrainPickupOutcome.Linked, true);
+        });
+
+    private Task CreateTasksAsync() =>
+        RunAsync("tasks", async path =>
+        {
+            var note = Selected!;
+            var made = await _pickup!.CreateTasksAsync(path, Ticked, note.Life);
+
+            // A line made into a task is unticked, so a second press makes no duplicate.
+            if (made.Outcome is not BrainPickupOutcome.Failed)
+            {
+                foreach (var action in note.ActionLines) _unticked.Add(UntickKey(note.Path, action.Index));
+            }
+
+            return (made.Message, made.Outcome is not BrainPickupOutcome.Linked, false);
+        });
+
+    /// <summary>Runs one decision on the note on screen and says what it did;
+    /// a move reads the queue again and keeps the next note on screen.</summary>
+    private async Task RunAsync(string key, Func<string, Task<(string Message, bool Failed, bool Moved)>> act)
+    {
+        if (_busy || Selected is not { } note) return;
+
+        var order = BrainInboxNotes.Group(Visible).SelectMany(group => group.Notes).Select(n => n.Path).ToList();
+        var at = order.FindIndex(path => string.Equals(path, note.Path, StringComparison.OrdinalIgnoreCase));
+
+        _busy = true;
+        _working = key;
+        _message = null;
+        StateHasChanged();
+
+        try
+        {
+            var (message, failed, moved) = await act(note.Path);
+            _message = message;
+            _failed = failed;
+            await LoadAsync();
+
+            if (moved)
+            {
+                var rest = BrainInboxNotes.Group(Visible).SelectMany(group => group.Notes).ToList();
+                _selectedPath = rest.Count == 0 ? null : rest[Math.Min(Math.Max(at, 0), rest.Count - 1)].Path;
+                _home = null;
+                _unticked.Clear();
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException or OperationCanceledException)
+        {
+            _message = $"Nothing was done: {exception.Message}";
+            _failed = true;
+        }
+        finally
+        {
+            _busy = false;
+            _working = null;
+        }
+    }
+
+    /// <summary>The Brain changed — a move here, a sync, tend-brain filing a note:
+    /// the queue is read again. Marshalled and guarded.</summary>
+    private async void OnBrainChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed || _busy) return;
+
+                await LoadAsync();
+                StateHasChanged();
+            });
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+        }
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Brain.Changed -= OnBrainChanged;
+    }
+}
