@@ -365,6 +365,22 @@ public sealed partial class DevbookDatabase : IDisposable
             reader => new DevbookReviewDateRow(reader.GetString(0), reader.GetString(1), Text(reader, 2)));
 
     /// <summary>
+    /// Every file's <c>type</c>, as its top <c>meta</c> block states it, in path
+    /// order: what a Brain collection lists by (local ADR 0076 §3). A file whose
+    /// block names none is not listed.
+    /// </summary>
+    public IReadOnlyList<DevbookFileKindRow> FileKinds() =>
+        Query(
+            """
+            SELECT path, kind
+            FROM node
+            WHERE type = 'file' AND path IS NOT NULL AND kind IS NOT NULL AND kind <> ''
+            ORDER BY path
+            """,
+            _ => { },
+            reader => new DevbookFileKindRow(reader.GetString(0), reader.GetString(1)));
+
+    /// <summary>
     /// Every value of one list-valued <c>meta</c> field, by node — <c>roadmap</c>,
     /// <c>feature-flag</c>, <c>aliases</c>, <c>alternatives</c>, <c>tests</c>.
     /// Asked one name at a time because a caller wants one: the roadmap rollup

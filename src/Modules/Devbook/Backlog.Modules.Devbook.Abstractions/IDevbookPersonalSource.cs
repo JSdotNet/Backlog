@@ -51,7 +51,40 @@ public interface IDevbookPersonalSource : IDevbookFolderSource
 /// <param name="Label">What the tab reads.</param>
 /// <param name="NewestFirst">Whether the tab lists its chapters newest first rather
 /// than in reading order.</param>
-public sealed record DevbookTab(string Folder, string Label, bool NewestFirst = false);
+public sealed record DevbookTab(string Folder, string Label, bool NewestFirst = false)
+{
+    /// <summary>Other folders, relative to the devbook's root, whose chapters list
+    /// in this tab beside its own folder's, each as a row named after the folder
+    /// it sits in — <c>Work/projects</c> in Projects. Empty for none.</summary>
+    public IReadOnlyList<DevbookTabGroup> MergedFolders { get; init; } = [];
+
+    /// <summary>Folders, relative to the devbook's root, whose chapters this tab
+    /// lists as one group each, under the group's label. Empty for none.</summary>
+    public IReadOnlyList<DevbookTabGroup> Groups { get; init; } = [];
+
+    /// <summary>Folders, relative to the devbook's root, no tab lists while hidden
+    /// folders are hidden — <c>archive/processed</c>.</summary>
+    public IReadOnlyList<string> Excluded { get; init; } = [];
+
+    /// <summary>The chapters, relative to the devbook's root, a tab that is a
+    /// collection lists beside its folder's — null for a tab over a folder alone.
+    /// A collection's <see cref="Folder"/> need not exist.</summary>
+    public IReadOnlyList<string>? Chapters { get; init; }
+
+    /// <summary>Whether a divider comes before this tab: the first of a group of
+    /// tabs of another kind, such as the first collection after the areas.</summary>
+    public bool StartsGroup { get; init; }
+
+    /// <summary>Whether the tab lists its <see cref="Folder"/>. False for a
+    /// collection with no folder of its own, whose <see cref="Folder"/> is only
+    /// its key and lists nothing even when a folder of that name exists.</summary>
+    public bool ListsFolder { get; init; } = true;
+}
+
+/// <summary>A folder a <see cref="DevbookTab"/> lists beside its own, under
+/// <paramref name="Label"/>, without the <paramref name="Excluded"/> folders
+/// (each relative to the devbook's root).</summary>
+public sealed record DevbookTabGroup(string Label, string Folder, IReadOnlyList<string> Excluded);
 
 /// <summary>A sync conflict pair in a <see cref="IDevbookPersonalSource"/>: the
 /// original file and the copy beside it, both relative to the devbook's

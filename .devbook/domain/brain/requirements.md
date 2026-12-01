@@ -193,17 +193,24 @@ The system SHALL keep the Brain folder's path in the app's settings and write it
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_scaffolds_an_empty_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_readme_already_there, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_scaffolds_the_folder_and_then_goes_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_leaves_the_persons_readme_unchanged, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_ignore_the_templates_folder, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_scaffolds_an_empty_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_readme_already_there, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_scaffolds_the_folder_and_then_goes_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_leaves_the_persons_readme_unchanged, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_ignore_the_templates_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_declare_four_collections_and_an_empty_lens, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_writes_each_note_template_with_its_meta_block, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_note_template_already_there, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
 ```
 
-The system SHALL write `README.md` marked `index: root`, `CONVENTIONS.md` with an `## Ignore` section listing `_templates`, and every area folder they declare on **Create conventions**, and leave every file already there unchanged.
+The system SHALL write `README.md` marked `index: root`, `CONVENTIONS.md` with an `## Ignore` section listing `_templates` and `archive/processed`, every area folder they declare, and the `meeting-note`, `book` and `journal` templates in `_templates/` on **Create conventions**, and leave every file already there unchanged.
 
 #### Scenario: An empty folder
 
 - **Given** an empty Brain folder
 - **When** the reader presses Create conventions
-- **Then** the folder holds `README.md` with `index: root`, `CONVENTIONS.md`, and the folders `_inbox`, `projects`, `areas`, `resources`, `people`, `journal` and `archive`
-- **And** `CONVENTIONS.md` lists `_templates` under `## Ignore`
+- **Then** the folder holds `README.md` with `index: root`, `CONVENTIONS.md`, and the folders `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`
+- **And** `CONVENTIONS.md` lists `_templates` and `archive/processed` under `## Ignore`, declares the Journal, People, Meetings and Books collections, and has an empty `## Lens` table
+- **And** `_templates/` holds `meeting-note.md`, `book.md` and `journal.md`, each with a `meta` block naming its `type` and that type's fields
+
+#### Scenario: A note template already there
+
+- **Given** a Brain folder whose `_templates/meeting-note.md` the person wrote
+- **When** the reader presses Create conventions
+- **Then** `_templates/meeting-note.md` is unchanged and the other two templates are written
 
 #### Scenario: A README already there
 
@@ -1468,23 +1475,24 @@ type: requirements
 related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
 ```
 
-> Local ADR 0054 decides these. Only the first is built.
+> Local ADR 0054 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books` (local ADR 0076): `someday` moved after `resources`, and People and the journal became collections.
 
-### Requirement: The PARA default holds someday after projects
+### Requirement: The PARA default holds someday after resources
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_eight_areas_with_someday_after_projects, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_eight_para_areas_are_the_tabs]
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_six_areas_with_someday_after_resources, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs]
 ```
 
-The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the area `someday` directly after `projects`, and SHALL add no `someday` area to a Brain that declares its own.
+The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the areas `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive` in that order, then the default collections, and SHALL add no `someday` area to a Brain that declares its own.
 
 #### Scenario: No declaration
 
 - **Given** a `CONVENTIONS.md` declaring no areas
 - **And** no other top folder holds a note
 - **When** the pane shows the Brain
-- **Then** it shows the tabs `_inbox`, `projects`, `someday`, `areas`, `resources`, `people`, `journal` and `archive`, in that order
+- **Then** it shows the tabs `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive`, in that order
+- **And** after a divider, the collections Journal, People, Meetings and Books
 
 #### Scenario: Declared areas
 
@@ -1529,3 +1537,73 @@ The system SHALL keep the `review` value of a note's top `meta` block in the Bra
 - **When** the app asks for the notes due on any day
 - **Then** the note is listed as a warning and left out of the due notes
 - **And** the build and the other notes' answer go on as before
+
+
+## Tabs, lens folders and collections
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#collections, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: One area folder is one tab
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.An_underscored_folder_is_the_declared_area_it_reads_as, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_folder_on_disk_in_another_case_is_one_tab, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.Two_folders_that_read_the_same_keep_distinct_tab_names]
+```
+
+The system SHALL show one tab for a declared area whose folder is on disk in another case or with a `_` or `-` at either end, listing that folder.
+
+#### Scenario: An underscored archive
+
+- **Given** a Brain with no `CONVENTIONS.md` and an `_archive` folder holding a note
+- **When** the pane shows the Brain
+- **Then** it shows one Archive tab, listing `_archive`
+
+### Requirement: A lens folder is no tab
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own]
+```
+
+The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Lens`, SHALL list its first-level folder named like an area's folder in that area's tab, and SHALL list the rest of it under the Areas tab in a group named after the lens folder.
+
+#### Scenario: A Work lens folder
+
+- **Given** a `CONVENTIONS.md` listing `Work` under `## Lens`, and notes in `Work/projects/` and `Work/customers/`
+- **When** the pane shows the Brain
+- **Then** there is no Work tab
+- **And** the Projects tab lists `Work/projects` in a row named Work
+- **And** the Areas tab lists `Work/customers` in a group named Work
+
+### Requirement: A collection lists its notes by type
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
+```
+
+The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default four for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
+
+#### Scenario: Books filed in two places
+
+- **Given** a `book` note in `resources/books/` and another in `Work/resources/`, and a note whose only `type` is in `---` front matter
+- **When** the reader opens the Books tab
+- **Then** it lists the two `book` notes and not the front-matter one
+
+### Requirement: A deeper ignored folder is in no tab
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainConventionsTests.A_deeper_ignored_folder_is_a_path_not_an_area_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere]
+```
+
+The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `## Ignore`, such as `archive/processed`, in any tab until Show hidden is on.
+
+#### Scenario: Processed originals
+
+- **Given** `archive/processed` listed under `## Ignore`, and notes in `archive/` and `archive/processed/`
+- **When** the reader opens the Archive tab
+- **Then** it lists the note in `archive/` and not those in `archive/processed/`

@@ -47,6 +47,10 @@ public sealed record DevbookTaskLinkRow(string NotePath, string Value, string? N
 /// file it is in and the file's title.</summary>
 public sealed record DevbookReviewDateRow(string NotePath, string Value, string? NoteTitle);
 
+/// <summary>A file's <c>type</c>, as its top <c>meta</c> block states it, with the
+/// file's path.</summary>
+public sealed record DevbookFileKindRow(string Path, string Kind);
+
 /// <summary>
 /// One row of <c>outline_entry</c>: a line of the resolved reading outline, with
 /// the authored order already applied.

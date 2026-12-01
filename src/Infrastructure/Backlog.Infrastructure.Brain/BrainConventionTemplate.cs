@@ -44,6 +44,20 @@ public static class BrainConventionTemplate
     /// templates usually live in (<see cref="BrainConventions.Ignored"/>).</summary>
     public static string Conventions { get; } = ReadResource(ConventionsFileName);
 
+    /// <summary>The folder the note templates are written into, which the shipped
+    /// <c>CONVENTIONS.md</c> lists under <c>## Ignore</c>.</summary>
+    public const string NoteTemplatesFolder = "_templates";
+
+    /// <summary>The note templates the app ships (local ADR 0076): a meeting note,
+    /// a book and a journal day, each by its file name in
+    /// <see cref="NoteTemplatesFolder"/>, with a fenced <c>meta</c> block holding
+    /// the fields its type carries.</summary>
+    public static IReadOnlyList<(string FileName, string Content)> NoteTemplates { get; } =
+    [
+        .. ((string[])["meeting-note.md", "book.md", "journal.md"])
+            .Select(fileName => (fileName, ReadResource(NoteTemplatesFolder + "." + fileName)))
+    ];
+
     /// <summary>
     /// The areas a <c>CONVENTIONS.md</c> declares, in the order it declares them,
     /// or <see cref="ParaAreas"/> when it declares none — <see cref="BrainConventions.Parse"/>.

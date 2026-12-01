@@ -116,8 +116,10 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     {
         var tabKey = PersonalTabKey(tab.Folder);
         var folder = Path.Combine(root, tab.Folder);
+        var hasFolder = tab.ListsFolder && tree.DirectoryExists(folder);
+        var excluded = showHidden ? [] : tab.Excluded;
 
-        if (!tree.DirectoryExists(folder))
+        if (!hasFolder && tab.Chapters is null && tab.MergedFolders.Count == 0 && tab.Groups.Count == 0)
         {
             return new DevbookMenuNode(
                 tabKey,
@@ -130,9 +132,40 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                 $"There is no {tab.Folder} folder in the Brain yet.");
         }
 
-        var children = EnumerateChildren(tree, folder, folder, tabKey, DevbookMenuOutline.None, cancellationToken, skipDotEntries: !showHidden);
-        IEnumerable<DevbookMenuNode> rebased = children.Select(child => RebaseOnRoot(child, tab.Folder, tabKey));
-        if (tab.NewestFirst) rebased = NewestFirst(rebased);
+        var rows = new List<DevbookMenuNode>();
+        if (hasFolder) rows.AddRange(ListPersonalFolder(tree, root, tab.Folder, tabKey, tabKey, excluded, showHidden, cancellationToken));
+
+        // A lens folder's sub-folder named like this area, then — on the Areas
+        // tab — the rest of each lens folder: one row each, named after the lens
+        // folder, keyed apart so `Work/projects/plan.md` never shares a key with
+        // `projects/plan.md` (local ADR 0076 §2).
+        foreach (var group in tab.MergedFolders.Concat(tab.Groups))
+        {
+            if (!tree.DirectoryExists(Path.Combine(root, group.Folder))) continue;
+
+            var groupKey = tabKey + "/@" + group.Folder.ToLowerInvariant();
+            var children = ListPersonalFolder(tree, root, group.Folder, groupKey, tabKey, [.. excluded, .. group.Excluded], showHidden, cancellationToken);
+            rows.Add(new DevbookMenuNode(groupKey, group.Label, group.Folder, DevbookMenuNodeKind.Folder, tabKey, [.. children], true));
+        }
+
+        // A collection's notes filed elsewhere, one row each, by the name on disk
+        // (local ADR 0076 §3).
+        if (tab.Chapters is { } chapters)
+        {
+            rows.AddRange(chapters
+                .Where(path => !Excluded(path, excluded) && tree.FileExists(Path.Combine(root, path)))
+                .Select(path => new DevbookMenuNode(
+                    tabKey + "/@" + path.ToLowerInvariant(),
+                    FileLabel(path),
+                    path,
+                    DevbookMenuNodeKind.File,
+                    tabKey,
+                    [],
+                    true)));
+        }
+
+        IEnumerable<DevbookMenuNode> ordered = rows;
+        if (tab.NewestFirst) ordered = NewestFirst(ordered);
 
         return new DevbookMenuNode(
             tabKey,
@@ -140,8 +173,43 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             tab.Folder,
             DevbookMenuNodeKind.Folder,
             tabKey,
-            [.. rebased],
+            [.. ordered],
             true);
+    }
+
+    /// <summary>The rows of one folder of a personal tab, keyed under
+    /// <paramref name="keyPrefix"/>, re-pathed relative to the devbook's root,
+    /// without the <paramref name="excluded"/> folders.</summary>
+    private static IEnumerable<DevbookMenuNode> ListPersonalFolder(
+        IDevbookFileTree tree,
+        string root,
+        string relativeFolder,
+        string keyPrefix,
+        string tabKey,
+        IReadOnlyList<string> excluded,
+        bool showHidden,
+        CancellationToken cancellationToken)
+    {
+        var folder = Path.Combine(root, relativeFolder);
+        var children = EnumerateChildren(tree, folder, folder, tabKey, DevbookMenuOutline.None, cancellationToken, skipDotEntries: !showHidden);
+        return Prune(children.Select(child => RebaseOnRoot(child, relativeFolder, keyPrefix)), excluded);
+    }
+
+    /// <summary>The rows without those at or under an <paramref name="excluded"/>
+    /// folder, at every level.</summary>
+    private static IEnumerable<DevbookMenuNode> Prune(IEnumerable<DevbookMenuNode> nodes, IReadOnlyList<string> excluded) =>
+        excluded.Count == 0
+            ? nodes
+            : nodes
+                .Where(node => !Excluded(node.Path, excluded))
+                .Select(node => node.Children.Count == 0 ? node : node with { Children = [.. Prune(node.Children, excluded)] });
+
+    private static bool Excluded(string path, IReadOnlyList<string> excluded)
+    {
+        var normalized = path.Replace('\\', '/');
+        return excluded.Any(folder =>
+            string.Equals(normalized, folder, StringComparison.OrdinalIgnoreCase)
+            || normalized.StartsWith(folder.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

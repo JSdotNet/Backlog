@@ -38,12 +38,10 @@ const IGNORE_HEADING = 'ignore';
 export const PARA_AREAS = Object.freeze([
     { name: 'Inbox', folder: '_inbox', order: 1 },
     { name: 'Projects', folder: 'projects', order: 2 },
-    { name: 'Someday', folder: 'someday', order: 3 },
-    { name: 'Areas', folder: 'areas', order: 4 },
-    { name: 'Resources', folder: 'resources', order: 5 },
-    { name: 'People', folder: 'people', order: 6 },
-    { name: 'Journal', folder: 'journal', order: 7 },
-    { name: 'Archive', folder: 'archive', order: 8 },
+    { name: 'Areas', folder: 'areas', order: 3 },
+    { name: 'Resources', folder: 'resources', order: 4 },
+    { name: 'Someday', folder: 'someday', order: 5 },
+    { name: 'Archive', folder: 'archive', order: 6 },
 ]);
 
 /** The node attributes a Brain adds to the devbook's list attributes. */
@@ -262,22 +260,44 @@ const folderOrder = (left, right) => ordinal(caseKey(left), caseKey(right)) || o
 export async function resolveAreas(declared, ignored, topFolders, holdsNote) {
     const leading = declared.length ? declared : PARA_AREAS;
     const skipped = new Set(ignored.map(caseKey));
+    const present = [...new Set(topFolders.filter((folder) => isAreaFolder(folder) && !skipped.has(caseKey(folder))))].sort(folderOrder);
     const named = new Set(leading.map((area) => caseKey(area.folder)));
 
-    const kept = leading.filter((area) => !skipped.has(caseKey(area.folder)));
+    // One area is one tab whatever its folder's case or a leading `_`: a declared
+    // area whose folder is missing takes the one on disk that reads the same.
+    const kept = [];
+    for (const area of leading.filter((area) => !skipped.has(caseKey(area.folder)))) {
+        const folder = present.some((candidate) => caseKey(candidate) === caseKey(area.folder))
+            ? undefined
+            : present.find((candidate) => !named.has(caseKey(candidate)) && sameArea(candidate, area.folder));
+        if (folder !== undefined) named.add(caseKey(folder));
+        kept.push(folder === undefined ? area : { ...area, folder });
+    }
+
     const candidates = [];
-    for (const folder of topFolders) {
-        if (!isAreaFolder(folder) || skipped.has(caseKey(folder)) || named.has(caseKey(folder))) continue;
+    for (const folder of present) {
+        if (named.has(caseKey(folder))) continue;
         named.add(caseKey(folder));
         candidates.push(folder);
     }
-    candidates.sort(folderOrder);
 
     const areas = kept.map((area, index) => ({ ...area, order: index + 1 }));
+    const names = new Set(areas.map((area) => caseKey(area.name)));
     for (const folder of candidates) {
-        if (await holdsNote(folder)) areas.push({ name: nameFor(folder), folder, order: areas.length + 1 });
+        if (!(await holdsNote(folder))) continue;
+        const name = nameFor(folder);
+        const unique = !names.has(caseKey(name));
+        names.add(caseKey(name));
+        areas.push({ name: unique ? name : folder, folder, order: areas.length + 1 });
     }
     return areas;
+}
+
+/** Whether two folders name one area: equal once the `_`, `-` and spaces at
+ *  either end are dropped, ignoring case. `BrainConventions.SameArea` is its twin. */
+export function sameArea(left, right) {
+    const key = (folder) => caseKey(folder.replace(/^[_\- ]+|[_\- ]+$/g, ''));
+    return key(left) === key(right);
 }
 
 /** Whether a directory entry leads to a folder. A link is told by its target,

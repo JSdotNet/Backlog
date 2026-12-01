@@ -205,7 +205,7 @@ public sealed class BrainNoteWriterTests : IDisposable
         var destinations = await writer.ListDestinationsAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["_inbox", "projects", "projects/launch", "projects", "someday", "areas", "resources", "people", "journal", "archive"],
+            ["_inbox", "projects", "projects/launch", "projects", "areas", "resources", "someday", "archive"],
             destinations.Select(destination => destination.Folder));
     }
 
