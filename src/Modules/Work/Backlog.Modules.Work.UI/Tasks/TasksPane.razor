@@ -609,16 +609,9 @@
                        the four things `.devbook/design/interaction-guidelines.md#focus-and-selection`
                        asks for by name, and they are the same four for every list in
                        the product. *@
-                    @if (FlatListed)
-                    {
-                        @* Flat's selection: one line of text actions, up while rows
-                           are picked (local ADR 0072 §3). *@
-                        @if (State.SelectionCount > 0)
-                        {
-                            @RenderFlatSelection()
-                        }
-                    }
-                    else if (State.SelectionMode || State.SelectionCount > 0)
+                    @* Flat wears the same bar; only its acts are its own — the line of
+                       text actions (local ADR 0072 §3) in the bar's Actions slot. *@
+                    @if (State.SelectionMode || State.SelectionCount > 0)
                     {
                         <SelectionBar Count="@State.SelectionCount"
                                       Total="@State.FilteredRows.Count"
@@ -629,7 +622,7 @@
                                       SelectAllLabel="@($"Select all {State.FilteredRows.Count} {TaskWord(State.FilteredRows.Count)} the filters show")"
                                       SelectAllChanged="OnSelectAllChanged"
                                       OnClear="OnClearSelection"
-                                      Actions="@(State.SelectionCount > 0 ? RenderBulkActions() : null)"
+                                      Actions="@(State.SelectionCount == 0 ? null : FlatListed ? RenderFlatSelection() : RenderBulkActions())"
                                       CssClass="backlog-bulk-bar"
                                       TestId="bulk-bar"
                                       @onkeydown="OnSelectionBarKeyDown" />
@@ -6998,18 +6991,16 @@
     private PopoverButton? _flatStatusMenu;
 
     /// <summary>
-    /// Flat's selection, one line of text actions while rows are picked: Make a plan,
-    /// Add to plan, Queue each, Status and Clear, after the count. Escape clears it,
-    /// as the bulk bar's does.
+    /// Flat's acts on the picked rows, one line of text actions in the selection bar's
+    /// Actions slot: Make a plan, Add to plan, Queue each and Status. The bar draws the
+    /// count, select-all and the way out, and its Escape leaves the mode.
     /// </summary>
     private RenderFragment RenderFlatSelection()
     {
         var plans = FlatPlanTags();
         var queueable = FlatQueueableSelection().Count;
 
-        return @<div class="flat-selection" role="toolbar" aria-label="Apply to the selected tasks" data-testid="flat-selection" @onkeydown="OnFlatSelectionKeyDown">
-            <Alert BaseClass="flat-selection__count" Role="status" Inline="true" Message="@($"{State.SelectionCount} selected")" TestId="flat-selection-count" />
-
+        return @<div class="flat-selection" data-testid="flat-selection">
             <PopoverButton @ref="_flatMakePlanMenu"
                            Id="flat-make-plan"
                            TestId="flat-make-plan"
@@ -7100,13 +7091,6 @@
                     </div>
                 </ChildContent>
             </PopoverButton>
-
-            <AppButton BaseClass="flat-action flat-action--clear"
-                       Variant="ButtonVariant.None"
-                       TestId="flat-selection-clear"
-                       OnClick="OnClearSelection">
-                Clear
-            </AppButton>
         </div>;
     }
 
@@ -7126,11 +7110,6 @@
     {
         await OnFlatSelectionStatusAsync(status);
         if (_flatStatusMenu is not null) await _flatStatusMenu.CloseAsync();
-    }
-
-    private void OnFlatSelectionKeyDown(KeyboardEventArgs e)
-    {
-        if (e.Key is "Escape") OnClearSelection();
     }
 
     /// <summary>Flat's footer: the unplanned entries the bar leaves out, and where the
