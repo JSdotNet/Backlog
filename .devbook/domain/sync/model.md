@@ -165,9 +165,7 @@ classDiagram
   redeeming device joins and the device that issued it. Redeeming it creates a new
   Device under that owner; the code keeps no reference to the device it made.
 - **The documents are not Sync's types**, so the diagram writes them without a
-  stereotype. `TaskChange`, `SessionRecord`, `AnnotationChange` and
-  `DevbookSubjectChange` are the published language in
-  `Backlog.Modules.Sync.Abstractions`. Sync reads their envelope (id, `updatedAt`,
+  stereotype. They are the published language [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters) lists. Sync reads their envelope (id, `updatedAt`,
   `deletedAt` where the feed has tombstones, and a session record's machine, agent
   and session id) and stores the payload whole. What the payload means stays
   with Tasks, Sessions and Devbook.

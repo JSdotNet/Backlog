@@ -295,6 +295,7 @@ flowchart LR
 
 - **The channel's own groups.** `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal through Notifications (local ADR 0071). None of them is a context's.
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
+- **Goals' groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
 - **The contexts with no group** are Brain (a `#brain` scope on `DevbookTools`), Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Infrastructure.FileSystem` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file and its replica store, the roadmap's view choices, and the actual hours.
@@ -485,6 +486,11 @@ Five app-wide pages (Features, AI providers, Storage & backup, GitHub accounts, 
 
 The feature store, badge sources and the GitHub, Claude and Azure Foundry settings raise `Changed`, and the screen redraws the menu. A module page whose feature is off stays in the menu with an `Off` badge. Opening it shows a note pointing at the Features page while the module's component is disposed.
 
+Two conventions hold for a module's page:
+
+- **Its menu place is a named constant.** A module publishes its `SettingsSection.Order` as a `public const int Order` beside its registration, with a comment naming the page it follows, so the next module places its own without reading the screen. Sections sort by ascending `Order`, ties broken by `Id`.
+- **Its badge source is a singleton.** An `ISettingsBadgeSource` is registered as a singleton and raises `Changed` from any thread whenever its value may have moved, so the menu follows a setting changed on this screen, in another window or by a sync.
+
 - **Storage & backup** is two `SettingsCard`s in a wrapping row: *Where the backlog is stored*, with the branch snapshot folder inside it, and *Backup*, with **Back up now** in its header. The headline reads `BackupWorker.Last`, whose `BackupState.DailyCopies` counts the days a copy was committed on.
 - **Features** reads its counts from the feature store on every render. It draws a headline of how many features are on and how many of those are unfinished (Dev or Beta). Below it sit three `MetricTile` figures, an unpersisted `RadioGroup` filter (All, On, Off, Unfinished), and one `SettingsCard` per `AppFeatures.Sections` entry, whose titles are the page's search list.
 - **Repositories** draws the working set as the library's `DataTable`, a row per repository, and opens that repository's card in a detail row under it. `HasRowDetail` keeps the detail row to the one repository being edited.
@@ -499,6 +505,84 @@ While the search has text, the menu lists only matching pages, drops an empty gr
 **Devices settings** belong to `Backlog.Modules.Sync.UI`, the Sync module's only UI. Its Devices page registers and pairs a device, counts down the pairing code, and forgets a device. It also holds the sync service address and drives the task and session sync loops through the Sync Client. `SyncSettingsRegistration.AddSyncSettings` registers it as a `SettingsSection` from `Backlog.SharedKernel`, and the desktop composition calls it.
 
 Each group of the page is a card, and its headline says whether this device is paired. The section declares all seven card titles, both states' among them, for the settings search. The shell lists the page under Product areas and keeps it alive across moves to other pages. While the Sync feature is off, it is marked `Off`, with only the Features-page note.
+
+### Context adapters
+
+```meta
+related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sync/context.md", ".devbook/domain/notifications/context.md", ".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md"]
+```
+
+The types and files that carry the contexts below. Each context's `domain/` chapter keeps
+what the rule means and links here for the name the code gives it.
+
+#### Sessions adapters
+
+```meta
+related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md"]
+```
+
+- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Infrastructure.Sessions`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Infrastructure.Sync`, so the Sessions pane and the dashboard read the same list.
+- **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
+- **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
+- **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
+- **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` asks `get_answer` again every 15 seconds and keeps the ids it was given in a file per session beside it.
+- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre` with a 28800-second timeout; `PostToolUse` (`post`), `Stop`, `UserPromptSubmit` and `SessionEnd` time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
+- **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
+- **The machines.** `SessionMachineRegistry`, in `Backlog.Infrastructure.FileSystem/DevPc/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
+
+#### Sync and Notifications adapters
+
+```meta
+related: [".devbook/domain/sync/context.md", ".devbook/domain/sync/domain.md#pairing-code", ".devbook/domain/sync/domain.md#synccursor", ".devbook/domain/notifications/context.md", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
+```
+
+- **The switch.** Sync's feature key is `SyncFeatures.Sync` in `Backlog.Modules.Sync.Abstractions`. The settings screen lists it from the catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`.
+- **The pairing code.** `PairingCodeFormat`, in `Backlog.Modules.Sync.Abstractions`, holds the alphabet and the `XXXX-XXXX` spelling.
+- **The cursor.** `HmacSyncCursorCodec`, in `Backlog.Modules.Sync.Api/Security`, checks a cursor's signature and owner before it produces a `SyncCursor`.
+- **The published language.** The documents each context exchanges through Sync are types in `Backlog.Modules.Sync.Abstractions`:
+
+| Context | Contract types |
+| --- | --- |
+| Work | `TaskChange`, `TaskPayload`, `PushTasksRequest` |
+| Sessions | `SessionRecord`, `SessionRecordEntry` |
+| Devbook, remarks | `AnnotationChange`, `AnnotationPayload` |
+| Devbook, subject state | `DevbookSubjectChange`, `DevbookSubjectPayload` |
+| Notifications | `NotificationChange` with its `NotificationPushPreview`, `RegisterPushInstallationRequest` |
+| Events | `KnowledgeEventChange`, kinds `knowledge-event` and `event-series` |
+
+A module never references another module, so each subject context reaches the Notifications abstractions through an adapter, which calls `CloseForSubjectAsync` where it notices the end:
+
+| Context | Adapter | Notices the end in |
+| --- | --- | --- |
+| Sessions | `Backlog.Infrastructure.Sessions` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
+| Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
+| Tasks | `Backlog.Infrastructure.Sqlite` | the task store, which the sync merge also writes through |
+| Devbook | `Backlog.Infrastructure.Devbook` | a decorator over the remark store |
+| Sync | `Backlog.Infrastructure.Sync` | the answer to the pairing question, and the code's expiry |
+
+- **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.
+- **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `INotificationCentre`. `AnswerAsync` passes an answer to `INotificationReplies.AcceptReplyAsync` as a reply from this device, and `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
+
+#### Brain, Inbox, Insights and Dev PC adapters
+
+```meta
+related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/inbox/domain.md#itemtriaged", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md", ".devbook/domain/work/domain.md#device"]
+```
+
+- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Infrastructure.Brain`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. The `IInboxBrainTarget` adapter writes through Devbook's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses.
+- **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter:
+
+| Port | Adapter | Over |
+| --- | --- | --- |
+| `IAssistantSessionSource` | `AgentSessionAssistantSessionSource` | Sessions' `IAgentSessionSource` |
+| `IAssistantActivitySource` | `AgentActivityAssistantActivitySource` | Sessions' `IAgentActivitySource` |
+| `IHoursWorkedSource` | an `Infrastructure.FileSystem` adapter | Sessions' agent-activity source |
+| `IPlanProgressSource` | `RoadmapPlanProgressSource` | Work's plans |
+| `IDriftSources` | `SyncVerdictDriftUnitSource` | Devbook's sync verdicts |
+| `IRepositoryDirectory` | `SettingsRepositoryDirectory` | the registered repositories |
+
+- **The device identity.** The shared kernel's `IDeviceIdentitySource` (`Backlog.SharedKernel/DeviceIdentity.cs`) answers the installation identity a Machine, an Environment and a sync Device are built over.
 
 ### UI Components
 

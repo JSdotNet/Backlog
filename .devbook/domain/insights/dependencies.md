@@ -24,16 +24,15 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 | Anthropic Claude (external) | Conformist (Insights accepts Anthropic's report shape) | Vendor report read | `.devbook/domain/insights/features.md#ai-vendor-usage-import` | Measured token and cost evidence. |
 | GitHub Copilot (external) | Conformist (Insights accepts GitHub's report shape) | Vendor report read | `.devbook/domain/insights/features.md#ai-vendor-usage-import` | Copilot activity evidence. |
 
-- **Sessions, the integration:** `AgentSessionAssistantSessionSource` maps `IAgentSessionSource` onto this context's `IAssistantSessionSource`. For Hours worked, an `Infrastructure.FileSystem` adapter over Sessions' agent-activity source answers a port in `Backlog.Modules.Insights.Abstractions`.
+- **Sessions, the integration:** An adapter maps Sessions' session source onto this context's own port, and another, for Hours worked, its agent-activity source. Every source adapter of this context is in [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - **Sessions, the Sessions part:** To show what the agents have been doing, the part reads session facts synchronously instead of subscribing to an event. It reads since a horizon, not as the capped list, so a count is never the session limit. It needs machine id and name, assistant, started-at and last activity, the sources it could not read, and whether the read reached the horizon.
 - **Sessions, the Hours worked part:** The part reads the person's [working stretches](../work/domain.md#working-stretch) from each session's human turns and runs, on this machine and the paired ones. It splits the [actual hours](../work/domain.md#actual-hours) by [office hours](domain.md#office-hours). It counts stretches as Roadmap Planning defines them, so the dashboard and the roadmap axis agree. Proposed, not built yet.
 - **Work, the day overrides:** The roadmap sets the overrides and carries them in its synced `planning-pace` document. A blocked date has no office hours, and an unblocked date has its weekday's stored times. The hour grids do not read the overrides.
 - **Work, the working week:** The hour grids outline the hours the week claims, read
   from the device's `working-hours.json` (local ADR 0073 §1).
-- **Work, the plans and Devbook, the sync verdicts:** `RoadmapPlanProgressSource`
-  answers `IPlanProgressSource`, and `SyncVerdictDriftUnitSource` answers
-  `IDriftSources`, both for the Tasks or Devbook tab and Needs you.
-- **Repositories:** `SettingsRepositoryDirectory` answers `IRepositoryDirectory`, for
+- **Work, the plans and Devbook, the sync verdicts:** Each is read through an
+  adapter, for the Tasks or Devbook tab and Needs you.
+- **Repositories:** The registered repositories are read through an adapter, for
   the dashboard's scope.
 - **Dev PC Management:** Not built. The machine filter reads machines off the session
   records until Dev PCs owns the Machine (local ADR 0073 §7).

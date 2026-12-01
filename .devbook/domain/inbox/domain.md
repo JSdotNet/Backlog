@@ -458,8 +458,8 @@ the order.
 **To Brain** writes a capture or a note into the person's
 [Brain](../brain/domain.md#brain) as a new Knowledge Note in its inbox area,
 title and body kept. It records the routing target as `devbook`, with no
-repository and no task. Devbook is asked first, through the `IInboxBrainTarget`
-port, and the item is routed only once the note is written.
+repository and no task. Devbook is asked first, through an in-process port, and
+the item is routed only once the note is written.
 [No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route), and a failed write
 leaves the item unrouted. A note routed To Brain stays on the phone as the Inbox note it was,
 as one routed to Tasks does.
@@ -577,8 +577,7 @@ shape is stable although the destination-specific fields differ.
 - Tasks, which creates one draft `Task` per targeted repository, each stamped
   with `source_inbox_id`.
 - Devbook, which writes a `Knowledge Note` into the Brain's inbox area for the
-  `devbook` route, through the in-process `IInboxBrainTarget` port
-  (realised as `InboxBrainNoteRequestDto`), not an event.
+  `devbook` route, through an in-process port, not an event.
 - Events, which makes a Spotted `Knowledge Event` for the `events` route,
   through an in-process port in `Backlog.Modules.Inbox.Abstractions` answered by
   an adapter over Events' intake, not an event.
@@ -590,9 +589,8 @@ shape is stable although the destination-specific fields differ.
 - Route-specific fields are optional outside their route; consumers ignore fields
   not relevant to their own destination.
 - On the desktop the Tasks route is in-process, not an asynchronous
-  event. The payload is `InboxRouteRequestDto` in
-  `Backlog.Modules.Inbox.Abstractions`, carried over the `IInboxBacklogTarget`
-  port and answered by an adapter over Tasks' published `ITaskItems`.
+  event, answered by an adapter over Tasks' published items. The port and
+  payload are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - The adapter is the only place an inbox item becomes entry text
   (`.devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md`).
   The module hands over facts and never composes markdown.

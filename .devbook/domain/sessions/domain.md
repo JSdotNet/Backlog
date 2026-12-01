@@ -1230,16 +1230,15 @@ Under Plan, a section lists the plan's own session first, then its plan runs, th
 entries by step. Each part keeps most recently active first. Under When,
 [a standing session leaves Standing only while it runs](domain.invariants.md#invariant-a-standing-session-leaves-standing-only-while-it-runs).
 
-**An Agents section leads the list.** Before any grouping, `AgentsFirst` takes every row whose
-Session Purpose is Agent out of its section. It puts them in one leading "Agents" section, key
-`agents`, the dispatcher before the Brain tender and each most recently active first. It drops no
+**An Agents section leads the list.** Before any grouping, every row whose
+Session Purpose is Agent is taken out of its section into one leading "Agents" section, the dispatcher before the Brain tender and each most recently active first. It drops no
 row and, with no Agent session in the view, draws no section. Every grouping applies it, None included
 (local [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)).
 
 **In the Open view, the scheduled runs close the list.** After any grouping,
-`ScheduledApart` takes every row whose session is a run of a desktop scheduled task
-out of its section. It puts them in one trailing "Scheduled" section, key `scheduled`,
-most recently active first. It drops no row, does not draw a section it empties, and with nothing scheduled leaves the sections unchanged. Live and All never apply
+every row whose session is a run of a desktop scheduled task is taken out of its
+section into one trailing "Scheduled" section, most recently active first. The code
+names of both steps and their section keys are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters). The step drops no row, does not draw a section it empties, and with nothing scheduled leaves the sections unchanged. Live and All never apply
 it.
 
 The surface folds that section every time it opens, and the detail panel never shows a
@@ -1428,38 +1427,17 @@ What the record leaves to this context:
 - **`GET /hooks/ask-backlog.mjs`:** It serves the hook script the desktop app embeds,
   behind the listener's guard.
 
-The hooks are one script, `ask-backlog.mjs`, which the desktop app ships and writes to
-`hooks\ask-backlog.mjs` under its app data folder on every start (ADR 0041 §4). Its
-first argument names the hook:
+The hooks are one script the desktop app ships (ADR 0041 §4). On a question dialog
+it holds the dialog on `get_answer` while Backlog does not answer, and stops at once
+when Backlog refuses. On any error it exits 0 without output, so the session never
+waits on Backlog being up.
 
-- `pre` and `post` for `AskUserQuestion`;
-- `stop`;
-- `prompt` for `UserPromptSubmit`;
-- `end` for `SessionEnd`.
-
-`pre` holds a `backlog` dialog on `get_answer`, asking again every 15 seconds while
-Backlog does not answer, and stops at once when Backlog refuses. No call lists a session's questions, so the
-script keeps the ids it was given in a file per session beside it. On any error it
-exits 0 without output, so the session never waits on Backlog being up.
-
-The five hooks are installed only at the user scope of the `backlog` server
+Five hooks are installed only at the user scope of the `backlog` server
 registration, never in a repository's settings (local
 [ADR 0041 §4](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#4-the-desktop-app-ships-the-hook-script-and-installs-it-beside-the-user-scope-backlog-server)).
-Each runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. They are:
-
-- `PreToolUse` and `PostToolUse` matching `AskUserQuestion` (`pre` with a 28800-second
-  timeout, `post`);
-- `Stop`, `UserPromptSubmit` and `SessionEnd`.
-
-The four short ones time out at 10 seconds.
-
-The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` when
-it registers the server there. It takes exactly those entries out when it unregisters
-it, keeping every other hook, and a rerun changes nothing.
-
-The path is the release app's folder. A debug build writes the script under
-`Backlog.Debug`, so its hooks find no script and Claude reports a non-blocking hook
-error.
+Registering the server adds exactly them, unregistering takes exactly them out and
+keeps every other hook, and a rerun changes nothing. The script's path, its modes,
+the hooks' timeouts and command line are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
 
 ### Waiting Question
 
@@ -1568,14 +1546,11 @@ Three desktop settings shape the relay, each with its default:
 asked](domain.invariants.md#invariant-presence-picks-the-route-once). Equality is by
 its parts.
 
-The context reads it through the `IPresence` port: `IsAway`, `LastInputAt` and
-`LastPromptAt(sessionId)`. The rule is platform-free and takes the platform's
-reading of the input. The Windows desktop head answers it from
-`GetLastInputInfo`, sampled when asked, and from the session-switch events Windows
-raises on lock and unlock. An input the platform cannot read counts as at the
-keyboard, so the notify delay still publishes a question nobody answers. The last
-prompt per session comes from the `UserPromptSubmit` events the hook telemetry
-endpoint receives, is kept in memory, and is forgotten on `SessionEnd` or a restart.
+The rule is platform-free and takes the platform's reading of the input, the
+last input and each session's last prompt; the port and how the Windows head
+answers it are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters). An input the platform cannot read counts as at the
+keyboard, so the notify delay still publishes a question nobody answers. A
+session's last prompt is forgotten when it ends or the app restarts.
 
 The settings are kept in the desktop's workspace settings file and edited on the
 Notifications settings page. Away after and notify after take whole minutes (1 to
