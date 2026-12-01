@@ -636,11 +636,25 @@
                         <h3 class="plan-sections__group-title plans-today__tasks-heading" data-testid="tasks-today-heading">Tasks today</h3>
                     }
 
-                    @* Flat's heading: what the list is, whatever the bar narrows it to
-                       (local ADR 0072 §3). *@
+                    @* Flat's heading: what the list is, whatever the bar narrows it to,
+                       and Select → new plan, which turns selection on over the unplanned
+                       entries so the ones picked become a plan (local ADR 0072 §3). Gone
+                       while selection is on: the selection's Make a plan takes over. *@
                     @if (FlatListed)
                     {
-                        <h3 class="plan-sections__group-title flat-heading" data-testid="flat-heading">@FlatHeadingText</h3>
+                        <div class="flat-heading-line">
+                            <h3 class="plan-sections__group-title flat-heading" data-testid="flat-heading">@FlatHeadingText</h3>
+                            @if (!State.SelectionMode)
+                            {
+                                <AppButton Variant="ButtonVariant.Ghost"
+                                           Size="ButtonSize.Small"
+                                           TestId="flat-select-new-plan"
+                                           title="Pick unplanned entries to file under a new plan"
+                                           OnClick="OnSelectForNewPlan">
+                                    Select → new plan
+                                </AppButton>
+                            }
+                        </div>
                     }
 
                     @if (State.IsLoading && State.Rows.Count == 0)
@@ -721,9 +735,9 @@
                     else if (PlanSectionsShown)
                     {
                         @* The Plans view with a plan selected on the rail: that plan
-                           expanded as Now, Next and Later, the other plans folded to a
-                           line each, then Unplanned (local ADR 0072 §3) — or, opened
-                           from its heading, that plan alone (§7). *@
+                           expanded as Now, Next and Later and nothing else (local ADR
+                           0072 §2) — or, opened from its heading, that plan alone in
+                           waves (§7). *@
                         @if (PlanFocusShown)
                         {
                             @RenderPlanFocus()
@@ -4437,7 +4451,14 @@
     /// <summary>Turning the scope on pins it to today. The date is read here rather
     /// than in the state for the reason <c>#feature-my-day</c> gives: membership is
     /// arithmetic against the reader's local date, and one place reads it.</summary>
-    private void OnMyDayFilterChanged(bool pressed) => State.SetMyDayFilter(pressed ? Today : null);
+    private void OnMyDayFilterChanged(bool pressed)
+    {
+        // In Plans the sun is My Day's one control since it left the rail (local ADR
+        // 0072 §2), so pressing it does what the rail item did: lets go of a plan or Now
+        // across plans, so Plans today shows over the whole of today rather than one plan.
+        if (pressed && PlansGrouped) State.LetGoOfPlanSelection();
+        State.SetMyDayFilter(pressed ? Today : null);
+    }
 
     // --- The detail pane ---------------------------------------------------
 
@@ -7121,10 +7142,11 @@
     private static readonly TaskListGrouping[] ListGroupings = [TaskListGrouping.Plans, TaskListGrouping.Flat];
 
     /// <summary>
-    /// The Plans view's rail (local ADR 0072 §2), top to bottom: My Day, Now across
-    /// plans, each plan with a 2px progress line, done/total and its run state as
-    /// coloured text, and Unplanned last. Each item is a toggle: pressed, the list shows
-    /// that plan or that list; pressed again, everything. One item at a time — see
+    /// The Plans view's rail (local ADR 0072 §2), top to bottom: Now across plans, then
+    /// each plan with a 2px progress line, done/total and its run state as coloured text.
+    /// No My Day — the header's sun is its control — and no Unplanned, which is Flat's
+    /// (§3). Each item is a toggle: pressed, the list shows that plan or that list; pressed
+    /// again, everything. One item at a time — see
     /// <see cref="TasksDesktopState.SelectRailItem"/>.
     /// </summary>
     private RenderFragment RenderPlanRail()
@@ -7133,17 +7155,6 @@
 
         return @<nav class="plan-rail" aria-label="Plans" data-testid="plan-rail">
             <div class="plan-rail__heading" data-testid="plan-rail-heading">Plans · @plans.Count</div>
-            <ToggleButton BaseClass="plan-rail__item"
-                          PressedCssClass="plan-rail__item--selected"
-                          Pressed="@State.IsRailItemSelected(PlanRailItem.MyDay)"
-                          TestId="plan-rail-myday"
-                          Title="Show what is in today's My Day"
-                          PressedChanged="_ => OnRailItemPressed(PlanRailItem.MyDay)">
-                <span class="plan-rail__line">
-                    <span class="plan-rail__name">My Day</span>
-                    <Badge BaseClass="plan-rail__count" Kind="" TestId="plan-rail-count">@MyDayCount</Badge>
-                </span>
-            </ToggleButton>
             <ToggleButton BaseClass="plan-rail__item"
                           PressedCssClass="plan-rail__item--selected"
                           Pressed="@State.IsRailItemSelected(PlanRailItem.NowAcrossPlans)"
@@ -7182,31 +7193,18 @@
                     </span>
                 </ToggleButton>
             }
-            <ToggleButton BaseClass="plan-rail__item plan-rail__item--unplanned"
-                          PressedCssClass="plan-rail__item--selected"
-                          Pressed="@State.IsRailItemSelected(PlanRailItem.Unplanned)"
-                          TestId="plan-rail-unplanned"
-                          Title="Show the entries in no plan"
-                          PressedChanged="_ => OnRailItemPressed(PlanRailItem.Unplanned)">
-                <span class="plan-rail__line">
-                    <span class="plan-rail__name">Unplanned</span>
-                    <Badge BaseClass="plan-rail__count" Kind="" TestId="plan-rail-count">@UnplannedCount</Badge>
-                </span>
-            </ToggleButton>
         </nav>;
     }
 
     /// <summary>
     /// The Plans view's main column while a plan is selected on the rail (local ADR 0072
-    /// §3): that plan's heading and its Now, Next and Later; every other plan folded to
-    /// one line; and Unplanned last, with its first rows and Select → new plan.
+    /// §2): that plan's heading and its Now, Next and Later, and nothing else. The other
+    /// plans stay on the rail, each a view of its own; the unplanned work is Flat's.
     /// </summary>
     private RenderFragment RenderPlanSections()
     {
         var plans = RailPlans();
         var view = SelectedPlanSections(plans);
-        var folded = PlanSections.Folded(plans, view?.Tag, PlanSectionCounts);
-        var unplanned = UnplannedRows();
 
         return @<div class="plan-sections" data-testid="plan-sections">
             @if (view is not null)
@@ -7263,65 +7261,6 @@
                     @RenderPlanGroups(view)
                 </section>
             }
-
-            @if (folded.Count > 0)
-            {
-                <div class="plan-sections__folded" role="list" aria-label="Other plans" data-testid="plan-folded-list">
-                    @foreach (var other in folded)
-                    {
-                        <div @key="other.Plan.Tag" class="plan-sections__folded-row" role="listitem" data-testid="plan-folded" data-plan="@other.Plan.Name">
-                            <AppButton BaseClass="plan-sections__folded-open"
-                                       Variant="ButtonVariant.None"
-                                       TestId="plan-folded-open"
-                                       aria-label="@($"Show the {other.Plan.Tag} plan, {other.Plan.Done} of {other.Plan.Total} done, {other.Note}")"
-                                       OnClick="() => OnRailItemPressed(PlanRailItem.Plan, other.Plan.Tag)">
-                                <span class="plan-sections__folded-name">@other.Plan.Name</span>
-                                <span class="plan-sections__folded-bar" aria-hidden="true">
-                                    <span class="plan-sections__folded-fill" style="width: @(other.Plan.ProgressPercent)%"></span>
-                                </span>
-                                <span class="plan-sections__folded-done" data-testid="plan-folded-count">@other.Plan.Done of @other.Plan.Total</span>
-                                <span class="plan-sections__folded-note plan-sections__folded-note--@RailStateSlug(other.Plan.State)" data-testid="plan-folded-note">@other.Note</span>
-                            </AppButton>
-                            @RenderPlanSession(other.Plan.Tag, $"plan-folded-queue-reason-{other.Plan.Name}")
-                        </div>
-                    }
-                </div>
-            }
-
-            <section class="plan-sections__unplanned" aria-label="Unplanned" data-testid="plan-unplanned">
-                <header class="plan-sections__unplanned-heading">
-                    <h3 class="plan-sections__group-title">Unplanned</h3>
-                    <span class="plan-sections__progress" data-testid="plan-unplanned-count">@unplanned.Count open</span>
-                    <AppButton Variant="ButtonVariant.Ghost"
-                               Size="ButtonSize.Small"
-                               TestId="plan-unplanned-select"
-                               title="Pick unplanned entries to file under a new plan"
-                               OnClick="OnSelectForNewPlan">
-                        Select → new plan
-                    </AppButton>
-                </header>
-                @foreach (var row in unplanned.Take(UnplannedShown))
-                {
-                    <AppButton @key="row.Key"
-                               BaseClass="plan-sections__row"
-                               Variant="ButtonVariant.None"
-                               TestId="plan-unplanned-row"
-                               data-task-id="@row.TaskId"
-                               OnClick="() => OnEntrySelectedAsync(row.TaskId)">
-                        <span class="plan-sections__row-title">@row.PreviewTitle</span>
-                        <span class="plan-sections__row-meta">@row.PreviewStatus</span>
-                    </AppButton>
-                }
-                @if (unplanned.Count > UnplannedShown)
-                {
-                    <AppButton BaseClass="plan-sections__later-line"
-                               Variant="ButtonVariant.None"
-                               TestId="plan-unplanned-more"
-                               OnClick="() => OnRailItemPressed(PlanRailItem.Unplanned)">
-                        @(unplanned.Count - UnplannedShown) more
-                    </AppButton>
-                }
-            </section>
         </div>;
     }
 
@@ -7573,9 +7512,30 @@
 
     /// <summary>One entry's line under its group: its number and title, then what the
     /// group says of it — the session and its stage under Now, the type, points and
-    /// queue state under Next, the state under Later's lists. Pressed, it opens the entry.</summary>
+    /// queue state under Next, the state under Later's lists — Done filled in the settled
+    /// tone. Pressed, it opens the entry. Left to right (local ADR 0072 §5): the check-off
+    /// box every task row has, the row, then its latest pull request beside the row and
+    /// never inside it, since a link nested in a button has no keyboard path of its own.</summary>
     private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section) =>
         @<div @key="entry.Row.Key" class="plan-sections__row-wrap" data-testid="plan-section-row" data-section="@section.ToString()">
+            @* The list row's circle, named for the act as TaskItem names it, so the box
+               that finishes the entry and the row that opens it never share a name.
+               Its own stopPropagation keeps a press off the row. It reads finished,
+               not ticked, so it never disagrees with the Done badge beside it. *@
+            <AppButton BaseClass="task-item__check"
+                       CssClass="plan-sections__check"
+                       Variant="ButtonVariant.None"
+                       TestId="plan-section-row-check"
+                       StopPropagation="true"
+                       role="checkbox"
+                       aria-checked="@(entry.Row.IsPreviewFinished ? "true" : "false")"
+                       aria-label="@($"Complete {entry.Row.PreviewTitle}")"
+                       OnClick="() => State.TogglePlanEntryFinishedAsync(entry.Row, Today)">
+                @if (entry.Row.IsPreviewFinished)
+                {
+                    <span class="task-item__tick" aria-hidden="true">✓</span>
+                }
+            </AppButton>
             <AppButton BaseClass="plan-sections__row"
                        Variant="ButtonVariant.None"
                        TestId="plan-section-row-open"
@@ -7592,9 +7552,16 @@
                 }
                 @if (section != PlanSection.Now)
                 {
-                    <Badge BaseClass="plan-sections__row-state" Kind="" TestId="plan-section-row-state">@entry.State.Label</Badge>
+                    <Badge BaseClass="plan-sections__row-state"
+                           Kind=""
+                           Slug="@(entry.State.State == PlanEntryQueueState.Done ? "done" : null)"
+                           TestId="plan-section-row-state">@entry.State.Label</Badge>
                 }
             </AppButton>
+            @if (entry.Row.PullRequestLinks.Count > 0)
+            {
+                @RenderPlanRowPullRequests(entry.Row)
+            }
             @if (section == PlanSection.Now && entry.Row.SessionLinks.Count > 0 && OnOpenSession.HasDelegate)
             {
                 var link = entry.Row.SessionLinks[^1];
@@ -7609,6 +7576,49 @@
                 </AppButton>
             }
         </div>;
+
+    /// <summary>
+    /// A plan task row's pull requests (interaction-guidelines.md#quiet-rows): the latest,
+    /// merged or open, as the list row's link draws it, then <c>+n</c> for the rest with
+    /// each of them named on its tooltip, newest first. Every recorded one counts: unlike
+    /// a list row, a plan row has no issue badge already showing the issue's headline
+    /// pull request, so none is left out.
+    /// </summary>
+    private RenderFragment RenderPlanRowPullRequests(EntryRow row)
+    {
+        var pulls = row.PullRequestLinks;
+        var latest = pulls[^1];
+        var latestLink = Link(row, latest);
+        var rest = pulls.Take(pulls.Count - 1).Reverse().Select(pr => PlanRowPullRequestWords(row, pr)).ToList();
+
+        return @<span class="entry-row__work plan-sections__work" data-testid="plan-section-row-work">
+            <IntegrationLink Link="@latestLink"
+                             ShowTitle="false"
+                             AriaLabel="@latestLink.Title"
+                             CssClass="@WorkLinkClass(row, latest)"
+                             TestId="plan-row-pull-request"
+                             ChecksTestId="plan-row-pull-request-checks"
+                             ReviewTestId="plan-row-pull-request-review"
+                             AutoMergeTestId="plan-row-pull-request-auto-merge" />
+            @if (rest.Count > 0)
+            {
+                <span class="entry-row__work-more"
+                      data-testid="plan-row-work-more"
+                      title="@string.Join(", ", rest)">+@rest.Count</span>
+            }
+        </span>;
+    }
+
+    /// <summary>One pull request in a plan row's <c>+n</c> tooltip: <c>#2150 merged</c>,
+    /// or the number alone while no read has said its state.</summary>
+    private static string PlanRowPullRequestWords(EntryRow row, EntryPullRequestLink pr)
+    {
+        var number = "#" + pr.Number.ToString(CultureInfo.InvariantCulture);
+
+        return row.PullRequestStates.TryGetValue(pr, out var state)
+            ? $"{number} {state.ToString().ToLowerInvariant()}"
+            : number;
+    }
 
     /// <summary>How many of Source and Type are pressed — 0, 1 or 2 — plus one while a
     /// rail item other than My Day is selected in the menu, which the Filter trigger

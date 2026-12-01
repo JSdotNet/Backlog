@@ -873,6 +873,9 @@ view carry.
 beside the main column. A plan's run state reads as text, such as `Running`,
 `Queued 2nd`, `Blocked` or `2 ready`.
 
+The rail lists Now, across plans and the plans only; the entries in no plan are under
+**Flat**, and the plans and tasks picked for today are the header's **My Day** filter.
+
 The main column shows the plan selected on the rail, expanded in three groups:
 
 - **Now**: its entries in a session, each with the session and its stage.
@@ -885,10 +888,16 @@ Its heading carries the plan's name, a bar split into done, in a session and rea
 its queue toggle. Each Later line opens its list. With nothing selected on the rail
 the list stays one list.
 
-The other plans follow, each folded to one line: its name, progress line, done of
-total, a note naming its queue place or its ready and waiting counts, and its queue
-toggle. The unplanned entries come last, and their **Select → new plan** narrows the
-list to Unplanned with selection on.
+The main column holds that plan alone: the other plans are reached on the rail.
+**Flat** shows the entries in no plan with **Select → new plan**, turning selection
+on to make a plan of the ones picked.
+
+Each task row in a plan carries the check-off box a task without a plan carries:
+ticking it finishes the entry, unticking a Done entry reopens it, and pressing it
+does not open the entry. Its state reads as coloured text, except Done, which is a
+filled green badge in the settled tone. The row ends in its latest pull request,
+merged or open, with a `+n` for the others, as the pull request links on any list
+row; the plan's own heading and rail row show none.
 
 **Flat** [lists the unplanned work](requirements.md#requirement-the-flat-view-lists-the-unplanned-work)
 and the plan entries on [My Day](#my-day).

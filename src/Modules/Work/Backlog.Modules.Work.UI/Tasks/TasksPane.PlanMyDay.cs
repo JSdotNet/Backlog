@@ -77,7 +77,7 @@ public partial class TasksPane
     private bool PlansTodayShown =>
         Layout == TasksLayout.List && State.MyDayOn is { } day && State.PlansInMyDay(day).Count > 0;
 
-    /// <summary>How many plans in today's My Day are still open, for the rail's and the
+    /// <summary>How many plans in today's My Day are still open, for the My Day
     /// chip's count: open, as the tasks beside them are counted, so a plan finished today
     /// stays listed but is no longer something to do.</summary>
     private int PlansInMyDayCount => State.PlansInMyDay(Today).Count(State.IsPlanOpen);
