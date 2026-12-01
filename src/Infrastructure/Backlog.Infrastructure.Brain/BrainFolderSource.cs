@@ -1,3 +1,4 @@
+using Backlog.Infrastructure.Devbook;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 
@@ -73,9 +74,89 @@ public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSour
     /// <inheritdoc />
     public bool RootPresent() => BrainFolderPresent();
 
-    /// <summary>The Brain's areas as Devbook's tabs (<see cref="Areas"/>); a dated
-    /// area lists newest first.</summary>
-    public IReadOnlyList<DevbookTab> Tabs() => ToTabs(Areas());
+    /// <summary>The Brain's tabs (<see cref="BrainConventions.ReadLayout"/>, local
+    /// ADR 0076): its areas, a lens folder's sub-folders merged into the area they
+    /// name and the rest grouped under Areas, then — after a divider — one tab per
+    /// collection, listing every note of its <c>type</c> the Brain's database
+    /// knows, beside the folder named after it. A dated tab lists newest
+    /// first.</summary>
+    public IReadOnlyList<DevbookTab> Tabs()
+    {
+        var root = BrainRoot;
+        return ToTabs(BrainConventions.ReadLayout(root), root is null ? [] : NoteTypes(root));
+    }
+
+    /// <summary>The tabs over <paramref name="layout"/>, each collection listing
+    /// the notes of <paramref name="noteTypes"/> whose type it names, outside its
+    /// own folder and outside every deeper ignored folder.</summary>
+    internal static DevbookTab[] ToTabs(BrainLayout layout, IReadOnlyList<DevbookFileKindRow> noteTypes)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        ArgumentNullException.ThrowIfNull(noteTypes);
+
+        var excluded = layout.IgnoredPaths;
+        var tabs = new List<DevbookTab>(layout.Areas.Count + layout.Collections.Count);
+
+        foreach (var tab in layout.Areas)
+        {
+            tabs.Add(new DevbookTab(tab.Area.Folder, tab.Area.Name, BrainConventions.IsDated(tab.Area))
+            {
+                MergedFolders = [.. tab.MergedFolders.Select(folder => new DevbookTabGroup(BrainConventions.NameFor(folder.Split('/')[0]), folder, []))],
+                Groups = [.. tab.LensGroups.Select(group => new DevbookTabGroup(group.Name, group.Folder, group.Excluded))],
+                Excluded = excluded
+            });
+        }
+
+        foreach (var (collection, index) in layout.Collections.Select((collection, index) => (collection, index)))
+        {
+            var folder = collection.Folder;
+            var chapters = noteTypes
+                .Where(note => string.Equals(note.Kind, collection.Collection.Type, StringComparison.OrdinalIgnoreCase))
+                .Select(note => note.Path.Replace('\\', '/'))
+                .Where(path => (folder is null || !Under(path, folder)) && !excluded.Any(ignored => Under(path, ignored)))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            tabs.Add(new DevbookTab(folder ?? CollectionKey(collection.Collection), collection.Collection.Name, collection.Collection.Dated)
+            {
+                Chapters = chapters,
+                Excluded = excluded,
+                StartsGroup = index == 0,
+                ListsFolder = folder is not null
+            });
+        }
+
+        return [.. tabs];
+    }
+
+    /// <summary>The key a collection with no folder of its own is a tab under:
+    /// its name, in lower case, spaces as hyphens.</summary>
+    private static string CollectionKey(BrainCollection collection) =>
+        collection.Name.Trim().ToLowerInvariant().Replace(' ', '-');
+
+    private static bool Under(string path, string folder) =>
+        path.StartsWith(folder.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Every note's <c>type</c> the Brain's database holds; none while it
+    /// is not built yet, busy or unreadable — a collection then lists its folder
+    /// alone until the build lands and raises <see cref="Changed"/>.</summary>
+    private static IReadOnlyList<DevbookFileKindRow> NoteTypes(string root) =>
+        NoteTypesAt(BrainDatabaseLocation.ForBrainFolder(root));
+
+    /// <summary>Every note's <c>type</c> the database at <paramref name="databasePath"/>
+    /// holds; none while there is none or it will not answer.</summary>
+    internal static IReadOnlyList<DevbookFileKindRow> NoteTypesAt(string? databasePath)
+    {
+        try
+        {
+            using var database = DevbookDatabase.TryOpen(databasePath);
+            return database?.FileKinds() ?? [];
+        }
+        catch (Exception exception) when (exception is Microsoft.Data.Sqlite.SqliteException or IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 
     /// <summary>The hidden folders as Devbook's tabs (<see cref="HiddenAreas"/>).</summary>
     public IReadOnlyList<DevbookTab> HiddenTabs() => ToTabs(HiddenAreas());
