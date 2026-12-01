@@ -1,0 +1,285 @@
+@page "/devbook/brain-inbox"
+
+<PageTitle>Brain inbox — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Brain inbox"
+           Summary="The library parts BrainInboxQueue draws on the Brain's Inbox tab, the clarify queue of local ADR 0054 and ADR 0076 §5: the notes waiting in the inbox area grouped by their type, and for the one picked its properties, tend-brain's suggested home, the six clarify outcomes and the lines that read as actions. The queue itself lives in the Brain module and is not rendered here; every value below is handed in, from the design's Inbox artboard."
+           Guidelines="@Rules">
+
+    <Story Name="Queue"
+           Description="The queue's column: the Inbox heading with a count Badge saying how many notes wait and how old the oldest is, a SearchBox over words, customer and tags, then one group per note type with its count. Each note is an AppButton row — a mark for its type, its title, a meta line, and a Badge for its life when it has one — and the picked row says so with aria-current. The search below is live: it narrows the rows here as the queue narrows them."
+           Code="@QueueCode">
+        <section aria-label="Inbox queue" class="sb-stack" data-testid="brain-inbox-queue">
+            <div class="sb-row">
+                <h2>Inbox</h2>
+                <Badge BaseClass="brain-inbox__count" Kind="" TestId="brain-inbox-count">23 to clarify · oldest 78 days</Badge>
+            </div>
+            <SearchBox Value="@_query"
+                       ValueChanged="q => _query = q"
+                       Placeholder="Words, customer, #tag"
+                       AriaLabel="Search the inbox"
+                       DebounceMilliseconds="0"
+                       TestId="brain-inbox-search" />
+            @if (Visible.Count == 0)
+            {
+                <EmptyState Title="No note matches"
+                            TestId="brain-inbox-no-match"
+                            role="status">
+                    <DescriptionContent>Change the search or the lens to see the rest.</DescriptionContent>
+                </EmptyState>
+            }
+            else
+            {
+                @foreach (var group in Visible.GroupBy(note => note.Group))
+                {
+                    <div class="sb-stack" data-testid="brain-inbox-group">
+                        <h3>@group.Key <Badge BaseClass="brain-inbox__group-count" Kind="">· @group.Count()</Badge></h3>
+                        @foreach (var note in group)
+                        {
+                            var selected = note.Path == Selected.Path;
+                            var path = note.Path;
+                            <AppButton BaseClass="@(selected ? "brain-inbox__row brain-inbox__row--selected" : "brain-inbox__row")"
+                                       OnClick="@(() => _selectedPath = path)"
+                                       TestId="brain-inbox-row"
+                                       AdditionalAttributes="@RowAttributes(note, selected)">
+                                <span aria-hidden="true">@note.Mark</span>
+                                <span>@note.Title</span>
+                                <span>@note.Meta</span>
+                                <Badge BaseClass="brain-inbox__life" Kind="" Slug="@note.Life.ToLowerInvariant()" TestId="brain-inbox-row-life">@note.Life</Badge>
+                            </AppButton>
+                        }
+                    </div>
+                }
+            }
+        </section>
+    </Story>
+
+    <Story Name="Clarify a note"
+           Description="Beside the queue, the note picked there — here the first meeting note, until another row is pressed. Its title and path, its properties as Badges, then the decide card: the suggested home with why, a ButtonGroup of Change… and File it, and the six outcomes as AppButtons with a hint each. Below, the note's own words as written, the lines that read as actions marked, and beside them those lines as Checkboxes over Create n tasks, which names the note's life."
+           Code="@ClarifyCode">
+        <section aria-label="Clarify" class="sb-stack" data-testid="brain-inbox-clarify">
+            <div class="sb-row">
+                <h2 data-testid="brain-inbox-title">@Selected.Title</h2>
+                <code data-testid="brain-inbox-path">@Selected.Path</code>
+            </div>
+            <div class="sb-row" aria-label="Properties" data-testid="brain-inbox-properties">
+                @foreach (var (key, value) in Selected.Properties)
+                {
+                    <Badge BaseClass="brain-inbox__chip" Kind="" TestId="@($"brain-inbox-property-{key}")"><span>@key</span> @value</Badge>
+                }
+            </div>
+
+            <div class="sb-stack" data-testid="brain-inbox-home">
+                <span>Suggested home</span>
+                <strong data-testid="brain-inbox-home-value">@Selected.Home</strong>
+                <span>@Selected.Why</span>
+                <ButtonGroup AriaLabel="File this note" TestId="brain-inbox-home-actions">
+                    <AppButton Variant="ButtonVariant.Secondary" title="Pick another area folder for this note" TestId="brain-inbox-change">Change…</AppButton>
+                    <AppButton Variant="ButtonVariant.Primary" title="@($"Write the note's copy into {Selected.Home} and move the original to _processed/")" TestId="brain-inbox-file">File it</AppButton>
+                </ButtonGroup>
+            </div>
+
+            <span>Or decide what it is</span>
+            <div class="sb-row" role="group" aria-label="Clarify outcomes" data-testid="brain-inbox-outcomes">
+                @foreach (var (key, name, hint) in Outcomes)
+                {
+                    <AppButton BaseClass="brain-inbox__outcome" title="@hint" TestId="@($"brain-inbox-outcome-{key}")">
+                        <b>@name</b>
+                        <span>@hint</span>
+                    </AppButton>
+                }
+            </div>
+
+            <article class="sb-stack" aria-label="Your words, unchanged">
+                <h3>Your words, unchanged</h3>
+                <div data-testid="brain-inbox-words">
+                    @for (var index = 0; index < Selected.Words.Count; index++)
+                    {
+                        <div class="@(Selected.ActionLineIndexes.Contains(index) ? "brain-inbox__line brain-inbox__line--action" : "brain-inbox__line")">@Selected.Words[index]</div>
+                    }
+                </div>
+            </article>
+
+            <aside class="sb-stack" aria-label="Action lines found" data-testid="brain-inbox-actions">
+                <h3>Action lines found · @Selected.Actions.Count</h3>
+                @if (Selected.Actions.Count == 0)
+                {
+                    <p>No line reads as an action: an open <code>- [ ]</code> item, a line ending in <code>!</code>, or one starting with a verb.</p>
+                }
+                else
+                {
+                    @foreach (var action in Selected.Actions)
+                    {
+                        var key = $"{Selected.Path}#{action}";
+                        <Checkbox Checked="@(!_unticked.Contains(key))"
+                                  CheckedChanged="@((bool on) => Tick(key, on))"
+                                  Label="@action"
+                                  TestId="brain-inbox-action" />
+                    }
+                    <AppButton Variant="ButtonVariant.Secondary"
+                               Disabled="@(Ticked == 0)"
+                               title="Make a draft task from each ticked line, in the note's life, and list them in its tasks"
+                               TestId="brain-inbox-create-tasks">@(Ticked == 1 ? "Create 1 task" : $"Create {Ticked} tasks") · @Selected.Life</AppButton>
+                    <p>Tasks land in the backlog; the note links them in <code>tasks:</code>.</p>
+                }
+            </aside>
+        </section>
+    </Story>
+
+    <Story Name="Nothing to clarify"
+           Description="The queue with no note waiting: an EmptyState in the status role saying what fills it, in place of the groups. The Inbox tab then carries no count badge."
+           Code="@EmptyCode">
+        <EmptyState Title="Nothing to clarify"
+                    TestId="brain-inbox-empty"
+                    role="status">
+            <DescriptionContent>A note saved in the Brain's inbox area waits here until it is clarified.</DescriptionContent>
+        </EmptyState>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("color-scheme.md#badge-and-chip-tones", "What a count, a property and a life badge each say by their tone."),
+        new("interaction-guidelines.md#focus-and-selection", "How the picked row is marked, and what pressing another one moves."),
+        new("interaction-guidelines.md#empty-loading-and-error-states", "What the queue says while no note waits, or none matches the search."),
+        new("accessibility.md#target-sizes-and-text", "How large a row and an outcome have to be, and why the life is a word and not a colour alone.")
+    ];
+
+    private sealed record InboxNote(
+        string Group,
+        string Mark,
+        string Title,
+        string Meta,
+        string Life,
+        string Path,
+        IReadOnlyList<(string Key, string Value)> Properties,
+        string Home,
+        string Why,
+        IReadOnlyList<string> Words,
+        IReadOnlyList<int> ActionLineIndexes,
+        IReadOnlyList<string> Actions);
+
+    // The design's Inbox artboard, note for note.
+    private static readonly IReadOnlyList<InboxNote> Notes =
+    [
+        new("Meetings to process", "M", "Grootboek — Amsterdam", "Meeting · 1 Oct · 4 action lines", "Work",
+            "_inbox/amsterdam/meeting 01-10-2026.md",
+            [("type", "meeting-note"), ("date", "2026-10-01"), ("customer", "Amsterdam"), ("life", "Work"), ("processed", "no")],
+            "Areas › Work › Customers › Amsterdam › Meetings", "customer: amsterdam matches a folder · type meeting-note → Meetings",
+            ["Grootboek", "mail 26-08 · klik demo", "Boekingen per SEPA (totalen in en uit boekingen) — relatie naar bankbestand record", "Virtuele vs IBAN rekening? samenhang virtueel", "Uit te zoeken betalingen feature (tussenrekening)", "Nazorg nog ondersteunen!", "Dossier sluiten — aangeven op dossier wat er met geld gedaan moet worden"],
+            [4, 5, 6],
+            ["Uitzoeken: betalingen feature (tussenrekening)", "Nazorg ondersteunen", "Dossier sluiten: geldbestemming vastleggen"]),
+        new("Meetings to process", "M", "Follow-up — Amsterdam", "Meeting · 2 Oct · 2 action lines", "Work",
+            "_inbox/amsterdam/meeting 02-10-2026.md",
+            [("type", "meeting-note"), ("date", "2026-10-02"), ("customer", "Amsterdam"), ("life", "Work")],
+            "Areas › Work › Customers › Amsterdam › Meetings", "Same customer as 1 Oct",
+            ["Follow-up on the ledger demo", "Send recap of the SEPA totals"], [1], ["Send recap of the SEPA totals"]),
+        new("Captures", "C", "Aspire dashboard idea for sessions", "Capture · 7 Oct · from phone", "Work",
+            "_inbox/capture 07-10-2026.md",
+            [("type", "capture"), ("source", "mobile"), ("life", "Work")],
+            "Projects › Work › backlog", "Mentions a repository: backlog",
+            ["aspire dashboard showing sessions per worktree?"], [], []),
+        new("Captures", "C", "Get new running shoes", "Capture · 5 Nov · from phone", "Personal",
+            "_inbox/capture 05-11-2026.md",
+            [("type", "capture"), ("source", "mobile"), ("life", "Personal")],
+            "Task · Personal", "One verb, one outcome — reads as a next action",
+            ["get new running shoes before december"], [0], ["Get new running shoes"]),
+        new("Captures", "C", "Katteluik repareren", "Capture · 4 Nov · 26 days old", "Personal",
+            "_inbox/capture 04-11-2026.md",
+            [("type", "capture"), ("life", "Personal")],
+            "Areas › Personal › Home", "Matches the Home area",
+            ["katteluik klemt, scharnier vervangen"], [0], ["Scharnier katteluik vervangen"]),
+        new("Book highlights", "B", "“Your mind is for having ideas…”", "Highlight · p. 142 · Getting Things Done", "Personal",
+            "_inbox/highlight 12-11-2026.md",
+            [("type", "highlight"), ("book", "Getting Things Done"), ("page", "142"), ("life", "Personal")],
+            "Books › Getting Things Done › Highlights", "book: field names a book note",
+            ["Your mind is for having ideas, not holding them."], [], [])
+    ];
+
+    private static readonly (string Key, string Name, string Hint)[] Outcomes =
+    [
+        ("task", "Task", "One next action"),
+        ("project", "Project", "Several steps → plan"),
+        ("reference", "Reference", "Area or Resource"),
+        ("someday", "Someday", "Not committed"),
+        ("journal", "Journal", "Dated, personal"),
+        ("trash", "Trash", "Archive original")
+    ];
+
+    private string? _query;
+    private string _selectedPath = Notes[0].Path;
+    private readonly HashSet<string> _unticked = new(StringComparer.Ordinal);
+
+    private IReadOnlyList<InboxNote> Visible =>
+        [.. Notes.Where(note => string.IsNullOrWhiteSpace(_query)
+            || note.Title.Contains(_query, StringComparison.CurrentCultureIgnoreCase)
+            || note.Words.Any(line => line.Contains(_query, StringComparison.CurrentCultureIgnoreCase))
+            || note.Properties.Any(property => property.Value.Contains(_query.TrimStart('#'), StringComparison.CurrentCultureIgnoreCase)))];
+
+    // The note picked while the search lets it through, else the first that shows.
+    private InboxNote Selected =>
+        Visible.FirstOrDefault(note => note.Path == _selectedPath) ?? Visible.FirstOrDefault() ?? Notes[0];
+
+    private int Ticked => Selected.Actions.Count(action => !_unticked.Contains($"{Selected.Path}#{action}"));
+
+    private void Tick(string key, bool on)
+    {
+        if (on) _unticked.Remove(key);
+        else _unticked.Add(key);
+    }
+
+    private static IReadOnlyDictionary<string, object> RowAttributes(InboxNote note, bool selected) => new Dictionary<string, object>
+    {
+        ["aria-current"] = selected ? "true" : "false",
+        ["data-path"] = note.Path,
+    };
+
+    private const string QueueCode = """
+        <Badge BaseClass="brain-inbox__count" Kind="">@CountLine</Badge>
+        <SearchBox Value="@_query" ValueChanged="OnQueryChanged"
+                   Placeholder="Words, customer, #tag" AriaLabel="Search the inbox" DebounceMilliseconds="0" />
+
+        @foreach (var group in BrainInboxNotes.Group(Visible))
+        {
+            <h3>@group.Name <Badge BaseClass="brain-inbox__group-count" Kind="">· @group.Notes.Count</Badge></h3>
+            @foreach (var row in group.Notes)
+            {
+                <AppButton BaseClass="@(selected ? "brain-inbox__row brain-inbox__row--selected" : "brain-inbox__row")"
+                           OnClick="@(() => Select(path))"
+                           AdditionalAttributes="@RowAttributes(row, selected)">
+                    <span class="brain-inbox__mark" aria-hidden="true">@row.Mark</span>
+                    <span class="brain-inbox__row-title">@row.Title</span>
+                    <span class="brain-inbox__row-meta">@BrainInboxNotes.MetaLine(row)</span>
+                    <Badge BaseClass="brain-inbox__life" Kind="" Slug="@life">@LifeLabel(life)</Badge>
+                </AppButton>
+            }
+        }
+        """;
+
+    private const string ClarifyCode = """
+        <Badge BaseClass="brain-inbox__chip" Kind=""><span class="brain-inbox__chip-key">@property.Key</span> @values</Badge>
+
+        <ButtonGroup AriaLabel="File this note">
+            <AppButton Variant="ButtonVariant.Secondary" OnClick="@(() => OpenPicker(fileOnChoose: false))">Change…</AppButton>
+            <AppButton Variant="ButtonVariant.Primary" Busy="@(_busy && _working == "file")" BusyLabel="Filing"
+                       OnClick="@(() => FileAsync(Home!, "file"))">File it</AppButton>
+        </ButtonGroup>
+
+        <AppButton BaseClass="brain-inbox__outcome" Disabled="@(_busy || reason is not null)"
+                   title="@(reason ?? hint)" OnClick="act">
+            <b class="brain-inbox__outcome-name">@name</b>
+            <span class="brain-inbox__outcome-hint">@hint</span>
+        </AppButton>
+
+        <Checkbox Checked="@(!_unticked.Contains(key))" CheckedChanged="@((bool on) => Tick(key, on))"
+                  Label="@action.Text" CssClass="brain-inbox__action" />
+        <AppButton Variant="ButtonVariant.Secondary" OnClick="CreateTasksAsync">@CreateTasksLabel(note)</AppButton>
+        """;
+
+    private const string EmptyCode = """
+        <EmptyState BaseClass="brain-inbox__empty" Title="Nothing to clarify" role="status">
+            <DescriptionContent>A note saved in the Brain's inbox area waits here until it is clarified.</DescriptionContent>
+        </EmptyState>
+        """;
+}
