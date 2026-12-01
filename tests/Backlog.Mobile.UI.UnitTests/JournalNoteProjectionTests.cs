@@ -96,6 +96,52 @@ public sealed class JournalNoteProjectionTests : IDisposable
         Assert.Null(JournalLine.Format(new TimeOnly(1, 0), " "));
     }
 
+    [Fact]
+    public void A_body_reads_back_as_the_timeline_s_entries()
+    {
+        var entries = JournalLine.Parse(
+            "- 07:40 Slept badly #personal\r\n" +
+            "  an indented second line\n" +
+            "- 10:05 [ ] Ask Amsterdam about the cut-off #work\n" +
+            "\n" +
+            "- 11:00 [>] Sent already #work #phone\n" +
+            "- 12:30 Tagged #work in the middle\n" +
+            "not an entry");
+
+        Assert.Equal(
+            [
+                new JournalEntry("07:40", "Slept badly", "personal", IsTask: false),
+                new JournalEntry("10:05", "Ask Amsterdam about the cut-off", "work", IsTask: true),
+                new JournalEntry("11:00", "Sent already", "work", IsTask: false, IsSent: true),
+                new JournalEntry("12:30", "Tagged #work in the middle", null, IsTask: false),
+            ],
+            entries);
+        Assert.Empty(JournalLine.Parse(null));
+    }
+
+    [Fact]
+    public void A_photo_is_named_after_its_line_s_time_and_read_back_from_the_name()
+    {
+        Assert.Equal("12-30 sketch.jpg", JournalLine.PhotoName(new TimeOnly(12, 30), " sketch.jpg "));
+        Assert.Equal("07-05 photo", JournalLine.PhotoName(new TimeOnly(7, 5), null));
+        Assert.Equal(["12:30", "07:05"], JournalLine.PhotoTimes(["12-30 sketch.jpg", "07-05 photo", "holiday.jpg"]));
+    }
+
+    [Fact]
+    public async Task A_photo_sent_with_a_line_is_attached_to_the_day_s_journal_under_its_line_s_time()
+    {
+        var id = Guid.CreateVersion7();
+        var photo = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(id, "sketch.jpg", "image/jpeg", 3, "abc");
+
+        await _notes.AppendJournalLineAsync("first", cancellationToken: Cancellation);
+        var row = await _notes.AppendJournalLineAsync("whiteboard", "work", isTask: false, [photo], Cancellation);
+
+        Assert.Equal("- 09:12 first\n- 09:12 whiteboard #work", row!.Body);
+        var attached = Assert.Single(row.Attachments);
+        Assert.Equal(id, attached.Id);
+        Assert.Equal("09-12 sketch.jpg", attached.Name);
+    }
+
     private sealed class Handler(ScriptedTaskService service) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>

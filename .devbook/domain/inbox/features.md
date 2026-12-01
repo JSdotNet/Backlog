@@ -1234,8 +1234,9 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone]
 ```
 
-The phone has no Notes tab. Its tab bar is Today, Inbox, then Stand-up and
-Events where those areas are on. The phone Inbox is one list of two parts:
+The phone has no Notes tab. Its tab bar is Today, Inbox, Journal
+([Journal on the phone](#journal-on-the-phone)), then Notifications, Stand-up
+and Events where those areas are on. The phone Inbox is one list of two parts:
 
 | Part | Leaves the phone |
 | --- | --- |
@@ -1305,6 +1306,40 @@ desktop pulls the item it appends the lines the day's file lacks, each ending
 `#phone`. The file is the record of what arrived, so a line is appended once
 however often the item is pulled, and on a second desktop sharing the Brain.
 The item stays on the phone.
+
+The **Journal** tab follows Inbox and opens on today:
+
+```text
+ Today                                   ● Synced
+ Monday 30 November
+[ All | Work | Personal ]
+ 07:40  Slept badly, coffee early.
+        (Personal)
+ 10:05  Ask Amsterdam about the cut-off
+        (Work) (→ inbox tonight)
+ 12:30  Lunch walk, whiteboard sketch
+        (Work) (photo)
+ ------------------------------------------
+ [Work] [→ task]
+ [ What's happening?        ] (mic) (cam) (↑)
+```
+
+- The header names the day and says **Synced**, or **Waiting to sync** while
+  the outbox still holds today's journal.
+- **All**, **Work** and **Personal** narrow the timeline to one life. A line
+  with no life tag shows under All only.
+- Each line shows its time, its words and its life. A `[ ]` line reads
+  **→ inbox tonight**, a sent one **→ in the Inbox**. A line sent with a photo
+  shows a photo mark.
+- The composer is pinned above the tab bar. Its life button flips between Work
+  and Personal and stays between lines. **→ task** marks the next line a task
+  and turns off after it. Dictation appends to the words. The camera takes or
+  picks one photo for the next line.
+- Send stamps the time now and writes the line into today's journal item. A
+  photo is attached to that item under a name that starts with the line's time,
+  `HH-mm`, which is how its line is marked. The line itself names no photo, so
+  the Brain's day file gets the words only.
+- Every control is at least 44 px.
 
 ### Notes on the desktop
 
