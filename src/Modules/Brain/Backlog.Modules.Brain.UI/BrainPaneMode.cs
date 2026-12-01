@@ -225,8 +225,6 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
                 builder.AddComponentParameter(1, nameof(BrainInboxQueue.Inbox), inbox);
                 builder.AddComponentParameter(2, nameof(BrainInboxQueue.Brain), Source);
                 builder.AddComponentParameter(3, nameof(BrainInboxQueue.NoteFilter), filter);
-                builder.AddComponentParameter(4, nameof(BrainInboxQueue.TaskTitleFor), tab.TaskTitleFor);
-                builder.AddComponentParameter(5, nameof(BrainInboxQueue.OnOpenTask), tab.OnOpenTask);
                 builder.CloseComponent();
             };
         }

@@ -8,7 +8,8 @@ using Microsoft.AspNetCore.Components;
 namespace Backlog.Mobile.UI.Services;
 
 /// <summary>
-/// Turns a share from another app into a capture, the moment it arrives.
+/// Turns a share from another app into a capture the moment it arrives, or, when
+/// the person shared to the Journal target, into a line in today's journal note.
 /// </summary>
 /// <remarks>
 /// <para>

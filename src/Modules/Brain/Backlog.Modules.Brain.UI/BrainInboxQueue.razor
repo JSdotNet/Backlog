@@ -211,13 +211,6 @@
     [Parameter]
     public Func<string, bool>? NoteFilter { get; set; }
 
-    /// <summary>Unused by the queue today; kept so a task chip can open its task.</summary>
-    [Parameter]
-    public Func<string, string?>? TaskTitleFor { get; set; }
-
-    [Parameter]
-    public EventCallback<string> OnOpenTask { get; set; }
-
     private const string NoDestinations = "No Brain folder can be picked here.";
 
     /// <summary>The prefix of every picker row's id; the rest is its index.</summary>
