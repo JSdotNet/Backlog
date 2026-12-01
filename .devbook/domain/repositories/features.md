@@ -141,10 +141,12 @@ The choice can be given back, which returns the repository to its automatic plac
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
 ```
 
-Decide, per repository, which devbook folders the product may read and where they live. Each folder can be switched off, and most can point at a non-standard location. A folder is readable only when the repository has a local clone directory, the folder is switched on, and the resolved location exists. Otherwise the product explains which condition is missing rather than silently showing nothing.
+Decide, per repository, which devbook folders the product may read and where they live. Each folder can be switched off, and most can point at a non-standard location. A folder is readable when it is switched on and its location exists in the source the devbook is read from: the local clone, or a branch read from GitHub when there is no clone (local ADR 0008). Otherwise the product explains which condition is missing rather than silently showing nothing.
+
+Separately from these sections, the person lists the repository's [review folders](../devbook/domain.md#review-folder): folders inside the repository that are read for review and are not part of its devbook. The sections stay on this device, because a section may point at an absolute path. The review folders follow the repository to every device, because each is a path inside the repository and means the same everywhere (local ADR 0021). A review folder is refused when it leaves the repository, is the repository itself, or lies inside the devbook or the backlog folder.
 
 ## Package and dependency tracking
 
