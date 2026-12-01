@@ -190,21 +190,16 @@ repository procedures.
 
 - **Used for** —
   - the folder rules installed as `.agents/rules/devbook-*.md`, with a wrapper per host;
-  - the checker at `.devbook/_tools/devbook-meta/`, the inventory scripts at
-    `.devbook/_tools/devbook-tech/`, and the scenario tools at `.devbook/_tools/scenarios/`;
+  - the checker, the package inventory scripts and the scenario tools it installs;
   - the chapter skills `validate`, `capture-specs`, `apply-change`, `verify-change`,
     `prose-check` and `tech-update`;
   - the procedures `run`, `capture`, `diagnose` and `estimate`, whose bodies this repository
     wrote ([Repository procedures](03-test.md#repository-procedures)). The engine reaches
     `run` through `phases.flow-code.phase-verify.app`, which names the `repo:run` provider
     on the `aspire` host.
-
-  `components.devbook` in `.devbook/config.json` stamps the release and contract, the
-  adopted folders, the materialized files and the migration ledger.
 - **Adopted by** — every devbook change and every flow that checks one.
 - **Evidence** — the stamp and its migration ledger; the `devbook-meta.yml` and
   `devbook-metadata.yml` workflows on every pull request.
-- **Limits** — the plugin also ships `prototype`, which this repository has not adopted. The
-  procedures once had a plugin of their own, `devbook-procedures`; devbook 1.19.0 folded it
-  in, its migration `027-procedures-in-devbook` moved the stamp and no file, and in the same
-  update `002-debug-is-diagnose` renamed `debug` and `003-show-removed` removed `show`.
+- **Limits** — the plugin also ships `prototype`, which this repository has not adopted;
+  how the procedures came into it is in
+  [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status).

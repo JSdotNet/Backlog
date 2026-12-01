@@ -172,9 +172,9 @@ aggregates and no feature, form one group; every other unit is a group of its ow
 
 Both sweeps are the `backlog-tools` skill `devbook-sweep`, run as one local routine per
 repository: pull first, then push. The skill reads each unit's direction from the `backlog`
-MCP server's `list_sync_directions`. Before the direction map moved into Backlog's store
-([local ADR 0044](../arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md), entry 7), they
-were `delivery-schedule` catalog schedules reading a `sync` field in the chapter.
+MCP server's `list_sync_directions`, which answers the direction map
+[local ADR 0044](../arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md#history)
+keeps in Backlog's store.
 
 | | `devbook-pull-sweep` | `devbook-push-sweep` |
 | --- | --- | --- |
