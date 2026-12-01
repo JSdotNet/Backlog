@@ -19,7 +19,9 @@ Inbox once a day.
 ```meta
 ```
 
-Proposed, 2026-12-01. Every section is built. §1's All / Work / Personal lens
+Accepted, 2026-12-01, by the repository owner after the final check of plan
+`brain-lens-journal-books`. Proposed the same day by that plan's first entry
+(`adr-brain-lens`). Every section is built. §1's All / Work / Personal lens
 filters every Brain tab. §2's lens folders and §3's collections are declared in
 `CONVENTIONS.md` and drawn as tabs. §4's `meta` block shows as a Properties
 panel, and tend-brain converts front matter to it. §5's **File it** files where
@@ -271,6 +273,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | Accepted. The final check found every section built on `main` (plan merged through #2155). | The owner accepted it after the plan's final check. |
 | 2026-12-01 | §7's photos reach the Brain: a photo the phone attached under a line's time is copied into the month's `journal/YYYY/MM/att/` folder, named `YYYY-MM-DD-HHmm.<ext>` (then `-2`, `-3` for another of the same minute), and the line is appended ending `![](att/<name>)` after its tags. A photo is linked once a day; one that arrives after its line was appended stays on the Inbox item, since the file is append-only. The desktop entry reads *phone, photo*. | Plan entry brain-lens-journal-books:16 (`journal-photos`), found by the plan review. |
 | 2026-12-01 | §7's share target built: the phone's share sheet offers **Journal** beside the capture entry, and a shared text, link or photo becomes a line in today's journal. | PR #2147. |
 | 2026-12-01 | §7's past days built: the phone's Journal opens past days from a back control, and a past day takes new lines. | PR #2146. |

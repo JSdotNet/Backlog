@@ -153,5 +153,5 @@ related: [".devbook/arc42/adr/README.md", ".devbook/arc42/04-solution-strategy.m
 - [ADR 0072 — The Tasks pane groups by plan, and a plan is queued only as a whole](adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md) (proposed; built on `plan/plan-first-tasks`)
 - [ADR 0073 — The bounded contexts are redrawn](adr/0073-the-bounded-contexts-are-redrawn.md) (proposed; built on `plan/boundary-redesign`)
 - [ADR 0074 — Infrastructure is organised by technology, never by bounded context](adr/0074-infrastructure-is-organised-by-technology-never-by-context.md) (proposed; amends ADR 0064 §1)
-- [ADR 0076 — The Brain gains a life lens, collections, a journal and books](adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md) (proposed; extends ADR 0026 §3, ADR 0052 and ADR 0025)
+- [ADR 0076 — The Brain gains a life lens, collections, a journal and books](adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md) (accepted, built; extends ADR 0026 §3, ADR 0052 and ADR 0025)
 - [ADR 0077 — Review folders are read-only areas beside the devbook sections](adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md) (proposed; amends ADR 0044 §1)
