@@ -1096,7 +1096,8 @@
             || !string.Equals(_embedsText, _chapter.Text, StringComparison.Ordinal)
             || !string.Equals(_embedsPath, path, StringComparison.Ordinal))
         {
-            _chapterEmbeds = C4ChapterViews.For(_c4, path, _chapter.Text);
+            // The model spells its chapters as the surface does (SurfacePath).
+            _chapterEmbeds = C4ChapterViews.For(_c4, SurfacePath(path), _chapter.Text);
             _embedsCatalog = _c4;
             _embedsText = _chapter.Text;
             _embedsPath = path;
@@ -1148,7 +1149,8 @@
             || !ReferenceEquals(_inspectorStates, states))
         {
             var c4 = _c4;
-            var chapters = _catalog?.Documents ?? [];
+            // In the spelling the model's links and views use, which is the surface's.
+            var chapters = _catalog?.InConventionalSpelling(Folders.Folders(RepositoryAlias)).Documents ?? [];
             _inspectorCatalog = _c4;
             _inspectorChapters = _catalog;
             _inspectorWorkspace = workspace;
@@ -1173,7 +1175,9 @@
             || !ReferenceEquals(_crossCuttingDebtFor.States, states))
         {
             _crossCuttingDebtFor = (_c4, _catalog, states);
-            _crossCuttingDebt = C4ElementInspection.CrossCuttingDebt(_c4, states.Apply(_catalog?.Documents ?? []));
+            // The stated folder: states looked up on disk, then the surface's spelling,
+            // which the model's links are matched in.
+            _crossCuttingDebt = C4ElementInspection.CrossCuttingDebt(_c4, StatedCatalog?.Documents ?? []);
         }
 
         return _crossCuttingDebt;
@@ -1207,7 +1211,7 @@
             // Classified in the surface's spelling, as the lists are, so a record of a
             // folder pointed elsewhere still gets its panel; its state is looked up under
             // the on-disk path first. The map half reads the model's links, which the C4
-            // store spells on disk, and finds none for such a folder yet.
+            // store spells the same way (C4DevbookStore.ConventionalSpelling).
             var folders = Folders.Folders(RepositoryAlias);
             _recordPlacement = C4RecordPlacement.For(StatedCatalog!, _c4, Arc42DevbookCatalog.InConventionalSpelling(states.Apply(_selected, folders), folders));
             _recordPlacementFor = (_catalog, _c4, _selected, states);
@@ -1279,7 +1283,7 @@
     {
         if (_catalog is null) return string.Empty;
 
-        var numbers = Arc42Surface.DocumentsView(_catalog, Workspace, view.Key)
+        var numbers = Arc42Surface.DocumentsView(StatedCatalog!, Workspace, view.Key)
             .Select(citation => citation.Number ?? citation.Title)
             .ToList();
 
@@ -1289,7 +1293,7 @@
     /// <summary>The chapters that document the view the zoom is at — kept while a
     /// document stands in for the picture, so the chapter list still marks them.</summary>
     private IReadOnlyList<Arc42SurfaceCitation> SurfaceDocumenting =>
-        _catalog is null ? [] : Arc42Surface.DocumentsView(_catalog, Workspace, _zoomLocation?.ViewKey);
+        StatedCatalog is not { } stated ? [] : Arc42Surface.DocumentsView(stated, Workspace, _zoomLocation?.ViewKey);
 
     private IReadOnlyList<C4ViewIndexEntry> _surfaceViews = [];
     private (C4Workspace? Workspace, C4ZoomCode? Code) _surfaceViewsFor;

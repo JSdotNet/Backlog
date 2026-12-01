@@ -1008,6 +1008,114 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal("decides", mobile.GetAttribute("data-role"));
     }
 
+    // ---- the model's links, for an arc42 folder pointed somewhere else ------------
+    //
+    // The model's store reads the chapters' c4 and c4-touches fields off disk, where
+    // a folder pointed at defaults/arc42 spells its records defaults/arc42/adr/….
+    // The panel classifies and links in the conventional .arc42/… spelling, so before
+    // the store spelled them that way too, no record of such a folder found its
+    // element: the record said it named none, the inspector listed nothing and every
+    // debt record read as cross-cutting.
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_decision_record_in_an_overridden_folder_marks_what_it_decides_and_touches(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+
+        var component = harness.Render($"{configuredPath}/adr/0005-replica.md");
+        component.WaitForAssertion(() => Assert.Single(
+            component.FindAll("[data-testid='arc42-record-tile'][data-role='decides']"),
+            tile => tile.GetAttribute("data-element") == "backlog.cloud"));
+
+        var roles = component.FindAll("[data-testid='arc42-record-tile']")
+            .ToDictionary(tile => tile.GetAttribute("data-element")!, tile => tile.GetAttribute("data-role"));
+
+        Assert.Equal("decides", roles["backlog.cloudDb"]);
+        Assert.Equal("touches", roles["backlog.store"]);
+        Assert.Equal("touches", roles["backlog.desktop"]);
+        Assert.Equal("outside", roles["backlog.mobile"]);
+        Assert.Contains("GitHub (touches)", component.Find("[data-testid='arc42-record-beyond']").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("names no element", component.Find("[data-testid='arc42-record-model']").TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_debt_record_in_an_overridden_folder_lands_on_its_element(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+
+        var component = harness.Render($"{configuredPath}/tdr/0001-debt.md");
+        component.WaitForAssertion(() => Assert.Equal("decides", component.FindAll("[data-testid='arc42-record-tile']")
+            .Single(tile => tile.GetAttribute("data-element") == "backlog.mobile").GetAttribute("data-role")));
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task The_inspector_and_the_debt_tray_list_an_overridden_folders_records(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+
+        var component = harness.Render(null!);
+        component.WaitForState(() => component.FindComponents<C4ZoomExplorer>().Count > 0);
+        var explorer = component.FindComponent<C4ZoomExplorer>();
+
+        component.WaitForAssertion(() =>
+        {
+            var records = explorer.Instance.RecordsFor!("backlog.cloud");
+            var decision = Assert.Single(records.Decisions);
+            Assert.Equal("0005", decision.Number);
+            Assert.Equal(".arc42/adr/0005-replica.md", decision.Path);
+
+            var debt = Assert.Single(explorer.Instance.RecordsFor!("backlog.mobile").Debt);
+            Assert.Equal("0001", debt.Number);
+            Assert.NotNull(debt.Detail);
+
+            // Only the debt that names no element is cross-cutting; TDR 0001 names the
+            // mobile app.
+            Assert.Equal(["0002", "0003"], explorer.Instance.CrossCuttingDebt.Select(record => record.Number));
+        });
+    }
+
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task A_chapter_in_an_overridden_folder_still_draws_the_view_it_embeds(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+        File.WriteAllText(
+            Path.Combine(harness.Folder, "06-runtime-view.md"),
+            "# 06. Runtime View\n\n```meta\n```\n\n![The containers](c4:containers-backlog)\n");
+
+        var component = harness.Render($"{configuredPath}/06-runtime-view.md");
+
+        var embed = component.WaitForElement("[data-testid='devbook-c4-embed']");
+        Assert.Equal("containers-backlog", embed.GetAttribute("data-c4-view"));
+    }
+
+    /// <summary>A <c>references.json</c> entry spelled from the repository down names the
+    /// same chapter as the embed in it, so the view lists that chapter once.</summary>
+    [Theory]
+    [InlineData("defaults/arc42")]
+    [InlineData("docs/arch")]
+    public async Task An_overridden_folders_reference_entry_and_embed_are_one_reference(string configuredPath)
+    {
+        await using var harness = CreateModelHarness(configuredPath);
+        File.WriteAllText(
+            Path.Combine(harness.Folder, "06-runtime-view.md"),
+            "# 06. Runtime View\n\n```meta\n```\n\n![The containers](c4:containers-backlog)\n");
+        File.WriteAllText(
+            Path.Combine(harness.Folder, C4DevbookStore.ReferenceDirectory, C4DevbookStore.ReferenceFile),
+            $$"""{ "views": { "containers-backlog": ["{{configuredPath}}/06-runtime-view.md"] } }""");
+
+        var catalog = await harness.Context.Services.GetRequiredService<C4DevbookStore>().LoadAsync(harness.RepositoryAlias);
+
+        Assert.Equal([".arc42/06-runtime-view.md"], Assert.Single(catalog.Views, view => view.Key == "containers-backlog").Documents);
+    }
+
     private static List<string> Numbers(IRenderedComponent<Arc42DevbookPanel> component, string key) =>
         [.. component.FindAll($"[data-testid='arc42-record-{key}'] [data-testid='arc42-record-chip'] .devbook-record-model__number")
             .Select(chip => chip.TextContent)];
@@ -1054,13 +1162,17 @@ public sealed class Arc42DevbookPanelTests : IDisposable
     /// (proposed) and ADR 0007 build on it; TDR 0001 names it and the mobile app; and
     /// chapter 05's Containers section cites it.
     /// </summary>
-    private ModelHarness CreateModelHarness()
+    /// <param name="configuredPath">Where the arc42 folder is pointed, relative to the
+    /// repository; null for the conventional <c>.arc42</c>, configured by its full path
+    /// as before. The files inside are the same either way, their <c>related:</c>
+    /// lists included, which spell the conventional folder.</param>
+    private ModelHarness CreateModelHarness(string? configuredPath = null)
     {
         var temp = new TemporaryDirectory("backlog-arc42-panel-tests");
         _temps.Add(temp);
         var root = temp.Path;
 
-        var arc42 = Path.Combine(root, ".arc42");
+        var arc42 = Path.Combine(root, (configuredPath ?? ".arc42").Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.Combine(arc42, "adr"));
         Directory.CreateDirectory(Path.Combine(arc42, "tdr"));
         Directory.CreateDirectory(Path.Combine(arc42, C4DevbookStore.ReferenceDirectory));
@@ -1115,7 +1227,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
             [
                 .. DevbookFolderSetting.Defaults().Select(folder =>
                     string.Equals(folder.Key, ".arc42", StringComparison.OrdinalIgnoreCase)
-                        ? folder with { Path = arc42 }
+                        ? folder with { Path = configuredPath ?? arc42 }
                         : folder)
             ]
         };
@@ -1132,10 +1244,10 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         context.Services.AddSingleton<DevbookChapterWriter>();
         context.Services.AddSingleton<C4DevbookStore>();
 
-        return new ModelHarness(context, repository.Alias);
+        return new ModelHarness(context, repository.Alias, arc42);
     }
 
-    private sealed record ModelHarness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
+    private sealed record ModelHarness(BunitContext Context, string RepositoryAlias, string Folder) : IAsyncDisposable
     {
         public IRenderedComponent<Arc42DevbookPanel> Render(string selectedPath, List<DevbookChapterLink>? asked = null) =>
             Context.Render<Arc42DevbookPanel>(parameters =>

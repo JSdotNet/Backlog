@@ -37,8 +37,9 @@ public enum C4RecordKind
 /// One chapter file that names the model, with what the overlays and the inspector
 /// show about it.
 /// </summary>
-/// <param name="Path">The file, spelled relative to the repository as the chapter
-/// catalogs spell it.</param>
+/// <param name="Path">The file, spelled relative to the repository as the
+/// architecture surface classifies and links by it: <c>.arc42/…</c> for a folder the
+/// repository points elsewhere (<see cref="StoredAs"/>).</param>
 /// <param name="Title">The file's title heading.</param>
 /// <param name="Kind">What sort of record it is, read from where it sits.</param>
 /// <param name="Severity">A debt record's severity; null for every other kind.</param>
@@ -58,6 +59,11 @@ public sealed record C4LinkedRecord(
     /// <c>accepted</c> — which the inspector reads its "proposed" chip from. Null for
     /// every other kind: a debt record's status is its <see cref="Lifecycle"/>.</summary>
     public string? Status { get; init; }
+
+    /// <summary>The file's path on disk where <see cref="Path"/> spells it another
+    /// way — <c>defaults/arc42/adr/0001-x.md</c> beside <c>.arc42/adr/0001-x.md</c> —
+    /// and null where the two are one. A record's stored state is keyed by it.</summary>
+    public string? StoredAs { get; init; }
 
     /// <summary>A decision whose state, stored or stated by its file, is <c>proposed</c>.</summary>
     public bool Proposed =>
@@ -115,7 +121,15 @@ internal static class C4RecordLinks
     /// <summary>One chapter file as the store read it: its repository-relative path,
     /// its text, and whether it is a domain chapter — or, for a file that would not
     /// read, why not.</summary>
-    public sealed record Chapter(string Path, string? Text, bool IsDomain, string? ReadError = null);
+    public sealed record Chapter(string Path, string? Text, bool IsDomain, string? ReadError = null)
+    {
+        /// <summary>The path the file has on disk, where the store spelled
+        /// <see cref="Path"/> another way; null where the two are one.</summary>
+        public string? OnDisk { get; init; }
+
+        /// <summary>The path a reader finds the file by, which a problem names.</summary>
+        public string FilePath => OnDisk ?? Path;
+    }
 
     public sealed record Reading(
         IReadOnlyList<C4ElementLink> Links,
@@ -137,7 +151,7 @@ internal static class C4RecordLinks
 
         foreach (var chapter in chapters)
         {
-            var path = chapter.Path;
+            var path = chapter.FilePath;
             if (chapter.Text is not { } text)
             {
                 problems.Add(new C4WorkspaceProblem(workspaceFile, new C4Problem(0, path, chapter.ReadError ?? "The chapter could not be read.")));
@@ -149,7 +163,7 @@ internal static class C4RecordLinks
             // Most chapters name no element; only those are worth a full parse.
             if (!headings.Any(heading => heading.Metadata.C4.Count > 0 || heading.Metadata.C4Touches.Count > 0)) continue;
 
-            var record = Record(path, text, headings, chapter.IsDomain);
+            var record = Record(chapter.Path, text, headings, chapter.IsDomain) with { StoredAs = chapter.OnDisk };
             var title = headings.FirstOrDefault(heading => heading.Level == 1);
 
             foreach (var heading in headings)
