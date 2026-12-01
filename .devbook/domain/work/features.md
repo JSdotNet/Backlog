@@ -917,8 +917,7 @@ and each next wave the entries whose last dependency is in the wave before. A **
 List** toggle switches to its rows, and a run line names the plan branch the run lands
 on, as `Lands on plan/zero-trust-auth · Unattended, asks nothing`.
 
-In the Tasks list a row shows its status as coloured text, not a pill. It ends in two
-small icon buttons: copy, shown while the row is hovered or focused, and queue. Every
+In the Tasks list a row keeps its status pill and ends in two small icon buttons: copy, shown while the row is hovered or focused, and queue. Every
 other badge on the row stays.
 
 ### Manual ordering

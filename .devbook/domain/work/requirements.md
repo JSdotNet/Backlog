@@ -1061,19 +1061,19 @@ A plan's own view SHALL place each of its entries one wave after the latest wave
 - **When** the person presses List on the Waves / List toggle
 - **Then** the plan's entries show as rows
 
-### Requirement: A row shows its status as text and ends in copy and queue
+### Requirement: A row keeps its status pill and ends in copy and queue
 
 ```meta
 type: requirement
 ```
 
-A row in the Tasks list SHALL show its status as coloured text rather than a pill, and SHALL end in a copy button shown while the row is hovered or focused and a queue button, keeping every other badge it carries.
+A row in the Tasks list SHALL show its status as the same pill selector as any other row, and SHALL end in a copy button shown while the row is hovered or focused and a queue button, keeping every other badge it carries.
 
 #### Scenario: Hovering a row
 
 - **Given** a Ready prompt entry with a plan badge and an effort badge, not hovered
 - **When** the person hovers its row
-- **Then** the row reads "Ready" as text with both badges, and shows the copy button beside its queue button
+- **Then** the row shows its "Ready" pill with both badges, and shows the copy button beside its queue button
 
 ## Manual ordering
 
