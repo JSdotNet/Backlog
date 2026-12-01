@@ -15,47 +15,41 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridTests, unit:dotnet:
 ```
 
 The Calendar lays its [layers](domain.md#calendar-layer) out on a month or a week, on a
-grid of its own. It has a tab of its own in the header, after the view switch
-`Tasks | Board | Roadmap` (local ADR 0056 §7). Each layer is drawn while its
-[layer choice](domain.md#layer-choice) is on. While the Calendar shows, the GitHub check
-and the Tasks area of Ask AI are not offered: no task list is on screen.
+grid of its own. It has [a header tab of its own](requirements.md#requirement-the-calendar-is-a-header-tab-of-its-own)
+(local ADR 0056 §7), without the GitHub check or the Tasks area of Ask AI, because no
+task list is on screen. Each layer is drawn while its
+[layer choice](domain.md#layer-choice) is on.
 
 The [Tasks layer](../work/features.md#tasks-on-the-calendar) lays each task with a due
-date out on that date, within the repository scope. No Tasks filter narrows it, and no
-open task stands beside the grid. A **Show tasks** choice beside the month's name turns
-the tasks and their hours off. It is on by default, offered only while Tasks is there,
-and remembered on this device. Pressing a task shows the Tasks view with that task
-selected and open. In a host with no Tasks, the Calendar still draws its plans and
-events.
+date out on that date, and [no Tasks filter narrows it](requirements.md#requirement-no-tasks-filter-narrows-the-calendar).
+A **Show tasks** choice beside the month's name
+[turns the tasks and their hours off](requirements.md#requirement-tasks-are-drawn-while-show-tasks-is-ticked), and
+[pressing a task opens it in Tasks](requirements.md#requirement-pressing-a-task-opens-it-in-tasks).
+[A host with no Tasks still draws plans and events](requirements.md#requirement-plans-and-events-are-drawn-without-tasks).
 
 A **Month | Week** choice beside the month's name picks the
-[range](domain.md#range). One of the two is always pressed, and the choice is
-remembered on this device. The month runs Monday to Sunday in whole weeks, so its first
+[range](domain.md#range), [one of the two always, remembered on this device](requirements.md#requirement-the-range-is-a-month-or-a-week-and-is-remembered).
+The month runs Monday to Sunday in whole weeks, so its first
 and last rows reach into the neighbouring months. Those days are dimmed, and weekends
 are shaded. Today is marked.
 
-The week shows its seven days, Monday first, as tall columns. Each day lists every
-task, with nothing folded and no day dimmed. The reader picked the week, so a day of
+The week shows its seven days as tall columns and [folds nothing](requirements.md#requirement-a-week-folds-nothing);
+no day is dimmed. The reader picked the week, so a day of
 the neighbouring month is part of it. The layers, the [planned hours](#planned-hours)
 and the drags work as on the month. Previous and next step a week at a time. The
 heading names the week's days, such as "5 – 11 October 2026".
 
-- Switching to the week opens on the week holding today when today is in the
-  month shown, and on the month's first week otherwise.
-- Switching back to the month shows the month holding the week's Thursday. A
-  week across two months therefore lands in the month that holds most of its
-  days.
-- Only the range is remembered, never the date shown.
+- Switching to the week [opens where the month is](requirements.md#requirement-the-week-opens-where-the-month-is).
+- Switching back [shows the month holding the week's Thursday](requirements.md#requirement-back-to-the-month-holding-the-weeks-thursday),
+  so a week across two months lands in the month that holds most of its days.
 
 The roadmap's plans are the Plans layer. A **Show plans** choice beside the month's
-name turns them on; it is off by default, and remembered on this device.
+name [turns them on](requirements.md#requirement-plans-are-drawn-only-while-show-plans-is-ticked).
 
-- Each planned item's window is a bar across the days it spans, cut at every
-  week, under the day numbers and above the tasks.
+- Each planned item's window is [a bar across the days it spans](requirements.md#requirement-a-plans-window-is-a-bar-across-its-days),
+  under the day numbers and above the tasks.
 - Plans that overlap in a week each take a row of their own. A bar carried on
   from the week before opens with "…".
-- A bar says its title, its plan tag and how many of its points are finished out
-  of the total.
 - A bar wears its repository's colour while repository colours are showing, as on
   the roadmap. It wears a neutral grey while they are not.
 - A milestone is a filled diamond on its date.
@@ -78,16 +72,16 @@ remembered on this device apart from Show plans.
 Beside the calendar, **Plans without a window** lists the plans
 waiting on the roadmap's
 [shelf](../work/features.md#laying-out-a-plan-whose-tasks-arrived-first).
-Dropping one on a day starts its window there. The roadmap, never the Calendar,
+Dropping one on a day [starts its window there](requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped). The roadmap, never the Calendar,
 works out where it ends from its points and the pace, as it places any plan.
 
 The drop is a pointer gesture. The keyboard ways are on the
 roadmap: its shelf's **Plan it** places the plan from today, and its item editor
 moves the window to any day.
 
-The Calendar reads its layers and stores nothing but its range and layer choices. It
-starts a shelf plan through the roadmap, and sets due dates and hours through Tasks. It
-changes nothing else.
+The Calendar reads its layers and
+[keeps only its range and layer choices](requirements.md#requirement-the-calendar-keeps-only-its-range-and-choices):
+it starts a shelf plan through the roadmap, and sets due dates and hours through Tasks.
 
 ### Planned hours
 
@@ -100,15 +94,11 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests, unit:do
 The person can set [Planned Hours](../work/domain.md#planned-hours) aside for a task
 on a day of the [Calendar](#calendar-view). They are part of the Tasks layer, and every
 change goes through Tasks. A day shows each such task as a chip of its own with the
-figure, such as "Refactor sync · 3h", apart from the due-date chips. The day adds its
-hours up against the hours the person works that day, read from the roadmap's working
-week and days off. A day holding more is marked, and says by how much.
+figure, such as "Refactor sync · 3h", apart from the due-date chips. The day
+[adds its hours up against the working day](requirements.md#requirement-a-day-adds-its-hours-up-against-the-working-day).
 
-Hours are set in either of two ways:
-
-- From a day's **Add hours…**, which asks for the task and the figure.
-- By dragging a task onto another day with Shift held. This asks for the figure
-  only and leaves the due date.
+Hours are set from [a day's **Add hours…**](requirements.md#requirement-hours-are-set-from-a-days-add-hours),
+or by [dragging a task onto another day with Shift held](requirements.md#requirement-a-shift-drag-sets-hours-and-leaves-the-due-date).
 
 Pressing a task's hours on a day changes or removes them. In Tasks, the open task's
 **Planned hours** lists every day it has hours on, to change, remove or add one.
@@ -116,9 +106,8 @@ The hours follow the repository scope and colours like the task chips, and Show 
 turns them off with the tasks.
 
 The figure is typed, or taken from suggestions: half an hour, and
-1, 2, 3, 4, 6 and 8 hours. A typed figure is rounded to the quarter hour. A figure
-that is not a number, is none, or is more than a whole day is refused with a
-sentence that says why.
+1, 2, 3, 4, 6 and 8 hours. A typed figure is rounded to the quarter hour, and
+[a figure that cannot be planned is refused with why](requirements.md#requirement-a-figure-that-cannot-be-planned-is-refused-with-why).
 
 In Tasks, in the open task's **Planned hours**, a refused figure goes back to the
 figure that stood. Taking a suggestion for a day there changes that day at once.

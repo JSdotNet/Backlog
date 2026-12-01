@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.SharedKernel.Results;
 using Bunit;
@@ -323,7 +324,7 @@ public sealed class InboxTriageModeTests
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Empty(pane.FindAll("[data-testid='inbox-triage-ai']"));
+            Assert.Empty(pane.FindAll("[data-testid^='inbox-triage-card-']"));
             Assert.Equal("1", pane.Find("[data-testid='inbox-suggestion-tag-sync'] kbd").TextContent.Trim());
         });
         Assert.Empty(harness.Inbox.Merges);
@@ -407,9 +408,8 @@ public sealed class InboxTriageModeTests
             pane.FindAll("[data-testid='inbox-triage-plan-members'] li").Select(li => li.TextContent.Trim()));
         Assert.Equal("Make the plan · 3 items", pane.Find("[data-testid='inbox-triage-make-plan']").TextContent.Trim());
 
-        var addToPlan = pane.Find("[data-testid='inbox-triage-add-to-plan']");
-        Assert.True(addToPlan.HasAttribute("disabled"));
-        Assert.Equal("Adding to an existing plan is not available yet", addToPlan.GetAttribute("title"));
+        // Add to an existing plan is offered beside it, enabled: no disabled-forever control.
+        Assert.False(pane.Find("[data-testid='inbox-triage-add-to-plan']").HasAttribute("disabled"));
 
         await pane.Find("[data-testid='inbox-triage-make-plan']").ClickAsync(new());
 
@@ -503,9 +503,253 @@ public sealed class InboxTriageModeTests
         pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-dismiss-plan']")));
         await pane.Find("[data-testid='inbox-triage-dismiss-plan']").ClickAsync(new());
 
-        Assert.Empty(pane.FindAll("[data-testid='inbox-triage-card-plan']"));
-        Assert.Empty(pane.FindAll("[data-testid='inbox-triage-ai']"));
+        Assert.Empty(pane.FindAll("[data-testid^='inbox-triage-card-']"));
         Assert.Empty(harness.Inbox.Proposals);
+    }
+
+    // --- Add to an existing plan ----------------------------------------------
+
+    /// <summary>The plan card's "Add to an existing plan…" routes the item read and
+    /// the captures the card groups with it into the chosen plan, one single route
+    /// each carrying its tag — the others first — and moves triage on.</summary>
+    [Fact]
+    public async Task Adding_to_an_existing_plan_routes_each_member_with_the_plans_tag()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save", "Unrelated");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id], "same area"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-plan']")));
+
+        var outcome = await pane.InvokeAsync(() => harness.State.AddTriagePlanToExistingAsync("+sync-polish"));
+
+        Assert.Equal(2, outcome.Changed);
+        Assert.Equal([(items[1].Id, "+sync-polish"), (items[0].Id, "+sync-polish")], harness.Inbox.PlanRoutes);
+        Assert.Empty(harness.Inbox.SingleRoutes);
+        Assert.Empty(harness.Inbox.BatchRoutes);
+        Assert.NotNull(harness.Inbox.Find(items[0].Id)!.Routing);
+        Assert.NotNull(harness.Inbox.Find(items[1].Id)!.Routing);
+        Assert.Null(harness.Inbox.Find(items[2].Id)!.Routing);
+        Assert.Equal(items[2].Id, harness.State.SelectedItemId);
+    }
+
+    /// <summary>One undo takes the whole group back: every member returns to the
+    /// Inbox and its entries go.</summary>
+    [Fact]
+    public async Task One_undo_takes_back_everything_added_to_the_plan()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id], "same area"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-plan']")));
+        await pane.InvokeAsync(() => harness.State.AddTriagePlanToExistingAsync("+sync-polish"));
+
+        Assert.True(await pane.InvokeAsync(harness.State.UndoLatestAsync));
+
+        Assert.Equal(
+            [("return", items[0].Id), ("return", items[1].Id)],
+            harness.Inbox.Undos.OrderBy(undo => undo.Id == items[0].Id ? 0 : 1));
+        Assert.Null(harness.Inbox.Find(items[0].Id)!.Routing);
+        Assert.Null(harness.Inbox.Find(items[1].Id)!.Routing);
+        Assert.False(harness.State.CanUndo);
+    }
+
+    /// <summary>A refusal on another capture stops the gesture there, leaving the
+    /// item being read in the Inbox, and says why.</summary>
+    [Fact]
+    public async Task A_refused_member_leaves_the_item_read_where_it_was()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id], "same area"));
+        harness.Inbox.FailAct[("route-to-plan", items[1].Id)] = InboxErrors.ItemNotFound;
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-plan']")));
+
+        var outcome = await pane.InvokeAsync(() => harness.State.AddTriagePlanToExistingAsync("+sync-polish"));
+
+        Assert.Equal(0, outcome.Changed);
+        Assert.Single(outcome.Failures);
+        Assert.Equal([(items[1].Id, "+sync-polish")], harness.Inbox.PlanRoutes);
+        Assert.Null(harness.Inbox.Find(items[0].Id)!.Routing);
+        Assert.False(harness.State.CanUndo);
+    }
+
+    /// <summary>The picker lists the open plans as the source gives them — by
+    /// title, with the tag beside it — and choosing one adds the card's items.</summary>
+    [Fact]
+    public async Task The_picker_lists_the_plans_and_choosing_one_adds_the_cards_items()
+    {
+        using var harness = Harness.Create();
+        harness.Context.Services.AddSingleton<IBacklogPlanSource>(new FixedPlanSource(
+            new InboxBacklogPlanDto("+atlas-launch", "Atlas launch"),
+            new InboxBacklogPlanDto("+sync-polish", "Sync polish")));
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id], "same area"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-add-to-plan']")));
+
+        var button = pane.Find("[data-testid='inbox-triage-add-to-plan']");
+        Assert.False(button.HasAttribute("disabled"));
+        await button.ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            ["Atlas launch · +atlas-launch", "Sync polish · +sync-polish"],
+            pane.FindAll("[data-testid='inbox-plan-choices'] [role='menuitem']").Select(row => row.TextContent.Trim())));
+
+        await pane.Find($"[data-testid='inbox-plan-choices-{InboxPlanPicker.ChoicePrefix}1']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            [(items[1].Id, "+sync-polish"), (items[0].Id, "+sync-polish")],
+            harness.Inbox.PlanRoutes));
+        Assert.Empty(pane.FindAll("[data-testid='inbox-plan-picker']"));
+    }
+
+    [Fact]
+    public async Task With_no_plan_in_the_backlog_the_picker_says_so()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id], "same area"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-add-to-plan']")));
+
+        await pane.Find("[data-testid='inbox-triage-add-to-plan']").ClickAsync(new());
+
+        pane.WaitForAssertion(() =>
+            Assert.Contains("no plans yet", pane.Find("[data-testid='inbox-plan-none']").TextContent, StringComparison.Ordinal));
+        Assert.Empty(pane.FindAll("[data-testid='inbox-plan-choices']"));
+        Assert.Empty(harness.Inbox.PlanRoutes);
+    }
+
+    /// <summary>The advice is kept for the session, so the card can still name a
+    /// capture decided since. Only the members still open are routed: one routed
+    /// on its own meanwhile is neither sent again nor allowed to stop the item read.</summary>
+    [Fact]
+    public async Task A_member_decided_since_the_card_was_drawn_is_not_routed_again()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save", "MCP writes do not refresh");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id, items[2].Id], "same area"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-plan']")));
+        await harness.Inbox.RouteToBacklogAsync(items[1].Id, cancellationToken: TestContext.Current.CancellationToken);
+        await pane.InvokeAsync(harness.State.ReloadAsync);
+        await pane.InvokeAsync(() => harness.State.SelectItem(items[0].Id));
+
+        var outcome = await pane.InvokeAsync(() => harness.State.AddTriagePlanToExistingAsync("+sync-polish"));
+
+        Assert.Equal(2, outcome.Changed);
+        Assert.Empty(outcome.Failures);
+        Assert.Equal([(items[2].Id, "+sync-polish"), (items[0].Id, "+sync-polish")], harness.Inbox.PlanRoutes);
+        Assert.NotNull(harness.Inbox.Find(items[0].Id)!.Routing);
+    }
+
+    /// <summary>A member whose route throws, rather than refusing, still leaves the
+    /// members already routed undoable as one step, and the gesture says what failed.</summary>
+    [Fact]
+    public async Task A_member_that_throws_leaves_the_members_already_routed_undoable()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Scroll jumps", "Saved after a failed save", "MCP writes do not refresh");
+        harness.Advise(items[0].Id, plan: new InboxTriagePlanGroupingDto("Tasks sync polish", [items[0].Id, items[1].Id, items[2].Id], "same area"));
+        harness.Inbox.ThrowOnPlanRoute.Add(items[2].Id);
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-plan']")));
+
+        var outcome = await pane.InvokeAsync(() => harness.State.AddTriagePlanToExistingAsync("+sync-polish"));
+
+        Assert.Equal(1, outcome.Changed);
+        Assert.Single(outcome.Failures);
+        Assert.NotNull(harness.Inbox.Find(items[1].Id)!.Routing);
+        Assert.Null(harness.Inbox.Find(items[0].Id)!.Routing);
+        Assert.False(harness.State.RoutingInFlight);
+        Assert.True(harness.State.CanUndo);
+
+        Assert.True(await pane.InvokeAsync(harness.State.UndoLatestAsync));
+        Assert.Null(harness.Inbox.Find(items[1].Id)!.Routing);
+    }
+
+    private sealed class FixedPlanSource(params InboxBacklogPlanDto[] plans) : IBacklogPlanSource
+    {
+        public Task<IReadOnlyList<InboxBacklogPlanDto>> ListPlansAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<InboxBacklogPlanDto>>(plans);
+    }
+
+    // --- Ask again --------------------------------------------------------------
+
+    [Fact]
+    public async Task Ask_again_sends_the_item_once_more_and_draws_the_new_cards()
+    {
+        using var harness = Harness.Create();
+        var item = harness.Inbox.Seed("Scroll jumps");
+        harness.Advise(item.Id, duplicate: new InboxTriageDuplicateDto(InboxTriageTargetKind.Task, Guid.NewGuid(), "Tasks list re-keys", "same symptom"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-duplicate']")));
+
+        harness.Advise(item.Id, duplicate: new InboxTriageDuplicateDto(InboxTriageTargetKind.Task, Guid.NewGuid(), "Scroll restores late", "named since"));
+        await pane.Find("[data-testid='inbox-triage-ask-again']").ClickAsync(new());
+
+        pane.WaitForAssertion(() =>
+            Assert.Contains("Scroll restores late", pane.Find("[data-testid='inbox-triage-duplicate-target']").TextContent, StringComparison.Ordinal));
+        Assert.Equal(2, harness.Inbox.AdviceRequests.Count);
+    }
+
+    /// <summary>An answer with no card still draws the AI section, saying so, with
+    /// Ask again in it, so the person can send the item once more.</summary>
+    [Fact]
+    public async Task An_answer_with_no_cards_still_offers_ask_again()
+    {
+        using var harness = Harness.Create();
+        var item = harness.Inbox.Seed("Scroll jumps");
+        harness.Inbox.TriageAdvisorAvailable = true;
+        var pane = await harness.StartTriageAsync();
+
+        pane.WaitForAssertion(() =>
+        {
+            var section = pane.Find("[data-testid='inbox-triage-ai']");
+            Assert.Contains("No AI cards to show", section.TextContent, StringComparison.Ordinal);
+            Assert.Empty(pane.FindAll("[data-testid^='inbox-triage-card-']"));
+            Assert.False(pane.Find("[data-testid='inbox-triage-ask-again']").HasAttribute("disabled"));
+        });
+
+        harness.Advise(item.Id, duplicate: new InboxTriageDuplicateDto(InboxTriageTargetKind.Task, Guid.NewGuid(), "Tasks list re-keys", "same symptom"));
+        await pane.Find("[data-testid='inbox-triage-ask-again']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-card-duplicate']")));
+    }
+
+    [Fact]
+    public async Task Ask_again_is_disabled_while_the_call_is_out()
+    {
+        using var harness = Harness.Create();
+        var item = harness.Inbox.Seed("Scroll jumps");
+        harness.Advise(item.Id, duplicate: new InboxTriageDuplicateDto(InboxTriageTargetKind.Task, Guid.NewGuid(), "Tasks list re-keys", "same symptom"));
+        var pane = await harness.StartTriageAsync();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='inbox-triage-ask-again']")));
+        var gate = new TaskCompletionSource();
+        harness.Inbox.BeforeTriageAdvice = () => gate.Task;
+
+        var asking = pane.InvokeAsync(harness.State.AskTriageAdviceAgainAsync);
+
+        pane.WaitForAssertion(() => Assert.True(pane.Find("[data-testid='inbox-triage-ask-again']").HasAttribute("disabled")));
+        Assert.Equal("Asking…", pane.Find("[data-testid='inbox-triage-ask-again']").TextContent.Trim());
+
+        gate.SetResult();
+        await asking;
+
+        pane.WaitForAssertion(() => Assert.False(pane.Find("[data-testid='inbox-triage-ask-again']").HasAttribute("disabled")));
+    }
+
+    [Fact]
+    public async Task Without_the_advisor_there_is_no_ask_again()
+    {
+        using var harness = Harness.Create();
+        harness.Inbox.Seed("Scroll jumps");
+        var pane = await harness.StartTriageAsync();
+
+        Assert.Empty(pane.FindAll("[data-testid='inbox-triage-ask-again']"));
     }
 
     // --- Numbering --------------------------------------------------------------

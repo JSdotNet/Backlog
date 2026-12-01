@@ -247,15 +247,15 @@ public sealed class DomainViewContextPageTests : IDisposable
     }
 
     [Theory]
-    [InlineData("core", "module", "draft", "Core · module · draft")]
-    [InlineData("core", "module", "none", "Core · module")]
+    [InlineData("core", "backlog.desktop.tasks", "draft", "Core · backlog.desktop.tasks · draft")]
+    [InlineData("core", "backlog.desktop.tasks", "none", "Core · backlog.desktop.tasks")]
     [InlineData("core", null, "draft", "Core · draft")]
-    [InlineData("supporting", "Service", "none", "Supporting · service")]
+    [InlineData("supporting", " backlog.cloud.api ", "none", "Supporting · backlog.cloud.api")]
     [InlineData(null, null, "accepted", "accepted")]
     [InlineData(null, null, "none", null)]
-    public void The_middle_cards_summary_is_the_subdomain_type_the_deployment_and_the_status(string? kind, string? deployment, string? status, string? summary)
+    public void The_middle_cards_summary_is_the_subdomain_type_the_host_element_and_the_status(string? kind, string? host, string? status, string? summary)
     {
-        Assert.Equal(summary, DomainViewContextPage.Summary(kind, deployment, status));
+        Assert.Equal(summary, DomainViewContextPage.Summary(kind, host, status));
     }
 
     [Fact]

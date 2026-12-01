@@ -40,12 +40,8 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
     private static bool AsksAboutLookUp(Bunit.JSRuntimeInvocation invocation) =>
         invocation.Arguments.Count > 0 && invocation.Arguments[0] is string selector && selector.EndsWith("-lookup", StringComparison.Ordinal);
 
-    /// <summary>The Inbox's flag, <c>InboxFeatures.Pane</c>, as a string: the Events tests
-    /// reference no Inbox project, as the Events module references none.</summary>
-    private const string InboxPane = "inbox-pane";
-
-    /// <summary>The device's flags, the Inbox on unless a test switches it off.</summary>
-    private readonly FakeFeatureSwitches _features = new(new Dictionary<string, bool>(StringComparer.Ordinal) { [InboxPane] = true });
+    /// <summary>The device's flags: none the Inbox reads, the Inbox having none.</summary>
+    private readonly FakeFeatureSwitches _features = new(new Dictionary<string, bool>(StringComparer.Ordinal));
 
     public EventsScreenTests()
     {
@@ -59,9 +55,10 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         _context.Services.AddSingleton<TimeProvider>(_clock);
 
         // The shell's catalog over the Inbox's surface as InboxSurfaceRegistration registers it:
-        // offered only while the Inbox's flag is on.
+        // with no feature key, so offered wherever it is registered. The Events tests
+        // reference no Inbox project, as the Events module references none.
         _context.Services.AddSingleton<ISurfaceCatalog>(new SurfaceCatalog(
-            [new ShellSurface("inbox", "Inbox", ShellSurfaceGroup.Takeover, 10, typeof(InboxStandIn), InboxPane, QueryKeys: ["item"], EscapeCloses: false)],
+            [new ShellSurface("inbox", "Inbox", ShellSurfaceGroup.Takeover, 10, typeof(InboxStandIn), FeatureKey: null, QueryKeys: ["item"], EscapeCloses: false)],
             _features));
     }
 
@@ -794,12 +791,13 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         Assert.Equal(noteId, shown.Query["item"]);
     }
 
-    /// <summary>With the Inbox switched off there is no surface to jump to, so the chip reads as
-    /// plain text: its title, and nothing to click.</summary>
+    /// <summary>In a host that registers no Inbox surface there is nowhere to jump to, so the
+    /// chip reads as plain text: its title, and nothing to click.</summary>
     [Fact]
-    public async Task A_talk_note_offers_no_jump_while_the_inbox_is_off()
+    public async Task A_talk_note_offers_no_jump_while_no_inbox_surface_is_registered()
     {
-        _features.SetEnabled(InboxPane, false);
+        // The last registration wins: this host's catalog has no Inbox in it.
+        _context.Services.AddSingleton<ISurfaceCatalog>(new SurfaceCatalog([], _features));
         var id = await Add("Techorama Belgium");
         await Change(id, e => e.LinkNote(NoteLink.Create(NoteLinkKind.Talk, Guid.NewGuid().ToString("D"), "Keynote: Aspire in production")));
         var pane = RenderOn(id);

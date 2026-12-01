@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Inbox routing rules, on the Inbox's own settings section: drawn only while
-/// the Inbox pane is on and the host keeps rules somewhere, kept when every line
+/// The Inbox routing rules, on the Inbox's own settings section: drawn whenever the
+/// host keeps rules somewhere, kept when every line
 /// reads, and refused whole — with the line named — when one does not.
 /// <para>
 /// The section is the Inbox's component, so most of these render it on its own;
@@ -70,12 +70,20 @@ public sealed class SettingsInboxRoutingRulesTests
         Assert.Equal("inbox-routing-rules-result", section.Component.Find("[data-testid='inbox-routing-rules-result']").GetAttribute("id"));
     }
 
+    /// <summary>The Inbox has no flag: with every feature at its default the
+    /// screen offers its page under Product areas, never marked Off, and draws the
+    /// field on it.</summary>
     [Fact]
-    public void Without_the_inbox_pane_the_field_is_not_drawn()
+    public void With_every_feature_at_its_default_the_inbox_page_is_offered_and_never_Off()
     {
-        using var section = RenderSection(inboxPane: false);
+        using var settings = RenderSettings(registerSection: true);
 
-        Assert.Empty(section.Component.FindAll("[data-testid='inbox-routing-rules-input']"));
+        Assert.Contains("Inbox", Tabs(settings.Component));
+        Assert.NotEqual("Off", SettingsMenu.Badge(settings.Component, "inbox"));
+
+        OpenTab(settings.Component, "Inbox");
+        Assert.Empty(settings.Component.FindAll("[data-testid='settings-feature-off']"));
+        Assert.Single(settings.Component.FindAll("[data-testid='inbox-routing-rules-input']"));
     }
 
     [Fact]
@@ -168,13 +176,12 @@ public sealed class SettingsInboxRoutingRulesTests
     private static void OpenTab(IRenderedComponent<Settings> component, string title) =>
         SettingsMenu.Open(component, title);
 
-    private static SectionRenderContext RenderSection(bool inboxPane = true, bool withRules = true, string? existing = null)
+    private static SectionRenderContext RenderSection(bool withRules = true, string? existing = null)
     {
         var temp = new TemporaryDirectory("backlog-settings-routing-rules-tests");
         var root = temp.Path;
 
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
-        _ = features.SetEnabled(AppFeatures.InboxPane, inboxPane);
 
         var rules = new InboxRoutingRulesStore(Path.Combine(root, "inbox", "inbox-routing-rules.json"));
         if (existing is not null) Assert.Null(rules.SetRules(existing));
@@ -196,7 +203,6 @@ public sealed class SettingsInboxRoutingRulesTests
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
         _ = features.SetEnabled(AppFeatures.AiAssistant, false);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, false);
-        _ = features.SetEnabled(AppFeatures.InboxPane, true);
 
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"), () => Path.Combine(root, "workspace"));
         var (repositories, errors) = GitHubSettings.ParseText("backlog = JSdotNet/Backlog\ndesign = JSdotNet/Design");

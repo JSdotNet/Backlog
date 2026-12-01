@@ -4,13 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it, typed `entity`,
-> `value-object`, and `enum`. Value Objects/Enums shared across multiple
-> aggregates get their own chapter at the end instead of being duplicated.
-
 ## Capture
 
 ```meta
@@ -24,8 +17,8 @@ Inbox Item. The aggregate guarantees that every capture is normalized into the
 standard shape and keeps the
 original source link and capture timestamp until delivery. Each capture is a
 unique entry: the same content from two devices makes two captures. Edits follow
-last-write-wins by timestamp, but a capture's tombstone is final: it wins over a
-live copy whatever their stamps.
+last-write-wins by timestamp, but
+[a capture's tombstone is final](domain.invariants.md#invariant-a-captures-tombstone-is-final).
 
 A note the phone creates starts as a capture like any other, with an id the
 phone mints. Unlike the others, it does not end at delivery. Its Inbox
@@ -75,12 +68,14 @@ handout PDF. It is described by:
 - its `sizeBytes`;
 - its `sha256`.
 
-The capture holds this description only. The bytes live in the
-attachment store under the same id, uploaded before the capture that names them
+[The capture holds this description only](domain.invariants.md#invariant-metadata-travels-bytes-do-not).
+The bytes live in the attachment store under the same id,
+[uploaded before the capture that names them](domain.invariants.md#invariant-attachments-named-are-already-stored)
 (local ADR 0014). The client mints the id, so an offline phone can name a
 file before sending it. Equality is by value.
 
-The store is a courier, not a home. Acknowledging the capture releases the files,
+The store is a courier, not a home.
+[Acknowledging the capture releases the files](domain.invariants.md#invariant-acknowledging-releases-the-held-attachments),
 and a capture waiting longer than 30 days keeps its description but loses its
 bytes. Once a desktop has taken the capture in, its Inbox Item owns a copy of
 each file.

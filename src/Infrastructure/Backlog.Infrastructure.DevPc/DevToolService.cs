@@ -249,8 +249,8 @@ public sealed partial class DevToolService : IDevToolService
     /// no listener and no port to answer with, and resolving the token would mean
     /// minting a credential from a development host.</para>
     /// </summary>
-    public static DevToolService CatalogOnly(ITaskStore store, Machine? machine = null) =>
-        new(new CatalogOnlyDevTools(store, machine));
+    public static DevToolService CatalogOnly(ITaskStore store, Machine machine) =>
+        new(new CatalogOnlyDevTools(store, machine)) { Machine = machine };
 
     /// <summary>What answers every call in the catalog-only configuration, or
     /// nothing when this instance runs the CLIs.</summary>
@@ -921,10 +921,9 @@ public sealed partial class DevToolService : IDevToolService
 
     /// <summary>
     /// The machine this adapter manages, which keys its per-PC folder (local ADR 0073
-    /// §7). Dev PCs' registry answers it; a host that sets none keeps the folder named
-    /// after <see cref="Environment.MachineName"/>, as every build did before.
+    /// §7). Dev PCs' registry answers it.
     /// </summary>
-    public Machine? Machine { get; init; }
+    public required Machine Machine { get; init; }
 
     // Built by hand rather than through AppDataPaths: this project has no direct
     // Backlog.SharedKernel reference.
@@ -1877,13 +1876,6 @@ public sealed partial class DevToolService : IDevToolService
     {
         get
         {
-            if (Machine is null)
-            {
-                return _configPath is null
-                    ? DevToolConfigurationPaths.CreateDefault(storageRootDirectory: _store?.RootDirectory)
-                    : DevToolConfigurationPaths.FromCatalogPath(_configPath);
-            }
-
             var paths = _configPath is null
                 ? DevToolConfigurationPaths.CreateDefault(Machine, storageRootDirectory: _store?.RootDirectory)
                 : DevToolConfigurationPaths.FromCatalogPath(_configPath, Machine);

@@ -6,10 +6,10 @@
 ## Container View
 
 ```meta
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/domain/context-map.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
+related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
 ```
 
-Container boundaries below are the deployable and runtime split. The domains they serve are in `.devbook/domain/context-map.md#subdomain-landscape` and each context's `.devbook/domain/<context>/domain.md`.
+Container boundaries below are the deployable and runtime split. The domains they serve are the components tagged `Core`, `Supporting` or `Generic` in the C4 workspace, and each context's `.devbook/domain/<context>/domain.md`.
 
 The desktop's canonical store is one SQLite database, `backlog.db` (local ADR 0003);
 a task's content is markdown text held in it. The cloud keeps the replica in Cosmos DB
@@ -261,12 +261,16 @@ graph TB
 
 Capture sources and background workers run inside the desktop process, so external credentials stay on the machine. `MauiProgram` starts the sync, backup and MCP workers at launch.
 
+**Local task store** is `Backlog.Infrastructure.Sqlite`, which holds the `backlog.db` tables [SQLite](../tech/shared.md#sqlite) lists (local ADR 0003). Its `RootedSqlite*` repositories bind them to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
+
+**Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
+
 **MCP server** is `Backlog.Infrastructure.Mcp`, hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
 
 ### MCP channel
 
 ```meta
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/domain/context-map.md"]
+related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/05-building-block-view.md"]
 ```
 
 The MCP server is a channel, like the desktop shell, and not a context (local ADR 0073 §6). It owns no domain data. Each tool group is one `[McpServerToolType]` class, listed in `BacklogMcpTools.Groups` with the feature key that switches it, and passes a call to one context's Abstractions. Each context chapter's **Over MCP** section names its groups, or says it has none.
@@ -291,6 +295,7 @@ flowchart LR
 
 - **The channel's own groups.** `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal through Notifications (local ADR 0071). None of them is a context's.
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
+- **Goals' groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
 - **The contexts with no group** are Brain (a `#brain` scope on `DevbookTools`), Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Infrastructure.FileSystem` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file and its replica store, the roadmap's view choices, and the actual hours.
@@ -445,7 +450,7 @@ A source may pin the records every question needs. `AiContentBudget` charges a p
 
 Insights pins one line per insight across every tab, worded as its part words it, whichever tab is on show. The figures lead the body, under a line saying they are not entries. The first line counts only merged pull requests and closed issues, so the assistant never reports a figure line as a pull request. An insight that cannot answer keeps its line with the reason. Local ADR 0033 records what this sends to Foundry and why.
 
-An area may also open the panel itself. Each dashboard part's frame draws an Ask AI control. `InsightsPane.OnAskAi` hands the part's title to the shell, which opens the panel on Insights with the question begun `About the "<part>" chart: `. The part travels in the question and never in the body, because which part was pressed is screen state. The shell passes the callback only while the assistant is on and an Insights source is composed, so no part offers a control that leads nowhere.
+An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard part's title to the shell, which opens the panel on Insights. The part travels in the question and never in the body, because which part was pressed is screen state. What the question begins with, and when a part offers the control, are [Asking AI about a part](../domain/insights/requirements.md#asking-ai-about-a-part).
 
 **Sync Client** is `Backlog.Infrastructure.Sync`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
 
@@ -459,7 +464,7 @@ The GitHub, Claude and Azure Foundry settings stores seal their keys with the sa
 
 On the desktop the Sync Client also carries the capture path. `TaskReplicaMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
 
-`InboxCaptureDelivery` in `Backlog.Infrastructure.Capture` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/domain/context-map.md#strategic-rules`).
+`InboxCaptureDelivery` in `Backlog.Infrastructure.Capture` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
 
 **The Settings screen** is the shell's: `Settings.razor` in `Backlog.Desktop.UI/Settings`, drawn in the component library's `SettingsFrame`. The frame holds:
 
@@ -481,6 +486,11 @@ Five app-wide pages (Features, AI providers, Storage & backup, GitHub accounts, 
 
 The feature store, badge sources and the GitHub, Claude and Azure Foundry settings raise `Changed`, and the screen redraws the menu. A module page whose feature is off stays in the menu with an `Off` badge. Opening it shows a note pointing at the Features page while the module's component is disposed.
 
+Two conventions hold for a module's page:
+
+- **Its menu place is a named constant.** A module publishes its `SettingsSection.Order` as a `public const int Order` beside its registration, with a comment naming the page it follows, so the next module places its own without reading the screen. Sections sort by ascending `Order`, ties broken by `Id`.
+- **Its badge source is a singleton.** An `ISettingsBadgeSource` is registered as a singleton and raises `Changed` from any thread whenever its value may have moved, so the menu follows a setting changed on this screen, in another window or by a sync.
+
 - **Storage & backup** is two `SettingsCard`s in a wrapping row: *Where the backlog is stored*, with the branch snapshot folder inside it, and *Backup*, with **Back up now** in its header. The headline reads `BackupWorker.Last`, whose `BackupState.DailyCopies` counts the days a copy was committed on.
 - **Features** reads its counts from the feature store on every render. It draws a headline of how many features are on and how many of those are unfinished (Dev or Beta). Below it sit three `MetricTile` figures, an unpersisted `RadioGroup` filter (All, On, Off, Unfinished), and one `SettingsCard` per `AppFeatures.Sections` entry, whose titles are the page's search list.
 - **Repositories** draws the working set as the library's `DataTable`, a row per repository, and opens that repository's card in a detail row under it. `HasRowDetail` keeps the detail row to the one repository being edited.
@@ -495,6 +505,364 @@ While the search has text, the menu lists only matching pages, drops an empty gr
 **Devices settings** belong to `Backlog.Modules.Sync.UI`, the Sync module's only UI. Its Devices page registers and pairs a device, counts down the pairing code, and forgets a device. It also holds the sync service address and drives the task and session sync loops through the Sync Client. `SyncSettingsRegistration.AddSyncSettings` registers it as a `SettingsSection` from `Backlog.SharedKernel`, and the desktop composition calls it.
 
 Each group of the page is a card, and its headline says whether this device is paired. The section declares all seven card titles, both states' among them, for the settings search. The shell lists the page under Product areas and keeps it alive across moves to other pages. While the Sync feature is off, it is marked `Off`, with only the Features-page note.
+
+### Context adapters
+
+```meta
+related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sync/context.md", ".devbook/domain/notifications/context.md", ".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md"]
+```
+
+The types and files that carry the contexts below. Each context's `domain/` chapter keeps
+what the rule means and links here for the name the code gives it.
+
+#### Sessions adapters
+
+```meta
+related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md"]
+```
+
+- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Infrastructure.Sessions`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Infrastructure.Sync`, so the Sessions pane and the dashboard read the same list.
+- **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
+- **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
+- **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
+- **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` asks `get_answer` again every 15 seconds and keeps the ids it was given in a file per session beside it.
+- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre` with a 28800-second timeout; `PostToolUse` (`post`), `Stop`, `UserPromptSubmit` and `SessionEnd` time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
+- **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
+- **The machines.** `SessionMachineRegistry`, in `Backlog.Infrastructure.FileSystem/DevPc/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
+
+#### Sync and Notifications adapters
+
+```meta
+related: [".devbook/domain/sync/context.md", ".devbook/domain/sync/domain.md#pairing-code", ".devbook/domain/sync/domain.md#synccursor", ".devbook/domain/notifications/context.md", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
+```
+
+- **The switch.** Sync's feature key is `SyncFeatures.Sync` in `Backlog.Modules.Sync.Abstractions`. The settings screen lists it from the catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`.
+- **The pairing code.** `PairingCodeFormat`, in `Backlog.Modules.Sync.Abstractions`, holds the alphabet and the `XXXX-XXXX` spelling.
+- **The cursor.** `HmacSyncCursorCodec`, in `Backlog.Modules.Sync.Api/Security`, checks a cursor's signature and owner before it produces a `SyncCursor`.
+- **The published language.** The documents each context exchanges through Sync are types in `Backlog.Modules.Sync.Abstractions`:
+
+| Context | Contract types |
+| --- | --- |
+| Work | `TaskChange`, `TaskPayload`, `PushTasksRequest` |
+| Sessions | `SessionRecord`, `SessionRecordEntry` |
+| Devbook, remarks | `AnnotationChange`, `AnnotationPayload` |
+| Devbook, subject state | `DevbookSubjectChange`, `DevbookSubjectPayload` |
+| Notifications | `NotificationChange` with its `NotificationPushPreview`, `RegisterPushInstallationRequest` |
+| Events | `KnowledgeEventChange`, kinds `knowledge-event` and `event-series` |
+
+A module never references another module, so each subject context reaches the Notifications abstractions through an adapter, which calls `CloseForSubjectAsync` where it notices the end:
+
+| Context | Adapter | Notices the end in |
+| --- | --- | --- |
+| Sessions | `Backlog.Infrastructure.Sessions` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
+| Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
+| Tasks | `Backlog.Infrastructure.Sqlite` | the task store, which the sync merge also writes through |
+| Devbook | `Backlog.Infrastructure.Devbook` | a decorator over the remark store |
+| Sync | `Backlog.Infrastructure.Sync` | the answer to the pairing question, and the code's expiry |
+
+- **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.
+- **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `INotificationCentre`. `AnswerAsync` passes an answer to `INotificationReplies.AcceptReplyAsync` as a reply from this device, and `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
+
+#### Brain, Inbox, Insights and Dev PC adapters
+
+```meta
+related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/inbox/domain.md#itemtriaged", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md", ".devbook/domain/work/domain.md#device"]
+```
+
+- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Infrastructure.Brain`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. The `IInboxBrainTarget` adapter writes through Devbook's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses. Work's lists reach the Inbox through `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`; adapters in `Backlog.Infrastructure.FileSystem` answer both.
+- **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter:
+
+| Port | Adapter | Over |
+| --- | --- | --- |
+| `IAssistantSessionSource` | `AgentSessionAssistantSessionSource` | Sessions' `IAgentSessionSource` |
+| `IAssistantActivitySource` | `AgentActivityAssistantActivitySource` | Sessions' `IAgentActivitySource` |
+| `IHoursWorkedSource` | an `Infrastructure.FileSystem` adapter | Sessions' agent-activity source |
+| `IPlanProgressSource` | `RoadmapPlanProgressSource` | Work's plans |
+| `IDriftSources` | `SyncVerdictDriftUnitSource` | Devbook's sync verdicts |
+| `IRepositoryDirectory` | `SettingsRepositoryDirectory` | the registered repositories |
+
+- **The device identity.** The shared kernel's `IDeviceIdentitySource` (`Backlog.SharedKernel/DeviceIdentity.cs`) answers the installation identity a Machine, an Environment and a sync Device are built over.
+
+### UI Components
+
+```meta
+related: [".devbook/arc42/tdr/README.md#records", ".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/arc42/adr/guidelines/0011-centralized-frontend-styling-variables.md"]
+```
+
+`Backlog.UI.Components` (`src/Core/Backlog.UI.Components`) is the shared control library every
+screen renders through, on the desktop and, through `Backlog.Mobile.UI`, on the phone. It holds
+the controls, the design tokens in `wwwroot/components.css`, and the pointer and scroll scripts in
+`wwwroot/components.js`. The module UIs and the shell are its hosts: they place its controls and
+hand them data, and own no control of their own. The storybook renders every control in
+isolation, and is the review surface each map below names. The rules the controls follow are the
+design guidelines'; where a control falls short of one, a debt record says so
+(`tdr/`, records 0005–0023).
+
+#### Interaction
+
+```meta
+related: [".devbook/design/interaction-guidelines.md#materialization"]
+```
+
+Where the interaction rules (`design/interaction-guidelines.md`) live in code.
+
+| Rule area | Where it lives | Review surface |
+|---|---|---|
+| Auto-save, debounce, indicator | `SaveIndicator` in the shared library; `TasksDesktopState` in the desktop app | Storybook → *Feedback* → **SaveIndicator**; *Entry edit* |
+| Toasts and feedback | `Toast`, `ToastHost`, `Alert`, `EmptyState`, `Spinner` | Storybook → *Feedback* |
+| Inline confirmation | `CopyButton` in the shared library | Storybook → *Buttons* → **CopyButton** |
+| Focus and selection | Every interactive component declares its own `:focus-visible` outline at `border-width-2` with a 2 px offset | Storybook → every page |
+| Empty / loading / error states | `EmptyState`, `Spinner`, `Alert` | Storybook → *Feedback* |
+| Popover button | `PopoverButton` in `Backlog.UI.Components/Overlays` | Storybook → *Overlays* → **PopoverButton** |
+| Press feedback, busy actions, scoped loading | `src/Core/Backlog.UI.Components`: `AppButton`, `TaskAction`, `ConfirmDialog` and more, below | Storybook → *Buttons*, *Overlays*, *Feedback* → **A region refreshing in place**, *File view* |
+| Drag-and-drop reordering (items) | The **shared library**, in two halves: `taskListDrag` and `TaskListView.razor` | Storybook → *Task list*, *Prompt tasks* and *Roadmap*, listed below; the Calendar in the desktop web harness |
+
+- **Auto-save, debounce, indicator:** *Entry edit* shows a debounced text save
+  while typing, an immediate save on a task toggle, and nothing while idle.
+- **Inline confirmation:** the line is a `role="status"` line beside the button.
+  The glyph cross-fades into a check for the same few seconds, at
+  `transition-base`/`ease-out`, the same pairing and recorded deviation from
+  `ease-bounce` as the saved-confirmation flash.
+- **Popover button:** a transparent full-screen backdrop, drawn only while the
+  panel is open as `ContextMenu` does it, catches the outside click, so no
+  document listener outlives the panel. It covers the trigger too, which is how
+  a second press closes it.
+- **Press feedback, busy actions, scoped loading:**
+  - `AppButton`'s `Busy` keeps the button focusable through `aria-disabled`.
+    `TaskAction` has `Busy` and `Blocked`, and `ConfirmDialog` is busy until its
+    act lands.
+  - The rest are `Modal.CloseDisabled`, `FileView.Refreshing`, `Spinner` and
+    `Skeleton`. The generic `:active` and `[aria-busy]` rules sit in
+    `components.css`.
+  - Hosts copy the dashboard's pattern: each part loads on its own, and a
+    refresh keeps its figures under the frame's busy mark.
+- **Drag-and-drop reordering (items):**
+  - `taskListDrag` in `Backlog.UI.Components/wwwroot/components.js` carries the
+    pointer gesture and the edge autoscroll. `TaskListView.razor` carries the
+    grip, the drop preview, the keyboard move and the announcement.
+    `RoadmapTimeline` runs the same gesture against a time axis.
+  - The edge autoscroll is one frame loop for every pointer drag. The Board's
+    card drag and the Calendar's drag (a chip, a shelf plan) hand themselves to
+    it, the Calendar through `window.backlogDragAutoscroll`.
+  - The module screens are hosts, not owners: `TasksPane.razor` passes
+    `Reorderable`/`OnReorder` and applies the move it is handed.
+  - The review surfaces are:
+    - *Task list* → **Reordering, by pointer and by key**;
+    - *Prompt tasks*, for the link gesture the same pointer machinery drives;
+    - *Roadmap* → **Moving a bar, and moving it without a mouse**;
+    - the Calendar in the desktop web harness, for a drag to a day scrolled out
+      of view. Its grid is the Calendar module's, so it has no story (local
+      [ADR 0056](adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §1).
+
+#### Content editing
+
+```meta
+related: [".devbook/design/content-editing.md#materialization"]
+```
+
+Where the editing model (`design/content-editing.md`) lives in code. The body and the escape
+hatch rows are the Backlog pane's, which hosts these controls in `Backlog.Modules.Work.UI`.
+
+| Piece | Where | Review surface |
+|---|---|---|
+| Parser | `MarkdownPreview` (`src/Core/Backlog.SharedKernel/Markdown/MarkdownPreview.cs`) | Storybook → *Markdown* → **Blocks the parser produces**, which lists what the source in the first story parsed to |
+| Read view | `MarkdownView` | Storybook → *Markdown*; *Markdown document* |
+| Live block editing | `MarkdownLiveEditor` over `MarkdownSourceBlocks` and `MarkdownLiveState`; no product screen adopts it | Storybook → *Markdown* → *Live editing* |
+| Document surface | `FileView`: a file's header and its body, the body scrolling under a fixed header | Storybook → *File view*; *Markdown document* → **Reading a knowledge chapter** for a chapter's records in the body |
+| What a file says it is for | A file opening with YAML frontmatter can state it above the body instead of through it | Storybook → *File content* → **What the file says it is for** |
+| Comparison surface | `MarkdownCompare` and `MarkdownCompareView`, aligned by heading and never by line | Storybook → *Section comparison*, and *File view* → **Two versions, aligned by the pane** |
+| Chapter remarks | `MarkdownView` comments, anchored to a block index, drawn inline or in a margin column. In the margin a block's row never grows to fit its remarks: they run on down the column, the next block's remarks start below them, a chapter insert moves below them, and only the end of the chapter grows; without the margin script, or below the narrow breakpoint, rows stack as before. An orphaned remark or proposal stands beside its remembered block, marked approximate, and a remark is counted there; hovering or focusing a remark highlights its block, and the reverse | Storybook → *Markdown document* → **The same comments, in the margin**; **A crowded margin** |
+| Code blocks | `CodeView` — line numbers, copy button, per-language highlighting on the tokens in `color-scheme.md#syntax-highlighting-tokens` | Storybook → *Code* |
+| Metadata sigils | `MetadataBadge`, `StatusBadge`, `PriorityBadge`, `TagChip` | Storybook → *Badges* |
+| Task lists | `MarkdownView` checkbox, toggling straight back into the source | Storybook → *Entry edit* → **A checkbox writes back to the source** |
+| Scheduling and dependency tokens | Read and written by `EntryTextParser`; `TaskAction` is the shape a control over one takes | Storybook → *Inputs* → **A date, a time and a repeat**, **TaskAction — set it, see it, clear it** |
+| Entry list and detail pane | `SplitPane` over a `TaskListView` of entries and one open entry | Storybook → *Task list*; *Layout* → **SplitPane**, **SplitPane, anchored to the end** |
+| The body | One `MarkdownEditor` over the prose and the `##` chapters together | Backlog pane → the open entry's body |
+| Raw-Markdown escape hatch | The whole entry's canonical text in a mono `TextArea`, with the live "reads as" hint under it | Backlog pane → Ctrl+Shift+M |
+
+- **Read view:** *Markdown* covers every block and inline. *Markdown document*
+  covers a section with copy, remarks and a way into the editor.
+- **Live block editing:** `MarkdownSourceBlocks` cuts the body into verbatim
+  segments along `MdBlock.Source` and splices an edited one back with `Replace`.
+  Every block is rendered except the one holding the caret, which opens as its
+  own source; lines no block claims show as a labelled raw passthrough. Undo and
+  redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y and the Edit menu) cover the whole
+  document, not the open block. Typing is grouped per word, ticks and joins are
+  steps of their own, and the newest 500 steps are kept until the host sets a
+  new document.
+- **Document surface:** the header also carries what a reader does to the file
+  (copy, edit, compare). It carries the file's own `meta` record too, with the
+  status beside the name, where it stays while the body moves
+  (`design/content-editing.md#knowledge-metadata-blocks`). A Markdown body is read whole: each chapter's
+  `meta` status beside its heading, each diagram where its fence is, a copy
+  button per chapter, and remarks in the margin.
+- **What a file says it is for:** the block shows the description as prose,
+  `applyTo` and `tools` as badges, and every other key as a label and a value.
+  A view must not hide what it does not show. It is asked for, never
+  assumed, and leaves the read view when shown. `---` parses as a divider, so
+  frontmatter otherwise reads as two rules around a run-together paragraph. A
+  buffer being edited keeps the block verbatim, since a save without those lines
+  would drop them.
+- **Comparison surface:** `MarkdownCompare` is a pure function over two texts.
+  `Bare` gives up its frame so `FileView` can show it without a second header or
+  scroll region.
+- **Entry list and detail pane:** the `SplitPane` is anchored to the end, so the
+  open entry is the fixed half and the list flexes. The open entry holds:
+  - its own row (the title as a field);
+  - its body (one `MarkdownEditor` over the whole text with no label above it);
+  - the `TaskAction` rows;
+  - the selectors;
+  - the raw hatch.
+- **The body:** a step is a `##` chapter written in the body as text. A person edits it there as text;
+  `[x]` in its heading or `!done` on its line ticks it. There is no step list and no Steps / Markdown switch. A
+  `view:` token is kept and not read (`design/content-editing.md#scheduling-and-dependency-tokens`).
+
+
+#### Type, spacing and layout tokens
+
+```meta
+related: [".devbook/design/typography-and-layout.md#materialization"]
+```
+
+Which of the scales in `design/typography-and-layout.md` the stylesheet declares.
+
+Declared in `src/Core/Backlog.UI.Components/wwwroot/components.css`; shown in the
+storybook's *Foundations* page, which measures each token in the live document
+rather than transcribing it.
+
+| Scale | Materialized | Not yet declared in code |
+|---|---|---|
+| Font families | all three | — |
+| Font sizes | `xs`–`4xl` | `5xl` |
+| Line heights | `tight`, `normal` | `none`, `relaxed` |
+| Weights, letter spacing | weights `normal`–`bold`; letter spacing `widest` | weight `light`; the other letter-spacing steps |
+| Spacing | `xs`–`xl` | `0`, `2xl`, `3xl`, `4xl` |
+| Border radius | `none`, `sm`, `md`, `lg`, `full` | `xl` |
+| Border width | all three | — |
+| Shadows | `sm`, `md`, `lg` | `none`, `xl`, `inner` |
+| Motion | `fast`, `base`, `slow` (duration and easing bundled into one token each) | `instant`, `page`; easing is not separately tokenized |
+| Z-index | — | the whole scale |
+| Icon sizes | — | the whole scale |
+
+- A scale being **partly** declared is not a violation — the rule is that no size
+  outside the scale may be introduced. A component needing `font-size-5xl` adds
+  the token from the table above; it MUST NOT invent a value.
+- **Fonts are declared but not loaded:** [TDR 0018](tdr/0018-the-fonts-are-declared-but-not-loaded.md).
+- **Shadow values in code are the dark-reduced ones.** `shadow-md` is declared at
+  `0.07` and `shadow-lg` at `0.11`. The table above lists the raw values, and the
+  stylesheet already applies the ~30% dark-mode reduction. `shadow-sm` is
+  declared unreduced, because it is subtle enough that the reduction would not
+  show.
+- One layout token exists in code that is not a design-system token:
+  `--pane-min-width` (22 rem), how little room a pane resizer must leave the
+  content beside it. It is a component measurement, named for the split rather
+  than for what a host puts in it.
+
+#### Accessibility semantics
+
+```meta
+related: [".devbook/design/accessibility.md#materialization"]
+```
+
+How the controls carry the accessibility rules (`design/accessibility.md`).
+
+The storybook is the review surface. Every component renders there in isolation
+with the semantics it ships with. Roles, labels, focus order and focus
+visibility can therefore be checked one component at a time.
+
+What holds today:
+
+| Rule | Materialized as |
+|---|---|
+| Names & roles | Composite widgets declare their roles. |
+| Live regions | Each transient status has its live region. |
+| Focus visibility | Every interactive component sets its own `:focus-visible` outline. |
+| Non-native focus targets | Scrollable regions that take focus say so and show it (`FileView` body, `CodeView` body) |
+| Reduced motion | Honored per component. |
+| Not by colour alone | Each state carries more than colour. |
+
+**Names & roles** by widget:
+
+- `role="tree"`/`treeitem` (TreeView)
+- `role="tablist"`/`tab` (Tabs)
+- `role="menu"`/`menuitem` (MenuList)
+- `role="switch"` (Toggle, because a checkbox role would announce the wrong
+  control)
+- `role="separator"` (SplitPane resizer)
+- `role="search"` (SearchBox)
+- `role="region"` with a label (FileView, CodeView, GraphView)
+
+**Live regions** by component:
+
+- `SaveIndicator` is `role="status"` + `aria-live="polite"`. `ToastHost` is one
+  polite live region for the page, with warnings and errors raised to
+  `role="alert"` inside it.
+- `CodeView`'s copy result is a `role="status"` line rather than a changed
+  button label. `CopyButton` draws it as a glyph as well, because a task row and
+  the task panel hide the line and keep only its announcement.
+- `TaskListView` and `RoadmapTimeline` each carry one for reorder, per
+  `design/accessibility.md#reorder-announcements`.
+
+**Reduced motion** by component:
+
+- The fold chevron and toggle drop their transitions.
+- The spinner stops turning and becomes an opacity-only pulse.
+- The skeleton stops altogether rather than substituting one.
+- Graph cards keep colour transitions only.
+- The copy confirmation keeps its cross-fade but stops scaling.
+
+**Not by colour alone:** save state carries text, not just a dot, and badges
+carry their label. The inert-link style is a dotted underline as well as a
+colour. An address in a task title, which a pointer follows though it is no
+anchor, wears the link colour, the same dotted underline and a pointer cursor.
+It keeps them on a finished task, whose title colour it takes.
+
+- **Both app channels are web-rendered.** The desktop and the Android head each
+  host Razor components in a WebView (the phone's from `Backlog.Mobile.UI` over
+  the shared library). Every accessibility rule therefore applies as written. MAUI's
+  `SemanticProperties` govern only a popped-out window's two caption toggles,
+  which are native (`design/component-libraries.md`). The IDE webviews have no
+  implementation to check.
+
+#### Colour tokens
+
+```meta
+related: [".devbook/design/color-scheme.md#materialization"]
+```
+
+Where the palette in `design/color-scheme.md` is declared, and what checks it.
+
+| Aspect | Where |
+|---|---|
+| Declaration | `src/Core/Backlog.UI.Components/wwwroot/components.css`, `:root`, the only place these values exist in code. |
+| Review surface | Storybook → *Foundations* → **Colour** |
+
+The desktop's `app.css` links that declaration and adds app-specific values
+only.
+
+The Foundations page does not transcribe `design/color-scheme.md`. It reads the tokens out of
+the live document, computes each ratio, and scores it against the thresholds in
+[Contrast Rules](../design/color-scheme.md#contrast-rules-wcag-aa-minimum). A value edited in
+`components.css` and not there therefore shows up as a mismatch rather than
+passing unnoticed. The measured pairs in
+[Surface and Border Deviation](../design/color-scheme.md#surface-and-border-deviation) come from the same
+page, so the evidence the customization guide asks of an override is generated
+rather than asserted.
+
+`DesignTokenTests.Every_colour_the_library_declares_matches_the_value_in_dotdesign`
+closes the same loop at build time. It fails when:
+
+- a value in `design/color-scheme.md` and a value in `components.css` disagree;
+- that file's own tables disagree with each other;
+- the stylesheet declares a colour that file does not name.
+
+The deviation chapter is excluded from that comparison, because its second column
+is deliberately a value the product does not use.
+
+Materialized: every palette token, every code-theme token, and every band
+identity token. Each band reuses a value the palette or the code theme already
+carries.
 
 ## Mobile App
 
@@ -585,11 +953,11 @@ The sheet talks to `IAppUpdateService`, shared with the desktop in `Backlog.UI.C
 
 The tabs are:
 
-- **Inbox:** one list of the phone's own captures the desktop has not decided, each marked waiting in the outbox or sent, and every note and meeting in `note_view`, newest first. Each row shows its content kind's mark, and chips filter the list to All, Captures, Notes or Meetings. Two buttons, **Note** and **Meeting**, make a note, or a meeting already recording; the Inbox has no text field, and a capture comes from a share, the launcher's Capture shortcut or the Capture sheet. Android Back with a sheet or dialog open closes it before it walks the history. An opened capture can be edited or deleted. No row triages; triage stays on the desktop.
+- **Inbox:** one list of the phone's own captures the desktop has not decided, each marked waiting in the outbox or sent, and every note and meeting in `note_view`, newest first. Each row shows its content kind's mark, and chips filter the list ([Notes on the phone](../domain/inbox/requirements.md#notes-on-the-phone)). Two buttons, **Note** and **Meeting**, make a note, or a meeting already recording; a capture comes from a share, the launcher's Capture shortcut or the Capture sheet. Android Back with a sheet or dialog open closes it before it walks the history. Triage stays on the desktop ([Triage stays on the desktop](../domain/inbox/requirements.md#triage-stays-on-the-desktop)).
 - **Notifications:** shown after Inbox once the phone holds a notification, as an icon-only tab: the bell shows, and the word is its hidden name. It shows the notifications the paired desktops published, as a list, a detail and a swipe pager. A question is answered there, each answer box dictatable through the speech transcriber. The reply leaves through the outbox as `notification-reply`.
 - **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row opens it. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. While the phone holds a knowledge event, its Event section attaches it to one, sent as outbox kind `event-attachment-request`. `/notes` has no list of its own: it opens the Inbox filtered to notes.
-- **Events:** shown once the phone holds a knowledge event. It lists the upcoming events in `event_view`, soonest first, and opens a detail that edits nothing. A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
-- **Tasks:** My Day from `task_view`, and the phone's task writes: add a task for today, mark one in today's My Day done or undone, tick a step, or move it to tomorrow.
+- **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
+- **Tasks:** My Day from `task_view`, and the phone's task writes, which [My Day](../domain/work/requirements.md#my-day) states.
 
 The **Capture sheet** (`/capture`, opened from Today's capture button) is a sheet over the screen it was opened from, not a tab. It sends one thought to the Inbox as a capture, creates it as a note through the note view, or adds it to today through `task_view`. It offers dictation and a photo.
 
@@ -602,6 +970,8 @@ The local SQLite file holds no canonical task data. It holds:
 - `task_view`, a fold of the owner's task feed;
 - `note_view`, a fold of the `note` documents on the same feed, notes and meetings both, with its own cursor;
 - `event_view`, a fold of the `knowledgeEvents` feed, with its cursor in `event_cursor`.
+
+`SqliteDeviceStore` keeps the outbox and the inbox cache. Each view — tasks, notes, goals, notifications and events — is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
 
 Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
 

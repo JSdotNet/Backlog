@@ -163,11 +163,11 @@ A scalar, because it is a count and not a label; the row keeps its name because 
             @<MetadataScalar Value="2026-09-17" />)
     </Story>
 
-    <Story Name="deployment"
-           Description="How a bounded context ships: `service`, a deployable of its own, or `module`, inside a modular monolith beside other contexts. Written on the context map's `bounded-context` chapter and on that context's `context.md` file block, and nowhere else — an aggregate or a feature ships with its context, which is what the findings say to a chapter that writes one."
-           Code="@ScalarCode">
-        @Field("deployment", "deployment: module", "domain/: a bounded-context chapter, and context.md's file block.", "MetadataScalar",
-            @<MetadataScalar Value="module" />)
+    <Story Name="c4"
+           Description="The C4 workspace elements a chapter or file is about, as bare identifiers of `.devbook/arc42/workspace.dsl` — and on a context's `context.md` file block, the element that hosts the context: a container for one that ships as a service, a component of one for a module. Devbook contract 39 retired the `deployment` field this replaces; a block still stating it is an error naming the `039-context-map-joins-c4` migration. `c4-touches` is the same list for what a decision's consequences name. `arc42/` and `domain/` only."
+           Code="@ValueListCode">
+        @Field("c4", "c4: [backlog.desktop.devbook]", "arc42/ and domain/: any chapter, and a file block such as context.md's.", "MetadataValueList",
+            @<MetadataValueList Values="@(new[] { "backlog.desktop.devbook" })" />)
     </Story>
 
     <Story Name="ext"
@@ -360,9 +360,9 @@ A key the reader recognises and deliberately drops never arrives here. `order` a
 
     private const string ScalarCode = """
         @* One authored value in the value face. The row keeps its label: unlike a
-           version, a bare `9`, `root` or `module` does not say which field it
+           version, a bare `9`, `root` or `2026-09-17` does not say which field it
            came from. *@
-        <MetadataField Label="deployment"><MetadataScalar Value="@Metadata.Deployment" /></MetadataField>
+        <MetadataField Label="date"><MetadataScalar Value="@Metadata.Date" /></MetadataField>
         """;
 
     private const string ExtCode = """

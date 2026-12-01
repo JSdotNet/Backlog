@@ -37,7 +37,9 @@ public static partial class DevbookReadingConvention
 {
     private static readonly Dictionary<string, DevbookDirectoryConvention> Conventions = new(StringComparer.Ordinal)
     {
-        ["domain"] = new("context-map.md", [], []),
+        // `domain/` itself has no root document since devbook contract 39: its
+        // contexts sort by name.
+        ["domain"] = new(null, [], []),
         ["domain/*"] = new(
             "context.md",
             ["domain.md", "actors.md", "skills.md", "features.md", "model.md", "dependencies.md"],
@@ -80,7 +82,7 @@ public static partial class DevbookReadingConvention
     public static string? ConventionRoot(DevbookDirectoryConvention? convention, IEnumerable<string> names)
     {
         ArgumentNullException.ThrowIfNull(names);
-        return convention is not null && names.Contains(convention.Root, StringComparer.Ordinal) ? convention.Root : null;
+        return convention?.Root is { } root && names.Contains(root, StringComparer.Ordinal) ? root : null;
     }
 
     /// <summary>
@@ -170,7 +172,7 @@ public static partial class DevbookReadingConvention
             return rest.Contains(sub, StringComparer.Ordinal) ? [sub] : [];
         }
 
-        IEnumerable<string> SplitsOf(string @base) =>
+        IEnumerable<string> SplitsOf(string? @base) =>
             convention.Split.Contains(@base, StringComparer.Ordinal)
                 ? rest.Where(name => !IsSubpage(name) && SplitBase(name) == @base)
                 : [];
@@ -215,11 +217,12 @@ public static partial class DevbookReadingConvention
 /// <summary>
 /// One directory shape of the reading convention.
 /// </summary>
-/// <param name="Root">The entry point, read first.</param>
+/// <param name="Root">The entry point, read first, or <see langword="null"/> for a
+/// directory the convention gives none.</param>
 /// <param name="First">Prescribed files pinned after the root, in this order.</param>
 /// <param name="Last">Prescribed files pinned after everything else.</param>
 public sealed record DevbookDirectoryConvention(
-    string Root,
+    string? Root,
     IReadOnlyList<string> First,
     IReadOnlyList<string> Last)
 {

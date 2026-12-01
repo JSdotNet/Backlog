@@ -55,7 +55,7 @@ internal static class InstructionFileWalk
     /// <paramref name="root"/>.
     /// </summary>
     public static bool Descends(string root, string directory) =>
-        !IsExcludedName(Path.GetFileName(directory)) && !IsClaudeWorktrees(root, directory);
+        DevbookInstructionSources.Descends(root, directory);
 
     /// <summary>
     /// Every file under <paramref name="directory"/> whose name matches
@@ -82,11 +82,5 @@ internal static class InstructionFileWalk
                 !entry.IsDirectory && FileSystemName.MatchesSimpleExpression(pattern, entry.FileName, ignoreCase),
             ShouldRecursePredicate = (ref FileSystemEntry entry) => Descends(root, entry.ToFullPath())
         };
-    }
-
-    private static bool IsClaudeWorktrees(string root, string directory)
-    {
-        var relative = Path.GetRelativePath(root, directory).Replace('\\', '/').TrimEnd('/');
-        return string.Equals(relative, ClaudeWorktrees, StringComparison.OrdinalIgnoreCase);
     }
 }

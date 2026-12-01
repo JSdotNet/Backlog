@@ -3,19 +3,8 @@
 <PageTitle>Domain type markers — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Type markers"
-           Summary="A subpage of Devbook: the marks a `.domain` file's `type` is drawn as, for contract 16 of the devbook convention. Eleven say what the file is and twenty-two say what a chapter in it describes; `requirements` and `invariants` are in both sets and mean the same thing at both levels, so they are one mark each and one component answers both questions. A thirty-second mark, a plain sheet, stands for every additional page — a file the convention does not name, whose `type` is its own filename. The whole set is built from three primitives — a filled dot for identity, a diamond for “defined by its value”, a boundary for one consistency unit — so `aggregate`, `entity` and `value-object` are one sentence read three ways rather than three drawings. What each mark replaces is a `type aggregate` row in the metadata strip, which said the same thing further down the page and in more words. The families the stories are grouped under are headings on this page and nothing in the product: every mark is drawn in currentColor, and what tells one family from another is shape."
+           Summary="A subpage of Devbook: the marks a `.domain` file's `type` is drawn as, for the devbook convention, which in contract 39 retired the `context-map` file and its `bounded-context` chapters for the C4 workspace. Ten say what the file is and twenty-one say what a chapter in it describes; `requirements` and `invariants` are in both sets and mean the same thing at both levels, so they are one mark each and one component answers both questions. A thirtieth mark, a plain sheet, stands for every additional page — a file the convention does not name, whose `type` is its own filename. The whole set is built from three primitives — a filled dot for identity, a diamond for “defined by its value”, a boundary for one consistency unit — so `aggregate`, `entity` and `value-object` are one sentence read three ways rather than three drawings. What each mark replaces is a `type aggregate` row in the metadata strip, which said the same thing further down the page and in more words. The families the stories are grouped under are headings on this page and nothing in the product: every mark is drawn in currentColor, and what tells one family from another is shape."
            Guidelines="@Rules">
-
-    <Story Name="Boundary"
-           Description="The context itself, as the map addresses it. A `bounded-context` chapter in `context-map.md` is the context as one addressable thing — the chapter a building block or a technology points at, and the one that states its `deployment`. So it is the dashed boundary the `domain` and `context` files draw, with nothing modelled in it yet and one identity dot: this context, as a single thing on the map."
-           Code="@SpecimenCode">
-        <div class="sb-grid" data-testid="type-markers-boundary">
-            @foreach (var mark in Boundary)
-            {
-                @Specimen(mark)
-            }
-        </div>
-    </Story>
 
     <Story Name="Structure"
            Description="What the model is made of, and the family the three primitives were chosen for. Read the six together and the grammar is visible: a boundary means one consistency unit, so `aggregate` and `entity` both draw one and `value-object` draws none; a filled dot means identity, so `entity` has one and `value-object` never can; a diamond means defined by its value, so it is the whole of `value-object` and doubled for the shared set.
@@ -101,7 +90,7 @@ Each plural is the singular with the list of them beside it, the same compositio
     </Story>
 
     <Story Name="File types"
-           Description="The files a bounded context is written across, each drawn as what the file is for rather than as a document icon with a letter on it. `domain` reuses the boundary primitive — a dashed one, because a bounded context is a boundary that is agreed rather than enforced — `context`, the context's root document, is the same boundary with the prose that says where it runs, and `context-map` is three of those contexts with the relationships between them. `requirements` and `invariants` are file types too, and are drawn under Rules once for both levels.
+           Description="The files a bounded context is written across, each drawn as what the file is for rather than as a document icon with a letter on it. `domain` reuses the boundary primitive — a dashed one, because a bounded context is a boundary that is agreed rather than enforced — and `context`, the context's root document, is the same boundary with the prose that says where it runs. `requirements` and `invariants` are file types too, and are drawn under Rules once for both levels.
 
 These are the marks the Devbook tree draws, because a tree row is a file. One of them also leads the file's name in the file pane's header, read from the `type` under the document's `#` title — named there, because the header states no other word for it. The one place a file mark is drawn unlabelled is beside a kind label that already spells it out, where naming it would hand a screen reader the word twice."
            Code="@SpecimenCode">
@@ -255,11 +244,6 @@ That is why `DevbookTypeMarkers.IsRecognised` is published beside the component:
         new("domain-event", "The bolt. Something already happened and it travelled, so there is nothing left to be inside anything.")
     ];
 
-    private static readonly TypeMark[] Boundary =
-    [
-        new("bounded-context", "The dashed boundary with one identity dot and nothing modelled inside: the context as one addressable thing on the map.")
-    ];
-
     private static readonly TypeMark[] Capability =
     [
         new("feature", "A flag on its pole: a capability planted somewhere."),
@@ -291,7 +275,6 @@ That is why `DevbookTypeMarkers.IsRecognised` is published beside the component:
 
     private static readonly TypeMark[] Files =
     [
-        new("context-map", "Three contexts and the relationships between them."),
         new("context", "The dashed boundary again, holding the prose that says where it runs: the context's root document."),
         new("domain", "A dashed boundary — a bounded context is agreed rather than enforced — with the model inside it."),
         new("actors", "The user's silhouette with a second one behind it: the file that holds all of them once context.md is too small."),

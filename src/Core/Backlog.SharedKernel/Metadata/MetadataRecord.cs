@@ -139,10 +139,17 @@ public sealed record MetadataRecord
     /// and never a last-modified stamp.</summary>
     public string? Date { get; init; }
 
-    /// <summary>How a bounded context ships: <c>service</c> or <c>module</c>, as
-    /// authored. Written on a <c>domain/</c> context map's <c>bounded-context</c>
-    /// chapter and on that context's <c>context.md</c> file block.</summary>
-    public string? Deployment { get; init; }
+    /// <summary>The C4 workspace elements this chapter or file is about, as bare
+    /// identifiers of <c>.devbook/arc42/workspace.dsl</c>, as authored. On a
+    /// <c>domain/</c> <c>context.md</c>'s file block it is the element that hosts the
+    /// context — a container for one that ships as a service, a component of one for
+    /// a module (devbook contract 39, which retired the <c>deployment</c> field it
+    /// replaces).</summary>
+    public IReadOnlyList<string> C4 { get; init; } = [];
+
+    /// <summary>The C4 elements this chapter's consequences name but its decision is
+    /// not about, in the form of <see cref="C4"/>.</summary>
+    public IReadOnlyList<string> C4Touches { get; init; } = [];
 
     /// <summary>Which way changes flow between this block's unit and its code —
     /// <c>push</c>, <c>pull</c>, <c>sync</c>, <c>report</c> or <c>off</c> — as
@@ -221,8 +228,8 @@ public sealed record MetadataRecord
     ///
     /// <para>What is drawn and what the block states are two questions. Taking the
     /// row away answers the first; the second still has the <c>type</c> in it —
-    /// a <c>bounded-context</c> chapter's <c>deployment</c> is legal because of
-    /// that type — so <c>DevbookMetadataFindings</c> judges this
+    /// a retired <c>type</c> is still an error on a chapter that draws it as a
+    /// word — so <c>DevbookMetadataFindings</c> judges this
     /// record rather than the one on screen.</para>
     /// </summary>
     public MetadataRecord? BeforeMark { get; init; }
@@ -249,7 +256,8 @@ public sealed record MetadataRecord
         && Number is null
         && string.IsNullOrWhiteSpace(Index)
         && string.IsNullOrWhiteSpace(Date)
-        && string.IsNullOrWhiteSpace(Deployment)
+        && C4.Count == 0
+        && C4Touches.Count == 0
         && string.IsNullOrWhiteSpace(Sync)
         && Ext.Count == 0
         && State.IsEmpty

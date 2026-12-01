@@ -80,8 +80,6 @@ const FIXTURE = {
         },
     }),
 
-    '.devbook/domain/context-map.md': page('Context Map'),
-
     // A bounded context by the convention: `context.md` is its root, then the
     // pinned slots in the convention's order, then everything else by name.
     '.devbook/domain/inbox/context.md': page('Inbox', { type: 'context' }),
@@ -413,7 +411,7 @@ test('a heading line inside a fence is no chapter, and the prose around it stays
     });
 });
 
-test('the domain outline follows the convention: context-map.md, then the contexts by name', async () => {
+test('the domain outline follows the convention: no root document since contract 39, the contexts by name', async () => {
     await withFixture(({ all }) => {
         const top = all(`
             SELECT name, type, is_root FROM outline_entry
@@ -421,9 +419,9 @@ test('the domain outline follows the convention: context-map.md, then the contex
         `);
 
         // Not the stray file's legacy, inbox, billing.
-        assert.deepEqual(top.map((row) => row.name), ['context-map.md', 'billing', 'inbox', 'legacy']);
-        assert.deepEqual(top.map((row) => row.is_root), [1, 0, 0, 0]);
-        assert.deepEqual(top.map((row) => row.type), ['file', 'directory', 'directory', 'directory']);
+        assert.deepEqual(top.map((row) => row.name), ['billing', 'inbox', 'legacy']);
+        assert.deepEqual(top.map((row) => row.is_root), [0, 0, 0]);
+        assert.deepEqual(top.map((row) => row.type), ['directory', 'directory', 'directory']);
     });
 });
 
@@ -483,7 +481,8 @@ test('the repository scope lists the areas in the generator order, not a stray f
         `);
         assert.deepEqual(areas.map((row) => row.name), ['.devbook/arc42', '.devbook/domain', '.devbook/tech']);
         assert.deepEqual(areas.map((row) => row.kind), ['arc42', 'domain', 'tech']);
-        assert.equal(areas[1].title, 'Context Map');
+        // domain/ has no root document since contract 39, so its area takes the folder's name.
+        assert.equal(areas[1].title, '.devbook/domain');
     });
 });
 
@@ -494,7 +493,7 @@ test('outline rows carry a tech/ rating in status and the entry kind', async () 
         // A `tech/` file's `rating` (contract 38), in the column `status` filled.
         assert.equal(row('.devbook/tech/shared.md').status, 'adopted');
         // No other folder carries one, and nothing rests at a folder value.
-        assert.equal(row('.devbook/domain/context-map.md').status, null);
+        assert.equal(row('.devbook/domain/inbox/context.md').status, null);
         assert.equal(row('.devbook/domain/legacy/domain.md').status, null);
         // A file's resolved `type` is its kind.
         assert.equal(row('.devbook/domain/inbox/context.md').kind, 'context');
@@ -655,9 +654,9 @@ test("this repository's own corpus builds", async () => {
             const scopes = db.prepare('SELECT DISTINCT scope FROM outline_entry ORDER BY scope').all().map((r) => r.scope);
             assert.deepEqual(scopes, ['.', '.devbook/ai', '.devbook/arc42', '.devbook/design', '.devbook/domain', '.devbook/tech']);
 
-            // The domain folder opens on its convention root.
+            // The domain folder has no root document since contract 39: it opens on its first context by name.
             const first = db.prepare("SELECT name, is_root FROM outline_entry WHERE scope = '.devbook/domain' AND parent_id IS NULL AND ordinal = 0").get();
-            assert.deepEqual({ ...first }, { name: 'context-map.md', is_root: 1 });
+            assert.deepEqual({ ...first }, { name: 'brain', is_root: 0 });
         } finally {
             db.close();
         }
@@ -760,4 +759,49 @@ test("`adopted` no longer matches a chapter that only says so in its metadata", 
 
 test('the repository root is where this file thinks it is', () => {
     assert.equal(DEFAULT_ROOT, REPO);
+});
+
+// Devbook contract 39 adds the C4 `image` view: a component's code, drawn from a
+// generated Mermaid file. Devbook 1.38.0's `c4-graph.mjs` gives its view node
+// `kind: "image"` and the file as `source`; the generator this repository has
+// installed predates it, so the release's node is added to the installed
+// generator's graph here, and the writer must keep its source as an attribute —
+// the one the C# builder writes (DevbookBuilderParityTests'
+// The_app_writes_an_image_view_with_its_generated_source).
+test('a C4 image view keeps its generated source as a node attribute', async () => {
+    const root = await writeFixture();
+    const target = join(root, '_meta', 'devbook.db');
+    try {
+        const installed = await fixtureGenerator(root);
+        const generator = {
+            ...installed,
+            buildGraph: async (...args) => {
+                const graph = await installed.buildGraph(...args);
+                graph.nodes.push({
+                    id: 'c4-view:orders-code', label: 'Orders code', type: 'view', folder: 'arc42',
+                    path: '.devbook/arc42/workspace.dsl', line: 12, kind: 'image', key: 'orders-code',
+                    scope: 'shop.api.orders', source: '.devbook/arc42/c4/generated/code/orders.mmd',
+                });
+                return graph;
+            },
+        };
+        await buildDatabase(root, target, generator);
+
+        const db = new DatabaseSync(target, { readOnly: true });
+        try {
+            const node = db.prepare("SELECT type, kind, label FROM node WHERE id = 'c4-view:orders-code'").get();
+            assert.deepEqual({ ...node }, { type: 'view', kind: 'image', label: 'Orders code' });
+            const sources = db.prepare("SELECT node_id, value FROM node_attribute WHERE name = 'source'").all();
+            assert.deepEqual(sources.map((row) => ({ ...row })), [
+                { node_id: 'c4-view:orders-code', value: '.devbook/arc42/c4/generated/code/orders.mmd' },
+            ]);
+            // The release's other view fields are the graph's, not the database's.
+            const others = db.prepare("SELECT name FROM node_attribute WHERE node_id = 'c4-view:orders-code' AND name != 'source'").all();
+            assert.deepEqual(others, []);
+        } finally {
+            db.close();
+        }
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
 });

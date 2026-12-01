@@ -83,6 +83,13 @@ public sealed class DesktopCompositionOptions
     /// in.</summary>
     public required string SyncServiceSettingsPath { get; init; }
 
+    /// <summary>The workspace settings store — whose root holds <c>settings.json</c>'s
+    /// workspace, <c>backlog.db</c> and the other per-workspace files — or null for the
+    /// per-user default every head uses. Optional, unlike the members around it: only
+    /// the harness ever sets it, opted into by a variable, so a QA run can work on a
+    /// workspace of its own without touching the one every worktree shares.</summary>
+    public Func<IServiceProvider, WorkspaceSettingsStore>? WorkspaceSettings { get; init; }
+
     /// <summary>The feature switches, over <c>AppFeatures.All</c>.</summary>
     public required Func<IServiceProvider, IAppFeatureSettings> FeatureSettings { get; init; }
 

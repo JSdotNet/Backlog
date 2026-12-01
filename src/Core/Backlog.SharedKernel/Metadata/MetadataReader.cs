@@ -53,7 +53,7 @@ public static class MetadataReader
             "status", "related", "depends-on", "implements", "issue",
             "order", "aliases", "alternatives", "type", "version",
             "effort", "roadmap", "feature-flag", "tests", "number", "index",
-            "date", "deployment", "sync", "rating", "change",
+            "date", "c4", "c4-touches", "sync", "rating", "change",
             .. DevbookSchema.StateFields
         ],
         StringComparer.Ordinal);
@@ -134,7 +134,8 @@ public static class MetadataReader
             Number = ParseNonNegative(Scalar(fields, "number")),
             Index = Scalar(fields, "index"),
             Date = Scalar(fields, "date"),
-            Deployment = Scalar(fields, "deployment"),
+            C4 = fields.GetValueOrDefault("c4", []),
+            C4Touches = fields.GetValueOrDefault("c4-touches", []),
             Sync = Scalar(fields, "sync"),
             Ext = ext,
             State = new MetadataState

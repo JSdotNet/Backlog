@@ -126,9 +126,10 @@ public sealed partial record DomainContextOverview(
     /// <summary>The <c>status</c> on <c>context.md</c>'s own block, or null.</summary>
     public string? Status { get; init; }
 
-    /// <summary>The <c>deployment</c> on <c>context.md</c>'s own block —
-    /// <c>module</c> or <c>service</c> — or null.</summary>
-    public string? Deployment { get; init; }
+    /// <summary>The C4 element <c>context.md</c>'s own block names in <c>c4</c> —
+    /// the container or component that hosts the context (devbook contract 39) — or
+    /// null. The first entry, as written.</summary>
+    public string? Host { get; init; }
 
     /// <summary>The context map's subdomain type for the context — <c>core</c>,
     /// <c>supporting</c>, <c>generic</c> — set by the host, which reads the map.</summary>
@@ -290,7 +291,7 @@ public sealed partial record DomainContextOverview(
             OutsideNote = note,
             More = more,
             Status = string.IsNullOrWhiteSpace(title?.Status) ? null : title.Status.Trim().ToLowerInvariant(),
-            Deployment = string.IsNullOrWhiteSpace(title?.Deployment) ? null : title.Deployment.Trim().ToLowerInvariant(),
+            Host = title?.C4.FirstOrDefault(entry => !string.IsNullOrWhiteSpace(entry))?.Trim(),
             Requirements = requirements.Count == 0
                 ? DomainProof.None
                 : new DomainProof(requirements.Count, requirements.Count(Proven), scenarios, linked ? requirementFile : null),

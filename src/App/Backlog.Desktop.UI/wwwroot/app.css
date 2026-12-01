@@ -10572,6 +10572,12 @@ a.pull-request-detail-checks__name:hover {
     padding-inline-end: 0;
 }
 
+/* An image view's generated file that could not be read: said in the picture's place. */
+.devbook-c4-embed__missing {
+    color: var(--color-text-secondary);
+    font-style: italic;
+}
+
 .devbook-c4-embed__caption {
     display: flex;
     flex-wrap: wrap;

@@ -116,6 +116,13 @@ replacing the plain WinUI 3 app.
   the feature scope carry over unchanged.
 - MAUI on Windows remains a thin abstraction over WinUI 3, not a different runtime,
   so packaging/deployment characteristics are broadly similar to before.
+- WebView2 in the MAUI desktop head aborts a native HTML5 drag about five
+  milliseconds after it opens: `dragstart` fires, `pointercancel` follows, then
+  `dragend`, and no `dragover` or `drop` is ever delivered. This was measured on
+  the running app over its WebView2 debugging port, ten gestures out of ten. A
+  drag-and-drop library built on the drag events therefore cannot run on the
+  desktop, so every drag in the shared component library is built on pointer
+  events, edge autoscroll included.
 
 **Rollback**
 

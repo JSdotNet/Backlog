@@ -83,8 +83,7 @@ Break a task into ordered sub-items with a title, a status (pending or done),
 and notes. The parent shows its progress, such as 3/5 done. Sub-items can project
 to GitHub issue task lists.
 
-On the desktop a step is a `##` chapter written in the task's body. A person edits that text to add,
-rename, reorder and remove steps. A step is finished with
+On the desktop [a step is a `##` chapter written in the task's body](requirements.md#requirement-a-step-is-written-in-the-tasks-body). A step is finished with
 `[x]` in its heading or `!done` on the line under it. On the phone a person ticks a
 step from the checklist on the task's own page, while the task is in
 today's My Day.
@@ -324,8 +323,8 @@ The repeat is anchored to the due date, not to when the work finished. A task co
 weekday.
 
 Ticking a recurring task off, which is what [Completed](domain.md#completed)
-means, leaves it completed and creates the next occurrence as a new task. The
-finished occurrence stays as the record of what was done. A repeating task therefore accumulates one
+means, [spawns the next occurrence](requirements.md#requirement-the-tick-spawns-the-next-occurrence)
+as a new task. The finished occurrence stays as the record of what was done. A repeating task therefore accumulates one
 completed task per occurrence, and archiving keeps those out of the default
 views. [Occurrence Spawning](domain.md#occurrence-spawning) says what the new
 occurrence carries over.
@@ -348,24 +347,19 @@ My Day expires on its own unless the person turns
 the default, yesterday's list clears itself without a timer or an overnight sweep. A device that was switched off for a week comes back to an
 empty My Day.
 
-With it off, an unfinished task picked on an earlier day stays in today's My Day
-until the person ticks it off or takes it out. A task ticked off today stays,
-ticked, until the day ends. One ticked off on an earlier day is gone, and a task moved to tomorrow never shows today. The person sets the switch on the desktop,
-and every paired device follows it.
+With it off, an unfinished task picked on an earlier day
+[carries over](requirements.md#requirement-an-unfinished-task-carries-over-when-my-day-is-kept)
+until the person ticks it off or takes it out. The person sets the switch on the desktop.
 
 A plan can be put on My Day too, by a My Day date on its
-[Roadmap Item](domain.plan.md#roadmap-item) (local ADR 0072). The plan is in
-today's My Day by exactly the rule a task is, under the same Clear My Day overnight
-setting. Putting a plan tag that no Roadmap Item carries on My Day creates its item.
-On the desktop, the plan shows its progress, its run state, and only its entries left
-for you, held, or awaiting validation. The phone's Today tab shows the plan as one line
-above the task groups, without its entries. My Day offers no suggestions.
+[Roadmap Item](domain.plan.md#roadmap-item) (local ADR 0072), and is
+[in today's My Day by the task rule](requirements.md#requirement-a-plan-is-in-my-day-by-the-task-rule).
 
 A task in today's My Day may also carry an [Agenda Time](domain.task.md#agenda-time):
 a start time and a duration that place it in the day, such as 10:45 for 45
 minutes. It is set and cleared on the desktop only, and dropped when the task leaves My Day. A
-task carried over from an earlier day shows none, because its slot
-belonged to the day it was picked for.
+carried task [shows none](requirements.md#requirement-a-carried-task-shows-no-agenda-time),
+because its slot belonged to the day it was picked for.
 
 On the desktop, the agenda time sits in the task's detail pane under
 the My Day control, while the task is picked for today. The task row shows
@@ -570,11 +564,9 @@ a follow-up with no plan tag. A follow-up of a follow-up stays in the plan throu
 the tag its gated entry carries. Sessions names the gated entry by its id, or by
 its plan and item.
 
-The notification id is the follow-up's provenance and its key. An answer handed
-over twice files one follow-up, and a deleted follow-up is not filed again by the same answer.
-
-The person's words stay body text. A line that looks like a sub-item, a heading or
-a fence is kept as plain text, so the words cannot add steps or structure.
+The notification id is the follow-up's provenance and its key, so
+[a follow-up is filed once](requirements.md#requirement-a-follow-up-is-filed-once-after-the-gated-entry)
+and [the person's words stay body text](requirements.md#requirement-the-persons-words-stay-body-text).
 
 Nothing here creates a session request:
 [only a click in the app requests a session](../sessions/requirements.md#requirement-only-a-click-in-the-app-requests-a-session),
@@ -679,19 +671,17 @@ Settings → Connectors shows each [Connected Target](domain.md#connected-target
 with two settings that decide where its tasks land:
 
 - **Repository** picks one of the repositories in the
-  [Repository Registry](../repositories/domain.md#repository-registry).
-  The target's new tasks, and its tasks not yet filed under a repository, are
-  filed under it. A spec-manager product's tasks can then sit under the
-  repository the product is built in. Left empty, a GitHub repository files its
-  tasks under itself.
+  [Repository Registry](../repositories/domain.md#repository-registry)
+  that [files the target's unfiled tasks](requirements.md#requirement-a-targets-repository-files-its-unfiled-tasks).
+  A spec-manager product's tasks can then sit under the
+  repository the product is built in.
 - **Statuses** has one row for each status the source lists, in the source's
-  order, each with a task status to pick. The empty choice keeps the status the
-  fixed map gives and names it, such as "Default (In progress)". A
+  order, each with a task status to pick. The empty choice
+  [keeps the fixed map](requirements.md#requirement-an-unmapped-status-name-takes-the-fixed-map)
+  and names it, such as "Default (In progress)". A
   spec-manager product lists its own statuses. A GitHub repository lists none,
-  so it shows no rows.
-
-A changed status applies to new tasks at once, and to an existing task when its
-item next moves at the source.
+  so it shows no rows. [An edit to the map moves no task](requirements.md#requirement-an-edit-to-the-status-map-moves-no-task)
+  until its item next moves at the source.
 
 The card also holds the target's other settings:
 
@@ -753,10 +743,11 @@ again brings the tasks back, and how many other tasks will wait on a missing
 one. A source connected again before the delete runs is refused, because its
 tasks belong to the sync again.
 
-The sync that restores a task brings it up to date from the source. A first sync
+[A sync restores a task deleted with its target](requirements.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it)
+when it fetches its item. A first sync
 fetches open items only, so a task whose item has closed since stays deleted
-until the person restores it. A task deleted on its own is never brought back
-by the sync.
+until the person restores it.
+[A task deleted on its own is never made again](requirements.md#requirement-a-deleted-linked-task-is-never-made-again).
 
 ### Restoring deleted tasks
 
@@ -767,8 +758,9 @@ related: [.devbook/domain/work/domain.md#connected-target, .devbook/domain/work/
 
 A connected target whose linked tasks include deleted ones shows **Restore
 deleted tasks** on its card in Settings → Connectors. The confirmation names
-how many tasks come back, including those deleted one by one. Confirming restores every deleted task of that target and no other, and
-the restore reaches the other devices. The next sync brings each task up to
+how many tasks come back, including those deleted one by one. Confirming
+[restores them all](requirements.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target),
+and the restore reaches the other devices. The next sync brings each task up to
 date. A target disconnected before the person confirms is
 refused, and nothing is restored.
 
@@ -851,8 +843,7 @@ The tags on the filter bar sit in one row of their own, below the other filters,
 and the strip shows a **More** toggle only while its tags overflow it. A pressed
 [plan](domain.plan.md#roadmap-tag) leads the strip, whether the reader pressed it on the bar or arrived with it pressed from the roadmap. The plan
 carries a copy button fused to its chip, which copies the plan tag verbatim,
-`+` and all, while the
-[`copy-entries`](context.md#copy-entries) flag is on. With the
+`+` and all. With the
 [`session-requests`](../sessions/context.md#session-requests) flag on, the plan's
 [queue icon](../sessions/features.md#start-a-session-from-an-entry) follows the
 copy, and the waiting chip takes its place while a request is open. Any other plan chip
@@ -872,19 +863,18 @@ type: sub-feature
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/requirements.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.md#task-dependencies, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
 ```
 
-The Tasks list groups by plan. A **Plans / Flat** switch heads it, opening on Plans
-the first time and remembered per window, as the window's other view choices are
+The Tasks list groups by plan. A **Plans / Flat** switch heads it,
+[remembered per window](requirements.md#requirement-the-tasks-list-opens-on-plans-and-remembers-the-switch),
+as the window's other view choices are
 (local ADR 0072). A plan here is a [Roadmap Tag](domain.plan.md#roadmap-tag) the entries in
 view carry.
 
-**Plans** sets a plan rail beside the main column. The rail lists, top to bottom:
+**Plans** sets a [plan rail](requirements.md#requirement-the-plan-rail-lists-each-plan-with-its-progress-and-run-state)
+beside the main column. A plan's run state reads as text, such as `Running`,
+`Queued 2nd`, `Blocked` or `2 ready`.
 
-- **Now, across plans**, the entries in a session in any plan;
-- each plan, with a thin progress line, `done/total` and its run state as text, such
-  as `Running`, `Queued 2nd`, `Blocked` or `2 ready`.
-
-The rail lists plans only; the entries in no plan are under **Flat**, and the plans and
-tasks picked for today are the header's **My Day** filter.
+The rail lists Now, across plans and the plans only; the entries in no plan are under
+**Flat**, and the plans and tasks picked for today are the header's **My Day** filter.
 
 The main column shows the plan selected on the rail, expanded in three groups:
 
@@ -909,8 +899,8 @@ filled green badge in the settled tone. The row ends in its latest pull request,
 merged or open, with a `+n` for the others, as the pull request links on any list
 row; the plan's own heading and rail row show none.
 
-**Flat** lists the entries in no plan, plus a plan entry the person put on
-[My Day](#my-day). Every other plan entry lives under Plans only.
+**Flat** [lists the unplanned work](requirements.md#requirement-the-flat-view-lists-the-unplanned-work)
+and the plan entries on [My Day](#my-day).
 
 A plan is queued only as a whole, from its rail row or its own view, as
 [Start a session from an entry](../sessions/features.md#start-a-session-from-an-entry)
@@ -918,14 +908,13 @@ says. Each of its entries then shows the state the plan's run gives it.
 
 **Opening one plan**, from its heading, shows that plan alone under a **← Plans** link back,
 with its entries in columns by dependency depth, its waves; the current wave, the first
-not yet landed, sits on a soft background and the entries still waiting are faded. The
-first wave holds the entries that [wait on](#task-dependencies) nothing in the plan,
-and each next wave the entries whose last dependency is in the wave before. A **Waves /
+not yet landed, sits on a soft background and the entries still waiting are faded.
+[The waves follow its dependencies](requirements.md#requirement-a-plans-waves-follow-its-dependencies). A **Waves /
 List** toggle switches to its rows, and a run line names the plan branch the run lands
 on, as `Lands on plan/zero-trust-auth · Unattended, asks nothing`.
 
-In the Tasks list a row keeps its status pill and ends in two small icon buttons: copy, shown while the row is hovered or focused, and queue. Every
-other badge on the row stays.
+A row in the Tasks list
+[keeps its status pill and ends in copy and queue](requirements.md#requirement-a-row-keeps-its-status-pill-and-ends-in-copy-and-queue).
 
 ### Manual ordering
 
@@ -1039,7 +1028,7 @@ type: feature
 Copy a prompt's text to the clipboard in one click. Each copy or use is logged
 in the task's usage history, and a person can reopen earlier prompts from that
 log. The copy button sits on the task's row, on its board card and in the open
-entry while the [`copy-entries`](context.md#copy-entries) flag is on (the default). Off, the button is gone and the queue icon beside it stays.
+entry.
 
 ### Copy as a runnable paste
 
@@ -1181,7 +1170,8 @@ whose type word is `plan` to
 
 One document may hold `plan` entries and task entries together, or only one
 kind. A `plan` entry is the one kind Import acts on that
-nothing else in this context will. Pasted anywhere but Import, it is refused.
+nothing else in this context will:
+[the text save refuses it](requirements.md#requirement-the-text-save-refuses-a-plan-entry).
 The decision is
 `.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`.
 
@@ -1457,7 +1447,8 @@ related: [.devbook/domain/work/domain.task.md#task]
 
 Name the [Task](domain.task.md#task) that carries out a planned item, so the
 plan shows real progress instead of a guess, while the work's status and priority
-stay on the task. The link is optional in both directions and may dangle.
+stay on the task. The link is optional in both directions and
+[only an id](domain.plan.invariants.md#invariant-a-task-link-is-only-an-id).
 
 ### Milestones
 
@@ -1473,8 +1464,8 @@ Mark the fixed points a plan is read against:
 - a review;
 - a commitment made to someone else.
 
-A milestone is a day, not a short piece of work, and can be depended on as an
-item can.
+[A milestone is a day](domain.plan.invariants.md#invariant-a-milestone-is-a-day),
+and can be depended on as an item can.
 
 Milestones share one place at the top of the plan, not each repository's band,
 because a release is a fact about the plan, not one project.
@@ -1563,8 +1554,9 @@ filed against, so a Task or a devbook chapter can say "this belongs to that plan
 item" without the plan naming it first. The tag is derived from the item's title
 at creation and is then editable on its own.
 
-The tag does not move when the title is renamed, every item has one, and two items
-may share one. Renaming and retagging are different acts, which makes a tag safe
+[Every item has a tag](domain.plan.invariants.md#invariant-every-item-has-a-tag),
+[renaming keeps it](domain.plan.invariants.md#invariant-renaming-keeps-the-tag) and
+[two items may share one](domain.plan.invariants.md#invariant-two-items-may-share-a-tag). Renaming and retagging are different acts, which makes a tag safe
 to write elsewhere. The plan lists the tags in use and the items under each, so
 grouping under a shared tag is first-class.
 
@@ -1642,9 +1634,10 @@ related: [.devbook/domain/work/domain.plan.md#planning-priority]
 ```
 
 Decide what matters most across projects at once, and record it in the plan
-rather than in each project. The plan's priority is its own judgement. A task's
-priority never overwrites it and setting it never reaches into that task, so
-reprioritising a quarter does not mean editing a dozen issues.
+rather than in each project. The plan's priority is its own judgement:
+[a task's priority never overwrites it](domain.plan.invariants.md#invariant-the-task-priority-never-overwrites-the-plan)
+and [setting it never touches the task](domain.plan.invariants.md#invariant-planning-priority-never-touches-the-task),
+so reprioritising a quarter does not mean editing a dozen issues.
 
 ## Dependency planning
 
@@ -1691,9 +1684,8 @@ everything read off the plan respects it.
 type: sub-feature
 ```
 
-Reject a dependency that would make something wait, however indirectly, on
-itself. The plan is left untouched and the reason is reported, because no order
-could execute a circular plan.
+[A cycle is refused](domain.plan.invariants.md#invariant-a-cycle-is-refused) and
+the reason is reported, because no order could execute a circular plan.
 
 ### Surfacing contradictions instead of fixing them
 
@@ -1900,22 +1892,21 @@ the right empty. The chart opens on last week.
 
 The day and week columns also show the person's
 [working week](domain.md#working-week), with the dates they blocked or unblocked.
-A date the person does not work, blocked or a weekend in the pattern, wears the
-weekend's colours and hatching. A date they do work looks like any ordinary day.
-A small marker on the
-[column head](domain.md#column-head) is the only sign that a date differs from its
-pattern.
+[A date the person does not work is hatched](requirements.md#requirement-a-date-that-is-not-worked-is-hatched),
+and [a date that breaks its pattern is marked](requirements.md#requirement-a-date-that-breaks-the-pattern-is-marked)
+on its [column head](domain.md#column-head).
 
 Each head carries one hours figure. A head still to come shows its planned working
-hours. A head that has begun, today and the current week included, shows the
-[actual hours](domain.md#actual-hours) worked so far instead, such as "6.2h", or
+hours. [A head that has begun shows the actual hours](requirements.md#requirement-a-head-that-has-begun-shows-its-actual-hours)
+worked so far instead, such as "6.2h", or
 "0h" for a worked day with no work recorded. A head never shows both, because
 two figures side by side were hard to read. The tooltip can name both, such as
 "6.2h worked of 8.5h planned".
 
 A wide column reads the figure inline, such as "Wed 23 · 8.5h" and "W41 · 42.5h".
-A narrow one shows it on a line under the label. The Hours switch on the toolbar
-hides the line. It is on by default and stays with the device, because how the
+A narrow one shows it on a line under the label.
+[The Hours switch](requirements.md#requirement-the-hours-switch-shows-or-hides-the-hours-line)
+hides the line and stays with the device, because how the
 axis is read is not part of the plan.
 
 Every column keeps its width, because the axis is still time. Narrowing the days
@@ -1935,9 +1926,9 @@ Take a single day off, or work a day the week does not, by pressing that day's
 Friday is a holiday, and a bar counted over it would land a day early.
 
 Each press records a [day override](domain.md#day-override), and pressing again
-returns the day to the weekly pattern. A past date can be changed too, because
-measured paces count the hours that were actually there. The head is a real button
-for the pointer, keyboard and screen reader, but does not look like one. The
+[returns the day to the weekly pattern](requirements.md#requirement-returning-to-the-pattern-removes-the-override).
+[A past date can be changed](requirements.md#requirement-a-past-date-can-be-changed) too, because
+measured paces count the hours that were actually there. The
 weekly pattern stays in
 [Working week setting](context.md#working-week). See
 [the requirements](requirements.md#blocking-and-unblocking-a-day).
@@ -1954,15 +1945,13 @@ one go. The **Days off** button on the roadmap toolbar opens the dialog. Only a
 day column has a head to press, so the dialog is also how a person blocks a date
 the axis shows inside a week column.
 
-The dialog lists each [day override](domain.md#day-override) with its date,
-weekday and whether it is blocked or unblocked, dates still to come first and past
-ones behind "Show past". The person can add a range of days off. It blocks only
-the dates the weekly pattern works, because a weekend inside a holiday needs no
-override. The person can also add a single worked date, which unblocks a day the
-pattern leaves off, and remove any entry.
+The dialog [lists every day override](requirements.md#requirement-the-dialog-lists-every-day-override),
+past ones behind "Show past".
+[A range of days off blocks only the worked dates](requirements.md#requirement-a-range-of-days-off-blocks-only-the-worked-dates),
+because a weekend inside a holiday needs no override.
 
-The dialog writes the same overrides a press on a head writes, they travel the
-same way inside the working week, and every bar is laid out again at each change.
+[The dialog writes the overrides a head press writes](requirements.md#requirement-the-dialog-writes-the-overrides-a-head-press-writes),
+and they travel the same way inside the working week.
 See [the requirements](requirements.md#setting-days-off-in-a-list).
 
 ### Looking back at finished plans
@@ -1986,12 +1975,13 @@ Opening it still edits the stored item. A plan still being worked on is drawn fr
 its work too, to a forecast end
 ([Forecasting work in flight](#forecasting-work-in-flight)).
 
-The Completed switch on the toolbar, beside Hours, takes the finished plans off
+[The Completed switch](requirements.md#requirement-the-completed-switch-shows-or-hides-finished-plans)
+takes the finished plans off
 the chart when the person wants only what is left to do. It is the one narrowing
 the roadmap offers. A filter bar by repository, priority, lane or tag was dropped,
 because the bands already sort by repository and a plan is small enough to read
 whole. Off, the lanes close up over the open work, and an arrow to a hidden plan
-goes with it. The switch is on by default and stays with the device, as the Hours
+goes with it. The switch stays with the device, as the Hours
 switch does, because what is shown of the plan is not part of the plan.
 
 ### Archiving a finished plan's project note
@@ -2006,21 +1996,19 @@ projects area. A plan's project notes are the Brain notes it gathers, by a
 `#brain:` Knowledge Ref or by its tag, that sit in the projects area of a Brain
 with an archive area. A Brain without one is never offered the move.
 
-If a plan finishes while the app is open, a toast offers **Move the project note
-to the archive** for its first project note. On the press, the Brain's link
-writer moves the file into the archive area, keeping its path below the area and
-every byte inside it. The plan's Knowledge Refs that named the note follow it to
-the new path, the heading they named kept. A refused move, such as a name already
-taken in the archive, says why and leaves the plan as it was.
+If a plan finishes while the app is open, a toast
+[offers **Move the project note to the archive** once](requirements.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once)
+for its first project note. On the press
+[the note moves unchanged and the plan's Knowledge Refs follow it](requirements.md#requirement-the-press-moves-the-note-unchanged-and-the-knowledge-ref-follows),
+keeping its path below the area. A refused move, such as a name already
+taken in the archive, says why.
 
-Dismissing the toast, or letting it time out, changes nothing. Either way the plan
-is never offered again on this device, whatever happens to it later. A plan
+[Dismissing the offer changes nothing](requirements.md#requirement-dismissing-the-offer-changes-nothing). A plan
 already finished when the app opens is not offered, because the app cannot tell
 when it finished, and a launch must not raise a toast for every old plan.
 
-The weekly review lists every finished plan's project note still in the projects
-area, offered or not: `list_brain_reviews` answers them under `toArchive`, with
-the plan that gathers each.
+[The weekly review lists](requirements.md#requirement-the-weekly-review-lists-finished-plans-project-notes)
+every finished plan's project note still in the projects area, offered or not.
 See [the requirements](requirements.md#archiving-a-finished-plans-project-note).
 
 ### Forecasting work in flight
@@ -2215,10 +2203,9 @@ The plan never starts on a day the person does not work; such a start moves to
 their next working day. From there it counts their working hours forward,
 skipping the days and hours they do not work, and ends on the day the hours run
 out ([ADR 0019](../../arc42/adr/0019-roadmap-counts-the-working-week.md)). It is
-never shorter than its start day. The hours are the person's
-[working week](domain.md#working-week), so a date they blocked on the axis counts
-none and a day off they unblocked counts its hours
-([requirements](requirements.md#placing-a-plan-in-time)).
+[never shorter than its start day](requirements.md#requirement-a-plan-is-never-shorter-than-its-start-day).
+The hours are the person's [working week](domain.md#working-week),
+[day overrides included](requirements.md#requirement-an-effort-window-counts-the-overrides).
 
 A due date that falls before the plan could start is kept. The plan is then placed
 on that one day, so the [contradiction shows](#surfacing-contradictions-instead-of-fixing-them)
@@ -2247,12 +2234,9 @@ gantt
 
 - **Each part counts the full points of its own tasks and of the shared tasks it
   carries.** An [own task](domain.md#own-task) is filed under that repository
-  alone. A [shared task](domain.md#shared-task), filed under several, counts in
-  full in each of its bands that still has own work open, so a shared sign-off
-  never keeps open a band whose own work is done. When no band of a shared task
-  has own work open, it counts where own work ended last, or in all its bands when
-  none had any
-  ([requirements](requirements.md#requirement-a-shared-task-counts-where-own-work-is-still-open)).
+  alone. A [shared task](domain.md#shared-task), filed under several,
+  [counts where own work is still open](requirements.md#requirement-a-shared-task-counts-where-own-work-is-still-open),
+  so a shared sign-off never keeps open a band whose own work is done.
   A task filed under none goes to the first part.
 - **A part waits on what its work waits on.** Every part waits on the plans this
   plan [depends on](domain.plan.md#dependency). A part also waits on every other part

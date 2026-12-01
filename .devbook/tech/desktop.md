@@ -54,10 +54,8 @@ The native Windows head that `.devbook/tech/shared.md#net-maui` uses on this pla
 - **Used for** — the desktop client's native shell, windowing, and OS
   integration, and the WebView2 surface that renders the UI
   (`.devbook/tech/shared.md#blazor-hybrid`).
-- **Why** — [ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)
-  chose a MAUI shell over a plain WinUI 3 app, and MAUI's Windows head is WinUI 3.
-  The app is Razor components, not WinUI XAML, and keeps WinUI 3's native
-  filesystem access and background workers.
+- **Why** — it is MAUI's Windows head, and
+  [ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md) chose a MAUI shell.
 
 ## WebView2
 
@@ -73,9 +71,8 @@ The Chromium-based embedded browser the desktop UI renders in.
 - **Used for** — hosting the `BlazorWebView` that draws every screen. It also
   exposes a Chrome DevTools Protocol (CDP) debugging port, so Playwright can
   attach to the running desktop app, not only the web harness.
-- **Why** — that port is one of the two decisive reasons ADR 0001 chose Blazor
-  Hybrid over plain MAUI XAML. It is why Debug builds stay unpackaged: MSIX would
-  break the Aspire desktop resource and the CDP attach.
+- **Why** — its CDP port is a decisive reason for Blazor Hybrid
+  ([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)).
 
 ## Leaflet
 
@@ -91,50 +88,10 @@ The JavaScript map library behind the Events map, vendored at 1.9.4; the map is 
 
 - **Used for** — drawing the Azure Maps raster tiles, panning and zooming. Pins and
   controls are the component library's buttons, placed by Leaflet's projection.
-- **Why** — small, BSD-licensed, and needs no WebGL for raster tiles
-  ([local ADR 0061](../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)).
   It is vendored under `Backlog.UI.Components/wwwroot/lib/leaflet/`, as Mermaid is,
   so it loads with the network down.
-
-## Local Task Store
-
-```meta
-rating: adopted
-type: library
-depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#microsoftdatasqlite", ".devbook/tech/shared.md#json"]
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
-alternatives: ["Markdown files with YAML frontmatter", "LiteDB"]
-```
-
-The file-backed persistence layer, implemented in-app rather than bought in.
-
-- **Used for** — `Backlog.Infrastructure.Sqlite` holds the tables
-  [SQLite](shared.md#sqlite) lists. `RootedSqliteTaskRepository`,
-  `RootedSqliteRoadmapPlanRepository` and `RootedSqliteInboxRepository` bind them
-  to the user's workspace root, so the desktop head and the web harness open the
-  same database the same way. Each adapter creates only its own tables. Settings
-  and feature flags stay JSON files beside the database, per device on purpose.
-- **Why** — [ADR 0003](../arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md)
-  chose one self-consistent database over a markdown-document store with two
-  derived indexes. Markdown remains the *content* of an entry, as a text column.
-
-## Background Workers
-
-```meta
-rating: candidate
-type: library
-depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop"]
-```
-
-In-process hosted services that poll external sources on the local machine.
-
-- **Used for** — YouTube, website, and email capture; GitHub issue sync; and
-  stale-item detection.
-- **Why** — keeping fetching local is what keeps external credentials off the
-  cloud (quality goal 2).
-- **Why `candidate`** — no hosted service is implemented yet, and the capture
-  paths run on demand.
+- **Why** — small, BSD-licensed, and needs no WebGL for raster tiles
+  ([local ADR 0061](../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md)).
 
 ## System.Security.Cryptography.ProtectedData
 
@@ -164,9 +121,8 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
   - All of them seal through one `UserDpapi` call pair. The GitHub adapter holds
     it, and the Claude, Azure Foundry, Sync and spec-manager adapters compile it
     in, since they share no project it could live in.
-- **Why** — it is the OS credential store local ADR 0005's Identity section names
-  for Windows. Local ADR 0030 makes it the rule for every stored credential.
-  The app has no key to generate, rotate, or leak.
+- **Why** — it is the OS-protected envelope every stored credential goes through
+  ([local ADR 0030](../arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md)).
 
 ## Model Context Protocol C# SDK
 
@@ -184,9 +140,9 @@ The `ModelContextProtocol` packages behind the desktop app's own MCP server.
   defines the tools, and `Backlog.Desktop.UI` references `ModelContextProtocol`.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
   the Streamable HTTP endpoint that agents reach as the `backlog` server.
-- **Why** — local ADR 0012 puts the server inside the running app, so it reads
-  the store the person does. The official SDK carries the protocol; the
-  repository writes only tools.
+- **Why** — the server lives inside the running app
+  ([local ADR 0012](../arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md)),
+  and the official SDK carries the protocol, so the repository writes only tools.
 
 ## Microsoft.CodeAnalysis.CSharp
 
@@ -206,12 +162,10 @@ Roslyn's C# parser, used for syntax trees and nothing else.
   between types it can see by name. It reads on demand and caches by the files'
   timestamps. The package reaches only the desktop side: the mobile head does
   not reference the Devbook adapter.
-- **Why** — local ADR 0046 §3 draws level 4 from the source and never from an
-  authored diagram. Syntax trees need only the files, so nothing compiles or
-  restores and no SDK has to match. A clone the app never builds reads the same
-  as one it does. A branch snapshot carries the devbook folders and no source, so
-  its Code view has nothing to parse. Because nothing is compiled, the package
-  version need not follow the SDK's compiler.
+- **Why** — the Code level is syntax trees only
+  ([local ADR 0046 §3](../arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md#3-the-code-level-is-syntax-trees-only)).
+  Because nothing is compiled, the package version need not follow the SDK's
+  compiler.
 
 ## GitHub CLI
 
@@ -256,31 +210,14 @@ depends-on: [".devbook/tech/desktop.md#windows-app-sdk"]
 related: [".devbook/arc42/07-deployment-view.md#installation-and-updates", ".devbook/tech/tooling.md#powershell"]
 ```
 
-The packaging and update format for the Windows client.
+The packaging and update format for the Windows client: a signed MSIX sideloaded
+from GitHub Releases, whose package, trust and data folder are
+[Installation and Updates](../arc42/07-deployment-view.md#installation-and-updates).
 
-- **Used for** — building the desktop app as a signed, sideloadable MSIX and
-  installing/updating it on the user's machines.
 - **Why** — the standard distribution model for Windows App SDK applications.
-- **How** — Release builds for Windows switch to `WindowsPackageType=MSIX` and
-  emit a single signed MSIX (`AppxBundle=Never`, `SideloadOnly`). Debug stays
-  unpackaged (`WindowsPackageType=None`), so the Aspire desktop resource and
-  Playwright's WebView2 CDP attach keep working. The MSIX is published as a GitHub
-  Release asset and sideloaded, not distributed through the Microsoft Store. Its
-  `Identity Name` (`JSdotNet.Backlog.Desktop`) and `Publisher` (`CN=JSdotNet`)
-  must match the App Installer's `MainPackage` exactly, or updates will not apply.
-  The package is self-signed, so the target machine must trust the signing
-  certificate before the first install.
-- **Where it writes** — the manifest sets
-  `desktop6:FileSystemWriteVirtualization` to `disabled`, with the
-  `unvirtualizedResources` capability that requires. The packaged app writes to
-  the `%LOCALAPPDATA%\Backlog` named on the Storage settings page, not the
-  package's `LocalCache\Local` redirect. Earlier installs left state in the
-  redirect, and `PackagedAppData` adopts it on first start (see
-  [Installation and Updates](../arc42/07-deployment-view.md#installation-and-updates)).
 - **Checking a manifest change** — only a packaged Release build runs MakeAppx
-  over the manifest, and PR CI builds with `WindowsPackageType=None`. Check a
-  manifest change with an unsigned local publish
-  (`-p:AppxPackageSigningEnabled=false`, MSIX left on).
+  over the manifest, and PR CI builds with `WindowsPackageType=None`, so check one
+  with an unsigned local publish (`-p:AppxPackageSigningEnabled=false`, MSIX left on).
 
 ## App Installer (`.appinstaller`)
 
@@ -291,38 +228,9 @@ depends-on: [".devbook/tech/desktop.md#msix-packaging"]
 related: [".devbook/arc42/07-deployment-view.md#installation-and-updates"]
 ```
 
-The XML manifest that turns a bare MSIX into an updatable install.
+The XML manifest that turns a bare MSIX into an updatable install; its update
+checks and how it is generated are
+[Installation and Updates](../arc42/07-deployment-view.md#installation-and-updates).
 
-```mermaid
-sequenceDiagram
-    participant Release as Release workflow
-    participant GH as GitHub Releases
-    participant Windows as App Installer (Windows)
-    participant App as Desktop app
-    participant PM as PackageManager
-    Release->>Release: New-AppInstaller.ps1 fills the template
-    Release->>GH: publish the MSIX and the .appinstaller
-    Windows->>GH: check on launch and in the background
-    App->>PM: version clicked: is there an update?
-    PM-->>App: yes
-    App->>GH: read the .appinstaller back
-    GH-->>App: MainPackage/@Version
-    App->>App: the update window names the version
-```
-
-- **Used for** — declaring the stable update source and the current package, so
-  the app can check for and pull newer versions from GitHub Releases.
-- **Why** — App Installer's `UpdateSettings` (`OnLaunch` and
-  `AutomaticBackgroundTask`) gives launch-time and background update checks
-  without a custom update server. Clicking the version in the app header drives
-  the same mechanism through `PackageManager`.
-- **How** — `build/New-AppInstaller.ps1` generates it from
-  `build/Backlog.Desktop.appinstaller.template` during the release workflow. Its
-  own `Uri` points at the stable `latest` release download. A tag, dispatch or
-  Deploy All release takes Latest; a scheduled nightly takes it only when no
-  higher-versioned release holds it. `MainPackage/@Uri` points at the tagged
-  release asset. `Name`, `Publisher`, and `ProcessorArchitecture` match the
-  signed MSIX.
-- **Version name** — `PackageManager` only answers whether an update exists, so
-  the app reads the manifest back through `AppInstallerManifest` to name the
-  version. If the manifest is unreachable, the update is offered without one.
+- **Why** — App Installer's `UpdateSettings` gives launch-time and background
+  update checks without a custom update server.

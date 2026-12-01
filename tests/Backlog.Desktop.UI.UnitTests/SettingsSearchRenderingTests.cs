@@ -71,7 +71,7 @@ public sealed class SettingsSearchRenderingTests
     public void A_switched_off_page_is_found_by_its_title_and_reads_Off_but_not_by_its_cards()
     {
         using var settings = RenderSettings(
-            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: AppFeatures.InboxPane,
+            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview,
                 CardTitles: ["Snooze presets"]));
 
         Search(settings.Component, "sooner");

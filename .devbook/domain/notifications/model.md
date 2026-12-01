@@ -104,10 +104,5 @@ classDiagram
 
 ## Relationship notes
 
-- A Notification is the consistency boundary for its answer: only its owner
-  instance writes it, and only the owner accepts a [Reply](domain.md#reply) as
-  its [Answer](domain.md#answer). A question has at most one answer.
-- A Reply is its own aggregate. A viewer writes it once and never changes it, and
-  it names its notification by id; the owner deletes it once processed.
-- The [Subject](domain.md#subject) names an entity another context owns by its
-  boundary, type and id. Nothing of that entity is copied.
+- The [Subject](domain.md#subject) names an entity another context owns, and
+  nothing of that entity is copied.

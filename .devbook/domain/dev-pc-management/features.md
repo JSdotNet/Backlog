@@ -174,8 +174,8 @@ Read the catalog against this machine one kind at a time.
 
 The pane leads with a sentence saying what is outstanding on the tab on show: how
 many entries are behind, missing or not yet confirmed, or that everything
-matches the catalog. When several are outstanding, the sentence
-counts each, in the order Needs you lists them. It reads "Three updates
+matches the catalog. When several are outstanding,
+[the sentence counts each, in order](requirements.md#requirement-the-headline-counts-each-kind-of-outstanding-in-order). It reads "Three updates
 waiting, two tools missing and one item to confirm" on the Overview and "Two
 plugins behind and one missing" on a kind tab.
 
@@ -193,21 +193,18 @@ The tabs, in order, are:
 - Checklist, which holds the applications nothing can check and somebody confirms
   by hand.
 
-Each kind tab carries a count of the entries needing action. A host filter narrows
-every tab and count to the entries for Claude (Claude Code or Claude Desktop)
-or for Copilot. Entries for no host, which are applications and checklist
-items, show only under all hosts.
+Each kind tab [counts the entries that need action](requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action),
+and a [host filter narrows every tab and count](requirements.md#requirement-the-host-filter-narrows-every-tab-and-every-count)
+to the entries for Claude or for Copilot.
 
 Within a kind tab, a toolbar narrows to the entries that need action or by name.
-Each catalog group is a card that starts folded when nothing in it is outstanding.
-A group's fold names its title, how many entries of the tab's kind it holds and how
-many need action, dropping the last when none do. Under All, an open group
-that has both lists the entries needing action first. It holds the matching ones
-behind "n more up to date — show". Once shown, they stay shown when the catalog is
-checked again.
+Each catalog group is a card that
+[starts folded when nothing in it is outstanding](requirements.md#requirement-a-group-with-nothing-outstanding-starts-folded).
+[An open group shows its work before what matches](requirements.md#requirement-an-open-group-shows-its-work-before-what-matches),
+which waits behind "n more up to date — show".
 
-The tab and the host filter are remembered on this machine, never synced. A
-machine that has never been on a tab opens on the Overview.
+The tab and the host filter are [remembered on this machine](requirements.md#requirement-the-tab-and-the-host-filter-are-remembered-on-this-machine),
+never synced, and [a new machine opens on the Overview](requirements.md#requirement-overview-is-where-a-new-machine-opens).
 
 At phone width the pane never scrolls sideways:
 
@@ -230,43 +227,26 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#system-tools-pane, .d
 related: [.devbook/domain/dev-pc-management/requirements.md#overview-tab]
 ```
 
-Read every kind at once. Four headline figures lead:
+Read every kind at once. Four headline figures lead, and
+[they count the entries this machine wants](requirements.md#requirement-the-headline-figures-count-the-entries-this-machine-wants);
+[the by-host lines of Updates add up to that figure](requirements.md#requirement-the-updates-split-adds-up-to-the-updates-figure).
+An entry switched off on this machine, or one whose version could not be looked up,
+is left out of every figure, and
+[the host filter narrows every figure](requirements.md#requirement-the-host-filter-narrows-every-overview-figure)
+as on the kind tabs.
 
-- how many entries match the catalog out of how many this machine wants, with the
-  share that is matching, behind, missing and not confirmed;
-- how many are behind, by host, with the lines adding up to the figure;
-- how many are missing, and how many of those can be installed from here rather
-  than by hand;
-- how many cached plugin versions nothing loads any more.
-
-The by-host lines count each entry once, in one of these places:
-
-- under the one host it is for or the one that reports it behind;
-- under Both when it is for both and both or neither say;
-- as the machine's own software.
-
-Under the figures, Needs you lists every entry that needs action: updates first,
-then missing entries, then unconfirmed checklist items, then the stale cache. Each
-offers one action: update it, install it, go to its download page and install it
-by hand, tick it done here, or clear the cache. When nothing is left, Needs you
-says everything matches the catalog. Over a list, it says the list is only the
-exceptions.
+Under the figures, [Needs you lists every action in a fixed order](requirements.md#requirement-needs-you-lists-every-action-in-a-fixed-order).
+When nothing is left, Needs you says everything matches the catalog. Over a list,
+it says the list is only the exceptions.
 
 Beside Needs you, one bar per kind says how many of that kind's entries match, and
-opens that kind's tab. The last run this machine finished also sits there, with the
-end of its transcript and the whole of it a click away. It says how it ended and what it was.
-It also gives when it ran, how many steps succeeded, and how long it took.
+opens that kind's tab. [The last run this machine finished](requirements.md#requirement-last-run-shows-the-last-finished-run)
+also sits there, and [the tab strip's "Last run transcript"](requirements.md#requirement-the-strips-transcript-link-opens-the-last-run)
+opens it whole. A tab opened from the Overview takes the keyboard focus to that tab
+in the strip.
 
-The tab strip's "Last run transcript" opens the whole transcript whenever
-there is a last run, even after a restart. A tab opened from the Overview takes
-the keyboard focus to that tab in the strip.
-
-An entry switched off on this machine, or one whose version could not be looked up,
-is left out of every figure. The host filter narrows every figure as on the kind tabs.
-
-At its foot the Overview names the catalog this machine reads and the file holding
-its own choices. Where the host can write the catalog, it also offers Add tool and
-Import there. The kind tabs keep both in their toolbars.
+At its foot [the Overview names where the setup comes from](requirements.md#requirement-the-footer-names-where-the-setup-comes-from).
+The kind tabs keep Add tool and Import in their toolbars.
 
 The download page an entry installed by hand links to is the one its catalog
 entry names, when that is an http or https address. Otherwise it is derived from

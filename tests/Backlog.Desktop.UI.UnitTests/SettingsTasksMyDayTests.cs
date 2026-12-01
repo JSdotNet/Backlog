@@ -191,7 +191,6 @@ public sealed class SettingsTasksMyDayTests
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
         _ = features.SetEnabled(AppFeatures.AiAssistant, false);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, false);
-        _ = features.SetEnabled(AppFeatures.InboxPane, true);
 
         var githubSettings = new GitHubSettingsStore(System.IO.Path.Combine(root, "github", "github.json"), () => System.IO.Path.Combine(root, "workspace"));
         var preferences = new MyDayPreferencesStore(System.IO.Path.Combine(root, "local", MyDayPreferencesStore.FileName));

@@ -226,7 +226,6 @@ public sealed class BrainTests
         var desktop = scenario.Desktop;
         await scenario.UseFolderAsync();
         await desktop.CreateConventionsAsync();
-        await desktop.EnableInboxAsync();
 
         var title = $"Standup {scenario.Token}";
         await desktop.CaptureIntoInboxAsync(title);

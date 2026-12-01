@@ -49,6 +49,10 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 /// <param name="WaitingFor">On Waiting for, who every entry waits on and the
 /// optional day to follow up (local ADR 0054 §4); null for every other route,
 /// and always null in a batch.</param>
+/// <param name="PlanTag">On "Add to an existing plan…", the existing plan's tag
+/// with its sigil — <c>+sync-polish</c> — which every entry carries to belong to
+/// it. Null for every other route, and always null on a batch's items: a batch
+/// carries its own tag on <see cref="InboxBatchRouteRequestDto"/>.</param>
 public sealed record InboxRouteRequestDto(
     Guid InboxItemId,
     string Title,
@@ -64,7 +68,8 @@ public sealed record InboxRouteRequestDto(
     DateOnly? DueOn = null,
     DateOnly? InMyDayOn = null,
     DateOnly? CompletedOn = null,
-    InboxWaitingForDto? WaitingFor = null);
+    InboxWaitingForDto? WaitingFor = null,
+    string? PlanTag = null);
 
 /// <summary>A capture archived as a duplicate of the item being routed, as the
 /// route carries it: what it was called and the link it arrived with, if

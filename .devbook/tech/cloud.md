@@ -143,24 +143,14 @@ related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbo
 alternatives: ["Azure App Service"]
 ```
 
-The compute host for the cloud service.
+The compute host for the cloud service: one consumption-plan container app,
+scaled to zero, as [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure)
+and [Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-delivery) describe.
 
-- **Used for** — running a single-region, single-instance deployment sized for
-  personal use.
-- **Why** — scale-to-zero costs nothing while nobody is syncing. The Aspire
-  AppHost already models `sync` as a container resource, so local and deployed
-  topology keep one shape. Local ADR 0005 settled this against App Service, which
-  the deployment view had left as an equal option.
-- **How** — `infra/sync/main.bicep` declares a consumption-profile managed
-  environment and one container app (`minReplicas: 0`). The app pulls from a
-  container registry with the same user-assigned managed identity it reaches
-  Cosmos with.
-- **Rating** — `trial`. The environment and the app run in `JS-AI`, put there by
-  hand. The `Deploy Sync` workflow has completed only a `preview` run
-  (2026-10-20), and no second device has synced against the service in real use.
-  Infrastructure runs stay manual. Release All deploys the service nightly,
-  calling Deploy Sync in `service` mode, which provisions nothing
-  (`.devbook/arc42/07-deployment-view.md#release`).
+- **Why** — scale-to-zero costs nothing while nobody syncs
+  ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+- **Rating** — `trial`: the `Deploy Sync` workflow has completed only a `preview`
+  run, and no second device has synced against the service in real use.
 
 ## Azure AI Foundry
 
@@ -268,36 +258,16 @@ related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbo
 alternatives: ["Azure PostgreSQL", "Azure Table Storage"]
 ```
 
-The serverless cloud store for cross-device coordination state: one account, one
-database, and the containers below.
+The serverless cloud store for cross-device coordination state: one account and
+one database, whose containers [Cloud Service](../arc42/05-building-block-view.md#cloud-service)
+names and whose keys, identity and retention are
+[Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure).
+Local runs use the Cosmos vNext emulator the Aspire AppHost starts.
 
-| Container | Holds | Partition key | Retention |
-|---|---|---|---|
-| `tasks` | The Task aggregate, including the phone's captures | `/ownerId` | 180 days per tombstone, stamped by the service. A live task never expires. |
-| `sessions` | Machine-stamped, append-only session records | `/ownerId` | 12 months for the whole record, as the container's time to live (TTL) |
-| `annotations` | The person's [remarks](../domain/devbook/domain.md#remark) on Devbook chapters (local ADR 0011) | `/ownerId` | 180 days per tombstone, stamped by the service |
-| `devices` | The device registry | `/id` | None: a registration lasts until the device is forgotten |
-| `pairingCodes` | One document per live pairing code, keyed by the code's hash | `/id` | The code's ten-minute window plus a grace, stamped per document |
-
-- **Used for** — the replica the devices reconcile through, and the device
-  registry beside it. The phone's captures land in `tasks` as task documents.
-- **Why** — local ADR 0005 settled it. The replicas are separate containers
-  because each wants its own change feed, indexing policy, and retention, and
-  serverless levies no per-container charge. **TTL is the retention mechanism**:
-  nothing reaps, so no scheduled job can fail silently. Serverless bills per
-  request with no floor, which suits one person's sync traffic; an always-on
-  relational tier charges for an idle database. The aggregate is already a
-  document, so no second relational schema needs versioning. The change feed
-  *is* the sync protocol, answered natively from a continuation token.
-- **How** — `infra/sync/main.bicep` declares the account with
-  `disableLocalAuth: true`, so it accepts no account key. The service reaches it
-  as a managed identity holding the built-in data-plane contributor role. The 180
-  days on `tasks` is a provisioned value the service stamps on each tombstone. A
-  container has one TTL, and a container-level 180 days would expire live tasks too. Local runs use the Cosmos vNext emulator the Aspire AppHost
-  starts, so the sync path needs no Azure account.
-- **Rating** — `trial` and no higher. The account is provisioned in `JS-AI`, and
-  the hand-deployed sync service reaches it. The `Deploy Sync` workflow has
-  completed only a `preview` run, and no real multi-device use has validated it.
+- **Why** — serverless billing and the change feed as the sync protocol
+  ([local ADR 0005](../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
+- **Rating** — `trial`: the hand-deployed sync service reaches it, but no real
+  multi-device use has validated it.
 
 ## Azure Blob Storage
 
@@ -308,18 +278,15 @@ depends-on: [".devbook/tech/cloud.md#aspnet-core-minimal-apis"]
 related: [".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/tech/cloud.md#azure-cosmos-db"]
 ```
 
-The attachment store beside the Cosmos replica (local ADR 0014).
+The attachment store beside the Cosmos replica, provisioned as
+[Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
+`Backlog.Infrastructure.BlobStorage` uses `Azure.Storage.Blobs` through the
+`Aspire.Azure.Storage.Blobs` client integration; locally the AppHost runs Azurite.
 
-- **Used for** — the files on a phone capture, in a private `attachments`
-  container keyed `{ownerId}/{attachmentId}` and reached only through the sync
-  service. `Backlog.Infrastructure.BlobStorage` uses `Azure.Storage.Blobs`
-  through the `Aspire.Azure.Storage.Blobs` client integration. Locally the
-  AppHost runs Azurite in its place.
-- **Why** — a capture document carries metadata only, and a device never holds a
-  storage credential.
-- **Rating** — `trial`, like the rest of the Azure tier. The deployment view
-  records the storage account as provisioned and running; real use has not
-  validated it.
+- **Why** — a capture carries metadata only, and a device holds no storage
+  credential ([local ADR 0014](../arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md)).
+- **Rating** — `trial`, like the rest of the Azure tier: provisioned and running,
+  not validated by real use.
 
 ## Azure Key Vault
 
@@ -329,15 +296,11 @@ type: service
 related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md"]
 ```
 
-The secret store for the cloud service.
+The secret store for the cloud service; what it holds and who reads it are
+[Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure).
 
-- **Used for** — GitHub webhook secrets and OAuth tokens.
-- **Why** — credentials are never held in app configuration, and user-source
-  credentials stay on the desktop entirely.
-- **How** — `infra/sync/main.bicep` provisions it with role-based access control
-  (RBAC) authorization and grants the sync service's managed identity **Key Vault
-  Secrets User**. It is provisioned empty: the sync tier holds no Cosmos key or
-  registry credential, so the vault waits for the webhook and OAuth secrets.
+- **Why** — no secret lives in app configuration, a Bicep parameter or a GitHub
+  secret ([local ADR 0058](../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md)).
 
 ## Azure Monitor
 
@@ -349,23 +312,15 @@ alternatives: ["Aspire dashboard only"]
 ```
 
 The telemetry sink for the deployed cloud service: a Log Analytics workspace and
-a workspace-based Application Insights resource over it.
+a workspace-based Application Insights resource over it, provisioned and capped as
+[Provisioning and Delivery](../arc42/07-deployment-view.md#provisioning-and-delivery)
+describes. Locally the same signals go to the Aspire dashboard.
 
-- **Used for** — requests, dependencies, traces, exceptions and metrics from the
-  sync container app, plus the environment's console and system logs.
-  OpenTelemetry already flows through `AddServiceDefaults()`, so this is wiring.
-  Locally the same signals go to the Aspire dashboard.
 - **Why** — the deployed service scales to zero and has no dashboard, so without
   a sink its telemetry ends when the replica does.
-- **How** — provisioned by `infra/sync/main.bicep`. The container app environment
-  logs through the `azure-monitor` destination and a diagnostic setting, not the
-  `log-analytics` destination. That one wants the workspace's shared key inline,
-  and this deployment issues no keys.
-- **Constraint** — application observability **only**. The service writes no task
-  or session content here, and nothing that identifies the owner. A telemetry
-  pipeline samples and drops under load, so a dashboard answered from it would be
-  wrong exactly when the system is busiest. This is a rule about what the service
-  logs; no template can enforce it.
+- **How** — the container app environment logs through the `azure-monitor`
+  destination and a diagnostic setting, because the `log-analytics` destination
+  wants the workspace's shared key inline and this deployment issues no keys.
 
 ## Azure Web PubSub
 
@@ -383,8 +338,7 @@ The realtime channel to the desktops (local ADR 0039).
   desktop holds a WebSocket to one hub, and the sync service publishes to it when
   a notification or a reply lands. The message carries no document.
 - **Why** — the hub holds the connections, so the sync service keeps scaling to
-  zero. A server-sent events (SSE) stream would hold a replica awake around the
-  clock.
+  zero ([local ADR 0039](../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)).
 - **How** — the Free tier (`Free_F1`), whose 20 concurrent connections and 20,000
   messages a day cover a personal setup. `infra/sync/main.bicep` declares the
   resource with local auth off and a `notifications` hub that refuses anonymous
@@ -413,14 +367,11 @@ ADR 0039).
   notification's id, kind, severity, state, title and summary, and never its
   body.
 - **Why** — the sync service talks only to Azure, and the hub relays to
-  [Firebase Cloud Messaging](#firebase-cloud-messaging) (FCM). Calling FCM directly
-  would need workload identity federation set up with `gcloud`, outside the stack.
+  [Firebase Cloud Messaging](#firebase-cloud-messaging) (FCM)
+  ([local ADR 0039](../arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)).
 - **How** — the Free tier, which allows one million pushes a month and 500
-  devices. Notification Hubs supports no managed identity. So
-  `infra/sync/main.bicep` declares a `sync-send` and a `sync-manage` rule on the
-  `backlog` hub, and passes both connection strings straight into container app
-  secrets. No person handles them.
-
+  devices. It takes no managed identity, so the service holds two rule keys, as
+  [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
   The service-side client is
   `Microsoft.Azure.NotificationHubs` 4.2.0, in
   `Backlog.Infrastructure.NotificationHubs` alone. It keeps one FCM v1
