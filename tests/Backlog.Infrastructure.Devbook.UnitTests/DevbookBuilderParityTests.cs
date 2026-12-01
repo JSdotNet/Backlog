@@ -277,15 +277,13 @@ public class DevbookBuilderParityTests : IDisposable
     /// An image view (devbook contract 39): a component's code, its source a
     /// generated Mermaid file under <c>c4/generated/</c>, embedded in its building
     /// block's <c>## Structure</c>. The app writes it as a <c>view</c> node of kind
-    /// <c>image</c> with the file as its <c>source</c> attribute, the shape devbook
-    /// 1.38.0's <c>c4-graph.mjs</c> gives it and <c>build-database.mjs</c> writes
-    /// (<c>build-database.test.mjs</c> pins that side). Built by the app alone: the
-    /// generator this repository has installed predates contract 39 and reads no
-    /// image view, so the two writers are compared on one only once
-    /// <c>devbook:update</c> installs 1.38.0.
+    /// <c>image</c> with the file as its <c>source</c> attribute, the shape devbook's
+    /// <c>c4-graph.mjs</c> gives it and <c>build-database.mjs</c> writes. Both writers
+    /// build the fixture, the Node one with this repository's installed generator,
+    /// and must agree; the assertions after the comparison pin the shape itself.
     /// </summary>
     [Fact]
-    public void The_app_writes_an_image_view_with_its_generated_source()
+    public void The_app_matches_the_node_writer_on_an_image_view_with_its_generated_source()
     {
         var fixture = _temp.Combine("image");
         foreach (var (path, text) in ImageCase)
@@ -295,8 +293,18 @@ public class DevbookBuilderParityTests : IDisposable
             File.WriteAllText(file, text);
         }
 
+        var fromNode = _temp.Combine("image-node.db");
         var fromApp = _temp.Combine("image-app.db");
+
+        RunNodeWriter(fixture, fromNode, generator: Path.Combine(RepositoryRoot.Root.FullName, ".devbook", "_tools", "devbook-meta"));
         Assert.True(DevbookDatabaseBuilder.Build(fixture, fromApp, TestContext.Current.CancellationToken));
+
+        var differences = CompareDatabases(fromNode, fromApp);
+
+        Assert.True(
+            differences.Count == 0,
+            $"The C# builder and {GeneratorName} disagree on the image view ({differences.Count} difference(s), first 20 shown):\n"
+            + string.Join('\n', differences.Take(20)));
 
         using var app = Open(fromApp);
         var nodes = Rows(app, "node", "id");
