@@ -51,6 +51,46 @@ public sealed class DevbookPaneBrainJournalTests
     }
 
     [Fact]
+    public async Task An_open_journal_on_today_turns_the_day_at_midnight()
+    {
+        await using var harness = Create(out _, out var clock);
+        harness.WriteNote("journal/2026/12/2026-12-01.md", "# 1\n\n- 00:05 Still up\n");
+        var component = OpenJournal(harness);
+        component.WaitForAssertion(() => Assert.Equal("Monday 30 November", component.Find("[data-testid='brain-journal-title']").TextContent.Trim()));
+
+        clock.SetUtcNow(new DateTimeOffset(2026, 12, 1, 0, 6, 0, TimeSpan.Zero));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("Tuesday 1 December", component.Find("[data-testid='brain-journal-title']").TextContent.Trim());
+            Assert.Equal("journal/2026/12/2026-12-01.md", component.Find("[data-testid='brain-journal-path']").TextContent.Trim());
+            Assert.StartsWith("Still up", Assert.Single(component.FindAll(".brain-journal__text")).TextContent.Trim(), StringComparison.Ordinal);
+            Assert.NotEmpty(component.FindAll("[data-testid='brain-journal-entry']"));
+        });
+    }
+
+    [Fact]
+    public async Task A_past_day_picked_by_hand_stays_past_midnight_and_the_list_names_the_new_today()
+    {
+        await using var harness = Create(out _, out var clock);
+        harness.WriteNote("journal/2026/11/2026-11-27.md", "# 27\n\n- 08:00 One\n");
+        var component = OpenJournal(harness);
+        component.WaitForAssertion(() => component.Find("[data-testid='brain-journal-day-2026-11-27']"));
+        component.Find("[data-testid='brain-journal-day-2026-11-27']").Click();
+        component.WaitForAssertion(() => Assert.Equal("Friday 27 November", component.Find("[data-testid='brain-journal-title']").TextContent.Trim()));
+
+        clock.SetUtcNow(new DateTimeOffset(2026, 12, 1, 0, 6, 0, TimeSpan.Zero));
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("Friday 27 November", component.Find("[data-testid='brain-journal-title']").TextContent.Trim());
+            Assert.Equal(
+                ["Tue 1 · today", "Fri 27"],
+                component.FindAll(".brain-journal__day").Select(day => day.Children[0].TextContent.Trim()));
+        });
+    }
+
+    [Fact]
     public async Task A_phone_line_with_a_photo_reads_phone_photo_and_shows_its_words_only()
     {
         await using var harness = Create(out _);
@@ -138,7 +178,9 @@ public sealed class DevbookPaneBrainJournalTests
             StringComparison.Ordinal);
     }
 
-    private static DevbookPaneBrainHarness Create(out List<string> captures)
+    private static DevbookPaneBrainHarness Create(out List<string> captures) => Create(out captures, out _);
+
+    private static DevbookPaneBrainHarness Create(out List<string> captures, out FakeTimeProvider time)
     {
         var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote(BrainConventions.FileName, Conventions);
@@ -146,6 +188,7 @@ public sealed class DevbookPaneBrainJournalTests
 
         var clock = new FakeTimeProvider(Now);
         clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        time = clock;
         var sent = new List<string>();
         captures = sent;
         harness.Context.Services.AddSingleton<TimeProvider>(clock);

@@ -1966,9 +1966,12 @@ The desktop SHALL keep an item of kind journal out of the Inbox queue and out of
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_line_is_appended_once_however_often_the_note_is_handed_over, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_phone_line_edited_in_the_brain_file_is_not_appended_again, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.Start_runs_the_catch_up_once]
 ```
 
-The desktop SHALL append each line of a journal item that the Brain's file for its day does not hold yet, ending `#phone`, and SHALL NOT append a line again when the item is pulled again.
+The desktop SHALL append each line of a journal item that the Brain's file for its day does not hold yet, ending `#phone`, on every pull of the item and, for the last seven days and today, once on every start, and SHALL NOT append a line again when the item is pulled again. A line SHALL count as held when the day's file has as many `#phone` lines at its minute as the item has up to and including it, whatever their words, life or task mark.
+
+The file is append-only (local ADR 0076 §7), so these stay as they are: a phone edit made after its line arrived does not reach the file, and a phone line taken out of the file, or moved to another minute, arrives again. A Brain folder set while the app runs takes the held-back lines at the item's next pull or the next start. A day older than a week waits for its next pull, since a start that reread all history would bring back every phone line ever taken out of a file.
 
 #### Scenario: The same item pulled twice
 
@@ -1977,14 +1980,26 @@ The desktop SHALL append each line of a journal item that the Brain's file for i
 - **Then** the day's file holds each line once, the second appended with `#phone`
 - **And** the journal item is still on the phone
 
+#### Scenario: A line reworded on either side
+
+- **Given** the day's file holds `- 09:12 cofee with Sam #phone`
+- **When** the reader rewords it on the phone to `coffee with Sam`, or edits the file's line to `- 09:12 [ ] Coffee with Sam, ask about the van #work #phone`, and the desktop pulls the item
+- **Then** the day's file still holds one line at 09:12, as it stood
+
+#### Scenario: Lines held back while no Brain was set
+
+- **Given** yesterday's journal item arrived while no Brain folder was set, and the phone writes nothing more to it
+- **When** the reader sets the Brain folder and starts the app again
+- **Then** yesterday's file holds the item's lines, each ending `#phone`
+
 ### Requirement: A share through Journal is a line in today's journal
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_journal, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_before_the_app_was_drawn_is_added_to_the_journal_once, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_second_share_is_appended_under_the_first, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_is_attached_and_its_line_reads_the_file_name, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_with_no_signal_is_kept_on_the_phone_and_waits_to_sync, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_through_the_capture_entry_still_captures_to_the_inbox]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_journal, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_before_the_app_was_drawn_is_added_to_the_journal_once, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_second_share_is_appended_under_the_first, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_is_attached_and_its_line_reads_the_file_name, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_with_no_signal_is_kept_on_the_phone_and_waits_to_sync, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_through_the_capture_entry_still_captures_to_the_inbox, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_whose_journal_write_fails_leaves_no_copy_in_the_outbox_folder]
 ```
 
-The phone SHALL offer a Journal entry in the share sheet beside the capture one. A share through it SHALL write the shared text or link into today's journal item as a `- HH:MM` line stamped with the time now, with no life tag and no task mark, and keep it on the phone before it is sent. A shared photo SHALL be attached to the item under the line's time, and a share with no words SHALL read the photo's file name.
+The phone SHALL offer a Journal entry in the share sheet beside the capture one. A share through it SHALL write the shared text or link into today's journal item as a `- HH:MM` line stamped with the time now, with no life tag and no task mark, and keep it on the phone before it is sent. A shared photo SHALL be attached to the item under the line's time, and a share with no words SHALL read the photo's file name. A share whose write fails SHALL say why and SHALL leave no copy of its photo in the outbox folder.
 
 #### Scenario: A link shared with no signal
 
@@ -2042,6 +2057,42 @@ The Journal's back control SHALL open the past days: a week strip of the last se
 - **Given** the past days open at 09:12 on Monday 30
 - **When** the reader opens Fri 27 Nov and sends "Forgot: called the garage"
 - **Then** Friday's journal ends `- 09:12 Forgot: called the garage #work` and today's journal is unchanged
+
+### Requirement: A past day's task line says where it goes, not when
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_past_day_s_task_line_reads_inbox_not_tonight, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_task_line_reads_inbox_tonight_and_the_toggle_is_dropped_after_it]
+```
+
+The Journal tab SHALL label a `[ ]` line **→ inbox tonight** on today and **→ inbox** on a past day. The phone does not learn when the desktop sent a line, so a past day's label SHALL NOT name a time.
+
+#### Scenario: A task written on a past day
+
+- **Given** the Journal open on Fri 27 Nov, on Monday 30
+- **When** the reader turns on **→ task** and sends "Call the garage"
+- **Then** the line reads **→ inbox**
+
+### Requirement: Unsent words wait for their day
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Unsent_words_wait_for_their_day_when_the_tab_is_left, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Another_day_opens_on_its_own_draft_and_today_s_comes_back, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_line_whose_write_fails_keeps_its_words_and_lets_its_photo_go]
+```
+
+The Journal composer SHALL keep its unsent words, **→ task** and photo per day while the app runs: leaving the tab and coming back to that day SHALL bring them back, and another day SHALL open on its own draft. A send whose write fails SHALL keep the words and SHALL leave no copy of its photo in the outbox folder.
+
+#### Scenario: A glance at the Inbox mid-thought
+
+- **Given** "Half a thought" typed on today with **→ task** on
+- **When** the reader opens the Inbox tab and comes back to Journal
+- **Then** the composer reads "Half a thought" with **→ task** on
+
+#### Scenario: Two days, two drafts
+
+- **Given** "Meant for today" typed on today
+- **When** the reader opens Fri 27 Nov
+- **Then** the composer is empty, and today's draft is back when today opens again
 
 ## Recordings on a note
 

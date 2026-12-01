@@ -300,6 +300,9 @@ _ = app.Services.GetRequiredService<TaskSyncWorker>();
 // desktop head starts it, against the harness's local Foundry stand-in.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
 
+// And the journal's catch-up on start (local ADR 0076 §7), as the desktop head runs it.
+app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
+
 // And session replication's own loop, for the same reason and with the same
 // failure if it is left out. A sibling rather than a second exchange inside the
 // worker above: see SessionSyncWorker for why one loop over two independently

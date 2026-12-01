@@ -154,6 +154,31 @@ public sealed class BrainInboxTests : IDisposable
     }
 
     [Fact]
+    public async Task Journal_retried_after_a_failed_stamp_adds_the_entry_once()
+    {
+        Write("_inbox/gutter.md", Note);
+        // A file where the processed folder goes: the entry lands, the stamp cannot.
+        Write("archive/processed", "in the way");
+
+        var failed = await Inbox().JournalAsync("_inbox/gutter.md", Ct);
+
+        Assert.False(failed.Moved);
+        Assert.True(Exists("_inbox/gutter.md"));
+        Assert.Single(Entries());
+
+        File.Delete(_temp.Combine("archive", "processed"));
+        var retried = await Inbox().JournalAsync("_inbox/gutter.md", Ct);
+
+        Assert.True(retried.Moved, retried.Error);
+        Assert.Equal("journal/2026/12/2026-12-01.md", retried.Written);
+        Assert.Single(Entries());
+        Assert.Contains("filed: 2026-12-01", Read("archive/processed/gutter.md"), StringComparison.Ordinal);
+        Assert.False(Exists("_inbox/gutter.md"));
+
+        string[] Entries() => [.. Read("journal/2026/12/2026-12-01.md").Split('\n').Where(line => line.Contains("Gutter ([note]", StringComparison.Ordinal))];
+    }
+
+    [Fact]
     public async Task Journal_appends_to_a_day_already_there_keeping_its_lines()
     {
         Write("_inbox/gutter.md", Note);

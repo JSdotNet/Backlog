@@ -29,6 +29,7 @@ public static class MobileShellServiceCollectionExtensions
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<TalkNoteDraft>();
+        services.AddScoped<Backlog.Mobile.UI.Notes.JournalDrafts>();
         services.AddScoped<SyncStatusTracker>();
 
         // One instance behind both names: the Inbox records against the tracker,

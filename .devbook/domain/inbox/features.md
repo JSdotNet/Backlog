@@ -1302,10 +1302,15 @@ default, or on **Send to Inbox now** (local ADR 0076 §7).
 The journal item is titled with its day, `yyyy-MM-dd`, and a line is saved on
 the phone first, as a note edit is. The desktop Inbox never lists it, and the
 phone's Inbox list leaves it out too. Each time the
-desktop pulls the item it appends the lines the day's file lacks, each ending
-`#phone`. The file is the record of what arrived, so a line is appended once
-however often the item is pulled, and on a second desktop sharing the Brain.
-The item stays on the phone.
+desktop pulls the item, and on every start for the last week's items, it appends the lines the day's
+file lacks, each ending `#phone`; the start catches up the lines held back while
+no Brain folder was set or an append failed. The file is the record of what
+arrived, so a line is appended once however often the item is pulled, and on a
+second desktop sharing the Brain. A line is told by its minute and its place
+among that minute's phone lines, not by its words: a line reworded on the phone
+after it arrived, or a `#phone` line edited in the file, is not appended again,
+and the file keeps what arrived first. A phone line taken out of the file
+arrives again. The item stays on the phone.
 
 The **Journal** tab follows Inbox and opens on today:
 
@@ -1328,13 +1333,19 @@ The **Journal** tab follows Inbox and opens on today:
   the outbox still holds today's journal.
 - **All**, **Work** and **Personal** narrow the timeline to one life. A line
   with no life tag shows under All only.
-- Each line shows its time, its words and its life. A `[ ]` line reads
-  **→ inbox tonight**, a sent one **→ in the Inbox**. A line sent with a photo
-  shows a photo mark.
+- Each line shows its time, its words and its life. A `[ ]` line of today reads
+  **→ inbox tonight**; on a past day it reads **→ inbox**, since its send was
+  due at that day's end and only the desktop knows whether it ran. A sent one
+  reads **→ in the Inbox**. A line sent with a photo shows a photo mark.
 - The composer is pinned above the tab bar. Its life button flips between Work
   and Personal and stays between lines. **→ task** marks the next line a task
   and turns off after it. Dictation appends to the words. The camera takes or
   picks one photo for the next line.
+- Unsent words belong to the day they were written for: leaving the tab keeps
+  them, with **→ task** and the photo, and another day opens on its own draft.
+  They last while the app runs.
+- A line whose write fails keeps its words and says why; its photo, already
+  readied to send, is let go rather than left in the outbox folder.
 - Send stamps the time now and writes the line into today's journal item. A
   photo is attached to that item under a name that starts with the line's time,
   `HH-mm`, which is how its line is marked. The line itself names no photo; the
@@ -1392,7 +1403,8 @@ The line has no life tag and no task mark. It is written the way the composer's
 send writes one, saved on the phone first, so a share with no signal waits to
 sync. The app then opens the Journal tab on today. Only the Journal entry takes
 a photo. A shared file that is no photo, or one too large to send, is not kept,
-and the Inbox says why.
+and the Inbox says why. A share whose journal write fails is not kept either:
+the Inbox says why, and the photo's readied copy is deleted with it.
 
 ### Notes on the desktop
 

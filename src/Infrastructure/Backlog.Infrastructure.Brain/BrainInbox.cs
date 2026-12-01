@@ -107,6 +107,10 @@ public sealed class BrainInbox : IBrainInbox
             var day = DateOnly.FromDateTime(now.DateTime);
             var dayPath = BrainInboxNotes.JournalDayPath(day);
 
+            // A retry after the entry landed and the stamp failed: the day holds it
+            // already, so only the stamp and the move are left to do.
+            if (BrainInboxNotes.JournalHolds(_journal.ReadDay(day).Markdown, note, dayPath, processed)) return (dayPath, null);
+
             // Through the journal, the one writer of a day's file: it creates the day
             // from the Brain's template and appends — never rewrites — under the lock
             // the entry box, Ctrl+J and the end-of-day send share.

@@ -6,6 +6,7 @@ using Backlog.Modules.Inbox.Features.ListPendingNotes;
 using Backlog.Modules.Inbox.Features.ReceiveNote;
 using Backlog.Modules.Inbox.Services;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Inbox.UnitTests;
@@ -120,6 +121,69 @@ public sealed class JournalNoteTests
 
         Assert.Equal(InboxIntakeOutcome.Received, outcome);
         Assert.Single(store.Items.Values);
+    }
+
+    [Fact]
+    public async Task On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first()
+    {
+        var store = new InMemoryInboxStore();
+        var today = Journal("- 09:12 coffee");
+        var yesterday = Journal("- 22:10 late walk") with { Title = "2026-11-30" };
+        var archived = Journal("- 08:00 gone") with { Title = "2026-11-29" };
+        var weekAgo = Journal("- 07:00 just in") with { Title = "2026-11-24" };
+        var older = Journal("- 07:00 long ago") with { Title = "2026-11-23" };
+        await Receive(store, today);
+        await Receive(store, yesterday);
+        await Receive(store, archived);
+        await Receive(store, weekAgo);
+        await Receive(store, older);
+        await Receive(store, new InboxNoteDto(Guid.CreateVersion7(), "A plain note", "- 09:12 coffee", "mobile", Items.Noon, Items.Noon));
+        store.Items[archived.Id].Archive(Arrival);
+        var sink = new RecordingSink();
+
+        var handed = await CatchUp(store, sink).CatchUpAsync(Cancellation);
+
+        // A week back and today; an older day is left alone.
+        Assert.Equal(3, handed);
+        Assert.Equal(["2026-11-24", "2026-11-30", "2026-12-01"], sink.Delivered.Select(note => note.Title));
+        Assert.Equal("- 22:10 late walk", sink.Delivered[1].BodyMd);
+    }
+
+    [Fact]
+    public async Task The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one()
+    {
+        var store = new InMemoryInboxStore();
+        await Receive(store, Journal("- 09:12 coffee"));
+        await Receive(store, Journal("- 10:00 standup") with { Title = "2026-11-30" });
+
+        Assert.Equal(0, await CatchUp(store, new ThrowingSink()).CatchUpAsync(Cancellation));
+        Assert.Equal(0, await CatchUp(store, sink: null).CatchUpAsync(Cancellation));
+    }
+
+    [Fact]
+    public async Task Start_runs_the_catch_up_once()
+    {
+        var store = new InMemoryInboxStore();
+        await Receive(store, Journal("- 09:12 coffee"));
+        var sink = new RecordingSink();
+        using var catchUp = CatchUp(store, sink);
+
+        catchUp.Start();
+        catchUp.Start();
+        await catchUp.Run!;
+
+        Assert.Single(sink.Delivered);
+    }
+
+    private static InboxJournalCatchUp CatchUp(InMemoryInboxStore store, IInboxJournalSink? sink)
+    {
+        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 1, 7, 30, 0, TimeSpan.Zero));
+        clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        var services = new ServiceCollection()
+            .AddSingleton<IInboxItemRepository>(store)
+            .AddSingleton<TimeProvider>(clock);
+        if (sink is not null) services.AddSingleton(sink);
+        return new InboxJournalCatchUp(services.BuildServiceProvider());
     }
 
     private static InboxNoteDto Journal(string body) =>

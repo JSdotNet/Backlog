@@ -386,6 +386,27 @@ public static partial class BrainInboxNotes
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Whether the day's <paramref name="markdown"/> already holds the entry
+    /// <see cref="JournalLines"/> writes for <paramref name="note"/>: a <c>- HH:MM</c>
+    /// line with its title whose note link points at <paramref name="processedPath"/>.
+    /// That is a Journal outcome whose append landed and whose stamp did not: the
+    /// stamped original was never written, so its retry picks the same processed name,
+    /// and stamps and moves the note without a second entry.
+    /// </summary>
+    public static bool JournalHolds(string? markdown, BrainInboxNote note, string dayPath, string processedPath)
+    {
+        ArgumentNullException.ThrowIfNull(note);
+        if (string.IsNullOrEmpty(markdown)) return false;
+
+        var entry = new Regex(
+            @"^- \d{1,2}:\d{2} " + Regex.Escape(note.Title) + @" \(\[note\]\(" + Regex.Escape(RelativeLink(dayPath, processedPath)) + @"\)\)",
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase,
+            TimeSpan.FromSeconds(1));
+
+        return markdown.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n').Any(entry.IsMatch);
+    }
+
     /// <summary>The path to <paramref name="target"/> from the folder
     /// <paramref name="from"/> sits in, both from the Brain's root.</summary>
     public static string RelativeLink(string from, string target)

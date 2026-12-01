@@ -16,10 +16,14 @@ namespace Backlog.Infrastructure.Brain;
 /// <para>
 /// The day's file is the ledger, so a line is appended once however often the note
 /// is handed over — every pull, a restart, a second desktop on the same synced
-/// Brain. A line counts as held when the file has a phone line with the same time,
-/// words, life and task-ness; a task sent since (<c>[&gt;]</c>) still counts as held.
-/// Two identical lines in the note need two in the file. The note is never touched:
-/// it stays on the phone.
+/// Brain. A line is told by its minute and its place among the note's lines of that
+/// minute: the note's second line at 09:12 is held when the file has two phone lines
+/// at 09:12, whatever their words. So a line reworded on the phone after it arrived,
+/// or a <c>#phone</c> line the person edited in the file — its words, its life, its
+/// task mark, a task sent since (<c>[&gt;]</c>) — is not appended again: the file is
+/// append-only and keeps what arrived first. A phone line taken out of the file, or
+/// moved to another minute, arrives again. The note is never touched: it stays on
+/// the phone.
 /// </para>
 /// <para>
 /// A photo the phone sent with a line is attached to the note under the line's
@@ -108,7 +112,8 @@ public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposa
 
                 if (result.Error is { } error)
                 {
-                    // The rest wait for the note's next pull, which reads the file afresh.
+                    // The rest wait for the note's next pull or the next start's catch-up,
+                    // either of which reads the file afresh.
                     LogAppendFailed(note.Id, error);
                     return;
                 }
@@ -163,13 +168,10 @@ public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposa
         };
     }
 
-    /// <summary>What makes two lines the same entry: the time, the words as a line
-    /// folds them, the life, and whether it is a task — sent or not.</summary>
-    private static (TimeOnly Time, string Text, string? Life, bool IsTask) KeyOf(BrainJournalLine line) =>
-        (new TimeOnly(line.Time.Hour, line.Time.Minute),
-         string.Join(' ', line.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)),
-         line.Life,
-         line.Task is not BrainJournalTask.None);
+    /// <summary>What a line is told by: its minute. Its words, life and task mark are
+    /// left out, because either side may change them after the line arrived — the
+    /// phone by an edit, the person in the file — and neither is a new line.</summary>
+    private static TimeOnly KeyOf(BrainJournalLine line) => new(line.Time.Hour, line.Time.Minute);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Appended {Count} phone journal lines from note {NoteId} to the Brain's day file.")]
     private partial void LogAppended(int count, Guid noteId);

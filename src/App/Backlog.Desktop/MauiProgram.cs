@@ -381,6 +381,11 @@ public static partial class MauiProgram
         // app was closed — or failed last time — is tried on this start.
         app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxRecordingTranscriptionWorker>().Start();
 
+        // And the journal's catch-up (local ADR 0076 §7): every journal note handed to the
+        // Brain once on this start, so phone lines held back while no Brain was set, or an
+        // append failed, reach their day without waiting for the phone's next line.
+        app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
+
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker>();
 
