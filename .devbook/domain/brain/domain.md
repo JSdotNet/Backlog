@@ -47,7 +47,7 @@ As any devbook chapter, a note may also carry the two [planning fields](../devbo
 
 The person and their agent write the note, and the pane saves the person's own edits. Of its own accord, the app changes an existing note in two ways only (local ADR 0052):
 
-- **A link.** [Cross-Linking](#cross-linking) appends a task id to the `tasks` field, or a [Roadmap Tag](../work/domain.plan.md#roadmap-tag) to the `roadmap` list, and changes nothing else in the file.
+- **A link.** [Cross-Linking](#cross-linking) appends a task id to the `tasks` field, or a [Roadmap Tag](../work/domain.plan.md#roadmap-tag) to the `roadmap` list ([Only the two lists change](domain.invariants.md#invariant-only-the-two-lists-change)).
 - **An archive move.** When the plan a project note names in its `roadmap` list is done, the person may press to move the note's file into the Brain's archive area. The move changes no byte inside the file, and a Brain without an archive area gets no offer.
 
 The aggregate has no independently identified child entities; `Project Ref`, `Tag` and `Task Link` are value objects owned by the root.
@@ -72,7 +72,7 @@ A link from a note to one Task, by the task's stored id. A note writes it as one
 
 A Task Link is not an address and not an edge. The Brain's database keeps a note's `tasks` values on the note's own node, as written. The app reads them from there both ways: the tasks a note names, and the notes that name a task. A task's record carries no note.
 
-A Task Link is written into the note, either by the person or their agent, or by [Cross-Linking](#cross-linking) when the app makes a task from the note. The app only appends an id the list does not already hold (local ADR 0052).
+A Task Link is written into the note, either by the person or their agent, or by [Cross-Linking](#cross-linking) when the app makes a task from the note ([A present value is not added again](domain.invariants.md#invariant-a-present-value-is-not-added-again), local ADR 0052).
 
 ### Tag
 
@@ -97,13 +97,13 @@ The area a note is organized under: one top folder of the [Brain](#brain), shown
 - the **declared areas**: those the Brain's `CONVENTIONS.md` declares, each with its name, folder and place in the tab order, or the PARA set when it declares none;
 - the **discovered areas**: every other top folder that holds at least one note anywhere below it, named after its folder, with no `Holds`.
 
-A folder `CONVENTIONS.md` lists under `## Ignore` is never an area, nor is a dot-folder. A note's area is the top folder it sits in, unless its `para` field overrides it. Equality is by folder name. Local ADR 0026 records why the folders on disk decide the areas and `CONVENTIONS.md` only adds to them.
+A dot-folder is never an area, and [a note sits in one area](domain.invariants.md#invariant-a-note-sits-in-one-area). Equality is by folder name. Local ADR 0026 records why the folders on disk decide the areas and `CONVENTIONS.md` only adds to them.
 
 `CONVENTIONS.md` declares the areas under a heading named `Areas`, at any level. It writes them as a table with a `Folder` column (optionally `Area` or `Name`, `Holds` and `Order`) or as a list. A list item names the folder in backticks.
 
 Which declarations count is [An area is one plain folder, declared once](domain.invariants.md#invariant-an-area-is-one-plain-folder-declared-once), and their order is [Declared areas keep the order written](domain.invariants.md#invariant-declared-areas-keep-the-order-written). A declared area keeps its tab while its folder is empty or missing, so a capture always has a target.
 
-The discovered areas follow the declared ones, by folder name ([Discovered areas follow the declared ones](domain.invariants.md#invariant-discovered-areas-follow-the-declared-ones)). A top folder with no note in it is not an area until it gets one.
+The discovered areas follow the declared ones, by folder name ([Discovered areas follow the declared ones](domain.invariants.md#invariant-discovered-areas-follow-the-declared-ones)).
 
 `CONVENTIONS.md` lists the folders that are never areas under a heading named `Ignore`. It writes them as list items naming the folder in backticks or bare, or a table with a `Folder` column. An ignored folder stays out even when `Areas` declares it ([An ignored folder is never an area](domain.invariants.md#invariant-an-ignored-folder-is-never-an-area)). Markdown files at the Brain's root, such as `README.md` and `CONVENTIONS.md`, belong to no area.
 
@@ -118,7 +118,7 @@ When `CONVENTIONS.md` declares no areas, the PARA set applies ([The areas are th
 - `journal`: dated entries.
 - `archive`: inactive notes preserved for future search.
 
-A Brain whose `CONVENTIONS.md` declares its own areas gets no `someday` area unless it declares one. The Inbox's Someday decision files into it (local ADR 0054).
+The Inbox's Someday decision files into `someday` ([The PARA default holds someday after projects](requirements.md#requirement-the-para-default-holds-someday-after-projects), local ADR 0054).
 
 A top folder `CONVENTIONS.md` lists in its `## Lens` table is a [lens folder](#lens-folder), not an area. Its first-level subfolder named like an area's folder belongs to that area; its other notes are grouped under the `areas` area by the lens folder's name (local ADR 0076 §2).
 
@@ -161,11 +161,11 @@ related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.
 
 Cross-Linking writes a link from a Knowledge Note to a Task or a plan into the note. When the app makes a task from a note, the service appends the task's id to the note's `tasks` field. For a plan, it appends the plan's [Roadmap Tag](../work/domain.plan.md#roadmap-tag) to the `roadmap` list (local ADR 0052). It is a service because the link crosses two contexts: the note is the Brain's, and the task or plan it names is not.
 
-The service only appends, and only to those two lists in the note's top `meta` block. It never removes, reorders or rewrites a value. A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
+The service only appends, and only to those two lists ([Only the two lists change](domain.invariants.md#invariant-only-the-two-lists-change)). A missing field is added as the last line of the block. Its rules are in [its invariants](domain.invariants.md#cross-linking).
 
 It is a second writer beside capture, which only creates notes ([local ADR 0052 §6](../../arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md#6-capture-stays-create-only-and-the-link-writer-is-a-second-port)). Removing or reordering a link stays the person's edit to the note.
 
-Invocation semantics: invoked when the app makes a task or a plan from a note. A note whose top `meta` block is missing or does not parse is refused, and the caller is told why.
+Invocation semantics: invoked when the app makes a task or a plan from a note. [An unparsable block is not written](domain.invariants.md#invariant-an-unparsable-block-is-not-written), and the caller is told why.
 
 ## Ubiquitous Language
 

@@ -22,16 +22,15 @@ The desktop's place to keep track of knowledge events: add one, decide on it, an
 link what it produced. The pane's left column holds the [Events map](#events-map)
 above a list of the events by date, and picking an event opens it in the editor.
 
-The list has two sections. **Upcoming** holds the events not yet over, soonest
-first, then the undated ones. **Past** holds the rest, most recent first. An
-event stays in its date section whatever its state: a Skipped one keeps its date,
-and one marked Attended before its last day is still Upcoming. Each row's mark
+The list keeps [Upcoming, then Past, by date](requirements.md#requirement-the-pane-lists-events-by-date-upcoming-then-past),
+whatever an event's state: a Skipped one keeps its date, and one marked Attended
+before its last day is still Upcoming. Each row's mark
 shows the state's tone, and an upcoming event on the map also shows its
 [Map number](domain.md#map-number).
 
-An event added or changed elsewhere shows in an open pane at once, without a reload
-by hand, in the main window and in a popped-out one: over MCP, through the To Event
-route, or in another window. A field the person is typing keeps what they typed.
+[An event added or changed elsewhere shows in an open pane](requirements.md#requirement-an-open-pane-shows-a-change-made-elsewhere),
+in the main window and in a popped-out one: over MCP, through the To Event route, or
+in another window.
 
 ### Adding an event
 
@@ -39,8 +38,8 @@ route, or in another window. A field the person is typing keeps what they typed.
 type: sub-feature
 ```
 
-The person adds an event by its title alone, and fills in the rest when they know
-it. A new event starts Spotted. Dates typed here carry the date source Typed. Beside
+The person [adds an event by its title alone](requirements.md#requirement-an-event-needs-only-a-title), and
+fills in the rest when they know it. Dates typed here carry the date source Typed. Beside
 the dates the pane shows where they came from, Typed or Event page, because a listing
 and the event's own page can disagree.
 
@@ -63,19 +62,17 @@ flowchart LR
 ```
 
 A map of where the events are, above the list. The map reads the
-[Map Point](domain.md#map-point) stored on each event and never geocodes while it
-draws. It uses online map tiles, so it needs a connection; offline it shows a
-note in its place, and the list works as before. Sending the address and the
+[Map Point](domain.md#map-point) stored on each event. It uses online map tiles,
+so it needs a connection, and [says so when offline](requirements.md#requirement-the-map-says-when-it-is-offline). Sending the address and the
 map's view to third parties is [the online map decision](../../arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md).
 
 **Pins.** Each event with a point and a state other than Skipped has a pin. An
 upcoming event's pin carries its [Map number](domain.md#map-number), the same as
 its row, so the numbers follow the dates. A past event's pin is grey and
-unnumbered. A numbered event outside the map's view shows as a numbered pill on
-the map's nearest edge, and picking it brings the event into view.
+unnumbered. A numbered event out of view [shows on the map's edge](requirements.md#requirement-a-numbered-event-out-of-view-shows-on-the-maps-edge).
 
-**Picking.** Picking a pin or a row selects the event in both and opens it in the
-editor. The legend names the tones in words: Going, Spotted or considering, Past.
+**Picking.** [Picking a pin or a row selects the event in both](requirements.md#requirement-picking-a-pin-or-a-row-selects-the-event-in-both).
+The legend names the tones in words: Going, Spotted or considering, Past.
 
 **Not on the map.** A row says why its event has no pin: *Online*, *No venue
 yet* for an event with no address, *Address not found*, or *Address not looked
@@ -102,8 +99,7 @@ tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.EventToolsTests, integr
 Let an assistant add an event it hears of, such as a conference named in a mail,
 without opening the pane. The app's MCP server carries one Events tool,
 `add_knowledge_event`, behind the [Events area](context.md#events-area) flag. It
-does what [Adding an event](#adding-an-event) does, in one write: the event starts
-Spotted, and its dates carry the date source Typed.
+does what [Adding an event](#adding-an-event) does, [in one write](requirements.md#requirement-an-assistant-adds-an-event-in-one-write).
 
 Only the title is required. The call may also name the series, the start and end
 in ISO 8601, online or a venue, the link, what to learn, the ticket state and the
@@ -146,9 +142,8 @@ routed To Event twice, once they confirm. The pane offers no remove for an event
 with a harvest task, because its harvest is worth keeping. A Going one that was
 called off is Skipped instead.
 
-Removing takes nothing with it. The prep and linked tasks stay in Tasks, the notes
-stay in the Brain and the Inbox, and the series stays. The removal reaches the other
-desktops and the phone with their next sync. A removed event cannot be brought back
+[Removing takes nothing with it](requirements.md#requirement-an-event-added-by-mistake-can-be-removed), and
+the series stays too. A removed event cannot be brought back
 in the first version.
 
 ### Event series
@@ -193,9 +188,8 @@ Discovery runs through the Inbox. A capture source in Capture reads the event
 pages it watches and brings each new edition into the Inbox as an item. In triage
 the person routes it **To Event**, and Events makes it a Spotted knowledge event.
 
-The event takes the item's title and link. When the capture found dates and a
-place, they come along with the date source Event page. An item with no dates still
-arrives, and the person fills them in on the event. A found date a rule would refuse
+The event takes the item's title and link, and the dates and place the capture
+found, as [the requirements](requirements.md#to-event-route) say. A found date a rule would refuse
 never refuses the route: an end before the start is dropped, and a time with no offset
 keeps its day.
 
@@ -220,8 +214,8 @@ training budget, pick the talks. A prep task is filed with no repository, so it
 lands under the [Brain scope](../brain/features.md#brain-scope), and the event links
 it by id. The person can also link a task that already exists.
 
-The event lists its tasks with their status. The task shows nothing of the event:
-it carries no field, tag or link naming it.
+[The event lists its tasks](requirements.md#requirement-the-event-lists-its-tasks-with-their-status), and
+[the task shows nothing of the event](requirements.md#requirement-a-task-does-not-show-its-event).
 
 ## Harvest task
 
@@ -236,11 +230,9 @@ Brain scope, linked to the event. It reminds the person to write up the takeaway
 Marking the event Harvested completes the task. No notification is raised: the
 task is the reminder.
 
-Marking the event Harvested also files its Talk notes into the Brain. Each Talk
-note still open in the Inbox, with no photo or recording attached, becomes a new note in the Brain's inbox with its words
-unchanged, the event links it there by its Brain path, and the Inbox note is
-archived (local ADR 0073 §8). With no Brain set, the Talk notes and their links stay
-as they are, and so does a Talk note with files attached. When `tend-brain` later files a note away, its link shows as missing,
+Marking the event Harvested also
+[files its Talk notes into the Brain](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain)
+(local ADR 0073 §8). When `tend-brain` later files a note away, its link shows as missing,
 as any moved Brain note does.
 
 The [Harvest Task Policy](domain.md#harvest-task-policy) does the work. An event the
@@ -279,8 +271,7 @@ events, soonest first, then the undated ones. Skipped and removed events, and th
 whose last day has passed, stay off the list.
 
 At the venue the person opens the event on the phone: its state, series, dates,
-place, link, key dates, what they wanted to learn, and its notes. The phone changes
-nothing on the event. A Talk note the phone holds opens from the event. A Brain note
+place, link, key dates, what they wanted to learn, and its notes. A Talk note the phone holds opens from the event. A Brain note
 link reads as its title only, because the phone cannot see the Brain.
 
 ### Attach a Talk note

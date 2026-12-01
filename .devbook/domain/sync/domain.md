@@ -23,7 +23,7 @@ One machine's registration with the sync service. It holds:
 - the public half of its [Device key](#device-key), or, on a device not yet
   bound to one, a hash of its [Registration credential](#registration-credential).
 
-It holds one proof or the other, never both. Neither is a secret on the service,
+It [holds one proof or the other, never both](domain.invariants.md#invariant-a-device-holds-a-key-or-a-credential-never-both). Neither is a secret on the service,
 so a copy of the record is not a copy of one.
 
 A device comes in once, by registering as the first device of a new owner or by
@@ -32,11 +32,11 @@ whose code it redeemed, so the desktop that issued the code can ask its person
 whether to keep it. It is the consistency boundary for "who is this caller": a
 token is minted only for a device that signs a [Device assertion](#device-assertion)
 with the key on file, or, without a key, presents the credential its stored hash
-matches. The device whose code paired it can revoke it. Its proof then mints no
-further token, and a token it already holds lasts until it expires.
+matches. [The device whose code paired it can revoke it](requirements.md#requirement-a-refused-device-is-revoked),
+and a token it already holds lasts until it expires.
 
-A device on a credential moves onto a key once, at a token fetch, and the binding
-drops its credential hash. Its credential path is closed from then on (local
+[A device on a credential moves onto a key once](requirements.md#requirement-a-credential-device-moves-onto-its-key-once),
+at a token fetch (local
 [ADR 0058 §2](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key)).
 
 It is not the machine. The machine is the shared kernel's
@@ -61,8 +61,8 @@ so a code that leaks unused stops being a way in on its own.
 It is an invitation, not a credential: it authorizes one act, adding a device
 with its key or a new registration credential, and only within its window. The service stores it by
 hash and records who issued it, when it expires, and whether it has been redeemed.
-Redeeming it is the one transition, and the code is burned before the new
-[Device](#device) is added.
+Redeeming it is the one transition, and
+[the code is burned before the new Device is added](domain.invariants.md#invariant-a-pairing-code-is-burned-before-its-device-is-added).
 
 ## Enrolment Ticket
 
@@ -92,14 +92,15 @@ related: [.devbook/domain/sync/domain.invariants.md#connector-client, .devbook/d
 
 The one OAuth client the sync service's authorization server knows: claude.ai's
 custom connector, `claude-connector`. It is registered statically, so no other
-client can appear. The owner's desktop mints its secret, which the service shows
-once and keeps only as a hash, and can revoke it.
+client can appear. The owner's desktop mints its secret, which
+[the service shows once](requirements.md#requirement-the-connector-secret-is-shown-once-to-the-owner),
+and can revoke it.
 
-Its generation moves on every new secret and every revoke. Each
-[Connector Authorization](#connector-authorization),
+Its generation moves on every new secret and every revoke, and
+[nothing issued under an earlier one outlives it](domain.invariants.md#invariant-a-client-generation-outlives-nothing-issued-under-an-earlier-one):
+each [Connector Authorization](#connector-authorization),
 [Connector Refresh Token](#connector-refresh-token) and
-[Connector token](#connector-token) carries the generation it was issued under, so a
-new secret or a revoke kills all of them without a query. Where they are stored is
+[Connector token](#connector-token) carries the generation it was issued under. Where they are stored is
 the [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
 
 ## Connector Authorization
@@ -118,9 +119,10 @@ One run of claude.ai's authorization code grant, step by step:
 
 Each step is stored by the hash of its state, ticket or code, beside claude.ai's S256
 challenge, its redirect, the scope asked for and the `/mcp` resource the token is
-for. It lives minutes and is burned once. Only the owner's GitHub account gets past
-`SignIn`; any other account goes back to claude.ai as `access_denied`. A code starts
-a refresh-token family, so a code used twice can revoke what its first use issued.
+for. It lives minutes, and
+[a code works once and its reuse revokes what it issued](domain.invariants.md#invariant-a-code-works-once-and-its-reuse-revokes-what-it-issued),
+the refresh-token family it started.
+[Only the owner's GitHub account gets past `SignIn`](requirements.md#requirement-only-the-owner-authorizes-the-connector).
 
 ## Connector Refresh Token
 
@@ -131,10 +133,10 @@ related: [.devbook/domain/sync/domain.invariants.md#connector-refresh-token, .de
 ```
 
 What lets claude.ai get a new [Connector token](#connector-token) without the owner
-signing in again. It is stored by hash, lasts thirty days, and rotates on use: the
-answer to a refresh carries its replacement, and the presented token stops working.
-Every token of one authorization shares a family, so a rotated token presented
-again is a replay, and the whole family is revoked.
+signing in again. It is stored by hash and
+[works once, for at most thirty days](requirements.md#requirement-a-refresh-token-works-once): the answer
+to a refresh carries its replacement. Every token of one authorization shares a
+family, and [a spent one presented again revokes it](domain.invariants.md#invariant-a-spent-refresh-token-presented-again-revokes-its-family).
 
 ## Change Precedence
 
@@ -158,8 +160,8 @@ There are three copies of the rule: `TaskChangePrecedence` for the task feed,
 `AnnotationChangePrecedence` for the annotation feed, and
 `DevbookSubjectChangePrecedence` for the devbook subject feed. The change records
 share a shape and not a type, and the rule is four lines (local ADRs 0011 and
-0044). The devbook subject copy compares the stamp alone, because a subject's
-state is never deleted and has no tombstone. Both replica adapters of a feed, the
+0044). The devbook subject copy
+[compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone). Both replica adapters of a feed, the
 in-memory one and the Cosmos one, call the same copy, so they cannot disagree
 about what a stale push is. Session records need no precedence: each is
 written by one machine only (local ADR 0005 §Session records).
@@ -224,8 +226,8 @@ aliases: [since cursor, sync cursor]
 
 An owner and a store continuation that the service has verified belong together.
 The service hands a client a signed cursor after each pull, and the client sends it
-back as `since`. The codec (`HmacSyncCursorCodec`) checks the signature and the
-owner before it produces a `SyncCursor`. A store continuation embeds the partition
+back as `since`. The codec (`HmacSyncCursorCodec`) checks the signature and
+[the owner](domain.invariants.md#invariant-a-cursor-carries-its-owner) before it produces a `SyncCursor`. A store continuation embeds the partition
 it was minted for, so an unchecked one replayed by another owner would read that
 owner's data. The store would not object.
 
@@ -309,9 +311,9 @@ related: [.devbook/domain/sync/domain.md#device-key, .devbook/domain/sync/domain
 ```
 
 The `private_key_jwt` (RFC 7523) a device signs with its [Device key](#device-key)
-and trades for a [Device token](#device-token). It names the device as issuer and
-subject and the token exchange as audience, carries a random id, and lives at most
-five minutes. The service takes each one once.
+and trades for a [Device token](#device-token). It carries a random id,
+[names the device and the token exchange, and lives at most five minutes](domain.invariants.md#invariant-an-assertion-is-es256-from-its-device-for-this-service).
+[The service takes each one once](domain.invariants.md#invariant-an-assertion-is-taken-once).
 
 ### Registration credential
 
@@ -358,4 +360,4 @@ The access token the authorization server issues claude.ai for the owner. It las
 fifteen minutes, its audience is the sync service's `/mcp` resource, and it carries
 the scopes granted, starting with `inbox:capture`, and the
 [Connector Client](#connector-client)'s generation. It is signed with a key of its
-own, so the sync API refuses it as a [Device token](#device-token).
+own, so [the sync API refuses it](requirements.md#requirement-a-connector-token-reaches-only-mcp) as a [Device token](#device-token).

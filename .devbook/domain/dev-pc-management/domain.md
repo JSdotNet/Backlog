@@ -38,15 +38,15 @@ kernel mints once per installation:
 `Machine` and `MachineId` are in `Backlog.Modules.DevPc.Abstractions`, with the
 `IMachineRegistry` port. The registry answers the current machine and every
 machine known since a date: this device, then each machine whose session
-records Sync replicated here, by name, each once by id. An infrastructure
+records Sync replicated here, by name
+([a machine is known by its device identity](domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity)). An infrastructure
 adapter answers it, because it joins the kernel's identity to
 [Sessions](../sessions/domain.md#session-log)' records. Insights' machine filter
 and the tools pane read it.
 
 The tools pane keeps this machine's own choices and its
-[last run](#last-tool-run) in a per-PC folder named by `MachineId`. An older
-build named that folder after the machine's normalised name, and the first read
-copies that folder under the id ([invariants](domain.invariants.md#machine-registry)).
+[last run](#last-tool-run) in a per-PC folder named by `MachineId`
+([per-PC choices follow the machine](domain.invariants.md#invariant-per-pc-choices-follow-the-machine)).
 
 A machine also holds:
 

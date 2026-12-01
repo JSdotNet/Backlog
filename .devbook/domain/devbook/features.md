@@ -28,15 +28,14 @@ Ask one question of the Brain and every configured repository's devbook at once.
 The search offers scope chips (**Everywhere**, **Brain**, and one per
 repository). It searches by words and by meaning, as
 [Devbook retrieval](#devbook-retrieval) does for one devbook, over each source's
-own database. A source with no database yet is named as not searchable rather
-than silently left out.
+own database. [A source with no database yet is named](requirements.md#requirement-a-source-with-no-database-is-named)
+rather than silently left out.
 
 Search by meaning is additive, as for one devbook. The words answer is drawn
 while the meaning answer is on its way. Within a source the two are merged by where
 each put a chapter, never by their scores, which are on different scales. A
-chapter both found is one result. A result from the devbook on screen opens there.
-One from another devbook moves the pane to that devbook and opens it, leaving the
-header's scope and the task filter alone.
+chapter both found is one result, and
+[it opens in its own devbook](requirements.md#requirement-a-result-opens-in-its-own-devbook).
 
 ## Repository devbook areas
 
@@ -150,9 +149,10 @@ checks reject:
 - **A record's workflow state is the app's.** The app keeps the state of a
   decision record and a debt record itself, never in the file
   ([Subject State](domain.md#subject-state), local ADR 0044). The states a
-  repository's default branch still writes in its Markdown are imported into that
-  store once. The record shows that state beside its name, with who set it and
-  when. Three cases differ:
+  repository's default branch still writes in its Markdown are
+  [imported once](requirements.md#requirement-the-default-branchs-states-are-imported-once),
+  and [the record shows its state](requirements.md#requirement-a-records-state-is-shown-from-the-apps-store).
+  Three cases differ:
   - A debt record's state is picked there, on a branch snapshot too, because
     picking it writes no file.
   - A decision record's state is shown and never picked. It is kept per pull
@@ -182,9 +182,8 @@ checks reject:
   it, its number and place in the reading order, and the day it records. State
   another tool keeps under its own name is
   [carried as written](requirements.md#requirement-another-tools-state-is-carried-as-written).
-- **Planning fields are not drawn.** The chapter view shows no `issue`, `effort`,
-  `roadmap` or `change` field, though the app still reads them for tasks and the
-  knowledge graph.
+- **[Planning fields are not drawn](requirements.md#requirement-planning-fields-are-not-drawn)**,
+  though the app still reads them for tasks and the knowledge graph.
 
 A bounded context's click demo, the one HTML file a context holds, is shown with
 the page it belongs to. It pairs with a page in two ways. By name, `demo.html`
@@ -277,15 +276,15 @@ from a branch nobody can edit
 ([the Remark invariants](domain.invariants.md#remark)). A remark can be resolved,
 which keeps it visible and quiet, or deleted.
 
-A remark is kept per branch. One left on a named branch shows only while that
-branch is read. One left on the default branch shows on a clone and on the default
-branch's snapshot alike.
+A remark is kept
+[per branch](requirements.md#requirement-a-named-branchs-remarks-show-only-on-that-branch).
 
 A remark is not a [Review Note](domain.md#review-note), the `annotation` fence a
 repository writes into a chapter, shown under
 [Review notes in a chapter](#review-notes-in-a-chapter). A repository's open
-review notes on its default branch arrive as remarks once, but the app never turns
-a remark into a review note.
+review notes on its default branch
+[arrive as remarks once](requirements.md#requirement-open-review-notes-are-imported-once-as-remarks),
+but the app never turns a remark into a review note.
 
 A remark is anchored to the block it was left on and remembers what the block said,
 so the chapter can change under it without losing it. See
@@ -326,11 +325,9 @@ or unresolved). The root chapter of a [Sync Unit](domain.md#sync-unit) also show
 the unit's own verdict and what the sweep did about it. Each badge leads to the
 pull request or drift issue the sweep opened, where the verdict is argued.
 
-Only the latest verdict per chapter is shown, in the sweep's own words. A
-chapter last checked a month ago keeps that word until a sweep checks it again.
-See [the requirements](requirements.md#sync-verdicts-beside-a-chapter) for which
-verdict that is and how an unknown word looks. A chapter no sweep has checked
-carries nothing.
+[The requirements](requirements.md#sync-verdicts-beside-a-chapter) say which
+verdict a chapter shows and how an unknown word looks. A chapter no sweep has
+checked carries nothing.
 
 Each verdict also keeps the unit's sync direction as the sweep resolved it, and
 where it was inherited from. The dashboard's
@@ -398,8 +395,8 @@ check lands, with no "Check now" first, and is offered "Pull latest" when a pull
 would work. The check runs once per session, so a repository that moves later is
 found by pressing "Check now".
 
-The question concerns only the local clone, so the control shows only while the
-pane reads the clone. A branch snapshot keeps itself current on its own cadence
+The question concerns only the local clone, so
+[the control shows only for it](requirements.md#requirement-the-version-control-is-offered-only-for-the-clone). A branch snapshot keeps itself current on its own cadence
 (local ADR 0008).
 
 The answer says how far behind the clone is. Three other states are not reconciled for the reader:
@@ -434,9 +431,8 @@ local clone where there is one, and the branches that change the devbook, narrow
 to the typed text. A branch that touches no devbook area has nothing the default branch lacks, so it
 is not suggested but can be typed by name.
 
-Each branch shows the glyph of every area it changes and how many commits it is
-ahead of and behind the default branch. The local clone shows how far it is ahead
-of and behind the branch it tracks, and nothing when it tracks none.
+[Each branch says what it changes and how far it is from the default branch](requirements.md#requirement-each-branch-says-what-it-changes-and-how-far-it-is-from-the-default-branch),
+and [the clone how far it is from its upstream](requirements.md#requirement-the-clone-says-how-far-it-is-from-its-upstream).
 
 ```mermaid
 flowchart TD
@@ -451,22 +447,21 @@ flowchart TD
 ```
 
 Knowing what a branch changes means one comparison call per branch with the default
-branch. The branches are loaded once per repository per app session, in the
-background, when the pane first opens on it. A load is the list, a comparison per branch, and
-a look at the clone. Reopening the picker, switching tabs or source, or a second
-window reuses that load.
+branch, so
+[the branches load once per session, in the background](requirements.md#requirement-branches-load-once-per-session-in-the-background).
+Reopening the picker, switching tabs or source, or a second window reuses that load.
 
 The pane never waits on it: the field works from the
 start, and "Loading branches…" marks a load still running. "Refresh branches" asks
 again. The list stops at a ceiling instead of paging without end.
 
-A load, or part of it, can fail. A branch GitHub would not compare is not placed. A
-refused listing is said beside the field, and the default branch, the clone and the
-configured branch stay offered. A refused refresh keeps the last good load. GitHub is
-asked about a typed branch because the list may be older than the branch.
+A load, or part of it, can fail, and
+[the known sources stay offered](requirements.md#requirement-a-failed-branch-load-leaves-the-known-sources-offered).
+GitHub is asked about
+[a typed branch](requirements.md#requirement-a-typed-branch-is-checked-before-it-is-refused)
+because the list may be older than the branch.
 
-Switching says, under the strip, whether the pane now reads the clone or a
-read-only branch snapshot. The settings screen offers the same choice with the same
+[Switching says what is read](requirements.md#requirement-switching-says-what-is-read). The settings screen offers the same choice with the same
 entries.
 
 ### Reviewing what a branch changed
@@ -490,13 +485,11 @@ flowchart LR
     R -. close, switch to the clone, or another repository .-> P[Back to the chapters]
 ```
 
-**Review changes** is never offered for the local clone, whose history is the
-reader's own working copy, not a proposal. The branch's own commits are those the
-default branch lacks, and the whole branch is compared against the default branch.
-A chapter is compared before and after.
+**Review changes** is
+[never offered for the local clone](requirements.md#requirement-only-a-branch-can-be-reviewed),
+whose history is the reader's own working copy, not a proposal.
 
-Where GitHub answered with only part of the history or file list, the review says
-so. The review is read from GitHub and held only for the session: nothing is cloned,
+The review is read from GitHub and held only for the session: nothing is cloned,
 written to disk or prepared, so it leaves no trace in the repository or the app's
 storage.
 
@@ -721,7 +714,8 @@ and Layers tabs:
 | **Clusters** | The whole stack by layer: open a layer to see its technologies, then follow one's links. |
 | **Type lenses** | One technology read through the lens its type chooses. |
 
-One technology is selected at a time, and the selection is shared across views.
+One technology is selected at a time, and
+[the selection is shared across the views](requirements.md#requirement-the-selection-is-shared-across-the-views).
 
 **Measures.** Every number the views show is computed from `depends-on`, the edges
 each technology chapter declares to what it sits on:
@@ -738,25 +732,23 @@ A technology with nothing under it is a foundation; one nothing uses is a leaf. 
 measures come from the layer files' own metadata, so a repository whose devbook
 database has not been built shows the same numbers (local ADR 0004).
 
-**Cycles.** The metadata permits a cycle, though a stack should not have one. Every
-walk ends at a technology it has visited, so a cycle is recorded on the graph and
-not walked forever. A technology never counts itself, even if it names itself in
-`depends-on`. Inside a cycle the longest chain has no end, so depth needs one more rule. The
-members share one depth, that of the longest chain leaving the cycle, and a hop
-between two members is not a hop down the stack.
+**Cycles.** The metadata permits a cycle, though a stack should not have one. A
+cycle is recorded on the graph and not walked forever, and inside it the longest
+chain has no end, so
+[the members of a cycle share one depth](requirements.md#requirement-the-members-of-a-cycle-share-one-depth).
+[A technology naming itself is not its own user](requirements.md#requirement-a-technology-naming-itself-is-not-its-own-user).
 
 **Technologies from other folders.** A `depends-on` may name a chapter in another
-devbook folder. The walks run through it, and it counts in rests on, used by,
-breaks if it changes and depth, as a foundation of its own. It is not one of the
-folder's technologies, so it is left out of the per-type, per-family and per-status
-counts and off the Complexity scatter and the Clusters map. The Dependencies view
+devbook folder. It is not one of the folder's technologies, so it is
+[measured, not counted](requirements.md#requirement-a-technology-from-another-folder-is-measured-not-counted),
+as a foundation of its own. The Dependencies view
 shows it where it is reached, and the inspector links to its chapter.
 
 **Complexity.** The scatter places each technology by used by across and rests on up.
-The used-by axis is square-root scaled, so the long tail of technologies with one or
-two users stays apart. It runs to the largest used by, and never ends short of 4. The
+[The used-by axis is square-root scaled](requirements.md#requirement-the-used-by-axis-is-square-root-scaled),
+so the long tail of technologies with one or two users stays apart. The
 rests-on axis is linear and runs to one above the largest rests on, never short of 5.
-The quadrants split at used by 3.5 and rests on 4.5:
+[The quadrants split at used by 3.5 and rests on 4.5](requirements.md#requirement-the-complexity-quadrants-split-at-35-and-45):
 
 | Quadrant | Where | Its line |
 | --- | --- | --- |
@@ -765,26 +757,24 @@ The quadrants split at used by 3.5 and rests on 4.5:
 | **Foundations** | Rests on 4 or fewer, used by 4 or more | Load-bearing. Upgrade on purpose, never in passing. |
 | **Leaves** | Rests on 4 or fewer, used by 3 or fewer | Cheap to change or replace. |
 
-A quadrant with no technology adds "None today." to its line. Technologies at the
-same used by and rests on are drawn as one point labelled with every name, three
-names and a count of the rest when crowded. Pressing the point selects its first
-technology, and pressing again selects the next. The point is filled while any of
+A quadrant with no technology adds "None today." to its line. [Technologies at one place are one point](requirements.md#requirement-technologies-at-one-place-are-one-point),
+showing three names and a count of the rest when crowded. The point is filled while any of
 its technologies is adopted. Beside the scatter, Most complex lists the six that
 rest on the most, and Widest blast radius the five used by the most.
 
 **Dependencies.** The view walks out from the selected technology hop by hop, on the
 side the reader chooses: what it sits on, what uses it, or both. The reader limits the
-hops to 1, 2 or all, and groups the cards by hop or by layer. A technology reached at
-several hops shows once, at its nearest hop, marked with every further hop it is also
-reached at ("also 3, 4 hops"). From 2 hops, a card names the technology one hop nearer
-that it is reached through ("via ASP.NET Core"). Below the board, the view lists at most
-10 paths down to a foundation and says when more lead down. It also shows the longest path
-running through the selected technology.
+hops to 1, 2 or all, and
+[groups the cards by hop or by layer](requirements.md#requirement-dependencies-groups-by-hop-or-by-layer).
+[A technology shows once, at its nearest hop](requirements.md#requirement-dependencies-shows-a-technology-at-its-nearest-hop)
+("also 3, 4 hops", "via ASP.NET Core"). Below the board, the view lists
+[at most 10 paths down to a foundation](requirements.md#requirement-at-most-ten-paths-to-a-foundation).
 
-**Clusters.** The view opens on the selected technology's layer, with that
-technology in focus, or on All layers with nothing selected. An open layer groups
-its technologies in one headed group per type family, in the order listed below.
-Each technology followed from the open layer joins a trail of the last 6 visited,
+**Clusters.** The view
+[opens on the selected technology's layer](requirements.md#requirement-clusters-opens-on-the-selections-layer),
+and [an open layer groups its technologies by type family](requirements.md#requirement-an-open-layer-groups-its-technologies-by-type-family),
+in the order listed below. Each technology followed from the open layer joins
+[a trail of the last 6](requirements.md#requirement-the-clusters-trail-keeps-the-last-six),
 and pressing a step goes back to it.
 
 The Back button steps to the previous technology on the trail, then out to its
@@ -792,14 +782,14 @@ layer, then to All layers. The breadcrumb reads All layers, the open layer and t
 technology in focus, and its layer step takes the technology out of focus without
 clearing the shared selection.
 
-On All layers every dot is a button. The keyboard moves one cluster per Tab, and
-pressing a dot opens its layer with that technology in focus.
+On All layers every dot is a button,
+[each cluster is one tab stop](requirements.md#requirement-each-cluster-on-all-layers-is-one-tab-stop),
+and [a dot opens its layer on its technology](requirements.md#requirement-a-dot-on-all-layers-opens-its-layer-on-its-technology).
 
-**Type lenses.** The board shows one card per type in use, the types with the most
-technologies first. A card shows its type's lens for the selected technology when
-that technology is of its type, and otherwise for the type's most-used technology.
-Below the cards, the Lens per type table says what each lens shows and which
-metadata it reads.
+**Type lenses.**
+[The board shows one card per type in use](requirements.md#requirement-type-lenses-shows-one-card-per-type-in-use),
+the types with the most technologies first. The Lens per type table says what each
+lens shows and which metadata it reads.
 
 **Type families and status.** The thirteen technology types fall into eight
 families:
@@ -816,22 +806,21 @@ families:
 How a family colours a technology, and how a status other than `adopted` is drawn
 apart from colour, is [Chart roles](../../design/color-scheme.md#chart-roles).
 
-**The inspector and its lenses.** The inspector opens on the same three facts for
-every technology: its status, what it sits on, and what uses it. Below them comes a
-section its type chooses: a package's version, a framework's stack above and below
-it, the alternatives a tool was chosen over. A lens shows only what the pane
-holds, the chapter's metadata (`version`, `alternatives`, `related`, `depends-on`)
-and the graph, and leaves out a fact the chapter does not record.
+**The inspector and its lenses.**
+[The inspector opens on status, sits on and used by](requirements.md#requirement-the-inspector-opens-on-status-sits-on-and-used-by).
+Below them comes a section its type chooses: a package's version, a framework's
+stack above and below it, the alternatives a tool was chosen over.
+[A lens shows only what the chapter and the graph record](requirements.md#requirement-a-lens-shows-only-what-the-chapter-and-the-graph-record):
+`version`, `alternatives`, `related`, `depends-on`.
 
-Status stays editable from the inspector. A change is written back to the
-technology's chapter in its layer file under `.devbook/tech`.
+[Status is changed from the inspector](requirements.md#requirement-status-is-changed-from-the-inspector).
 
 **Drawn as buttons, operated from a list.** How the Clusters map and the
 Complexity scatter are drawn, and why the canvas atlas leaves the stack out, is
 [Diagram and Graph Strategy](../../design/component-libraries.md#diagram-and-graph-strategy).
 
-Every view a pointer operates has an on-screen list or table companion that
-operates the same selection, so a reader without a mouse or with a screen reader
+[Every pointer view has a list companion](requirements.md#requirement-every-pointer-view-has-a-list-companion),
+so a reader without a mouse or with a screen reader
 loses nothing but the picture.
 
 ## Domain view by unit
@@ -859,8 +848,8 @@ field types reads Model.
 | Model | `model.md` | **Diagram**, **Fields** and **Events** |
 | Its heading | Any other file — `actors.md`, `skills.md`, a page a context adds | The file as written: title, lead, chapters, related |
 
-The menu lists files in the devbook reading order, and a split file nests under
-its kind's row. A rules file, a click demo and `dependencies.md` get no row of
+[The menu lists files in the devbook reading order](requirements.md#requirement-the-menu-lists-the-files-in-reading-order),
+and [a split file nests under its kind's row](requirements.md#requirement-a-split-file-is-a-child-of-its-kinds-row). A rules file, a click demo and `dependencies.md` get no row of
 their own. Each one shows on the page it belongs to: the rules as the **Always
 true** tab, the demo as a **Demo** button, the dependencies as the neighbours at
 the top of the context's page. A
@@ -875,8 +864,8 @@ pages like any other, each a row labelled by its file name that opens the file
 as written, and no kind row takes its heading or nests its splits. A heading that only repeats the context's name keeps the kind's
 own name, as every row does before the devbook database is built.
 
-**Wording comes from the chapters.** A page shows the headings as written, and a
-row's summary is its chapter's first sentence. A relation among the neighbours reads
+**Wording comes from the chapters**
+([Wording is the chapters' own](requirements.md#requirement-wording-is-the-chapters-own)). A relation among the neighbours reads
 the "Why" column of the dependency tables. No chapter gains a field for the view,
 so a devbook reads the same in the app and in a Markdown viewer.
 
@@ -915,8 +904,8 @@ the note under How settled, and the question beside each page it
 offers; every other word is a chapter's. A diagram in the boundary's prose shows a process no chapter owns, and is drawn in
 the lifecycle's style, as a unit's flows are.
 
-**Technical detail lives on Model.** Field types, how a domain service is invoked
-and what an event carries are shown on Model only. The functional pages, from the
+**[Technical detail lives on Model](requirements.md#requirement-technical-detail-is-on-model-only).**
+The functional pages, from the
 context's Overview to its Glossary, say what the domain does in its own
 language.
 
@@ -1110,7 +1099,7 @@ reads *not in this backlog*. Their tones, and the box's and badge's, are
 [The Brain's accent](../../design/color-scheme.md#the-brains-accent).
 
 The view is built behind the [New domain view](context.md#new-domain-view)
-switch. Until the switch is on, the Domain area reads as it always has.
+switch, and [with it off the Domain area reads as it always has](requirements.md#requirement-the-flag-off-keeps-todays-domain-view).
 
 ## Instruction optimization
 

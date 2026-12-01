@@ -45,3 +45,6 @@ struck through, the way D2 and D3 already are.
 - **[0021 — Reorder announcements are polite during a grab](0021-reorder-announcements-are-polite-during-a-grab.md)** — identified 2026-11-30.
 - **[0022 — Target sizes are unverified](0022-target-sizes-are-unverified.md)** — identified 2026-11-30.
 - **[0023 — The per-stack token mapping is web-only](0023-the-per-stack-token-mapping-is-web-only.md)** — identified 2026-11-30.
+- **[0024 — The Collections MCP reporting path is unbuilt](0024-the-collections-mcp-reporting-path-is-unbuilt.md)** — identified 2026-12-01.
+- **[0025 — The session activity stream is unbuilt](0025-the-session-activity-stream-is-unbuilt.md)** — identified 2026-12-01.
+- **[0026 — Session activity enrichment is unbuilt](0026-session-activity-enrichment-is-unbuilt.md)** — identified 2026-12-01.

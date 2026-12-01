@@ -45,7 +45,7 @@ A single software repository, identified by `RepositoryId`: its owner and name o
 - whether it is [archived](#archived-repository);
 - its named [environments](#environment), kept per device.
 
-The registry is ordered, and the first repository that is not archived serves as the default. While [Additional repositories](context.md#additional-repositories) is off, every entry belongs to it. A devbook read that names no repository also falls back to it.
+The registry is ordered, and [the default repository is the first active one](domain.invariants.md#invariant-the-default-repository-is-the-first-active-one). While [Additional repositories](context.md#additional-repositories) is off, every entry belongs to it. A devbook read that names no repository also falls back to it.
 
 The scan, when built, adds:
 
@@ -82,7 +82,7 @@ related: [.devbook/domain/repositories/features.md#following-a-repository-rename
 
 One rename the registry remembers: the old owner and name, the new one, and when. An old name still written on an entry resolves through the records to the repository it became, however many renames ago. A name given up twice follows the latest record. The records travel with the registry, because the registry and the entries reach another workspace by different routes and in no fixed order.
 
-A record lasts until its old name is registered again. A configured repository always wins over a record, so a repository re-created under a name once given up is that new repository. A rename leaves an [archived](#archived-repository) repository archived.
+A record lasts until its old name is registered again. A configured repository always wins over a record, so a repository re-created under a name once given up is that new repository. [A rename keeps an archived repository archived](domain.invariants.md#invariant-a-rename-or-merge-keeps-the-repository-archived).
 
 ### Removal Record
 
@@ -277,7 +277,7 @@ type: value-object
 aliases: [AccessHint]
 ```
 
-A non-secret pointer that helps the person reach an [Environment](#environment): the credential store that holds the secret, a tenant label, a VPN requirement or a local profile. It never contains the credential.
+A non-secret pointer that helps the person reach an [Environment](#environment): the credential store that holds the secret, a tenant label, a VPN requirement or a local profile ([the registry holds no environment secret](domain.invariants.md#invariant-the-registry-holds-no-environment-secret)).
 
 ### Environment Type
 
@@ -380,7 +380,7 @@ aliases: [Archived, archive, unarchive, archived row]
 related: [.devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/features.md#archiving-a-repository, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
 ```
 
-A registered [Repository](#repository) a person has set aside as no longer active work. It keeps its `RepositoryId`, alias and every setting, and a task filed against it keeps naming it. Backlog reads nothing from GitHub for it and opens its devbook for reading only. The scope and the pickers leave it out unless [show archived](#show-archived) is on. To **archive** a repository is the registry edit that sets it aside; to **unarchive** it makes it active again. Both are a person's choice, never inferred from GitHub.
+A registered [Repository](#repository) a person has set aside as no longer active work. [It keeps its identity and settings](domain.invariants.md#invariant-archiving-keeps-the-repositorys-identity-and-settings), and a task filed against it keeps naming it. [Its requirements](requirements.md#archiving-a-repository) say what each pane does with it, [show archived](#show-archived) included. To **archive** a repository is the registry edit that sets it aside; to **unarchive** it makes it active again. [Both are a person's choice](requirements.md#requirement-archiving-is-suggested-and-never-inferred).
 
 It is not the `archived` [Task Status](../work/domain.task.md#task-status) of a task, nor a devbook note in its archive area. Those are archived things inside a repository; this is the repository itself.
 
@@ -392,7 +392,7 @@ aliases: [active]
 related: [.devbook/domain/repositories/domain.md#repository]
 ```
 
-A registered [Repository](#repository) that is not archived. Only active repositories are read from GitHub, offered in the scope by default, or served as the default repository.
+A registered [Repository](#repository) that is not archived. Only active repositories are [read from GitHub](requirements.md#requirement-github-reads-skip-an-archived-repository), offered in the scope by default, or [served as the default](domain.invariants.md#invariant-the-default-repository-is-the-first-active-one).
 
 ### Show archived
 
@@ -402,7 +402,7 @@ aliases: [show-archived]
 related: [.devbook/domain/repositories/requirements.md#archiving-a-repository]
 ```
 
-The person's choice, kept per device, to see archived repositories where they are otherwise hidden: in the repository scope, the Board's columns, the pickers and the roadmap's open work. It changes what is shown, never what is archived.
+The person's choice, [kept per device](requirements.md#requirement-show-archived-is-remembered-on-this-device), to see archived repositories where they are otherwise hidden: in the repository scope, the Board's columns, the pickers and the roadmap's open work. It changes what is shown, never what is archived.
 
 ### Pull request status
 
