@@ -7270,6 +7270,46 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         return option with { OpenCount = open, CompletedCount = finished };
     }
 
+    /// <summary>
+    /// The Plans rail's plans, as chips counted over the whole plan
+    /// (<see cref="WholePlanChip"/>): every plan with a live entry the repository scope
+    /// leaves in view (<see cref="ScopedRows"/>), whatever slice — My Day, Now across
+    /// plans, Waiting, a type or a source — narrows the list. Not off
+    /// <see cref="TagFilters"/>, which is built after those slices: with My Day on it held
+    /// no plan whose entries were not on today's list, and the rail went empty with
+    /// nothing left to press to leave My Day (local ADR 0072 §2). Ordered as the bar's
+    /// plan chips are: by name, with the plan <see cref="ShowPlan"/> holds or the pressed
+    /// plan first, and the held plan kept while nothing open carries it.
+    /// </summary>
+    public IReadOnlyList<TagFilterOption> RailPlanChips()
+    {
+        var tags = ScopedRows
+            .Where(row => !IsFinished(row))
+            .SelectMany(row => row.PreviewTags)
+            .Where(tag => TagText.Kind(tag) is TagKind.Plan)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(tag => tag, StringComparer.Ordinal)
+            .ToList();
+
+        if ((_shownPlan ?? SelectedPlan) is { } first)
+        {
+            var at = tags.FindIndex(tag => string.Equals(tag, first, StringComparison.OrdinalIgnoreCase));
+
+            if (at >= 0)
+            {
+                var lead = tags[at];
+                tags.RemoveAt(at);
+                tags.Insert(0, lead);
+            }
+            else if (_shownPlan is { } held)
+            {
+                tags.Insert(0, held);
+            }
+        }
+
+        return [.. tags.Select(tag => WholePlanChip(new TagFilterOption(TagText.Display(tag), tag, 0, 0)))];
+    }
+
     private void RebuildTagFilters(IReadOnlyList<EntryRow> scopedRows)
     {
         // Held only while it is still pressed: a widening that cleared the selection

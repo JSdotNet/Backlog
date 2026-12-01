@@ -94,7 +94,7 @@ public partial class TasksPane
     /// (<see cref="TasksDesktopState.WholePlanChip"/>), as its run state does.</summary>
     private IReadOnlyList<PlanRailPlan> RailPlans() =>
         PlanRail.Plans(
-            [.. State.TagFilters.Select(State.WholePlanChip)],
+            State.RailPlanChips(),
             State.ScopedRows,
             _planSessions.Open,
             SessionQueueRows(),
