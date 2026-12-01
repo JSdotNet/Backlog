@@ -15,15 +15,12 @@
 @using global::Backlog.Modules.Inbox.Abstractions.Services
 @using global::Backlog.UI.Components.Settings
 @using Microsoft.Extensions.DependencyInjection
-@inject IAppFeatureSettings Features
 @* Read off this rather than injected: a host that keeps no rules registers no
    store, and then there is no field to draw. *@
 @inject IServiceProvider Services
 
-@* Only while the Inbox pane is on, since nothing else reads the rules, and only
-   when the host keeps them somewhere. The shell also withholds the page while the
-   pane is off; this says it again for a host that renders the section directly. *@
-@if (InboxRoutingRules is not null && Features.IsEnabled(InboxFeatures.Pane))
+@* Only when the host keeps the rules somewhere. *@
+@if (InboxRoutingRules is not null)
 {
     <SettingsHeadline>@Headline(InboxRoutingRules.Current.Count)</SettingsHeadline>
 

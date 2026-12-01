@@ -20,13 +20,16 @@ namespace Backlog.Modules.Inbox.Features.RouteToBacklog;
 /// the work is already over, so there is nothing to fan out.
 /// <paramref name="WaitingFor"/> is the Waiting for decision (local ADR 0054 §4):
 /// the plain route, every entry made with who it waits on and the optional
-/// follow-up date.</summary>
+/// follow-up date.
+/// <paramref name="PlanTag"/> is "Add to an existing plan…": the existing plan's
+/// <c>+tag</c>, its sigil optional, given to every entry; null for none.</summary>
 public sealed record RouteToBacklogCommand(
     Guid Id,
     string? EntryType = null,
     InboxRouteScheduleDto? Schedule = null,
     bool DoneNow = false,
-    InboxWaitingForDto? WaitingFor = null);
+    InboxWaitingForDto? WaitingFor = null,
+    string? PlanTag = null);
 
 /// <summary>
 /// The order of the two writes is the decision here. Tasks is asked first and
@@ -78,6 +81,11 @@ public sealed class RouteToBacklogCommandHandler(
         // before anything is made.
         if (command.WaitingFor is { IsValid: false }) return InboxErrors.WaitingForWhoRequired;
 
+        // The plan's tag goes into entry text as a token too, so only a tag
+        // the grammar reads as one gets that far.
+        string? planTag = null;
+        if (command.PlanTag is not null && (planTag = InboxPlanTag.Existing(command.PlanTag)) is null) return InboxErrors.PlanTagInvalid;
+
         var item = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (item is null) return InboxErrors.ItemNotFound;
 
@@ -102,6 +110,7 @@ public sealed class RouteToBacklogCommandHandler(
             WaitingFor = command.WaitingFor is { } waitingFor
                 ? new InboxWaitingForDto(waitingFor.Who.Trim().ReplaceLineEndings(" "), waitingFor.FollowUpOn)
                 : null,
+            PlanTag = planTag,
         };
 
         // Done now: one task, ticked off today on the same local calendar. The

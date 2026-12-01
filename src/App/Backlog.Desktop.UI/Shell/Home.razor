@@ -142,9 +142,6 @@
                                   OnClick="ToggleInbox">
                         <InboxIcon />
                         <span class="header-nav-label header-nav-label--tier-3">Inbox</span>
-                        <FeatureStatusBadge Status="@FeatureStatusSlug(AppFeatures.InboxPane)"
-                                            Title="@FeatureStatusTitle(AppFeatures.InboxPane)"
-                                            TestId="inbox-feature-status" />
                     </ToggleButton>)
                 }
 
@@ -2084,7 +2081,8 @@
     private const string InboxPaneId = "inbox-pane";
 
     /// <summary>Whether the Inbox has the screen. The same shape as the takeovers
-    /// above: its flag switched off returns the reader to the workspace.</summary>
+    /// above: a host with no Inbox surface registered returns the reader to the
+    /// workspace.</summary>
     private bool InboxVisible => TakeoverVisible(InboxSurfaceId);
 
     /// <summary>Whether there is any knowledge to offer: the Devbook's surface in the

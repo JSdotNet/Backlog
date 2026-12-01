@@ -365,7 +365,6 @@ public sealed class InboxAddPersistsAnItemTests
         // not take the reader to the task list.
         shellNavigation.SetLastSurface("Inbox");
 
-        _ = featureSettings.SetEnabled(AppFeatures.InboxPane, true);
         _ = featureSettings.SetEnabled(DevPcFeatures.SystemTools, false);
         _ = featureSettings.SetEnabled(SessionFeatures.Sessions, false);
         _ = featureSettings.SetEnabled(AppFeatures.AiAssistant, false);

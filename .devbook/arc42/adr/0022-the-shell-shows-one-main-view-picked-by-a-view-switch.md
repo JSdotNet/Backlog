@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-07
-related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/context.md#inbox-pane", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
+related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
 c4: [backlog.desktop.shell]
 c4-touches: [backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights]
 ```
@@ -407,6 +407,12 @@ its `lastSurface`, or the workspace without one. The rows that read
 `lastEnabledPanes` in §6, the 2026-10-12 amendment and the 2026-10-15 amendment no
 longer apply. The rest of this record stands: the `lastView` default and
 `lastSurface: Roadmap` still read as §6 says, and the decisions above are unchanged.
+
+**2026-12-01: the `inbox-pane` flag is retired.** The Inbox is finished and always
+on, so the 2026-10-12 sentence that has `AppFeatures.InboxPane` gate the option no
+longer applies. The Inbox option always shows and carries no `DEV` badge, and nothing
+returns the reader to the workspace for want of a flag. A stored `lastSurface` of
+`Inbox` reopens on the Inbox.
 
 ## Verification
 

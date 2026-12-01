@@ -64,7 +64,7 @@ Goals, impediments and the stand-up are always on. The `goals` flag switched the
 type: feature-flag
 key: weekly-review
 default: off
-related: [".devbook/domain/goals/features.md#the-weekly-review", ".devbook/domain/inbox/context.md#inbox-pane", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md"]
+related: [".devbook/domain/goals/features.md#the-weekly-review", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md"]
 ```
 
 Turning it on shows the Weekly review option in the Home shell's header, right after the Inbox's. It gives the [weekly review](features.md#the-weekly-review) the whole screen in place of the main view, as the Inbox does. Pressed again, or Escape, returns to that view.
