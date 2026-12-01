@@ -132,7 +132,9 @@ public sealed class C4RecordStates
     {
         ArgumentNullException.ThrowIfNull(record);
 
-        if (StateOf(record.Path) is not { } state) return record;
+        // Keyed by the path on disk, which a record of a folder pointed elsewhere
+        // carries beside the spelling the surface reads.
+        if (((record.StoredAs is { } onDisk ? StateOf(onDisk) : null) ?? StateOf(record.Path)) is not { } state) return record;
 
         return record.Kind switch
         {

@@ -71,8 +71,19 @@ public sealed class FlatListTests
     private static IReadOnlyList<string> Titles(IRenderedComponent<TasksPane> pane) =>
         [.. pane.FindAll("[data-testid='entry-list'] .task-item__title").Select(title => title.TextContent.Trim())];
 
-    private static Task TickAsync(IRenderedComponent<TasksPane> pane, EntryRow row) =>
-        pane.Find($"[data-testid='{RowTestId(row)}-select'] input").ClickAsync(new());
+    /// <summary>Ticks a row's box, pressing Select first when the boxes are not drawn
+    /// yet — Flat draws them only in the selection mode, as every other view does.</summary>
+    private static async Task TickAsync(IRenderedComponent<TasksPane> pane, EntryRow row)
+    {
+        var box = $"[data-testid='{RowTestId(row)}-select'] input";
+        if (pane.FindAll(box).Count == 0)
+        {
+            await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+        }
+
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll(box)));
+        await pane.Find(box).ClickAsync(new());
+    }
 
     private static string Text(AngleSharp.Dom.IElement element) => element.TextContent.Trim();
 
@@ -159,7 +170,30 @@ public sealed class FlatListTests
         Assert.Empty(pane.FindAll("[data-testid='readyinplan-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='status-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='tag-filter-row']"));
-        Assert.Empty(pane.FindAll("[data-testid='bulk-select-toggle']"));
+
+        // Select is the one scope toggle Flat keeps, as Plans does: the boxes are its mode.
+        Assert.Equal("Select", Text(pane.Find("[data-testid='bulk-select-toggle']")));
+    }
+
+    [Fact]
+    public async Task Rows_draw_no_box_until_Select_is_pressed()
+    {
+        var seeded = await SeedAsync();
+        using var host = seeded.Host;
+
+        var pane = RenderFlat(host);
+        pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
+
+        Assert.Empty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select']"));
+
+        await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select'] input")));
+        Assert.True(host.State.SelectionMode);
+
+        await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select']")));
     }
 
     [Fact]
@@ -277,7 +311,24 @@ public sealed class FlatListTests
     // --- Selection ------------------------------------------------------------
 
     [Fact]
-    public async Task Picking_rows_shows_one_line_of_text_actions()
+    public async Task Select_puts_up_the_selection_bar_with_select_all()
+    {
+        var seeded = await SeedAsync();
+        using var host = seeded.Host;
+
+        var pane = RenderFlat(host);
+        pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
+        Assert.Empty(pane.FindAll("[data-testid='bulk-bar']"));
+
+        await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.Equal("0 tasks selected", Text(pane.Find("[data-testid='bulk-bar-count']"))));
+        Assert.NotNull(pane.Find("[data-testid='bulk-bar-select-all'] input"));
+        Assert.Empty(pane.FindAll("[data-testid='flat-selection']"));
+    }
+
+    [Fact]
+    public async Task Picking_rows_shows_one_line_of_text_actions_in_the_bar()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
@@ -290,15 +341,17 @@ public sealed class FlatListTests
 
         pane.WaitForAssertion(() =>
         {
-            var line = pane.Find("[data-testid='flat-selection']");
-            Assert.Equal("1 selected", Text(line.QuerySelector("[data-testid='flat-selection-count']")!));
+            var bar = pane.Find("[data-testid='bulk-bar']");
+            Assert.Equal("1 task selected", Text(bar.QuerySelector("[data-testid='bulk-bar-count']")!));
+            var line = bar.QuerySelector("[data-testid='flat-selection']")!;
             Assert.NotNull(line.QuerySelector("[data-testid='flat-make-plan']"));
             Assert.NotNull(line.QuerySelector("[data-testid='flat-add-to-plan']"));
             Assert.NotNull(line.QuerySelector("[data-testid='flat-queue-each']"));
             Assert.NotNull(line.QuerySelector("[data-testid='flat-selection-status']"));
-            Assert.NotNull(line.QuerySelector("[data-testid='flat-selection-clear']"));
         });
-        Assert.Empty(pane.FindAll("[data-testid='bulk-bar']"));
+
+        // Flat's own acts, not the other views' bulk groups.
+        Assert.Empty(pane.FindAll("[data-testid='bulk-actions']"));
     }
 
     [Fact]
@@ -312,10 +365,12 @@ public sealed class FlatListTests
         await TickAsync(pane, seeded.Runbook);
         pane.WaitForAssertion(() => pane.Find("[data-testid='flat-selection']"));
 
-        await pane.Find("[data-testid='flat-selection-clear']").ClickAsync(new());
+        await pane.Find("[data-testid='bulk-bar-clear']").ClickAsync(new());
 
-        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='flat-selection']")));
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='bulk-bar']")));
+        Assert.Empty(pane.FindAll("[data-testid='flat-selection']"));
         Assert.Equal(0, host.State.SelectionCount);
+        Assert.False(host.State.SelectionMode);
     }
 
     [Fact]

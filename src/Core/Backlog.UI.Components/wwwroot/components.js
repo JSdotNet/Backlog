@@ -2954,6 +2954,31 @@
         }
     });
 
+    // Window-wide Ctrl shortcuts — the Brain journal's Ctrl+J quick jot today. Unlike
+    // the pane letters above, one of these is heard wherever the focus is, a field
+    // included, because Ctrl+<letter> is never typing; the registered component
+    // decides what it opens. Decided here, at the keydown, so the browser's own
+    // binding for the key (Ctrl+J opens the downloads list) is refused before it
+    // acts. Only Ctrl (or Cmd) and the letter: with Shift or Alt the key stays the
+    // platform's. A key nobody registered is left alone.
+    const ctrlShortcuts = new Map();
+
+    window.backlogCtrlShortcuts = {
+        register(key, dotNetRef) { ctrlShortcuts.set(String(key).toLowerCase(), dotNetRef); },
+        unregister(key) { ctrlShortcuts.delete(String(key).toLowerCase()); }
+    };
+
+    document.addEventListener('keydown', (event) => {
+        if (ctrlShortcuts.size === 0) return;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.isComposing) return;
+
+        const dotNetRef = ctrlShortcuts.get(String(event.key).toLowerCase());
+        if (!dotNetRef) return;
+
+        event.preventDefault();
+        dotNetRef.invokeMethodAsync('OnCtrlShortcutAsync', String(event.key).toLowerCase()).catch(() => { });
+    });
+
     // The picker's open list is positioned under its control and is as tall as
     // fourteen rem of options. The control is often the last thing in a column
     // that scrolls — the inbox's detail, an entry's editor — and a popup that

@@ -3,7 +3,7 @@
 <PageTitle>Brain in the pane — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Brain in the pane"
-           Summary="The library parts the Devbook pane draws while it shows the person's Brain instead of a repository devbook (local ADR 0027 §4): the Brain badge after the pane's title, the Brain | repository switch, the warning for OneDrive's conflict copies, and the first-use prompt. The pane itself lives in the Devbook module and is not rendered here; every value below is handed in."
+           Summary="The library parts the Devbook pane draws while it shows the person's Brain instead of a repository devbook (local ADR 0027 §4): the Brain badge after the pane's title, the Brain | repository switch, the life lens and the collection tabs (local ADR 0076), the warning for OneDrive's conflict copies, and the first-use prompt. The pane itself lives in the Devbook module and is not rendered here; every value below is handed in."
            Guidelines="@Rules">
 
     <Story Name="Brain badge"
@@ -21,6 +21,50 @@
         </ButtonGroup>
     </Story>
 
+    <Story Name="Life lens"
+           Description="Right of the Brain's tab strip, BrainLifeLensSwitch: All, Work and Personal as a radio-mode ButtonGroup of three ToggleButtons, each named in words and titled with what it shows. Pressing one records the device's choice and nothing else; the Brain's change notice reads the tree again, so a press in another window lands the same way. The switch carries the devbook-stack__life-lens class, which the app's stylesheet places; this storybook does not load that stylesheet."
+           Code="@LifeLensCode">
+        <ButtonGroup Radio="true" AriaLabel="Show notes from" TestId="brain-life-lens">
+            @foreach (var (lens, label, title) in Lenses)
+            {
+                <ToggleButton Pressed="@(_lens == lens)"
+                              PressedChanged="_ => _lens = lens"
+                              TestId="@($"brain-life-lens-{lens}")"
+                              Title="@title">@label</ToggleButton>
+            }
+        </ButtonGroup>
+        <p class="sb-state" data-testid="brain-life-lens-state">Showing @(_lens == "all" ? "every note" : $"only the {_lens} notes")</p>
+    </Story>
+
+    <Story Name="Collection tabs"
+           Description="The Brain's tab strip, as the design's Inbox artboard draws it: the areas — Inbox, Projects, Areas, Resources, Someday, Archive — then the collections — Journal, People, Meetings, Books — on the library's Tabs. The Inbox tab carries BrainInboxTabCount after its name: a Badge of the live tone counting the notes waiting, titled in words, and no badge at all while none waits.
+
+The first collection after the areas opens with a divider: its title wears devbook-stack__tab-title--group-start, whose rule in the app's stylesheet draws a line before it. It is only a line, drawn by the title's own class since the strip is the shared Tabs component's. This storybook does not load that stylesheet, so the line does not show here; the class is on the Journal tab's title."
+           Code="@CollectionTabsCode">
+        <Tabs AriaLabel="Brain areas" ActiveId="@_activeCollection" ActiveIdChanged="id => _activeCollection = id" TestId="brain-pane-collection-tabs">
+            @foreach (var (id, label) in BrainTabs)
+            {
+                <TabPanel Id="@id" Title="@label">
+                    <TitleContent>
+                        @if (id == "inbox")
+                        {
+                            <span class="devbook-stack__tab-title">@label <Badge Kind="tone" Slug="live" CssClass="devbook-stack__tab-count" TestId="brain-inbox-tab-count" Title="23 notes to clarify">23</Badge></span>
+                        }
+                        else if (id == "journal")
+                        {
+                            <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start" data-testid="devbook-tab-group-start-journal">@label</span>
+                        }
+                        else
+                        {
+                            <span class="devbook-stack__tab-title">@label</span>
+                        }
+                    </TitleContent>
+                    <ChildContent><p>The @label tab.</p></ChildContent>
+                </TabPanel>
+            }
+        </Tabs>
+    </Story>
+
     <Story Name="Conflict copies"
            Description="An Alert with Role set to status, above the pane's body, whose message names each conflict copy beside its original — here plan-LAPTOP.md beside plan.md. The pane passes its own class through BaseClass. With an empty message, Alert renders nothing, so the pane passes none when there is no pair."
            Code="@ConflictCode">
@@ -28,7 +72,7 @@
     </Story>
 
     <Story Name="A note's tasks"
-           Description="Under a Brain note's links into devbooks, the tasks its tasks field names, each a TaskLinkChip. A task this backlog holds is a gold chip reading its title, and pressing it opens the task. A task id it has not got is a dashed chip reading not in this backlog, never an error: one Brain is read beside more than one backlog."
+           Description="In the tasks row of a Brain note's Properties panel, the tasks its tasks field names, each a TaskLinkChip. A task this backlog holds is a gold chip reading its title, and pressing it opens the task. A task id it has not got is a dashed chip reading not in this backlog, never an error: one Brain is read beside more than one backlog."
            Code="@TaskChipsCode">
         <TaskLinkChip Label="Ship the Brain badge" Reference="6f9619ff-8b86-d011-b42d-00c04fc964ff" Resolved="true" OnOpen="_ => { }" TestId="brain-pane-task-known" />
         <TaskLinkChip Label="0c8a1b4e-2f6d-4a37-9c11-5e0b7d3f2a90" Reference="0c8a1b4e-2f6d-4a37-9c11-5e0b7d3f2a90" TestId="brain-pane-task-unknown" />
@@ -110,6 +154,65 @@
     private bool _showsBrain = true;
 
     private bool _showHidden;
+
+    private string _lens = "all";
+
+    private string _activeCollection = "inbox";
+
+    private static readonly (string Lens, string Label, string Title)[] Lenses =
+    [
+        ("all", "All", "Show every note in the Brain"),
+        ("work", "Work", "Show only the Brain's work notes"),
+        ("personal", "Personal", "Show only the Brain's personal notes")
+    ];
+
+    private static readonly (string Id, string Label)[] BrainTabs =
+    [
+        ("inbox", "Inbox"),
+        ("projects", "Projects"),
+        ("areas", "Areas"),
+        ("resources", "Resources"),
+        ("someday", "Someday"),
+        ("archive", "Archive"),
+        ("journal", "Journal"),
+        ("people", "People"),
+        ("meetings", "Meetings"),
+        ("books", "Books")
+    ];
+
+    private const string LifeLensCode = """
+        <ButtonGroup Radio="true"
+                     CssClass="devbook-stack__life-lens"
+                     AriaLabel="Show notes from"
+                     TestId="brain-life-lens">
+            @foreach (var (lens, label) in Lenses)
+            {
+                <ToggleButton Pressed="@(Choice.Lens == lens)"
+                              PressedChanged="_ => Choice.SetLens(lens)"
+                              Title="@TitleFor(lens)">@label</ToggleButton>
+            }
+        </ButtonGroup>
+        """;
+
+    private const string CollectionTabsCode = """
+        <TitleContent>
+            @if (BrainMode && _groupStartKeys.Contains(area.Key))
+            {
+                <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start">
+                    <DevbookAreaIcon Area="@area.Key" />@area.Label @TabTrailing(area.Key)
+                </span>
+            }
+            else
+            {
+                <span class="devbook-stack__tab-title">
+                    <DevbookAreaIcon Area="@area.Key" />@area.Label @TabTrailing(area.Key)
+                </span>
+            }
+        </TitleContent>
+
+        <!-- TabTrailing on the inbox tab: BrainInboxTabCount -->
+        <Badge Kind="tone" Slug="live" CssClass="devbook-stack__tab-count" Title="@Label">@Count</Badge>
+        """;
 
     private string _activeArea = "templates";
 

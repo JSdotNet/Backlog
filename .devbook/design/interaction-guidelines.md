@@ -718,31 +718,29 @@ Review surface: storybook → *Task list*, and *Task list* → **Prompt tasks**.
 related: [".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
 ```
 
-The Tasks pane lists more rows than any other screen, so its rows drop the
-status pill and end in two small buttons (local ADR 0072 §5). The rows above
+The Tasks pane lists more rows than any other screen, so its rows end in two
+small buttons (local ADR 0072 §5). The rows above
 hold unchanged; these rules hold only where the host asks for the quiet look.
 
 | Rule | Requirement |
 |---|---|
-| Only the Tasks pane | The quiet look is the Tasks pane's. The Board's cards and every other list keep the pill. |
-| Status as text | The status reads as coloured text with no fill or border, and a press MUST still open the status selector. |
-| Done in a plan is filled | A task row in a plan whose state is Done shows its status as a filled `settled` badge, the one exception to *Status as text*. |
-| One ink per status | In progress and ready light grey, draft muted, blocked red. |
+| Only the Tasks pane | The quiet look is the Tasks pane's. Every other list keeps its plain row. |
+| Status pill | The status keeps the same filled pill selector as every other row. |
+| Done in a plan is filled | A task row in a plan shows its plan state as text, except Done, which is a filled `settled` badge. |
 | Plan task row | A task row in a plan carries the completion checkbox and its latest pull request link, as a task without a plan does. |
 | Trailing slot | After the badges the row ends in two 26px borderless icon buttons: copy, then queue. |
 | Copy on demand | The copy shows on hover and on focus; where nothing hovers it stays shown. |
 | Three queue looks | The queue button is idle, queued or inert for a plan entry, and its label names the act. |
 | Everything else stays | Every other badge, the link handle and the repository edge stay as on any row. |
 
-- **Status as text:** the text is the same selector the pill was, so the
-  status keeps its one control and its keyboard path. Blocked is the hand-set
-  mark, whatever the status, since an entry has no blocked status.
+- **Status pill:** status as coloured text was tried and dropped: the pill
+  reads faster down a long list and is the control people already know.
 - **Done in a plan is filled:** a plan reads as finished work at a glance only
   if its done rows stand out from its open ones (local ADR 0072 §5). The badge
   takes `color-success` as its surface and `color-border-strong` as its edge,
   per `color-scheme.md#badge-and-chip-tones`. It sits inside the row button, so
   pressing it opens the entry; the checkbox, not the badge, changes the state.
-  A done row outside a plan keeps the text.
+  A done row outside a plan keeps its status pill.
 - **Plan task row:** left to right, the completion checkbox, the row button,
   then the pull request link and the trailing slot (local ADR 0072 §5).
   - The checkbox is the one every task row has, per
@@ -752,8 +750,6 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
     tooltip.
   - The link sits beside the row button, never inside it: an interactive
     element nested in a button has no keyboard path of its own.
-- **One ink per status:** done takes the success ink and archived the muted
-  one. The words carry the status, so the ink is never its only carrier.
 - **Copy on demand:** a row a pointer hovers shows the copy then; a keyboard
   reaching it shows it on focus. A copy refused on a blocked row stays dimmed,
   as on any row.
@@ -1125,7 +1121,7 @@ neither shares the window with the view. See local ADR 0022, amendments of
 
 ```meta
 related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/goals/features.md#the-goals-view", ".devbook/domain/events/features.md#events-on-the-phone"]
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_given_a_glyph_draws_it_above_its_word_hidden_so_the_word_stays_its_name, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_without_a_glyph_is_its_word_alone, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_shows_its_glyph_alone_and_is_still_named_by_its_word, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_is_lit_on_its_route_like_any_other, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_without_a_glyph_falls_back_to_its_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.StandupScreenTests.Every_tab_leads_with_its_glyph_and_stand_up_wears_the_target, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_shows_once_the_phone_holds_a_notification, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_is_lit_on_the_notifications_screen_and_its_details, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_shows_last_once_the_phone_holds_an_event, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_follows_notifications_when_both_are_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_bar_holds_five_tabs_when_stand_up_notifications_and_events_are_all_held]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_given_a_glyph_draws_it_above_its_word_hidden_so_the_word_stays_its_name, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_without_a_glyph_is_its_word_alone, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_shows_its_glyph_alone_and_is_still_named_by_its_word, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_is_lit_on_its_route_like_any_other, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_without_a_glyph_falls_back_to_its_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.StandupScreenTests.Every_tab_leads_with_its_glyph_and_stand_up_wears_the_target, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_shows_once_the_phone_holds_a_notification, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_is_lit_on_the_notifications_screen_and_its_details, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_shows_last_once_the_phone_holds_an_event, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_follows_notifications_when_both_are_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_bar_holds_six_tabs_when_stand_up_notifications_and_events_are_all_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_journal_tab_follows_inbox_and_opens_on_today]
 ```
 
 The phone's shell has no header navigation. Its destinations are a row of tabs
@@ -1133,6 +1129,8 @@ along the bottom, where a thumb already is:
 
 - **Today**
 - **Inbox**
+- **Journal**, on every paired phone, opening on today's journal
+  (`.devbook/domain/inbox/features.md#journal-on-the-phone`)
 - **Notifications**, once the phone holds a notification, icon-only
 - **Stand-up**, once a desktop has sent the stand-up
 - **Events**, once the phone holds a knowledge event
@@ -1157,8 +1155,11 @@ are the phone's views, so they lead with a glyph as the desktop's views do
 
 - **Five at most:** Material 3's navigation bar and Apple's tab bar both stop at
   five. At 360px five tabs leave each word 68px, and six leave 56px, where
-  Stand-up no longer fits. A phone that holds a stand-up, a notification and an
-  event draws the five: Today, Inbox, Notifications, Stand-up and Events.
+  Stand-up no longer fits. Since Journal joined the bar, a phone that holds a
+  stand-up, a notification and an event draws six: Today, Inbox, Journal,
+  Notifications, Stand-up and Events. That breaks this rule and is a known gap
+  until two destinations merge or one moves to the app bar; the ellipsis in
+  `app.css` cuts Stand-up meanwhile. Any two of the three draw five.
 - **Every word whole:** a word MUST NOT be shortened or set smaller to fit, because
   `font-size-sm` is the floor. Notifications fits no column of a bar of more than
   four tabs, which is why its tab is icon-only. The ellipsis in `app.css` stays as
@@ -1166,7 +1167,8 @@ are the phone's views, so they lead with a glyph as the desktop's views do
   no layout may rely on it.
 - **Every tab or none:** one tab with a picture beside tabs without reads as the
   one that is different. The glyphs are a sun for Today (the My Day glyph), an
-  inbox tray for Inbox and a target (Lucide `target`) for Stand-up. Notifications
+  inbox tray for Inbox, a scroll (Lucide `scroll-text`) for Journal and a target
+  (Lucide `target`) for Stand-up. Notifications
   takes a bell (Lucide `bell`) and Events a calendar (Lucide `calendar`). Stand-up
   and Notifications match the desktop's Goals and Notifications options.
 - **Glyph above the word:** the lit tab's glyph lights with its word. The word

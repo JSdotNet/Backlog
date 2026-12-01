@@ -112,6 +112,15 @@ public class MainActivity : MauiAppCompatActivity
             intent.SetAction(Intent.ActionMain);
             services?.GetService<CaptureOpenRequests>()?.Request();
         }
+
+        // A tap on the Journal widget of the home screen (JournalWidget): the layout opens the
+        // Journal tab on today with the composer focused. Set back to MAIN once read, as the
+        // shortcut's is, for the same reason.
+        if (intent?.Action == JournalWidget.Action)
+        {
+            intent.SetAction(Intent.ActionMain);
+            services?.GetService<JournalComposeRequests>()?.Request();
+        }
     }
 
     /// <summary>

@@ -83,7 +83,7 @@ between inherited ADRs 0005 and 0009.
 - **[0054 — Clarify outcomes follow GTD, and each item has one home](0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md)** *(proposed, built; amends 0026 §2 and §3, adds a tool to 0012's Inbox group)*
 - **[0055 — Calendar is a surface of its own that reads layers](0055-calendar-is-a-surface-of-its-own-that-reads-layers.md)** *(proposed, all three layers built; supersedes 0022 §1 for the Calendar; §2, §3, §6 and one Rejected bullet superseded by 0056, §4 amended by it)*
 - **[0056 — The Calendar owns its grid, and Tasks is one layer](0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md)** *(accepted, built; supersedes 0055 §2, §3, §6 in part, amends 0055 §4 and 0022 §2)*
-- **[0057 — Archify is retired, and Mermaid draws every chapter diagram](0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)** *(proposed, built by pull request #1913; supersedes 0034, resolves TDR 0001)*
+- **[0057 — Archify is retired, and Mermaid draws every chapter diagram](0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)** *(accepted, built by pull request #1913; supersedes 0034, resolves TDR 0001)*
 - **[0058 — Agents and devices authenticate by grant and key, the owner by GitHub sign-in](0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md)** *(accepted, built; amended by 0059; amends 0012 §1, 0043 §7 and 0044 §6, retires 0030 §6's exception, applies guideline 0013 to the MCP surface)*
 - **[0059 — Tokenless MCP calls get the scopes the person opens to them](0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md)** *(accepted, built; amends 0058 §3, §4 and §6)*
 - **[0060 — A renamed repository takes its new name as its alias, and what is keyed by the alias follows it](0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md)** *(proposed, not yet built)*
@@ -101,6 +101,8 @@ between inherited ADRs 0005 and 0009.
 - **[0072 — The Tasks pane groups by plan, and a plan is queued only as a whole](0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md)** *(accepted, built in PR #2018; changes 0038's queue popover into a docked column, extends 0032's My Day rule to plans)*
 - **[0073 — The bounded contexts are redrawn](0073-the-bounded-contexts-are-redrawn.md)** *(proposed, not yet built; Work, Insights, Repositories and Goals, Technology Stack dissolved; amends 0050 and 0072)*
 - **[0074 — Infrastructure is organised by technology, never by bounded context](0074-infrastructure-is-organised-by-technology-never-by-context.md)** *(proposed, not yet built; one `.Adapters` project per context; amends 0064 §1)*
+- **[0076 — The Brain gains a life lens, collections, a journal and books](0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md)** *(accepted, built by plan `brain-lens-journal-books` through pull request #2155; work/personal lens, collection tabs, File from the inbox area, book and journal notes; extends 0025, 0026 §3 and 0052)*
+- **[0077 — Review folders are read-only areas beside the devbook sections](0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md)** *(proposed, not yet built; a shared registry field, remarks, and record state inside `adr/` and `tdr/`; amends 0044 §1)*
 
 ## Inherited decisions
 

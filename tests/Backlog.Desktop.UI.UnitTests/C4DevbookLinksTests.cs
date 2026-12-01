@@ -305,6 +305,23 @@ public sealed class C4DevbookLinksTests : IDisposable
         Assert.Equal(DevbookDebtLifecycle.Resolved, states.Apply(debt).Lifecycle);
     }
 
+    /// <summary>A record of an arc42 folder pointed outside <c>.arc42</c> is spelled as
+    /// the surface reads it, and its stored state is still found under the path on
+    /// disk, which is the key the store holds it by.</summary>
+    [Fact]
+    public void A_record_of_a_folder_pointed_elsewhere_reads_its_state_by_its_path_on_disk()
+    {
+        var record = new C4LinkedRecord(".arc42/tdr/0001-debt.md", "TDR 0001: Debt", C4RecordKind.Debt, null, DevbookDebtLifecycle.Identified, [])
+        {
+            StoredAs = "defaults/arc42/tdr/0001-debt.md"
+        };
+
+        var subjects = new SessionDevbookSubjectStateStore();
+        Assert.False(subjects.SetState("repo", DevbookSubject.Debt("defaults/arc42/tdr/0001-debt.md"), "resolved", "test").IsRefused);
+
+        Assert.Equal(DevbookDebtLifecycle.Resolved, C4RecordStates.From(subjects.List("repo")).Apply(record).Lifecycle);
+    }
+
     // ---- harness ----------------------------------------------------------------
 
     /// <summary>A clone whose <c>.devbook/</c> holds the files given, keyed by their

@@ -111,7 +111,21 @@ public sealed class BrainPickup : IBrainPickup
             : !_drafter.IsAvailable ? _drafter.UnavailableReason ?? NoDrafter
             : null);
 
-    public async Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default)
+    public Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default) =>
+        CreateAsync(notePath, [line], life: null, cancellationToken);
+
+    public Task<BrainPickupResult> CreateTasksAsync(string notePath, IReadOnlyList<string> lines, string? life, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        return lines.Count == 0
+            ? Task.FromResult(BrainPickupResult.Failed("No action line is ticked, so no task was created."))
+            : CreateAsync(notePath, [.. lines], BrainLife.Parse(life), cancellationToken);
+    }
+
+    /// <summary>One draft task per line — the note's title for a null line — in
+    /// each repository the note names, each pointing back at the note, then every
+    /// id appended to its <c>tasks</c>.</summary>
+    private async Task<BrainPickupResult> CreateAsync(string notePath, IReadOnlyList<string?> lines, string? life, CancellationToken cancellationToken)
     {
         if (CreateTaskUnavailableReason is { } unavailable) return BrainPickupResult.Failed(unavailable);
         var tasks = _tasks!;
@@ -124,23 +138,26 @@ public sealed class BrainPickup : IBrainPickup
         var (repos, unknownRepo) = ResolveRepos(note.Repos);
         if (unknownRepo is not null) return BrainPickupResult.Failed($"The task was not created: `{unknownRepo}` {UnknownRepository}");
 
-        var title = BrainPickupText.TitleFromLine(line) ?? note.Title;
         var reference = BrainNoteAddress.Format(note.Path);
-        IReadOnlyList<string?> targets = repos.Count == 0 ? [null] : [.. repos];
+        IReadOnlyList<string?> repoTargets = repos.Count == 0 ? [null] : [.. repos];
+        var targets = lines
+            .SelectMany(line => repoTargets.Select(repo => (Title: BrainPickupText.TitleFromLine(line) ?? note.Title, Repo: repo)))
+            .ToList();
 
         // Appended after everything the person has ranked, as a routed item is.
         var order = (await tasks.ListAsync(cancellationToken).ConfigureAwait(false)).Count;
         var created = new List<Guid>(targets.Count);
 
-        foreach (var repo in targets)
+        foreach (var (title, repo) in targets)
         {
-            var saved = await tasks.SaveFromTextAsync(null, TaskText(title, repo), order++, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var saved = await tasks.SaveFromTextAsync(null, TaskText(title, repo, life), order++, cancellationToken: cancellationToken).ConfigureAwait(false);
             var stopped = saved switch
             {
                 Ok<SavedTaskDto>(var savedTask) => await ReferAsync(savedTask.Entry.Id).ConfigureAwait(false),
                 Error refused => created.Count == 0
                     ? BrainPickupResult.Failed($"The task was not created: {refused.Message}")
                     : await LinkTasksAsync(note.Path, created, $"Only {created.Count} of {targets.Count} tasks were created: {refused.Message}", cancellationToken).ConfigureAwait(false),
+                _ => BrainPickupResult.Failed("The task was not created: the backlog gave no answer."),
             };
             if (stopped is not null) return stopped;
         }
@@ -230,6 +247,41 @@ public sealed class BrainPickup : IBrainPickup
         }
     }
 
+    public async Task<int> RepointTasksAsync(IReadOnlyList<string> taskIds, string fromPath, string toPath, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(taskIds);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fromPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(toPath);
+        if (_tasks is not { } tasks) return 0;
+
+        var from = fromPath.Replace('\\', '/');
+        var repointed = 0;
+        foreach (var raw in taskIds.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Guid.TryParse(raw.Trim(), out var id) || await tasks.GetAsync(id, cancellationToken).ConfigureAwait(false) is not { } task) continue;
+
+            var moved = false;
+            var references = task.DevbookReferences
+                .Select(reference =>
+                {
+                    if (!BrainNoteAddress.TryParse(reference, out var address)
+                        || !string.Equals(address.Path, from, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return reference;
+                    }
+
+                    moved = true;
+                    return BrainNoteAddress.Format(toPath, address.Slug);
+                })
+                .ToList();
+            if (!moved) continue;
+
+            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not Error) repointed++;
+        }
+
+        return repointed;
+    }
+
     /// <summary>Appends every task made to the note's <c>tasks</c>, stopping at the
     /// first refusal: the writer refuses a block for good, so the rest would be too.</summary>
     private async Task<BrainPickupResult> LinkTasksAsync(string notePath, List<Guid> created, string? shortfall, CancellationToken cancellationToken)
@@ -268,12 +320,14 @@ public sealed class BrainPickup : IBrainPickup
     private static string Count(int tasks) => tasks == 1 ? "1 task" : $"{tasks} tasks";
 
     /// <summary>A draft task's entry text: the title on its line, then its type,
-    /// <c>!draft</c> and, for a repository, its <c>repo:</c>.</summary>
-    internal static string TaskText(string title, string? repo)
+    /// <c>!draft</c>, the note's life as a tag when it has one and, for a
+    /// repository, its <c>repo:</c>.</summary>
+    internal static string TaskText(string title, string? repo, string? life = null)
     {
         var text = new StringBuilder();
         text.Append("# ").Append(TitleLine(title)).Append('\n');
         text.Append("`task` `!draft`");
+        if (BrainLife.Parse(life) is { } tag) text.Append(" `#").Append(tag).Append('`');
         if (!string.IsNullOrWhiteSpace(repo)) text.Append(" `repo:").Append(repo.Trim()).Append('`');
         return text.Append('\n').ToString();
     }

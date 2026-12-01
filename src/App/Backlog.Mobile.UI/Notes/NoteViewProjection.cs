@@ -52,14 +52,32 @@ public sealed class NoteViewProjection : IDisposable
     /// the render thread.</summary>
     public event Action? Changed;
 
-    /// <summary>Every note still on the phone, newest change first. A note the
-    /// desktop archived or deleted is not among them.</summary>
+    /// <summary>Every note and meeting still on the phone, newest change first. A note
+    /// the desktop archived or deleted is not among them, and neither is a journal: it
+    /// is no Inbox note to the person (local ADR 0076 §7) — <see cref="Journals"/>
+    /// answers those.</summary>
     public IReadOnlyList<NoteViewRow> Notes()
     {
         lock (_rowsLock)
         {
-            return [.. _rows.Values.Where(row => !row.IsHidden).OrderByDescending(row => row.UpdatedAt)];
+            return [.. _rows.Values.Where(row => !row.IsHidden && !row.IsJournal).OrderByDescending(row => row.UpdatedAt)];
         }
+    }
+
+    /// <summary>Every journal note on the phone, one per day, newest day first.</summary>
+    public IReadOnlyList<NoteViewRow> Journals()
+    {
+        lock (_rowsLock)
+        {
+            return [.. _rows.Values.Where(row => !row.IsHidden && row.IsJournal).OrderByDescending(row => row.Title, StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>The journal note of <paramref name="day"/>, or null when the phone holds
+    /// none yet.</summary>
+    public NoteViewRow? Journal(DateOnly day)
+    {
+        lock (_rowsLock) return JournalOf(_rows, day);
     }
 
     /// <summary>The note, or null when the phone has none by that id or the
@@ -167,6 +185,85 @@ public sealed class NoteViewProjection : IDisposable
         var row = await WriteAsync(_ => (change, []), cancellationToken);
 
         return row!;
+    }
+
+    /// <summary>
+    /// Writes one line into today's journal (local ADR 0076 §7,
+    /// <c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>): stamped with the
+    /// time now, <c>- HH:MM [ ] text #work</c>, the task mark and the life tag only when
+    /// asked for. Today's journal note takes it as its last line, and is created —
+    /// titled with the day, <c>yyyy-MM-dd</c> — by the day's first line. Queued and
+    /// written into the view as any note edit is, so it is saved on the phone first.
+    /// Answers the journal note, or null for words that are blank.
+    /// <para>
+    /// <paramref name="photos"/> name files already placed in the outbox folder, as a
+    /// note's do: they are attached to the day's journal note in the same write, each
+    /// renamed after the line's time (<see cref="JournalLine.PhotoName"/>) so the
+    /// timeline can mark the line that brought it.
+    /// </para>
+    /// </summary>
+    public Task<NoteViewRow?> AppendJournalLineAsync(
+        string? text,
+        string? life = null,
+        bool isTask = false,
+        CancellationToken cancellationToken = default) =>
+        AppendJournalLineAsync(text, life, isTask, photos: null, cancellationToken);
+
+    /// <inheritdoc cref="AppendJournalLineAsync(string?, string?, bool, CancellationToken)"/>
+    public Task<NoteViewRow?> AppendJournalLineAsync(
+        string? text,
+        string? life,
+        bool isTask,
+        IReadOnlyList<AttachmentMetadata>? photos,
+        CancellationToken cancellationToken = default) =>
+        AppendJournalLineAsync(day: null, text, life, isTask, photos, cancellationToken);
+
+    /// <summary>
+    /// Writes one line into the journal of <paramref name="day"/>, today when null: a
+    /// past day opened from the Journal's past days is edited in the Today layout
+    /// (<c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>). The line is
+    /// stamped with the time now, as every line is — the stamp says when it was
+    /// written — and taken as that day's last line, the day's journal note created by
+    /// it when the phone holds none.
+    /// </summary>
+    public Task<NoteViewRow?> AppendJournalLineAsync(
+        DateOnly? day,
+        string? text,
+        string? life,
+        bool isTask,
+        IReadOnlyList<AttachmentMetadata>? photos,
+        CancellationToken cancellationToken = default)
+    {
+        var local = _clock.GetLocalNow().DateTime;
+        var time = TimeOnly.FromDateTime(local);
+        var line = JournalLine.Format(time, text, life, isTask);
+        if (line is null) return Task.FromResult<NoteViewRow?>(null);
+
+        var target = day ?? DateOnly.FromDateTime(local);
+        IReadOnlyList<AttachmentMetadata> named = [.. (photos ?? []).Select(photo => photo with { Name = JournalLine.PhotoName(time, photo.Name) })];
+
+        return WriteAsync(
+            rows =>
+            {
+                var now = _clock.GetUtcNow();
+
+                if (JournalOf(rows, target) is not { } current)
+                {
+                    return (NewNote(Guid.CreateVersion7(), JournalLine.TitleOf(target), line, named, now, NoteFold.JournalKind), [.. named.Select(file => file.Id)]);
+                }
+
+                var added = named.Where(file => current.Attachments.All(held => held.Id != file.Id)).ToList();
+                IReadOnlyList<AttachmentMetadata> files = [.. current.Attachments, .. added];
+                var body = string.IsNullOrEmpty(current.Body) ? line : current.Body.TrimEnd() + "\n" + line;
+                var stamp = now > current.UpdatedAt ? now : current.UpdatedAt.AddTicks(1);
+
+                return (new TaskChange(current.Id, stamp, DeletedAt: null, current.Note with
+                {
+                    ContentMd = body,
+                    Attachments = files.Count > 0 ? files : null,
+                }), [.. added.Select(file => file.Id)]);
+            },
+            cancellationToken);
     }
 
     /// <summary>
@@ -344,6 +441,18 @@ public sealed class NoteViewProjection : IDisposable
 
         Changed?.Invoke();
         return row;
+    }
+
+    /// <summary>The day's journal among <paramref name="rows"/>: the one titled with the
+    /// day, the oldest when two phones each started one.</summary>
+    private static NoteViewRow? JournalOf(IReadOnlyDictionary<Guid, NoteViewRow> rows, DateOnly day)
+    {
+        var title = JournalLine.TitleOf(day);
+        return rows.Values
+            .Where(row => !row.IsHidden && row.IsJournal && string.Equals(row.Title, title, StringComparison.Ordinal))
+            .OrderBy(row => row.Note.CreatedAt)
+            .ThenBy(row => row.Id)
+            .FirstOrDefault();
     }
 
     private string TitleOf(string? title, string? body, IReadOnlyList<AttachmentMetadata> files) =>

@@ -1,0 +1,155 @@
+@implements IAsyncDisposable
+@using Microsoft.JSInterop
+@inject IServiceProvider Services
+@inject IJSRuntime JS
+
+@*
+    Ctrl+J, anywhere in the app (local ADR 0076 §7): a small box that appends a line
+    to today's journal file and closes, leaving the screen behind it as it was. The
+    shell's layout renders it outside every page (ShellOverlay), so it outlives a
+    route and a takeover; the key is heard by components.js at the keydown, so the
+    browser's own Ctrl+J is refused before it acts.
+
+    Draws nothing until the key is pressed, and nothing at all in a host that
+    composes no journal.
+*@
+
+@if (Journal is not null)
+{
+    <Modal Open="@_open"
+           OpenChanged="OnOpenChanged"
+           Title="Jot into today's journal"
+           CssClass="brain-quick-jot"
+           TestId="brain-quick-jot">
+        <ChildContent>
+            <form class="brain-quick-jot__form" @onsubmit="JotAsync">
+                <TextField Label="Entry"
+                           Value="@_draft"
+                           ValueChanged="value => _draft = value"
+                           Placeholder="Jot it down…"
+                           HelpText="@Help"
+                           TestId="brain-quick-jot-text" />
+                <Alert Message="@_error" Role="alert" TestId="brain-quick-jot-error" />
+                <ButtonGroup AriaLabel="Jot actions" CssClass="brain-quick-jot__actions" TestId="brain-quick-jot-actions">
+                    <ToggleButton Pressed="_isTask"
+                                  PressedChanged="pressed => _isTask = pressed"
+                                  Title="Write the line as a task: it goes to the Inbox at the end of the day"
+                                  TestId="brain-quick-jot-task">→ task</ToggleButton>
+                    <AppButton Type="submit"
+                               Variant="ButtonVariant.Primary"
+                               Disabled="@(string.IsNullOrWhiteSpace(_draft) || _busy)"
+                               Busy="_busy"
+                               BusyLabel="Adding"
+                               TestId="brain-quick-jot-add">Add</AppButton>
+                </ButtonGroup>
+            </form>
+        </ChildContent>
+    </Modal>
+}
+
+@code {
+    /// <summary>The key, with Ctrl, that opens the box.</summary>
+    public const string Key = "j";
+
+    private DotNetObjectReference<BrainQuickJot>? _self;
+    private bool _open;
+    private bool _busy;
+    private bool _isTask;
+    private string? _draft;
+    private string? _error;
+
+    private IBrainJournal? Journal => Services.GetService<IBrainJournal>();
+
+    private IBrainLifeLensChoice? LifeLens => Services.GetService<IBrainLifeLensChoice>();
+
+    private TimeProvider Clock => Services.GetService<TimeProvider>() ?? TimeProvider.System;
+
+    private BrainLifeLens Lens => LifeLens?.Lens ?? BrainLifeLens.All;
+
+    private string Help
+    {
+        get
+        {
+            var path = BrainJournalText.DayPath(DateOnly.FromDateTime(Clock.GetLocalNow().DateTime));
+            return Lens.Life() is { } life ? $"Appended to {path}, tagged #{life}." : $"Appended to {path}.";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || Journal is null) return;
+
+        _self = DotNetObjectReference.Create(this);
+        try
+        {
+            await JS.InvokeVoidAsync("backlogCtrlShortcuts.register", Key, _self);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // A host without the component library's script has no shortcut to offer.
+        }
+    }
+
+    /// <summary>Ctrl+J, from components.js: opens the box.</summary>
+    [JSInvokable]
+    public Task OnCtrlShortcutAsync(string key)
+    {
+        if (!string.Equals(key, Key, StringComparison.OrdinalIgnoreCase) || Journal is null) return Task.CompletedTask;
+
+        return InvokeAsync(() =>
+        {
+            _open = true;
+            _error = null;
+            StateHasChanged();
+        });
+    }
+
+    private Task OnOpenChanged(bool open)
+    {
+        // Closing keeps what was typed: an Escape pressed by mistake should not
+        // cost the thought.
+        _open = open && Journal is not null;
+        return Task.CompletedTask;
+    }
+
+    private async Task JotAsync()
+    {
+        if (_busy || Journal is not { } journal || string.IsNullOrWhiteSpace(_draft)) return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            var appended = await journal.AppendAsync(new BrainJournalEntry(Clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask));
+            if (!appended.Written)
+            {
+                _error = appended.Error;
+                return;
+            }
+
+            _draft = string.Empty;
+            _isTask = false;
+            _open = false;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_self is null) return;
+
+        try
+        {
+            await JS.InvokeVoidAsync("backlogCtrlShortcuts.unregister", Key);
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException)
+        {
+            // The page is going away with the listener.
+        }
+
+        _self.Dispose();
+    }
+}

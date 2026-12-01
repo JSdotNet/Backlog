@@ -15,9 +15,10 @@ leaves the repository with the code that ran it. This record supersedes ADR 0034
 ```meta
 ```
 
-Proposed, 2026-11-19, by the flow-spec run of step 5 of the `codebase-pruning` plan,
-run unattended. The repository owner took the decision before the plan was imported;
-this record writes it down. The code is removed by a `flow-code` run of its own.
+Accepted, 2026-12-01, by the repository owner: decided in entry 19 of the
+`codebase-pruning` plan and recorded by entry 21's flow-spec run. Proposed on
+2026-11-19 by the flow-spec run of step 5 of that plan. **Built** by pull request
+#1913, merged into `main` through #1924.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. Number 0056 was skipped, because an open branch claims it.
@@ -130,7 +131,7 @@ Neutral:
 ```meta
 ```
 
-Look for these once the code is removed:
+Checked on 2026-12-01 against `main`:
 
 1. **Nothing Archify is left.** No `tools/archify/`, no `archify-artifacts.mjs`, no
    `archify-diagrams` flag and no `_archify/` folder under `.devbook/`.
@@ -139,6 +140,10 @@ Look for these once the code is removed:
 3. **Another repository's files stay quiet.** A context holding an `_archify` folder
    lists none of it, and `ext.archify.*` metadata is shown as another tool's.
 
+Item 3's `ext.*` half holds in the shared metadata component. The Devbook pane's
+views draw no secondary metadata fields at all, so the pane shows no `ext` row; that
+is a gap in the Devbook requirements, not an Archify leftover.
+
 ## History
 
 ```meta
@@ -146,4 +151,5 @@ Look for these once the code is removed:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | Accepted. The Verification list was checked against `main`: items 1 and 2 hold, and item 3 holds except that the pane draws no `ext` row. | Archify left the code in pull request #1913. Entry 19 of the `codebase-pruning` plan decided to accept it. |
 | 2026-11-19 | Proposed: Archify is retired, the app draws chapter diagrams with Mermaid only, and `tools/archify` leaves the repository. Supersedes ADR 0034 and resolves TDR 0001. | The flag was off by default, the pictures cost upkeep on every fence edit, and the code was the repository's largest removable part. Step 5 of the `codebase-pruning` plan. |

@@ -9,7 +9,8 @@
 // it declares none, then every other top folder holding a note, minus the
 // folders its `Ignore` section lists (local ADR 0026 §2). A note adds three
 // fields — `para`, `repos` and `tasks` — its top block may name a fourth,
-// `review` (local ADR 0054 §6), kept as written, and it may link into a repository devbook
+// `review` (local ADR 0054 §6), kept as written, a file keeps its `life` (local
+// ADR 0076 §1) from its field or its folders, and it may link into a repository devbook
 // with `repo:<alias>/<devbook path>[#slug]` (local ADR 0027 §6), which no Brain
 // database can resolve: those links are stored as edges whose target is no node.
 //
@@ -34,20 +35,21 @@ const AREAS_HEADING = 'areas';
 /** The heading the folders that are never areas are listed under. */
 const IGNORE_HEADING = 'ignore';
 
+/** The heading the lens folders are listed under (local ADR 0076 §2). */
+const LENS_HEADING = 'lens';
+
 /** The PARA set, in reading order: the areas of a Brain that declares none. */
 export const PARA_AREAS = Object.freeze([
     { name: 'Inbox', folder: '_inbox', order: 1 },
     { name: 'Projects', folder: 'projects', order: 2 },
-    { name: 'Someday', folder: 'someday', order: 3 },
-    { name: 'Areas', folder: 'areas', order: 4 },
-    { name: 'Resources', folder: 'resources', order: 5 },
-    { name: 'People', folder: 'people', order: 6 },
-    { name: 'Journal', folder: 'journal', order: 7 },
-    { name: 'Archive', folder: 'archive', order: 8 },
+    { name: 'Areas', folder: 'areas', order: 3 },
+    { name: 'Resources', folder: 'resources', order: 4 },
+    { name: 'Someday', folder: 'someday', order: 5 },
+    { name: 'Archive', folder: 'archive', order: 6 },
 ]);
 
 /** The node attributes a Brain adds to the devbook's list attributes. */
-export const BRAIN_ATTRIBUTES = ['para', 'repos', 'tasks', 'review'];
+export const BRAIN_ATTRIBUTES = ['para', 'repos', 'tasks', 'review', 'life'];
 
 /** The lists a note may write as a YAML block list — the field with no value,
  *  then one `- item` line per value — as well as `[a, b]`. The devbook parse
@@ -156,10 +158,12 @@ function sectionCandidates(markdown, headingName) {
             const nameColumn = header.findIndex((cell) => cell === 'area' || cell === 'name');
             const orderColumn = header.indexOf('order');
             const orderText = orderColumn >= 0 && orderColumn < row.length ? row[orderColumn] : '';
+            const lifeColumn = header.indexOf('life');
             candidates.push({
                 name: nameColumn >= 0 && nameColumn < row.length ? row[nameColumn] : null,
                 folder: unquote(row[folderColumn]),
                 order: ORDER_NUMBER.test(orderText) ? Number(orderText) : null,
+                life: lifeColumn >= 0 && lifeColumn < row.length ? unquote(row[lifeColumn]) : null,
             });
             continue;
         }
@@ -225,6 +229,25 @@ export function ignoredFolders(markdown) {
 }
 
 /**
+ * The lens folders `markdown` lists under its `Lens` heading (local ADR 0076
+ * §2): table rows with a `Folder` column and a `Life` column reading `work` or
+ * `personal`, in any case. A row with another life, or a folder that is not one
+ * plain segment, is skipped; a folder listed twice counts once.
+ * `BrainConventions.Lens` is its twin.
+ */
+export function lensFolders(markdown) {
+    const seen = new Set();
+    const lens = [];
+    for (const { folder, life } of sectionCandidates(markdown, LENS_HEADING)) {
+        const value = asLife(life);
+        if (!isAreaFolder(folder) || value === null || seen.has(caseKey(folder))) continue;
+        seen.add(caseKey(folder));
+        lens.push({ folder, life: value });
+    }
+    return lens;
+}
+
+/**
  * A folder name as .NET's `StringComparer.OrdinalIgnoreCase` sees it: each code
  * point upper-cased on its own by simple case mapping. A code point whose upper
  * case is longer (`ß`) is kept, and so is dotless `ı` (U+0131), which .NET
@@ -262,22 +285,44 @@ const folderOrder = (left, right) => ordinal(caseKey(left), caseKey(right)) || o
 export async function resolveAreas(declared, ignored, topFolders, holdsNote) {
     const leading = declared.length ? declared : PARA_AREAS;
     const skipped = new Set(ignored.map(caseKey));
+    const present = [...new Set(topFolders.filter((folder) => isAreaFolder(folder) && !skipped.has(caseKey(folder))))].sort(folderOrder);
     const named = new Set(leading.map((area) => caseKey(area.folder)));
 
-    const kept = leading.filter((area) => !skipped.has(caseKey(area.folder)));
+    // One area is one tab whatever its folder's case or a leading `_`: a declared
+    // area whose folder is missing takes the one on disk that reads the same.
+    const kept = [];
+    for (const area of leading.filter((area) => !skipped.has(caseKey(area.folder)))) {
+        const folder = present.some((candidate) => caseKey(candidate) === caseKey(area.folder))
+            ? undefined
+            : present.find((candidate) => !named.has(caseKey(candidate)) && sameArea(candidate, area.folder));
+        if (folder !== undefined) named.add(caseKey(folder));
+        kept.push(folder === undefined ? area : { ...area, folder });
+    }
+
     const candidates = [];
-    for (const folder of topFolders) {
-        if (!isAreaFolder(folder) || skipped.has(caseKey(folder)) || named.has(caseKey(folder))) continue;
+    for (const folder of present) {
+        if (named.has(caseKey(folder))) continue;
         named.add(caseKey(folder));
         candidates.push(folder);
     }
-    candidates.sort(folderOrder);
 
     const areas = kept.map((area, index) => ({ ...area, order: index + 1 }));
+    const names = new Set(areas.map((area) => caseKey(area.name)));
     for (const folder of candidates) {
-        if (await holdsNote(folder)) areas.push({ name: nameFor(folder), folder, order: areas.length + 1 });
+        if (!(await holdsNote(folder))) continue;
+        const name = nameFor(folder);
+        const unique = !names.has(caseKey(name));
+        names.add(caseKey(name));
+        areas.push({ name: unique ? name : folder, folder, order: areas.length + 1 });
     }
     return areas;
+}
+
+/** Whether two folders name one area: equal once the `_`, `-` and spaces at
+ *  either end are dropped, ignoring case. `BrainConventions.SameArea` is its twin. */
+export function sameArea(left, right) {
+    const key = (folder) => caseKey(folder.replace(/^[_\- ]+|[_\- ]+$/g, ''));
+    return key(left) === key(right);
 }
 
 /** Whether a directory entry leads to a folder. A link is told by its target,
@@ -512,6 +557,7 @@ export function repoLinkEdges(relPath, markdown, chapters) {
  */
 export async function loadBrainGenerator(brainRoot, base) {
     const areas = await readBrainAreas(brainRoot);
+    const lens = lensFolders(await readConventions(brainRoot));
     const present = [];
     for (const area of areas) {
         if (await isDirectory(path.join(brainRoot, area.folder))) present.push(area.folder);
@@ -547,7 +593,7 @@ export async function loadBrainGenerator(brainRoot, base) {
                 const file = byId.get(relPath);
                 const top = chapters.find((chapter) => chapter.level === 1);
                 const fileMeta = withBlockLists(top?.meta ?? null, top?.metaRaw);
-                if (file) applyBrainFields(file, fileMeta, folder, true);
+                if (file) applyBrainFields(file, fileMeta, folder, true, relPath, lens);
 
                 const claimed = new Set();
                 for (const chapter of chapters) {
@@ -592,7 +638,7 @@ export async function loadBrainGenerator(brainRoot, base) {
  *  A file also keeps its top block's `review` as `String(value)` writes it:
  *  whether it is a date is the reader's question, so an unreadable one is stored
  *  and reported there as a warning, never refused here (local ADR 0054 §6). */
-function applyBrainFields(node, meta, area, isFile) {
+function applyBrainFields(node, meta, area, isFile, relPath = null, lens = []) {
     const para = meta?.para;
     if (para !== null && para !== undefined) node.para = String(para);
     else if (area !== null) node.para = area;
@@ -610,6 +656,42 @@ function applyBrainFields(node, meta, area, isFile) {
     const review = isFile && meta?.review !== null && meta?.review !== undefined ? String(meta.review) : '';
     if (review.length) node.review = [review];
     else delete node.review;
+
+    const life = isFile ? noteLife(meta?.life, relPath, lens) : null;
+    if (life) node.life = [life];
+    else delete node.life;
+}
+
+/** The two lives a note may have (local ADR 0076 §1). */
+const LIVES = ['work', 'personal'];
+
+/** A value as a life, trimmed and in any case, or null. */
+function asLife(value) {
+    if (value === null || value === undefined) return null;
+    const life = String(value).trim().toLowerCase();
+    return LIVES.includes(life) ? life : null;
+}
+
+/** A note's life: its top block's `life` field, else the life of the lens
+ *  folder (`lensFolders`) its top folder is, by name in any case, else the
+ *  first folder in its path, from the root, named `work` or `personal` in any
+ *  case — the file's own name is no folder. `BrainLife.Of` in `BrainLife.cs` is
+ *  the C# twin. */
+export function noteLife(field, relPath, lens = []) {
+    const fromField = asLife(field);
+    if (fromField) return fromField;
+
+    const segments = String(relPath ?? '').split(/[\\/]+/).filter(Boolean);
+    if (segments.length > 1) {
+        const listed = lens.find((folder) => caseKey(folder.folder) === caseKey(segments[0]));
+        const fromLens = listed ? asLife(listed.life) : null;
+        if (fromLens) return fromLens;
+    }
+    for (const segment of segments.slice(0, -1)) {
+        const life = asLife(segment);
+        if (life) return life;
+    }
+    return null;
 }
 
 /** Every `.md` under `folder`, as the generator's graph walk finds them. A

@@ -229,6 +229,10 @@ public static class C4DslReader
         private readonly HashSet<string> _ids = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _viewKeys = new(StringComparer.OrdinalIgnoreCase);
 
+        // The drawing's deployment environments by assigned identifier: a deployment
+        // view may name its environment either way, and elements carry the name.
+        private readonly Dictionary<string, string> _environmentNames = new(StringComparer.OrdinalIgnoreCase);
+
         // The generator's own bookkeeping: its named elements by lower-cased
         // identifier, first declaration first; the ids it made up; the instances
         // whose target is resolved once the whole model is read.
@@ -376,10 +380,14 @@ public static class C4DslReader
                         continue;
                     }
 
-                    if (!_generator && ReferenceEquals(keyword, head))
+                    // `production = deploymentEnvironment "Azure"` is as valid as the
+                    // bare form; the drawing matches views on the name, not the identifier.
+                    if (!_generator)
                     {
-                        var environment = Values(parts, 1).FirstOrDefault() ?? "Default";
-                        if (hasBlock) ParseDeployment(new Environment(null, environment), null, group);
+                        var assigned = ReferenceEquals(keyword, head) ? null : head.Text;
+                        var environment = Values(parts, KeywordIndex(parts) + 1).FirstOrDefault() ?? "Default";
+                        if (assigned is not null) _environmentNames.TryAdd(assigned, environment);
+                        if (hasBlock) ParseDeployment(new Environment(assigned, environment), null, group);
                         continue;
                     }
                 }
@@ -519,7 +527,7 @@ public static class C4DslReader
 
             var id = _generator
                 ? GeneratorId(assigned ?? $"~{GeneratorSlug(name)}", parent, environment)
-                : DrawingId(assigned ?? Anonymous(name), parent);
+                : DrawingId(assigned ?? Anonymous(name), parent, environment);
 
             var element = new C4Element(id, kind, name, description, technology, tags, parent?.Id, group, null, environment?.Name)
             {
@@ -550,7 +558,7 @@ public static class C4DslReader
             // itself, so reusing that identifier would shadow the container.
             var id = _generator
                 ? GeneratorId(assigned ?? $"~{GeneratorSlug(target!)}-instance", parent, environment)
-                : DrawingId(assigned ?? Anonymous($"{target}-instance"), parent);
+                : DrawingId(assigned ?? Anonymous($"{target}-instance"), parent, environment);
 
             var element = new C4Element(
                 id,
@@ -582,8 +590,13 @@ public static class C4DslReader
             return element;
         }
 
-        private string DrawingId(string local, C4Element? parent) =>
-            _hierarchical && parent is not null ? $"{parent.Id}.{local}" : local;
+        /// <summary>The drawing's identifier: under hierarchical identifiers, under
+        /// its parent, or at the top of a named environment under the environment.</summary>
+        private string DrawingId(string local, C4Element? parent, Environment? environment = null)
+        {
+            var prefix = parent?.Id ?? environment?.Id;
+            return _hierarchical && prefix is not null ? $"{prefix}.{local}" : local;
+        }
 
         /// <summary>The generator's identifier: an unnamed element is always under
         /// its parent, and under hierarchical identifiers everything is under its
@@ -736,6 +749,8 @@ public static class C4DslReader
                 ParseGeneratorView(kind, head, key, scope, description, environment, hasBlock);
                 return;
             }
+
+            if (environment is not null && _environmentNames.TryGetValue(environment, out var named)) environment = named;
 
             var includes = new List<string>();
             var excludes = new List<string>();
