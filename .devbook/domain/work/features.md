@@ -905,7 +905,7 @@ List** toggle switches to its rows, and a run line names the plan branch the run
 on, as `Lands on plan/zero-trust-auth · Unattended, asks nothing`.
 
 A row in the Tasks list
-[shows its status as text and ends in copy and queue](requirements.md#requirement-a-row-shows-its-status-as-text-and-ends-in-copy-and-queue).
+[keeps its status pill and ends in copy and queue](requirements.md#requirement-a-row-keeps-its-status-pill-and-ends-in-copy-and-queue).
 
 ### Manual ordering
 
