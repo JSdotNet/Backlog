@@ -1,0 +1,91 @@
+@*
+    The plan card's "Add to an existing plan…" picker
+    (.devbook/domain/inbox/features.md#ai-triage-cards): the open plans already in
+    the backlog, by title with the tag beside it, sorted by title. Choosing one routes
+    the item and the captures the card groups with it into that plan, each as a single
+    route carrying its tag — never an import, which would clear the plan's not-started
+    entries. The list is read each time the picker opens; with none, it says so.
+*@
+
+<Modal Open="@Open"
+       OpenChanged="OnOpenChangedAsync"
+       Title="Add to an existing plan"
+       CssClass="inbox-pane__dialog"
+       TestId="inbox-plan-dialog">
+    <ChildContent>
+        <div class="inbox-pane__picker-dialog" data-testid="inbox-plan-picker">
+            @* Nothing until the read answers, so "no plans" never flashes first. *@
+            @if (_loaded && _plans.Count == 0)
+            {
+                <Alert BaseClass="inbox-pane__note"
+                       Role="status"
+                       Message="There are no plans yet. Make the plan instead to start one."
+                       TestId="inbox-plan-none" />
+            }
+            else if (_loaded)
+            {
+                <MenuList Items="@Choices"
+                          AriaLabel="Plans"
+                          FocusFirstItem="true"
+                          CssClass="inbox-pane__picker-menu"
+                          TestId="inbox-plan-choices"
+                          OnItemSelected="OnChosenAsync" />
+            }
+        </div>
+    </ChildContent>
+</Modal>
+
+@code {
+    [Parameter, EditorRequired]
+    public InboxDesktopState State { get; set; } = default!;
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    /// <summary>The prefix of every row's id; the rest is the row's index in
+    /// <see cref="_plans"/>, so a tag never has to survive an id.</summary>
+    public const string ChoicePrefix = "plan-";
+
+    private IReadOnlyList<InboxBacklogPlanDto> _plans = [];
+
+    private bool _loaded;
+
+    private bool _loadedForOpen;
+
+    private IReadOnlyList<MenuItem> Choices =>
+        [.. _plans.Select((plan, index) => new MenuItem(ChoicePrefix + index, $"{plan.Title} · {plan.Tag}"))];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!Open)
+        {
+            _loadedForOpen = false;
+            return;
+        }
+
+        if (_loadedForOpen) return;
+
+        _loadedForOpen = true;
+        _loaded = false;
+        _plans = await State.LoadExistingPlansAsync();
+        _loaded = true;
+    }
+
+    private Task OnChosenAsync(MenuItem choice) =>
+        choice.Id.StartsWith(ChoicePrefix, StringComparison.Ordinal)
+        && int.TryParse(choice.Id.AsSpan(ChoicePrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var index)
+        && index < _plans.Count
+            ? AddAsync(_plans[index])
+            : Task.CompletedTask;
+
+    private async Task AddAsync(InboxBacklogPlanDto plan)
+    {
+        await OnOpenChangedAsync(false);
+        await State.AddTriagePlanToExistingAsync(plan.Tag);
+    }
+
+    private Task OnOpenChangedAsync(bool open) => OpenChanged.InvokeAsync(open);
+}

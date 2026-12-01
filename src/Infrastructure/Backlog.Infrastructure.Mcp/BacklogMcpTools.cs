@@ -1,6 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks;
@@ -280,9 +279,10 @@ public static class BacklogMcpTools
         typeof(NotificationTools),
         [NotificationTools.Notify, NotificationTools.Ask, NotificationTools.GetAnswer, NotificationTools.Close]);
 
-    /// <summary>The Inbox's captures, and capturing into it, behind the Inbox pane's key.</summary>
+    /// <summary>The Inbox's captures, and capturing into it: no flag gates them, so they are
+    /// always listed.</summary>
     public static McpToolGroup Inbox { get; } = new(
-        InboxFeatures.Pane,
+        FeatureKey: null,
         typeof(InboxTools),
         [InboxTools.ListInboxItems, InboxTools.ReadInboxItem, InboxTools.ArchiveInboxItem, InboxTools.CaptureToInbox]);
 

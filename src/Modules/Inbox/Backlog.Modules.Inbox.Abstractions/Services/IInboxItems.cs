@@ -213,6 +213,16 @@ public interface IInboxItems
     /// exactly once, and a failure on the Tasks side leaves it open.</summary>
     Task<Result<InboxRoutedDto>> RouteDoneNowAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>"Add to an existing plan…": routes the item as
+    /// <see cref="RouteToBacklogAsync(Guid, string?, InboxRouteScheduleDto?, CancellationToken)"/>
+    /// does — one entry per repository, saved one by one, never imported —
+    /// every entry carrying <paramref name="planTag"/>, an existing plan's
+    /// <c>+tag</c> (<see cref="IBacklogPlanSource"/>), so it joins that plan
+    /// and leaves the plan's other entries as they are. A tag entry text cannot
+    /// carry answers <see cref="InboxErrors.PlanTagInvalidCode"/> and routes
+    /// nothing. Its undo is Move to backlog's.</summary>
+    Task<Result<InboxRoutedDto>> RouteToPlanAsync(Guid id, string planTag, CancellationToken cancellationToken = default);
+
     /// <summary>Waiting for (local ADR 0054 §4): routes the item as
     /// <see cref="RouteToBacklogAsync(Guid, string?, InboxRouteScheduleDto?, CancellationToken)"/>
     /// does — one task per repository, with <paramref name="schedule"/>'s due date
