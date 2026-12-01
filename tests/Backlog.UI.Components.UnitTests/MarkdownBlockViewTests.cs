@@ -82,11 +82,16 @@ public sealed class MarkdownBlockViewTests
             .Add(view => view.Block, new MdCode("var x = 1;", "csharp"))
             .Add(view => view.CodeCssClass, "devbook-code"));
 
-        Assert.Equal("devbook-code", code.Find("pre").GetAttribute("class"));
+        Assert.Contains("devbook-code", code.Find("pre").ClassList);
 
-        // The `code` inside a `pre` has never carried a class, and dressing the
-        // `pre` must not give it one.
-        Assert.Null(code.Find("pre code").GetAttribute("class"));
+        // A fence no grammar reads keeps the plain pair: the hook's class on the
+        // `pre`, and none on the `code` inside it.
+        var listing = context.Render<MarkdownBlockView>(parameters => parameters
+            .Add(view => view.Block, new MdCode("as written", "text"))
+            .Add(view => view.CodeCssClass, "devbook-code"));
+
+        Assert.Equal("devbook-code", listing.Find("pre").GetAttribute("class"));
+        Assert.Null(listing.Find("pre code").GetAttribute("class"));
 
         var divider = context.Render<MarkdownBlockView>(parameters => parameters
             .Add(view => view.Block, new MdDivider())
@@ -100,6 +105,24 @@ public sealed class MarkdownBlockViewTests
 
         Assert.Equal("devbook-list", list.Find("ul").GetAttribute("class"));
         Assert.Empty(list.FindAll(".md-list"));
+    }
+
+    [Fact]
+    public void A_fence_in_a_known_language_is_coloured_and_says_exactly_what_it_said()
+    {
+        using var context = new BunitContext();
+
+        const string source = "public static class Endpoint\n{\n    // maps it\n    var name = \"x\";\n}";
+
+        var view = context.Render<MarkdownBlockView>(parameters => parameters
+            .Add(block => block.Block, new MdCode(source, "csharp")));
+
+        Assert.NotEmpty(view.FindAll("pre.md-code .code-token--keyword"));
+        Assert.Equal("// maps it", view.Find(".code-token--comment").TextContent);
+        Assert.Equal("\"x\"", view.Find(".code-token--string").TextContent);
+
+        // Colour only: every line is still there, in order, indentation and all.
+        Assert.Equal(source.Split('\n'), view.FindAll(".code-view__line").Select(line => line.TextContent));
     }
 
     [Fact]

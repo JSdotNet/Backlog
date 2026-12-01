@@ -9,7 +9,7 @@
     <Story Name="A fence that names a diagram becomes one"
            Description="The whole of the integration is one line in MarkdownView: an MdCode whose language DiagramView recognises is handed to DiagramView, and everything else becomes a `pre.md-code`. The parser is not involved and does not need to be — it already captured the language off the opening fence, and a diagram is a code block that happens to be drawable.
 
-Nothing about the surrounding body changes. The prose above and below is parsed as prose, the diagram sits in the flow where it was written, and the block keeps the fence's own language on its header."
+Nothing about the surrounding body changes. The prose above and below is parsed as prose, and the diagram sits in the flow where it was written, with no caption: the heading above it says what it is of."
            Code="@IntegrationCode"
            Source="@FlowchartSample">
         <MarkdownStory Source="@FlowchartSample" TestId="markdown-diagram-flowchart" />
@@ -19,7 +19,7 @@ Nothing about the surrounding body changes. The prose above and below is parsed 
            Code="@LanguagesCode"
            Description="Two questions with different answers. `IsDiagram` decides whether a fence goes to `DiagramView` at all; `CanRender` decides whether `DiagramView` can draw it.
 
-Mermaid answers yes to both. PlantUML and Graphviz answer yes to the first and no to the second, so they get the diagram frame and its caption and then show their source. Anything else renders as an ordinary code block."
+Mermaid answers yes to both. PlantUML and Graphviz answer yes to the first and no to the second, so they get a caption naming the language and then show their source. Anything else renders as a code block, coloured when the highlighter has a grammar for it."
            SourceLabel="Every fence above">
         <SourceContent>
             <div class="sb-stack">

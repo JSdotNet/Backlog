@@ -3580,57 +3580,138 @@
         const styles = getComputedStyle(document.documentElement);
         const token = (name, fallback) => styles.getPropertyValue(name).trim() || fallback;
 
-        const primary = token('--color-primary', '#F2C14E');
+        const page = token('--color-background', '#121214');
         const surface = token('--color-background-alt', '#202023');
         const raised = token('--color-background-raised', '#353539');
         const ink = token('--color-text-primary', '#F8F9FA');
-        const inverse = token('--color-text-inverse', '#212529');
-        const line = token('--color-border-strong', '#737379');
+        const muted = token('--color-text-secondary', '#B9BDC1');
+        const strong = token('--color-border-strong', '#737379');
+        const border = token('--color-border', '#545459');
 
         return {
             darkMode: true,
-            background: token('--color-background', '#121214'),
+            background: page,
             fontFamily: token('--font-family-base', 'sans-serif'),
+            fontSize: '14px',
 
-            // Nodes carry the brand colour rather than mermaid's washed lavender,
-            // which is what made the diagrams recede into the page.
-            primaryColor: primary,
-            primaryTextColor: inverse,
-            primaryBorderColor: token('--color-primary-dark', '#D4A72C'),
+            // The cards, lines and labels the Domain view draws its own flows with
+            // (.domain-flow__box, __line, __label): a raised card in a strong
+            // border, a muted line, a muted label on the page. Mermaid is the only
+            // renderer of a fence (local ADR 0057), so this is how a chapter's
+            // diagram and the figure drawn from the same chapter look alike.
+            primaryColor: raised,
+            primaryTextColor: ink,
+            primaryBorderColor: strong,
 
             secondaryColor: raised,
             secondaryTextColor: ink,
-            secondaryBorderColor: line,
+            secondaryBorderColor: strong,
             tertiaryColor: surface,
             tertiaryTextColor: ink,
-            tertiaryBorderColor: line,
+            tertiaryBorderColor: strong,
 
-            mainBkg: primary,
+            mainBkg: raised,
             secondBkg: raised,
-            lineColor: line,
+            lineColor: muted,
             textColor: ink,
-            nodeBorder: token('--color-primary-dark', '#D4A72C'),
-            clusterBkg: surface,
-            clusterBorder: token('--color-border', '#545459'),
+            nodeBorder: strong,
+            clusterBkg: page,
+            clusterBorder: border,
             titleColor: ink,
-            edgeLabelBackground: surface,
+            edgeLabelBackground: page,
 
             // Sequence diagrams name almost everything separately.
-            actorBkg: primary,
-            actorBorder: token('--color-primary-dark', '#D4A72C'),
-            actorTextColor: inverse,
-            actorLineColor: line,
-            signalColor: ink,
-            signalTextColor: ink,
+            actorBkg: raised,
+            actorBorder: strong,
+            actorTextColor: ink,
+            actorLineColor: border,
+            signalColor: muted,
+            signalTextColor: muted,
             labelBoxBkgColor: raised,
-            labelBoxBorderColor: line,
+            labelBoxBorderColor: border,
             labelTextColor: ink,
-            loopTextColor: ink,
-            noteBkgColor: token('--color-info', '#0A2C31'),
-            noteTextColor: ink,
-            noteBorderColor: token('--color-info', '#38BDF8'),
-            sequenceNumberColor: inverse
+            loopTextColor: muted,
+            activationBkgColor: surface,
+            activationBorderColor: strong,
+            noteBkgColor: raised,
+            noteTextColor: muted,
+            noteBorderColor: border,
+            sequenceNumberColor: page
         };
+    }
+
+    /**
+     * What the theme variables cannot say: the corners, the weights and the
+     * dashes the Domain view's figures and the C4 views share. Written into each
+     * drawing's own style, so var() reaches the live tokens, and before Mermaid
+     * measures the labels, so a weight changes the size of the card it is in.
+     *
+     * The C4 rules restate the one grey Mermaid writes on every relationship,
+     * as an attribute a rule outranks, in the C4 views' line and label colours.
+     */
+    const backlogMermaidThemeCss = `
+        .node rect, .node .basic.label-container { rx: 10px; ry: 10px; stroke-width: 1px; }
+        .node polygon, .node circle, .node path { stroke-width: 1px; }
+        .node .nodeLabel { font-weight: 600; }
+        .flowchart-link, .transition, .relation { stroke-width: 1.5px; }
+        .edgeLabel, .edgeLabel p, .edgeLabel span { color: var(--color-text-secondary); font-size: 12px; }
+        .edgeLabel p { padding: 0 4px; }
+        .edgeLabel rect { opacity: 1; }
+        .edgeLabel .label rect { fill: var(--color-background); }
+        .edgeLabel .label span, .labelBkg { background: var(--color-background); }
+        .edgeTerminals foreignObject { overflow: visible; }
+        .edgeTerminals p { padding: 0; line-height: 1; }
+        .cluster rect { rx: 10px; ry: 10px; fill: none; stroke-dasharray: 6 5; }
+        .cluster-label, .cluster-label span { color: var(--color-text-secondary); font-weight: 600; }
+        rect.actor { rx: 10px; ry: 10px; stroke-width: 1px; }
+        text.actor > tspan { font-weight: 600; }
+        .actor-line { stroke-width: 1px; stroke-dasharray: 4 4; }
+        .messageLine0, .messageLine1 { stroke-width: 1.5px; }
+        .note { rx: 8px; ry: 8px; }
+        .loopLine { stroke-dasharray: none; stroke-width: 1px; }
+        .statediagram-state rect.basic { rx: 10px; ry: 10px; }
+        &[aria-roledescription="c4"] text { font-family: var(--font-family-base) !important; }
+        line[stroke="#444444"], path[stroke="#444444"] { stroke: var(--chart-axis); }
+        text[fill="#444444"] { fill: var(--chart-ink-muted); }
+    `;
+
+    // Elements inside a C4 fence are coloured by configuration rather than by the
+    // theme, one pair per kind, in the three tiers the C4 views draw: the subject
+    // strongest, a person quiet in a full-strength border, and what is outside with
+    // no fill at all.
+    //
+    // Mermaid writes these as fill and stroke attributes, and an attribute takes
+    // no var(), so each token is resolved to the colour it computes to — the ramp
+    // is a color-mix() of the primary and the chart surface.
+    function backlogMermaidC4Config() {
+        const probe = document.createElement('span');
+        probe.style.display = 'none';
+        document.body.appendChild(probe);
+        const resolve = (value) => {
+            if (!value.startsWith('var(')) return value;
+            probe.style.color = value;
+            return getComputedStyle(probe).color || value;
+        };
+
+        const colours = {};
+        const tier = (kinds, fill, stroke) => {
+            for (const kind of kinds) {
+                colours[`${kind}_bg_color`] = resolve(fill);
+                colours[`${kind}_border_color`] = resolve(stroke);
+            }
+        };
+
+        const shapes = (kind) => [kind, `${kind}_db`, `${kind}_queue`];
+        tier(['person'], 'var(--chart-track)', 'var(--chart-ramp-4)');
+        tier(shapes('system'), 'var(--chart-ramp-2)', 'var(--chart-ramp-4)');
+        tier([...shapes('container'), ...shapes('component')], 'var(--chart-ramp-3)', 'var(--chart-ramp-4)');
+        tier(['external_person',
+            ...shapes('external_system'),
+            ...shapes('external_container'),
+            ...shapes('external_component')], 'none', 'var(--chart-axis)');
+
+        probe.remove();
+        return colours;
     }
 
     // How many times the library has been asked for. Only a failure asks again.
@@ -3673,6 +3754,14 @@
                                 // is the only theme that takes overrides.
                                 theme: 'base',
                                 themeVariables: backlogMermaidTheme(),
+                                themeCSS: backlogMermaidThemeCss,
+                                // Straight runs with a rounded turn, as the Domain
+                                // view's flowchart draws its links.
+                                flowchart: { curve: 'rounded' },
+                                // Sequence text takes its size from configuration and
+                                // not from the theme: written inline, so no rule reaches it.
+                                sequence: { actorFontSize: 14, messageFontSize: 13, noteFontSize: 12 },
+                                c4: backlogMermaidC4Config(),
                                 securityLevel: 'strict',
                                 deterministicIds: true,
                                 // We report parse failures ourselves through the

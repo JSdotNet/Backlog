@@ -32,6 +32,14 @@
 else
 {
 <figure class="@FigureClass" data-testid="diagram-view" aria-label="@AriaLabel">
+    @if (!CanRender(Language))
+    {
+        @* Only over a source nothing can draw, which needs naming. A drawn diagram
+           has no caption, as the Domain view's figures and the C4 views have none:
+           the heading above it says what it is of.
+
+           Indented one step short of where it sits: Razor ships the whitespace
+           between two siblings as content, so this keeps the caption's own bytes. *@
     <figcaption class="diagram-view__header">
         <span class="diagram-view__title">@DiagramName</span>
         <span class="diagram-view__badges">
@@ -41,6 +49,7 @@ else
             }
         </span>
     </figcaption>
+    }
     <div class="diagram-view__canvas" role="img" aria-label="@AriaLabel">
         @if (CanRender(Language))
         {

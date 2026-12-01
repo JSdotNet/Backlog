@@ -40,15 +40,15 @@ The size is formatted in the current culture, so the decimal separator is the on
         </div>
     </Story>
 
-    <Story Name="Name, path, status — one line"
-           Description="All three sit on the name's own line, in that order: which file, where it is, and whether it is still current. The name takes its natural width, the path takes everything left over and is right-aligned in it, and the status closes the line.
+    <Story Name="Name and status, then kind and path"
+           Description="The name and the status share the first line: which file, and whether it is still current. What kind of file it is and where it is share the second, left to right, with whatever may be done to the file at the far end of it.
 
-The path is on that line and not opposite it because that is the only way round the status can come last: the status is drawn inside the record, held to the right edge of the row the name is on, so anything that is to precede it has to be an item of that row. In the aside — where the path used to be — it could only ever follow. It also means the path stays where it is whether or not the file carries a record: with no record the identity column is the row instead.
+The path used to be on the name's line, right-aligned between the name and the status, where the three fought over one width while the line under it stood half empty. The second line is there whether or not the file carries a record.
 
 `FileViewHeaderLayoutTests` pins the order, and pins it in both cases."
            Code="@PathCode">
         <div class="sb-stack">
-            <p class="sb-label">Name, path, status</p>
+            <p class="sb-label">With a status</p>
             <div class="sb-frame">
                 <FileHeader Name="shared.md"
                             Path=".devbook/tech/shared.md"
@@ -59,7 +59,7 @@ The path is on that line and not opposite it because that is the only way round 
                             TestId="file-header-path-status" />
             </div>
 
-            <p class="sb-label">The same header with no status at all — the path still holds the right edge</p>
+            <p class="sb-label">The same header with no status at all</p>
             <div class="sb-frame">
                 <FileHeader Name="notes.md"
                             Path="docs/notes.md"
@@ -70,11 +70,11 @@ The path is on that line and not opposite it because that is the only way round 
     </Story>
 
     <Story Name="A path longer than the header"
-           Description="It truncates inside the line rather than growing the header or pushing the status off it. Narrow the window and watch the ellipsis engage.
+           Description="It truncates inside its line rather than growing the header or pushing the actions off it. Narrow the window and watch the ellipsis engage.
 
 Cut visually and never in the DOM: the whole string is there, so a screen reader reads what the ellipsis hides, and there is no `title` repeating it either — a native tooltip is not keyboard-reachable and the string is already the element's own text.
 
-Once the line is genuinely short of room both the name and the path give, in proportion to their own widths — so the long name gives the larger share, and it wraps while the path clips. What the truncation depends on is `min-width: 0`, on the identity column and on the path itself: without it a flex item refuses to shrink below a nowrap string and the header grows instead."
+The name above it truncates the same way, on its own line. What the truncation depends on is `min-width: 0`: without it a flex item refuses to shrink below a nowrap string and the header grows instead."
            Code="@LongPathCode">
         <div class="sb-narrow">
             <div class="sb-frame" data-testid="file-header-long-path-frame">
@@ -91,7 +91,7 @@ Once the line is genuinely short of room both the name and the path give, in pro
     <Story Name="The file's own record, around the name it describes"
            Description="A knowledge file states its status in a fence under its title. Read in the body that fence is at the top of a document — the one place a reader has already scrolled past by the time they think to ask whether any of it is still current — so the record is drawn around the name instead, on the part of the pane that stays put.
 
-`MetadataFileView` is the shape; this header hands it the name and the path as the record's headline and lets the status take the right edge of that line. The identity column takes the header's free space either way — that edge is the far end of the header whether the status is holding it or the path is — so a record changes what is on the line here and not the shape of it.
+`MetadataFileView` is the shape; this header hands it the name as the record's headline and lets the status take the right edge of that line. The identity column takes the header's free space either way, so a record changes what is on the line here and not the shape of it.
 
 The chapters keep theirs. A `##` fence describes the chapter under it, that heading is in the body, and it stays there."
            Code="@RecordCode"
@@ -110,7 +110,7 @@ The chapters keep theirs. A `##` fence describes the chapter under it, that head
     </Story>
 
     <Story Name="The status in a side pane's header"
-           Description="The same record in a header the width a knowledge side pane actually gives it. Nothing at the call site changes — the width is the header's — and what changes is the pill: it is as wide as the word in it rather than the 7.5rem column a table of statuses needs, so what is left of the line goes to the name and the path.
+           Description="The same record in a header the width a knowledge side pane actually gives it. Nothing at the call site changes — the width is the header's — and what changes is the pill: it is as wide as the word in it rather than the 7.5rem column a table of statuses needs, so what is left of the line goes to the name.
 
 Narrow enough that the name still gives: it truncates the way the path beside it does, cut in the drawing and whole in the DOM. What it no longer gives is the whole line to one badge.
 
@@ -380,8 +380,8 @@ Press it — the toggle reports the state it is asking for, and the pane is what
 
     private const string PathCode = """
         @* Nothing at the call site says which comes first — the header's own layout
-           does. Name, then the path right-aligned in what is left, then the status
-           closing the line, whether or not there is a record to draw one from. *@
+           does. Name and status, then kind and path on the line under them, whether
+           or not there is a record to draw a status from. *@
         <FileHeader Name="@file.Name"
                     Path="@file.Path"
                     Metadata="@_fileRecord?.Metadata"
