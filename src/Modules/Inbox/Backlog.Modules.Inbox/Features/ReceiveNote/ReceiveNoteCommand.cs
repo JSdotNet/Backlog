@@ -184,7 +184,17 @@ public sealed class ReceiveNoteCommandHandler(
 
         try
         {
-            await journal.DeliverAsync(new InboxJournalNote(item.Id, item.Title, item.BodyMd, item.CapturedAt), cancellationToken).ConfigureAwait(false);
+            // The files go with it, fetched first, so a photo sent with a line reaches
+            // the day's file with that line.
+            var note = new InboxJournalNote(item.Id, item.Title, item.BodyMd, item.CapturedAt)
+            {
+                Files = [.. item.Attachments.Select(attachment => new InboxJournalFile(
+                    attachment.Name,
+                    attachment.ContentType,
+                    attachment.IsDownloaded ? attachment.LocalPath : null))],
+            };
+
+            await journal.DeliverAsync(note, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

@@ -84,7 +84,7 @@
                         <span class="brain-journal__time">@line.Time.ToString("HH:mm", Culture)</span>
                         <span class="brain-journal__text">
                             @line.Text
-                            <span class="brain-journal__source" data-testid="@($"brain-journal-source-{line.LineNumber}")">· @SourceLabel(line.Source)</span>
+                            <span class="brain-journal__source" data-testid="@($"brain-journal-source-{line.LineNumber}")">· @SourceLabel(line)</span>
                         </span>
                         <span class="brain-journal__marks">
                             @if (line.Life is { } life)
@@ -330,7 +330,10 @@
 
     private static string CountLabel(int count) => count == 1 ? "1 entry" : $"{count} entries";
 
-    private static string SourceLabel(BrainJournalSource source) => source == BrainJournalSource.Phone ? "phone" : "desktop";
+    /// <summary>Which device wrote the line, and "photo" when it links one — the
+    /// design's "phone, photo".</summary>
+    private static string SourceLabel(BrainJournalLine line) =>
+        (line.Source == BrainJournalSource.Phone ? "phone" : "desktop") + (line.Photos.Count > 0 ? ", photo" : string.Empty);
 
     private static string LifeLabel(string life) => life == BrainLife.Work ? "Work" : "Personal";
 

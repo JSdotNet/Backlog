@@ -51,6 +51,26 @@ public sealed class DevbookPaneBrainJournalTests
     }
 
     [Fact]
+    public async Task A_phone_line_with_a_photo_reads_phone_photo_and_shows_its_words_only()
+    {
+        await using var harness = Create(out _);
+        harness.WriteNote(
+            "journal/2026/11/2026-11-30.md",
+            "# 30\n\n- 07:40 Slept badly #personal #phone\n- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg)\n");
+
+        var component = OpenJournal(harness);
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal(
+                ["· phone", "· phone, photo"],
+                component.FindAll(".brain-journal__source").Select(source => source.TextContent.Trim()));
+            Assert.StartsWith("Lunch walk", component.FindAll(".brain-journal__text")[1].TextContent.Trim(), StringComparison.Ordinal);
+            Assert.DoesNotContain("att/", component.FindAll(".brain-journal__text")[1].TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
     public async Task Enter_appends_a_timed_line_tagged_with_the_lens_and_the_task_toggle_makes_it_a_task()
     {
         await using var harness = Create(out _);
