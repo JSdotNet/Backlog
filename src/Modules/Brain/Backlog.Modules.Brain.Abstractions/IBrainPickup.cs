@@ -51,6 +51,19 @@ public interface IBrainPickup
     /// note's <c>roadmap</c>.
     /// </summary>
     Task<BrainPickupResult> PlanProjectAsync(string notePath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Points the tasks <paramref name="taskIds"/> (the note's <c>tasks</c>) at
+    /// <paramref name="toPath"/> where they point at <paramref name="fromPath"/>:
+    /// each <c>#brain:</c> reference to the note that moved, its heading kept,
+    /// becomes one to where the note now lives — what the clarify queue asks after
+    /// a move, so a task made with <b>Create n tasks</b> follows the note out of the
+    /// inbox. A task that points elsewhere, is gone, or refuses is left as it is.
+    /// Answers how many tasks now point at <paramref name="toPath"/>; none by
+    /// default.
+    /// </summary>
+    Task<int> RepointTasksAsync(IReadOnlyList<string> taskIds, string fromPath, string toPath, CancellationToken cancellationToken = default) =>
+        Task.FromResult(0);
 }
 
 /// <summary>How a pickup ended.</summary>

@@ -21,6 +21,14 @@ namespace Backlog.Infrastructure.Brain;
 /// Two identical lines in the note need two in the file. The note is never touched:
 /// it stays on the phone.
 /// </para>
+/// <para>
+/// A photo the phone sent with a line is attached to the note under the line's
+/// time, <c>HH-mm &lt;file&gt;</c>. The first new line of that minute takes it: the
+/// journal copies it into the month's <c>att/</c> folder and ends the line with an
+/// image link, and never links the same photo twice in a day. A photo that reaches
+/// the desktop only after its line was appended stays on the note: the file is
+/// append-only, so the line is not rewritten.
+/// </para>
 /// </summary>
 public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposable
 {
@@ -72,6 +80,7 @@ public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposa
                 .ToDictionary(group => group.Key, group => group.Count());
 
             var appended = 0;
+            var offered = new HashSet<InboxJournalFile>();
             foreach (var line in lines)
             {
                 var key = KeyOf(line);
@@ -81,13 +90,20 @@ public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposa
                     continue;
                 }
 
+                // The photos sent at this line's time go with the first new line of that
+                // minute; the journal links each one the day does not link yet.
+                var photos = PhotosAt(note.Files, line.Time).Where(offered.Add).ToList();
+
                 var result = await _journal.AppendAsync(
                     new BrainJournalEntry(
                         day.ToDateTime(line.Time),
                         line.Text,
                         line.Life,
                         IsTask: line.Task is not BrainJournalTask.None,
-                        Source: BrainJournalSource.Phone),
+                        Source: BrainJournalSource.Phone)
+                    {
+                        Photos = [.. photos.Select(photo => new BrainJournalPhoto(photo.LocalPath!, ExtensionOf(photo)))],
+                    },
                     cancellationToken).ConfigureAwait(false);
 
                 if (result.Error is { } error)
@@ -109,6 +125,43 @@ public sealed partial class BrainJournalPhoneLines : IInboxJournalSink, IDisposa
     }
 
     public void Dispose() => _gate.Dispose();
+
+    /// <summary>
+    /// The photos of a journal note sent with a line at <paramref name="time"/>: the
+    /// files on this machine whose type is an image and whose name starts with that
+    /// time as the phone names it, <c>HH-mm </c>. A file not fetched yet, or one that
+    /// is no photo, is none.
+    /// </summary>
+    public static IEnumerable<InboxJournalFile> PhotosAt(IEnumerable<InboxJournalFile> files, TimeOnly time)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+
+        var prefix = time.ToString("HH-mm", CultureInfo.InvariantCulture) + " ";
+        return files
+            .Where(file => file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)
+                           && file.Name.StartsWith(prefix, StringComparison.Ordinal)
+                           && !string.IsNullOrEmpty(file.LocalPath)
+                           && File.Exists(file.LocalPath))
+            .OrderBy(file => file.Name, StringComparer.Ordinal);
+    }
+
+    /// <summary>The extension a photo's copy takes: its name's, else its file's,
+    /// else what its type says.</summary>
+    private static string ExtensionOf(InboxJournalFile photo)
+    {
+        var extension = Path.GetExtension(photo.Name);
+        if (string.IsNullOrEmpty(extension)) extension = Path.GetExtension(photo.LocalPath);
+        if (!string.IsNullOrEmpty(extension)) return extension;
+
+        return photo.ContentType.ToLowerInvariant() switch
+        {
+            "image/png" => ".png",
+            "image/gif" => ".gif",
+            "image/webp" => ".webp",
+            "image/heic" => ".heic",
+            _ => ".jpg",
+        };
+    }
 
     /// <summary>What makes two lines the same entry: the time, the words as a line
     /// folds them, the life, and whether it is a task — sent or not.</summary>

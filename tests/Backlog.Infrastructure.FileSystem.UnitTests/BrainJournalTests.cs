@@ -79,8 +79,30 @@ public sealed class BrainJournalTests : IDisposable
     }
 
     [Fact]
+    public void A_photo_link_ends_the_line_and_is_read_off_before_the_tags()
+    {
+        Assert.Equal(
+            "- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg)",
+            BrainJournalText.FormatLine(new TimeOnly(12, 30), "Lunch walk", BrainLife.Work, isTask: false, BrainJournalSource.Phone, ["att/2026-11-30-1230.jpg"]));
+
+        var line = BrainJournalText.ParseLine("- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg) ![](att/2026-11-30-1230-2.jpg)", 3)!;
+        Assert.Equal("Lunch walk", line.Text);
+        Assert.Equal(BrainLife.Work, line.Life);
+        Assert.Equal(BrainJournalSource.Phone, line.Source);
+        Assert.Equal(["att/2026-11-30-1230.jpg", "att/2026-11-30-1230-2.jpg"], line.Photos);
+
+        // The design's own line: a photo and no tag.
+        var bare = BrainJournalText.ParseLine("- 12:30 Lunch walk ![](att/1230.jpg)", 1)!;
+        Assert.Equal("Lunch walk", bare.Text);
+        Assert.Equal(["att/1230.jpg"], bare.Photos);
+
+        Assert.Empty(BrainJournalText.ParseLine("- 07:40 Slept badly", 1)!.Photos);
+    }
+
+    [Fact]
     public void A_day_s_file_is_named_by_its_year_month_and_date()
     {
+        Assert.Equal("journal/2026/11/att/2026-11-30-1230.jpg", BrainJournalText.AttachmentFolder(new DateOnly(2026, 11, 30)) + "/2026-11-30-1230.jpg");
         Assert.Equal("journal/2026/11/2026-11-30.md", BrainJournalText.DayPath(new DateOnly(2026, 11, 30)));
         Assert.Equal(new DateOnly(2026, 11, 30), BrainJournalText.DayOf("journal\\2026\\11\\2026-11-30.md"));
         Assert.Null(BrainJournalText.DayOf("journal/2026/12/2026-11-30.md"));

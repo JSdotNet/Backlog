@@ -10,6 +10,9 @@ namespace Backlog.Modules.Brain.Abstractions;
 /// line may end with <c>#work</c> or <c>#personal</c>, which is its life, and
 /// <c>#phone</c> when the phone wrote it; it starts with <c>[ ]</c> after its time
 /// when it is a task, and with <c>[&gt;]</c> once that task was sent to the Inbox.
+/// A line the phone sent a photo with ends with a Markdown image link, after its
+/// tags, to the photo's copy in the month's <c>att/</c> folder:
+/// <c>- 12:30 Lunch walk #work #phone ![](att/2026-11-30-1230.jpg)</c>.
 /// Every other line of the file is the person's and is read past.
 /// </summary>
 public static partial class BrainJournalText
@@ -22,6 +25,15 @@ public static partial class BrainJournalText
 
     /// <summary>The tag a line the phone wrote ends with.</summary>
     public const string PhoneTag = "#phone";
+
+    /// <summary>The folder, beside a month's day files, that holds the photos its lines link to.</summary>
+    public const string AttachmentFolderName = "att";
+
+    /// <summary>The folder a day's photos are copied into, from the Brain's root, with
+    /// forward slashes: <c>journal/2026/11/att</c>. A line links to a photo in it as
+    /// <c>att/&lt;name&gt;</c>, relative to the day's file beside it.</summary>
+    public static string AttachmentFolder(DateOnly day) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Folder}/{day:yyyy}/{day:MM}/{AttachmentFolderName}");
 
     /// <summary>The day's file, from the Brain's root, with forward slashes:
     /// <c>journal/2026/11/2026-11-30.md</c>.</summary>
@@ -76,8 +88,16 @@ public static partial class BrainJournalText
             ? match.Groups["mark"].Value == ">" ? BrainJournalTask.Sent : BrainJournalTask.Open
             : BrainJournalTask.None;
 
-        // The trailing tags, read from the end: a life, and whether the phone wrote it.
+        // The photos the line ends with, then the trailing tags before them, read from
+        // the end: a life, and whether the phone wrote it.
         var text = match.Groups["text"].Value.TrimEnd();
+        var photos = new List<string>();
+        while (TrailingPhoto().Match(text) is { Success: true } photo)
+        {
+            photos.Insert(0, photo.Groups["path"].Value);
+            text = text[..photo.Index].TrimEnd();
+        }
+
         string? life = null;
         var source = BrainJournalSource.Desktop;
         while (TrailingTag().Match(text) is { Success: true } tag)
@@ -88,17 +108,19 @@ public static partial class BrainJournalText
             text = text[..tag.Index].TrimEnd();
         }
 
-        return new BrainJournalLine(lineNumber, time, text, life, task, source, line);
+        return new BrainJournalLine(lineNumber, time, text, life, task, source, line) { Photos = photos };
     }
 
     /// <summary>
     /// The line an entry is written as: <c>- HH:MM [ ] text #work #phone</c>, the
     /// task mark only for a task, the life tag only for a life, the phone's tag only
-    /// when the phone wrote it. The text is one line: its breaks and runs of
-    /// whitespace fold into single spaces, so nothing typed becomes a second line.
-    /// Null for text that is blank once folded.
+    /// when the phone wrote it, and last an image link to each of
+    /// <paramref name="photos"/> — paths relative to the day's file, <c>att/…</c>.
+    /// The text is one line: its breaks and runs of whitespace fold into single
+    /// spaces, so nothing typed becomes a second line. Null for text that is blank
+    /// once folded.
     /// </summary>
-    public static string? FormatLine(TimeOnly time, string? text, string? life, bool isTask, BrainJournalSource source = BrainJournalSource.Desktop)
+    public static string? FormatLine(TimeOnly time, string? text, string? life, bool isTask, BrainJournalSource source = BrainJournalSource.Desktop, IReadOnlyList<string>? photos = null)
     {
         var words = Fold(text);
         if (words.Length == 0) return null;
@@ -106,6 +128,7 @@ public static partial class BrainJournalText
         var line = "- " + time.ToString("HH:mm", CultureInfo.InvariantCulture) + " " + (isTask ? "[ ] " : string.Empty) + words;
         if (BrainLife.Parse(life) is { } known && !EndsWithTag(words, known)) line += " #" + known;
         if (source == BrainJournalSource.Phone) line += " " + PhoneTag;
+        foreach (var photo in photos ?? []) line += " " + PhotoLink(photo);
         return line;
     }
 
@@ -162,6 +185,10 @@ public static partial class BrainJournalText
         return text.EndsWith('\n') ? text : text + "\n";
     }
 
+    /// <summary>The Markdown image link a line ends with for a photo at
+    /// <paramref name="path"/>, relative to the day's file: <c>![](att/…)</c>.</summary>
+    public static string PhotoLink(string path) => "![](" + path + ")";
+
     private static string[] SplitLines(string markdown) =>
         markdown.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
 
@@ -176,6 +203,9 @@ public static partial class BrainJournalText
 
     [GeneratedRegex(@"(?:^|\s)#(?<tag>work|personal|phone)$", RegexOptions.IgnoreCase)]
     private static partial Regex TrailingTag();
+
+    [GeneratedRegex(@"(?:^|\s)!\[[^\]]*\]\((?<path>[^)\s]+)\)$")]
+    private static partial Regex TrailingPhoto();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
@@ -223,7 +253,12 @@ public sealed record BrainJournalLine(
     string? Life,
     BrainJournalTask Task,
     BrainJournalSource Source,
-    string Raw);
+    string Raw)
+{
+    /// <summary>The photos the line links to, in order, as written: paths relative to
+    /// the day's file, <c>att/…</c>. Empty for a line with none.</summary>
+    public IReadOnlyList<string> Photos { get; init; } = [];
+}
 
 /// <summary>One journal day as the days list shows it.</summary>
 /// <param name="Day">The day.</param>
@@ -244,7 +279,18 @@ public sealed record BrainJournalEntry(
     string Text,
     string? Life = null,
     bool IsTask = false,
-    BrainJournalSource Source = BrainJournalSource.Desktop);
+    BrainJournalSource Source = BrainJournalSource.Desktop)
+{
+    /// <summary>Photos sent with the line: each is copied into the day's
+    /// <see cref="BrainJournalText.AttachmentFolder"/> and linked at the line's end,
+    /// unless the day already links that photo.</summary>
+    public IReadOnlyList<BrainJournalPhoto> Photos { get; init; } = [];
+}
+
+/// <summary>A photo to go with a journal line.</summary>
+/// <param name="SourcePath">Where the photo is on this machine.</param>
+/// <param name="Extension">The extension its copy takes, with its dot: <c>.jpg</c>.</param>
+public sealed record BrainJournalPhoto(string SourcePath, string Extension);
 
 /// <summary>What an append did.</summary>
 /// <param name="RelativePath">The day's file, from the Brain's root; null when
@@ -285,7 +331,9 @@ public interface IBrainJournal
 
     /// <summary>Appends <paramref name="entry"/> to its day's file, creating the
     /// file from the Brain's <c>_templates/journal.md</c> — or the shipped template —
-    /// on the day's first entry. Raises <see cref="Changed"/>.</summary>
+    /// on the day's first entry. Each of its photos the day does not link yet is
+    /// copied into the day's <c>att/</c> folder and linked at the line's end.
+    /// Raises <see cref="Changed"/>.</summary>
     Task<BrainJournalAppend> AppendAsync(BrainJournalEntry entry, CancellationToken cancellationToken = default);
 
     /// <summary>Appends <paramref name="lines"/> — an entry a caller composed

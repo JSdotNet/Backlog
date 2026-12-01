@@ -8652,6 +8652,15 @@ a.pull-request-detail-checks__name:hover {
     flex: 0 0 auto;
 }
 
+/* The Brain inbox's to-clarify count on its own tab (artboards "Inbox — clarify
+   queue" and "Structure"): a small figure after the name, tabular so it does not
+   shift the tabs beside it as it counts down. */
+.devbook-stack__tab-count {
+    flex: 0 0 auto;
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+}
+
 /* A tab Show hidden brought back — a folder the Brain ignores, or a dot-folder
    (local ADR 0026 §2). Dimmed below the other tabs, pressed or not, and the
    hidden badge after its name says the same in words. */

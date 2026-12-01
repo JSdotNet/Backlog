@@ -247,6 +247,41 @@ public sealed class BrainPickup : IBrainPickup
         }
     }
 
+    public async Task<int> RepointTasksAsync(IReadOnlyList<string> taskIds, string fromPath, string toPath, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(taskIds);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fromPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(toPath);
+        if (_tasks is not { } tasks) return 0;
+
+        var from = fromPath.Replace('\\', '/');
+        var repointed = 0;
+        foreach (var raw in taskIds.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Guid.TryParse(raw.Trim(), out var id) || await tasks.GetAsync(id, cancellationToken).ConfigureAwait(false) is not { } task) continue;
+
+            var moved = false;
+            var references = task.DevbookReferences
+                .Select(reference =>
+                {
+                    if (!BrainNoteAddress.TryParse(reference, out var address)
+                        || !string.Equals(address.Path, from, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return reference;
+                    }
+
+                    moved = true;
+                    return BrainNoteAddress.Format(toPath, address.Slug);
+                })
+                .ToList();
+            if (!moved) continue;
+
+            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not Error) repointed++;
+        }
+
+        return repointed;
+    }
+
     /// <summary>Appends every task made to the note's <c>tasks</c>, stopping at the
     /// first refusal: the writer refuses a block for good, so the rest would be too.</summary>
     private async Task<BrainPickupResult> LinkTasksAsync(string notePath, List<Guid> created, string? shortfall, CancellationToken cancellationToken)

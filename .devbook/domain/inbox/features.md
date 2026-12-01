@@ -1337,8 +1337,9 @@ The **Journal** tab follows Inbox and opens on today:
   picks one photo for the next line.
 - Send stamps the time now and writes the line into today's journal item. A
   photo is attached to that item under a name that starts with the line's time,
-  `HH-mm`, which is how its line is marked. The line itself names no photo, so
-  the Brain's day file gets the words only.
+  `HH-mm`, which is how its line is marked. The line itself names no photo; the
+  desktop copies the photo next to the Brain's day file and links it at the end
+  of the line it appends ([Journal](../brain/features.md#journal)).
 - Every control is at least 44 px.
 
 The header's back control, **‹**, opens the past days:
