@@ -7,13 +7,10 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// The Plans view's main column while a plan is selected on the rail (local ADR 0072 §3;
 /// <c>.devbook/domain/work/features.md#plans-view</c>): the plan read as Now, Next and
-/// Later by <see cref="PlanSections"/>, the other plans folded, then Unplanned.
+/// Later by <see cref="PlanSections"/>, and nothing else.
 /// </summary>
 public partial class TasksPane
 {
-    /// <summary>How many unplanned rows close the column before its "n more".</summary>
-    private const int UnplannedShown = 4;
-
     /// <summary>Raised with a plan's name to open it on the Roadmap; the heading offers
     /// no Roadmap link while the host wired nothing.</summary>
     [Parameter]
@@ -119,18 +116,14 @@ public partial class TasksPane
         }
     }
 
-    /// <summary>How many of a plan's entries read under Next and how many wait, for its
-    /// folded note.</summary>
-    private (int Ready, int Waiting) PlanSectionCounts(string tag)
-    {
-        var sections = State.PlanEntryStatesOf(tag, PlanRunOf(tag)).Select(pair => PlanSections.SectionOf(pair.Row, pair.State)).ToList();
+    /// <summary>Whether the list is the Plans view's Unplanned: picked on the rail, a view
+    /// of its own (local ADR 0072 §2).</summary>
+    private bool UnplannedViewShown =>
+        PlansGrouped && !State.NowAcrossPlansOnly && State.MyDayOn is null && State.IsRailItemSelected(PlanRailItem.Unplanned);
 
-        return (sections.Count(section => section is PlanSection.Next), sections.Count(section => section is PlanSection.Waiting));
-    }
-
-    /// <summary>The open entries in no plan, off the rows the repository scope leaves in view.</summary>
-    private IReadOnlyList<EntryRow> UnplannedRows() =>
-        [.. State.ScopedRows.Where(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row))];
+    /// <summary>How many open entries are in no plan, off the rows the repository scope leaves in view.</summary>
+    private int UnplannedOpenCount =>
+        State.ScopedRows.Count(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row));
 
     private void TogglePlanLater(PlanSection section) =>
         _planLaterOpen = _planLaterOpen == section ? null : section;

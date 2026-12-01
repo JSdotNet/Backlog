@@ -13,7 +13,8 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// The Plans view's main column with a plan selected (local ADR 0072 §3;
 /// <c>.devbook/domain/tasks/requirements.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
 /// the selected plan's entries grouped into Now, Next and Later, Later's unlock and done
-/// lines, the other plans folded to a line each, and Unplanned closing the column.
+/// lines, and nothing else — the other plans and Unplanned stay on the rail; a plan task
+/// row's settled Done badge, latest pull request and check-off box (local ADR 0072 §2, §5).
 /// </summary>
 [Collection(WorkspaceSettingsCollection.Name)]
 public sealed class PlanSectionsTests
@@ -203,81 +204,35 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task The_other_plans_fold_to_a_line_each_with_their_note()
+    public async Task The_selected_plan_stands_alone_with_the_other_plans_and_Unplanned_left_on_the_rail()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
 
-        var folded = pane.FindAll("[data-testid='plan-folded']");
-        Assert.Equal(["beta", "gamma"], folded.Select(row => row.GetAttribute("data-plan")));
-        Assert.Equal(["0 of 1", "0 of 3"], pane.FindAll("[data-testid='plan-folded-count']").Select(Text));
-        Assert.Equal(["Queued · 1st up next", "2 ready · 1 waiting"], pane.FindAll("[data-testid='plan-folded-note']").Select(Text));
+        Assert.Equal(["plan-expanded"], pane.FindAll("[data-testid='plan-sections'] > *").Select(child => child.GetAttribute("data-testid")));
+        Assert.Empty(pane.FindAll("[data-testid='plan-unplanned']"));
+        Assert.DoesNotContain(pane.FindAll(".plan-sections__row-title").Select(Text), title => title.Contains("gamma", StringComparison.Ordinal) || title == "Write the runbook");
 
-        pane.Find("[data-testid='plan-folded'][data-plan='gamma'] [data-testid='plan-folded-open']").Click();
+        Assert.NotNull(pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma']"));
+        Assert.NotNull(pane.Find("[data-testid='plan-rail-unplanned']"));
+    }
+
+    [Fact]
+    public async Task Unplanned_on_the_rail_lists_the_unplanned_entries_and_Select_new_plan_picks_from_them()
+    {
+        using var host = await HostAsync();
+        var pane = RenderPlans(host);
+
+        pane.Find("[data-testid='plan-rail-unplanned']").Click();
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal("+gamma", host.State.SelectedPlan);
-            Assert.Equal("gamma", pane.Find("[data-testid='plan-expanded']").GetAttribute("data-plan"));
+            Assert.Empty(pane.FindAll("[data-testid='plan-sections']"));
+            Assert.Equal("5 open", Text(pane.Find("[data-testid='plan-unplanned-count']")));
+            Assert.NotNull(pane.Find("[data-testid='entry-list']"));
+            Assert.Contains(host.State.FilteredRows, row => row.PreviewTitle == "Write the runbook");
+            Assert.DoesNotContain(host.State.FilteredRows, row => PlanEntryState.PlanTagOf(row) is not null);
         });
-    }
-
-    [Fact]
-    public async Task A_blocked_plans_folded_note_names_the_impediment_linked_to_one_of_its_entries()
-    {
-        using var host = await HostAsync();
-        // +delta: one blocked, one still a draft — nothing ready.
-        var roof = await host.WriteEntryAsync("# Fix the roof +delta\n`task` `!ready` `blocked:2026-10-05`\n");
-        await host.WriteEntryAsync("# Paint the ceiling +delta\n`task` `!draft`\n");
-        await host.State.SelectAsync(null);
-        var source = new PlanImpedimentSource((_, entries) => entries.Contains(roof.Id!.Value) ? "Roofer not booked" : null);
-
-        var pane = SelectZta(host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans)
-            .AddCascadingValue(source)));
-
-        var note = pane.Find("[data-testid='plan-folded'][data-plan='delta'] [data-testid='plan-folded-note']");
-        Assert.Equal("Blocked · Roofer not booked · 1 waiting", Text(note));
-        Assert.Contains("plan-sections__folded-note--blocked", note.ClassList);
-        Assert.EndsWith(", Blocked · Roofer not booked · 1 waiting",
-            pane.Find("[data-testid='plan-folded'][data-plan='delta'] [data-testid='plan-folded-open']").GetAttribute("aria-label"));
-    }
-
-    [Fact]
-    public async Task A_blocked_plans_folded_note_stays_plain_Blocked_with_no_impediment_linked()
-    {
-        using var host = await HostAsync();
-        await host.WriteEntryAsync("# Fix the roof +delta\n`task` `!ready` `blocked:2026-10-05`\n");
-        await host.State.SelectAsync(null);
-        var source = new PlanImpedimentSource((_, _) => null);
-
-        var pane = SelectZta(host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans)
-            .AddCascadingValue(source)));
-
-        Assert.Equal("Blocked", Text(pane.Find("[data-testid='plan-folded'][data-plan='delta'] [data-testid='plan-folded-note']")));
-    }
-
-    [Fact]
-    public void The_folded_note_of_a_blocked_plan_carries_its_impediment_beside_the_waiting_count()
-    {
-        var plan = new PlanRailPlan("+delta", "delta", 0, 2, PlanRunState.Blocked, 0, 0, "Roofer not booked");
-
-        Assert.Equal("Blocked · Roofer not booked", PlanSections.FoldedNote(plan, 0, 0));
-        Assert.Equal("Blocked · Roofer not booked · 2 waiting", PlanSections.FoldedNote(plan, 0, 2));
-        Assert.Equal("Blocked · 2 waiting", PlanSections.FoldedNote(plan with { Impediment = null }, 0, 2));
-    }
-
-    [Fact]
-    public async Task Unplanned_closes_the_column_and_Select_new_plan_picks_from_it()
-    {
-        using var host = await HostAsync();
-        var pane = SelectZta(RenderPlans(host));
-
-        Assert.Equal("plan-unplanned", pane.FindAll("[data-testid='plan-sections'] > *")[^1].GetAttribute("data-testid"));
-        Assert.Equal("5 open", Text(pane.Find("[data-testid='plan-unplanned-count']")));
-        Assert.Equal(4, pane.FindAll("[data-testid='plan-unplanned-row']").Count);
-        Assert.Equal("1 more", Text(pane.Find("[data-testid='plan-unplanned-more']")));
 
         pane.Find("[data-testid='plan-unplanned-select']").Click();
 
@@ -285,8 +240,109 @@ public sealed class PlanSectionsTests
         {
             Assert.True(host.State.IsTagSelected(TasksDesktopState.NoPlanTag));
             Assert.True(host.State.SelectionMode);
-            Assert.NotNull(pane.Find("[data-testid='entry-list']"));
+            Assert.Empty(pane.FindAll("[data-testid='plan-unplanned-select']"));
         });
+    }
+
+    [Fact]
+    public async Task A_done_row_in_a_plan_wears_the_settled_badge_and_an_open_one_the_text()
+    {
+        using var host = await HostAsync();
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.Find("[data-testid='plan-later-done']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            var done = pane.Find("[data-testid='plan-section-later'] [data-testid='plan-section-row-state']");
+            Assert.Equal("Done", Text(done));
+            Assert.Contains("plan-sections__row-state--done", done.ClassList);
+        });
+
+        Assert.All(
+            pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-state']"),
+            ready => Assert.DoesNotContain("plan-sections__row-state--done", ready.ClassList));
+    }
+
+    [Fact]
+    public async Task A_plan_row_shows_its_latest_pull_request_and_the_rest_as_a_count_beside_the_row_button()
+    {
+        using var host = await HostAsync();
+        var revoke = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("17 - ", StringComparison.Ordinal));
+        revoke.PullRequestLinks =
+        [
+            new EntryPullRequestLink(Backlog, 2150),
+            new EntryPullRequestLink(Backlog, 2155),
+            new EntryPullRequestLink(Backlog, 2158),
+        ];
+        revoke.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState>
+        {
+            [revoke.PullRequestLinks[0]] = LinkedPullRequestState.Merged,
+            [revoke.PullRequestLinks[2]] = LinkedPullRequestState.Open,
+        };
+
+        var pane = SelectZta(RenderPlans(host));
+
+        var rows = pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row']");
+        var linked = rows.Single(row => row.QuerySelector("[data-testid='plan-row-pull-request']") is not null);
+        var pr = Assert.Single(linked.QuerySelectorAll("[data-testid='plan-row-pull-request']"));
+        Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2158", pr.GetAttribute("href"));
+        var more = linked.QuerySelector("[data-testid='plan-row-work-more']")!;
+        Assert.Equal("+2", Text(more));
+        Assert.Equal("#2155, #2150 merged", more.GetAttribute("title"));
+
+        // Beside the row button, never inside it.
+        Assert.Null(linked.QuerySelector("[data-testid='plan-section-row-open'] [data-testid='plan-row-pull-request']"));
+
+        // The other rows, the heading and the rail show none.
+        Assert.Single(pane.FindAll("[data-testid='plan-row-pull-request']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded'] header [data-testid$='pull-request']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-rail'] [data-testid$='pull-request']"));
+    }
+
+    [Fact]
+    public async Task Ticking_a_plan_row_finishes_it_without_opening_it()
+    {
+        using var host = await HostAsync();
+        var pane = SelectZta(RenderPlans(host));
+        var revoke = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("17 - ", StringComparison.Ordinal));
+
+        var check = pane.Find($"[data-testid='plan-section-next'] [data-testid='plan-section-row']:has([data-task-id='{revoke.TaskId}']) [data-testid='plan-section-row-check']");
+        Assert.Equal("checkbox", check.GetAttribute("role"));
+        Assert.Equal("false", check.GetAttribute("aria-checked"));
+        Assert.Equal("Complete 17 - Revoke a device +zta", check.GetAttribute("aria-label"));
+
+        check.Click();
+
+        pane.WaitForAssertion(() => Assert.True(host.State.Rows.Single(row => row.TaskId == revoke.TaskId).IsPreviewCompleted));
+        Assert.Null(host.State.SelectedRow);
+    }
+
+    [Theory]
+    [InlineData("13 - ")]
+    [InlineData("12 - ")]
+    public async Task Unticking_a_finished_plan_row_reopens_it_without_opening_it(string number)
+    {
+        // #13 was ticked off on a day; #12 only reads Done — its status moved there when
+        // its pull request merged, with no completion date.
+        using var host = await HostAsync();
+        await host.WriteEntryAsync("# 12 - Ship the key store +zta\n`prompt` `!done`\n");
+        await host.State.SelectAsync(null);
+        EntryRow Entry() => host.State.Rows.Single(row => row.PreviewTitle.StartsWith(number, StringComparison.Ordinal));
+        var pane = SelectZta(RenderPlans(host));
+        pane.Find("[data-testid='plan-later-done']").Click();
+
+        string Check() => $"[data-testid='plan-section-later'] [data-testid='plan-section-row']:has([data-task-id='{Entry().TaskId}']) [data-testid='plan-section-row-check']";
+        pane.WaitForAssertion(() => Assert.Equal("true", pane.Find(Check()).GetAttribute("aria-checked")));
+
+        pane.Find(Check()).Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.False(Entry().IsPreviewFinished);
+            Assert.NotEqual(EntryStatus.Done, Entry().PreviewStatus);
+        });
+        Assert.Null(host.State.SelectedRow);
     }
 
     [Fact]

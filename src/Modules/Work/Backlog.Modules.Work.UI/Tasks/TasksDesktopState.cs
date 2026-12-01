@@ -3340,6 +3340,34 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             forceWhenEqual: true);
     }
 
+    /// <summary>
+    /// A plan task row's check-off (local ADR 0072 §5;
+    /// <c>.devbook/domain/work/requirements.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task</c>):
+    /// the box reads <see cref="EntryRow.IsPreviewFinished"/>, the fact the row's Done
+    /// badge reads, so an entry moved to Done with no completion date — a prompt whose
+    /// pull request merged — shows ticked. Unticking a finished entry reopens it in one
+    /// save: the date cleared and a Done status moved back to Ready, the open status a
+    /// plan's work waits in. Archived keeps its status, as <see cref="ToggleCompletedAsync"/>
+    /// treats it: further along than Done, and not a state a tick undoes. Ticking an open
+    /// entry is <see cref="ToggleCompletedAsync"/>'s tick. The list row keeps its own
+    /// untick, which clears the date and reopens nothing.
+    /// </summary>
+    public async Task TogglePlanEntryFinishedAsync(EntryRow row, DateOnly today)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        if (!row.IsPreviewFinished)
+        {
+            await ToggleCompletedAsync(row, today);
+            return;
+        }
+
+        var reopened = EntryTextParser.WithCompletedOn(row.RawText, null);
+        if (row.PreviewStatus is EntryStatus.Done) reopened = EntryTextParser.WithStatus(reopened, EntryStatus.Ready);
+
+        await RewriteMetadataAsync(row, reopened, forceWhenEqual: true);
+    }
+
     /// <summary>Ticks the entry off on a day, or unticks it with null — the
     /// non-toggling form, for a caller that knows which it means. Written the way
     /// <see cref="ChangeMyDayAsync"/> is: the metadata line, then the save.</summary>

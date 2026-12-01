@@ -1014,7 +1014,7 @@ The Plans view SHALL list on its rail My Day, Now across plans, each plan with a
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_with_the_other_plans_and_Unplanned_left_on_the_rail]
 ```
 
 The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, and nothing else in the main column.
@@ -1035,6 +1035,7 @@ The Plans view SHALL show the selected plan's entries in a session under Now, it
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Unplanned_on_the_rail_lists_the_unplanned_entries_and_Select_new_plan_picks_from_them]
 ```
 
 The Plans view SHALL show, with Unplanned selected on the rail, the open entries that carry no plan and no plan's entries, with the Select → new plan action that turns a selection of them into a plan.
@@ -1056,6 +1057,7 @@ The Plans view SHALL show, with Unplanned selected on the rail, the open entries
 ```meta
 type: requirement
 related: [.devbook/design/color-scheme.md#badge-and-chip-tones]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_done_row_in_a_plan_wears_the_settled_badge_and_an_open_one_the_text]
 ```
 
 A task row in a plan SHALL show the state Done as a filled badge in the settled tone, and every other state as coloured text.
@@ -1070,6 +1072,7 @@ A task row in a plan SHALL show the state Done as a filled badge in the settled 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_plan_row_shows_its_latest_pull_request_and_the_rest_as_a_count_beside_the_row_button]
 ```
 
 A task row in a plan SHALL show its latest pull request, merged or open, and a +n count of its other pull requests, as the pull request links on a list row do, and a plan's own line SHALL show none.
@@ -1090,6 +1093,7 @@ A task row in a plan SHALL show its latest pull request, merged or open, and a +
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Ticking_a_plan_row_finishes_it_without_opening_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Unticking_a_finished_plan_row_reopens_it_without_opening_it]
 ```
 
 A task row in a plan SHALL carry the check-off box a task without a plan carries, where ticking it finishes the entry, unticking a Done entry reopens it, and pressing it does not open the entry.
@@ -1102,9 +1106,9 @@ A task row in a plan SHALL carry the check-off box a task without a plan carries
 
 #### Scenario: Unticking a done plan entry
 
-- **Given** a Done entry in the selected plan
+- **Given** a Done entry in the selected plan, ticked off on a day or moved to Done with no completion date
 - **When** the person unticks its box
-- **Then** the entry is reopened, and the entry is not opened
+- **Then** the completion date is cleared, a Done status moves back to Ready, and the entry is not opened
 
 ### Requirement: The Flat view lists the unplanned work
 

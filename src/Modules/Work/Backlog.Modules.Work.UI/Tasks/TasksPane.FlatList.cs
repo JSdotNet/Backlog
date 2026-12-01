@@ -139,7 +139,7 @@ public partial class TasksPane
     /// <summary>The Flat list's heading: how many open entries are in no plan, and the
     /// one way a plan entry joins them.</summary>
     private string FlatHeadingText =>
-        $"Unplanned {State.ScopedRows.Count(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row))} · plan entries only from My Day";
+        $"Unplanned {UnplannedOpenCount} · plan entries only from My Day";
 
     /// <summary>The Flat list's footer.</summary>
     private string FlatFooterText =>

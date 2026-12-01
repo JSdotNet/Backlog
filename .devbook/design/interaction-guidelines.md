@@ -740,7 +740,8 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
 - **Done in a plan is filled:** a plan reads as finished work at a glance only
   if its done rows stand out from its open ones (local ADR 0072 §5). The badge
   takes `color-success` as its surface and `color-border-strong` as its edge,
-  per `color-scheme.md#badge-and-chip-tones`, and stays the status selector.
+  per `color-scheme.md#badge-and-chip-tones`. It sits inside the row button, so
+  pressing it opens the entry; the checkbox, not the badge, changes the state.
   A done row outside a plan keeps the text.
 - **Plan task row:** left to right, the completion checkbox, the row button,
   then the pull request link and the trailing slot (local ADR 0072 §5).

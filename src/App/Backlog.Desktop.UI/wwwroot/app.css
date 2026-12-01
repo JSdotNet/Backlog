@@ -2053,8 +2053,8 @@ h1, h2, h3 {
     background: var(--color-error-text);
 }
 
-/* The Plans view's main column with a plan selected (local ADR 0072 §3): the plan
-   expanded as Now, Next and Later, the other plans folded, then Unplanned. */
+/* The Plans view's main column with a plan selected (local ADR 0072 §2): the plan
+   expanded as Now, Next and Later, and nothing else. */
 .plan-sections {
     display: flex;
     flex-direction: column;
@@ -2062,8 +2062,7 @@ h1, h2, h3 {
     padding-bottom: var(--spacing-lg);
 }
 
-.plan-sections__group,
-.plan-sections__folded {
+.plan-sections__group {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-2xs);
@@ -2081,8 +2080,7 @@ h1, h2, h3 {
     gap: var(--spacing-xs);
 }
 
-.plan-sections__title-line,
-.plan-sections__unplanned-heading {
+.plan-sections__title-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -2153,8 +2151,7 @@ h1, h2, h3 {
     gap: var(--spacing-xs);
 }
 
-.plan-sections__row,
-.plan-sections__folded-open {
+.plan-sections__row {
     display: flex;
     flex: 1 1 auto;
     align-items: center;
@@ -2191,14 +2188,12 @@ h1, h2, h3 {
 }
 
 .plan-sections__row:hover,
-.plan-sections__later-line:not(:disabled):hover,
-.plan-sections__folded-open:hover {
+.plan-sections__later-line:not(:disabled):hover {
     background: var(--color-background-alt);
 }
 
 .plan-sections__row:focus-visible,
-.plan-sections__later-line:focus-visible,
-.plan-sections__folded-open:focus-visible {
+.plan-sections__later-line:focus-visible {
     outline: var(--border-width-2) solid var(--color-border-focus);
     outline-offset: calc(-1 * var(--border-width-2));
 }
@@ -2213,25 +2208,34 @@ h1, h2, h3 {
 
 .plan-sections__row-meta,
 .plan-sections__row-state,
-.plan-sections__folded-done,
-.plan-sections__folded-note {
+.plan-sections__folded-done {
     flex: none;
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
-.plan-sections__folded-row {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-xs);
+/* Done in a plan is filled (interaction-guidelines.md#quiet-rows): the settled
+   tone, so a plan's finished rows stand out from its open ones at a glance. */
+.plan-sections__row-state--done {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-success);
+    color: var(--color-success-text);
 }
 
-.plan-sections__folded-name {
-    flex: 0 1 14rem;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+/* The plan task row's check-off circle, TaskItem's own, kept from shrinking. */
+.plan-sections__check {
+    flex: none;
+}
+
+/* Done reads as the list row's done circle: a success edge, the tick inside. */
+.plan-sections__check[aria-checked="true"] {
+    border-color: var(--color-success);
+}
+
+.plan-sections__work {
+    flex: none;
 }
 
 .plan-sections__folded-bar {
@@ -2247,10 +2251,6 @@ h1, h2, h3 {
     border-radius: 2px;
     background: var(--color-success-text);
 }
-
-.plan-sections__folded-note--queued { color: var(--color-band-2); }
-.plan-sections__folded-note--running { color: var(--color-primary); }
-.plan-sections__folded-note--blocked { color: var(--color-error-text); }
 
 /* A plan's sun (local ADR 0072 §8): a 26px borderless icon button, lit while the
    plan is in today's My Day. */
@@ -2359,12 +2359,14 @@ h1, h2, h3 {
     padding: var(--spacing-xs) var(--spacing-sm) 0;
 }
 
-.plan-sections__unplanned {
+/* The Unplanned view's heading (local ADR 0072 §2): its count and Select → new plan
+   on the title's line, at the Flat heading's inset. */
+.plan-sections__unplanned-heading {
     display: flex;
-    flex-direction: column;
-    gap: var(--spacing-2xs);
-    padding-top: var(--spacing-sm);
-    border-top: var(--border-width) solid var(--color-background-raised);
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-sm) 0;
 }
 
 /* The expanded plan's name opens that plan on its own. */
