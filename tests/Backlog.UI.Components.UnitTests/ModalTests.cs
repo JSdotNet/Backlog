@@ -147,6 +147,23 @@ public sealed class ModalTests
         Assert.False(labelledLayer.HasAttribute("aria-labelledby"));
     }
 
+    /// <summary>The script has settled the focus, on the dialog's own content or on
+    /// the dialog. A second focus from here would take it off the content again.</summary>
+    [Fact]
+    public void A_dialog_the_script_focused_is_not_focused_again()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.JSInterop.Setup<bool>("backlogShowModalLayer", _ => true).SetResult(true);
+
+        context.Render<Modal>(parameters => parameters
+            .Add(m => m.Open, true)
+            .AddChildContent("<p>Body</p>"));
+
+        Assert.Empty(context.JSInterop.Invocations["Blazor._internal.domWrapper.focus"]);
+        Assert.Single(context.JSInterop.Invocations["backlogContainFocus"]);
+    }
+
     [Fact]
     public void Opening_shows_the_layer_modally_and_closing_closes_it()
     {
@@ -164,6 +181,7 @@ public sealed class ModalTests
         var layerId = modal.Find("dialog.modal-layer").Id;
         var show = Assert.Single(context.JSInterop.Invocations["backlogShowModalLayer"]);
         Assert.Equal(layerId, show.Arguments[0]);
+        Assert.Equal(modal.Find(".modal").Id, show.Arguments[1]);
 
         var order = context.JSInterop.Invocations
             .Select(invocation => invocation.Identifier)

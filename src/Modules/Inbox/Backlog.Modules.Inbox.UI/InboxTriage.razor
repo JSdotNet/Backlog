@@ -563,6 +563,7 @@
             <ChildContent>
                 <MenuList Items="@InboxDecisionMenus.MoveTargets(State, item)"
                           AriaLabel="Lists"
+                          FocusFirstItem="true"
                           TestId="inbox-move-list"
                           OnItemSelected="OnMoveTargetAsync" />
             </ChildContent>
@@ -585,6 +586,7 @@
             <ChildContent>
                 <MenuList Items="@InboxDecisionMenus.DeferChoices(State.Today)"
                           AriaLabel="Review dates"
+                          FocusFirstItem="true"
                           TestId="inbox-defer-choices"
                           OnItemSelected="OnDeferChoiceAsync" />
             </ChildContent>

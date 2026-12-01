@@ -206,6 +206,25 @@ public sealed class InboxToBrainTests
         Assert.Equal([null], harness.Inbox.BrainFolders);
     }
 
+    /// <summary>The B that opened the picker, held: its repeats now land in the
+    /// picker, whose first row has the focus, and must not route the item.</summary>
+    [Fact]
+    public async Task A_held_b_does_not_route_from_the_picker_it_opened()
+    {
+        using var harness = Harness.Create();
+        var items = harness.SeedNewestFirst("Article", "Still waiting");
+        var pane = harness.Render();
+        await pane.InvokeAsync(harness.State.InitializeAsync);
+        await pane.Find($"[data-testid='inbox-item-{items[0].Id:D}']").ClickAsync(new());
+
+        await pane.InvokeAsync(() => pane.Instance.OnShortcutAsync("b"));
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='inbox-brain-choices-brain-0']")));
+        await pane.Find("[data-testid='inbox-brain-picker']").KeyDownAsync(new KeyboardEventArgs { Key = "b", Repeat = true });
+
+        Assert.Empty(harness.Inbox.BrainRoutes);
+        Assert.NotEmpty(pane.FindAll("[data-testid='inbox-brain-dialog']"));
+    }
+
     /// <summary>Choosing an area files the item there, and the toast names it.</summary>
     [Fact]
     public async Task Choosing_an_area_files_the_item_there_and_the_toast_names_the_area()

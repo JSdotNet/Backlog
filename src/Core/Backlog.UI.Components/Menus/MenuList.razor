@@ -107,7 +107,12 @@
         _focusPending = false;
 
         var first = FirstEnabled;
-        if (first < 0 || !_itemElements.TryGetValue(first, out var element)) return;
+        if (first >= 0) await FocusItemAsync(first);
+    }
+
+    private async Task FocusItemAsync(int index)
+    {
+        if (!_itemElements.TryGetValue(index, out var element)) return;
 
         try
         {
@@ -131,9 +136,15 @@
     // Which of these keys keep their default is decided in components.js, on the
     // `.menu-list__item` class: a flag set here would reach the browser only with
     // the next render, after the default it meant to stop had already run.
-    private Task OnKeyDownAsync(KeyboardEventArgs e, int index, MenuItem item)
+    private async Task OnKeyDownAsync(KeyboardEventArgs e, int index, MenuItem item)
     {
-        if (e.Key is "Enter" or " ") return SelectAsync(item);
+        if (e.Key is "Enter" or " ")
+        {
+            // A repeat is the key that opened the menu still held: the first row
+            // has the focus by then, and was never chosen.
+            if (!e.Repeat) await SelectAsync(item);
+            return;
+        }
 
         var target = e.Key switch
         {
@@ -144,9 +155,12 @@
             _ => -1
         };
 
-        if (target >= 0) _activeIndex = target;
+        if (target < 0) return;
 
-        return Task.CompletedTask;
+        // The focus goes with the cursor: the row it leaves is no longer the tab
+        // stop, and Enter activates the row that has the focus.
+        _activeIndex = target;
+        await FocusItemAsync(target);
     }
 
     private int Step(int from, int direction)
