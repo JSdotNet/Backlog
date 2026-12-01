@@ -47,7 +47,7 @@ public sealed class DevbookPaneBrainModeTests
     }
 
     [Fact]
-    public async Task With_no_areas_declared_the_eight_para_areas_are_the_tabs()
+    public async Task With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs()
     {
         await using var harness = DevbookPaneBrainHarness.Create();
         harness.WriteNote("projects/plan.md", "# Plan\n");
@@ -55,8 +55,12 @@ public sealed class DevbookPaneBrainModeTests
         var component = harness.RenderBrain();
 
         component.WaitForAssertion(() => Assert.Equal(
-            ["Inbox", "Projects", "Someday", "Areas", "Resources", "People", "Journal", "Archive"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books"],
             DevbookPaneBrainHarness.Tabs(component)));
+
+        // The divider comes before the first collection, and only there.
+        var starts = component.FindAll("[data-testid^='devbook-tab-group-start-']");
+        Assert.Equal(["devbook-tab-group-start-brain/journal"], starts.Select(element => element.GetAttribute("data-testid")));
     }
 
     /// <summary>"The areas are the declared ones, then the discovered ones": a

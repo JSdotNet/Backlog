@@ -118,11 +118,13 @@ public partial class StorageSettingsPage
     /// that nothing already there was changed whenever something was.</summary>
     internal static string DescribeConventions(BrainConventionsResult result)
     {
-        var files = result.Written.Where(name => !name.EndsWith('/')).ToList();
-        var folders = result.Written.Count - files.Count;
+        var templates = result.Written.Count(name => name.StartsWith(BrainConventionTemplate.NoteTemplatesFolder + "/", StringComparison.Ordinal));
+        var files = result.Written.Where(name => !name.EndsWith('/') && !name.StartsWith(BrainConventionTemplate.NoteTemplatesFolder + "/", StringComparison.Ordinal)).ToList();
+        var folders = result.Written.Count(name => name.EndsWith('/'));
 
         var parts = new List<string>(files);
         if (folders > 0) parts.Add(folders == 1 ? "1 area folder" : $"{folders} area folders");
+        if (templates > 0) parts.Add(templates == 1 ? "1 note template" : $"{templates} note templates");
 
         var written = parts.Count switch
         {

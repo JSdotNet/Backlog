@@ -27,14 +27,14 @@ Organize notes into areas, one top folder and one tab each. The areas the Brain'
 
 - an inbox for what is not filed yet;
 - Projects (active, deadline);
-- Someday (possibilities not committed to; local ADR 0054);
 - Areas (ongoing);
 - Resources (reference);
-- People;
-- a Journal;
+- Someday (possibilities not committed to; local ADR 0054);
 - Archive (inactive).
 
-Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. A folder `CONVENTIONS.md` lists under `## Ignore` never becomes a tab, nor does a lens folder it lists under `## Lens` ([Life lens](#life-lens)).
+People and the journal are [collections](#collections) after the areas, not areas (local ADR 0076 §3).
+
+Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. One area is one tab: a folder on disk that reads as a declared area's, in another case or with a `_` at either end, is that area's folder, so `_archive` is the Archive tab. A folder `CONVENTIONS.md` lists under `## Ignore` never becomes a tab, nor does a lens folder it lists under `## Lens` ([Life lens](#life-lens)). A deeper path under `## Ignore`, such as `archive/processed`, is in no tab.
 
 A dated area lists newest first: the `journal` folder, or any area whose `Holds` line in `CONVENTIONS.md` says *dated*. Its entries are named by date, so name descending is date descending at every level; other areas list by name.
 

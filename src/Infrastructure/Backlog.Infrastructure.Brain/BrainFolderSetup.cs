@@ -1,3 +1,4 @@
+using Backlog.Modules.Brain.Abstractions;
 using Backlog.Infrastructure.FileSystem;
 
 namespace Backlog.Infrastructure.Brain;
@@ -82,7 +83,7 @@ public sealed class BrainFolderSetup
             exists && File.Exists(Path.Combine(folder, BrainConventionTemplate.ConventionsFileName)));
     }
 
-    /// <summary>Writes whichever of <c>README.md</c> and <c>CONVENTIONS.md</c> is
+    /// <summary>Writes whichever of <c>README.md</c>, <c>CONVENTIONS.md</c> and the note templates in <c>_templates/</c> is
     /// missing from the shipped template, then every area folder the folder's
     /// <c>CONVENTIONS.md</c> declares. Everything already there is left alone and
     /// reported as kept.</summary>
@@ -116,6 +117,13 @@ public sealed class BrainFolderSetup
                 Directory.CreateDirectory(areaFolder);
                 written.Add(name);
             }
+
+            // Only into a Brain that ignores `_templates`: elsewhere the folder
+            // would be an area and its templates notes in every collection.
+            if (BrainConventions.Ignored(conventions).Contains(BrainConventionTemplate.NoteTemplatesFolder, StringComparer.OrdinalIgnoreCase))
+            {
+                WriteNoteTemplates(folder, written, kept);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
@@ -123,6 +131,25 @@ public sealed class BrainFolderSetup
         }
 
         return new BrainConventionsResult(written, kept);
+    }
+
+    /// <summary>The shipped note templates, each into <c>_templates/</c> unless a
+    /// file of its name is there already.</summary>
+    private static void WriteNoteTemplates(string folder, List<string> written, List<string> kept)
+    {
+        var templates = Path.Combine(folder, BrainConventionTemplate.NoteTemplatesFolder);
+        Directory.CreateDirectory(templates);
+
+        foreach (var (fileName, content) in BrainConventionTemplate.NoteTemplates)
+        {
+            var path = BrainConventionTemplate.NoteTemplatesFolder + "/" + fileName;
+            var before = written.Count;
+            WriteIfMissing(templates, fileName, content, written, kept);
+
+            // Reported by its path from the Brain's root, as the person reads it.
+            if (written.Count > before) written[^1] = path;
+            else kept[^1] = path;
+        }
     }
 
     private static void WriteIfMissing(string folder, string fileName, string content, List<string> written, List<string> kept)

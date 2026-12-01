@@ -8660,6 +8660,17 @@ a.pull-request-detail-checks__name:hover {
     opacity: 0.7;
 }
 
+/* The first Brain collection after the areas (local ADR 0076 §3): a divider
+   before it. The strip is the shared Tabs component's, which draws no separator,
+   so the line is the title's own and decorative — the tabs either side say in
+   words what they are. */
+.devbook-stack__tab-title--group-start::before {
+    content: "";
+    align-self: stretch;
+    border-left: var(--border-width) solid var(--color-border);
+    margin-right: var(--spacing-sm);
+}
+
 /* The pane's title, on the strip and only while there can be two devbooks — on
    the Brain, or beside the Brain | repository switch (local ADR 0027 §4). One
    quiet word, so it names the pane without competing with the tabs. */

@@ -141,7 +141,7 @@ public class BrainConventionsTests : IDisposable
     {
         Assert.Empty(BrainConventions.Declared(markdown));
         Assert.Equal(
-            ["_inbox", "projects", "someday", "areas", "resources", "people", "journal", "archive"],
+            ["_inbox", "projects", "areas", "resources", "someday", "archive"],
             BrainConventions.Parse(markdown).Select(area => area.Folder));
     }
 
@@ -268,9 +268,9 @@ public class BrainConventionsTests : IDisposable
         var areas = BrainConventions.Resolve([], [], ["projects", "meetings"], _ => true);
 
         Assert.Equal(
-            ["_inbox", "projects", "someday", "areas", "resources", "people", "journal", "archive", "meetings"],
+            ["_inbox", "projects", "areas", "resources", "someday", "archive", "meetings"],
             areas.Select(area => area.Folder));
-        Assert.Equal(Enumerable.Range(1, 9), areas.Select(area => area.Order));
+        Assert.Equal(Enumerable.Range(1, 7), areas.Select(area => area.Order));
     }
 
     [Fact]
@@ -373,6 +373,186 @@ public class BrainConventionsTests : IDisposable
         var path = _temp.Combine(relativePath.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         return path;
+    }
+
+    /// <summary>The person's Brain: no <c>CONVENTIONS.md</c>, so the PARA set
+    /// declares <c>archive</c>, and an <c>_archive</c> folder on disk. It used to
+    /// be a second tab reading Archive; one area is one tab.</summary>
+    [Fact]
+    public void An_underscored_folder_is_the_declared_area_it_reads_as()
+    {
+        var areas = BrainConventions.Resolve([], [], ["_archive", "_inbox", "people", "resources"], _ => true);
+
+        Assert.Single(areas, area => area.Name == "Archive");
+        Assert.Equal("_archive", areas.Single(area => area.Name == "Archive").Folder);
+        Assert.Equal(["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "People"], areas.Select(area => area.Name));
+    }
+
+    [Fact]
+    public void A_folder_on_disk_in_another_case_is_one_tab()
+    {
+        var areas = BrainConventions.Resolve([], [], ["Archive", "ARCHIVE"], _ => true);
+
+        Assert.Single(areas, area => BrainConventions.SameArea(area.Folder, "archive"));
+    }
+
+    [Fact]
+    public void Two_folders_that_read_the_same_keep_distinct_tab_names()
+    {
+        var areas = BrainConventions.Resolve([], [], ["archive", "_archive"], _ => true);
+
+        Assert.Equal(["Archive", "_archive"], areas.Where(area => BrainConventions.SameArea(area.Folder, "archive")).Select(area => area.Name));
+    }
+
+    [Fact]
+    public void A_lens_table_reads_each_folder_and_its_life()
+    {
+        var lens = BrainConventions.Lens("""
+            ## Lens
+
+            | Folder | Life |
+            |---|---|
+            | `Work` | work |
+            | Personal | Personal |
+            | Hobby | leisure |
+            | `a/b` | work |
+            """);
+
+        Assert.Equal([new BrainLensFolder("Work", "work"), new BrainLensFolder("Personal", "personal")], lens);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("## Lens\n\n| Folder | Life |\n|---|---|\n\n<!-- e.g. the row `| Work | work |` -->\n")]
+    public void No_lens_rows_is_no_lens_folder(string? markdown) => Assert.Empty(BrainConventions.Lens(markdown));
+
+    [Fact]
+    public void A_collections_table_reads_name_type_and_dated()
+    {
+        var collections = BrainConventions.Collections("""
+            ## Collections
+
+            | Collection | Type | Dated |
+            |---|---|---|
+            | Meetings | `meeting-note` | yes |
+            | Books | book | no |
+            | | recipe | |
+            | Again | book | |
+            """);
+
+        Assert.Equal(
+            [new BrainCollection("Meetings", "meeting-note", true), new BrainCollection("Books", "book", false), new BrainCollection("Recipe", "recipe", false)],
+            collections);
+    }
+
+    [Fact]
+    public void No_collections_declared_is_the_default_four()
+    {
+        Assert.Same(BrainConventions.DefaultCollections, BrainConventions.Collections("## Areas\n\n- `work`\n"));
+        Assert.Equal(["Journal", "People", "Meetings", "Books"], BrainConventions.DefaultCollections.Select(collection => collection.Name));
+        Assert.Equal(["journal", "person", "meeting-note", "book"], BrainConventions.DefaultCollections.Select(collection => collection.Type));
+    }
+
+    [Fact]
+    public void A_deeper_ignored_folder_is_a_path_not_an_area_folder()
+    {
+        const string markdown = "## Ignore\n\n- `_templates`\n- `archive/processed`\n- `../x/y`\n";
+
+        Assert.Equal(["_templates"], BrainConventions.Ignored(markdown));
+        Assert.Equal(["archive/processed"], BrainConventions.IgnoredPaths(markdown));
+    }
+
+    /// <summary>ADR 0076 Verification 3: a lens folder is no tab, and its
+    /// sub-folder named like an area merges into that area's tab.</summary>
+    [Fact]
+    public void A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names()
+    {
+        var areas = BrainConventions.Resolve([], [], ["Work", "projects"], _ => true);
+        var layout = BrainConventions.Arrange(
+            areas,
+            [new BrainLensFolder("Work", "work")],
+            [],
+            folder => folder == "Work" ? ["projects", "customers"] : []);
+
+        Assert.Equal(["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive"], layout.Areas.Select(tab => tab.Area.Name));
+        Assert.Equal(["Work/projects"], layout.Areas.Single(tab => tab.Area.Folder == "projects").MergedFolders);
+
+        var group = Assert.Single(layout.Areas.Single(tab => tab.Area.Folder == "areas").LensGroups);
+        Assert.Equal(("Work", "Work"), (group.Name, group.Folder));
+        Assert.Equal(["Work/projects"], group.Excluded);
+    }
+
+    [Fact]
+    public void Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own()
+    {
+        var areas = BrainConventions.Resolve([new BrainArea("Notes", "notes", 1)], [], ["Work"], _ => true);
+        var layout = BrainConventions.Arrange(areas, [new BrainLensFolder("Work", "work")], [], _ => ["notes"]);
+
+        Assert.Equal(["notes", "Work"], layout.Areas.Select(tab => tab.Area.Folder));
+        Assert.All(layout.Areas, tab => Assert.Empty(tab.MergedFolders));
+    }
+
+    /// <summary>A top folder named after a collection is that collection's, so
+    /// People is one tab, not an area and a collection.</summary>
+    [Fact]
+    public void A_folder_named_after_a_collection_is_the_collection_s_not_an_area()
+    {
+        var areas = BrainConventions.Resolve([], [], ["people", "journal", "recipes"], _ => true);
+        var layout = BrainConventions.Arrange(areas, [], BrainConventions.DefaultCollections, _ => []);
+
+        Assert.Equal(["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Recipes"], layout.Areas.Select(tab => tab.Area.Name));
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7], layout.Areas.Select(tab => tab.Area.Order));
+        Assert.Equal(["Journal", "People", "Meetings", "Books"], layout.Collections.Select(tab => tab.Collection.Name));
+        Assert.Equal(["journal", "people", null, null], layout.Collections.Select(tab => tab.Folder));
+    }
+
+    [Fact]
+    public void A_brain_s_layout_is_read_from_its_conventions_and_lens_folders()
+    {
+        Directory.CreateDirectory(Path.Combine(_temp.Path, "Work", "projects"));
+        File.WriteAllText(Path.Combine(_temp.Path, "Work", "projects", "plan.md"), "# Plan\n");
+        File.WriteAllText(Path.Combine(_temp.Path, BrainConventions.FileName), """
+            ## Lens
+
+            | Folder | Life |
+            |---|---|
+            | Work | work |
+
+            ## Ignore
+
+            - `archive/processed`
+            """);
+
+        var layout = BrainConventions.ReadLayout(_temp.Path);
+
+        Assert.DoesNotContain(layout.Areas, tab => tab.Area.Folder == "Work");
+        Assert.Equal(["Work/projects"], layout.Areas.Single(tab => tab.Area.Folder == "projects").MergedFolders);
+        Assert.Equal(["archive/processed"], layout.IgnoredPaths);
+        Assert.Equal(4, layout.Collections.Count);
+    }
+
+    /// <summary>A collection named in two words takes the folder its name reads
+    /// as with a hyphen, so the folder is never a second tab under its key.</summary>
+    [Fact]
+    public void A_two_word_collection_takes_its_hyphenated_folder()
+    {
+        var areas = BrainConventions.Resolve([new BrainArea("Notes", "notes", 1)], [], ["meeting-notes"], _ => true);
+        var layout = BrainConventions.Arrange(areas, [], [new BrainCollection("Meeting notes", "meeting-note", true)], _ => []);
+
+        Assert.Equal(["notes"], layout.Areas.Select(tab => tab.Area.Folder));
+        Assert.Equal("meeting-notes", Assert.Single(layout.Collections).Folder);
+    }
+
+    /// <summary>The shipped <c>archive/processed</c> follows Archive onto an
+    /// <c>_archive</c> folder.</summary>
+    [Fact]
+    public void A_deeper_ignored_path_follows_its_area_onto_the_folder_on_disk()
+    {
+        Directory.CreateDirectory(Path.Combine(_temp.Path, "_archive", "processed"));
+        File.WriteAllText(Path.Combine(_temp.Path, "_archive", "old.md"), "# Old\n");
+        File.WriteAllText(Path.Combine(_temp.Path, BrainConventions.FileName), "## Ignore\n\n- `archive/processed`\n");
+
+        Assert.Equal(["_archive/processed"], BrainConventions.ReadLayout(_temp.Path).IgnoredPaths);
     }
 
     public void Dispose() => _temp.Dispose();

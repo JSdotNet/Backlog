@@ -39,6 +39,41 @@ public sealed class DevbookMenuBrainTests : IDisposable
         Assert.Equal("Standup", standup.Label);
     }
 
+    /// <summary>Local ADR 0076 §2 and its Verification 3: a lens folder is no root;
+    /// its <c>projects</c> lists under Projects, the rest of it under Areas, each
+    /// in a row named after the lens folder; a deeper ignored folder lists
+    /// nowhere until Show hidden.</summary>
+    [Fact]
+    public async Task A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere()
+    {
+        Write(BrainConventions.FileName, "## Lens\n\n| Folder | Life |\n|---|---|\n| Work | work |\n\n## Ignore\n\n- `archive/processed`\n");
+        Write("projects/home.md", "# Home\n");
+        Write("Work/projects/plan.md", "# Plan\n");
+        Write("Work/customers/acme.md", "# Acme\n");
+        Write("archive/kept.md", "# Kept\n");
+        Write("archive/processed/old.md", "# Old\n");
+        _setting = Brain;
+
+        var tree = await Menu().LoadBrainAsync(Source(), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(tree.Roots, root => root.Label == "Work");
+        var projects = tree.Roots.Single(root => root.Path == "projects");
+        Assert.Equal(["projects/home.md", "Work/projects"], projects.Children.Select(node => node.Path));
+        Assert.Equal("Work", projects.Children[1].Label);
+        Assert.Equal(["Work/projects/plan.md"], projects.Children[1].Children.Select(node => node.Path));
+        Assert.Equal(projects.Children.Count, projects.Children.Select(node => node.Key).Distinct(StringComparer.Ordinal).Count());
+
+        var areas = tree.Roots.Single(root => root.Path == "areas");
+        var work = Assert.Single(areas.Children);
+        Assert.Equal(("Work", "Work"), (work.Label, work.Path));
+        Assert.Equal(["Work/customers"], work.Children.Select(node => node.Path));
+
+        Assert.Equal(["archive/kept.md"], tree.Roots.Single(root => root.Path == "archive").Children.Select(node => node.Path));
+
+        var shown = await Menu().LoadBrainAsync(Source(), showHidden: true, TestContext.Current.CancellationToken);
+        Assert.Contains(shown.Roots.Single(root => root.Path == "archive").Children, node => node.Path.StartsWith("archive/processed", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task No_declaration_gives_the_para_roots()
     {
@@ -48,10 +83,10 @@ public sealed class DevbookMenuBrainTests : IDisposable
         var tree = await Menu().LoadBrainAsync(Source(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ["Inbox", "Projects", "Someday", "Areas", "Resources", "People", "Journal", "Archive"],
+            ["Inbox", "Projects", "Areas", "Resources", "Someday", "Archive", "Journal", "People", "Meetings", "Books"],
             tree.Roots.Select(root => root.Label));
         Assert.Equal(
-            ["_inbox", "projects", "someday", "areas", "resources", "people", "journal", "archive"],
+            ["_inbox", "projects", "areas", "resources", "someday", "archive", "journal", "people", "meetings", "books"],
             tree.Roots.Select(root => root.Path));
     }
 
@@ -64,10 +99,10 @@ public sealed class DevbookMenuBrainTests : IDisposable
         var tree = await Menu().LoadBrainAsync(Source(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(tree.Roots.Single(root => root.Path == "projects").Available);
-        var journal = tree.Roots.Single(root => root.Path == "journal");
-        Assert.False(journal.Available);
-        Assert.Empty(journal.Children);
-        Assert.False(string.IsNullOrWhiteSpace(journal.Message));
+        var someday = tree.Roots.Single(root => root.Path == "someday");
+        Assert.False(someday.Available);
+        Assert.Empty(someday.Children);
+        Assert.False(string.IsNullOrWhiteSpace(someday.Message));
     }
 
     [Fact]

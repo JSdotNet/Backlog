@@ -378,6 +378,14 @@
                                    alone never carries a meaning. *@
                                 <span class="devbook-stack__tab-title devbook-stack__tab-title--hidden"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label <Badge Kind="tone" Slug="quiet" TestId="@($"devbook-tab-hidden-{area.Key}")">hidden</Badge></span>
                             }
+                            else if (BrainMode && _groupStartKeys.Contains(area.Key))
+                            {
+                                @* The first collection after the areas: a divider
+                                   before it, drawn by the title's own class since the
+                                   strip is the shared Tabs component's, and only a
+                                   line — the tabs either side name what they are. *@
+                                <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start" data-testid="@($"devbook-tab-group-start-{area.Key}")"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label</span>
+                            }
                             else
                             {
                                 <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label</span>
@@ -533,6 +541,10 @@
     /// <summary>The keys of the tabs Show hidden added — the folders the mode
     /// hides — drawn marked hidden. Empty while it is off.</summary>
     private IReadOnlySet<string> _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The Brain tabs a divider comes before: the first collection after
+    /// the areas (local ADR 0076 §3).</summary>
+    private IReadOnlySet<string> _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
     private string? _brainUnavailable;
     private IReadOnlyList<DevbookConflictPair> _brainConflicts = [];
     private bool _disposed;
@@ -602,6 +614,7 @@
             _brainRoot = null;
             _brainAreas = [];
             _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
+            _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
             _brainUnavailable = null;
             _brainConflicts = [];
             return true;
@@ -638,6 +651,7 @@
         // The hidden tabs after every other one, in the order the menu lists them.
         _brainAreas = [.. areas.Concat(hidden).Select(tab => new DevbookArea(DevbookMenu.PersonalTabKey(tab.Folder), tab.Label))];
         _hiddenAreaKeys = hidden.Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
+        _groupStartKeys = areas.Where(tab => tab.StartsGroup).Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
 
         // A render while the read was out cached the areas from before it.
         _visibleAreas = null;
