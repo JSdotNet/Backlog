@@ -409,7 +409,17 @@ public static class C4DslReader
                     continue;
                 }
 
-                if (_generator && head.IsWord("tags") && parent is not null && !hasBlock) continue;
+                if (head.IsWord("!element"))
+                {
+                    Reopen(parts, hasBlock, parent, group);
+                    continue;
+                }
+
+                if (head.IsWord("tags") && parent is not null && !hasBlock)
+                {
+                    if (!_generator) AddTags(parent, Values(parts, 1).FirstOrDefault());
+                    continue;
+                }
 
                 // Read rather than skipped, and only inside an element. This is where
                 // c4hero keeps what Structurizr has no field for — the owning team, a
@@ -467,6 +477,61 @@ public static class C4DslReader
 
                 Unhandled(head, hasBlock, "model");
             }
+        }
+
+        /// <summary>
+        /// <c>!element &lt;identifier&gt; { … }</c> at the top of the model (devbook
+        /// 1.38.0, <c>c4.mjs</c> <c>reopen</c>): reopens a system or a container
+        /// declared before it, so a file generated into <c>c4/generated/</c> can add the
+        /// elements it owns to a hand-written parent, and the hand-written workspace
+        /// can add to a generated one. Its block reads as that element's own. What
+        /// <c>c4.mjs</c> refuses is reported in its words and the block skipped.
+        /// </summary>
+        private void Reopen(IReadOnlyList<C4Token> parts, bool hasBlock, C4Element? parent, string? group)
+        {
+            var head = parts[0];
+            var target = Values(parts, 1).FirstOrDefault();
+
+            void Refuse(string message)
+            {
+                Problem(head, message);
+                if (hasBlock) SkipBlock();
+            }
+
+            if (parent is not null || group is not null) { Refuse("`!element` stands at the top of the model, outside every element and group; it was skipped."); return; }
+            if (!hasBlock) { Refuse("`!element` has no block, so it adds nothing."); return; }
+            if (string.IsNullOrEmpty(target)) { Refuse("`!element` names no element; its block was skipped."); return; }
+
+            var element = _generator
+                ? _named.GetValueOrDefault(target.ToLowerInvariant())
+                : _elements.FirstOrDefault(candidate => string.Equals(candidate.Id, target, StringComparison.OrdinalIgnoreCase));
+
+            if (element is null) { Refuse($"`!element {target}` names no element declared before it; its block was skipped."); return; }
+
+            if (element.Kind is not (C4ElementKind.SoftwareSystem or C4ElementKind.Container))
+            {
+                Refuse($"`!element {target}` reopens a {Camel(element.Kind)}; only a softwareSystem or a container is reopened.");
+                return;
+            }
+
+            ParseModel(element, null);
+        }
+
+        private static string Camel(C4ElementKind kind)
+        {
+            var name = kind.ToString();
+            return char.ToLowerInvariant(name[0]) + name[1..];
+        }
+
+        /// <summary><c>tags "A, B"</c> inside an element's block: added to the tags its
+        /// declaration carried, as <c>c4.mjs</c> adds them.</summary>
+        private void AddTags(C4Element parent, string? tags)
+        {
+            var index = _elements.FindIndex(element => string.Equals(element.Id, parent.Id, StringComparison.OrdinalIgnoreCase));
+            if (index < 0) return;
+
+            var element = _elements[index];
+            _elements[index] = element with { Tags = [.. element.Tags, .. SplitTags(tags).Where(tag => !element.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase))] };
         }
 
         /// <summary>The generator's <c>[id =] deploymentEnvironment "Name" { … }</c>,
