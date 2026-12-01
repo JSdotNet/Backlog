@@ -61,16 +61,6 @@ classDiagram
 
 ## Relationship notes
 
-- `Capture` is the aggregate root; there are no independently identifiable child
-  entities. `SourceMetadata`, `Tag` and
-  [`Capture Attachment`](domain.md#capture-attachment) are value objects owned by
-  the root.
-- A `Capture Attachment` is a description only. The bytes it describes live in the
-  attachment store under the same id, outside the aggregate.
-- `Capture Source` selects which `Source Adapter` produced the capture and
-  determines the concrete keys present in `SourceMetadata`.
 - Capture holds no reference to the resulting Inbox Item. Delivery is a one-way
   handoff via the `ItemCaptured` event; the Inbox owns the item's identity and
   lifecycle from that point on (see `dependencies.md`).
-- Duplicate captures are intentionally allowed: the same logical content from two
-  devices produces two distinct `Capture` instances with distinct ids.
