@@ -17,7 +17,7 @@ namespace Backlog.Modules.Brain.Abstractions;
 /// <param name="Title">Its title heading, else its first line with words — never its file name.</param>
 /// <param name="Type">Its <c>type</c> field; null when it names none.</param>
 /// <param name="Date">Its <c>date</c> field, else a date in its file name, else the day it was last written.</param>
-/// <param name="Life">Its life (<see cref="BrainLife.Of"/>); null for none.</param>
+/// <param name="Life">Its life (<see cref="BrainLife.Of(string, string, IReadOnlyList{BrainLensFolder})"/>); null for none.</param>
 /// <param name="Suggested">The home tend-brain suggested, its <c>suggested</c> field, without slashes at either end; null for none.</param>
 /// <param name="Properties">Its top <c>meta</c> block's fields, in the block's order.</param>
 /// <param name="Words">Its lines after the title and the top block, exactly as written.</param>

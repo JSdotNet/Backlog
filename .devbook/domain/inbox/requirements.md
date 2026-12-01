@@ -2094,6 +2094,22 @@ The Journal composer SHALL keep its unsent words, **→ task** and photo per day
 - **When** the reader opens Fri 27 Nov
 - **Then** the composer is empty, and today's draft is back when today opens again
 
+### Requirement: The Journal widget opens today's composer
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_that_launched_the_app_opens_the_journal_on_today_with_the_composer_focused, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_while_the_app_is_open_on_another_tab_opens_the_composer, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_on_a_past_day_opens_today_and_a_second_tap_focuses_the_composer_again, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_line_written_after_the_tap_with_no_signal_is_kept_on_the_phone, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.An_unpaired_phone_shows_the_pairing_box]
+```
+
+The phone SHALL offer a Journal widget for the Android home screen. A tap on it SHALL open the app on the Journal tab, on today, with the focus in the composer's field, whichever tab or day the app was on and whether or not the tap launched it, and without waiting on the network.
+
+#### Scenario: A tap with no signal
+
+- **Given** the phone offline at 09:12, the app closed
+- **When** the reader taps the Journal widget, writes "Train is late" and sends it
+- **Then** the app opens on today's journal with the composer focused
+- **And** today's journal item ends `- 09:12 Train is late #work` and the Journal says Waiting to sync
+
 ## Recordings on a note
 
 ```meta

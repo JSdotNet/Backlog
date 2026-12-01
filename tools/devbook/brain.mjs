@@ -35,6 +35,9 @@ const AREAS_HEADING = 'areas';
 /** The heading the folders that are never areas are listed under. */
 const IGNORE_HEADING = 'ignore';
 
+/** The heading the lens folders are listed under (local ADR 0076 §2). */
+const LENS_HEADING = 'lens';
+
 /** The PARA set, in reading order: the areas of a Brain that declares none. */
 export const PARA_AREAS = Object.freeze([
     { name: 'Inbox', folder: '_inbox', order: 1 },
@@ -155,10 +158,12 @@ function sectionCandidates(markdown, headingName) {
             const nameColumn = header.findIndex((cell) => cell === 'area' || cell === 'name');
             const orderColumn = header.indexOf('order');
             const orderText = orderColumn >= 0 && orderColumn < row.length ? row[orderColumn] : '';
+            const lifeColumn = header.indexOf('life');
             candidates.push({
                 name: nameColumn >= 0 && nameColumn < row.length ? row[nameColumn] : null,
                 folder: unquote(row[folderColumn]),
                 order: ORDER_NUMBER.test(orderText) ? Number(orderText) : null,
+                life: lifeColumn >= 0 && lifeColumn < row.length ? unquote(row[lifeColumn]) : null,
             });
             continue;
         }
@@ -221,6 +226,25 @@ export function ignoredFolders(markdown) {
         folders.push(folder);
     }
     return folders;
+}
+
+/**
+ * The lens folders `markdown` lists under its `Lens` heading (local ADR 0076
+ * §2): table rows with a `Folder` column and a `Life` column reading `work` or
+ * `personal`, in any case. A row with another life, or a folder that is not one
+ * plain segment, is skipped; a folder listed twice counts once.
+ * `BrainConventions.Lens` is its twin.
+ */
+export function lensFolders(markdown) {
+    const seen = new Set();
+    const lens = [];
+    for (const { folder, life } of sectionCandidates(markdown, LENS_HEADING)) {
+        const value = asLife(life);
+        if (!isAreaFolder(folder) || value === null || seen.has(caseKey(folder))) continue;
+        seen.add(caseKey(folder));
+        lens.push({ folder, life: value });
+    }
+    return lens;
 }
 
 /**
@@ -533,6 +557,7 @@ export function repoLinkEdges(relPath, markdown, chapters) {
  */
 export async function loadBrainGenerator(brainRoot, base) {
     const areas = await readBrainAreas(brainRoot);
+    const lens = lensFolders(await readConventions(brainRoot));
     const present = [];
     for (const area of areas) {
         if (await isDirectory(path.join(brainRoot, area.folder))) present.push(area.folder);
@@ -568,7 +593,7 @@ export async function loadBrainGenerator(brainRoot, base) {
                 const file = byId.get(relPath);
                 const top = chapters.find((chapter) => chapter.level === 1);
                 const fileMeta = withBlockLists(top?.meta ?? null, top?.metaRaw);
-                if (file) applyBrainFields(file, fileMeta, folder, true, relPath);
+                if (file) applyBrainFields(file, fileMeta, folder, true, relPath, lens);
 
                 const claimed = new Set();
                 for (const chapter of chapters) {
@@ -613,7 +638,7 @@ export async function loadBrainGenerator(brainRoot, base) {
  *  A file also keeps its top block's `review` as `String(value)` writes it:
  *  whether it is a date is the reader's question, so an unreadable one is stored
  *  and reported there as a warning, never refused here (local ADR 0054 §6). */
-function applyBrainFields(node, meta, area, isFile, relPath = null) {
+function applyBrainFields(node, meta, area, isFile, relPath = null, lens = []) {
     const para = meta?.para;
     if (para !== null && para !== undefined) node.para = String(para);
     else if (area !== null) node.para = area;
@@ -632,7 +657,7 @@ function applyBrainFields(node, meta, area, isFile, relPath = null) {
     if (review.length) node.review = [review];
     else delete node.review;
 
-    const life = isFile ? noteLife(meta?.life, relPath) : null;
+    const life = isFile ? noteLife(meta?.life, relPath, lens) : null;
     if (life) node.life = [life];
     else delete node.life;
 }
@@ -647,14 +672,21 @@ function asLife(value) {
     return LIVES.includes(life) ? life : null;
 }
 
-/** A note's life: its top block's `life` field, else the first folder in its
- *  path, from the root, named `work` or `personal` in any case — the file's own
- *  name is no folder. `BrainLife.Of` in `BrainLife.cs` is the C# twin. */
-export function noteLife(field, relPath) {
+/** A note's life: its top block's `life` field, else the life of the lens
+ *  folder (`lensFolders`) its top folder is, by name in any case, else the
+ *  first folder in its path, from the root, named `work` or `personal` in any
+ *  case — the file's own name is no folder. `BrainLife.Of` in `BrainLife.cs` is
+ *  the C# twin. */
+export function noteLife(field, relPath, lens = []) {
     const fromField = asLife(field);
     if (fromField) return fromField;
 
     const segments = String(relPath ?? '').split(/[\\/]+/).filter(Boolean);
+    if (segments.length > 1) {
+        const listed = lens.find((folder) => caseKey(folder.folder) === caseKey(segments[0]));
+        const fromLens = listed ? asLife(listed.life) : null;
+        if (fromLens) return fromLens;
+    }
     for (const segment of segments.slice(0, -1)) {
         const life = asLife(segment);
         if (life) return life;

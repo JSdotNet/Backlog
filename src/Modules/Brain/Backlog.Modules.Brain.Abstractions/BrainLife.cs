@@ -3,9 +3,11 @@ namespace Backlog.Modules.Brain.Abstractions;
 /// <summary>
 /// A Brain note's life (local ADR 0076 §1, <c>.devbook/domain/brain/domain.md#life</c>):
 /// <c>work</c> or <c>personal</c>, from its top <c>meta</c> block's <c>life</c>
-/// field, else from a folder named <c>work</c> or <c>personal</c>, in any case,
-/// anywhere in its path. The field wins over the folder; a note with neither has
-/// no life. <c>applyBrainFields</c> in <c>tools/devbook/brain.mjs</c> is the twin
+/// field, else from the lens folder it is filed in — a top folder
+/// <c>CONVENTIONS.md</c> lists under <c>## Lens</c>, whatever its name (local ADR
+/// 0076 §2) — else from a folder named <c>work</c> or <c>personal</c>, in any case,
+/// anywhere in its path. The field wins over the folder; a note with none of them
+/// has no life. <c>noteLife</c> in <c>tools/devbook/brain.mjs</c> is the twin
 /// the database build holds this to.
 /// </summary>
 public static class BrainLife
@@ -28,6 +30,14 @@ public static class BrainLife
     /// </summary>
     public static string? Of(string? field, string? notePath) =>
         Parse(field) ?? FromPath(notePath);
+
+    /// <summary>
+    /// The life of the note at <paramref name="notePath"/> in a Brain whose
+    /// <c>CONVENTIONS.md</c> lists <paramref name="lens"/>: its field, else its
+    /// lens folder's, else its folders' (<see cref="FromPath(string, IReadOnlyList{BrainLensFolder})"/>).
+    /// </summary>
+    public static string? Of(string? field, string? notePath, IReadOnlyList<BrainLensFolder>? lens) =>
+        Parse(field) ?? FromPath(notePath, lens);
 
     /// <summary><paramref name="value"/> as a life, trimmed and in any case; null
     /// for anything else.</summary>
@@ -52,6 +62,31 @@ public static class BrainLife
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The life the folders of <paramref name="notePath"/> give it in a Brain whose
+    /// <c>CONVENTIONS.md</c> lists <paramref name="lens"/>: the lens folder's life
+    /// when its top folder is one — by name, in any case, so <c>Werk</c> listed
+    /// with <c>work</c> gives its notes work — else <see cref="FromPath(string)"/>.
+    /// A file at the root is in no folder.
+    /// </summary>
+    public static string? FromPath(string? notePath, IReadOnlyList<BrainLensFolder>? lens)
+    {
+        if (string.IsNullOrEmpty(notePath)) return null;
+
+        if (lens is { Count: > 0 })
+        {
+            var segments = notePath.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+            if (segments.Length > 1
+                && lens.FirstOrDefault(folder => string.Equals(folder.Folder, segments[0], StringComparison.OrdinalIgnoreCase)) is { } listed
+                && Parse(listed.Life) is { } life)
+            {
+                return life;
+            }
+        }
+
+        return FromPath(notePath);
     }
 }
 

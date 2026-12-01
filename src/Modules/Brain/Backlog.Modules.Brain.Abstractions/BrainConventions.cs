@@ -324,6 +324,12 @@ public static partial class BrainConventions
         return paths;
     }
 
+    /// <summary>The lens folders the Brain at <paramref name="brainRoot"/> lists
+    /// (<see cref="Lens(string)"/>); none while no folder is set or its
+    /// <c>CONVENTIONS.md</c> cannot be read. Never throws.</summary>
+    public static IReadOnlyList<BrainLensFolder> ReadLens(string? brainRoot) =>
+        string.IsNullOrWhiteSpace(brainRoot) ? [] : Lens(ReadConventions(brainRoot));
+
     /// <summary>
     /// The lens folders <paramref name="markdown"/> lists under <c>Lens</c>
     /// (local ADR 0076 §2): a table with a <c>Folder</c> column and a <c>Life</c>

@@ -12,7 +12,8 @@ namespace Backlog.Infrastructure.Brain;
 /// database was rebuilt.
 /// <para>
 /// A note the database does not hold — none built yet, or written since — takes
-/// the life its folders give it (<see cref="BrainLife.FromPath"/>); its own field
+/// the life its lens folder or its folders give it
+/// (<see cref="BrainLife.FromPath(string, IReadOnlyList{BrainLensFolder})"/>); its own field
 /// is read at the next build. A database that will not answer reads as empty, the
 /// way <see cref="BrainReviewDateReader"/> treats one.
 /// </para>
@@ -24,6 +25,7 @@ public sealed class BrainLifeReader : IBrainLives, IDisposable
     private readonly IBrainFolderSource? _source;
     private readonly Lock _gate = new();
     private IReadOnlyDictionary<string, string>? _lives;
+    private IReadOnlyList<BrainLensFolder>? _lens;
 
     public BrainLifeReader(IBrainFolderSource source)
         : this(() => source.BrainRoot, BrainDatabaseLocation.ForBrainFolder, source)
@@ -49,12 +51,22 @@ public sealed class BrainLifeReader : IBrainLives, IDisposable
         if (string.IsNullOrEmpty(notePath)) return null;
 
         var key = notePath.Replace('\\', '/');
-        return Lives().TryGetValue(key, out var life) ? life : BrainLife.FromPath(key);
+        return Lives().TryGetValue(key, out var life) ? life : BrainLife.FromPath(key, Lens());
     }
 
     public void Dispose()
     {
         if (_source is not null) _source.Changed -= OnSourceChanged;
+    }
+
+    /// <summary>The lens folders the Brain's <c>CONVENTIONS.md</c> lists, read
+    /// once and held until the folder source announces a change.</summary>
+    private IReadOnlyList<BrainLensFolder> Lens()
+    {
+        lock (_gate)
+        {
+            return _lens ??= BrainConventions.ReadLens(_brainRoot());
+        }
     }
 
     private IReadOnlyDictionary<string, string> Lives()
@@ -93,6 +105,7 @@ public sealed class BrainLifeReader : IBrainLives, IDisposable
         lock (_gate)
         {
             _lives = null;
+            _lens = null;
         }
 
         Changed?.Invoke();

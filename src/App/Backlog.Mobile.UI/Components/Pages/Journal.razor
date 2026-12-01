@@ -12,6 +12,8 @@
 @inject TimeProvider Clock
 @inject AppLifecycle Lifecycle
 @inject JournalDrafts Drafts
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
 @implements IDisposable
 
 <PageTitle>Journal</PageTitle>
@@ -48,6 +50,12 @@
     is the day rather than Today, and send writes the line into that day's journal,
     stamped with the time now. An address naming no day, or a day still to come,
     shows today.
+
+    The Journal widget on the Android home screen opens today at ComposeHref,
+    journal?compose=true, and the page puts the focus in the composer's field once it
+    is drawn (.devbook/domain/inbox/features.md#journal-widget). The address is then
+    put back to journal, replacing it, so the next tap on the widget is a new address
+    the page follows again and Back does not refocus the field.
 *@
 
 @{
@@ -167,7 +175,7 @@
         </div>
 
         <div class="journal-composer__row">
-            <TextArea Value="@_current.Text" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
+            <TextArea Id="@DraftFieldId" Value="@_current.Text" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
                       Placeholder="What's happening?" Rows="2" Bare="true" TestId="journal-draft" />
             <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync"
                           Disabled="@(_speechSupported != true)"
@@ -217,6 +225,17 @@
 
     private bool _canTakePhoto;
     private bool _picking;
+    private bool _focusDraft;
+
+    /// <summary>The address the Journal widget opens: today, with the composer focused.</summary>
+    public const string ComposeHref = "journal?compose=true";
+
+    /// <summary>The composer field's element id, which the widget's open focuses.</summary>
+    internal const string DraftFieldId = "journal-draft-field";
+
+    /// <summary>Set by <see cref="ComposeHref"/>: put the focus in the composer once drawn.</summary>
+    [SupplyParameterFromQuery(Name = "compose")]
+    public bool Compose { get; set; }
 
     /// <summary>The day the address names, <c>yyyy-MM-dd</c>; none opens today.</summary>
     [Parameter]
@@ -264,6 +283,7 @@
         }
 
         RefreshWaiting();
+        if (Compose) _focusDraft = true;
     }
 
     /// <summary>Asked after the first render, as the note page asks: prerendered on the
@@ -271,6 +291,8 @@
     /// today; one that does not answer leaves the day as the phone holds it.</summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusDraft) await FocusDraftAsync();
+
         if (!firstRender) return;
 
         _canTakePhoto = await Picker.CanTakePhotoAsync();
@@ -278,6 +300,27 @@
         StateHasChanged();
 
         await PullAsync();
+    }
+
+    /// <summary>
+    /// The widget's open: the focus goes to the composer's field, and the address goes back
+    /// to plain journal so a second tap on the widget is a change the page sees. Nothing waits
+    /// on the network — the field writes on the phone first.
+    /// </summary>
+    private async Task FocusDraftAsync()
+    {
+        _focusDraft = false;
+
+        try
+        {
+            await Js.InvokeVoidAsync("backlogFocus", DraftFieldId, false);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Prerendering, or a host without the library script: the page opens unfocused.
+        }
+
+        if (Compose) Navigation.NavigateTo("journal", replace: true);
     }
 
     private async Task PullAsync()

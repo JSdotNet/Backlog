@@ -61,7 +61,7 @@ public class DevbookCorpusProfileTests : IDisposable
 
         var lines = InputsText(_temp.Path, BrainCorpusProfile.Instance);
 
-        Assert.Equal("brain-2\twork,design", lines[1]);
+        Assert.Equal("brain-3\twork,design", lines[1]);
         Assert.StartsWith("design/palette.md\t", lines[2], StringComparison.Ordinal);
         Assert.StartsWith("work/standup.md\t", lines[3], StringComparison.Ordinal);
         Assert.StartsWith("CONVENTIONS.md\t", lines[4], StringComparison.Ordinal);
