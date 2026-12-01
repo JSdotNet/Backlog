@@ -4,7 +4,7 @@
     dependencies.md link or the menu. It opens on the context's neighbours, its
     dependency tables drawn by DomainNeighboursView (board Dependencies.dc.html),
     and its Overview follows below, drawn after its board (Context.dc.html): the
-    context's subdomain, deployment and status, its name and the lead of its
+    context's subdomain, host element and status, its name and the lead of its
     boundary, the From your Brain box, the boundary as an Inside and an Outside
     card, what its files hold as tiles in their kind's tone, how well it is proved
     as a Requirements and an Invariants card, how settled it is as one stacked bar
@@ -20,16 +20,16 @@
 
     <div class="domain-context-page__overview" data-testid="domain-context-page-overview">
         <header class="domain-context-page__intro" data-testid="domain-context-page-header">
-            @if (SubdomainLabel is not null || DeploymentLabel is not null || ShownStatus is not null)
+            @if (SubdomainLabel is not null || Overview.Host is not null || ShownStatus is not null)
             {
                 <div class="domain-context-page__badges">
                     @if (SubdomainLabel is { } subdomain)
                     {
                         <span class="@($"domain-context-page__badge domain-context-page__badge--{Overview.Subdomain}")" data-testid="domain-context-page-subdomain">@subdomain</span>
                     }
-                    @if (DeploymentLabel is { } deployment)
+                    @if (Overview.Host is { } host)
                     {
-                        <span class="domain-context-page__badge" data-testid="domain-context-page-deployment">@deployment</span>
+                        <span class="domain-context-page__badge" data-testid="domain-context-page-host" title="The C4 element this context.md names in c4">@host</span>
                     }
                     @if (ShownStatus is { } status)
                     {
@@ -334,13 +334,6 @@
 
     private string? SubdomainLabel => Overview.Subdomain is { Length: > 0 } kind
         ? $"{char.ToUpperInvariant(kind[0])}{kind[1..]} subdomain"
-        : null;
-
-    /// <summary>The deployment badge: the chapter's own word, its first letter
-    /// raised — <c>module</c> reads "Module" (ADR 0047 §5: the wording is the
-    /// chapters').</summary>
-    private string? DeploymentLabel => Overview.Deployment is { Length: > 0 } deployment
-        ? $"{char.ToUpperInvariant(deployment[0])}{deployment[1..]}"
         : null;
 
     private string SettledLabel =>

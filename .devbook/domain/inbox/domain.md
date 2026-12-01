@@ -5,13 +5,6 @@ type: domain
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests]
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it, typed `entity`,
-> `value-object`, and `enum`. Value Objects/Enums shared across multiple
-> aggregates get their own chapter at the end instead of being duplicated.
-
 ## Inbox Item
 
 ```meta
@@ -78,16 +71,11 @@ sequenceDiagram
   desktop's own. A dismissal made after the undo but stamped at or before it by
   a skewed clock is ignored. That is accepted so that an undo holds.
 
-A single unit of captured information moving through triage. The aggregate
-guarantees three things:
-
-- the original source link and capture timestamp are always preserved;
-- its status moves only along the [lifecycle](domain.md#inbox-item);
-- a routing decision records exactly one `Routing Target`.
+A single unit of captured information moving through triage.
 
 A deferred item carries an optional `deferred_until` review date, and the
-[resurface sweep](#resurface-sweep) returns it when that date is reached. A
-deferral with no date comes back only when a person returns it.
+[resurface sweep](#resurface-sweep) returns it
+([A deferred item resurfaces](domain.invariants.md#invariant-a-deferred-item-resurfaces)).
 
 Before triage decides where an item goes, a reader has to see what
 it is and where it came from. So an item states its `Content Kind`: what the
@@ -98,15 +86,15 @@ channel with the person who shared it, when someone did.
 
 While an item waits, a reader may assign it `Tags`, assign the repositories
 (`repo_ids`) the work will belong to, and file
-it in an [Inbox List](#inbox-list) through `list_id`. Filing is organisation,
-not triage. An item in a list with no routing decision is still `unprocessed`,
-and an archived item may still be moved between lists.
+it in an [Inbox List](#inbox-list) through `list_id`.
+[Filing is not triage](domain.invariants.md#invariant-filing-is-not-triage).
 
 The item also remembers which of [Classification](#classification)'s
 suggestions the reader turned down, as `dismissed_suggestions`. Each is kept
 by its key: `tag:sync`, `repository:owner/name` or `destination:tasks`. The
-key names what was proposed, not why, so a refused suggestion is
-not offered again, even when something new would propose it. It sits on the
+key names what was proposed, not why, so
+[a turned-down suggestion is never offered again](domain.invariants.md#invariant-a-turned-down-suggestion-is-never-offered-again).
+It sits on the
 item because the refusal is the reader's decision about this item.
 
 An item archived as the same capture as something else remembers what, as
@@ -119,14 +107,14 @@ An item archived as the same capture as something else remembers what, as
 The Inbox cannot see a task, so a link to one ends a duplicate chain.
 
 An item is born one of two ways. A capture pulled from the replica becomes an
-item that **reuses the capture's id**. That makes intake idempotent: a
+item that [keeps the capture's id](domain.invariants.md#invariant-a-synced-item-keeps-the-captures-id). That makes intake idempotent: a
 replayed page, or the [sync echo](#sync-echo) of the desktop's own
 acknowledgement, finds the row it already has. A thought typed into the capture
 field in the Inbox header becomes a [Capture (manual)](#capture-manual), with a
 fresh id.
 
-An item the reader reopens by undo records when, as `restored_at`. Restoring it
-from the archive sets the stamp, and so does returning it from the backlog.
+An item the reader reopens by undo
+[records when](domain.invariants.md#invariant-reopening-an-item-records-when), as `restored_at`.
 [Undo and a returning tombstone](domain.md#inbox-item) shows how the intake reads
 later tombstones against it. The stamp is sync bookkeeping, kept
 apart from `updated_at`, because filing and tagging restamp `updated_at` and
@@ -156,14 +144,14 @@ with the older text. A note taken in from the phone keeps the phone's stamp.
 
 The phone may also reword or delete a capture it made, until the desktop decides
 it. A [replica-backed item](#replica-backed-item) starts with its document's
-stamp as `edited_at`, on the service's clock. While the item is open, a later
-copy with other words replaces its title and body. Kind, tags, list, status and
-AI state stay the desktop's. A phone delete arrives as the capture's tombstone
+stamp as `edited_at`, on the service's clock, and
+[only an open replica capture takes the phone's later wording](domain.invariants.md#invariant-only-an-open-replica-capture-takes-the-phones-later-wording).
+A phone delete arrives as the capture's tombstone
 and archives the open item.
 
 Triage stays on the desktop for every kind, notes included. The phone may create
-a note, edit any note, and edit or delete its own captures, but it never routes,
-defers, accepts or archives an item. A note waits in the queue as `unprocessed` like any other item, and the desktop may triage it like any other.
+a note, edit any note, and edit or delete its own captures, but
+[it offers no triage](requirements.md#requirement-the-phone-offers-no-triage). A note waits in the queue as `unprocessed` like any other item, and the desktop may triage it like any other.
 
 The rules the item and its attachments are held to are `### Invariant:`
 chapters in [`domain.invariants.md`](domain.invariants.md#inbox-item).
@@ -196,8 +184,8 @@ type: value-object
 ```
 
 A `#keyword` applied during triage. Equality is by canonical `name`, without
-regard to case. A person is not a tag: `@name` is recorded on `Source`, not
-here.
+regard to case. [A person is never a tag](domain.invariants.md#invariant-a-person-is-never-a-tag):
+`@name` is recorded on `Source`.
 
 `auto_generated` is kept for a tag applied without the reader. Nothing applies
 one today. A tag [Classification](#classification) suggests is only a
@@ -255,14 +243,14 @@ stateDiagram-v2
 ```
 
 - A replayed sync page never retries a Failed file; only the person's Retry does.
-- Recording the same file again changes nothing, so a replay cannot move a
-  Downloaded file back to Recorded.
+- [Recording the same file again changes nothing](domain.invariants.md#invariant-recording-a-file-again-changes-nothing-about-it).
 
 One file an item arrived with, and whether this machine has it. It has two
 halves, because they come from two places and change at different rates.
 
 - **What the capture said** is a record of what was sent, like the capture
-  instant, so it does not change after it is recorded. It holds:
+  instant, which [never changes](domain.invariants.md#invariant-what-the-capture-said-about-a-file-never-changes).
+  It holds:
   - the id the phone minted for the file;
   - its name;
   - its content type;
@@ -300,7 +288,7 @@ It is distinct from `Capture Source`, which says how it arrived:
 - `text` — a plain thought waiting to be sorted; the kind every source can
   produce and the kind an item is until somebody says otherwise.
 - `note` — a [Note](#note) the person keeps and edits. Created with **Note**
-  in the phone Inbox's **+** menu or as a note from any device, it syncs both
+  in the phone Inbox or as a note from any device, it syncs both
   ways with the phone. An item is a note because it was created as one.
   Classification never infers it from the text, and a note document never
   turns an item of another kind into one.
@@ -354,8 +342,8 @@ Origin of the item, mirrored from Capture as provenance: `mobile`, `youtube`,
 `website`, `event_page`, `email`, `web_clipper`, `ide`, `manual`, `import`. `manual` is the
 channel of a [Capture (manual)](#capture-manual). `import` is the channel of an
 item read from an import manifest, which can arrive filed in the Inbox
-List the manifest names. It is still `unprocessed`, because filing is not
-triage. A channel token nobody recognises is kept as written.
+List the manifest names, still `unprocessed`
+([Filing is not triage](domain.invariants.md#invariant-filing-is-not-triage)). A channel token nobody recognises is kept as written.
 
 ## Inbox List
 
@@ -370,8 +358,8 @@ A named place a reader files waiting items, the leaf of the pane's side menu.
 It has a `name`, an `order` among its siblings, and optionally the
 [Inbox Group](#inbox-group) it sits in. It is its own small root, not a
 child of the item, because a list exists before anything is in it and after
-everything has left. Deleting one is a write across every item it held, which
-returns each to the unfiled inbox. The fixed **Inbox**
+everything has left. Deleting one is a write across every item it held
+([Deleting a list unfiles its items](domain.invariants.md#invariant-deleting-a-list-unfiles-its-items)). The fixed **Inbox**
 entry above the lists in the side menu is not a list: it is the items whose
 `list_id` is empty.
 
@@ -398,7 +386,8 @@ A fold in the side menu that holds lists. It has a `name` and an `order`. The
 membership is recorded on the list (`group_id`), not on the group, so a group
 is never the owner of what its lists hold. It is local-only and hard-deleted, for
 the reasons `Inbox List` gives. Ungrouping moves the group's lists to the top level
-and then removes the group, so no list is ever deleted by deleting its group.
+and then removes the group
+([Removing a group never removes a list](domain.invariants.md#invariant-removing-a-group-never-removes-a-list)).
 
 ## Triage
 
@@ -440,11 +429,12 @@ Three decisions route to Tasks, and all end in the same `Routing Target`:
   entry is born Draft. Tasks takes the document whole or refuses it whole. So
   the Inbox first leaves out by name each item that would spoil it, and the
   rest still go:
-  - an item already routed or archived;
-  - an item whose notes carry a top-level `#` heading or leave a fence open;
-  - an item naming a repository the workspace does not know.
+  - an item [already decided](requirements.md#requirement-a-decided-item-is-left-out-and-named);
+  - an item whose notes [the batch cannot carry](requirements.md#requirement-an-item-the-batch-cannot-carry-is-left-out-and-named);
+  - an item naming a repository the workspace does not know, because
+    [a batch never registers a repository](requirements.md#requirement-a-batch-never-registers-a-repository).
 
-  A batch never registers a repository. The dependencies left on in the panel
+  The dependencies left on in the panel
   before it goes travel as `after:` tokens; see [Dependency tier](#dependency-tier).
   [Batch route](features.md#routing) shows the path.
 
@@ -468,18 +458,18 @@ the order.
 **To Brain** writes a capture or a note into the person's
 [Brain](../brain/domain.md#brain) as a new Knowledge Note in its inbox area,
 title and body kept. It records the routing target as `devbook`, with no
-repository and no task. Devbook is asked first, through the `IInboxBrainTarget`
-port, and the item is routed only once the note is written. The route is
-refused when no Brain folder is set up, and a failed write leaves the item
-unrouted. A note routed To Brain stays on the phone as the Inbox note it was,
+repository and no task. Devbook is asked first, through an in-process port, and
+the item is routed only once the note is written.
+[No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route), and a failed write
+leaves the item unrouted. A note routed To Brain stays on the phone as the Inbox note it was,
 as one routed to Tasks does.
 
 **To Event** hands the item's title, link and [Event Facts](#event-facts) to
 Events, which makes a Spotted knowledge event in the Series of its watched page,
 or in a new one ([Route to Event](features.md#route-to-event)). It records the
-routing target as `events`, with the event's id and no task. Events is asked
-first, and the item is routed only once the event exists. The route is withdrawn
-while the [Events area](../events/context.md#events-area) is off.
+routing target as `events`, with the event's id and no task. The item is routed
+[only once the event exists](requirements.md#requirement-to-event-routes-once-after-the-event-exists), and
+[not offered while the Events area is off](requirements.md#requirement-no-to-event-route-while-the-area-is-off).
 
 ## Classification
 
@@ -504,7 +494,8 @@ becomes the source link. The kind comes from the captured text:
 An item with [attachments](#attachment) is read by its files first. It is an `image` when its only content is pictures
 (no body and no link), and a `document` when any file is not a picture.
 
-**While an item is open**, it proposes *suggestions*. It never applies one.
+**While an item is open**, it proposes *suggestions*, and
+[suggesting changes nothing](domain.invariants.md#invariant-suggesting-changes-nothing).
 It reads three things:
 
 - **The item itself.** A `#word` in the title or body is a tag suggestion.
@@ -523,8 +514,9 @@ It also proposes one destination from the item's own facts:
   Brain route.
 
 Each suggestion carries a key, the value it would apply, and a sentence saying
-why it was proposed. It leaves out anything the item already has, and anything
-the reader turned down for it (the item's `dismissed_suggestions`).
+why it was proposed. It leaves out
+[what the item carries](domain.invariants.md#invariant-what-the-item-carries-is-not-suggested) and
+[what the reader turned down](domain.invariants.md#invariant-a-turned-down-suggestion-is-never-offered-again).
 
 Taking a suggestion goes through the ordinary act it names:
 
@@ -587,8 +579,7 @@ shape is stable although the destination-specific fields differ.
 - Tasks, which creates one draft `Task` per targeted repository, each stamped
   with `source_inbox_id`.
 - Devbook, which writes a `Knowledge Note` into the Brain's inbox area for the
-  `devbook` route, through the in-process `IInboxBrainTarget` port
-  (realised as `InboxBrainNoteRequestDto`), not an event.
+  `devbook` route, through an in-process port, not an event.
 - Events, which makes a Spotted `Knowledge Event` for the `events` route,
   through an in-process port in `Backlog.Modules.Inbox.Abstractions` answered by
   an adapter over Events' intake, not an event.
@@ -600,9 +591,8 @@ shape is stable although the destination-specific fields differ.
 - Route-specific fields are optional outside their route; consumers ignore fields
   not relevant to their own destination.
 - On the desktop the Tasks route is in-process, not an asynchronous
-  event. The payload is `InboxRouteRequestDto` in
-  `Backlog.Modules.Inbox.Abstractions`, carried over the `IInboxBacklogTarget`
-  port and answered by an adapter over Tasks' published `ITaskItems`.
+  event, answered by an adapter over Tasks' published items. The port and
+  payload are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - The adapter is the only place an inbox item becomes entry text
   (`.devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md`).
   The module hands over facts and never composes markdown.
@@ -780,7 +770,7 @@ related: [.devbook/domain/inbox/domain.invariants.md#invariant-a-deferred-item-r
 The pass that returns every deferred item whose `deferred_until` is on or
 before today, the local calendar day, to `unprocessed`. The desktop Inbox pane
 runs it each time it opens: the first time, and every time after it is closed
-and shown again. An item with no review date is never swept.
+and shown again.
 
 Nothing runs in the background. For a single reader on one desktop, opening the
 pane is the only moment the difference shows, so a timer would wake a queue

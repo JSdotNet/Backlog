@@ -386,67 +386,25 @@ depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#sqlite"]
 related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database"]
 ```
 
-The two writers of the generated devbook database. The desktop app's C# builder
-produces the database the app reads, and it is held to the repo-native Node writer.
+The two writers of the generated devbook database: the desktop app's C# builder
+in `Backlog.Infrastructure.Devbook` and the repo-native Node writer it is held to.
+Where the database lives, what it holds, how the writers stay in step and why the
+app builds it are [Devbook Database](../arc42/08-crosscutting-concepts.md#devbook-database).
 
-```mermaid
-flowchart LR
-    Corpus[".devbook/ chapters"] --> NodeWriter["Node writer<br/>build-database.mjs"]
-    Corpus --> Builder["C# builder<br/>Backlog.Infrastructure.Devbook"]
-    Schema["devbook-schema.sql"] --> NodeWriter
-    Schema --> Builder
-    Generator["devbook-meta generator"] -->|imported| NodeWriter
-    Builder --> AppDb["devbook.db<br/>in app storage"]
-    NodeWriter --> CheckDb["temporary or --out file"]
-    Parity["DevbookBuilderParityTests"] -. compares .-> NodeWriter
-    Parity -. compares .-> Builder
-```
-
-- **Used for** — the app builds `devbook.db` in the background into its own
-  storage, one per repository path, at
-  `<devbook cache folder>/_databases/<name>-<hash>/devbook.db`. The database
-  holds:
-  - the reference graph and the resolved reading outline;
-  - every chapter's text and hashes, with its count of open review notes;
-  - the FTS5 index, the click demos, and an empty embedding table.
-
-  `node tools/devbook/build-database.mjs` builds the same tables from the
-  command line. `--check` builds to a temporary file and deletes it, and
-  `--out <file>` writes where it is told; neither writes into a repository.
-  `--brain --root <folder>` builds a Brain (local ADR 0026) under its own
-  convention, `tools/devbook/brain.mjs`. The folders are the areas its
-  `CONVENTIONS.md` declares, then every other top folder holding a note, minus
-  those its `Ignore` section lists. The `para`, `repos` and `tasks` fields are
-  node attributes, and `repo:` links are edges with no node at their target.
-
-  One difference between the writers is deliberate. A Brain kept in OneDrive's
-  Files On-Demand is all reparse-point placeholders. The C# builder indexes
-  them, a cloud-only file by its name alone and unread. The Node writer skips
-  every reparse point, as the installed generator's walk does, so it indexes
-  nothing there. Matching it would mean changing the generator, which
-  `devbook:update` owns, and reading attributes Node does not expose; opening a
-  placeholder downloads it. The parity test's Brain fixture is plain files, where
-  the two agree.
-- **Why** — twelve committed JSON artifacts were 1.8 MB of derived output that
-  every branch collided on (local ADR 0004). A database beside the folders still
-  had to be ignored per layout, and existed only if somebody had run the script
-  (local ADR 0015). Building it into the app's storage gives every clone,
-  worktree and branch snapshot search without a step.
-- **How** — the Node writer imports the generator rather than forking it. The
-  import supplies the graph, the outline, and each chapter's open-note count.
-  No authored order file exists: the outline is the convention's (local ADR 0016).
-
-  The Node writer builds the `.devbook/` layout only; the C# builder also reads
-  a root-layout repository. `node:sqlite` provides SQLite and FTS5 with no
-  dependency added. `.github/workflows/devbook-metadata.yml` runs the writer's
-  tests and then `--check` against the real corpus as a **blocking** step. The
-  parity test compares every table but `meta` and `problem` row for row, which
-  is why the .NET test job installs Node.
-- **Caveat** — two parsers read one corpus, and one ports code the devbook
-  plugin owns and changes on release. A release that changes the parse fails the
-  parity test, and the pull request that takes the release updates the C# port.
-  The schema is one text, `tools/devbook/devbook-schema.sql`, which the Node
-  tooling reads and the C# assembly embeds.
+- **Used for** — `node tools/devbook/build-database.mjs` builds the database's
+  tables from the command line. `--check` builds to a temporary file and deletes
+  it, `--out <file>` writes where it is told, and `--brain --root <folder>` builds
+  a Brain (local ADR 0026) by `tools/devbook/brain.mjs`. Neither writes into a
+  repository.
+- **Why** — the derived layer is a generated local database built in
+  app storage (local ADRs [0004](../arc42/adr/0004-knowledge-index-is-a-generated-local-database.md)
+  and [0015](../arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md)).
+- **Package facts** — `node:sqlite` provides SQLite and FTS5, so the Node writer
+  adds no dependency. It imports the devbook-meta generator rather than forking
+  it. The schema is one text, `tools/devbook/devbook-schema.sql`, which the Node
+  tooling reads and the C# assembly embeds. `.github/workflows/devbook-metadata.yml`
+  runs the writer's tests and then `--check` as a blocking step, and the .NET test
+  job installs Node for `DevbookBuilderParityTests`.
 
 ## Archify
 
@@ -464,11 +422,8 @@ A JSON-IR diagram renderer, once vendored under `tools/archify/`.
 - **Used for** — nothing now. It re-authored a chapter's mermaid fence as a
   specification and rendered a self-contained HTML artifact from it, which the
   desktop app showed in place of the mermaid behind the `archify-diagrams` flag.
-- **Why `retired`** — local ADR 0057 retires it, superseding ADR 0034. The flag
-  was off by default and Mermaid already drew every chapter, while the vendored
-  generator and its app code were about 41,000 lines and every fence edit left an
-  artifact out of date. The app draws every chapter diagram with Mermaid, and the
-  generator leaves the repository with the code that ran it.
+- **Why `retired`** — Mermaid draws every chapter diagram
+  ([local ADR 0057](../arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md)).
 
 ## c4hero
 

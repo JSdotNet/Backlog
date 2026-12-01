@@ -107,13 +107,34 @@ internal static class DevbookRuleText
             .Select(match => match.Groups[1].Value)];
     }
 
-    /// <summary>The <c>deployment</c> values, from the bullet that defines them in
-    /// <c>devbook-domain.md</c>.</summary>
-    public static IReadOnlyList<string> DeploymentValues() =>
-    [
-        Capture(Domain, "how the context ships\\. `([a-z]+)` is a deployable"),
-        Capture(Domain, "`([a-z]+)` runs inside a modular monolith")
-    ];
+    /// <summary>Contract 39's <c>devbook-chapter-metadata.md</c>, verbatim
+    /// (devbook 1.38.0): the release that retired the context map.</summary>
+    public static string ChapterMetadata39 { get; } = Read("contract-39/devbook-chapter-metadata.md");
+
+    /// <summary>Contract 39's <c>devbook-domain.md</c>, verbatim.</summary>
+    public static string Domain39 { get; } = Read("contract-39/devbook-domain.md");
+
+    /// <summary>Contract 39's <c>domain/</c> row of the <c>type</c> table: its chapter
+    /// and file cells.</summary>
+    public static (IReadOnlyList<string> Chapter, IReadOnlyList<string> File) TypeRow39()
+    {
+        var cells = TableRow(ChapterMetadata39, "`domain/`", minimumCells: 3);
+        return (Values(cells[1]), Values(cells[2]));
+    }
+
+    /// <summary>Contract 39's sentence naming the migration a leftover context map,
+    /// <c>bounded-context</c> chapter or <c>deployment</c> field points at.</summary>
+    public static string RetiredByMigration39() =>
+        Capture(Domain39, @"A `context-map\.md`, a `bounded-context` chapter, or a `deployment`\s+field left from before contract 39 is an error naming `([0-9a-z-]+)`");
+
+    /// <summary>Whether contract 39 puts <c>c4</c> on <c>context.md</c>'s file
+    /// block.</summary>
+    public static bool ContextCarriesC4() =>
+        Domain39.Contains("`context.md` carries `c4` on its file-level block", StringComparison.Ordinal);
+
+    /// <summary>The folders contract 39's <c>c4</c> bullet allows the field in.</summary>
+    public static IReadOnlyList<string> C4Folders() =>
+        [.. Values(Capture(ChapterMetadata39, @"- \*\*c4\*\* \(optional, ([^)]*)\)")).Select(folder => folder.TrimEnd('/'))];
 
     /// <summary>The <c>index</c> values the rule defines.</summary>
     public static IReadOnlyList<string> IndexValues() =>

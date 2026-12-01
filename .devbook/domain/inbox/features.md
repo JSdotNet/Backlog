@@ -90,8 +90,8 @@ reader sees what a thing is and who sent it before deciding on it. The selected
 item opens in a detail view shaped by its kind.
 
 The rows are grouped by the day they were captured: **Today**, **Yesterday**,
-then the date ("Thu 10 Sep", with the year when it is not this one), each
-heading with its count. A day with no rows has no heading. On the desktop the Inbox takes the whole screen in place of
+then the date ("Thu 10 Sep", with the year when it is not this one)
+([Rows are grouped by day](requirements.md#requirement-rows-are-grouped-by-day)). On the desktop the Inbox takes the whole screen in place of
 the main view. It has three columns: the side menu, the rows, and the detail of
 the chosen item.
 
@@ -123,12 +123,9 @@ reader has in their head right now. **Capture now** runs the watched sources,
 and the **Sources** button beside it opens them
 ([Run capture now](../capture/features.md#run-capture-now)).
 
-The capture field sits in the header, always open:
-
-- **Enter** files what is typed as the title.
-- **Shift+Enter** opens a notes editor under the field.
-- **Ctrl+Enter** files the title and the notes together.
-- **Escape** closes the notes editor.
+The capture field sits in the header, always open. Its keys, Enter,
+Shift+Enter, Ctrl+Enter and Escape, are the first four requirements of
+[Columns](requirements.md#columns).
 
 It asks only for a title and optional notes, because a field that asked where
 the item goes would ask for triage before the item exists. While the notes are
@@ -158,18 +155,18 @@ the item.
 The item arrives first with the list of files the
 capture named, and the desktop then downloads each file into the item's
 [attachment folder](domain.md#attachment-folder). A file that cannot be
-downloaded does not hold up the capture or the rest of the sync. The item still
-lands, and the file shows why it did not arrive. Its **Retry** tries it again.
+downloaded [does not hold up the capture](requirements.md#requirement-a-capture-lands-whatever-happens-to-its-files)
+or the rest of the sync. It shows why it did not arrive, and its **Retry**
+[tries it again](requirements.md#requirement-a-person-can-retry-a-failed-file).
 
 In the detail view, pictures show as thumbnails above the body. Clicking one
 previews the picture inside the app, and the preview's **Open in external
 app** hands it to the system viewer. Every other file shows as a row with its size and an **Open**
-action. A file still on its way reads *Waiting to download*. An item whose
-only content is pictures reads as an `image` in the queue, and an item with any
-other file reads as a `document`.
+action. A file still on its way reads *Waiting to download*.
+[An item's kind follows its files](requirements.md#requirement-an-items-kind-follows-its-files).
 
-When the item is routed to Tasks, every task it becomes carries its attachment
-folder as its attachment. Create plan hands it on the same way, and the
+[Routed tasks carry the item's files](requirements.md#requirement-routed-tasks-carry-the-items-files)
+as their attachment. Create plan hands it on the same way, and the
 drafter itself never sees it.
 
 ### Organise into lists and groups
@@ -184,8 +181,9 @@ A side menu beside the queue holds a fixed **Inbox** entry for what is unfiled
 and a fixed **Deferred** entry for what was put aside (see [Defer](#defer)).
 The reader's own groups and lists follow, each with a count of the items still
 waiting in it. Lists and groups are created, renamed, moved between groups, ungrouped and
-deleted in place, from the menu itself. Deleting a list returns its items to the
-inbox. They are the reader's own, local to the machine and never synced, and a
+deleted in place, from the menu itself.
+[Deleting a list returns its items to the inbox](domain.invariants.md#invariant-deleting-a-list-unfiles-its-items).
+They are the reader's own, local to the machine and never synced, and a
 fresh workspace is seeded once with a default set.
 
 ### Filter by content kind
@@ -195,10 +193,9 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/requirements.md#columns]
 ```
 
-A row of pills sits over the rows. **All** leads it with the slice's count, then
-one pill per `Content Kind` present in the slice, each with its count.
-Toggling kind pills narrows the rows to those kinds; **All** clears them and is
-the pressed pill while no kind is. The pills are a lens over a list, never a
+A row of pills sits over the rows, one per `Content Kind` present in the slice,
+each with its count, [led by **All**](requirements.md#requirement-kind-pills-are-led-by-all).
+Toggling kind pills narrows the rows to those kinds. The pills are a lens over a list, never a
 place an item goes.
 
 ## Triage workflow
@@ -219,7 +216,7 @@ related: [.devbook/domain/inbox/requirements.md#columns, .devbook/domain/inbox/r
 
 The reader routes an item to Tasks or To Brain, defers, archives or deletes
 it. Along the way the reader may tag it, assign repositories and annotate it.
-The original source link and capture timestamp are kept whatever is decided.
+[The source link and capture instant never change](domain.invariants.md#invariant-source-link-and-capture-instant-never-change).
 
 Each decision is one outcome of the GTD clarify step, and each item ends in one
 home (local ADR 0054): the Inbox lets it go, the Brain keeps what is not
@@ -246,7 +243,8 @@ Day on Move to backlog are built ([Route to Brain](#route-to-brain),
 The decisions sit in a bar fixed at the foot of the detail, each naming its
 key: **Move to backlog**, **To Brain**, **Someday**, **Done now**, **Waiting
 for**, **Move to list**, **Defer** and **Archive**, with **To Event** after To Brain while the
-[Events area](../events/context.md#events-area) is on. The bar stays in place while the detail scrolls. Delete, tags and
+[Events area](../events/context.md#events-area) is on
+([The decisions stay at the foot of the detail](requirements.md#requirement-the-decisions-stay-at-the-foot-of-the-detail)). Delete, tags and
 repositories stay in the detail itself, because they are not the decision the
 item is waiting for.
 
@@ -277,11 +275,11 @@ Five acts are offered across the selection:
   [batch](#route-a-batch-to-tasks).
 
 Each of the first four is the same decision the item's own detail makes,
-applied to each picked item in turn. So an item the single-item act would
-refuse is refused here too. Tags are added to what each item already carries.
-Repositories replace what each item targeted before. An item already at the
-value is left alone. The tags and repositories of an item already routed or
-archived are what that decision was made with, so they are not changed.
+[applied to each picked item in turn](requirements.md#requirement-each-item-is-decided-by-its-own-act).
+Tags are [added](requirements.md#requirement-tags-are-added-not-replaced), and repositories replace what
+each item targeted before. The tags and repositories of an item already routed
+or archived are what that decision was made with
+([A decided item keeps its tags and repositories](requirements.md#requirement-a-decided-item-keeps-its-tags-and-repositories)).
 
 Picking a set is separate from choosing the item the detail shows.
 
@@ -315,18 +313,11 @@ With the Inbox pane in use, a triage session runs from the keyboard:
 | **Escape** | Leave the mode the reader is in |
 
 The Tasks pane binds no letters, so **Escape** is the one key the two panes
-share. A key offers only the acts the item's detail offers: a routed or
-archived item is not archived again from the keyboard.
+share. [A key does what its button does](requirements.md#requirement-a-key-does-what-its-button-does),
+and no more.
 
-A key pressed while typing is typing. A letter is left to what it was pressed in
-when it is pressed:
-
-- in a field;
-- anywhere inside a dialog;
-- with Ctrl, Alt or Meta held;
-- while the focus is in another pane.
-
-The browser decides this as the key goes down, because a decision made on the
+A key pressed while typing is typing
+([A key in a field types](requirements.md#requirement-a-key-in-a-field-types)). The browser decides this as the key goes down, because a decision made on the
 server arrives one key late.
 
 The **Shortcuts** dialog in the pane's header lists the keys, and the buttons
@@ -353,11 +344,9 @@ flowchart TD
 **Start triage** in the header, or **t**, shows one item at a time, full width.
 From the top down the screen holds:
 
-- **Progress.** **Back to the list** (**Esc**), a bar, and beside it the line
-  "n of total · m decided this session". The line says where the item stands
-  among the rows of the slice still open when triage first saw them. It also
-  counts the decisions the reader has taken since the app opened. A row already moved
-  to the backlog is stepped over and not counted. The bar fills with the rows
+- **Progress.** **Back to the list** (**Esc**), a bar, and beside it the
+  session's count ([Triage counts the session](requirements.md#requirement-triage-counts-the-session)).
+  The bar fills with the rows
   decided since triage began, and an item that arrives during triage is counted
   after those rows. Previous (**k**) and **Skip** (**j**) step without deciding.
 - **The item**: its kind, its source and when it was captured, then its title,
@@ -388,7 +377,7 @@ The decisions that move on are archive, defer, move to a list, move to the
 backlog, To Brain, Someday, Done now, Waiting for and merge into a task. A reader who skipped items with **j** finds them
 again past the last row, and [Inbox zero](#inbox-zero) follows when none is left.
 Tags and repositories are not decisions and leave the reader where they are. Escape, or
-**Back to the list**, returns to the rows on the item the session stopped at.
+**Back to the list**, [keeps the reader's place](requirements.md#requirement-leaving-triage-keeps-the-readers-place).
 
 ### AI triage cards
 
@@ -451,7 +440,8 @@ The cards shown are numbered from **1** in that order, and each is taken with
 its number key, as a suggestion is. The rule-based suggestions are numbered after
 the cards. A card the model has nothing to say about is not shown.
 
-When Foundry is not configured or the call fails, no card is shown.
+[Without Foundry](requirements.md#requirement-without-foundry-no-ai-surface-is-shown), or
+[after a failed call](requirements.md#requirement-a-failed-call-hides-the-cards), no card is shown.
 
 ### Merge into a task
 
@@ -462,9 +452,9 @@ related: [.devbook/domain/inbox/requirements.md#merge-into-a-task, .devbook/doma
 ```
 
 A capture that repeats a task already in the backlog is folded into that task
-rather than filed a second time. The capture's title, link and notes are added
-to the task as a comment. The capture is archived as a duplicate: its
-`DuplicateOf` names the task. The task keeps everything it had.
+rather than filed a second time:
+[the task gets a comment and the capture is archived](requirements.md#requirement-merging-comments-on-the-task-and-archives-the-capture)
+as its duplicate. The task keeps everything it had.
 Merging is a decision of the session and can be undone ([Undo a
 decision](#undo-a-decision)).
 
@@ -501,9 +491,8 @@ app closes:
 
 Four decisions reach outside the Inbox, and undoing them is bounded by that:
 
-- **Move to backlog.** Undo deletes the tasks the move made, but only while
-  none of them has started. Once one has, the undo is refused with a sentence
-  that names the started task, and nothing changes.
+- **Move to backlog.** Undo deletes the tasks the move made,
+  [only while none has started](requirements.md#requirement-undoing-a-move-to-the-backlog-deletes-only-unstarted-tasks).
 - **Done now.** Undo deletes the ticked task it made while that task is still
   Done; once it is archived, the undo is refused the same way. To Brain and
   Someday leave the note they wrote, which is the person's file by then.
@@ -514,7 +503,7 @@ Four decisions reach outside the Inbox, and undoing them is bounded by that:
   waits on it. Once a task has started or the item was changed, the undo is
   refused with a sentence that names it, and nothing changes. The project note
   stays in the Brain, as To Brain's does.
-- **Merge into a task.** Undo restores the capture as it was. The comment stays
+- **Merge into a task.** [Undo keeps the comment](requirements.md#requirement-undoing-a-merge-keeps-the-comment)
   on the task, because by then it may have been read or answered.
 
 **Link to task** and **Archive as duplicate** are decisions too and are taken
@@ -525,12 +514,9 @@ duplicates it merged) is one decision to undo and brings every item back at once
 In a bulk act, only the items that failed stay on top. The sentence says what
 was refused, what failed and how many items came back.
 
-An undo outlasts the decision's [sync echo](domain.md#sync-echo), even one a
-pull delivers days later. [Undo and a returning tombstone](domain.md#inbox-item)
-shows the timing. Archiving or moving a capture from the phone sends the replica an
-acknowledgement. The item stays open, because that acknowledgement is older than
-the undo. A dismissal that the phone or another desktop makes after the undo still
-closes the item.
+An undo [outlasts the decision's sync echo](requirements.md#requirement-an-undone-decision-outlasts-its-sync-echo),
+even one a pull delivers days later.
+[Undo and a returning tombstone](domain.md#inbox-item) shows the timing.
 
 Decisions are not remembered past the app: change an earlier session's decision
 by deciding again.
@@ -542,15 +528,14 @@ type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#inbox-zero, .devbook/domain/inbox/features.md#defer]
 ```
 
-The pane reports the session when nothing in the unfiled Inbox is still
+The pane [reports the session](requirements.md#requirement-an-emptied-slice-reports-the-session) when nothing in the unfiled Inbox is still
 waiting, the Brain's inbox area holds no note to file
 ([Queue health bar](#queue-health-bar)), and this session has decided something. It says the inbox is clear and
 shows what the session did in place of the list and the detail; the side menu
 stays. The report holds:
 
 - how many items the session decided, and its count per decision: moved to
-  backlog, filed in lists, deferred, archived, merged. A kind with no
-  decisions is left out. A link to a task counts in the total only, because it
+  backlog, filed in lists, deferred, archived, merged. A link to a task counts in the total only, because it
   leaves the item where it was;
 - **Coming back**: the deferred items whose review date is set, soonest first,
   at most five. Each says when it comes back: today, tomorrow, a weekday
@@ -621,13 +606,13 @@ The screen groups the proposals:
   items the model could not place are **Left for you**, with **Triage them**.
 
 Every proposal carries its reason, and a toggle accepts it or not. A duplicate
-is accepted by its choice, and **Keep both** is the unaccepted one. A proposal
-below confidence 0.6 starts unaccepted, and the rest start accepted. The header
+is accepted by its choice, and **Keep both** is the unaccepted one.
+[Low-confidence proposals start unaccepted](requirements.md#requirement-low-confidence-proposals-start-unaccepted). The header
 counts "*accepted* of *total* accepted" and names what Apply will do, "Apply *n*
 decisions".
 
-Nothing changes until **Apply**. **Discard**, **Back** and Esc leave
-the screen for triage and change nothing. While the screen is open, the
+[Nothing changes until **Apply**](requirements.md#requirement-nothing-changes-until-apply): **Discard**,
+**Back** and Esc leave the screen for triage. While the screen is open, the
 decision keys act on no item.
 
 **Apply** takes every accepted proposal as the decision it names, in the order
@@ -695,9 +680,9 @@ field), with Enter, or with a click. Taking it does what the chip says:
   cannot be taken, with the Brain's reason, while the Brain cannot take a note.
 - *Archive* archives it.
 
-The × on a chip turns it down. A turned-down suggestion is recorded on the
-item and is never offered for that item again, whatever would propose it
-next. A routed or archived item is offered nothing.
+The × on a chip turns it down, and
+[it does not come back](requirements.md#requirement-a-turned-down-suggestion-does-not-come-back).
+[A decided item is offered nothing](domain.invariants.md#invariant-a-decided-item-is-offered-nothing).
 
 Enriching an item with links to related knowledge notes is modelled and not
 built. Related items and tasks are built ([Related items and
@@ -802,7 +787,8 @@ flowchart TD
 - A loop among the dependencies holds Confirm until a switch breaks it, and
   Confirm waits while an ask is out.
 
-Routing is the terminal outcome of triage and happens exactly once.
+Routing is the terminal outcome of triage
+([One routing target](domain.invariants.md#invariant-one-routing-target)).
 
 ### Route to Tasks
 
@@ -819,11 +805,9 @@ backlog** button (**r**) takes this route. The item records the tasks it became
 and is routed exactly once. A failure on the Tasks side leaves it unrouted.
 
 An item assigned to several repositories makes one task per repository, and the
-tasks are siblings that know about each other. Each sibling's
-body carries the line "Same capture in: <repository> — <title>" for every other
-sibling, naming each by its repository id. All of them share the general tag
-`#from-inbox-` followed by the last eight hex digits of the item's id. A single
-task needs neither. The lines come before the item's notes, so notes ending in a
+tasks are siblings that
+[name each other and share a tag](requirements.md#requirement-sibling-tasks-name-each-other-and-share-a-tag).
+A single task needs neither. The lines come before the item's notes, so notes ending in a
 chapter or an open code block cannot take them in. A batch links the siblings of
 each of its items the same way.
 
@@ -873,18 +857,20 @@ flowchart TD
 **To Event** makes the item a [Knowledge Event](../events/domain.md#knowledge-event)
 at Spotted, from its title, link, dates and place. It is the route for an edition
 the [event page monitor](../capture/features.md#event-page-monitor) brought in, and
-it takes any other item the person wants to track as an event. It shows only while
-the [Events area](../events/context.md#events-area) is on.
+it takes any other item the person wants to track as an event. It is
+[not offered while the Events area is off](requirements.md#requirement-no-to-event-route-while-the-area-is-off).
 
-The event joins the [Event Series](../events/domain.md#event-series) whose page is
-the page the item was watched from, compared without regard to case or a trailing
-slash. When no Series has that page, Events starts one named after the page's title,
-or after its host when the page gave none, with the page as its link. An item that came from no
+The event joins the [Event Series](../events/domain.md#event-series) of the page
+the item was watched from
+([The event joins the Series of its watched page](requirements.md#requirement-the-event-joins-the-series-of-its-watched-page)),
+compared without regard to case or a trailing slash.
+[An unknown page starts a Series named after it](requirements.md#requirement-an-unknown-page-starts-a-series-named-after-it),
+or after its host when the page gave no title. An item that came from no
 watched page starts no Series, and the person names one on the event.
 
 It ends the item's triage as Route to Tasks does: the item is routed, once, and
-leaves the queue. Events is asked first, and the item is routed only once the event
-exists. A failure on the Events side leaves it unrouted, and a toast says the event
+leaves the queue, [only once the event exists](requirements.md#requirement-to-event-routes-once-after-the-event-exists).
+A failure on the Events side leaves it unrouted, and a toast says the event
 was not made. Undo returns the item to the queue and leaves the event in Events, as
 To Brain leaves its note. What Events makes of the
 dates is [the To Event route](../events/features.md#to-event-route) in Events.
@@ -943,22 +929,22 @@ backlog as one plan ([Batch route](features.md#routing)). A batch is formed in t
   Its deferred items stay with it, and the confirmation says so when there are
   any.
 
-Each item becomes what Route to Tasks would make of it, carrying the item's id as
-its provenance and its files as the task's attachment. All the entries share the
-batch's plan tag. Each item records only the tasks it became.
+Each item becomes what Route to Tasks would make of it, its files as the task's
+attachment, under one plan tag
+([A batch is one plan](requirements.md#requirement-a-batch-is-one-plan),
+[Each item keeps its own routing](requirements.md#requirement-each-item-keeps-its-own-routing)).
 
 Some items are named and left out before Tasks is asked, and the rest still go:
 
-- an item already routed or archived;
-- an item whose notes carry a top-level `#` heading or an unclosed code fence,
-  which would break the document apart (routed on its own, it goes through);
-- an item assigned to a repository the workspace no longer knows. A batch never
-  registers a repository.
+- an item [already decided](requirements.md#requirement-a-decided-item-is-left-out-and-named);
+- an item whose notes [would break the document apart](requirements.md#requirement-an-item-the-batch-cannot-carry-is-left-out-and-named)
+  (routed on its own, it goes through);
+- an item assigned to a repository the workspace no longer knows, because
+  [a batch never registers a repository](requirements.md#requirement-a-batch-never-registers-a-repository).
 
-Tasks' import takes the rest as one document, whole or not at all. If Tasks
-refuses it, nothing is routed, every item stays in the queue, and the message
-says so. Only one route runs at a time: a batch waits for a single route to
-finish, and a single route waits for a batch.
+Tasks' import takes the rest as one document, whole or not at all
+([A refused batch routes nothing](requirements.md#requirement-a-refused-batch-routes-nothing)).
+[Only one route runs at a time](requirements.md#requirement-one-route-at-a-time).
 
 An item whose entries were made but which could not then be marked routed is
 named along with those entries. The reader then need not route it again and
@@ -1002,25 +988,24 @@ tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests, unit:d
 ```
 
 **Ask the AI to order** in the panel asks the plan drafter which item of the
-batch waits on which. It is opt-in per batch, one model call per press, because
-every ask costs one. When no drafter is configured the button stays visible,
-disabled, titled with the drafter's reason, as Create plan does.
+batch waits on which. It is opt-in per batch
+([asked only on the press](requirements.md#requirement-the-drafter-is-asked-only-on-the-press)), because
+every ask costs one. Without a drafter it
+[says why it cannot run](requirements.md#requirement-without-a-drafter-the-ask-says-why-it-cannot-run),
+as Create plan does.
 
 The drafter is the one Create plan uses, handed the whole batch. It answers in
 the import grammar
 (`.devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md`): one entry
 per item, whose `id:` is the item's id and whose `after:` tokens are its
-reading of the order. The answer is only read, never imported. It is refused
-whole, and no dependency is offered, when it names:
+reading of the order. The answer is only read, never imported, and
+[an answer reaching outside the batch is refused whole](requirements.md#requirement-an-answer-reaching-outside-the-batch-is-refused-whole),
+the rule a drafted plan is held to.
 
-- a repository none of the batch's items goes to, the rule a drafted plan is
-  held to;
-- an entry or an `after:` that is not one of the batch's items.
-
-What it reads becomes [inferred](domain.md#dependency-tier) dependencies,
-between two items of the batch only, added to the panel as switches marked
-AI-inferred and on by default. One the panel already shows between the same two
-items is not added again. A person turns off any that are wrong; a loop still
+What it reads becomes [inferred](domain.md#dependency-tier) dependencies, added
+to the panel as
+[switches a person can turn off](requirements.md#requirement-inferred-dependencies-are-proposals-a-person-can-turn-off).
+A loop still
 holds Confirm, and Confirm waits while the ask is out. A refused or failed ask
 says why in the panel and adds nothing. Confirm routes the batch as it would
 without the ask.
@@ -1043,12 +1028,12 @@ a capture the reader wants to keep rather than act on. It also takes an Inbox
 [note](domain.md#note) the reader has finished with on the phone.
 
 It ends the item's triage as Route to Tasks does: the item is routed, once, and
-leaves the queue. What it writes is a Brain note, which does not reach the
-phone ([Note](domain.md#note) says why). A note routed To Brain stays on the
+leaves the queue. What it writes is a Brain note, which
+[never rides the task feed](requirements.md#requirement-a-brain-note-never-rides-the-task-feed)
+([Note](domain.md#note) says why). A note routed To Brain stays on the
 phone as the Inbox note it was. The item's text is written as text, never as
 structure, and a capture that came from a link keeps the link as the note's last
-line. With no Brain folder set up the route says so, in the Brain's own words,
-and routes nothing.
+line. [No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route).
 
 **To Brain** sits beside Move to backlog in triage and in the item's detail,
 and **b** takes it. Taking the *Keep as knowledge* suggestion files the item
@@ -1093,12 +1078,13 @@ Put an item aside with an optional **Review on** date from its detail. The item
 leaves the Inbox and appears under the side menu's fixed
 **Deferred** row. That row counts every deferred item wherever it is filed and
 lists them soonest review date first, undated last. A deferred item keeps its
-list and can still be archived or routed. Deferring it again changes the
-date, and **Return to inbox** brings it back at once.
+list and can still be archived or routed.
+[Deferring it again changes the date](domain.invariants.md#invariant-deferring-again-changes-the-review-date),
+and **Return to inbox** brings it back at once.
 
-It comes back as unprocessed on its own when the review date is reached,
-through the [resurface sweep](domain.md#resurface-sweep), and a toast says how
-many came back. An item deferred with no date waits until a person returns it.
+It [comes back as unprocessed on its own](domain.invariants.md#invariant-a-deferred-item-resurfaces) through
+the [resurface sweep](domain.md#resurface-sweep), and a toast says how many came
+back.
 
 ### Archive
 
@@ -1107,9 +1093,9 @@ type: sub-feature
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.A_routed_item_cannot_be_archived]
 ```
 
-Dismiss items that are not actionable while keeping them accessible. An item
-that has been routed cannot be archived, because routing is the terminal
-outcome. Archiving an item that arrived through sync tells the phone to stop
+Dismiss items that are not actionable while keeping them accessible.
+[A routed item is never archived](domain.invariants.md#invariant-a-routed-item-is-never-archived), because
+routing is the terminal outcome. Archiving an item that arrived through sync tells the phone to stop
 offering it.
 
 ### Delete
@@ -1125,9 +1111,9 @@ cleared out. Archive keeps an item findable and delete keeps nothing, so the
 detail asks before it acts and says which of the two it is. Delete is offered on
 every item, decided or not, because clearing the archive is what it is for.
 
-An item that arrived through sync still owes the phone the same acknowledgement
-archiving sends, so the phone stops offering the capture. That acknowledgement is
-all that outlives the item, and only until the outbox has pushed it. The item's
+An item that arrived through sync
+[still owes the phone the acknowledgement archiving sends](requirements.md#requirement-the-phone-hears-about-a-deleted-capture),
+so the phone stops offering the capture. The item's
 downloaded files go with it, unless it was routed, because routing handed that
 folder to the task.
 
@@ -1185,13 +1171,9 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Bac
 ```
 
 The Inbox half of queue health sits at the foot of the side menu. It shows how
-many items wait unprocessed, and a bar in three parts that splits them by age:
-
-- captured under 3 days ago;
-- from 3 days up to the stale threshold;
-- over the stale threshold, with the age of the oldest.
-
-The stale threshold is fourteen days. Each part is labelled with its count, and
+many items wait unprocessed, and
+[a bar in three parts that splits them by age](requirements.md#requirement-the-bar-splits-the-whole-unprocessed-queue-by-age).
+Each part is labelled with its count, and
 the bar reads the same counts to a screen reader. A part with no items takes no
 room. The header beside the pane's title repeats the short form, "n waiting ·
 oldest d days".
@@ -1257,19 +1239,19 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone]
 ```
 
-The phone has no Notes tab. Its tab bar is Today, Inbox, Journal
+Its tab bar is Today, Inbox, Journal
 ([Journal on the phone](#journal-on-the-phone)), then Notifications, Stand-up
-and Events where those areas are on. The phone Inbox is one list of two parts:
+and Events where those areas are on. The phone Inbox is
+[one list](requirements.md#requirement-the-phone-inbox-lists-captures-notes-and-meetings-together) of two
+parts:
 
 | Part | Leaves the phone |
 | --- | --- |
 | The captures this phone made | Once the desktop takes them in |
 | Every note and meeting, whichever device made it | Never: they sync both ways |
 
-Filter chips **All**, **Captures**, **Notes** and **Meetings** narrow the list.
-Every row leads with its content kind's mark, the kind's name its tooltip and
-accessible text: a capture's kind is what it holds, such as Text or Link. A note
-or meeting row also shows:
+[Kind chips](requirements.md#requirement-kind-chips-narrow-the-phone-inbox) narrow the list. A capture's
+kind is what it holds, such as Text or Link. A note or meeting row also shows:
 
 - the title;
 - when it last changed: the time for today, "Yesterday", the weekday
@@ -1278,23 +1260,20 @@ or meeting row also shows:
 
 With nothing to show the list says how to start. The list has no search field.
 
-Above the list sit two buttons, **Note**, which opens an empty editor, and
-**Meeting**, which opens a new [meeting](domain.md#meeting) already recording;
-the title is typed in the editor. The Inbox has no text field and no **+**
-menu. A tap on a note or meeting opens it in the same editor. A capture comes
-from a share from another app, the launcher's **Capture** shortcut or Today's
-capture link.
-
-The old `/notes` address opens the Inbox filtered to notes. `/notes/new` and
-`/notes/{id}` still open the editor.
+Above the list sit
+[two buttons, **Note** and **Meeting**](requirements.md#requirement-the-inbox-has-a-note-and-a-meeting-button);
+**Meeting** opens a new [meeting](domain.md#meeting) already recording. A tap on
+a note or meeting opens it in the same editor.
+[The old `/notes` address](requirements.md#requirement-the-old-notes-address-opens-the-inbox-on-notes)
+still leads to notes.
 
 The editor holds a title, a Markdown body that dictation appends to, and
 attached photos and files, the [talk note's](../capture/features.md#talk-note)
 tools.
 
 [A note on the phone](features.md#notes) shows how it saves. The
-editor has no save button: the note is saved a second after typing stops.
-These save at once:
+[note saves itself](requirements.md#requirement-a-note-saves-itself-as-it-is-written) a second after
+typing stops, and these save at once:
 
 - leaving a field or the editor;
 - picking a file;
@@ -1470,8 +1449,8 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#triage, .devbook/domain/capture/features.md#offline-first-sync, .devbook/domain/inbox/requirements.md#triage-stays-on-the-desktop]
 ```
 
-The phone does not route, defer, accept or archive any Inbox item, notes and
-meetings included, and offers no button that would. Of the other captures, the
+[The phone offers no triage](requirements.md#requirement-the-phone-offers-no-triage), notes and
+meetings included. Of the other captures, the
 phone's Inbox shows only those the phone made itself, each with its sync state,
 until the desktop decides them. Until then the phone may
 [edit or delete](#edit-and-delete-a-capture-on-the-phone) each one. The desktop
@@ -1488,20 +1467,21 @@ The capture sheet of the phone's Inbox tab offers **Edit** and **Delete** on
 every capture the tab lists.
 
 - **Edit** changes the title and body. Like the
-  [Notes editor](#notes-on-the-phone) it has no save button: it saves a second
-  after typing stops, and at once on leaving a field, closing the sheet, the app
-  going to the background, or leaving the page. The row shows the edit at once.
-  A sheet whose edit cannot be kept, such as one with a blank title, stays open
-  with the reason and offers **Discard changes**.
+  [Notes editor](#notes-on-the-phone) it
+  [has no save button](requirements.md#requirement-an-edit-on-the-phone-is-kept-without-a-save-button).
+  The row shows the edit at once. A sheet whose edit cannot be kept, such as one
+  with a blank title, gives the reason.
 - **Delete** asks first: "Removes it from this phone and archives it on the
   desktop."
 
 A capture still waiting in the outbox, and not being sent, is rewritten or taken
 out where it waits, so a deleted one never reaches the service. On the desktop
-an edit replaces the open item's title and body, and the activity log records
-"edited". A delete archives the open item, and the archive can be undone. When
-the desktop decided first, the phone says in one calm line that the desktop
-already dealt with it.
+[an edit replaces the open item's title and body](requirements.md#requirement-a-phone-edit-to-a-capture-reaches-the-open-item),
+and the activity log records "edited".
+[A delete archives the open item](requirements.md#requirement-a-phone-delete-archives-the-open-item), and
+the archive can be undone.
+[When the desktop decided first, the phone says so](requirements.md#requirement-the-phone-says-when-the-desktop-already-dealt-with-a-capture)
+in one calm line.
 
 ### Meetings
 
@@ -1510,9 +1490,9 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#meeting, .devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/requirements.md#meetings-on-the-phone]
 ```
 
-**Meeting** in the phone Inbox's **+** menu opens a new
-[meeting](domain.md#meeting) with the
-[recording](../capture/features.md#meeting-recording) already running. The
-reader types notes beside it in the note editor. The desktop shows it with the
-meeting mark and writes the transcript into it. A plain note that later gets a
-recording stays a note.
+**Meeting** in the phone Inbox opens a new [meeting](domain.md#meeting) with the
+[recording](../capture/features.md#meeting-recording) already running
+([Meeting opens a meeting already recording](requirements.md#requirement-meeting-opens-a-meeting-already-recording)).
+The reader types notes beside it in the note editor. The desktop shows it with
+the meeting mark and writes the transcript into it.
+[A note given a recording stays a note](requirements.md#requirement-a-note-given-a-recording-stays-a-note).

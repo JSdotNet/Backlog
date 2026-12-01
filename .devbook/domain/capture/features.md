@@ -48,8 +48,8 @@ prompt and the one save button follow the choice:
 | **Note** | `Save note` | `Note saved — capture another` | both | A note the phone keeps and edits (see [Notes on the phone](../inbox/features.md#notes-on-the-phone)). |
 | **Today** | `Add to today` | `Added to today — capture another` | text only | A task picked for today, as My Day's add does (see [My Day](../work/features.md#my-day)). |
 
-A save leaves the sheet open and cleared, with the line from the table, so
-several thoughts in a row need no reopening. Opened from Focus, a save goes back
+[A save leaves the sheet open](requirements.md#requirement-a-save-leaves-the-sheet-open-for-the-next-thought),
+with the line from the table, so several thoughts in a row need no reopening. Opened from Focus, a save goes back
 to Focus instead: the thought is set down and the task taken up again. Cancel, a tap on the dimmed screen behind, or Escape go back
 to the screen the sheet came from.
 
@@ -99,16 +99,9 @@ the Dictation **Language**:
 - **Why:** On-device stays the default and the fallback, so dictation works with
   no cloud at all.
 
-A phone that is offline listens on the device at once, with no notice. A sync
-service that cannot transcribe answers with the notice "Cloud dictation is
-unavailable here; using on-device." The phone then dictates on the device until
-the app next starts. A transcription that fails is no fallback: the recording is
-already made, so the person simply tries again.
-
-With one Dictation language chosen, Dutch or English, a cloud turn tells the model
-which. With Dutch and English, or the phone's language, the model detects it.
 [ADR 0045](../../arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md)
-records the relay, its limits and what the service never keeps. The rules are in
+records the relay, its limits and what the service never keeps. The fallbacks, the
+language a turn names and the other rules are in
 [the requirements](requirements.md#speech-to-text-capture).
 
 ### Offline-first sync
@@ -339,11 +332,10 @@ flowchart TD
 Watches the pages where organisers announce their events, and brings each new
 edition into the Inbox for the person to route [To Event](../inbox/features.md#route-to-event).
 It is a capture source of its own, `event_page`. Its targets are page URLs, kept in
-the Inbox's Sources panel the way YouTube channels are. It shows only while the
-[Events area](../events/context.md#events-area) is on.
+the Inbox's Sources panel the way YouTube channels are.
 
-The monitor reads each page by fixed rules and asks no AI model. It stops at the first step that
-gives an edition still to come:
+The monitor reads each page [by fixed rules](requirements.md#requirement-the-monitor-asks-no-ai-model).
+It stops at the first step that gives an edition still to come:
 
 1. A schema.org event in the page's structured data.
 2. One hop to a registration link, and the schema.org event on that page. A
@@ -357,12 +349,12 @@ gives an edition still to come:
 
 The dates and place it found ride with the capture as its
 [Event Facts](domain.md#event-facts). A date has a time and a UTC offset only when the
-source gave them. An edition whose end date has passed is skipped, and the read goes on
-to the next step. An organiser's page often still carries last edition's event, or
+source gave them. A [passed edition is skipped](requirements.md#requirement-a-past-edition-is-skipped)
+and the read goes on to the next step. An organiser's page often still carries last edition's event, or
 links its listing, while its text already names the next date. When no step finds an
 edition to come, the run says the latest edition it read has passed.
 
-Each edition is delivered once. Its external id is the listing id when the
+[Each edition is delivered once](requirements.md#requirement-an-edition-is-delivered-once). Its external id is the listing id when the
 registration page has one. Otherwise it is the page URL, the year and the place, so
 next year's edition on the same page is a new item. Two upcoming schema.org events
 can share that id. Then the one that starts first keeps it. A later one whose own
@@ -372,8 +364,8 @@ can share that id. Then the one that starts first keeps it. A later one whose ow
   plain id. When it passes, the next one takes the plain id over. That one already
   arrived under its URL, so nothing arrives twice.
 
-The monitor runs only when the person presses [Run capture now](#run-capture-now).
-[Scheduled scans](#scheduled-scans) does not cover it.
+[Scheduled scans](#scheduled-scans) does not cover the monitor: it
+[reads pages only when asked](requirements.md#requirement-the-monitor-reads-pages-only-when-asked).
 
 - **Known limit:** a date that moves after its edition was delivered is not
   noticed. A run only asks whether an external id is already known.

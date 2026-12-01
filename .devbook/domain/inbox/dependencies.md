@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md]
+related: [.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md, .devbook/arc42/05-building-block-view.md#desktop-app]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or
@@ -13,26 +13,30 @@ related: [.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Work](../work/domain.task.md#task) | OHS + Published Language (Inbox = supplier) | In-process port `IInboxBacklogTarget`, adapter over `ITaskItems` | `.devbook/domain/inbox/domain.md#itemtriaged` (realised as `InboxRouteRequestDto`) | Routing an item creates one draft Task per assigned repository. |
-| [Brain](../brain/domain.md#knowledge-note) | OHS + Published Language (Inbox = supplier) | In-process port `IInboxBrainTarget`, adapter over `IBrainNoteWriter` | `.devbook/domain/inbox/domain.md#itemtriaged` (realised as `InboxBrainNoteRequestDto`) | Routing To Brain writes a Knowledge Note into the Brain's inbox area. |
-| [Events](../events/context.md) | OHS + Published Language (Inbox = supplier) | In-process port `IInboxEventTarget` in `Backlog.Modules.Inbox.Abstractions`, answered by `InboxEventTarget` over Events' published `IKnowledgeEvents` | `.devbook/domain/inbox/domain.md#itemtriaged`, route `events` | Routing To Event makes a Spotted knowledge event. |
-| [Sync](../sync/context.md) | Customer/Supplier (Inbox = customer of the intake channel) | `IInboxIntake` and `IInboxCaptureOutbox` ports, driven by the desktop sync client | `.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md` | Captures reach the desktop and the phone learns their fate over one sync path. |
+| [Work](../work/domain.task.md#task) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged` | Work creating one draft Task per assigned repository. |
+| [Brain](../brain/domain.md#knowledge-note) | OHS + Published Language (Inbox = supplier) | In-process port and adapter | `.devbook/domain/inbox/domain.md#itemtriaged` | The Brain writing a Knowledge Note into its inbox area. |
+| [Events](../events/context.md) | OHS + Published Language (Inbox = supplier) | In-process port and adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/inbox/domain.md#itemtriaged`, route `events` | Events making a Spotted knowledge event. |
+| [Sync](../sync/context.md) | Customer/Supplier (Inbox = customer of the intake channel) | Replica intake and outbox ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md` | One sync path that brings captures in and reports their fate. |
 
-`IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`, and neither is an async event.
+Both routes are in-process ports the Inbox declares, not async events; their names and payloads are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 
-- **Tasks:** `ITaskItems` is what Tasks publishes. Several assigned repositories make sibling Tasks that name each other and share a `#from-inbox-` tag. A drafted plan goes through Tasks' plan import. The Inbox reads Work's words through two ports adapters in `Backlog.Infrastructure.FileSystem` answer: `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans "Add to an existing plan…" offers, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`. Adding to one routes each capture on its own, each task wearing the plan's `+tag`, never through the import.
-- **Brain:** `IBrainNoteWriter` is Devbook's, the writer the Devbook pane's Capture uses. The Knowledge Note keeps the item's title and body.
+- **Tasks:** `ITaskItems` is what Tasks publishes. Several assigned repositories make sibling Tasks that name each other and share a `#from-inbox-` tag. A drafted plan goes through Tasks' plan import. The Inbox reads two of Work's lists: the tags in use, and the open plans "Add to an existing plan…" offers. Adding to one routes each capture on its own, each task wearing the plan's `+tag`, never through the import.
+- **Brain:** The note is written by Devbook's writer, the one the Devbook pane's Capture uses. The Knowledge Note keeps the item's title and body.
 - **Sync:** The desktop sync client hands every `capture`-kind replica document, made on the phone or in the IDE, to the `IInboxIntake` port before the task merge. It drains the `IInboxCaptureOutbox` port into the ordinary tasks push as tombstones, which is how the phone learns a capture was dealt with.
 
 ## Inbound dependents (known)
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Events](../events/context.md) | One-way reference (Inbox = supplier), triage only | `IEventTalkNotes` in Events' abstractions, answered by `EventsTalkNotes` in `Backlog.Infrastructure.Brain` over `IInboxItems` | `IInboxItems` (`GetSnapshotAsync`, `ArchiveAsync`); local ADR 0073 §8 | An event holds its Talk notes by Inbox note id until it is harvested; then each open one is written into the Brain and archived here. The Inbox knows no event. |
-| [Capture](../capture/domain.md#capture) | OHS + Published Language (Capture = supplier) | Publishes `ItemCaptured` to the Inbox, through Sync or through the `IInboxIntake` port | `.devbook/domain/capture/domain.md#itemcaptured` | Normalized items accepted into the incoming queue, keyed by one per-entry id. |
-| [Insights](../insights/features.md#personal-productivity-dashboard) | Customer/Supplier (Insights = customer) | Read-side queue-health feed; not built | `.devbook/domain/inbox/features.md#queue-health` | Queue-health metrics: unprocessed count, oldest age, automation run status. |
+| [Events](../events/context.md) | One-way reference (Inbox = supplier), triage only | In-process port and adapter | `IInboxItems` (`GetSnapshotAsync`, `ArchiveAsync`); local ADR 0073 §8 | Reading an Inbox note by id, and archiving it. |
+| [Capture](../capture/domain.md#capture) | OHS + Published Language (Capture = supplier) | Published event ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/capture/domain.md#itemcaptured` | Its items accepted into the incoming queue, keyed by one per-entry id. |
+| [Insights](../insights/features.md#personal-productivity-dashboard) | Customer/Supplier (Insights = customer) | Read-side feed; not built | `.devbook/domain/inbox/features.md#queue-health` | Queue-health metrics. |
 
-- **Capture:** From another device, `ItemCaptured` arrives as a replica capture document through Sync. On the desktop, a source monitor (YouTube channel, website) delivers it in-process through the port, with no replica document. The per-entry id is the same on both paths.
+- **Events:** An event holds its Talk notes by Inbox note id until it is harvested;
+  then each open one is written into the Brain and archived here. The Inbox knows no
+  event. `EventsTalkNotes` in `Backlog.Infrastructure.Brain` answers Events'
+  `IEventTalkNotes` over `IInboxItems`.
+- **Capture:** From another device, `ItemCaptured` arrives as a replica capture document through Sync. On the desktop, a source monitor (YouTube channel, website) delivers it in-process through the `IInboxIntake` port, with no replica document. The per-entry id is the same on both paths.
 
 ## Notes
 

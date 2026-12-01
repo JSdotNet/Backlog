@@ -69,14 +69,13 @@ public sealed class DevbookSyncAddressTests
     }
 
     [Fact]
-    public void An_aggregate_reads_unit_page_context_folder_in_that_order()
+    public void An_aggregate_reads_unit_page_context_in_that_order_with_no_folder_level()
     {
         Assert.Equal(
             [
                 (DevbookSyncLevel.Unit, "domain/orders/domain.md#order"),
                 (DevbookSyncLevel.Page, "domain/orders/domain.md"),
                 (DevbookSyncLevel.Context, "domain/orders/context.md"),
-                (DevbookSyncLevel.Folder, "domain/context-map.md"),
             ],
             DevbookSync.Sources(".devbook/domain/orders/domain.md#order"));
     }
@@ -88,19 +87,17 @@ public sealed class DevbookSyncAddressTests
             [
                 (DevbookSyncLevel.Unit, "domain/orders/context.md#dark-mode"),
                 (DevbookSyncLevel.Context, "domain/orders/context.md"),
-                (DevbookSyncLevel.Folder, "domain/context-map.md"),
             ],
             DevbookSync.Sources("domain/orders/context.md#dark-mode"));
     }
 
     [Fact]
-    public void A_shared_types_unit_skips_its_own_root_and_reads_its_page_its_context_then_its_folder()
+    public void A_shared_types_unit_skips_its_own_root_and_reads_its_page_then_its_context()
     {
         Assert.Equal(
             [
                 (DevbookSyncLevel.Page, "domain/orders/domain.md"),
                 (DevbookSyncLevel.Context, "domain/orders/context.md"),
-                (DevbookSyncLevel.Folder, "domain/context-map.md"),
             ],
             DevbookSync.Sources(".devbook/domain/orders#shared-types"));
     }
@@ -174,7 +171,7 @@ public sealed class DevbookSyncAddressTests
     }
 
     [Fact]
-    public void A_page_beats_the_context_and_the_folder_answers_last()
+    public void A_page_beats_the_context_and_the_retired_context_map_answers_nothing()
     {
         var stated = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -186,8 +183,10 @@ public sealed class DevbookSyncAddressTests
         Assert.Equal(
             new DevbookSyncDirection("sync", DevbookSyncLevel.Page, "domain/orders/domain.md"),
             DevbookSync.ResolveUnit("domain/orders/domain.md#order", address => stated.GetValueOrDefault(address)));
+        // Devbook contract 39 removed context-map.md, domain/'s only root file: a
+        // direction a map still holds for it is no level any unit reads.
         Assert.Equal(
-            new DevbookSyncDirection("push", DevbookSyncLevel.Folder, "domain/context-map.md"),
+            new DevbookSyncDirection(DevbookSync.DefaultDirection, null),
             DevbookSync.ResolveUnit("domain/billing/domain.md#invoice", address => stated.GetValueOrDefault(address)));
     }
 

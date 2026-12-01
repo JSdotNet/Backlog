@@ -124,7 +124,7 @@ The per-device JSON files sit in one of two folders under `%LOCALAPPDATA%`, whic
   every container. Service code confines a device: it reads the `ownerId` out of
   that device's JWT and refuses to issue a query outside the partition it names.
   The isolation is one check in one service, not a property of the storage layer.
-- **Never file-sync the local store.** The workspace root is a local folder. A SQLite database in a file-sync product is unmergeable and its WAL sidecars sync out of step, so committed transactions silently roll back. Multi-device use goes through the sync service. See `.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`.
+- **Never file-sync the local store.** The workspace root is a local folder, and multi-device use goes through the sync service, because a file-sync product corrupts the database ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md)).
 - **Desktop works fully standalone.** The cloud connection is purely additive. The one qualification is a repository configured to read its knowledge from a branch rather than a clone. It needs the network to list the branch and the first time each area is opened, and reads offline afterwards. A repository with a clone is unaffected, and is what an install with no stored preference reads. See
   `.devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md`.
 - **Local credential handling includes Copilot sessions** — desktop workers and
@@ -171,17 +171,15 @@ sequenceDiagram
   first on each mutation. The second marks a tombstone
   (`.devbook/domain/work/domain.md#tombstone`), because a deletion has to
   replicate and a row that is simply gone cannot.
-- **The server orders, the device does not.** Two machines' clocks disagree, and
-  last-write-wins decided by a skewed clock discards real edits. The Cosmos `_ts`
-  assigned on write orders the feed. `updated_at` breaks ties, and the device id
-  breaks those, so two devices never flap.
+- **The server orders, the device does not.** The Cosmos `_ts` assigned on write
+  orders the feed, `updated_at` breaks ties, and the device id breaks those, so a
+  skewed clock discards no edit ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
 - **Nothing moves a document backwards.** Whether a copy *replaces* one already
   held has one answer at both ends. The replica on a push and the device on a pull
   take only a later version by `updated_at`, or a tombstone of the very version
   held (local ADR 0005).
-- **Resolution is per whole document.** That matches how the aggregate is already persisted
-  everywhere else. A per-field merge would invent a reconciliation the domain has
-  no rule for.
+- **Resolution is per whole document**, as the aggregate is persisted everywhere
+  else ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#the-sync-model)).
 - **A local write is pushed within seconds, not on the next tick.** The
   five-minute schedule is the budget for a quiet machine. It is also the whole
   window in which two machines can edit one task without either knowing, and
@@ -209,7 +207,7 @@ sequenceDiagram
   Cosmos as well, so a pairing survives a restart of the service.
 - **The partition key authorizes nothing.** The service confines a device ([Storage and Sync](#storage-and-sync)), because Cosmos cannot authorize a device-session principal it has never heard of.
 - **Tombstones expire after 180 days** ([Storage and Sync](#storage-and-sync)).
-  The number is chosen against how long a device may plausibly stay offline. A tombstone that expired first would let a returning device push its still-live copy and resurrect a deleted task. The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
+  The number outlasts how long a device may stay offline, so no returning device resurrects a deleted task ([local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#retention-is-cosmos-ttl-not-code)). The adapter stamps the expiry on every tombstone, but **nothing local can show it working**, since the Cosmos emulator does not honour TTL.
 - **A cycle against a newer service sends nothing.** While the service reports a
   version above the app's (local ADR 0005 §Version compatibility), each cycle stops
   before its first request, and the person reads why. The push watermark and the
@@ -357,6 +355,14 @@ related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database
   this repository's own corpus, which keeps the two parsers in step. A chapter the
   app has just edited is still treated as drifted, and served from its markdown
   until the next check rebuilds.
+
+  The writers differ on purpose in one place. A Brain kept in OneDrive's Files
+  On-Demand is all reparse-point placeholders: the C# builder indexes a cloud-only
+  file by its name alone, unread, and the Node writer skips every reparse point, as
+  the generator's walk does. Matching it would mean changing the generator, which
+  `devbook:update` owns, and opening a placeholder downloads it. The parity test's
+  Brain fixture is plain files, where the two agree. A devbook release that changes
+  the parse fails the parity test, and the pull request taking it ports the change.
 - **Refresh is an optimisation, never a precondition.** The app's own write
   triggers nothing. A background check runs when a repository's database is first
   asked for, and again after a quiet interval. It stats each file against its row
@@ -457,10 +463,10 @@ These parts are built:
   notification is published or changes state. While a desktop's socket is down, its
   two-minute reply poll is the fallback.
 
-- **One writer per document.** Only the owner instance writes a notification. A
-  viewer writes a reply document once, and the owner accepts or rejects it. The
-  first valid reply the owner processes wins. A reply addressed to an alert is an
-  acknowledgement, and the owner takes it by moving the alert to Acknowledged.
+- **One writer per document.** Only the owner instance writes a notification
+  ([invariant](../domain/notifications/domain.invariants.md#invariant-only-the-owner-instance-changes-a-notification)).
+  A viewer writes a reply document once, and the owner accepts or rejects it, by
+  [Answering from another device](../domain/notifications/requirements.md#answering-from-another-device).
 - **Push payloads hold no body.** A push carries the id, kind, severity, state,
   title, summary and origin, from the push preview the owner writes on the
   envelope, and never the body. An OS notification shows the title and the
@@ -479,10 +485,9 @@ These parts are built:
   `backlog.sync.push_failed`, tagged with the call that failed. No log line holds
   an FCM token.
 - **Who may answer.** The sync API accepts a reply only from a device under the
-  same owner, and the owner checks again. The owner also rejects a reply from a
-  device not paired now (`reply.unpaired_device`), and the notification stays Open.
-  Any paired viewer may answer, critical questions included, unless the question
-  says `answerOn: owner`.
+  same owner, and the owner checks again, by the
+  [reply invariants](../domain/notifications/domain.invariants.md#invariant-a-reply-comes-from-the-same-owner);
+  a reply from a device not paired now is `reply.unpaired_device`.
 - **The flag is per device.** Off on a phone means no push and no Notifications tab. Off on a
   desktop means its sources fall back to toasts, and an MCP `ask` answers that
   notifications are not available.
@@ -884,4 +889,198 @@ the glossary's *Thin cloud* says (`.devbook/arc42/12-glossary.md#terms`).
 [Storage and Sync](#storage-and-sync) lists its Cosmos containers, and capture
 files sit beside them in the `attachments` blob container (local ADR 0014).
 
+## Published languages
 
+```meta
+related: [.devbook/arc42/05-building-block-view.md]
+```
+
+| Contract owner | Published language / contract | Used by |
+|---|---|---|
+| Capture | `.devbook/domain/capture/domain.md#itemcaptured` | Inbox |
+| Inbox | `.devbook/domain/inbox/domain.md#itemtriaged` | Work, Brain |
+| Work | `.devbook/domain/work/domain.md#statuschanged`, `.devbook/domain/work/domain.md#taskprojected`, `.devbook/domain/work/domain.md#taskcompleted`, `.devbook/domain/work/domain.md#roadmapitemscheduled` | Insights (not built) |
+| Work | `.devbook/domain/work/domain.md#aiworklogged` | Insights |
+| Work | `.devbook/domain/work/domain.plan.md#roadmap-tag` | Devbook, Goals |
+| Devbook | The devbook convention (local ADR 0016) and the [planning fields](../domain/devbook/domain.md#shared-value-objects) a chapter carries | Brain, Work |
+| Devbook | The devbook database of each registered repository, read through Devbook's reader (local ADR 0015) | Brain, read-only, for the [Lobes atlas](../domain/brain/features.md#lobes-atlas); Repositories, read-only, for [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption) (not built) |
+| Dev PC Management | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.DevPc.Abstractions`, under `.devbook/domain/dev-pc-management/domain.md#machine` (local ADR 0073 §7) | Insights, for its machine filter |
+| Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
+| Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Abstractions` (local ADR 0042) | Work and Goals through adapters, Sessions through the shell |
+| Work | `ITaskLookup` in `Backlog.Modules.Work.Abstractions` (local ADR 0042 §9), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
+| Notifications | `INotifications`, `INotificationAnswerHandler` and `NotificationDraft` in `Backlog.Modules.Notifications.Abstractions`, under `.devbook/domain/notifications/domain.md#notification` | Sessions, Sync, Devbook, Work |
+| Work | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions` (local ADR 0056 §2) | The Calendar, through an adapter, for its Tasks layer |
+| Events | The events read contract: `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions`, which answers the decided events and their key dates, under `.devbook/domain/events/domain.md#knowledge-event` (local ADR 0050) | The Calendar, through an adapter, for its Events layer |
+| Events | `IKnowledgeEventReplication` and `IEventAttachmentRequests` in `Backlog.Modules.Events.Abstractions`, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0050) | Sync, through `Backlog.Infrastructure.Sync` |
+| Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Abstractions` (`SyncRoutes`, `DataTransferObjects`), under `.devbook/domain/sync/domain.md#change-precedence` | Work, Sessions, Devbook, Inbox, Events |
+
+## Strategic rules
+
+```meta
+related: [.devbook/arc42/05-building-block-view.md]
+```
+
+- Only the owning context defines a published language. Consumers conform to it and never reach into the supplier's aggregate shape.
+- `Work` splits the word *priority* on purpose, as an invariant between its two
+  aggregates (local ADR 0073 §1). A task owns its **status and execution
+  priority**. A plan owns **planning priority and sequence**. Neither writes or
+  derives the other's value. A roadmap item may name the task that executes it. A
+  plan also holds work with no task yet, so the plan is stored rather than projected.
+- `Inbox` publishes `ItemTriaged` and `Work` conforms to it, in-process
+  rather than by an asynchronous event. The payload is a DTO in the Inbox's
+  Abstractions, handed over the `IInboxBacklogTarget` port. An infrastructure
+  adapter answers that port over Work's `ITaskItems`. Neither module
+  references the other, and the adapter is the only place an inbox item becomes
+  entry text.
+- A capture reaches the Inbox in one of two ways:
+  - **From another device**, as a `capture`-kind document on the sync replica
+    (`.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`).
+  - **From a source monitor on the desktop** (a YouTube channel, a website),
+    in-process and without the replica. It delivers through the same
+    `IInboxIntake` port the sync path hands `capture`-kind documents to.
+
+  Both use the same deterministic per-entry id, so idempotency belongs to the port.
+- `Work` and `Brain` are a deliberate `Partnership`: both
+  keep only foreign ids, and the [Cross-Linking](../domain/brain/domain.md#cross-linking) service coordinates the links.
+- `Brain` is downstream of `Devbook` as a Customer/Supplier, not a Shared Kernel
+  (local ADR 0040). It conforms to the devbook convention and reads, indexes and
+  renders its notes through Devbook's machinery. A need of its own enters through
+  a hook Devbook offers, and Devbook knows no PARA, area or capture. Its repo links
+  run one way, into a repository chapter, and its backlinks are read from the
+  owner's Brain, never written into the repository. Its [Lobes atlas](../domain/brain/features.md#lobes-atlas) reads the
+  devbook of every registered repository through Devbook's reader: a read, never a write.
+- A plan in `Work` **totals** what it does not **own**. Story-point `effort` is
+  registered on tasks and on devbook chapters. A
+  [roadmap tag](../domain/work/domain.plan.md#roadmap-tag) is the vocabulary a task's picker
+  offers and a devbook chapter names in its `roadmap` list. A plan gathers
+  tasks and chapters by tag and by direct reference and adds up their effort. It registers no effort.
+- No context owns a technology baseline (local ADR 0073 §5). A repository's
+  technologies, their ratings and approved versions are its devbook `tech/` folder;
+  `Repositories` reads them across the portfolio through Devbook's reader,
+  and the tools a machine must have are `Dev PC Management`'s tool catalog.
+- `Insights` is an observer context. It measures personal and AI-assisted work from
+  what the other contexts publish and hold, and writes into none of them: it never
+  changes backlog status, plans, agent sessions (`Sessions`), or repository state.
+- `Repositories` holds each registered repository's named
+  [environments](../domain/repositories/domain.md#environment), each with a launch link, and a
+  [no-repository group](../domain/repositories/domain.md#no-repository-group) for a destination
+  that belongs to none. It stores no credential, only where one is kept.
+- `Sessions` is the single owner of the agent-session record. No other context
+  models agent sessions.
+- `Sessions` publishes no domain event and owns no row of the
+  published-language table (it only uses Sync's replica protocol). Its
+  Dev PC Management and stalled-alert edges stay dashed. Two infrastructure adapters read it directly, as Customer/Supplier
+  reads rather than published contracts:
+  - for `Insights`, the
+    [Session Log](../domain/sessions/domain.md#session-log);
+  - for `Work`, the [session state](../domain/sessions/domain.md#session-state) a task's
+    work badge shows.
+
+  That is why those two edges draw solid without a table row. When the stalled alert
+  is built, or Sessions publishes an event, the event goes
+  into `.devbook/domain/sessions/domain.md` and that table in the same change.
+  The pull requests its sessions open are Repositories'.
+- `Repositories` is the single owner of pull request state
+  (`.devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md`).
+  It owns each pull request's
+  [status](../domain/repositories/domain.md#pull-request-status), its
+  [readiness verdict](../domain/repositories/domain.md#readiness-verdict), its stack,
+  the [merge commands](../domain/repositories/domain.md#merge-command) and the one
+  cache. It is the one place an archived repository's pull requests are skipped.
+  Every reader goes through its contract:
+  - `Work` and `Goals` through an adapter that answers their own port, so
+    neither references Repositories;
+  - the pull requests pane, the session card and a task's side panel through the
+    desktop shell, which composes them.
+
+  No module screen reads pull request state from the GitHub adapter or sends a
+  merge command there. The reverse question, which task a session or a pull request
+  belongs to, is `Work`'s lookup. The shell asks it, so no two contexts
+  form a cycle. The pull request activity history that the dashboard
+  and `Insights` read is a different question and stays outside this rule.
+- A `Sessions` [Environment](../domain/sessions/domain.md#environment) is not an
+  [`Repositories` Environment](../domain/repositories/domain.md#environment), and not a
+  `Dev PC Management` [Machine](../domain/dev-pc-management/domain.md#machine). The two words
+  collide across three contexts and the concepts do not. Each context defines its
+  own under `## Ubiquitous Language` in its `domain.md`, and no aggregate holds
+  another context's identity for it. The Sessions Environment's `EnvironmentId` is
+  the product-wide device identity issued by the shared kernel
+  (`.devbook/domain/work/domain.md#device`). No bounded context owns that identity.
+  `Dev PC Management` owns the Machine and builds it over the same identity (local
+  ADR 0073 §7), so an `EnvironmentId` names a Machine's `MachineId`, while Sessions
+  holds no Machine.
+- `Goals` reads each thing it names from its owner on every reading. It names
+  them by these identities:
+  - a task by its id;
+  - a plan by its [plan tag](../domain/work/domain.plan.md#roadmap-tag);
+  - a pull request by its repository and number;
+  - a session by its agent and session id.
+
+  An impediment holds back tasks, pull requests and plans by the same
+  identities. `Work` knows no goals or impediments. No task
+  field, tag, status or entry-text token names one, and attaching a task to a goal
+  changes nothing on it. A task's blocked mark is the task's alone and raises no
+  impediment. Work does not call Goals and stores no impediment id
+  (`.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md`, which keeps
+  the boundary of
+  `.devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md`).
+
+  Goals publishes no event, so it has no row in the published-language table;
+  its edges are Customer/Supplier reads. The Sessions edge is local ADR 0037's.
+- `Sync` carries other contexts' documents without interpreting them.
+  It stores each one whole under its [Owner](../domain/sync/domain.md#owner), orders
+  pushed copies by stamp and tombstone
+  ([Change Precedence](../domain/sync/domain.md#change-precedence)), and hands them back.
+  It reads no payload field. The merge into a device's store stays with the
+  document's owner: Work, Sessions, Devbook, or the Inbox for a `capture`-kind
+  document.
+
+  A context that wants its documents on every device conforms to the
+  replica protocol through an adapter in `Backlog.Infrastructure.Sync`. It never
+  reaches into another context's documents on the replica.
+- `Notifications` is downstream of `Sync` and upstream of every context that
+  publishes (local ADR 0039). It conforms to the replica protocol for its
+  `notifications` container, as Work, Sessions and Devbook do for theirs. The
+  contexts that publish depend on `Backlog.Modules.Notifications.Abstractions`, the
+  way they depend on `Tasks.Abstractions`, and never on its module. Notifications
+  reads no publisher's data: the context that owns a subject reports the end
+  through `CloseForSubjectAsync`, and answers a probe at startup. The pairing
+  question makes `Sync` both its supplier and a publisher. The two edges run
+  through different parts: the desktop sync client carries the documents, and the
+  pairing flow publishes the question.
+- `Sessions` and `Work` supply each other through different parts, so the two
+  edges make no cycle of modules. Sessions supplies the session
+  state a task's work badge shows. Work supplies
+  [filing a follow-up after an entry](../domain/work/features.md#filing-a-follow-up-after-an-entry),
+  which the Sessions answer handler calls when the person approves a run with a
+  follow-up.
+
+  Sessions records the answer on the run; Work decides
+  what the follow-up is born with. Both use infrastructure adapters, and
+  neither module references the other. The follow-up is a task, never a session
+  request (local ADR 0038 §1).
+- `Events` keeps knowledge events only, attended to learn something
+  (`.devbook/arc42/adr/0050-events-is-its-own-bounded-context.md`). It names
+  what it links by these identities:
+  - a task by its id;
+  - a Brain note by its path from the Brain's root;
+  - a Talk note by its Inbox note id, until the event is harvested. The harvest
+    writes it into the Brain's inbox, links it there by path and archives it in
+    the Inbox (local ADR 0073 §8), so a Talk note has one home.
+
+  The links run one way. `Work` and `Brain` know no event, and no task or note
+  field, tag or link names one. Its documents ride `Sync` as Notifications' do,
+  on a replica container of their own that Sync never reads. The Calendar's Events
+  layer reads Events' read contract through a port the Calendar owns. Events publishes no
+  domain event.
+- The Calendar is a composition, not a context (local ADR 0073 §6). It owns its grid, reads layers and owns no data
+  (`.devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md` and
+  `.devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md`).
+  `Work` answers two layer ports of the [Calendar](../domain/calendar/context.md), the Tasks
+  and the Plans layer, and `Events` one, each through an adapter. All three ports
+  are built.
+
+  Its writes go back through the source. The Calendar references no source and no
+  source references it, so the edges make no cycle. The map draws one line from
+  each source to the Calendar; the ports and adapters behind each are its
+  [dependency table](../domain/calendar/context.md#dependencies).

@@ -90,7 +90,7 @@ serialize them to canonical Markdown.
 | Headings `#`–`######` | Rendered per `typography-and-layout.md` heading defaults; heading level drives chapter reorder/nesting (`interaction-guidelines.md#nesting--indent-rules-chapters`). |
 | Paragraphs | Default body text. |
 | Unordered / ordered lists | Including nested lists; stable marker style on serialize. |
-| Task lists `- [ ] / - [x]` | Interactive checkboxes; a toggle auto-saves. |
+| Task lists `- [ ] / - [x]` | Interactive checkboxes; a toggle saves at once, with no debounce. A `- [ ]` inside a code fence is a code sample, not a task. |
 | Blockquotes `>` | Including nested. |
 | Code blocks (fenced) | `font-family-mono`, language hint preserved; not spell-checked; content never "smart-formatted". |
 | Tables (GFM) | Editable grid; serialize to pipe tables. |
@@ -565,7 +565,7 @@ Review surface: storybook → *Integrations* → **AI in the document**.
 ## Knowledge Metadata Blocks
 
 ```meta
-related: [".devbook/design/README.md#status-vocabulary", ".devbook/design/typography-and-layout.md#metadata-lines", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/content-editing.md#materialization", ".devbook/domain/devbook/context.md#devbook-status"]
+related: [".devbook/design/typography-and-layout.md#metadata-lines", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/content-editing.md#materialization", ".devbook/domain/devbook/context.md#devbook-status"]
 ```
 
 > The repository's own documentation (`.devbook/arc42`, `.devbook/domain`, `.devbook/tech`,
@@ -607,7 +607,7 @@ related: [".devbook/design/README.md#status-vocabulary", ".devbook/design/typogr
   - Brain notes follow the same switch. Whether a chapter offers Edit is a
     separate one, and a Brain note keeps Edit under both.
 - **Never invented:** no status is defaulted to the first word the folder
-  allows. Absent means absent (`README.md#status-vocabulary`). What that looks
+  allows. Absent means absent ([Devbook status](../domain/devbook/context.md#devbook-status)). What that looks
   like depends on whether the folder lets a chapter state none:
   - Where a status is required, a block stating nothing MUST draw nothing at
     either level.
@@ -627,116 +627,14 @@ and *Metadata* → **A chapter is a heading, a record, and prose**.
 ## Materialization
 
 ```meta
-related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/typography-and-layout.md#heading-defaults", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/design/interaction-guidelines.md#undo-and-history"]
+related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/arc42/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md", ".devbook/arc42/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md", ".devbook/arc42/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md", ".devbook/arc42/tdr/0016-document-body-text-renders-in-the-chrome-colour.md", ".devbook/arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md"]
 ```
 
-| Piece | Where | Review surface |
-|---|---|---|
-| Parser | `MarkdownPreview` (`src/Core/Backlog.SharedKernel/Markdown/MarkdownPreview.cs`) | Storybook → *Markdown* → **Blocks the parser produces**, which lists what the source in the first story parsed to |
-| Read view | `MarkdownView` | Storybook → *Markdown*; *Markdown document* |
-| Live block editing | `MarkdownLiveEditor` over `MarkdownSourceBlocks` and `MarkdownLiveState`; no product screen adopts it | Storybook → *Markdown* → *Live editing* |
-| Document surface | `FileView`: a file's header and its body, the body scrolling under a fixed header | Storybook → *File view*; *Markdown document* → **Reading a knowledge chapter** for a chapter's records in the body |
-| What a file says it is for | A file opening with YAML frontmatter can state it above the body instead of through it | Storybook → *File content* → **What the file says it is for** |
-| Comparison surface | `MarkdownCompare` and `MarkdownCompareView`, aligned by heading and never by line | Storybook → *Section comparison*, and *File view* → **Two versions, aligned by the pane** |
-| Chapter remarks | `MarkdownView` comments, anchored to a block index, drawn inline or in a margin column. In the margin a block's row never grows to fit its remarks: they run on down the column, the next block's remarks start below them, a chapter insert moves below them, and only the end of the chapter grows; without the margin script, or below the narrow breakpoint, rows stack as before. An orphaned remark or proposal stands beside its remembered block, marked approximate, and a remark is counted there; hovering or focusing a remark highlights its block, and the reverse | Storybook → *Markdown document* → **The same comments, in the margin**; **A crowded margin** |
-| Code blocks | `CodeView` — line numbers, copy button, per-language highlighting on the tokens in `color-scheme.md#syntax-highlighting-tokens` | Storybook → *Code* |
-| Metadata sigils | `MetadataBadge`, `StatusBadge`, `PriorityBadge`, `TagChip` | Storybook → *Badges* |
-| Task lists | `MarkdownView` checkbox, toggling straight back into the source | Storybook → *Entry edit* → **A checkbox writes back to the source** |
-| Scheduling and dependency tokens | Read and written by `EntryTextParser`; `TaskAction` is the shape a control over one takes | Storybook → *Inputs* → **A date, a time and a repeat**, **TaskAction — set it, see it, clear it** |
-| Entry list and detail pane | `SplitPane` over a `TaskListView` of entries and one open entry | Storybook → *Task list*; *Layout* → **SplitPane**, **SplitPane, anchored to the end** |
-| The body | One `MarkdownEditor` over the prose and the `##` chapters together | Backlog pane → the open entry's body |
-| Raw-Markdown escape hatch | The whole entry's canonical text in a mono `TextArea`, with the live "reads as" hint under it | Backlog pane → Ctrl+Shift+M |
-
-- **Read view:** *Markdown* covers every block and inline. *Markdown document*
-  covers a section with copy, remarks and a way into the editor.
-- **Live block editing:** `MarkdownSourceBlocks` cuts the body into verbatim
-  segments along `MdBlock.Source` and splices an edited one back with `Replace`.
-  Every block is rendered except the one holding the caret, which opens as its
-  own source; lines no block claims show as a labelled raw passthrough. Undo and
-  redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y and the Edit menu) cover the whole
-  document, not the open block. Typing is grouped per word, ticks and joins are
-  steps of their own, and the newest 500 steps are kept until the host sets a
-  new document.
-- **Document surface:** the header also carries what a reader does to the file
-  (copy, edit, compare). It carries the file's own `meta` record too, with the
-  status beside the name, where it stays while the body moves
-  (`#knowledge-metadata-blocks`). A Markdown body is read whole: each chapter's
-  `meta` status beside its heading, each diagram where its fence is, a copy
-  button per chapter, and remarks in the margin.
-- **What a file says it is for:** the block shows the description as prose,
-  `applyTo` and `tools` as badges, and every other key as a label and a value.
-  A view must not hide what it does not show. It is asked for, never
-  assumed, and leaves the read view when shown. `---` parses as a divider, so
-  frontmatter otherwise reads as two rules around a run-together paragraph. A
-  buffer being edited keeps the block verbatim, since a save without those lines
-  would drop them.
-- **Comparison surface:** `MarkdownCompare` is a pure function over two texts.
-  `Bare` gives up its frame so `FileView` can show it without a second header or
-  scroll region.
-- **Entry list and detail pane:** the `SplitPane` is anchored to the end, so the
-  open entry is the fixed half and the list flexes. The open entry holds:
-  - its own row (the title as a field);
-  - its body (one `MarkdownEditor` over the whole text with no label above it);
-  - the `TaskAction` rows;
-  - the selectors;
-  - the raw hatch.
-- **The body:** a step is a `##` chapter written in the body as text. A person edits it there as text;
-  `[x]` in its heading or `!done` on its line ticks it. There is no step list and no Steps / Markdown switch. A
-  `view:` token is kept and not read (`#scheduling-and-dependency-tokens`).
-
-What is true today, and where it differs from the model above:
-
-- **The editing model edits fields, and is not yet WYSIWYG.** The backlog's
-  detail pane edits an entry a field at a time: a title, the body, a date, a
-  dependency. The canonical Markdown is a keyboard shortcut away: the escape
-  hatch `#raw-markdown-escape-hatch` asks for, not the primary surface
-  `#editing-model` rules out. What `#editing-model` still lacks is the rich-text
-  part. The body is a Markdown editor with a formatting toolbar, not a WYSIWYG
-  view, and there is no slash menu (`#slash-and-inline-commands`) and no inline
-  autoformat.
-
-  Markdown being canonical is therefore trivially satisfied.
-  `#round-trip-fidelity` is under pressure only where a field rewrite touches
-  text it was not asked about. Each of those rewrites is therefore scoped to one chapter
-  and leaves the rest byte-for-byte.
-
-  Steps have no control of their own. A step is a `##` chapter, edited in the
-  body as source. The desktop detail therefore does not draw the sub-item
-  rendering `#task-structure` describes, indented with a strikethrough
-  done-state. A `scenario:` image in the body likewise shows as the text written.
-- **The escape hatch has a shortcut but not yet a command.**
-  `#raw-markdown-escape-hatch` asks for the raw view "via a command and keyboard
-  shortcut". Ctrl+Shift+M opens it and Escape closes it. The pane carries no
-  control that reveals it, and there is no command palette to list it in. Only
-  a reader who knows the shortcut can find the hatch. The command half stays
-  unmet until there is a palette.
-- **The shortcut does not reach the pane from one field.** The entry's heading
-  rename contains its own keydown (`interaction-guidelines.md#task-rows`,
-  "Escape belongs to the innermost draft"). The boundary stops the whole keydown,
-  not Escape alone, so Ctrl+Shift+M does not reach the pane from inside the
-  heading rename.
-
-  From anywhere else in the pane the shortcut opens and closes the hatch; from
-  that field the way to it is to leave it first. Whether that price is
-  acceptable, or whether the shortcut should be lifted out of the pane's own
-  handler so it is heard everywhere, is undecided.
-  [Issue #366](https://github.com/JSdotNet/Backlog/issues/366) decided that the
-  task fields contain Escape, and left this one question unsettled.
-- **Task toggling is correct.** Ticking a checkbox writes back into the source and
-  saves immediately with no debounce. A `- [ ]` inside a code fence is left alone,
-  because it is a code sample, not a task.
-- **Headings render on the compact ramp**, not the display ramp; see
-  `typography-and-layout.md#heading-defaults` for which surface gets which.
-- **Body text renders in `color-text-secondary`.** `design-principles.md#low-chrome-content-first`
-  reserves `color-text-primary` for content and `color-text-secondary` for
-  chrome. The read view has that the other way round for paragraphs, list items
-  and code blocks. The live editor's raw passthrough block draws its author
-  text the same way. It reads as intended inside a dense card and washed-out in a
-  document; a document surface SHOULD move to `color-text-primary`.
-  `[TODO: clarify]`
-- **The live editor's undo stops at a task checkbox.** Its keys are the editor's
-  only from the open block's source or a focused rendered block. A tick leaves
-  focus on a task checkbox, where Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y are
-  ignored. The tick just made therefore cannot be undone from the keyboard
-  without moving focus first. That falls short of
-  `interaction-guidelines.md#undo-and-history`, "Undo always available".
+Where each piece lives in code is in the
+[building block view](../arc42/05-building-block-view.md#content-editing).
+The gaps are debt records
+[0013](../arc42/tdr/0013-the-editing-model-edits-fields-and-is-not-wysiwyg.md),
+[0014](../arc42/tdr/0014-the-escape-hatch-has-a-shortcut-but-no-command.md),
+[0015](../arc42/tdr/0015-the-escape-hatch-shortcut-does-not-reach-the-pane-from-the-heading-rename.md),
+[0016](../arc42/tdr/0016-document-body-text-renders-in-the-chrome-colour.md) and
+[0017](../arc42/tdr/0017-the-live-editors-undo-stops-at-a-task-checkbox.md).

@@ -117,8 +117,8 @@ classDiagram
   `ReviewState` is replaced by `DecisionState` when approval is written. Neither
   is legal outside the domain area.
 - **`SubjectState` sits outside `ChapterMetadata`.** A decision, debt or proposal
-  workflow state is a [Subject State](domain.md#subject-state) in the app's own
-  store, keyed by repository and subject, never by a `meta` block. The panel draws
+  workflow state is a [Subject State](domain.md#subject-state), never a `meta`
+  block. The panel draws
   it beside a record's own `status`, and neither replaces the other.
 - **`type` is folder-relative too.** Domain, technology and AI chapters each
   draw from their own set; architecture and design define none. A domain
@@ -126,12 +126,7 @@ classDiagram
 - **`ExtensionState` belongs to whoever wrote it.** Keys under `ext.` mean what
   their tool means by them, so this context
   [carries them as written](requirements.md#requirement-another-tools-state-is-carried-as-written).
-- **`ReviewNote` and `Remark` are two things on purpose.** A
-  [Review Note](domain.md#review-note) is an `annotation` fence in the chapter
-  file, read-only here. A [Remark](domain.md#remark) is the person's own note on a
-  block, owned and replicated by this context. Both draw their kind from
-  `NoteKind`, and a remark also keeps the branch it was left on, or none for the
-  default branch. The default branch's open review notes are imported into
-  remarks once, and a remark never becomes a review note. Local ADR 0011
+- **`ReviewNote` and `Remark` are two things on purpose.** Both draw their kind
+  from `NoteKind`. Local ADR 0011
   (`.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md`)
   records why the two are kept apart and when one becomes the other.

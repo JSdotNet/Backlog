@@ -14,10 +14,10 @@ related: [".devbook/arc42/01-introduction-and-goals.md#requirements-overview"]
 ### Domain boundary: Capture vs. Inbox
 
 ```meta
-related: [".devbook/domain/context-map.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/inbox/domain.md#inbox-item"]
+related: [".devbook/arc42/05-building-block-view.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/inbox/domain.md#inbox-item"]
 ```
 
-The key internal boundary separates *how items enter* from *what happens after arrival*. `.devbook/domain/context-map.md` owns the bounded contexts and the `ItemCaptured` contract; this chapter records only the consequence:
+The key internal boundary separates *how items enter* from *what happens after arrival*. The C4 workspace draws the bounded contexts and their relationships, and `.devbook/arc42/08-crosscutting-concepts.md#published-languages` names the `ItemCaptured` contract; this chapter records only the consequence:
 
 | Concern | Owner |
 |---|---|

@@ -357,88 +357,14 @@ release, and which assistive technologies are in the supported test matrix.
 ## Materialization
 
 ```meta
-related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/interaction-guidelines.md#materialization", ".devbook/design/interaction-guidelines.md#task-rows"]
+related: [".devbook/arc42/05-building-block-view.md#accessibility-semantics", ".devbook/arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md", ".devbook/arc42/tdr/0008-chapter-reorder-is-unbuilt.md", ".devbook/arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md", ".devbook/arc42/tdr/0021-reorder-announcements-are-polite-during-a-grab.md", ".devbook/arc42/tdr/0022-target-sizes-are-unverified.md"]
 ```
 
-The storybook is the review surface. Every component renders there in isolation
-with the semantics it ships with. Roles, labels, focus order and focus
-visibility can therefore be checked one component at a time.
-
-What holds today:
-
-| Rule | Materialized as |
-|---|---|
-| Names & roles | Composite widgets declare their roles. |
-| Live regions | Each transient status has its live region. |
-| Focus visibility | Every interactive component sets its own `:focus-visible` outline. |
-| Non-native focus targets | Scrollable regions that take focus say so and show it (`FileView` body, `CodeView` body) |
-| Reduced motion | Honored per component. |
-| Not by colour alone | Each state carries more than colour. |
-
-**Names & roles** by widget:
-
-- `role="tree"`/`treeitem` (TreeView)
-- `role="tablist"`/`tab` (Tabs)
-- `role="menu"`/`menuitem` (MenuList)
-- `role="switch"` (Toggle, because a checkbox role would announce the wrong
-  control)
-- `role="separator"` (SplitPane resizer)
-- `role="search"` (SearchBox)
-- `role="region"` with a label (FileView, CodeView, GraphView)
-
-**Live regions** by component:
-
-- `SaveIndicator` is `role="status"` + `aria-live="polite"`. `ToastHost` is one
-  polite live region for the page, with warnings and errors raised to
-  `role="alert"` inside it.
-- `CodeView`'s copy result is a `role="status"` line rather than a changed
-  button label. `CopyButton` draws it as a glyph as well, because a task row and
-  the task panel hide the line and keep only its announcement.
-- `TaskListView` and `RoadmapTimeline` each carry one for reorder, per
-  `#reorder-announcements`.
-
-**Reduced motion** by component:
-
-- The fold chevron and toggle drop their transitions.
-- The spinner stops turning and becomes an opacity-only pulse.
-- The skeleton stops altogether rather than substituting one.
-- Graph cards keep colour transitions only.
-- The copy confirmation keeps its cross-fade but stops scaling.
-
-**Not by colour alone:** save state carries text, not just a dot, and badges
-carry their label. The inert-link style is a dotted underline as well as a
-colour. An address in a task title, which a pointer follows though it is no
-anchor, wears the link colour, the same dotted underline and a pointer cursor.
-It keeps them on a finished task, whose title colour it takes.
-
-Gaps, tracked rather than assumed:
-
-- **`color-border` misses the 3:1 this file asks of control boundaries:** it
-  measures 2.49:1 against the base surface, inherited from the org guide's
-  2.36:1. See `color-scheme.md#surface-and-border-deviation`.
-- **Reorder announces, but politely, and only where the gesture exists.** Item
-  reorder carries the live region `#reorder-announcements` asks for, in both
-  library implementations. Two things still fall short:
-  - The regions are `polite`, where the section asks for assertive during an
-    active grab.
-  - Reordering *chapters within a document* is unbuilt altogether
-    (`interaction-guidelines.md#materialization`), so the rule is unmet for want
-    of a gesture, not a region. That includes the indent announcement.
-
-  The pointer grips are `aria-hidden` and take no tab stop, deliberately: the
-  keyboard route is `Alt+Arrow` on the row itself.
-- **The icon set is small.** `src/Core/Backlog.UI.Components/Icons/` holds a set
-  of Lucide-idiom outline glyphs, each hidden from assistive technology. There
-  are no icon-size tokens, the status icons the save-state vocabulary names are
-  not in the set, and some metadata-line glyphs are still emoji. See
-  `typography-and-layout.md#materialization`.
-- **Target sizes are unverified.** No test asserts the ≥ 44 × 44 px minimum, and
-  dense rows are exactly where it tends to fail. The sync arrow pad's 24 px keys,
-  the Clusters map's dots, the 24 × 44 px drag grips and the 32 px caption
-  toggles are the four recorded exceptions (`#target-sizes-and-text`), not gaps.
-- **Both app channels are web-rendered.** The desktop and the Android head each
-  host Razor components in a WebView (the phone's from `Backlog.Mobile.UI` over
-  the shared library). Every rule above therefore applies as written. MAUI's
-  `SemanticProperties` govern only a popped-out window's two caption toggles,
-  which are native (`component-libraries.md`). The IDE webviews have no
-  implementation to check.
+How the controls carry these rules is in the
+[building block view](../arc42/05-building-block-view.md#accessibility-semantics).
+The gaps are debt records
+[0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md),
+[0008](../arc42/tdr/0008-chapter-reorder-is-unbuilt.md),
+[0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md),
+[0021](../arc42/tdr/0021-reorder-announcements-are-polite-during-a-grab.md) and
+[0022](../arc42/tdr/0022-target-sizes-are-unverified.md).

@@ -91,8 +91,10 @@ Rules:
 - Screen-reader announcements for save state are specified in
   `accessibility.md#screen-reader--announcements`.
 
-What the shared `SaveIndicator` builds of this vocabulary is in
-[Materialization](#materialization).
+The shared `SaveIndicator` falls short of this vocabulary: see
+[TDR 0005](../arc42/tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md),
+[TDR 0006](../arc42/tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md) and
+[TDR 0007](../arc42/tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md).
 
 ### Undo and History
 
@@ -816,8 +818,10 @@ related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-vie
 ```
 
 The desktop shell's header is three regions in reading order, each answering one
-question. Below it the workspace shows exactly one **main view**, unless a
-**takeover**, the Inbox or the Devbook has the screen (local ADR 0022).
+question. Below it the workspace shows one **main view** or a **takeover**, as
+local [ADR 0022](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md)
+decides; any surface can also open in its own window, as local
+[ADR 0043](../arc42/adr/0043-a-surface-can-open-in-its-own-window.md) decides.
 
 | Region | Answers | Holds |
 |---|---|---|
@@ -852,20 +856,18 @@ control, and each MUST look and act as its kind:
 | Goals group | `Goals` (a view), `Sessions`, `Pull requests` (takeovers) | One fused group of the work in flight; it always renders. |
 | Remaining takeovers | `Dashboard`, `Notifications`, `Tools`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
 
-- **View switch:** pressing the pressed option changes nothing, and Escape never
-  leaves a view.
+- **View switch:** a view is never closed (ADR 0022 §1, §5).
 - **Calendar tab:** the Calendar is a surface of its own, not a layout of the
   Tasks pane, so it stands outside the fused switch (local ADR 0056 §7). It acts
-  as a view option does: pressing it again changes nothing, Escape never leaves
-  it, and a takeover hides it. Its `aria-controls` names the Calendar's own
+  as a view option does. Its `aria-controls` names the Calendar's own
   region. A stored last view of `calendar` reopens on it.
 - **Changes tab:** the change journal read back (local ADR 0071): who changed
   which documents, and each one's text before beside its text now. It reads what
   was written, not the tasks, so like the Calendar it stands outside the fused
   switch in the loose shape and acts as a view option does. A session's
   **Changes** action in the Sessions list opens it narrowed to that session.
-- **Inbox toggle:** Escape is the Inbox's own key, leaving triage for the list,
-  so it does not leave the Inbox.
+- **Inbox toggle:** Escape stays the Inbox's own key
+  ([ADR 0022, Amendment](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment)).
 - **Devbook toggle:** see `#workspace-panes`. The toggle is named for what the
   Devbook shows. It reads **Brain**, in the Brain's accent
   (`color-scheme.md#the-brains-accent`), while the Devbook reads or would open
@@ -886,20 +888,20 @@ control, and each MUST look and act as its kind:
 | Rule | Requirement |
 |---|---|
 | The workspace cluster sits close | The Inbox and Weekly review toggles, view switch, repository scope, Devbook toggle, Calendar tab and Events toggle MUST sit at the tighter `spacing-xs` gap. |
-| A takeover hides, it does not close | Opening a takeover MUST hide the workspace and keep the main view underneath. |
-| Every way back works | A takeover MUST close on Escape and on a second press of its option. |
-| A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one. A close for something inside it — an entry panel, a dialog, a sheet — stays. |
+| A takeover hides, it does not close | Opening a takeover MUST hide the workspace and keep the main view underneath (ADR 0022 §4). |
+| Every way back works | A takeover MUST close on Escape, a second press of its option, or a view option; the Inbox keeps Escape (ADR 0022 §4, Amendment). |
+| A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one (ADR 0043 §4). A close for something inside it — an entry panel, a dialog, a sheet — stays. |
 | The atlas returns where it was opened | The **Atlas** takeover's Escape and second press MUST return to the surface it opened over. |
 | Nothing reads pressed under a takeover | During a takeover, or while the Inbox has the screen, no view option reads pressed. |
-| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button. |
+| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button (ADR 0043 §1, §4). |
 | A popped-out window has a slim header | A popped-out window MUST draw a slim header, with no view switch or takeover options. |
 | A popped-out window is remembered by its bookmark | A popped-out window is not remembered unless its bookmark is pressed. |
 | A docked window gives its rows to the list | A popped-out window narrower than 40rem is docked, and its layout tightens as listed below. |
 | Takeovers are exclusive | Opening a takeover MUST replace any other takeover; a group of pressed states says so. |
-| A switched-off view falls back | A view whose flag goes off MUST show Tasks, and come back with the flag. |
+| A switched-off view falls back | A view whose flag goes off MUST show Tasks, and come back with the flag (ADR 0022 §1). |
 | The filter bar is the task views' | The Tasks filter bar MUST show on the Tasks and Board views, nowhere else. |
 | A control acts on what is on screen | A header control whose target is off screen MUST NOT render. |
-| The shell reopens where it was left | The main view, open takeover or Inbox or Devbook, and scope MUST return on a fresh shell. |
+| The shell reopens where it was left | The main view, open takeover or Inbox or Devbook, and scope MUST return on a fresh shell (ADR 0022 §6). |
 | The Brain chip leads the scope | The repository scope MUST start with the **Brain** chip, then a divider, then the repository chips. |
 | The gear holds the occasional switches | The **Settings** gear MUST be a `#popover-button` named **Settings**, last in the main window's footer band. |
 | Views and work lead with a glyph | Each view-switch option, the Calendar tab and each Goals group member MUST lead with a decorative glyph before its word. |
@@ -907,17 +909,9 @@ control, and each MUST look and act as its kind:
 - **The workspace cluster sits close:** the groups after it sit at the wider
   navigation gap, so the Inbox, the scope, the Devbook, the Calendar and Events
   read as belonging to the views.
-- **A takeover hides, it does not close:** closing it shows the view as it was.
-  The Devbook is a takeover.
-- **Every way back works:** pressing a view option during a takeover MUST close
-  it and show the workspace with that view on screen. The Inbox is left by a
-  second press of its option, a view option or another takeover, never by
-  Escape.
-- **A surface draws no close of its own:** the shell already gives the way
-  back. In the main window that is Escape and the second press of the
-  surface's header option; in a popped-out window it is the OS close.
-  - **Why:** a ✕ in the surface repeats one of them, and under a window's
-    caption it reads as a second close.
+- **A surface draws no close of its own:** a ✕ in the surface repeats a way
+  back the shell already gives, and under a window's caption it reads as a
+  second close.
 - **The atlas returns where it was opened:**
   - It opens from its header option or the Devbook's own **Atlas** button, and
     returns to the main view, another takeover or the Devbook. Its tooltip names
@@ -930,7 +924,7 @@ control, and each MUST look and act as its kind:
   - A view option still closes it onto the workspace.
 - **Nothing reads pressed under a takeover:** the Devbook counts as a takeover
   here, and nothing of the workspace is on screen.
-- **A surface pops out:** the surface registration is local ADR 0043 §1.
+- **A surface pops out:**
   - The ⧉ button hangs centred under its option, its top on the option's bottom
     edge. It covers none of the option (not its word, a folded option's glyph or
     the selected underline) and no fused neighbour.
@@ -943,41 +937,23 @@ control, and each MUST look and act as its kind:
   - It stays in the tab order, after its option. Its name is **Open <name> in a
     new window**, the option's own word, and the glyph is hidden from assistive
     technology.
-  - Every press opens one more window and changes nothing in this one (local ADR
-    0043 §4). A host that cannot open windows draws no button.
-- **A popped-out window has a slim header:**
+  - A host that cannot open windows draws no button.
+- **A popped-out window has a slim header:** what it and the title bar hold, and
+  how the window toggles act, is ADR 0043 §4 and §5.
 
   ```text
   title bar   [window title] ............ [pin][bookmark][–][□][✕]
   slim header [surface title] [scope chips] .... [Show in main window]
   ```
 
-  - The slim header's order is:
-    1. the surface's title as its heading;
-    2. the window's own repository scope chips, led by the Brain chip;
-    3. a **Show in main window** control that switches the main window to this
-       surface and closes this one.
-  - The window's native title bar carries the two window toggles, **Keep on
-    top** then **Remember this window**, just left of the system's minimise,
-    maximise and close buttons. The desktop head draws them through MAUI's
-    `Window.TitleBar`, because the system's own caption buttons cannot be
-    extended (local ADR 0043 §4).
-  - The pin is an icon-only toggle named **Keep on top**. Pressed, it keeps the
-    window in front of every window not kept on top itself, and the next window
-    of that surface opens kept on top too. Its tooltip is **Keep this window on
-    top of other windows**, and it exposes its pressed state to UI Automation as
-    a toggle. Only the desktop head draws it, because a browser tab cannot stay
-    on top.
+  - The surface's title is the header's heading, and the scope chips lead with
+    the Brain chip.
+  - The pin's tooltip is **Keep this window on top of other windows**, and it
+    exposes its pressed state to UI Automation as a toggle.
   - A plain press on a chip scopes that one, and a press on the only one in scope
     clears it. The chips narrow this window alone, never the main window's scope.
-  - The window MUST carry no **Ask AI**, which stays in the main window, and no
-    close button but the OS one, in its header or in its surface.
-  - The title bar keeps the system's behaviour: drag to move, double-click to
-    maximise, the system menu and the Snap layouts flyout. Its colours come from
-    `color-scheme.md`'s dark tokens, legible while the window is active and
-    inactive.
-  - The window's title follows the surface on screen, in the title bar and on
-    the taskbar.
+  - The title bar's colours come from `color-scheme.md`'s dark tokens, legible
+    while the window is active and inactive.
   - The footer band and toasts MUST show in the window as in the main one, except
     in a docked window (local ADR 0043 §4, §5). The **Settings** gear stays in
     the main window.
@@ -988,14 +964,7 @@ control, and each MUST look and act as its kind:
     **Remember this window** on the control itself.
   - It reads pressed while this window is remembered, and exposes that state to
     UI Automation as a toggle. Its tooltip says what the next press does:
-    **Remember this window** or **Forget this window**. A press changes this
-    window alone, never another popped-out window or the main one.
-  - A remembered window reopens on the next start, after the main window, on the
-    surface and query it showed at quit. Quitting keeps it remembered; closing
-    the window, **Show in main window**, or pressing the bookmark again forgets
-    it (local ADR 0043 §5).
-  - A window without a key draws no bookmark, the web harness and the loopback
-    pages among them.
+    **Remember this window** or **Forget this window**.
   - Its target and **Keep on top**'s are the title bar's 32 px height, like the
     system caption buttons beside them. That is an exception to
     `accessibility.md#target-sizes-and-text`'s 44 px, recorded there.
@@ -1015,7 +984,7 @@ control, and each MUST look and act as its kind:
 - **Takeovers are exclusive:** the pressed states take the place of
   `aria-expanded`. Ask AI keeps `aria-expanded`, because it is a disclosure.
 - **The filter bar is the task views':**
-  - Those views show the same filtered rows read two ways.
+  - Those views share the Tasks pane (ADR 0022 §1).
   - The Calendar carries no filter bar and no open task (local ADR 0056 §4).
     The repository scope narrows its Tasks layer, and its own layer choices,
     **Show tasks**, **Show plans** and **Show events**, switch what it draws. A
@@ -1082,22 +1051,16 @@ Review surface: storybook → *App shell* → **Desktop header navigation**.
 related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/design-principles.md#low-chrome-content-first"]
 ```
 
-The desktop shell has no side panes. The task list is the Tasks view, which is
-never closed. The Inbox and the Devbook each take the whole screen in place of
-the main view and keep it underneath, as a takeover does (see `#shell-header`).
-Triage reads one item at a time, and a chapter or the Brain reads full width, so
-neither shares the window with the view. See local ADR 0022, amendments of
-2026-10-12 and 2026-10-15.
+The desktop shell has no side panes: the Inbox and the Devbook take the screen
+as takeovers, and a link or the Brain badge opens the Devbook the same way
+([ADR 0022, Amendment](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment)).
 
 | Rule | Requirement |
 |---|---|
-| A toggle of its own | A press on the Devbook toggle MUST give the Devbook the screen; another press returns. |
 | No modifiers | No modifier changes what a press does. |
 | Never disabled | The Inbox and Devbook toggles MUST NOT be disabled. The shell showing neither is its ordinary state. |
 | The tooltip says what the press will do | "Open the Devbook", or while it has the screen "Back to Tasks", naming the view underneath. |
 | Brain and Inbox tooltips | *Brain* replaces *Devbook* while it shows the Brain; the Inbox reads the same way. |
-| A link opens the surface | A link opening a chapter or Brain note in the Devbook MUST give the Devbook the screen. |
-| The Brain badge | This includes the task row's Brain badge. |
 | One width | The Devbook MUST fill the workspace's width. No edge sets its width, and the viewport counts no panes. |
 
 ## Phone Tab Bar
@@ -1474,98 +1437,62 @@ product where position carries meaning in two dimensions at once:
 
 Review surface: storybook → *Roadmap*.
 
+## Atlas Maps
+
+```meta
+related: [".devbook/design/interaction-guidelines.md#motion-and-reduced-motion", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/brain/requirements.md#requirement-a-scroll-zooms-toward-the-pointer"]
+```
+
+An atlas is a map the reader turns and zooms, drawn full-window. The Lobes atlas is
+the first.
+
+**Floating layout.** The map fills the atlas and every other part floats over it:
+
+- the title at the top left;
+- the left panel, with the scope card under it;
+- the picture's controls and chips at the top right;
+- the list of marks down the right;
+- the foot along the bottom.
+
+A drag or a scroll that starts on a floating part leaves the camera alone. In a
+window 60rem wide or narrower nothing floats: the parts stack in one column in the
+order the keyboard meets them — title, controls, chips on one row that scrolls
+sideways, one disclosure folding the panel and scope card away, the map with its
+list under it, the foot.
+
+**Camera.**
+
+| Rule | Value |
+|---|---|
+| A drag | Turns the map like a globe in the hand; a brisk one carries on after release and comes to rest within about a second and a half. |
+| A scroll | Zooms toward the point under the pointer, easing to each step. |
+| Zoom range | Half to 2.4 times; the foot reads it as a percentage. |
+| A new layout | Eases the camera home to the default view, the short way round. |
+| Reduced motion | The map holds still, and zoom and the default view arrive at once. |
+
+Where the idle turn starts, stops and pauses is the recorded deviation in
+[Motion and Reduced Motion](#motion-and-reduced-motion).
+
+## Devbook Status Marks
+
+```meta
+related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md", ".devbook/domain/devbook/features.md"]
+```
+
+**Run-state dots.** A scenarios file's dot in the Devbook menu reads one of four
+states — passed, failed, stale, never run — by shape as well as colour, and a
+screen reader hears the state. A legend under the menu draws the four dots beside
+their words, so the shapes need not be learned.
+
+**Feature cards.** On a context's Features page a proposed feature's card is dashed.
+The deprecated ones are gathered, struck through, in one box at the end of the last
+column.
+
 ## Materialization
 
 ```meta
-related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/accessibility.md"]
+related: [".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/design/accessibility.md", ".devbook/arc42/05-building-block-view.md#interaction", ".devbook/arc42/tdr/README.md#records"]
 ```
 
-| Rule area | Where it lives | Review surface |
-|---|---|---|
-| Auto-save, debounce, indicator | `SaveIndicator` in the shared library; `TasksDesktopState` in the desktop app | Storybook → *Feedback* → **SaveIndicator**; *Entry edit* |
-| Toasts and feedback | `Toast`, `ToastHost`, `Alert`, `EmptyState`, `Spinner` | Storybook → *Feedback* |
-| Inline confirmation | `CopyButton` in the shared library | Storybook → *Buttons* → **CopyButton** |
-| Focus and selection | Every interactive component declares its own `:focus-visible` outline at `border-width-2` with a 2 px offset | Storybook → every page |
-| Empty / loading / error states | `EmptyState`, `Spinner`, `Alert` | Storybook → *Feedback* |
-| Popover button | `PopoverButton` in `Backlog.UI.Components/Overlays` | Storybook → *Overlays* → **PopoverButton** |
-| Press feedback, busy actions, scoped loading | `src/Core/Backlog.UI.Components`: `AppButton`, `TaskAction`, `ConfirmDialog` and more, below | Storybook → *Buttons*, *Overlays*, *Feedback* → **A region refreshing in place**, *File view* |
-| Drag-and-drop reordering (items) | The **shared library**, in two halves: `taskListDrag` and `TaskListView.razor` | Storybook → *Task list*, *Prompt tasks* and *Roadmap*, listed below; the Calendar in the desktop web harness |
-
-- **Auto-save, debounce, indicator:** *Entry edit* shows a debounced text save
-  while typing, an immediate save on a task toggle, and nothing while idle.
-- **Inline confirmation:** the line is a `role="status"` line beside the button.
-  The glyph cross-fades into a check for the same few seconds, at
-  `transition-base`/`ease-out`, the same pairing and recorded deviation from
-  `ease-bounce` as the saved-confirmation flash.
-- **Popover button:** a transparent full-screen backdrop, drawn only while the
-  panel is open as `ContextMenu` does it, catches the outside click, so no
-  document listener outlives the panel. It covers the trigger too, which is how
-  a second press closes it.
-- **Press feedback, busy actions, scoped loading:**
-  - `AppButton`'s `Busy` keeps the button focusable through `aria-disabled`.
-    `TaskAction` has `Busy` and `Blocked`, and `ConfirmDialog` is busy until its
-    act lands.
-  - The rest are `Modal.CloseDisabled`, `FileView.Refreshing`, `Spinner` and
-    `Skeleton`. The generic `:active` and `[aria-busy]` rules sit in
-    `components.css`.
-  - Hosts copy the dashboard's pattern: each part loads on its own, and a
-    refresh keeps its figures under the frame's busy mark.
-- **Drag-and-drop reordering (items):**
-  - `taskListDrag` in `Backlog.UI.Components/wwwroot/components.js` carries the
-    pointer gesture and the edge autoscroll. `TaskListView.razor` carries the
-    grip, the drop preview, the keyboard move and the announcement.
-    `RoadmapTimeline` runs the same gesture against a time axis.
-  - The edge autoscroll is one frame loop for every pointer drag. The Board's
-    card drag and the Calendar's drag (a chip, a shelf plan) hand themselves to
-    it, the Calendar through `window.backlogDragAutoscroll`.
-  - The module screens are hosts, not owners: `TasksPane.razor` passes
-    `Reorderable`/`OnReorder` and applies the move it is handed.
-  - The review surfaces are:
-    - *Task list* → **Reordering, by pointer and by key**;
-    - *Prompt tasks*, for the link gesture the same pointer machinery drives;
-    - *Roadmap* → **Moving a bar, and moving it without a mouse**;
-    - the Calendar in the desktop web harness, for a drag to a day scrolled out
-      of view. Its grid is the Calendar module's, so it has no story (local
-      [ADR 0056](../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §1).
-
-Known gaps:
-
-- **The indicator builds three of the five states, under different words.** The
-  `SaveState` enum is `Idle`, `Saving`, `Saved` and `Failed`. `Idle` renders
-  nothing, which is how a surface with no edit in flight stays quiet. The labels
-  are `Saving...`, `Saved` and `Could not save`.
-  `#save-state-indicator-vocabulary` names `Saving…`, `Saved` and
-  `Couldn't save`
-  instead. The vocabulary's `Error` state is the enum's `Failed`.
-- **No `Offline` or `Conflict` save state.** Both states are specified in
-  `#save-state-indicator-vocabulary`, and both need building before sync ships.
-- **The indicator has no icon.** It renders a coloured dot rather than the
-  `check-circle`, `loader-2` and `x-circle` glyphs the vocabulary names, because it
-  has not yet adopted the icon set (`typography-and-layout.md#materialization`).
-  The dot is `aria-hidden`, so the text carries the state and the colour does not
-  carry it alone.
-- **Chapter reorder is unbuilt.** Nothing in the product reorders *chapters
-  within a document*. No grip, keyboard move or announcement exists for it in the
-  library or in any host. `#keyboard-accessible-reordering` and the chapter half of
-  `#nesting--indent-rules-chapters` are therefore requirements waiting on an
-  implementation, not a built gesture falling short of them. There is no review
-  surface to ask for until there is something to review.
-- **The roadmap drag does not autoscroll.** `#autoscroll` is written for any
-  scrollable container, and the task list satisfies it. It has an edge zone at
-  each end of the container, where the scroll speed rises with depth into the zone
-  up to a cap. The timeline's own gesture, `backlogRoadmapTimeline`, carries no
-  scroll logic at all, so a bar cannot be dragged past the edge of what the
-  timeline is showing. The rule is unmet there, not misstated here.
-- **A dashboard part's first load does not yield.** `DashboardPartBase` yields
-  before a fetch a press started (a refresh, a filter change), but not on a
-  part's first load. A provider that does synchronous work before its first await
-  would therefore hold the takeover's frame, against *Frame first* in
-  `#scoped-loading`. No provider is known to do so.
-- **Some acts still close their dialog before the work.** The device and sync
-  forget/reset confirmations in Settings run synchronously and close at once, so
-  they show no busy state. They are quick, but they are not built to the
-  *Busy Actions* rules.
-- **A move's change check relies on write times.** Moving the storage folder
-  copies in the background and refuses the move if the backlog changed during
-  the copy. On FAT32 or exFAT, write times are coarse enough that a same-length
-  write inside that window could go unseen.
+Where these rules live in code is the [building block view](../arc42/05-building-block-view.md#interaction).
+Where the code falls short is debt records 0005 to 0012 ([records](../arc42/tdr/README.md#records)).

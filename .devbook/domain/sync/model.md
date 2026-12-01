@@ -165,20 +165,12 @@ classDiagram
   redeeming device joins and the device that issued it. Redeeming it creates a new
   Device under that owner; the code keeps no reference to the device it made.
 - **The documents are not Sync's types**, so the diagram writes them without a
-  stereotype. `TaskChange`, `SessionRecord`, `AnnotationChange` and
-  `DevbookSubjectChange` are the published language in
-  `Backlog.Modules.Sync.Abstractions`. Sync reads their envelope (id, `updatedAt`,
+  stereotype. They are the published language [Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters) lists. Sync reads their envelope (id, `updatedAt`,
   `deletedAt` where the feed has tombstones, and a session record's machine, agent
   and session id) and stores the payload whole. What the payload means stays
   with Tasks, Sessions and Devbook.
-- **A Replica Cursor comes in four variants**, one per replica container:
-  `TaskReplicaCursor`, `SessionReplicaCursor`, `AnnotationReplicaCursor` and
-  `DevbookSubjectReplicaCursor`. They share one shape, so the diagram draws it once
-  as `ReplicaCursor`.
-- **Every replicated document carries an OwnerId** as its partition, and every
-  replica read is given an [OwnerScope](domain.md#ownerscope) or a
-  [Replica Cursor](domain.md#replica-cursor) naming one. Nothing reaches a replica
-  without saying whose data it wants.
+- **The four [Replica Cursor](domain.md#replica-cursor) types share one shape**, so
+  the diagram draws them once as `ReplicaCursor`.
 - **An attachment is a blob, not a document.** It is stored under
   `{ownerId}/{attachmentId}` beside the replica. A capture document carries its
   metadata and never its bytes (local ADR 0014).

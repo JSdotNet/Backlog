@@ -130,7 +130,7 @@ classDiagram
 - The Calendar stores only its range and its layer choices, on this device
   (`ICalendarViewPreferences`, kept in `shell-navigation.json`). Every other box is
   read fresh from its source; a layer's DTO is a copy, never kept.
-- A write goes back through the context that owns what changes. A due date and planned
+- A due date and planned
   hours go through `ICalendarTasks` to Tasks, and a shelf plan's start goes through `ICalendarPlans` to
   Work, which decides whether to take it and where the window ends. The
   Events layer writes nothing.

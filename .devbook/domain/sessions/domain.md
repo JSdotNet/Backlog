@@ -4,13 +4,6 @@
 type: domain
 ```
 
-> One chapter per Aggregate, Domain Service, Domain Event, or Shared Value
-> Objects / Shared Enums grouping in this bounded context; each chapter's
-> `type` records which of those it is. An Aggregate's owned Entities, Value
-> Objects, and Enums are chapters directly beneath it, typed `entity`,
-> `value-object`, and `enum`. Value Objects/Enums shared across multiple
-> aggregates get their own chapter at the end instead of being duplicated.
-
 ## Session Log
 
 ```meta
@@ -43,8 +36,7 @@ survives, because what replicates is a record, not an authority:
   there is no second version of another's record and no lost edit.
   [The single-writer invariant](domain.invariants.md#invariant-only-the-gathering-environment-writes-a-session-record)
   says where this is enforced. A reading knows how it came by each record: read here,
-  or arrived from elsewhere. Re-publishing another environment's records is how a
-  single-writer rule fails without anyone editing anything.
+  or arrived from elsewhere.
 - **Still one environment per log.** A reading that spans environments composes
   several Session Logs. A replicated record
   names the environment that gathered it, so nothing asserts a fact nobody gathered.
@@ -61,7 +53,9 @@ survives, because what replicates is a record, not an authority:
   `finished` and never `stalled`. This context already applies that rule
   locally to an agent that leaves no marker. `stalled` claims that something is still
   there and quiet, and no record can tell that apart from something gone.
-- **Only a whitelist travels.** Local ADR 0005 fixes it in the table below, and
+- **Only a whitelist travels.** Local
+  [ADR 0005 §Session records](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#session-records)
+  fixes it, and
   [an invariant](domain.invariants.md#invariant-only-the-published-fields-travel)
   holds every record to it.
 - **The list carries this context's identity in full.** Local ADR 0005 settled that
@@ -85,37 +79,20 @@ survives, because what replicates is a record, not an authority:
   Those copies show under the environment's own identity, not the machine
   id the sync service issued.
 
-| Field on the wire | Why it travels, and on what terms |
-| --- | --- |
-| agent and session id | The `Session Identity` in full. |
-| environment id | Stamped by the sync service from the sender's token, never sent by the device. |
-| environment name | The name that environment goes by. |
-| repository alias | The alias, never the working folder. |
-| resolved repository alias | On the same terms ([Working Location](#working-location)). |
-| branch | As recorded. |
-| started at, last activity at | The `Activity Window`. |
-| turn count | Absent where the agent records none: absence is true of the record, zero is a claim. |
-| duration | For transport only. A reading derives it, so it never disagrees with the timestamps. |
-| runs and waits | [Activity runs](#activity-run) and [waits](#wait) as timestamp pairs, measurable without the transcript. |
-| human turns | The instant of each [human turn](#human-turn), never its text (local ADR 0019). |
-| title | Travels by the owner's decision of 2026-09-23. |
-| worktree key | The folder's leaf and a one-way hash; delivery runs filed there still meet it. |
-| usage-limit refusals | When, which bucket, when it resets, and what it said about paid overage. |
-| where the agent was run from | Such as the desktop app or the command line. |
-| pull requests the session linked | Repository, number and address. |
-| tokens per model | Counts, never content. |
+Of the whitelisted fields, these carry a rule a reading holds to:
 
-- **human turns:** Work counts the person's hours from them on every paired machine.
+- **environment id:** Stamped by the sync service from the sender's token, never sent by the device.
+- **turn count:** Absent where the agent records none: absence is true of the record, zero is a claim.
+- **duration:** For transport only. A reading derives it, so it never disagrees with the timestamps.
+- **human turns:** The instant of each [human turn](#human-turn), never its text (local ADR 0019). Work counts the person's hours from them on every paired machine.
 - **title:** It travels although the agent writes it from what the person typed. A session is recognised by its title on another machine and after its transcript is gone. A record from a device older than the field is headed by its session id.
 - **usage-limit refusals:** The refusal's sentence never travels. A usage limit is the account's, so a refusal on one machine bounds the week on every other.
 
 `working_folder` is not in the table: it describes one machine's disk and means
 nothing on the other.
 
-The desktop record's archived flag and scheduled task are not in it either. They
-describe this machine's Claude desktop app, and a session record keeps no copy of
-them. `CompositeAgentSessionSource` clears them from every Recorded or Replicated
-answer, so [they never travel](domain.invariants.md#invariant-the-desktop-records-facts-never-travel).
+The desktop record's archived flag and scheduled task are not in it either:
+[they never travel](domain.invariants.md#invariant-the-desktop-records-facts-never-travel).
 
 Runs, waits and human turns are instants, like the activity
 window. A record keeps three cases apart, and a reader never reads an absence as zero:
@@ -143,8 +120,7 @@ related: [.devbook/domain/sessions/domain.md#session-view, .devbook/domain/sessi
 ```
 
 One working session of one agent. It is identified by `Session Identity`: the agent
-plus the identifier that agent gave the session. A session id is only unique
-within the agent that issued it.
+plus the identifier that agent gave the session.
 
 An Agent Session holds:
 
@@ -172,8 +148,7 @@ A Claude session may also carry three facts from the Claude desktop app's own re
 
 The environment reads all three off its own disk and never derives them from `Session
 State`. [None ever travels](domain.invariants.md#invariant-the-desktop-records-facts-never-travel).
-Some running sessions, such as side sessions, have no desktop record, so they are
-never open however live they are.
+Some running sessions, such as side sessions, have no desktop record.
 
 Its lifecycle is not this context's to run. It appears when an agent first leaves a
 record and stops changing when the agent stops writing.
@@ -240,9 +215,7 @@ type: value-object
 ```
 
 When the session was alive: `started_at` and `last_activity_at`. Equality by both.
-[A session always has a last activity](domain.invariants.md#invariant-a-session-always-has-a-last-activity),
-while its start may be unknown, because some evidence is only a file with a timestamp
-on it.
+[A session always has a last activity](domain.invariants.md#invariant-a-session-always-has-a-last-activity).
 
 ### Session Activity Stream
 
@@ -250,6 +223,8 @@ on it.
 type: value-object
 aliases: [SessionActivityStream, activity stream, session updates]
 ```
+
+> **Not built yet:** no code reads this stream; [TDR 0025](../../arc42/tdr/0025-the-session-activity-stream-is-unbuilt.md) records the debt.
 
 Optional externally reported activity about one known session, ordered as that
 session reported it.
@@ -282,6 +257,8 @@ late arrivals must still land in the right place.
 type: value-object
 aliases: [SessionEnrichmentSummary, latest activity, enrichment]
 ```
+
+> **Not built yet:** no code derives this summary; [TDR 0026](../../arc42/tdr/0026-session-activity-enrichment-is-unbuilt.md) records the debt.
 
 The one-line answer derived from a `Session Activity Stream`. It holds the latest meaningful
 activity text, when external activity last arrived, and what correlation facts can be
@@ -411,9 +388,7 @@ producing. A delivery run is another tool's record of work it was tracking, with
 status that tool assigned.
 
 [Its status is the word its file wrote](domain.invariants.md#invariant-a-runs-status-is-the-word-its-file-wrote),
-never derived from a reading. The dashboards wrote seven spellings for it across two
-generations. Mapping them onto fewer members would decide what a writer meant
-rather than report what it wrote. A surface that needs a chip normalises at the last
+never derived from a reading. A surface that needs a chip normalises at the last
 moment, so a new spelling degrades to a plain label, not a dropped row.
 
 **Reading accepts every spelling; writing uses one.** A
@@ -572,9 +547,8 @@ desktop app at `/v1/logs` (local ADR 0024). Each record names the session, the p
 the sub-agent and the skill it ran under. It holds the model, the effort, Claude Code's
 cost estimate in whole micro-dollars, the four token counts and the duration.
 
-**A request is kept once.** The API's `request_id` is its identity. An exporter
-retries an unacknowledged batch, so the same event arriving again is
-ordinary: [a request is stored once](domain.invariants.md#invariant-a-request-is-stored-once),
+**A request is kept once.** The API's `request_id` is its identity:
+[a request is stored once](domain.invariants.md#invariant-a-request-is-stored-once),
 and [one without a `request_id` is not kept](domain.invariants.md#invariant-a-request-without-a-request-id-is-not-kept).
 
 **Only this event is kept.** Claude Code also sends prompts, tool results, hook runs and errors.
@@ -621,9 +595,8 @@ way has no end yet. The owner session is each session the run names, or the one 
 joined to by worktree and time. A request a sub-agent made has an `agent.name`, or a `query_source` of `agent:<name>`.
 Its agent is one of the stage's workers when the two match as `Stage Resolution` matches
 agents: the same name, or one the other with a plugin prefix.
-[A stage claims only its own requests](domain.invariants.md#invariant-a-stage-claims-only-its-own-requests):
-the owner's main loop by its window, its workers' by its window or by their own call.
-So a sub-agent still running after its stage was marked done is still its stage's.
+[A stage claims only its own requests](domain.invariants.md#invariant-a-stage-claims-only-its-own-requests),
+so a sub-agent still running after its stage was marked done is still its stage's.
 
 **When the reported cost cannot be told apart,
 [the unit is estimated](domain.invariants.md#invariant-a-cost-that-cannot-be-told-apart-is-estimated).**
@@ -639,8 +612,7 @@ Four cases qualify:
 - A call recorded no end, unless it is the stage's one call of that agent.
 - Two calls of one agent overlap, such as a fan-out.
 
-**An estimate with an unpriced part is no figure at all.** A partial sum would read as
-the whole, so
+**An estimate with an unpriced part is no figure at all:**
 [the estimate is absent rather than zero](domain.invariants.md#invariant-an-estimate-with-an-unpriced-part-is-no-figure).
 With no request and no price, there is no cost.
 
@@ -657,8 +629,7 @@ and the runs before it. The median is used, not the mean, because one runaway ru
 would move the baseline for the next thirty.
 
 **The earlier runs** are
-[the latest 30 finished runs of the same skill that started before this one](domain.invariants.md#invariant-a-run-is-compared-with-the-latest-thirty-finished-runs-of-its-skill),
-never the run itself.
+[the latest 30 finished runs of the same skill that started before this one](domain.invariants.md#invariant-a-run-is-compared-with-the-latest-thirty-finished-runs-of-its-skill).
 
 **A stage** is matched to the earlier runs' stages by name. Its figures are:
 
@@ -735,8 +706,7 @@ never reach this one.
 
 **A session's share** is its own requests inside the week. **A run's** is the requests
 its stages and their sub-agent calls claim, matched as `Cost Attribution` matches them.
-[Nothing reported inside the week is no share](domain.invariants.md#invariant-nothing-reported-inside-the-week-is-no-share),
-never zero.
+[Nothing reported inside the week is no share](domain.invariants.md#invariant-nothing-reported-inside-the-week-is-no-share).
 
 ### Model Price Table
 
@@ -754,8 +724,8 @@ in. A model a run names finds its row in this order:
 2. by the same model written another way, such as "Opus 5.5" for `claude-opus-5-5`;
 3. by its family, such as `opus`.
 
-A context suffix such as `[1m]` is ignored. An estimate needs a rate for every kind of
-token spent, and has none otherwise. The table is this machine's, kept in the app's
+A context suffix such as `[1m]` is ignored.
+[An estimate with an unpriced part is no figure](domain.invariants.md#invariant-an-estimate-with-an-unpriced-part-is-no-figure). The table is this machine's, kept in the app's
 local database beside the request log, and does not replicate.
 
 ### Delivery Run Reference
@@ -825,8 +795,7 @@ neither source said.
 [A run-only row speaks with its run's facts](domain.invariants.md#invariant-a-run-only-row-speaks-with-its-runs-facts):
 a schedule's row is titled by the schedule, since each of its runs cut a worktree
 nobody reopens. [A session row is called what the desktop app calls it](domain.invariants.md#invariant-a-session-row-is-called-what-the-desktop-app-calls-it)
-where the app's sidebar names it. [A run-only row is Finished](domain.invariants.md#invariant-a-run-only-row-is-finished),
-because there is no liveness evidence for it.
+where the app's sidebar names it. [A run-only row is Finished](domain.invariants.md#invariant-a-run-only-row-is-finished).
 
 A session row's repository is
 the session's. Where the agent recorded none, it is the tracker item a run of it named.
@@ -890,8 +859,8 @@ this chapter only reads them.
 | `n - X`, started by a Plan run | Entry, step n | the Plan run's tag | none | `n - X` |
 | anything else | Other | none | none | the whole title |
 
-A row whose session is a desktop scheduled task's run, or a schedule's row, is
-**Scheduled** whatever its title says. The purposes are ordered as in the table, with Scheduled before Other, and the Purpose grouping and filter
+[A scheduled row is **Scheduled** whatever its title says](domain.invariants.md#invariant-a-scheduled-row-is-scheduled-whatever-its-title-says).
+The purposes are ordered as in the table, with Scheduled before Other, and the Purpose grouping and filter
 follow that order.
 
 The reading follows these rules:
@@ -908,12 +877,10 @@ The reading follows these rules:
   record's `spawnedFrom` names that parent. A numbered `n - X` is an Entry only when its
   parent's title reads as a Plan run, and it takes that run's tag. Under any other
   parent, or none, it stays Other. A `tag:n - X` keeps its own tag whatever its parent.
-- Two tags name one plan when they match ignoring case, with one leading `+` lifted.
-  An entry writes the bare tag and a plan run keeps the `+`, so both land under one plan.
+- [Plan tags match ignoring case and the leading plus](domain.invariants.md#invariant-plan-tags-match-ignoring-case-and-the-leading-plus).
 
-**A plan's state is read off all its sessions.** A plan is Imported when it has a
-`+PLAN` session or any plan run, because execute-plan only runs imported plans. It is
-Draft when it has only `PLAN:` sessions. With neither, its state is unknown. This
+**[A plan's state is read off all its sessions](domain.invariants.md#invariant-a-plans-state-is-read-off-the-whole-reading).**
+A plan run makes a plan Imported because execute-plan only runs imported plans. This
 reading uses the `+` in the title, as its writer means it. The
 Backlog app's own plans are not asked, because that would make Sessions a customer of
 Tasks.
@@ -1002,7 +969,7 @@ How far along a session is, as far as the evidence goes:
 
 [An open Waiting Question makes a live session
 Waiting](domain.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting).
-Waiting takes the place of running or stalled while the question is open. A finished session is never waiting, because its end closes its questions. Local
+Local
 [ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)
 made the state derivable: the question relay registers every question a session asks.
 
@@ -1015,6 +982,8 @@ can be derived from what an agent leaves behind, so this context does not claim 
 type: enum
 aliases: [reporting status, capability, enabled, degraded]
 ```
+
+> **Not built yet:** no code reads a reporting path; [TDR 0024](../../arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md) records the debt.
 
 Whether a session can report activity to the optional Collections MCP:
 
@@ -1053,8 +1022,7 @@ flowchart TD
 ```
 
 **Identity first.**
-[A run that names its sessions joins by identity](domain.invariants.md#invariant-a-run-that-names-its-sessions-joins-by-identity),
-with no worktree or window test, even where the list holds none of them. A guess would put the run on someone else's row.
+[A run that names its sessions joins by identity](domain.invariants.md#invariant-a-run-that-names-its-sessions-joins-by-identity).
 
 **[A run that names no session needs both a place and a time](domain.invariants.md#invariant-a-run-that-names-no-session-joins-by-place-and-time).**
 
@@ -1064,18 +1032,16 @@ with no worktree or window test, even where the list holds none of them. A guess
   casing of the leaf and a session records the folder as launched. A
   replicated record has no working folder, so it is matched on the worktree key it
   carried.
-- **The window.** Several sessions work in a worktree over its life, so the
-  worktree names only a place, and only the overlap of the two `Activity Window`s
-  names a time.
+- **The window.** The two `Activity Window`s overlap, because several sessions work
+  in a worktree over its life.
 
 Where more than one session passes both tests, the one whose start is nearest the run's
 own wins. The session that opened the run started with it. A run whose file
 does not date its start is placed by its last update, the one moment it is known to
 have existed.
 
-[A run that matches nothing is never dropped](domain.invariants.md#invariant-a-run-that-matches-nothing-is-never-dropped):
-it becomes a row of its own. Its session may be older than the `Session Limit` keeps,
-or read on another environment, and neither is a reason to hide the work. The rows come back in the order
+[A run that matches nothing is never dropped](domain.invariants.md#invariant-a-run-that-matches-nothing-is-never-dropped).
+The rows come back in the order
 the sessions were given, then the schedules' rows, then the other run-only rows, most
 recently updated first. Ordering for display is `Session Grouping`'s job.
 
@@ -1113,14 +1079,13 @@ stateDiagram-v2
   then resumes was never anything but running.
 - `finished` is terminal **for a given identity**. The agent's liveness record, written per
   process, would have to reappear, and a resumed session is a new process, not a revived one.
-- There is no `failed`. A record that stops says nothing about whether the session was
-  answered, abandoned or crashed, and this context does not guess.
+- [There is no `failed`](domain.invariants.md#invariant-there-is-no-failed-state).
 - A reader's `Session View` is deliberately **not** on this diagram. It reads the three
   states and moves a session between none of them. A finished session that a live view
   is not showing is still finished. Whether a row is on screen belongs to the reading being displayed;
   drawing it here would turn the reader's choice into something that happens to a session.
-  The Open view and its Idle badge are off it for the same reason: an Idle row still
-  reads Finished.
+  The Open view and its Idle badge are off it for the same reason:
+  [an Idle row still reads Finished](domain.invariants.md#invariant-an-idle-row-still-reads-finished).
 
 Decides whether a session with liveness evidence is `running` or `stalled`, by
 comparing its `last_activity_at` against the `Stale Threshold`.
@@ -1160,7 +1125,7 @@ flowchart LR
 
 **[Narrow first, then group](domain.invariants.md#invariant-rows-are-narrowed-before-they-are-grouped).**
 A surface applies the narrowings in the order drawn above, and only then carves what is
-left into groups. An environment with nothing live on it therefore loses its section. The shell's
+left into groups. The shell's
 repository scope is the shell's, not this context's; the surface applies it first.
 
 Each narrowing only removes rows, so their order does not change which rows remain. It
@@ -1181,8 +1146,8 @@ reader most needs to trust.
 [It admits a row](domain.invariants.md#invariant-open-admits-on-the-desktop-record-never-on-state)
 when its session's archived flag is false, and never on `Session State`. The desktop
 app ends an idle session's process, so an open session with no process reads Finished
-and never enters Live. A row whose session has no desktop record is never open, and
-neither is a run-only row. Open reads only this machine's desktop app, so a session
+and never enters Live. [A row whose session has no desktop record is never
+open](domain.invariants.md#invariant-unknown-is-never-open), and neither is a run-only row. Open reads only this machine's desktop app, so a session
 from another machine is never in it.
 
 It is a service of its own, not a member of `Session Grouping`. Grouping
@@ -1191,8 +1156,8 @@ in the same strip as environment and agent: one control whose options sometimes 
 
 **The environment narrowing sits beside it.** `AgentSessionEnvironments` narrows the
 same rows to the ones on one environment, or hands every row back when none is named.
-It keys on the environment's id, not its name, because a machine can be renamed
-and two can share a name. It offers only the environments the rows name, in the order
+[It keys on the environment's id](domain.invariants.md#invariant-an-environment-is-told-apart-by-its-id).
+It offers only the environments the rows name, in the order
 a grouping by environment draws its sections. It is not a
 fourth view: a view answers a question about a session's standing, its
 liveness or the desktop sidebar, and the environment one about place. Folded together, "Live" would mean "live
@@ -1200,9 +1165,9 @@ here" on some presses and "live anywhere" on others.
 
 **Three narrowings read the title.** `SessionPlans` narrows to one plan tag and to one
 `Plan State`, and `SessionPurposes` to one `Session Purpose`, each from the
-[Session Title Reading](#session-title-reading). Plan State keeps every row of a plan
-in that state, its runs and entries included. It takes each plan's state from the whole
-reading, so a narrowing applied before it never changes a plan's state. A row with no
+[Session Title Reading](#session-title-reading).
+[Plan State reads each plan's state off the whole reading](domain.invariants.md#invariant-a-plans-state-is-read-off-the-whole-reading)
+and keeps its runs and entries. A row with no
 plan has no state and matches neither Draft nor Imported. Each hands back the list it was given when nothing is named.
 
 **Grouping is the one operation that
@@ -1262,20 +1227,18 @@ two sections. Each section carries its key, so a surface can tell apart two
 sections whose headings match.
 
 Under Plan, a section lists the plan's own session first, then its plan runs, then its
-entries by step. Each part keeps most recently active first. Under When, a standing
-session sits in Live now while it runs and returns to Standing after. A Scheduled row is
-never standing, so it keeps its day.
+entries by step. Each part keeps most recently active first. Under When,
+[a standing session leaves Standing only while it runs](domain.invariants.md#invariant-a-standing-session-leaves-standing-only-while-it-runs).
 
-**An Agents section leads the list.** Before any grouping, `AgentsFirst` takes every row whose
-Session Purpose is Agent out of its section. It puts them in one leading "Agents" section, key
-`agents`, the dispatcher before the Brain tender and each most recently active first. It drops no
+**An Agents section leads the list.** Before any grouping, every row whose
+Session Purpose is Agent is taken out of its section into one leading "Agents" section, the dispatcher before the Brain tender and each most recently active first. It drops no
 row and, with no Agent session in the view, draws no section. Every grouping applies it, None included
 (local [ADR 0051](../../arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md)).
 
 **In the Open view, the scheduled runs close the list.** After any grouping,
-`ScheduledApart` takes every row whose session is a run of a desktop scheduled task
-out of its section. It puts them in one trailing "Scheduled" section, key `scheduled`,
-most recently active first. It drops no row, does not draw a section it empties, and with nothing scheduled leaves the sections unchanged. Live and All never apply
+every row whose session is a run of a desktop scheduled task is taken out of its
+section into one trailing "Scheduled" section, most recently active first. The code
+names of both steps and their section keys are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters). The step drops no row, does not draw a section it empties, and with nothing scheduled leaves the sections unchanged. Live and All never apply
 it.
 
 The surface folds that section every time it opens, and the detail panel never shows a
@@ -1288,8 +1251,7 @@ and both are handed in. Plan, Purpose and When's Standing bucket read the
 [Session Title Reading](#session-title-reading). It guarantees two properties:
 
 - **Grouping rearranges and
-  [never filters](domain.invariants.md#invariant-grouping-never-removes-a-row).** A
-  count taken before grouping is still correct after it.
+  [never filters](domain.invariants.md#invariant-grouping-never-removes-a-row).**
 - **Group order does not depend on group size.** When's buckets keep their own order,
   repositories, environments and plans sort by name, and agents and purposes follow
   their enums. A section therefore does not move as sessions come and go.
@@ -1311,56 +1273,47 @@ which the [Session Log](#session-log) then reads. The queue
 never starts a session itself (local
 [ADR 0038](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md)).
 
-The queue is this machine's: a request names a clone folder on this machine, and is
-kept in the app's local database. It does not replicate.
+The queue is this machine's: a request names a clone folder on this machine. It does
+not replicate.
 
 Invocation semantics: command-oriented. A click creates a request, and the person
-moves it in the queue or cancels it. A dispatcher reads the next request on the listener's long poll, claims it and reports its session through the MCP listener.
-`link_session` from the started session links it.
+moves it in the queue or cancels it. A dispatcher waits on the listener's long poll,
+claims a request and reports its session, as local
+[ADR 0038 §4](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#4-dispatchers-wait-on-a-long-poll-and-act-through-mcp-tools)
+lays out. `link_session` from the started session links it.
 
-| Dispatcher call | What it does |
-| --- | --- |
-| `GET /session-requests/wait` | Answers one item at once, or holds the call up to 50 seconds and answers `204`. |
-| `claim_session_request` | Claims a request for the dispatcher under the lease, or answers that it was taken. |
-| `mark_session_request` | `started` with the session id moves the claim to Started; `released` gives it back to Requested. |
-| `list_session_requests` | Lists the requests, or those in one state, for a dispatcher that restarts, and says whether the queue is paused. Requested ones come in queue order. |
-
-- **`GET /session-requests/wait`:** The item is an answer delivery of the [Question Relay](#question-relay) (`kind: delivery`) before the Requested request at the head of the queue (`kind: request`, its entry-or-plan kind as `requestKind`). The route hands the item out without claiming it. A Manager names its own session as `sessionId`, and the call is its [dispatch wait](#loop-register). Every call it lets in is also [Dispatcher Contact](#dispatcher-contact): held while the call is held, heard again when it is answered. A `404` while the flag is off records nothing.
-- **`claim_session_request`:** The holder asking again is told it holds it; the lease is not renewed. While the queue is paused, every other claim is refused with "The session queue is paused."
-- **`mark_session_request`:** Only the dispatcher holding the claim may mark it. Its `started` still counts after its lease ran out while nobody else claimed the request.
+- **The wait** hands out an answer delivery of the [Question Relay](#question-relay)
+  before the Requested request at the head of the queue, and claims neither. A Manager
+  names its own session on the call, which is its [dispatch wait](#loop-register).
+  Every call it lets in is also [Dispatcher Contact](#dispatcher-contact).
+- **A claim** the holder repeats is answered as held; the lease is not renewed.
+- **A report** comes only from the dispatcher holding the claim.
 
 Every answer carries the request's brief, built by the server from its kind and id, which a
-dispatcher passes on and never writes. All four sit behind the
-`session-requests` flag: off, the route answers `404` and the tools leave the endpoint.
+dispatcher passes on and never writes. The route and the tools sit behind the
+[`session-requests`](context.md#session-requests) flag.
 
 **Queue order.** The person sets the order of the Requested requests in the Tasks
 filter bar's session queue. Entry and plan requests share one order across every
 repository on this machine. A new request joins at the end, and one the person never
 moved keeps its place by when it was asked. [Only a Requested request
-moves](domain.invariants.md#invariant-only-a-requested-request-moves): a Claimed or
-Started one is already being acted on. Only the app reorders: no dispatcher call moves a
+moves](domain.invariants.md#invariant-only-a-requested-request-moves). Only the app reorders: no dispatcher call moves a
 request (local ADR 0038 §4).
 
 **Paused.** The person can pause the queue as a whole and resume it, in the app only;
 no dispatcher call pauses or resumes it. [A paused queue hands out no
-request](domain.invariants.md#invariant-a-paused-queue-hands-out-no-request): the route
-answers no `kind: request` item and every claim is refused, so a dispatcher starts
-nothing new. Everything else goes on as before:
-
-- answer deliveries are still handed out;
-- a claim already held still reports `started` and still releases;
-- the person can still queue a request and cancel one.
+request](domain.invariants.md#invariant-a-paused-queue-hands-out-no-request); answer
+deliveries are still handed out.
 
 Resumed, the route hands out the Requested request at the head of the queue again. The paused state is
-this machine's, kept in the app's local database beside the requests: it survives a
-restart and does not replicate, and a queue never paused reads as running.
+this machine's: it survives a restart and does not replicate.
 
 ### Session Request
 
 ```meta
 type: entity
 aliases: [SessionRequest, session request, entry request, plan request, dispatcher, Manager session]
-related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste]
+related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md]
 ```
 
 A person's ask for a session that runs one entry or one plan. It carries:
@@ -1375,12 +1328,9 @@ A person's ask for a session that runs one entry or one plan. It carries:
   ordered by when it was asked.
 
 [It carries nothing of the entry's text](domain.invariants.md#invariant-a-request-carries-no-entry-text):
-the brief a dispatcher hands the new session is fixed by its kind.
-
-| Kind | Brief |
-| --- | --- |
-| Entry request | `/backlog-tools:run-plan-item entry `<id>`:` |
-| Plan request | `/backlog-tools:execute-plan +<tag> branch` |
+the brief a dispatcher hands the new session is fixed by its kind, as local
+[ADR 0038 §2](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#2-two-kinds-each-with-a-fixed-brief)
+gives it.
 
 A plan session always runs unattended: it lands every entry on the plan's integration
 branch and asks the person nothing.
@@ -1406,8 +1356,7 @@ stateDiagram-v2
   of the queue, and the person may move it.
 - **Claimed.** One dispatcher holds it. The dispatcher may release it back to
   Requested before the lease ends. [Only a Requested request can be
-  claimed](domain.invariants.md#invariant-only-a-requested-request-can-be-claimed),
-  so two dispatchers never start the same request.
+  claimed](domain.invariants.md#invariant-only-a-requested-request-can-be-claimed).
 - **Started.** The dispatcher reported the session it started.
 - **Linked.** The started session called `link_session`. For a plan request, on any
   entry of its plan.
@@ -1415,26 +1364,17 @@ stateDiagram-v2
   its session never called `link_session`. That stops no session, and a later
   `link_session` links nothing.
 
-A pause is not a state of the request. It belongs to the [queue](#session-request-queue):
-pausing or resuming changes no request's state, and a request queued while paused is
-Requested.
+A pause is not a state of the request. It belongs to the [queue](#session-request-queue).
 
 **The lease.** A claim holds the request for two minutes. [A lease that runs out
-returns the request to Requested](domain.invariants.md#invariant-a-lapsed-claim-returns-the-request-to-requested)
-for every other dispatcher, so a dispatcher that stopped mid-dispatch does not keep it.
-
-The dispatcher whose lease ran out may still report the session it started, as long as
-no other dispatcher has claimed the request since. A slow start is therefore recorded as
-Started, not dispatched again. Once another dispatcher claims the request, the
-late report is refused. A lapsed holder cannot release the request, because it already
-reads Requested.
+returns the request to Requested](domain.invariants.md#invariant-a-lapsed-claim-returns-the-request-to-requested),
+and that invariant says when the lapsed holder's late report still counts.
 
 **One open request per target.** [A second ask returns the open
-request](domain.invariants.md#invariant-one-open-request-per-entry-or-plan): an entry or plan
-with a request in Requested, Claimed or Started gets that request back, not a second one.
+request](domain.invariants.md#invariant-one-open-request-per-entry-or-plan).
 
-**No expiry.** [A request never expires](domain.invariants.md#invariant-a-request-never-expires):
-it waits for a dispatcher until the person cancels it. Linked and Cancelled are final.
+**No expiry.** [A request never expires](domain.invariants.md#invariant-a-request-never-expires),
+and [Linked and Cancelled are final](domain.invariants.md#invariant-linked-and-cancelled-are-final).
 
 A **dispatcher** is whatever claims requests and starts their sessions. The first is
 the **Manager session**, a long-lived Claude Desktop session running a skill; a direct
@@ -1468,62 +1408,36 @@ database. It sits behind the `notifications` flag and adds none of its own.
 Invocation semantics: command-oriented, with one scheduled step. Hooks in the session
 call `ask`, `get_answer` and `close` on the MCP listener. A timer publishes a question
 whose notify delay has run out. The Manager claims and marks deliveries through the
-dispatch wait route of the [Session Request Queue](#session-request-queue).
+dispatch wait route of the [Session Request Queue](#session-request-queue). The calls,
+their shapes and the wait's hold are local
+[ADR 0041 §3](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#3-the-answer-comes-back-through-the-hook-or-through-a-delivery)
+and its
+[Amends](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#amends).
+What the record leaves to this context:
 
-| Call | What it does |
-| --- | --- |
-| `ask` with a session id and `toolUseId`, `questions` or `kind` | Registers a Waiting Question, or answers the one already registered for that tool use. |
-| `get_answer` with the question's id | Marks the hook as still waiting, then holds the call for `waitSeconds`, at most 55 seconds. |
-| `close` with the question's id | Closes the question with a reason: `answered-in-session`, with the answers in the same shape; `timed-out`; or `session-ended`. |
-| `GET /session-requests/wait` | Hands a waiting Manager a due delivery before any session request, oldest answer first. |
-| `claim_delivery`, `mark_delivery` | Claim a delivery under a two-minute lease, then mark it `delivered` or `released`. |
-| `list_deliveries` | Lists the deliveries not yet delivered, or those Pending or Claimed, for a Manager that restarts. |
-| `GET /hooks/ask-backlog.mjs` | Serves the hook script the desktop app embeds, behind the listener's guard. |
+- **`ask`:** It answers [the one question already registered for the same tool use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
+- **`get_answer`:** It marks the hook as still waiting before it holds. It answers
+  `open`, `answered` with the answers keyed by question text and a multi-select's
+  labels comma-joined, as the dialog takes them, or `closed` with its reason.
+- **The wait:** A delivery carries the Claude desktop app's id for the session too, and
+  [only a session the desktop app holds open gets one](domain.invariants.md#invariant-deliveries-come-before-session-requests-and-only-for-a-session-the-desktop-app-holds-open).
+- **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`.
+  [Only the dispatcher holding the claim may mark it](domain.invariants.md#invariant-only-one-manager-holds-a-delivery). `list_deliveries` lists the deliveries
+  not yet delivered, or those Pending or Claimed, for a Manager that restarts.
+- **`GET /hooks/ask-backlog.mjs`:** It serves the hook script the desktop app embeds,
+  behind the listener's guard.
 
-- **`ask`:** The Waiting Question is a `dialog` of one to four questions in `AskUserQuestion`'s shape with its tool use id, or one `prose` question. The call answers the `route` (`session` or `backlog`), the question's id and `waitSeconds`, the dialog wait.
-- **`get_answer`:** The call holds on a completion source the relay completes when the question is answered or closed. It answers one of these:
-  - `open`;
-  - `answered`, with the answers keyed by question text and a multi-select's labels comma-joined, as the dialog takes them;
-  - `closed` with its reason.
-- **`GET /session-requests/wait`:** The answer carries the session id, the Claude desktop app's id for it, the question and the answer. Only a session the desktop app holds open gets one.
-- **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`. Only the dispatcher holding the claim may mark it.
+The hooks are one script the desktop app ships (ADR 0041 §4). On a question dialog
+it holds the dialog on `get_answer` while Backlog does not answer, and stops at once
+when Backlog refuses. On any error it exits 0 without output, so the session never
+waits on Backlog being up.
 
-The hooks are one script, `ask-backlog.mjs`. The desktop app embeds it, serves it on
-the MCP listener and writes the same bytes to `hooks\ask-backlog.mjs` under its app
-data folder on every start. The installed hook is therefore always the running app's. Its
-first argument names the hook:
-
-- `pre` and `post` for `AskUserQuestion`;
-- `stop`;
-- `prompt` for `UserPromptSubmit`;
-- `end` for `SessionEnd`.
-
-`pre` holds a `backlog` dialog on `get_answer`, asking again every 15 seconds while
-Backlog does not answer, and stops at once when Backlog refuses. No call lists a session's questions, so the
-script keeps the ids it was given in a file per session beside it. On any error it
-exits 0 without output, so the session never waits on Backlog being up.
-
-The five hooks are installed only at the user scope of the `backlog` server
-registration, each running `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`.
-They are:
-
-- `PreToolUse` and `PostToolUse` matching `AskUserQuestion` (`pre` with a 28800-second
-  timeout, `post`);
-- `Stop`, `UserPromptSubmit` and `SessionEnd`.
-
-The four short ones time out at 10 seconds.
-
-The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` when
-it registers the server there. It takes exactly those entries out when it unregisters
-it, keeping every other hook, and a rerun changes nothing.
-
-This repository's `.mcp.json` registration and `.claude/settings.json` install none. User-scope hooks already fire in it. Repository
-entries would run each hook twice and fire for every contributor, CI run and sub-agent,
-failing wherever no release Backlog is installed.
-
-The path is the release app's folder. A debug build writes the script under
-`Backlog.Debug`, so its hooks find no script and Claude reports a non-blocking hook
-error.
+Five hooks are installed only at the user scope of the `backlog` server
+registration, never in a repository's settings (local
+[ADR 0041 §4](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md#4-the-desktop-app-ships-the-hook-script-and-installs-it-beside-the-user-scope-backlog-server)).
+Registering the server adds exactly them, unregistering takes exactly them out and
+keeps every other hook, and a rerun changes nothing. The script's path, its modes,
+the hooks' timeouts and command line are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
 
 ### Waiting Question
 
@@ -1571,8 +1485,9 @@ stateDiagram-v2
   subject. [Coming back to the keyboard never takes it
   back](domain.invariants.md#invariant-presence-never-takes-a-question-back).
 - **Answered.** Answered in the session, or every one of its notifications has an
-  accepted answer. An answer given in the session closes the notifications with the
-  answers, so every viewer shows where it was answered.
+  accepted answer. [An answer given in the session closes the notifications with the
+  answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
+  so every viewer shows where it was answered.
 - **Closed.** The session ended, or a dialog's hook stopped waiting. Its
   notifications close with it.
 
@@ -1581,20 +1496,16 @@ that holds it, which reads the answer through `get_answer`. A Dialog that escala
 from InSession, and every Prose question, are answered through a **delivery**. The
 relay records the answer as one for the Manager to send to the session.
 
-**Only a paired device answers.** An answer steers the agent, so it counts only from a
-device that is one of the owner's paired devices now, or this desktop. The owner's
-notification exchange rejects any other device's reply before it is accepted, so the
-notification is not settled. The relay checks again as defence in depth. An
-answer from a revoked or unknown device is dropped, and the audit log on the MCP
-server page records it as a `dropped answer` naming the device. [The question stays
-open](domain.invariants.md#invariant-only-a-paired-devices-answer-reaches-the-session),
-for an answer in the session or from a paired device.
+**Only a paired device answers.** An answer steers the agent, so
+[it counts only from a device paired now, or this desktop](domain.invariants.md#invariant-only-a-paired-devices-answer-reaches-the-session).
+The audit log on the MCP server page records a dropped answer as a `dropped answer`
+naming the device.
 
-**Delivery state.** A delivery is Pending until the Manager claims it, then Claimed
-under a two-minute lease. It becomes Delivered once the Manager sent the message, or
-Released back to Pending when the session could not be reached. A lease that runs out
-reads as Pending again. A released delivery is held back from the wait route for one
-lease, so a session that cannot be reached does not wake the Manager on every call. A
+**Delivery state.** A delivery is Pending until the Manager claims it, then Claimed.
+It becomes Delivered once the Manager sent the message, or Released back to Pending
+when the session could not be reached.
+[Its lease and its release](domain.invariants.md#invariant-only-one-manager-holds-a-delivery)
+keep a session that cannot be reached from waking the Manager on every call. A
 question answered in the session, or through the hook, never gets a delivery.
 
 The Manager's capacity rule counts a dispatched session holding an open Waiting
@@ -1602,8 +1513,7 @@ Question as waiting, not working. The session list reads it [Waiting](#session-s
 and names the desktop app's id for it, the id the Manager started it under.
 
 [A session has at most one open question per tool
-use](domain.invariants.md#invariant-one-waiting-question-per-tool-use): hooks installed
-at two scopes that both register the same dialog get the same question back.
+use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
 
 ### Presence
 
@@ -1636,14 +1546,11 @@ Three desktop settings shape the relay, each with its default:
 asked](domain.invariants.md#invariant-presence-picks-the-route-once). Equality is by
 its parts.
 
-The context reads it through the `IPresence` port: `IsAway`, `LastInputAt` and
-`LastPromptAt(sessionId)`. The rule is platform-free and takes the platform's
-reading of the input. The Windows desktop head answers it from
-`GetLastInputInfo`, sampled when asked, and from the session-switch events Windows
-raises on lock and unlock. An input the platform cannot read counts as at the
-keyboard, so the notify delay still publishes a question nobody answers. The last
-prompt per session comes from the `UserPromptSubmit` events the hook telemetry
-endpoint receives, is kept in memory, and is forgotten on `SessionEnd` or a restart.
+The rule is platform-free and takes the platform's reading of the input, the
+last input and each session's last prompt; the port and how the Windows head
+answers it are [Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters). An input the platform cannot read counts as at the
+keyboard, so the notify delay still publishes a question nobody answers. A
+session's last prompt is forgotten when it ends or the app restarts.
 
 The settings are kept in the desktop's workspace settings file and edited on the
 Notifications settings page. Away after and notify after take whole minutes (1 to
@@ -1730,7 +1637,8 @@ A loop checks in two ways:
 
 - **`check_in`**, an MCP tool it calls on every tick, with its state, its heartbeat and its
   limits;
-- **the dispatch wait**, a Manager's call to `GET /session-requests/wait`.
+- **the dispatch wait**, a Manager's call to the
+  [wait route](../../arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md#4-dispatchers-wait-on-a-long-poll-and-act-through-mcp-tools).
 
 The answer to `check_in` carries the `pause`, `resume` or `stop` the person last set. A
 dispatcher's answer also carries the work waiting for it and, where Backlog measures one, the
@@ -1808,6 +1716,8 @@ type: domain-service
 related: [.devbook/domain/sessions/features.md#session-activity-enrichment, .devbook/domain/sessions/domain.md#liveness-assessment, .devbook/domain/sessions/dependencies.md]
 ```
 
+> **Not built yet:** no session publishes activity; [TDR 0024](../../arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md) records the debt.
+
 **How optional session activity reporting works**
 
 ```mermaid
@@ -1856,6 +1766,8 @@ work. It may fall back to local-only behavior when reporting is unavailable.
 type: domain-service
 related: [.devbook/domain/sessions/features.md#session-activity-enrichment, .devbook/domain/sessions/domain.md#liveness-assessment, .devbook/domain/sessions/dependencies.md]
 ```
+
+> **Not built yet:** no code merges external activity; [TDR 0026](../../arc42/tdr/0026-session-activity-enrichment-is-unbuilt.md) records the debt.
 
 **How external activity enriches a reading**
 
@@ -1941,9 +1853,8 @@ itself.
 
 It also carries a stable identity beside the name it displays: `EnvironmentId`, the
 product-wide device identity issued by the shared kernel
-([Device](../work/domain.md#device)), which no bounded context owns. The display
-name can change without changing the environment, so grouping keys
-on the id.
+([Device](../work/domain.md#device)), which no bounded context owns.
+[Grouping keys on the id](domain.invariants.md#invariant-an-environment-is-told-apart-by-its-id).
 
 **This is not a repository's Environment.** That one is a launchable
 destination of a [registered repository](../repositories/domain.md#environment), such as its local harness, a staging app or a cloud dashboard. This one is the place a session happened. The words collide and the concepts do not. The `related` link above leads a reader from either to the other.
@@ -1978,6 +1889,8 @@ aliases: [collections mcp, collection store, activity collection]
 related: [.devbook/domain/sessions/dependencies.md]
 ```
 
+> **Not built yet:** nothing reports into a Collections MCP; [TDR 0024](../../arc42/tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md) records the debt.
+
 The optional MCP-backed collection a session can report sanitized activity into and the
 Sessions context can read back from.
 
@@ -1994,10 +1907,8 @@ related: [.devbook/domain/sessions/features.md#say-how-much-was-left-out, .devbo
 How many of an agent's most recent sessions a reading for a list will describe.
 
 **[An open session is never dropped by the limit](domain.invariants.md#invariant-an-open-session-is-never-dropped-by-the-session-limit).**
-The sessions the Claude desktop app holds open are read beside the limit, not inside
-it, so the most recent sessions stay the same ones. A list reading describes up to the limit plus every open session. The
-[Session Catalog](#session-catalog) counts the open ones older
-than the newest session the limit dropped, so "the most recent" stays true of the rest.
+The [Session Catalog](#session-catalog) counts the open ones older
+than the newest session the limit dropped.
 
 The limit applies per agent, not overall. An environment can hold hundreds of records, in unequal numbers per agent. A single overall limit would be filled by whichever
 agent kept more history, and would quietly empty a list whose purpose is showing both.

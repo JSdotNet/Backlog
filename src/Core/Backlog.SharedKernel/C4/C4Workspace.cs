@@ -19,7 +19,8 @@ public enum C4ElementKind
     SoftwareSystemInstance
 }
 
-/// <summary>The six view types Structurizr declares and c4hero authors.</summary>
+/// <summary>The six view types Structurizr declares and c4hero authors, and the
+/// <c>image</c> view devbook contract 39 adds for the code level.</summary>
 public enum C4ViewKind
 {
     SystemLandscape,
@@ -27,8 +28,23 @@ public enum C4ViewKind
     Container,
     Component,
     Dynamic,
-    Deployment
+    Deployment,
+
+    /// <summary>
+    /// A component's code, drawn by a generated Mermaid file rather than laid out
+    /// from the model: <c>image &lt;component&gt; &lt;key&gt; { mermaid c4/generated/&lt;file&gt;.mmd }</c>.
+    /// Under <see cref="C4IdMode.Drawing"/> such a view is in
+    /// <see cref="C4Workspace.Images"/> and never in <see cref="C4Workspace.Views"/>,
+    /// so nothing that lays a view out from the model meets one; under
+    /// <see cref="C4IdMode.Generator"/> it is in <c>Views</c>, in declaration order,
+    /// as devbook's <c>c4.mjs</c> keeps it.
+    /// </summary>
+    Image
 }
+
+/// <summary>An image view's source: the generated Mermaid file, repository-relative
+/// as the resolver labelled it, and its text when the resolver read it.</summary>
+public sealed record C4ViewSource(string File, string? Text);
 
 /// <summary>
 /// One element of the model.
@@ -176,6 +192,11 @@ public sealed record C4View(
 
     /// <summary>The one-based line of the view's keyword in <see cref="File"/>.</summary>
     public int Line { get; init; }
+
+    /// <summary>An <see cref="C4ViewKind.Image"/> view's Mermaid source, or null —
+    /// for every other kind, and for an image view whose source could not be
+    /// read.</summary>
+    public C4ViewSource? Source { get; init; }
 }
 
 /// <summary>
@@ -213,6 +234,21 @@ public sealed record C4Workspace(
 {
     /// <summary>An empty workspace, for a file that could not be read at all.</summary>
     public static C4Workspace Empty { get; } = new(null, null, [], [], [], []);
+
+    /// <summary>The <see cref="C4ViewKind.Image"/> views, under
+    /// <see cref="C4IdMode.Drawing"/>: a component's code as a generated Mermaid
+    /// file. Apart from <see cref="Views"/> because no layout can draw one.</summary>
+    public IReadOnlyList<C4View> Images { get; init; } = [];
+
+    /// <summary>The image view with this key, or null, matched as
+    /// <see cref="View"/> matches.</summary>
+    public C4View? Image(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return null;
+
+        return Images.FirstOrDefault(view => string.Equals(view.Key, key, StringComparison.OrdinalIgnoreCase))
+            ?? Images.FirstOrDefault(view => string.Equals(C4Slug.Of(view.Key), C4Slug.Of(key), StringComparison.OrdinalIgnoreCase));
+    }
 
     private Dictionary<string, C4Element>? _byId;
 

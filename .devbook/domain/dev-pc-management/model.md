@@ -90,10 +90,6 @@ classDiagram
 
 ## Relationship notes
 
-- `MachineRegistry` is the single aggregate root, a global singleton. `Machine`
-  is its owned entity, and everything else is an immutable value object.
-- `TeamToolsBaseline` is the versions the tool catalog declares. Compliance is
-  computed against it.
 - Queued and executed updates are deliberately split
   (`PendingUpdate` → `UpdateRecord`), as the
   [Tool update lifecycle](features.md#remote-tool-updates) shows.

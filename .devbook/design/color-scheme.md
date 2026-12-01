@@ -240,47 +240,17 @@ values above. Ratios are as reported by the Foundations page of
 
 Every pair improved on the guide's own values.
 
-**Known gap.** `color-border` does not meet the 3:1 this document requires of UI
-component boundaries. It did not meet it under the guide's values either
-(2.36:1), so the gap is inherited from the org palette rather than introduced by
-the deviation. A neutral around `#616166` clears 3:1 against the current base, if
-the heavier divider weight is judged acceptable.
-`[TODO: clarify]` whether to raise this against the org guide or override locally.
+`color-border` misses 3:1, as it did under the guide's values; [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+records the gap.
 
 ## Full Token Reference
 
 ```meta
 ```
 
-Copy-paste reference of every color token and its single dark value.
-
-| Token | Value |
-|---|---|
-| `color-primary` | `#F2C14E` |
-| `color-primary-light` | `#FFD166` |
-| `color-primary-dark` | `#D4A72C` |
-| `color-secondary` | `#ADB5BD` |
-| `color-success` | `#1A3A22` |
-| `color-success-text` | `#72C086` |
-| `color-warning` | `#3D2E00` |
-| `color-error` | `#3D0A0D` |
-| `color-error-text` | `#EC8E97` |
-| `color-info` | `#0A2C31` |
-| `color-text-primary` | `#F8F9FA` |
-| `color-text-secondary` | `#CED4DA` |
-| `color-text-disabled` | `#6C757D` |
-| `color-text-inverse` | `#212529` |
-| `color-text-link` | `#F2C14E` |
-| `color-background` | `#121214` |
-| `color-background-alt` | `#202023` |
-| `color-background-raised` | `#353539` |
-| `color-background-overlay` | `rgba(0,0,0,0.60)` |
-| `color-border` | `#545459` |
-| `color-border-strong` | `#737379` |
-| `color-border-focus` | `#F2C14E` |
-
-The tokens above are the whole colour palette. Every other colour family in this
-file takes its values from it, as the diagram at the top of this file shows.
+The tables under [Dark Palette](#dark-palette) declare the whole colour palette,
+each token once. Every other colour family in this file takes its values from
+it, as the diagram at the top of this file shows.
 
 The code theme spends a few hues of its own. The band set and the role tokens add
 no value the palette and the code theme do not already carry. `components.css`
@@ -702,7 +672,7 @@ Like the code theme, these are **themes, not a second palette**. Unlike the code
 theme, **every value below is derived.** Each is a `var()` of a palette token, or
 a `color-mix()` of one against the surface it is drawn on. None holds a colour of
 its own, so the palette does not grow and no value here can disagree with it.
-[Full Token Reference](#full-token-reference) lists the palette, and the diagram
+[Dark Palette](#dark-palette) lists the palette, and the diagram
 at the top of this file shows where each family takes its values from.
 
 ### Badge and chip tones
@@ -1142,7 +1112,7 @@ Rules:
   tokens are backgrounds, as this file requires.
 - `integration-edge` misses the 3:1 a component boundary owes its surface. That
   is the inherited `color-border` gap recorded in
-  [Surface and Border Deviation](#surface-and-border-deviation). It is acceptable
+  [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md). It is acceptable
   in this family only because an edge is never a sole carrier. Every chip also
   has a stroked icon at or above 3:1 and a text label.
 - `integration-ai-edge` is the tint that says a machine wrote something. It is a
@@ -1244,8 +1214,8 @@ Rules:
   host theme variables for content surfaces.
 - A build-time token pipeline (e.g. a shared JSON/Style Dictionary source
   emitting XAML + CSS) is the recommended mechanism to keep the three stacks in
-  sync. `[TODO: clarify]` whether such a pipeline is in scope for the first
-  release or tokens are hand-maintained per stack.
+  sync. Only the web stack has tokens today;
+  [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md) records the gap.
 
 ## Materialization
 
@@ -1253,37 +1223,7 @@ Rules:
 related: [".devbook/design/README.md#living-reference-the-ui-storybook"]
 ```
 
-| Aspect | Where |
-|---|---|
-| Declaration | `src/Core/Backlog.UI.Components/wwwroot/components.css`, `:root`, the only place these values exist in code. |
-| Review surface | Storybook → *Foundations* → **Colour** |
-
-The desktop's `app.css` links that declaration and adds app-specific values
-only.
-
-The Foundations page does not transcribe this file. It reads the tokens out of
-the live document, computes each ratio, and scores it against the thresholds in
-[Contrast Rules](#contrast-rules-wcag-aa-minimum). A value edited in
-`components.css` and not here therefore shows up as a mismatch rather than
-passing unnoticed. The measured pairs in
-[Surface and Border Deviation](#surface-and-border-deviation) come from the same
-page, so the evidence the customization guide asks of an override is generated
-rather than asserted.
-
-`DesignTokenTests.Every_colour_the_library_declares_matches_the_value_in_dotdesign`
-closes the same loop at build time. It fails when:
-
-- a value here and a value in `components.css` disagree;
-- this file's own tables disagree with each other;
-- the stylesheet declares a colour this file does not name.
-
-The deviation chapter is excluded from that comparison, because its second column
-is deliberately a value the product does not use.
-
-Materialized: every palette token, every code-theme token, and every band
-identity token. Each band reuses a value the palette or the code theme already
-carries.
-
-Not yet materialized: the per-stack mapping above is web-only in practice.
-There is no mobile MAUI `ResourceDictionary` and no IDE webview yet, so the CSS
-custom properties are currently the whole story.
+Where these tokens are declared and what checks them is in
+[Colour tokens](../arc42/05-building-block-view.md#colour-tokens). The gaps are
+debt records [TDR 0020](../arc42/tdr/0020-color-border-misses-the-3-to-1-boundary-contrast.md)
+and [TDR 0023](../arc42/tdr/0023-the-per-stack-token-mapping-is-web-only.md).

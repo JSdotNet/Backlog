@@ -31,6 +31,9 @@ on:
       - '.devbook/_tools/devbook-meta/**'
       - 'tools/devbook/**'
       - '.github/workflows/devbook-metadata.yml'
+      # The code the generated C4 levels are read from.
+      - 'src/**'
+      - 'Backlog.WithoutAppHeads.slnf'
   pull_request:
     branches:
       - main
@@ -43,6 +46,9 @@ on:
       - '.devbook/_tools/devbook-meta/**'
       - 'tools/devbook/**'
       - '.github/workflows/devbook-metadata.yml'
+      # The code the generated C4 levels are read from.
+      - 'src/**'
+      - 'Backlog.WithoutAppHeads.slnf'
   workflow_dispatch:
 
 permissions:
@@ -109,3 +115,55 @@ jobs:
       # database it reads for itself.
       - name: Build it on the real corpus
         run: node tools/devbook/build-database.mjs --check
+
+  c4:
+    name: Generated C4 levels are current
+    # Windows, like the pull request workflow's build: Backlog.WithoutAppHeads.slnf
+    # restores there, and the code level loads it with Roslyn.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The generators are devbook's own and are not vendored into .devbook/_tools/,
+      # so the job reads them from the devbook release the stamp names (1.38.0).
+      # Move the ref with components.devbook.pluginVersion in .devbook/config.json.
+      - name: Checkout the devbook generators
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: JSdotNet/devbook
+          ref: 7c26646bbabaf860ee5d6b8bfb9fcd144cb76a0a # release 1.38.0
+          path: .devbook-generators
+          sparse-checkout: plugins/devbook/tools
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.x'
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # Level 3: one component per building block whose `code` names a project
+      # folder, read from the .csproj files with no build.
+      - name: Check the component level
+        run: node .devbook-generators/plugins/devbook/tools/devbook-c4/components.mjs --root . --check
+
+      # Level 4: each component's aggregates as a Mermaid class diagram. The
+      # container level (level 2) needs the AppHost running and is the scheduled
+      # c4-update's to refresh, not this job's.
+      - name: Restore the solution the code level reads
+        run: dotnet restore Backlog.WithoutAppHeads.slnf
+
+      # The generator is built from a copy outside the checkout: inside it, Backlog's
+      # Directory.Packages.props turns on central package versions and rejects the
+      # versions the generator's own project file pins (NU1008).
+      - name: Check the code level
+        shell: pwsh
+        run: |
+          $generator = Join-Path $env:RUNNER_TEMP 'devbook-c4-code-model'
+          Copy-Item -Recurse .devbook-generators/plugins/devbook/tools/devbook-c4/code-model $generator
+          dotnet run --project $generator -- --solution Backlog.WithoutAppHeads.slnf --root . --check

@@ -280,7 +280,8 @@ public sealed class C4DevbookStore : IDisposable
                 ?? C4DslReader.Read(File.ReadAllText(workspacePath), new C4ReadOptions
                 {
                     File = WorkspaceFile,
-                    Include = DevbookC4Includes.Resolver(directory, workspacePath)
+                    Include = DevbookC4Includes.Resolver(directory, workspacePath),
+                    Source = DevbookC4Includes.SourceResolver(directory, workspacePath)
                 });
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

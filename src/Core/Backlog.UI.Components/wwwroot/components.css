@@ -8630,6 +8630,17 @@ button.task-panel__check:focus-visible {
     margin: var(--spacing-md) 0;
 }
 
+/* Inside running text the parts are spans, laid out as the figure's blocks are. */
+.diagram-view--inline,
+.diagram-view--inline .diagram-view__canvas {
+    display: grid;
+}
+
+.diagram-view--inline .diagram-view__status,
+.diagram-view--inline .diagram-view__fallback {
+    display: block;
+}
+
 .diagram-view__caption {
     display: flex;
     justify-content: space-between;

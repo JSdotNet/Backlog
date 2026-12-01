@@ -13,7 +13,9 @@ namespace Backlog.SharedKernel.Devbook;
 /// it <b>nearest wins</b>: its own chapter, its page, its context, its folder, and
 /// <see cref="DefaultDirection"/> when none of them states one. Every other block
 /// refuses the field, the chapters a unit owns most of all: a direction of their
-/// own would let half a unit go one way and half the other.</para>
+/// own would let half a unit go one way and half the other. <c>domain/</c> has no
+/// folder overview since devbook contract 39 removed <c>context-map.md</c>, so its
+/// widest level is the context.</para>
 ///
 /// <para>Nothing here reads a file. <see cref="Place"/> answers where a block sits
 /// from facts the caller already has, and <see cref="Resolve"/> picks the winning
@@ -44,11 +46,17 @@ public static class DevbookSync
     /// <summary>The pages that hold only chapters a unit on another page owns.</summary>
     public static IReadOnlyList<string> OwnedPageBases { get; } = ["requirements", "invariants"];
 
+    /// <summary>Whether a block in <paramref name="folder"/> may state a direction
+    /// at all: <c>domain/</c>, <c>arc42/</c> and <c>design/</c>.</summary>
+    public static bool TakesDirection(DevbookFolder folder) =>
+        folder is DevbookFolder.Domain or DevbookFolder.Arc42 or DevbookFolder.Design;
+
     /// <summary>The folder overview whose file-level block sets a folder's
-    /// default. Null for a folder that takes no direction at all.</summary>
+    /// default. Null for a folder with no overview: one that takes no direction,
+    /// and <c>domain/</c>, whose only root file, <c>context-map.md</c>, devbook
+    /// contract 39 removed — its widest level is a <c>context.md</c>.</summary>
     public static string? FolderOverview(DevbookFolder folder) => folder switch
     {
-        DevbookFolder.Domain => "context-map.md",
         DevbookFolder.Arc42 => "05-building-block-view.md",
         DevbookFolder.Design => "component-libraries.md",
         _ => null
@@ -83,7 +91,8 @@ public static class DevbookSync
         int headingLevel,
         bool indexRoot = false)
     {
-        if (FolderOverview(folder) is not { } overview) return DevbookSyncPlace.Refused(DevbookSyncRefusal.NoLevel);
+        if (!TakesDirection(folder)) return DevbookSyncPlace.Refused(DevbookSyncRefusal.NoLevel);
+        var overview = FolderOverview(folder);
 
         var subject = FolderRelative(folder, path);
         var file = level == DevbookMetadataLevel.File;
@@ -93,7 +102,6 @@ public static class DevbookSync
         {
             case DevbookFolder.Domain:
             {
-                if (subject == overview) return file ? DevbookSyncPlace.At(DevbookSyncLevel.Folder) : DevbookSyncPlace.Refused(DevbookSyncRefusal.NoLevel);
                 if (subject.Split('/').Length != 2) return DevbookSyncPlace.Refused(DevbookSyncRefusal.NoLevel);
 
                 var pageBase = PageBase(subject);
@@ -207,13 +215,14 @@ public static class DevbookSync
     /// <c>syncSources</c> in the vendored <c>metadata.mjs</c>, levelled as
     /// <c>units.mjs</c>'s <c>levelOf</c> levels them: the unit itself; in
     /// <c>domain/</c> its page (the context, when the page is <c>context.md</c>)
-    /// and its <c>context.md</c>; then the folder overview. A block met twice is
+    /// and its <c>context.md</c>; then the folder overview, where the folder has
+    /// one (<see cref="FolderOverview"/>). A block met twice is
     /// listed once. A <c>shared-types</c> unit (<c>domain/&lt;ctx&gt;#shared-types</c>,
     /// no file) is not a block itself: <c>units.mjs</c> skips its root and reads the
     /// root's page, its context, then its folder. The id does not name the root —
     /// the lowest-id shared chapter — so its page is taken to be the context's
     /// <c>domain.md</c>, where shared chapters sit. A
-    /// folder with no overview — <c>tech/</c>, <c>ai/</c> — lists the unit alone,
+    /// folder that takes no direction — <c>tech/</c>, <c>ai/</c> — lists the unit alone,
     /// and so does an id that names no devbook folder.
     /// </summary>
     public static IReadOnlyList<(DevbookSyncLevel Level, string Address)> Sources(string address)
@@ -224,7 +233,7 @@ public static class DevbookSync
         var file = unit.Split('#', 2)[0];
         var sources = new List<(DevbookSyncLevel, string)>();
 
-        if (FolderOverview(folder) is not { } overview) return [(DevbookSyncLevel.Unit, unit)];
+        if (!TakesDirection(folder)) return [(DevbookSyncLevel.Unit, unit)];
 
         if (folder == DevbookFolder.Domain && !file.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
         {
@@ -248,7 +257,7 @@ public static class DevbookSync
             }
         }
 
-        sources.Add((DevbookSyncLevel.Folder, $"{name}/{overview}"));
+        if (FolderOverview(folder) is { } overview) sources.Add((DevbookSyncLevel.Folder, $"{name}/{overview}"));
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         return [.. sources.Where(source => seen.Add(source.Item2))];

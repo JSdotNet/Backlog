@@ -24,6 +24,15 @@
         <DiagramView Title="Auto-save" Language="mermaid" Source="@Sequence" />
     </Story>
 
+    <Story Name="Inline, inside running text"
+           Code="@InlineCode"
+           Description="Inline draws the same diagram with spans throughout and no header, for a host that places it inside a paragraph — a building block's image embed of a C4 code-level view, whose generated Mermaid file is drawn where the image was written. A figure there would be invalid, and an HTML parser would close the paragraph on it. The host names the diagram and gives it its figure role."
+           Source="@Sequence"
+           SourceLanguage="mermaid"
+           SourceLabel="auto-save.mmd">
+        <p>The save path, drawn in the sentence that describes it: <DiagramView Title="Auto-save" Language="mermaid" Source="@Sequence" Inline="true" /></p>
+    </Story>
+
     <Story Name="A click demo"
            Description="DemoView frames a devbook click demo: the document as srcdoc, a stage that goes full screen, and the way out inside it. Two rules come from devbook's demo address contract. The sandbox is allow-scripts and nothing else, and the document goes in as it is, with no theme pinned on it, because a demo shows the product the way the product looks.
 
@@ -138,6 +147,10 @@ The places a chapter names in the demo are offered above the frame. The first is
 
     private const string SequenceCode = """
         <DiagramView Title="Auto-save" Language="mermaid" Source="@source" ShowSource="false" />
+        """;
+
+    private const string InlineCode = """
+        <DiagramView Title="Auto-save" Language="mermaid" Source="@source" Inline="true" />
         """;
 
     private static readonly string[] DemoPlaces = [StorybookDemos.Walkthrough, StorybookDemos.DeclinedScreen];

@@ -155,14 +155,9 @@ classDiagram
 
 - A Knowledge Event names its Event Series by id. Each is its own aggregate, so
   editing a series never rewrites its editions.
-- An Attachment Request names its event by id. The phone writes it once, and a
-  desktop turns it into a Note Link and retires it.
 - A Note Link names a Brain note by its path from the Brain's root, or an Inbox
   note by its id. An Event Task Link names a task by its id. The links run one way:
   Tasks, the Brain and the Inbox hold nothing of the event.
-- A Place holds an Address Lookup exactly when it holds an Address, and a Map
-  Point exactly when that lookup is Placed. A changed address is Not looked up
-  yet until geocoding answers, and an online place holds none of the three.
 - The Skip Reason, Verdict, Ticket State and Date Source are left out of the
   diagram as types. They are plain text or small enums on the event, described
   in [`domain.md`](domain.md#knowledge-event).

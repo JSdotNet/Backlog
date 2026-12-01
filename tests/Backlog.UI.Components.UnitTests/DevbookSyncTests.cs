@@ -14,7 +14,6 @@ namespace Backlog.UI.Components.UnitTests;
 public sealed class DevbookSyncTests
 {
     [Theory]
-    [InlineData(DevbookFolder.Domain, ".devbook/domain/context-map.md", DevbookMetadataLevel.File, null, 1, DevbookSyncLevel.Folder)]
     [InlineData(DevbookFolder.Domain, "orders/context.md", DevbookMetadataLevel.File, "context", 1, DevbookSyncLevel.Context)]
     [InlineData(DevbookFolder.Domain, "orders/domain.md", DevbookMetadataLevel.File, "domain", 1, DevbookSyncLevel.Page)]
     [InlineData(DevbookFolder.Domain, "orders/domain.order.md", DevbookMetadataLevel.File, "domain", 1, DevbookSyncLevel.Page)]
@@ -49,6 +48,7 @@ public sealed class DevbookSyncTests
     [InlineData(DevbookFolder.Domain, "orders/requirements.md", DevbookMetadataLevel.Chapter, "requirement", 2, DevbookSyncRefusal.OwnedPage)]
     [InlineData(DevbookFolder.Domain, "orders/model.md", DevbookMetadataLevel.File, "model", 1, DevbookSyncRefusal.NoLevel)]
     [InlineData(DevbookFolder.Domain, "context-map.md", DevbookMetadataLevel.Chapter, "bounded-context", 2, DevbookSyncRefusal.NoLevel)]
+    [InlineData(DevbookFolder.Domain, "context-map.md", DevbookMetadataLevel.File, null, 1, DevbookSyncRefusal.NoLevel)]
     [InlineData(DevbookFolder.Domain, "orders/domain.md", DevbookMetadataLevel.Chapter, "shared-value-objects", 2, DevbookSyncRefusal.NoLevel)]
     [InlineData(DevbookFolder.Arc42, "04-solution-strategy.md", DevbookMetadataLevel.File, null, 1, DevbookSyncRefusal.NoLevel)]
     [InlineData(DevbookFolder.Arc42, "building-blocks/sync.md", DevbookMetadataLevel.Chapter, null, 2, DevbookSyncRefusal.NoLevel)]
@@ -145,9 +145,16 @@ public sealed class DevbookSyncTests
         Assert.Equal(Values(Row("| Unit |")).Take(DevbookSync.UnitTypes.Count), DevbookSync.UnitTypes);
         Assert.Equal(Values(Capture("on a chapter a unit owns — ([^—]+) —")), DevbookSync.OwnedTypes);
 
+        // The pinned rule names domain/context-map.md, which devbook contract 39
+        // removed: domain/ has no folder overview since, and its widest level is a
+        // context.md. The other two folders keep theirs.
+        var folders = Values(Row("| Folder |")).ToList();
+        Assert.Equal("domain/context-map.md", folders[0]);
+        Assert.Null(DevbookSync.FolderOverview(DevbookFolder.Domain));
+        Assert.True(DevbookSync.TakesDirection(DevbookFolder.Domain));
         Assert.Equal(
-            Values(Row("| Folder |")),
-            new[] { DevbookFolder.Domain, DevbookFolder.Arc42, DevbookFolder.Design }.Select(folder => Prefix(folder) + DevbookSync.FolderOverview(folder)));
+            folders.Skip(1),
+            new[] { DevbookFolder.Arc42, DevbookFolder.Design }.Select(folder => Prefix(folder) + DevbookSync.FolderOverview(folder)));
 
         var pages = Values(Row("| Page |")).Where(value => value.EndsWith(".md", StringComparison.Ordinal)).Select(value => value[..^3]);
         Assert.Equal(pages, DevbookSync.PageBases);

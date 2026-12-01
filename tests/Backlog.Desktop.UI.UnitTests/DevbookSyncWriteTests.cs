@@ -19,7 +19,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class DevbookSyncWriteTests : IDisposable
 {
     private const string Alias = "backlog";
-    private const string ContextMap = "domain/context-map.md";
+    private const string ContextFile = "domain/orders/context.md";
     private const string Picker = ".file-view__header .sync-select__value";
 
     private readonly List<TemporaryDirectory> _temps = [];
@@ -42,7 +42,7 @@ public sealed class DevbookSyncWriteTests : IDisposable
         component.WaitForAssertion(() =>
         {
             var statement = Assert.Single(directions.List(Alias));
-            Assert.Equal(new DevbookSyncStatement(ContextMap, "pull", DevbookLocalAuthor.Name, statement.At), statement);
+            Assert.Equal(new DevbookSyncStatement(ContextFile, "pull", DevbookLocalAuthor.Name, statement.At), statement);
         });
         component.WaitForAssertion(() => Assert.Contains("badge--sync-pull", component.Find(Picker).ClassName, StringComparison.Ordinal));
         Assert.Equal(before, File.ReadAllBytes(file));
@@ -52,7 +52,7 @@ public sealed class DevbookSyncWriteTests : IDisposable
     public async Task Inheriting_again_clears_the_entry()
     {
         using var harness = DomainHarness(DevbookSourceKind.LocalFolder, out var directions, out _);
-        directions.Set(Alias, ContextMap, "push", "someone");
+        directions.Set(Alias, ContextFile, "push", "someone");
 
         var component = Render(harness);
         component.WaitForAssertion(() => Assert.Contains("badge--sync-push", component.Find(Picker).ClassName, StringComparison.Ordinal));
@@ -67,7 +67,7 @@ public sealed class DevbookSyncWriteTests : IDisposable
     public void An_archived_repository_shows_the_direction_and_offers_no_pick()
     {
         using var harness = DomainHarness(DevbookSourceKind.LocalFolder, out var directions, out _, archived: true);
-        directions.Set(Alias, ContextMap, "push", "someone");
+        directions.Set(Alias, ContextFile, "push", "someone");
 
         var component = Render(harness);
 
@@ -86,7 +86,7 @@ public sealed class DevbookSyncWriteTests : IDisposable
         component.WaitForAssertion(() => Assert.Contains("badge--sync-report", component.Find(Picker).ClassName, StringComparison.Ordinal));
 
         // What a tool call over MCP, or another pane, does: write the store directly.
-        directions.Set(Alias, ".devbook/domain/context-map.md", "off", "someone");
+        directions.Set(Alias, ".devbook/domain/orders/context.md", "off", "someone");
 
         component.WaitForAssertion(() => Assert.Contains("badge--sync-off", component.Find(Picker).ClassName, StringComparison.Ordinal));
     }
@@ -206,7 +206,7 @@ public sealed class DevbookSyncWriteTests : IDisposable
         var orders = Path.Combine(root, ".domain", "orders");
         Directory.CreateDirectory(orders);
         File.WriteAllText(Path.Combine(orders, "domain.md"), page);
-        File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts.\n");
+        File.WriteAllText(Path.Combine(orders, "context.md"), "# Orders\n\n```meta\ntype: context\nindex: root\n```\n\nThe orders.\n");
 
         var (context, folders) = Context(root, DevbookSourceKind.LocalFolder);
         _contexts.Add(context);
@@ -236,17 +236,18 @@ public sealed class DevbookSyncWriteTests : IDisposable
     private static IRenderedComponent<DomainViewAsWritten> Render(Harness harness) =>
         harness.Context.Render<DomainViewAsWritten>(parameters => parameters
             .Add(panel => panel.RepositoryAlias, Alias)
-            .Add(panel => panel.SelectedPath, "context-map.md"));
+            .Add(panel => panel.SelectedPath, "orders/context.md"));
 
-    /// <summary>A domain folder holding the context map, whose own block is the
-    /// folder's sync level, with a session direction map the panel finds.</summary>
+    /// <summary>A domain folder holding one context, whose context.md's own block is
+    /// the context's sync level — domain/'s widest since devbook contract 39 removed
+    /// context-map.md — with a session direction map the panel finds.</summary>
     private Harness DomainHarness(DevbookSourceKind source, out IDevbookSyncDirectionStore directions, out string file, bool archived = false)
     {
         var root = TempDir();
-        var domain = Path.Combine(root, ".domain");
-        Directory.CreateDirectory(domain);
-        file = Path.Combine(domain, "context-map.md");
-        File.WriteAllText(file, "# Context Map\n\n```meta\nstatus: draft\n```\n\nOriginal prose.\n");
+        var orders = Path.Combine(root, ".domain", "orders");
+        Directory.CreateDirectory(orders);
+        file = Path.Combine(orders, "context.md");
+        File.WriteAllText(file, "# Orders\n\n```meta\ntype: context\nindex: root\n```\n\nOriginal prose.\n");
 
         var (context, folders) = Context(root, source);
         folders.Archived = archived;

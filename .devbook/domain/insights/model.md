@@ -59,9 +59,5 @@ classDiagram
 
 ## Relationship notes
 
-- `ProductivityLedger` is the aggregate root and owns append-only
-  `ProductivityEntry` records.
 - `WorkSubjectRef` is opaque by design so Insights can link to tasks,
   sessions, issues, pull requests, commits, or notes without owning those models.
-- `ProductivityMetric` is derived from ledger entries and is not stored as the
-  authoritative activity record.

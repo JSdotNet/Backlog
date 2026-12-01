@@ -20,7 +20,7 @@ The overriding architectural driver is **local-first**, as `.devbook/arc42/12-gl
 ```meta
 ```
 
-The system is split into independent functional domains, each designed, built and extended on its own. `.devbook/domain/context-map.md#subdomain-landscape` classifies them.
+The system is split into independent functional domains, each designed, built and extended on its own. The C4 workspace classifies them: each context's element carries a `Core`, `Supporting` or `Generic` tag.
 
 | Domain | Purpose |
 |---|---|

@@ -147,21 +147,12 @@ classDiagram
 
 ## Relationship notes
 
-- `RepositoryRegistry` is the single aggregate root (global singleton).
-  `Repository` and `PackageManifest` are owned entities; the rest are value
-  objects. `PackageManifest` identity is `(repo_id, file_path)`.
 - Daily history value objects (`PackageFreshnessMetric`, `HealthScoreSnapshot`,
   `GitHubHealthMetric`, `TechnologySnapshot`, see `domain.md`) roll up into
   `PortfolioAnalytics`; only the root writes them.
-- `TechBaselines` is read from each registered devbook's `tech/` folder.
-  Repositories are validated against it without holding the devbook.
-- `Environment` is owned by its `Repository`, or by the `NoRepositoryGroup` when no
-  repository owns the destination (local ADR 0073 §3). `LaunchLink` and
-  `AccessHint` are value objects.
-- `RenameRecord` and `RemovalRecord` belong to the registry rather than to a
-  repository, because each names a repository the registry no longer holds.
-- An [alias move](domain.md#repository-alias) belongs to the registry for the
-  same reason: its old alias is one no row carries. It names the repository by
+- Repositories are validated against `TechBaselines` without holding the devbook.
+- An [alias move](domain.md#repository-alias) belongs to the registry, as the
+  rename and removal records do: its old alias is one no row carries. It names the repository by
   id, and the moves of one edit share one time (local ADR 0060).
 - `archived` belongs to the `Repository`, because an
   [archived repository](domain.md#archived-repository) is still held by the
