@@ -75,7 +75,7 @@ internal static partial class DevbookGraphBuilder
                     Path = relativePath
                 };
                 ApplyMeta(fileNode, fileMeta, conventionFolder);
-                layout.Profile.ApplyNodeFields(new NodeFields(fileNode, fileMeta), folderKind);
+                layout.Profile.ApplyNodeFields(new NodeFields(fileNode, fileMeta, repositoryRoot), folderKind);
                 Add(fileNode);
 
                 var ancestors = new List<(int Level, string Id)> { (1, relativePath) };
@@ -131,7 +131,7 @@ internal static partial class DevbookGraphBuilder
                         Line = chapter.Line
                     };
                     ApplyMeta(node, chapter.Meta, conventionFolder);
-                    layout.Profile.ApplyNodeFields(new NodeFields(node, chapter.Meta), folder: null);
+                    layout.Profile.ApplyNodeFields(new NodeFields(node, chapter.Meta, repositoryRoot), folder: null);
                     Add(node);
                     ancestors.Add((chapter.Level, id));
                     owners.Add((chapter.Line, id));
@@ -345,9 +345,13 @@ internal static partial class DevbookGraphBuilder
 
     /// <summary>The face of one node and its block a corpus profile adds its
     /// fields through.</summary>
-    private sealed class NodeFields(DevbookGraphNode node, IReadOnlyDictionary<string, object?>? meta) : IDevbookNodeFields
+    private sealed class NodeFields(DevbookGraphNode node, IReadOnlyDictionary<string, object?>? meta, string root) : IDevbookNodeFields
     {
         public bool IsFile => node.Type == "file";
+
+        public string? Path => node.Path;
+
+        public string? Root => root;
 
         public bool Has(string field) => meta?.GetValueOrDefault(field) is not null;
 

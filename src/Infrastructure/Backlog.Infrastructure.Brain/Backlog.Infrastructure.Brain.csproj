@@ -63,6 +63,9 @@
          BrainConventionTemplate does not depend on where the files sit; the
          resource names are unchanged by the move. -->
     <EmbeddedResource Include="Templates\*.md" LogicalName="Backlog.Brain.%(Filename)%(Extension)" />
+    <!-- The note templates Create conventions writes into the Brain's _templates
+         folder (local ADR 0076): a meeting, a book and a journal day. -->
+    <EmbeddedResource Include="Templates\_templates\*.md" LogicalName="Backlog.Brain._templates.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

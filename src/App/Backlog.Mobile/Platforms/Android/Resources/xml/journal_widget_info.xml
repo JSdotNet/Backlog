@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+  The Journal widget (JournalWidget): two cells wide and one high, stretched only across.
+  updatePeriodMillis is 0 because the widget shows nothing that changes; it is drawn when
+  placed and after a restart or an app update, and a tap opens the composer.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:minResizeWidth="110dp"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/journal_widget"
+    android:previewLayout="@layout/journal_widget"
+    android:widgetCategory="home_screen" />

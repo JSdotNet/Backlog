@@ -30,7 +30,7 @@ public sealed class PhoneInboxScreenTests
         Assert.Equal(["Meeting", "Note"], app.FindAll("[data-testid='note-row-kind'] .sr-only").Select(word => word.TextContent));
         Assert.Equal("Meeting", app.Find("[data-testid='note-row-kind']").GetAttribute("title"));
         Assert.NotNull(app.Find("[data-testid='inbox-row-kind'] .capture-kind-marker"));
-        Assert.Equal(["Today", "Inbox"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim()));
+        Assert.Equal(["Today", "Inbox", "Journal"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim()));
     }
 
     [Fact]

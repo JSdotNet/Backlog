@@ -23,6 +23,11 @@ public static class NoteFold
     /// desktop's <c>InboxEnumMap.MeetingKind</c>, for the reason <see cref="NoteType"/> is one.</summary>
     public const string MeetingKind = "meeting";
 
+    /// <summary>The kind a journal's note document names beside its type: one day's
+    /// <c>- HH:MM</c> lines (local ADR 0076 §7). A literal duplicated from the desktop's
+    /// <c>InboxEnumMap.JournalKind</c>, for the reason <see cref="NoteType"/> is one.</summary>
+    public const string JournalKind = "journal";
+
     /// <summary>Whether a document is a note's. Ordinal, as every token on the
     /// feed is compared.</summary>
     public static bool IsNote(string? type) => string.Equals(type, NoteType, StringComparison.Ordinal);

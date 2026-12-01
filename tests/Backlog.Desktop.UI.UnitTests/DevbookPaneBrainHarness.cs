@@ -49,6 +49,10 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
     /// <summary>Show hidden, held in memory: off until a test or a press turns it on.</summary>
     public BrainShowHidden ShowHidden { get; } = new(store: null);
 
+    /// <summary>The life lens, held in memory: All until a test or a press moves it.
+    /// No <see cref="IBrainLives"/> is composed, so a note's life is its folders'.</summary>
+    public BrainLifeLensChoice LifeLens { get; } = new(store: null);
+
     public RecordingRepositoryFolders RepositoryFolders { get; }
 
     public string RepositoryAlias { get; }
@@ -110,6 +114,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         context.Services.AddSingleton(store);
         var harness = new DevbookPaneBrainHarness(temp, context, settings, brain, repositoryFolders, repository.Alias);
         context.Services.AddSingleton<IBrainShowHidden>(harness.ShowHidden);
+        context.Services.AddSingleton<IBrainLifeLensChoice>(harness.LifeLens);
         context.Services.AddSingleton<IAppFeatureSettings>(featureSettings);
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton<IDevbookFolderSource>(repositoryFolders);
@@ -117,6 +122,7 @@ internal sealed class DevbookPaneBrainHarness : IAsyncDisposable
         context.Services.AddSingleton<IDevbookPersonalSource>(brain);
         context.Services.AddSingleton<IBrainSettings>(settings);
         if (noteWriter) context.Services.AddSingleton<IBrainNoteWriter>(new BrainNoteWriter(brain));
+        context.Services.AddSingleton<IBrainBookShelf>(new BrainBookShelf(brain));
         context.Services.AddBrainPane();
         var git = new ScriptedGitRepositoryService();
         context.Services.AddSingleton<ILocalGitRepositoryService>(git);

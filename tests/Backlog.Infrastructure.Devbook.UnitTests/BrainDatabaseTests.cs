@@ -130,6 +130,8 @@ public class BrainDatabaseTests : IDisposable
                 "projects/plan.md tasks t-1",
                 "projects/plan.md tasks t-2",
                 "projects/plan.md#step para work",
+                // A top area named work gives its notes that life (local ADR 0076 §1).
+                "work/standup.md life work",
                 "work/standup.md para work"
             ],
             Strings(connection, "SELECT node_id || ' ' || name || ' ' || value FROM node_attribute WHERE node_id IN ('projects/plan.md', 'projects/plan.md#step', 'work/standup.md') ORDER BY node_id, name, value"));

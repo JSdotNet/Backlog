@@ -4,6 +4,7 @@
    The viewer is the shared DevbookMarkdownView, over the kernel's chapter model. *@
 @using global::Backlog.Desktop.UI.Devbook
 @using global::Backlog.SharedKernel.Devbook
+@using global::Backlog.SharedKernel.Metadata
 @inject IServiceProvider Services
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
@@ -141,13 +142,13 @@
     public EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter { get; set; }
 
     /// <summary>The title of the task with this id in the backlog, or null when the
-    /// backlog holds none: the note's Tasks section then draws it as "not in this
+    /// backlog holds none: the note's `tasks` row then draws it as "not in this
     /// backlog". Handed in by the pane, from the shell.</summary>
     [Parameter]
     public Func<string, string?>? TaskTitleFor { get; set; }
 
     /// <summary>Raised with a task id when the reader follows a task out of the
-    /// note's Tasks section.</summary>
+    /// note's `tasks` row.</summary>
     [Parameter]
     public EventCallback<string> OnOpenTask { get; set; }
 
@@ -280,7 +281,7 @@
     /// and is dropped for a different one.
     /// </para>
     /// <para>
-    /// The Tasks section also lists the tasks the note's own top <c>meta</c> block
+    /// The `tasks` row also lists the tasks the note's own top <c>meta</c> block
     /// names that the Brain's database does not yet: right after a pickup wrote one
     /// there, the database is rebuilt from the file only later.
     /// </para>
@@ -311,6 +312,7 @@
         _blocks = chapter.Text is { } body ? MarkdownPreview.ParseDocument(body) : [];
         _saveError = null;
         _noteTasks = tasks;
+        _noteProperties = ReadNoteProperties();
         RefreshNoteComments();
 
         if (!sameNote) _editing = false;
@@ -505,50 +507,124 @@
         await LoadAsync();
     }
 
-    /// <summary>The note's own <c>related</c> entries that link into a repository
-    /// devbook. The title heading and its block are not part of the body the view
-    /// draws, so they get a line of their own above it.</summary>
-    private IEnumerable<string> NoteRepoLinks =>
-        _document?.Metadata.Related.Where(BrainRepoLink.IsRepoLink) ?? [];
+    /// <summary>
+    /// The note's top <c>meta</c> block as the Properties panel lists it: every
+    /// field, in the block's order (.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane).
+    /// The block is the one the read view leaves out of the body — under the
+    /// note's title, nothing in between — so the panel and the body never both
+    /// draw it, nor neither. When the note's tasks are known and the block names
+    /// none, a <c>tasks</c> row is added last, so the tasks the database links
+    /// are still listed.
+    /// </summary>
+    private IReadOnlyList<MetadataProperty> ReadNoteProperties()
+    {
+        var properties = MarkdownFileMetadata.OpensWithFileBlock(_blocks) && _blocks[1] is MdCode block
+            ? MetadataReader.ReadProperties(block.Text)
+            : [];
 
+        return _noteTasks.Count > 0 && !properties.Any(property => property.Key == TasksKey)
+            ? [.. properties, new MetadataProperty(TasksKey, [.. _noteTasks.Select(task => task.Raw)])]
+            : properties;
+    }
+
+    /// <summary>The open note's properties, read once per load rather than once
+    /// per render.</summary>
+    private IReadOnlyList<MetadataProperty> _noteProperties = [];
+
+    private const string TasksKey = "tasks";
+
+    private const string RelatedKey = "related";
+
+    /// <summary>
+    /// The note's read view: the Properties panel beside the body, or above it
+    /// when the note's column is too narrow for a side column — the stylesheet
+    /// decides that on the column's own width, so the panel comes first here.
+    /// </summary>
     private RenderFragment NoteBody() => __builder =>
     {
-        var links = NoteRepoLinks.ToList();
-        if (links.Count > 0)
-        {
-            <p class="brain-note__repo-links" data-testid="brain-note-repo-links" aria-label="Linked repository chapters">
-                @foreach (var link in links)
+        var properties = _noteProperties;
+        <div class="brain-note__frame">
+            <div class="brain-note__layout">
+                @if (properties.Count > 0)
                 {
-                    @RepoLinkChipFor(link, null)
+                    <aside class="brain-note__properties" data-testid="brain-note-properties" aria-labelledby="@PropertiesHeadingId">
+                        <h4 class="brain-note__properties-title" id="@PropertiesHeadingId">Properties</h4>
+                        <dl class="brain-note__property-list">
+                            @foreach (var property in properties)
+                            {
+                                <div class="brain-note__property" data-key="@property.Key" data-testid="@PropertyTestId(property.Key)">
+                                    <dt class="brain-note__property-key">@property.Key</dt>
+                                    <dd class="brain-note__property-value">@PropertyValue(property)</dd>
+                                </div>
+                            }
+                        </dl>
+                    </aside>
                 }
-            </p>
-        }
 
-        @* The tasks the note's `tasks` field names (local ADR 0026 §3), under its
-           links into devbooks: each a chip that opens the task, or a dashed one
-           when this backlog has no task with that id. *@
-        @if (_noteTasks.Count > 0)
+                <div class="brain-note__body">
+                    @NoteText()
+                </div>
+            </div>
+        </div>
+    };
+
+    /// <summary>The <c>tasks</c> row keeps the name the Tasks section had, so its
+    /// chips are found where they always were.</summary>
+    private static string PropertyTestId(string key) =>
+        key == TasksKey ? "brain-note-tasks" : $"brain-note-property-{key}";
+
+    /// <summary>
+    /// One property's value. The <c>tasks</c> the note names are the task chips
+    /// they were (local ADR 0026 §3), and each <c>repo:</c> link in <c>related</c>
+    /// the repository chip it was (local ADR 0027 §6). Every other value is its
+    /// text, a list's items separated by commas.
+    /// </summary>
+    private RenderFragment PropertyValue(MetadataProperty property) => __builder =>
+    {
+        if (property.Key == TasksKey && _noteTasks.Count > 0)
         {
-            <section class="brain-note__tasks" data-testid="brain-note-tasks" aria-labelledby="@TasksHeadingId">
-                <h4 class="brain-note__tasks-title" id="@TasksHeadingId">Tasks</h4>
-                <p class="brain-note__tasks-list">
-                    @foreach (var task in _noteTasks)
-                    {
-                        var title = task.TaskId is { } id ? TaskTitleFor?.Invoke(id) : null;
-                        <TaskLinkChip Label="@(title ?? task.Raw)"
-                                      Reference="@task.Raw"
-                                      Resolved="@(title is not null)"
-                                      TestId="brain-note-task"
-                                      OnOpen="OpenTaskAsync" />
-                    }
-                </p>
-            </section>
+            <span class="brain-note__property-chips">
+                @foreach (var task in _noteTasks)
+                {
+                    var title = task.TaskId is { } id ? TaskTitleFor?.Invoke(id) : null;
+                    <TaskLinkChip Label="@(title ?? task.Raw)"
+                                  Reference="@task.Raw"
+                                  Resolved="@(title is not null)"
+                                  TestId="brain-note-task"
+                                  OnOpen="OpenTaskAsync" />
+                }
+            </span>
         }
+        else if (property.Key == RelatedKey)
+        {
+            var links = property.Values.Where(BrainRepoLink.IsRepoLink).ToList();
+            var rest = property.Values.Where(value => !BrainRepoLink.IsRepoLink(value)).ToList();
+            @if (links.Count > 0)
+            {
+                <span class="brain-note__property-chips" data-testid="brain-note-repo-links">
+                    @foreach (var link in links)
+                    {
+                        @RepoLinkChipFor(link, null)
+                    }
+                </span>
+            }
+            @if (rest.Count > 0)
+            {
+                <span class="brain-note__property-text">@string.Join(", ", rest)</span>
+            }
+        }
+        else
+        {
+            @string.Join(", ", property.Values)
+        }
+    };
 
+    private RenderFragment NoteText() => __builder =>
+    {
         @* The read view the repository panels' FileView draws, with the remark
            affordance on every block — handed the blocks directly because the
-           repo-link line above has to sit inside the body. The note's own `meta`
-           fence is what that line already shows, so the view skips it.
+           Properties panel has to sit beside the body. The note's own `meta`
+           fence is what that panel already shows, so the view skips it.
            Inline, not the margin: the margin falls back to inline on the
            viewport's width, and this pane is a narrow column of a wide window,
            where an 18rem gutter leaves the prose a word wide. *@
@@ -660,7 +736,7 @@
                               OnOpen="OpenRepoLinkAsync" />;
     }
 
-    private readonly string TasksHeadingId = $"brain-note-tasks-{Guid.NewGuid():n}";
+    private readonly string PropertiesHeadingId = $"brain-note-properties-{Guid.NewGuid():n}";
 
     /// <summary>One handler for every task chip; the chip says which task.</summary>
     private Task OpenTaskAsync(string? raw) =>

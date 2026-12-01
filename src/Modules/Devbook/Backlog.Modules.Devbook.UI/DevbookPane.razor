@@ -269,6 +269,14 @@
                 @(_atlasOpen ? "Hide atlas" : "Atlas")
             </AppButton>
         }
+        @* The mode's control right of the tab strip, last so it sits at the far
+           right — the Brain's All / Work / Personal lens (local ADR 0076 §1). It
+           narrows every tab and the search, so it is offered only on a Brain the
+           pane can read. *@
+        @if (BrainMode && _brainRoot is not null && _brainUnavailable is null)
+        {
+            @_mode!.StripTrailing
+        }
         @* No close of its own (interaction-guidelines.md#shell-header, "A surface
            draws no close of its own"): in the main window the Devbook's header
            option pressed again, or Escape, is the way back; in a window of its own
@@ -381,9 +389,17 @@
                                    alone never carries a meaning. *@
                                 <span class="devbook-stack__tab-title devbook-stack__tab-title--hidden"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label <Badge Kind="tone" Slug="quiet" TestId="@($"devbook-tab-hidden-{area.Key}")">hidden</Badge></span>
                             }
+                            else if (BrainMode && _groupStartKeys.Contains(area.Key))
+                            {
+                                @* The first collection after the areas: a divider
+                                   before it, drawn by the title's own class since the
+                                   strip is the shared Tabs component's, and only a
+                                   line — the tabs either side name what they are. *@
+                                <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start" data-testid="@($"devbook-tab-group-start-{area.Key}")"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
+                            }
                             else
                             {
-                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label</span>
+                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
                             }
                         </TitleContent>
                         <ChildContent>
@@ -395,7 +411,7 @@
                         }
                         else if (_searchOpen)
                         {
-                            <DevbookSearchView OnOpen="OpenSearchResultAsync" />
+                            <DevbookSearchView OnOpen="OpenSearchResultAsync" AppliesNoteFilter="BrainMode" />
                         }
                         else if (BrainMode && _atlasOpen)
                         {
@@ -536,6 +552,24 @@
     /// <summary>The keys of the tabs Show hidden added — the folders the mode
     /// hides — drawn marked hidden. Empty while it is off.</summary>
     private IReadOnlySet<string> _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The Brain tabs a divider comes before: the first collection after
+    /// the areas (local ADR 0076 §3).</summary>
+    private IReadOnlySet<string> _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
+
+    /// <summary>The Brain's tabs by key, as the source listed them, so a tab the
+    /// mode draws whole — the Books shelf — is handed to it (local ADR 0076 §6).</summary>
+    private IReadOnlyDictionary<string, DevbookTab> _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
+
+    /// <summary>Whether the mode draws the tab on screen whole, with no chapter
+    /// tree beside it.</summary>
+    private bool ModeDrawsActiveTab =>
+        BrainMode && _mode is not null && _brainTabs.TryGetValue(EffectiveSection, out var tab) && _mode.DrawsWholeTab(tab);
+
+    /// <summary>What the mode draws after a tab's name — the Brain inbox's
+    /// to-clarify count; nothing outside the mode.</summary>
+    private RenderFragment? TabTrailing(string key) =>
+        BrainMode && _mode is not null && _brainTabs.TryGetValue(key, out var tab) ? _mode.TabTrailing(tab) : null;
     private string? _brainUnavailable;
     private IReadOnlyList<DevbookConflictPair> _brainConflicts = [];
     private bool _disposed;
@@ -605,6 +639,8 @@
             _brainRoot = null;
             _brainAreas = [];
             _hiddenAreaKeys = new HashSet<string>(StringComparer.Ordinal);
+            _groupStartKeys = new HashSet<string>(StringComparer.Ordinal);
+            _brainTabs = new Dictionary<string, DevbookTab>(StringComparer.Ordinal);
             _brainUnavailable = null;
             _brainConflicts = [];
             return true;
@@ -641,6 +677,10 @@
         // The hidden tabs after every other one, in the order the menu lists them.
         _brainAreas = [.. areas.Concat(hidden).Select(tab => new DevbookArea(DevbookMenu.PersonalTabKey(tab.Folder), tab.Label))];
         _hiddenAreaKeys = hidden.Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
+        _groupStartKeys = areas.Where(tab => tab.StartsGroup).Select(tab => DevbookMenu.PersonalTabKey(tab.Folder)).ToHashSet(StringComparer.Ordinal);
+        _brainTabs = areas.Concat(hidden)
+            .GroupBy(tab => DevbookMenu.PersonalTabKey(tab.Folder), StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
 
         // A render while the read was out cached the areas from before it.
         _visibleAreas = null;
@@ -775,6 +815,28 @@
     /// <summary>Whether the folders the mode hides are shown, read from the
     /// mode on every ask; with no mode, they are not.</summary>
     private bool ShowHidden => _mode?.ShowsHidden == true;
+
+    /// <summary>The mode's note filter moved — the Brain's life lens, here or in
+    /// another window: the menu is read again under it. The tabs stay, so the
+    /// Brain itself is not. Raised on whichever thread moved it.</summary>
+    private async void OnNoteFilterChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed || !BrainMode) return;
+
+                await ReloadMenuAsync();
+                if (!_disposed) StateHasChanged();
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+        }
+    }
 
     /// <summary>The mode's hidden folders were shown or hidden, here or in another
     /// window: the tabs and the menu are read again, as on a Brain change. Raised
@@ -935,6 +997,7 @@
         {
             _mode.Source.Changed += OnBrainChanged;
             _mode.ShowsHiddenChanged += OnShowHiddenChanged;
+            _mode.NoteFilterChanged += OnNoteFilterChanged;
         }
         _review = Services.GetService<DevbookBranchReview>();
         _overview = Services.GetService<DevbookBranchOverview>();
@@ -1086,6 +1149,7 @@
         {
             _mode.Source.Changed -= OnBrainChanged;
             _mode.ShowsHiddenChanged -= OnShowHiddenChanged;
+            _mode.NoteFilterChanged -= OnNoteFilterChanged;
         }
         _disposed = true;
         OpenChapter.Clear();
@@ -1820,7 +1884,7 @@
     /// search results are both readings of the whole area rather than of the one
     /// chapter a menu selects, so neither shares the width with it — and Technology
     /// never had a menu to begin with.</summary>
-    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0);
+    private bool ShowMenu => SectionUsesMenu && !SurfaceOwnsMenu && !_atlasOpen && !_searchOpen && !_reviewOpen && !(BrainMode && VisibleAreas.Count == 0) && !ModeDrawsActiveTab;
 
     private string? SelectedChapterPath =>
         SectionUsesMenu && _selectedChapterPaths.TryGetValue(EffectiveSection, out var path) ? path : null;
@@ -2475,7 +2539,7 @@
         try
         {
             var tree = brain && PersonalSource is not null
-                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden)
+                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, include: _mode?.NoteFilter)
                 : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias);
             if (load != _menuLoadSequence) return;
 
@@ -2647,7 +2711,10 @@
     {
         if (DevbookMenu.IsPersonalTabKey(section) && _mode is not null)
         {
-            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask));
+            return _mode.RenderTab(new DevbookPaneModeTab(SelectedChapterPath, _openRepositoryChapter, TaskTitleFor, OnOpenTask)
+            {
+                Tab = _brainTabs.GetValueOrDefault(section)
+            });
         }
 
         // RenderSection asks this only in Brain mode, which needs a mode.

@@ -59,7 +59,7 @@ public sealed class NotificationScreenTests
         var app = host.Open("");
 
         app.WaitForAssertion(() => Assert.Contains("Notifications", Tabs(app)));
-        Assert.Equal(["Today", "Inbox", "Notifications"], Tabs(app));
+        Assert.Equal(["Today", "Inbox", "Journal", "Notifications"], Tabs(app));
 
         var tab = app.Find("[data-testid='tab-bar-notifications']");
         Assert.Equal("notifications", tab.GetAttribute("href"));
@@ -86,7 +86,7 @@ public sealed class NotificationScreenTests
         var app = host.Open("");
 
         app.WaitForAssertion(() => Assert.True(service.Pulls > 0));
-        Assert.Equal(["Today", "Inbox"], Tabs(app));
+        Assert.Equal(["Today", "Inbox", "Journal"], Tabs(app));
         Assert.Empty(app.FindAll("[data-testid='tab-bar-notifications']"));
     }
 

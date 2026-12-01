@@ -1,0 +1,549 @@
+@page "/journal"
+@page "/journal/{DayText}"
+@using System.Globalization
+@using Backlog.Mobile.UI.Notes
+@using Backlog.Mobile.UI.TalkNotes
+@inject NoteViewProjection Notes
+@inject DeviceOutbox Outbox
+@inject TalkNoteFiles Files
+@inject TalkNoteComposer Composer
+@inject IAttachmentPicker Picker
+@inject ISpeechTranscriber Speech
+@inject TimeProvider Clock
+@inject AppLifecycle Lifecycle
+@inject JournalDrafts Drafts
+@inject NavigationManager Navigation
+@inject IJSRuntime Js
+@implements IDisposable
+
+<PageTitle>Journal</PageTitle>
+
+@*
+    The phone's journal, on today (.devbook/domain/inbox/features.md#journal-on-the-phone,
+    local ADR 0076 §7): the day's lines as a timeline and a composer pinned above the
+    tab bar. Sending stamps the line with the time now and writes it into today's
+    journal note through NoteViewProjection.AppendJournalLineAsync, so it is saved on
+    the phone first and synced as a note is; the desktop appends it to the Brain's day
+    file. There is no save button and no title: a line is a thought, not a note.
+
+    The header names the day and says where its journal stands: Synced, or Waiting to
+    sync while the outbox still holds an edit of today's journal note. The All / Work /
+    Personal chips narrow the timeline to one life; a line with no life tag shows
+    under All only, as the desktop's lens shows it (ADR 0076 §1).
+
+    Each line shows its time, its words, its life, "→ inbox tonight" while it is a
+    task line of today - its [ ] reaches the Inbox at the end of the day, from the
+    desktop - and "→ inbox" on a past day, whose send was due at that day's end and is
+    the desktop's to know about; and a photo mark when a photo was sent with it. The line names no photo: the
+    photo is attached to the day's journal note under a name that starts with the
+    line's time (JournalLine.PhotoName), which is what the mark reads.
+
+    The composer keeps its life between lines - a person jots a run of work lines -
+    and drops → task after each line, which is a decision about that line alone.
+    Unsent words belong to the day they were written for (JournalDrafts): leaving the
+    tab keeps them, and another day opens on its own.
+    Dictation appends to the words, as it does in a note. Every control is at least
+    44px (accessibility.md#target-sizes-and-text).
+
+    The header's back control opens the past days (JournalDays). A past day opens
+    here too, at /journal/yyyy-MM-dd, in the same layout and as editable: its title
+    is the day rather than Today, and send writes the line into that day's journal,
+    stamped with the time now. An address naming no day, or a day still to come,
+    shows today.
+
+    The Journal widget on the Android home screen opens today at ComposeHref,
+    journal?compose=true, and the page puts the focus in the composer's field once it
+    is drawn (.devbook/domain/inbox/features.md#journal-widget). The address is then
+    put back to journal, replacing it, so the next tap on the widget is a new address
+    the page follows again and Back does not refocus the field.
+*@
+
+@{
+    var today = Day;
+    var row = Notes.Journal(today);
+    var entries = JournalLine.Parse(row?.Body);
+    var photoTimes = JournalLine.PhotoTimes((row?.Attachments ?? []).Select(file => file.Name));
+    var shown = entries.Where(entry => _lens == LensAll || entry.Life == _lens).ToList();
+}
+
+<section class="journal-today" data-testid="journal-today">
+    <header class="journal-today__header">
+        <a class="journal-today__back" href="@JournalDays.Href" aria-label="Past days" title="Past days" data-testid="journal-back">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6" /></svg>
+        </a>
+        <div class="journal-today__titles">
+            <h1 class="journal-today__title">@(IsToday ? "Today" : today.ToString("ddd d MMM", CultureInfo.InvariantCulture))</h1>
+            <span class="journal-today__date" data-testid="journal-date">@today.ToString("dddd d MMMM", CultureInfo.InvariantCulture)</span>
+        </div>
+        <span class="journal-today__end">
+            @if (row is not null)
+            {
+                <span class="journal-today__sync @(_waiting ? "journal-today__sync--waiting" : null)"
+                      role="status" data-testid="journal-sync">@(_waiting ? "Waiting to sync" : "Synced")</span>
+            }
+        </span>
+    </header>
+
+    <ButtonGroup CssClass="journal-today__lenses" AriaLabel="Show entries" TestId="journal-lenses" data-roving-buttons>
+        @foreach (var (lens, label) in Lenses)
+        {
+            <ToggleButton Pressed="@(_lens == lens)"
+                          PressedChanged="_ => _lens = lens"
+                          CssClass="journal-today__lens"
+                          tabindex="@(_lens == lens ? "0" : "-1")"
+                          TestId="@($"journal-lens-{lens}")">@label</ToggleButton>
+        }
+    </ButtonGroup>
+
+    @if (shown.Count == 0)
+    {
+        <EmptyState Title="@(entries.Count == 0 ? (IsToday ? "Nothing jotted today" : "Nothing jotted that day") : (IsToday ? "No lines in this life today" : "No lines in this life that day"))"
+                    Description="@(entries.Count == 0 ? (IsToday ? "Write a line below. It is stamped with the time and kept in today's journal." : "Write a line below. It is stamped with the time now and kept in that day's journal.") : "Lines for the other life are under All.")"
+                    TestId="journal-empty" />
+    }
+    else
+    {
+        <ol class="journal-today__entries" aria-label="Entries" data-testid="journal-entries">
+            @foreach (var entry in shown)
+            {
+                <li class="journal-entry" data-testid="journal-entry">
+                    <span class="journal-entry__time" data-testid="journal-entry-time">@entry.Time</span>
+                    <div class="journal-entry__body">
+                        <span class="journal-entry__text" data-testid="journal-entry-text">@entry.Text</span>
+                        @if (entry.Life is not null || entry.IsTask || entry.IsSent || photoTimes.Contains(entry.Time))
+                        {
+                            <span class="journal-entry__marks">
+                                @if (entry.Life is { } life)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="life" Slug="@life" TestId="journal-entry-life">@LifeLabel(life)</Badge>
+                                }
+                                @if (entry.IsTask)
+                                {
+                                    @* Today's task waits for tonight's send; a past day's
+                                       was due at that day's end, and only the desktop knows
+                                       whether it went, so it says where it goes, not when. *@
+                                    <Badge BaseClass="journal-entry__chip" Kind="task" TestId="journal-entry-task"
+                                           Title="@(IsToday ? "A task line: it reaches the Inbox at the end of the day" : "A task line: the desktop sends it to the Inbox at that day's end, or at its next send")">@(IsToday ? "→ inbox tonight" : "→ inbox")</Badge>
+                                }
+                                else if (entry.IsSent)
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="sent" TestId="journal-entry-sent">→ in the Inbox</Badge>
+                                }
+                                @if (photoTimes.Contains(entry.Time))
+                                {
+                                    <Badge BaseClass="journal-entry__chip" Kind="photo" TestId="journal-entry-photo" Title="A photo was sent with this line">
+                                        <ImageIcon Size="12" /> photo
+                                    </Badge>
+                                }
+                            </span>
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+
+    <div class="journal-composer" role="group" aria-label="New entry" data-testid="journal-composer">
+        @if (Picker is WebAttachmentPicker web)
+        {
+            <WebAttachmentInputs Picker="web" />
+        }
+
+        @if (_status is not null)
+        {
+            <Alert Message="@_status" Role="status" BaseClass="journal-composer__status" TestId="journal-status" />
+        }
+
+        <div class="journal-composer__toggles">
+            <AppButton OnClick="ToggleLife" CssClass="@($"journal-composer__life journal-composer__life--{Drafts.Life}")"
+                       aria-label="@($"Life: {LifeLabel(Drafts.Life)}. Switch to {LifeLabel(Other(Drafts.Life))}")"
+                       title="@($"Switch to {LifeLabel(Other(Drafts.Life))}")"
+                       TestId="journal-life">@LifeLabel(Drafts.Life)</AppButton>
+            <ToggleButton Pressed="_current.IsTask" PressedChanged="pressed => _current.IsTask = pressed"
+                          CssClass="journal-composer__task"
+                          Title="Write the line as a task: it goes to the Inbox tonight"
+                          TestId="journal-task">→ task</ToggleButton>
+            @if (_current.Photo is { } photo)
+            {
+                <AppButton Variant="ButtonVariant.Ghost" OnClick="RemovePhoto" CssClass="journal-composer__photo-chip"
+                           aria-label="@($"Remove the photo {photo.Name}")" TestId="journal-photo-remove">
+                    <Icon><ImageIcon Size="16" /></Icon>
+                    <ChildContent>Photo ×</ChildContent>
+                </AppButton>
+            }
+        </div>
+
+        <div class="journal-composer__row">
+            <TextArea Id="@DraftFieldId" Value="@_current.Text" ValueChanged="OnDraftChanged" AriaLabel="Journal entry"
+                      Placeholder="What's happening?" Rows="2" Bare="true" TestId="journal-draft" />
+            <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync"
+                          Disabled="@(_speechSupported != true)"
+                          AriaLabel="@(_listening ? "Stop dictating" : "Dictate")"
+                          Title="@(_listening ? "Stop dictating" : "Dictate")"
+                          CssClass="journal-composer__tool" TestId="journal-dictate">
+                <MicIcon Size="18" />
+            </ToggleButton>
+            <IconButton AriaLabel="@(_canTakePhoto ? "Take photo" : "Choose a photo")"
+                        Title="@(_canTakePhoto ? "Take photo" : "Choose a photo")"
+                        Disabled="@(_picking || _sending)" OnClick="PickPhotoAsync"
+                        CssClass="journal-composer__tool" TestId="journal-photo">
+                <CameraIcon Size="18" />
+            </IconButton>
+            <IconButton AriaLabel="Add entry" Title="Add entry" Disabled="@(!CanSend)" OnClick="SendAsync"
+                        CssClass="journal-composer__tool journal-composer__send" TestId="journal-send">
+                <ChevronUpIcon Size="20" />
+            </IconButton>
+        </div>
+    </div>
+</section>
+
+@code {
+    private const string LensAll = "all";
+    private const string Work = "work";
+    private const string Personal = "personal";
+
+    private static readonly (string Lens, string Label)[] Lenses = [(LensAll, "All"), (Work, "Work"), (Personal, "Personal")];
+
+    private string _lens = LensAll;
+
+    /// <summary>The draft of the day this page opened on; see <see cref="JournalDrafts"/>.</summary>
+    private JournalDraft _current = new();
+
+    /// <summary>The address's day the draft was taken for, so a parent's re-render
+    /// keeps the draft in hand — past midnight too — and only another address swaps it.</summary>
+    private string? _draftFor;
+    private bool _drafted;
+    private bool _sending;
+    private bool _waiting;
+    private bool _disposed;
+    private string? _status;
+
+    private bool? _speechSupported;
+    private bool _listening;
+    private DictationSession? _dictation;
+
+    private bool _canTakePhoto;
+    private bool _picking;
+    private bool _focusDraft;
+
+    /// <summary>The address the Journal widget opens: today, with the composer focused.</summary>
+    public const string ComposeHref = "journal?compose=true";
+
+    /// <summary>The composer field's element id, which the widget's open focuses.</summary>
+    internal const string DraftFieldId = "journal-draft-field";
+
+    /// <summary>Set by <see cref="ComposeHref"/>: put the focus in the composer once drawn.</summary>
+    [SupplyParameterFromQuery(Name = "compose")]
+    public bool Compose { get; set; }
+
+    /// <summary>The day the address names, <c>yyyy-MM-dd</c>; none opens today.</summary>
+    [Parameter]
+    public string? DayText { get; set; }
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    /// <summary>The past day the address names, or null for today: an address naming
+    /// no day, today or a day still to come.</summary>
+    private DateOnly? PastDay =>
+        JournalDay.TryParseTitle(DayText, out var day) && day < Today ? day : null;
+
+    /// <summary>The day shown and written to.</summary>
+    private DateOnly Day => PastDay ?? Today;
+
+    private bool IsToday => PastDay is null;
+
+    private bool CanSend => !_sending && _current.Text.Trim().Length > 0;
+
+    private DictationSession Dictation => _dictation ??= new DictationSession(Speech);
+
+    private static string LifeLabel(string life) => life == Personal ? "Personal" : "Work";
+
+    private static string Other(string life) => life == Personal ? Work : Personal;
+
+    protected override void OnInitialized()
+    {
+        Notes.Changed += OnChanged;
+        Outbox.Changed += OnChanged;
+        Lifecycle.Resumed += OnResumed;
+        if (Picker is WebAttachmentPicker web) web.Unrequested += OnUnrequestedAsync;
+        RefreshWaiting();
+    }
+
+    /// <summary>Another day opened over this one — a card of the past days, or the
+    /// tab back to today — says where its own journal stands and brings its own draft:
+    /// unsent words belong to the day they were written for (JournalDrafts).</summary>
+    protected override void OnParametersSet()
+    {
+        if (!_drafted || !string.Equals(_draftFor, DayText, StringComparison.Ordinal))
+        {
+            _current = Drafts.For(Day);
+            _draftFor = DayText;
+            _drafted = true;
+        }
+
+        RefreshWaiting();
+        if (Compose) _focusDraft = true;
+    }
+
+    /// <summary>Asked after the first render, as the note page asks: prerendered on the
+    /// server there is no browser to ask. A pull then brings a line another phone wrote
+    /// today; one that does not answer leaves the day as the phone holds it.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusDraft) await FocusDraftAsync();
+
+        if (!firstRender) return;
+
+        _canTakePhoto = await Picker.CanTakePhotoAsync();
+        _speechSupported = await Speech.IsSupportedAsync();
+        StateHasChanged();
+
+        await PullAsync();
+    }
+
+    /// <summary>
+    /// The widget's open: the focus goes to the composer's field, and the address goes back
+    /// to plain journal so a second tap on the widget is a change the page sees. Nothing waits
+    /// on the network — the field writes on the phone first.
+    /// </summary>
+    private async Task FocusDraftAsync()
+    {
+        _focusDraft = false;
+
+        try
+        {
+            await Js.InvokeVoidAsync("backlogFocus", DraftFieldId, false);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Prerendering, or a host without the library script: the page opens unfocused.
+        }
+
+        if (Compose) Navigation.NavigateTo("journal", replace: true);
+    }
+
+    private async Task PullAsync()
+    {
+        try
+        {
+            await Notes.PullAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The day is drawn from what the phone holds; the status line says sync is offline.
+        }
+    }
+
+    private void OnResumed() => _ = InvokeAsync(PullAsync);
+
+    private void OnChanged()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+
+            RefreshWaiting();
+            StateHasChanged();
+        });
+    }
+
+    private void RefreshWaiting() =>
+        _waiting = Notes.Journal(Day) is { } row && NoteOutboxKind.Holds(Outbox, row.Id);
+
+    private void OnDraftChanged(string value) => _current.Text = value ?? string.Empty;
+
+    private void ToggleLife() => Drafts.Life = Other(Drafts.Life);
+
+    /// <summary>
+    /// Writes the line into today's journal, stamped with the time now, tagged with the
+    /// composer's life and marked a task when → task is on, with the photo when one is
+    /// waiting. The day's draft is cleared once it is kept; the life stays. A write that
+    /// fails keeps the words and → task and says why. Its photo goes: it was moved into
+    /// the outbox folder to be sent, so that copy is let go rather than left behind, and
+    /// a retry could not send it again.
+    /// </summary>
+    private async Task SendAsync()
+    {
+        if (!CanSend) return;
+
+        _sending = true;
+        _status = null;
+
+        // The draft this send is for, whichever day opens while it runs.
+        var draft = _current;
+        AttachmentMetadata? prepared = null;
+
+        try
+        {
+            if (draft.Photo is { } photo)
+            {
+                prepared = await Composer.PrepareAsync(photo, sendOriginals: false);
+                draft.Photo = null;
+            }
+
+            // Today's line goes to the day it is written on, so a page left open past
+            // midnight starts the new day; a past day's goes to that day.
+            var written = await Notes.AppendJournalLineAsync(PastDay, draft.Text, Drafts.Life, draft.IsTask, prepared is null ? null : [prepared]);
+            if (written is null)
+            {
+                Release(prepared);
+                return;
+            }
+
+            draft.Clear();
+            RefreshWaiting();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Release(prepared);
+            _status = prepared is null
+                ? $"Couldn't keep the line: {ex.Message}"
+                : $"Couldn't keep the line, and its photo was let go: {ex.Message}";
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    /// <summary>Deletes a photo's copy from the outbox folder once no line will send it.</summary>
+    private void Release(AttachmentMetadata? prepared)
+    {
+        if (prepared is not null) Files.Release(prepared.Id);
+    }
+
+    private async Task PickPhotoAsync()
+    {
+        _picking = true;
+        _status = null;
+
+        try
+        {
+            var pick = _canTakePhoto
+                ? await Picker.TakePhotoAsync(CancellationToken.None)
+                : await Picker.PickPicturesAsync(CancellationToken.None);
+            await AddAsync(pick);
+        }
+        finally
+        {
+            _picking = false;
+        }
+    }
+
+    /// <summary>Files set on the harness's input without a button press — Playwright's
+    /// way in — are taken like any other pick.</summary>
+    private Task OnUnrequestedAsync(AttachmentPick pick) => InvokeAsync(async () =>
+    {
+        await AddAsync(pick);
+        StateHasChanged();
+    });
+
+    /// <summary>
+    /// Stages the first picture picked, on the device at once — a browser file is
+    /// readable only until the next pick — to go with the next line. One photo a line:
+    /// a second pick replaces the first. A file that is no picture, or one the service
+    /// would refuse, is not kept and the line says why.
+    /// </summary>
+    private async Task AddAsync(AttachmentPick pick)
+    {
+        if (pick.IsError)
+        {
+            _status = pick.Error;
+            return;
+        }
+
+        if (pick.Files.FirstOrDefault() is not { } file) return;
+
+        try
+        {
+            var staged = await Files.StageAsync(file, alreadyOnStrip: 0);
+
+            if (!staged.IsPicture)
+            {
+                TalkNoteFiles.Discard(staged);
+                _status = $"{file.Name} is not a photo.";
+            }
+            else if (staged.Refusal is { } refusal)
+            {
+                TalkNoteFiles.Discard(staged);
+                _status = refusal;
+            }
+            else
+            {
+                if (_current.Photo is { } replaced) TalkNoteFiles.Discard(replaced);
+                _current.Photo = staged;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _status = $"Couldn't attach {file.Name}: {ex.Message}";
+        }
+    }
+
+    /// <summary>Takes the waiting photo off the next line and drops its staged copy.</summary>
+    private void RemovePhoto()
+    {
+        if (_current.Photo is { } photo) TalkNoteFiles.Discard(photo);
+        _current.Photo = null;
+    }
+
+    private async Task OnSpeechToggledAsync(bool pressed)
+    {
+        if (!pressed)
+        {
+            await Dictation.StopAsync();
+            return;
+        }
+
+        _listening = true;
+        _status = null;
+
+        // Not awaited: ListenAsync ends when recognition does, and the pressed state has
+        // to reach the screen before that.
+        _ = ListenAsync();
+    }
+
+    private async Task ListenAsync()
+    {
+        var result = await Dictation.ListenAsync(InvokeAsync, status =>
+        {
+            if (_disposed) return;
+
+            _status = status;
+            StateHasChanged();
+        });
+
+        _listening = false;
+
+        if (result.IsError)
+        {
+            _status = result.Error;
+        }
+        else if (result.Text.Length == 0)
+        {
+            _status = "Nothing was heard.";
+        }
+        else
+        {
+            _status = null;
+            var existing = _current.Text.TrimEnd();
+            _current.Text = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+        }
+
+        if (!_disposed) await InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Notes.Changed -= OnChanged;
+        Outbox.Changed -= OnChanged;
+        Lifecycle.Resumed -= OnResumed;
+        if (Picker is WebAttachmentPicker web) web.Unrequested -= OnUnrequestedAsync;
+
+        _ = Dictation.LeaveAsync().AsTask();
+    }
+}
