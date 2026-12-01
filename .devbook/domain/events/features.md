@@ -166,7 +166,7 @@ related: [.devbook/domain/events/domain.md#note-link, .devbook/domain/brain/doma
 
 The person links Brain notes holding the takeaways, and Talk notes taken on the
 phone. Each link opens its note: a Brain note in the Devbook on the Brain side, a
-Talk note in the Inbox, in the list it is filed in. While the Inbox is off, a Talk note shows without the jump. A Talk note
+Talk note in the Inbox, in the list it is filed in. A host with no Inbox shows a Talk note without the jump. A Talk note
 is linked from the Inbox only until the event is harvested, which files it into the
 Brain ([Harvest task](#harvest-task)). The note picker narrows its
 list to the notes whose title or path holds what is typed. A Brain path names one

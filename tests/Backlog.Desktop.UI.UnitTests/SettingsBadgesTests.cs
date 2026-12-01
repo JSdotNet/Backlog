@@ -72,7 +72,7 @@ public sealed class SettingsBadgesTests
     [Fact]
     public void The_note_on_a_switched_off_page_is_named_by_its_feature()
     {
-        Assert.Equal("Inbox pane", SettingsBadges.FeatureName(AppFeatures.All, AppFeatures.InboxPane, "Inbox"));
+        Assert.Equal("Weekly review", SettingsBadges.FeatureName(AppFeatures.All, Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview, "Review"));
     }
 
     [Fact]

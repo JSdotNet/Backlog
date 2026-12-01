@@ -532,7 +532,9 @@ rules, which are outside any single item's state.
 
 Modelled and not built:
 
-- Enriching an item with links to related tasks or knowledge notes.
+- Enriching an item with links to related knowledge notes. Related items and
+  tasks are built ([Related items and
+  tasks](features.md#related-items-and-tasks)).
 - A rule that applies a decision by itself: every proposal waits for the
   reader.
 

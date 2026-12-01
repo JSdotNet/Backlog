@@ -570,7 +570,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 ```
 
 - **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Infrastructure.Brain`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
-- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. The `IInboxBrainTarget` adapter writes through Devbook's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. The `IInboxBrainTarget` adapter writes through Devbook's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses. Work's lists reach the Inbox through `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`; adapters in `Backlog.Infrastructure.FileSystem` answer both.
 - **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter:
 
 | Port | Adapter | Over |

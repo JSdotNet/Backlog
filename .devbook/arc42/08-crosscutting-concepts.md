@@ -530,8 +530,8 @@ related: [".devbook/arc42/04-solution-strategy.md", ".devbook/domain/devbook/fea
   - AI assistance.
 
 - **A finished capability is permanent, not a switch.** Core backlog editing, the
-  Devbook, the roadmap, the dashboard, additional repositories, feedback reporting
-  and copying an entry have no switch. A flag is retired once its feature is
+  Devbook, the Inbox, the roadmap, the dashboard, additional repositories, feedback
+  reporting and copying an entry have no switch. A flag is retired once its feature is
   finished: its key, its catalog row and every check of it go together.
 - **A key is a persisted value and is never renamed.** The store reads no former
   keys. A key the catalog no longer defines is ignored on load and left out of the

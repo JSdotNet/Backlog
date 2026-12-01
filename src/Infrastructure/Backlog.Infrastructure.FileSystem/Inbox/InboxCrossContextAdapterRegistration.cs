@@ -13,11 +13,13 @@ namespace Backlog.Infrastructure.FileSystem.Inbox;
 /// may see both contexts: an inbox item becomes backlog entries
 /// (<see cref="IInboxBacklogTarget"/> over <see cref="ITaskItems"/>), and the
 /// backlog's tags are offered to the inbox's picker
-/// (<see cref="IBacklogTagSource"/> over the same port), and its open tasks to
-/// a batch's dependency proposal (<see cref="IInboxTaskReferences"/>, the same).
+/// (<see cref="IBacklogTagSource"/> over the same port), its open tasks to
+/// a batch's dependency proposal (<see cref="IInboxTaskReferences"/>, the same),
+/// and its open plans to "Add to an existing plan…" (<see cref="IBacklogPlanSource"/>,
+/// over the same port and the plan's).
 /// <para>
 /// Registered here — in one place both hosts call — so the lifetime cannot
-/// drift between the desktop app and the web harness. All three capture a
+/// drift between the desktop app and the web harness. All four capture a
 /// service the Tasks module registers as <c>Scoped</c>, so they must be
 /// <c>Scoped</c> too: a singleton over a scoped dependency is a captive
 /// dependency that a validating root provider refuses to build.
@@ -42,6 +44,7 @@ public static class InboxCrossContextAdapterRegistration
         services.AddScoped<IInboxBacklogTarget, InboxBacklogTarget>();
         services.AddScoped<IBacklogTagSource, InboxBacklogTagSource>();
         services.AddScoped<IInboxTaskReferences, InboxTaskReferences>();
+        services.AddScoped<IBacklogPlanSource, InboxBacklogPlanSource>();
 
         // To Brain: refused in words, and nothing written, until a host composes
         // the Brain — Backlog.Infrastructure.Brain's registration then replaces

@@ -37,7 +37,7 @@ type: setting
 key: capture-sources.json
 scope: user
 default: every source off, with no targets
-related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/capture/features.md#youtube-monitor, .devbook/domain/capture/features.md#website-monitor, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/capture/features.md#news-email-ingestion, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/context.md#inbox-pane]
+related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/capture/features.md#youtube-monitor, .devbook/domain/capture/features.md#website-monitor, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/capture/features.md#news-email-ingestion, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/features.md#add-by-hand]
 tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.CaptureSourcesSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests]
 ```
 
@@ -57,7 +57,7 @@ on. Switched off, the entry stays in the file as it was. Targets are identifiers
 only, never a credential, because the file is plain text meant for hand-editing.
 Nothing is watched until the reader switches a source on.
 
-The reader edits it in the Sources panel on the [Inbox pane](../inbox/context.md#inbox-pane),
+The reader edits it in the Sources panel on the [Inbox](../inbox/features.md#add-by-hand),
 where the switch and the targets commit the moment they change. The panel shows
 the file's path. [Run capture now](features.md#run-capture-now) reads it when a
 run starts and polls only the sources that are on.

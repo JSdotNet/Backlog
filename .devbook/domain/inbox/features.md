@@ -12,7 +12,6 @@ type: features
 ```meta
 type: feature
 related: [.devbook/domain/capture/features.md#normalized-delivery]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 ```
 
 **Capture intake and acknowledgement**
@@ -116,7 +115,6 @@ repositories are shown in the detail, not on the row.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/domain.md#capture-source, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/capture/features.md#run-capture-now, .devbook/domain/inbox/requirements.md#columns]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.CaptureItemTests]
 ```
 
@@ -147,7 +145,6 @@ over MCP ([Work the queue over MCP](#work-the-queue-over-mcp)).
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#capture-attachments, .devbook/domain/inbox/domain.md#attachment, .devbook/domain/inbox/domain.md#attachment-folder, .devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBacklogTargetTests.A_plans_task_entries_carry_the_items_attachment_folder, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_captured_picture_is_a_thumbnail_and_a_captured_file_is_a_row_with_open, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Clicking_a_picture_previews_it_in_the_app_and_open_in_external_app_hands_it_over, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_file_that_failed_to_download_shows_why_and_retry_brings_it_down, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_file_not_fetched_yet_says_it_is_waiting_and_a_picture_not_on_disk_is_a_row]
 ```
 
@@ -177,7 +174,6 @@ drafter itself never sees it.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/domain.md#inbox-list, .devbook/domain/inbox/domain.md#inbox-group]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests]
 ```
 
@@ -195,7 +191,6 @@ fresh workspace is seeded once with a default set.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/requirements.md#columns]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 ```
 
 A row of pills sits over the rows, one per `Content Kind` present in the slice,
@@ -258,7 +253,6 @@ item is waiting for.
 ```meta
 type: sub-feature
 related: [.devbook/domain/work/features.md#bulk-editing, .devbook/domain/inbox/requirements.md#act-on-several-at-once, .devbook/domain/inbox/features.md#filter-by-content-kind]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.BatchTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
 
@@ -294,7 +288,6 @@ Picking a set is separate from choosing the item the detail shows.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#triage-from-the-keyboard, .devbook/design/accessibility.md#keyboard-navigation, .devbook/domain/inbox/requirements.md#clarify-outcomes]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxWaitingForTests]
 ```
 
@@ -336,7 +329,6 @@ they stand for name them in their titles.
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#quick-triage-shortcuts]
 related: [.devbook/domain/inbox/requirements.md#triage-from-the-keyboard, .devbook/domain/inbox/features.md#ai-triage-cards, .devbook/domain/inbox/features.md#undo-a-decision, .devbook/domain/inbox/features.md#inbox-zero]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxKeyboardTriageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests]
 ```
 
@@ -393,7 +385,6 @@ Tags and repositories are not decisions and leave the reader where they are. Esc
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#triage-mode]
 related: [.devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md, .devbook/domain/inbox/requirements.md#ai-triage, .devbook/domain/inbox/features.md#merge-into-a-task, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageAdviceStateTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxSomedayDoneNowTests, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.AzureFoundryInboxTriageAdvisorTests]
 ```
 
@@ -414,10 +405,17 @@ settles what is sent, and when.
 - **Group into a plan.** A plan name, and the other unprocessed captures that
   belong with this one, with the reason. Its main act, **Make the plan**, opens
   the [batch](#route-a-batch-to-tasks) panel on the item and those captures.
-  **Dismiss** turns the card down. **Add to an existing plan…** is planned,
-  not yet built, and shows disabled until Tasks lists its plans to the Inbox
-  through a port. Picking one will tag the item and those captures with that
-  plan's `+tag`.
+  **Dismiss** turns the card down. **Add to an existing plan…** opens a picker
+  of the backlog's open plans by title, which Tasks lists to the Inbox through
+  the `IBacklogPlanSource` port. A plan is open while any of its Roadmap Items is
+  unfinished, by the rule the roadmap draws them with, and only a tag the route
+  accepts is offered. Picking one moves those captures and then the item to the backlog as
+  [Move to backlog](#route-to-tasks) does, a task per assigned repository, every
+  task wearing that plan's `+tag`. It never runs a plan import,
+  which would clear the plan's entries that have not started. A capture the
+  route refuses stops the run there, and the item stays on screen. The whole
+  addition is one decision to [undo](#undo-a-decision). With no open plan, the
+  picker says so and points at **Make the plan**.
 - **Someday, not now** or **Done in two minutes.** The clarify outcome the
   model reads the item as (local ADR 0054), with the reason. Its main act,
   **Keep for someday** or **Record as done**, takes [Someday](#route-to-brain)
@@ -431,8 +429,12 @@ settles what is sent, and when.
   down.
 
 The model is asked once per item per app session. **Ask again**, in the AI
-section, would ask again for the item shown and replace the cards; it is
-planned, not yet built.
+section, asks once more for the item shown. It is offered once the first answer
+is in, whether that answer held cards, held none or failed, and also when the
+reader has turned every card down. With no card left the section reads "No AI
+cards to show". While a call is out the button reads **Asking…** and is
+disabled. The cards on screen stay until the new answer replaces them, and a call
+that fails leaves them as they were. A card the reader dismissed for the item comes back only when the new answer carries it.
 
 The cards shown are numbered from **1** in that order, and each is taken with
 its number key, as a suggestion is. The rule-based suggestions are numbered after
@@ -447,7 +449,6 @@ the cards. A card the model has nothing to say about is not shown.
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#ai-triage-cards]
 related: [.devbook/domain/inbox/requirements.md#merge-into-a-task, .devbook/domain/inbox/features.md#archive, .devbook/domain/work/features.md#task-creation]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 ```
 
 A capture that repeats a task already in the backlog is folded into that task
@@ -462,8 +463,7 @@ decision](#undo-a-decision)).
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#undo-a-decision, .devbook/domain/inbox/features.md#triage-mode]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.UndoOutlastsSyncEchoTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxUndoRouteTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.CreatePlanUndoAcrossRoadmapTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Undoing_a_plan_with_a_project_note_takes_its_roadmap_item_back_too]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.UndoOutlastsSyncEchoTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxUndoRouteTests, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.CreatePlanUndoAcrossRoadmapTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Undoing_a_plan_with_a_project_note_takes_its_roadmap_item_back_too]
 ```
 
 ```mermaid
@@ -485,7 +485,9 @@ app closes:
 - merge into a task;
 - To Brain and Someday;
 - Done now;
-- Waiting for, which is undone as Move to backlog is.
+- Waiting for, which is undone as Move to backlog is;
+- To Event;
+- Add to an existing plan, undone as Move to backlog is, every capture at once.
 
 Four decisions reach outside the Inbox, and undoing them is bounded by that:
 
@@ -524,7 +526,6 @@ by deciding again.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#inbox-zero, .devbook/domain/inbox/features.md#defer]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 ```
 
 The pane [reports the session](requirements.md#requirement-an-emptied-slice-reports-the-session) when nothing in the unfiled Inbox is still
@@ -553,7 +554,6 @@ shows its own empty state.
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#ai-triage-cards]
 related: [.devbook/arc42/adr/0023-inbox-items-may-be-read-by-the-foundry-model.md, .devbook/domain/inbox/requirements.md#ai-triage-pass, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/domain/inbox/features.md#merge-into-a-task, .devbook/domain/inbox/features.md#undo-a-decision]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.TriagePassApplyTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriagePassDraftTests]
 ```
 
@@ -642,7 +642,6 @@ the entries Move to backlog makes.
 ```meta
 type: feature
 related: [.devbook/domain/inbox/requirements.md#classification-and-enrichment, .devbook/domain/inbox/domain.md#classification]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 setting: .devbook/domain/inbox/context.md#inbox-routing-rules
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
@@ -685,8 +684,9 @@ The × on a chip turns it down, and
 [it does not come back](requirements.md#requirement-a-turned-down-suggestion-does-not-come-back).
 [A decided item is offered nothing](domain.invariants.md#invariant-a-decided-item-is-offered-nothing).
 
-Enriching an item with links to related tasks or knowledge notes is modelled
-and not built.
+Enriching an item with links to related knowledge notes is modelled and not
+built. Related items and tasks are built ([Related items and
+tasks](#related-items-and-tasks)).
 
 These suggestions are rules, not AI, with or without a model configured. A model
 may also read the item, in triage only
@@ -694,6 +694,36 @@ may also read the item, in triage only
 Its proposals are the [AI triage cards](#ai-triage-cards) and the
 [AI triage pass](#ai-triage-pass). In triage the suggestions are numbered after
 the AI cards.
+
+### Related items and tasks
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/domain.md#classification, .devbook/domain/inbox/features.md#undo-a-decision, .devbook/domain/inbox/features.md#merge-into-a-task]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RelationFinderTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RelationActsTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.The_detail_lists_related_items_and_tasks_with_their_reasons_and_offers_the_two_acts, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.An_open_item_with_nothing_related_says_so_and_a_decided_one_offers_neither_act]
+```
+
+The detail's **Related** section shows what the item already has to do with the
+rest of the queue and the backlog, so a capture filed twice is caught before it
+becomes a second task. Each row says why, in the strongest reason that holds:
+
+- another Inbox item with the same link, nearly the same title, or on the same
+  site (on GitHub and GitLab, the same repository), with that item's status;
+- a task routed from this item, one with the same link, or one filed as an issue
+  the item names, marked Open or Done.
+
+An item row opens that item. With nothing related, an open item's section says
+so and a decided item shows none. While the item is open, two acts sit under the rows:
+
+- **Archive as duplicate of…** picks the item this one repeats and archives this
+  one as a duplicate of it or, where that item is itself a duplicate, of the item
+  at the root of its chain. A circular chain is refused.
+- **Link to task…** picks a task that already carries the item, the related ones
+  first (Done ones too) and then every open task, and
+  records the item as routed to it, without making a new task.
+
+Both are decisions of the session and can be undone ([Undo a
+decision](#undo-a-decision)). Reading writes nothing.
 
 ## Routing
 
@@ -811,7 +841,7 @@ and a failure on the Tasks side leaves it open:
 ```meta
 type: sub-feature
 aliases: [To Event]
-feature-flag: [.devbook/domain/inbox/context.md#inbox-pane, .devbook/domain/events/context.md#events-area]
+feature-flag: .devbook/domain/events/context.md#events-area
 related: [.devbook/domain/inbox/requirements.md#route-to-event, .devbook/domain/events/features.md#to-event-route, .devbook/domain/events/domain.md#knowledge-event, .devbook/domain/events/domain.md#event-series, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/inbox/domain.md#event-facts]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxEventTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests]
 ```
@@ -886,7 +916,6 @@ the option is disabled, and hovering it gives the Brain's own reason.
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#route-to-tasks, .devbook/domain/inbox/features.md#act-on-several-at-once]
 related: [.devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/requirements.md#route-a-batch-to-tasks, .devbook/domain/work/features.md#import, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBacklogTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests]
 ```
 
@@ -929,7 +958,6 @@ duplicate them.
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks]
 related: [.devbook/domain/inbox/domain.md#dependency-tier, .devbook/domain/inbox/domain.md#batch, .devbook/domain/work/features.md#import]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.ProposeBatchTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.DependencyProposalTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxBatchOrderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBatchDependencyImportTests]
 ```
 
@@ -956,7 +984,6 @@ Cancel changes nothing.
 type: sub-feature
 depends-on: [.devbook/domain/inbox/features.md#before-you-route, .devbook/domain/inbox/features.md#create-plan-from-an-item]
 related: [.devbook/domain/inbox/domain.md#dependency-tier, .devbook/domain/inbox/requirements.md#order-a-batch-with-the-drafter, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.InferBatchOrderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxRouteDraftTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBacklogTargetTests]
 ```
 
@@ -989,7 +1016,6 @@ without the ask.
 type: sub-feature
 aliases: [Route to Devbook, To Brain]
 related: [.devbook/domain/brain/features.md#knowledge-capture, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/inbox/requirements.md#route-to-brain, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0025-notes-ride-the-task-feed.md]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBrainTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBrainTargetTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, unit:dotnet:Backlog.Infrastructure.Devbook.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests.Keep_as_knowledge_says_why_it_cannot_be_taken_while_no_brain_is_set]
 ```
 
@@ -1045,7 +1071,6 @@ keeps nothing of it but the record.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/domain.md#inbox-item]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.DeferAndResurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Deferring_with_a_date_moves_the_row_to_the_deferred_slice_and_counts_it_there, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeInboxWiringTests.Every_opening_of_the_inbox_runs_the_resurface_sweep]
 ```
 
@@ -1103,8 +1128,7 @@ tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.InboxToolsTests, unit:d
 
 Let an assistant file captures elsewhere, such as conference notes into the Brain,
 without opening the pane or the database, and capture an action it hears so it
-reaches clarify (local ADR 0054). The app's MCP server carries four tools, behind
-the Inbox pane's switch:
+reaches clarify (local ADR 0054). The app's MCP server always carries four tools:
 
 | Tool | Does |
 | --- | --- |
@@ -1143,7 +1167,6 @@ long, and raise configurable alerts when the queue exceeds a threshold.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/requirements.md#queue-health, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBrainTargetTests]
 ```
 
@@ -1407,7 +1430,6 @@ line is then written as the composer always writes one, on the phone first.
 ```meta
 type: sub-feature
 related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/domain/inbox/features.md#filter-by-content-kind, .devbook/domain/inbox/requirements.md#notes-on-the-desktop]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 ```
 
 A note and a meeting each show their kind on their row, with a mark of their

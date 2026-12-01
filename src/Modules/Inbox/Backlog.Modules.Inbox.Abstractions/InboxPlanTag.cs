@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Backlog.Modules.Inbox.Abstractions;
 
@@ -7,8 +8,27 @@ namespace Backlog.Modules.Inbox.Abstractions;
 /// id on the end. Published so the pane can show a batch's tag before the
 /// module has minted it — the slug is known up front, the digits are not.
 /// </summary>
-public static class InboxPlanTag
+public static partial class InboxPlanTag
 {
+    /// <summary>
+    /// An existing plan's tag as a route writes it — trimmed, wearing its
+    /// <c>+</c> — or null when entry text cannot carry it as one: a <c>+</c>, a
+    /// letter or digit, then letters, digits, hyphens and underscores. The one
+    /// rule both sides of "Add to an existing plan…" read: the route refuses any
+    /// other tag, so the picker never offers one.
+    /// </summary>
+    public static string? Existing(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var trimmed = raw.Trim();
+        var tag = trimmed.StartsWith('+') ? trimmed : "+" + trimmed;
+        return ExistingShape().IsMatch(tag) ? tag : null;
+    }
+
+    [GeneratedRegex(@"^\+[A-Za-z0-9][A-Za-z0-9_-]*$")]
+    private static partial Regex ExistingShape();
+
     /// <summary>The longest tag the slug becomes, suffix included. Long enough
     /// to keep a title recognisable on the metadata line, short enough that the
     /// line stays one.</summary>

@@ -275,7 +275,7 @@ Goals defines neither mark: it names a pull request by its repository and number
 
 ```meta
 type: feature
-related: [.devbook/domain/goals/requirements.md#the-weekly-review, .devbook/domain/goals/context.md#weekly-review, .devbook/domain/inbox/context.md#inbox-pane, .devbook/domain/work/features.md#next-actions, .devbook/domain/work/features.md#archiving-a-finished-plans-project-note, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/domain/goals/requirements.md#the-weekly-review, .devbook/domain/goals/context.md#weekly-review, .devbook/domain/work/features.md#next-actions, .devbook/domain/work/features.md#archiving-a-finished-plans-project-note, .devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
 tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewChecklistBuilderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.WeeklyReviewSurfaceTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_weekly_review_takes_the_screen_over_the_view_and_a_second_press_returns_to_it]
 ```
 

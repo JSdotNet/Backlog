@@ -34,18 +34,7 @@ flowchart LR
     T -->|archives| A["Archived"]
 ```
 
-## Inbox pane
-
-```meta
-type: feature-flag
-key: inbox-pane
-default: off
-related: [".devbook/domain/inbox/features.md#incoming-queue", ".devbook/domain/capture/features.md#run-capture-now", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md"]
-```
-
-Turning it on shows the Inbox option in the Home shell's header, the only way to reach the incoming queue on the desktop. It gives the Inbox the whole screen in place of the main view. Pressed again, it returns to that view (local ADR 0022, amendment of 2026-10-12). The flag also shows the Inbox page of the settings screen, where the [routing rules](#inbox-routing-rules) are written.
-
-It ships off and marked `DEV` while triage is under construction. The key is the Inbox's own, `InboxFeatures.Pane`, because the Shell and the Inbox settings page both read it. `AppFeatures.InboxPane` names the same key for the Shell. The settings screen lists it from the feature catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`. The flag is retired when the Inbox is released, and the Inbox option then always shows.
+The Inbox is always on. The Inbox option in the Home shell's header is the way to the [incoming queue](features.md#incoming-queue) on the desktop, and the settings screen always carries the Inbox page where the [routing rules](#inbox-routing-rules) are written. The `inbox-pane` flag switched all of it while triage was built and is retired. A `features.json` that still names it loads, and the next save leaves the key out ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
 
 ## Inbox routing rules
 
@@ -77,7 +66,7 @@ The rules are written in the one card of the Inbox page of Settings, Inbox
 routing rules. The page's headline counts the rules in force:
 `2 routing rules sort what lands in the Inbox.`, or
 `No routing rules yet; everything lands in the Inbox unsorted.` A refused set
-does not move it. The page shows only while the [Inbox pane](#inbox-pane) is on.
+does not move it.
 
 The whole set is refused when one line does not read, and the message names that
 line. So the rules in use are always the last set that read. They are the
@@ -88,4 +77,4 @@ per-user settings, and never synced.
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
 
-- `InboxTools`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, behind the [`inbox-pane`](#inbox-pane) flag.
+- `InboxTools`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.

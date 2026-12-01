@@ -20,6 +20,9 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class SettingsSectionRenderingTests
 {
+    /// <summary>An opt-in key off by default, for a fake section that needs one.</summary>
+    private const string WeeklyReview = Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview;
+
     internal static readonly string[] AppWidePages = ["Features", "Storage & backup", "Repositories", "MCP server"];
 
     [Fact]
@@ -58,7 +61,7 @@ public sealed class SettingsSectionRenderingTests
     public void A_section_behind_a_feature_that_is_off_is_offered_as_Off()
     {
         using var settings = RenderSettings(
-            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: AppFeatures.InboxPane));
+            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: WeeklyReview));
 
         Assert.Equal([.. AppWidePages, "Sooner"], Tabs(settings.Component));
         Assert.Equal("Off", SettingsMenu.Badge(settings.Component, "sooner"));
@@ -68,7 +71,7 @@ public sealed class SettingsSectionRenderingTests
     public void Opening_a_switched_off_section_shows_a_note_pointing_at_the_Features_page_instead_of_its_component()
     {
         using var settings = RenderSettings(
-            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: AppFeatures.InboxPane));
+            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: WeeklyReview));
 
         OpenTab(settings.Component, "Sooner");
 
@@ -76,7 +79,7 @@ public sealed class SettingsSectionRenderingTests
         Assert.Null(panel.QuerySelector("[data-testid='sooner-section']"));
         var note = panel.QuerySelector("[data-testid='settings-feature-off']")!;
         Assert.Equal(
-            "Inbox pane is turned off. Turn it on on the Features page to use these settings.",
+            "Weekly review is turned off. Turn it on on the Features page to use these settings.",
             Normalize(note.TextContent));
         var link = note.QuerySelector("a")!;
         Assert.Equal("Features page", link.TextContent.Trim());
@@ -87,12 +90,12 @@ public sealed class SettingsSectionRenderingTests
     public void Switching_a_sections_feature_off_keeps_its_page_and_swaps_it_for_the_note()
     {
         using var settings = RenderSettings(
-            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: AppFeatures.InboxPane),
-            inboxPane: true);
+            new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: WeeklyReview),
+            weeklyReview: true);
         OpenTab(settings.Component, "Sooner");
         Assert.Null(SettingsMenu.Badge(settings.Component, "sooner"));
 
-        SwitchFeature(settings.Component, "Inbox pane", on: false);
+        SwitchFeature(settings.Component, "Weekly review", on: false);
 
         Assert.Equal([.. AppWidePages, "Sooner"], Tabs(settings.Component));
         Assert.Equal("Features", SettingsMenu.Current(settings.Component));
@@ -101,7 +104,7 @@ public sealed class SettingsSectionRenderingTests
         Assert.Null(panel.QuerySelector("[data-testid='sooner-section']"));
         Assert.NotNull(panel.QuerySelector("[data-testid='settings-feature-off']"));
 
-        SwitchFeature(settings.Component, "Inbox pane", on: true);
+        SwitchFeature(settings.Component, "Weekly review", on: true);
 
         Assert.Null(SettingsMenu.Badge(settings.Component, "sooner"));
         panel = settings.Component.Find("section[aria-label='Sooner settings']");
@@ -118,7 +121,7 @@ public sealed class SettingsSectionRenderingTests
 
         Assert.Equal($"{on}/{AppFeatures.All.Count}", SettingsMenu.Badge(settings.Component, "features"));
 
-        SwitchFeature(settings.Component, "Inbox pane", on: true);
+        SwitchFeature(settings.Component, "Weekly review", on: true);
 
         Assert.Equal($"{on + 1}/{AppFeatures.All.Count}", SettingsMenu.Badge(settings.Component, "features"));
     }
@@ -143,7 +146,7 @@ public sealed class SettingsSectionRenderingTests
     [Fact]
     public void A_feature_switched_off_elsewhere_moves_the_screen_off_an_app_wide_page_it_withdraws()
     {
-        using var settings = RenderSettings([], inboxPane: false, usageMetrics: true);
+        using var settings = RenderSettings([], weeklyReview: false, usageMetrics: true);
         SettingsMenu.Open(settings.Component, "AI providers");
 
         var features = settings.TestContext.Services.GetRequiredService<IAppFeatureSettings>();
@@ -167,7 +170,7 @@ public sealed class SettingsSectionRenderingTests
     [Fact]
     public void The_GitHub_accounts_page_counts_the_accounts_and_follows_a_change()
     {
-        using var settings = RenderSettings([], inboxPane: false, usageMetrics: true);
+        using var settings = RenderSettings([], weeklyReview: false, usageMetrics: true);
         Assert.Equal("0", SettingsMenu.Badge(settings.Component, "accounts"));
 
         var github = settings.TestContext.Services.GetRequiredService<GitHubIntegration>();
@@ -180,7 +183,7 @@ public sealed class SettingsSectionRenderingTests
     [Fact]
     public void The_AI_providers_page_counts_the_providers_set_up_out_of_three_and_follows_each()
     {
-        using var settings = RenderSettings([], inboxPane: false, usageMetrics: true, aiAssistant: true);
+        using var settings = RenderSettings([], weeklyReview: false, usageMetrics: true, aiAssistant: true);
         Assert.Equal("0/3", SettingsMenu.Badge(settings.Component, "ai"));
 
         var claude = settings.TestContext.Services.GetRequiredService<ClaudeSettingsStore>();
@@ -207,7 +210,7 @@ public sealed class SettingsSectionRenderingTests
     [Fact]
     public void With_usage_metrics_off_the_AI_badge_counts_Azure_Foundry_alone_and_agrees_with_the_headline()
     {
-        using var settings = RenderSettings([], inboxPane: false, aiAssistant: true);
+        using var settings = RenderSettings([], weeklyReview: false, aiAssistant: true);
 
         var claude = settings.TestContext.Services.GetRequiredService<ClaudeSettingsStore>();
         Assert.Null(claude.SetAdminApiKey(claude.Current.Accounts[0].Id, "sk-ant-admin01-key"));
@@ -234,7 +237,7 @@ public sealed class SettingsSectionRenderingTests
     [Fact]
     public void With_the_AI_assistant_off_the_AI_badge_counts_the_two_usage_providers_and_agrees_with_the_headline()
     {
-        using var settings = RenderSettings([], inboxPane: false, usageMetrics: true);
+        using var settings = RenderSettings([], weeklyReview: false, usageMetrics: true);
 
         var foundry = settings.TestContext.Services.GetRequiredService<AzureFoundrySettingsStore>();
         Assert.Null(foundry.SetConnection("https://example.openai.azure.com", "gpt", "key", null));
@@ -256,7 +259,7 @@ public sealed class SettingsSectionRenderingTests
     public void The_AI_badge_holds_through_a_GitHub_connection_re_check()
     {
         var probe = new GatedProbe();
-        using var settings = RenderSettings([], inboxPane: false, usageMetrics: true, probe: probe);
+        using var settings = RenderSettings([], weeklyReview: false, usageMetrics: true, probe: probe);
 
         settings.Component.WaitForAssertion(() =>
             Assert.Equal("1/2", SettingsMenu.Badge(settings.Component, "ai")));
@@ -279,7 +282,7 @@ public sealed class SettingsSectionRenderingTests
         var source = new CountingBadgeSource { Badge = "4" };
         using var settings = RenderSettings(
             [new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), BadgeSource: typeof(CountingBadgeSource))],
-            inboxPane: false,
+            weeklyReview: false,
             services: services => services.AddSingleton(source));
 
         Assert.Equal("4", SettingsMenu.Badge(settings.Component, "sooner"));
@@ -295,8 +298,8 @@ public sealed class SettingsSectionRenderingTests
     {
         var source = new CountingBadgeSource { Badge = "4" };
         using var settings = RenderSettings(
-            [new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: AppFeatures.InboxPane, BadgeSource: typeof(CountingBadgeSource))],
-            inboxPane: false,
+            [new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection), FeatureKey: WeeklyReview, BadgeSource: typeof(CountingBadgeSource))],
+            weeklyReview: false,
             services: services => services.AddSingleton(source));
 
         Assert.Equal("Off", SettingsMenu.Badge(settings.Component, "sooner"));
@@ -313,8 +316,8 @@ public sealed class SettingsSectionRenderingTests
 
     /// <summary>A module page's own badge source, registered by the call that
     /// registers the page: the Inbox's rule count, in the one menu the wide layout
-    /// and the phone list both draw, moving when a rule is written and giving way
-    /// to Off while the pane is switched off.</summary>
+    /// and the phone list both draw, moving when a rule is written. The Inbox has no
+    /// flag, so nothing turns the count into Off.</summary>
     [Fact]
     public void The_inbox_page_draws_its_rule_count_and_follows_it()
     {
@@ -322,7 +325,7 @@ public sealed class SettingsSectionRenderingTests
         using var temp = new TemporaryDirectory("backlog-settings-badge-tests");
         using var settings = RenderSettings(
             [],
-            inboxPane: true,
+            weeklyReview: false,
             services: services =>
             {
                 rules = new(temp.Combine("inbox-routing-rules.json"));
@@ -336,10 +339,6 @@ public sealed class SettingsSectionRenderingTests
         Assert.Null(rules!.SetRules("#bug => JSdotNet/Bugs\n#docs => JSdotNet/Docs"));
         settings.Component.WaitForAssertion(() =>
             Assert.Equal("2", SettingsMenu.Badge(settings.Component, "inbox")));
-
-        SwitchFeature(settings.Component, "Inbox pane", on: false);
-        settings.Component.WaitForAssertion(() =>
-            Assert.Equal("Off", SettingsMenu.Badge(settings.Component, "inbox")));
     }
 
     public sealed class CountingBadgeSource : ISettingsBadgeSource
@@ -444,7 +443,7 @@ public sealed class SettingsSectionRenderingTests
     {
         using var settings = RenderSettings(
             [new SettingsSection("sooner", "Sooner", 10, typeof(SoonerSection))],
-            inboxPane: false,
+            weeklyReview: false,
             navigateTo: "settings?page=sooner");
 
         Assert.Equal("Sooner", SettingsMenu.Current(settings.Component));
@@ -573,7 +572,7 @@ public sealed class SettingsSectionRenderingTests
     [Fact]
     public void An_older_query_link_names_a_page_too()
     {
-        using var settings = RenderSettings([], inboxPane: false, navigateTo: "settings?page=storage");
+        using var settings = RenderSettings([], weeklyReview: false, navigateTo: "settings?page=storage");
 
         Assert.Contains("settings-frame--page", settings.Component.Find("[data-testid='settings-frame']").ClassList);
     }
@@ -620,19 +619,19 @@ public sealed class SettingsSectionRenderingTests
         SettingsMenu.Open(component, title);
 
     internal static SettingsRenderContext RenderSettings(params SettingsSection[] sections) =>
-        RenderSettings(sections, inboxPane: false);
+        RenderSettings(sections, weeklyReview: false);
 
-    private static SettingsRenderContext RenderSettings(SettingsSection section, bool inboxPane) =>
-        RenderSettings([section], inboxPane);
+    private static SettingsRenderContext RenderSettings(SettingsSection section, bool weeklyReview) =>
+        RenderSettings([section], weeklyReview);
 
     /// <summary>The screen with no registered section, with what
     /// <paramref name="services"/> adds composed beside the rest.</summary>
     internal static SettingsRenderContext RenderSettings(Action<IServiceCollection> services, string? navigateTo = null) =>
-        RenderSettings([], inboxPane: false, navigateTo: navigateTo, services: services);
+        RenderSettings([], weeklyReview: false, navigateTo: navigateTo, services: services);
 
     private static SettingsRenderContext RenderSettings(
         SettingsSection[] sections,
-        bool inboxPane,
+        bool weeklyReview,
         string? navigateTo = null,
         bool usageMetrics = false,
         Action<IServiceCollection>? services = null,
@@ -647,7 +646,7 @@ public sealed class SettingsSectionRenderingTests
         _ = features.SetEnabled(TasksFeatures.GitHubIntegration, false);
         _ = features.SetEnabled(AppFeatures.AiAssistant, aiAssistant);
         _ = features.SetEnabled(AppFeatures.UsageMetrics, usageMetrics);
-        _ = features.SetEnabled(AppFeatures.InboxPane, inboxPane);
+        _ = features.SetEnabled(WeeklyReview, weeklyReview);
 
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"), () => Path.Combine(root, "workspace"));
 

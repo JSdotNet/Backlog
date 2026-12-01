@@ -265,7 +265,6 @@ configurable schedule, with retry/backoff and failure logging.
 ```meta
 type: sub-feature
 related: [.devbook/domain/capture/domain.md#source-adapter, .devbook/domain/inbox/features.md#incoming-queue]
-feature-flag: .devbook/domain/inbox/context.md#inbox-pane
 ```
 
 The reader runs the monitors on demand from the Inbox, without waiting for a
@@ -313,7 +312,7 @@ monitor does not compare the page between runs. There is no folder filing and no
 
 ```meta
 type: sub-feature
-feature-flag: [.devbook/domain/inbox/context.md#inbox-pane, .devbook/domain/events/context.md#events-area]
+feature-flag: .devbook/domain/events/context.md#events-area
 related: [.devbook/domain/capture/requirements.md#event-page-monitor, .devbook/domain/capture/domain.md#event-facts, .devbook/domain/capture/context.md#capture-sources, .devbook/domain/events/features.md#to-event-route, .devbook/domain/inbox/features.md#route-to-event]
 ```
 
