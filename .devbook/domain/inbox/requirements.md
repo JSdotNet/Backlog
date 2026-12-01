@@ -1977,6 +1977,28 @@ The desktop SHALL append each line of a journal item that the Brain's file for i
 - **Then** the day's file holds each line once, the second appended with `#phone`
 - **And** the journal item is still on the phone
 
+### Requirement: A share through Journal is a line in today's journal
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_journal, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_before_the_app_was_drawn_is_added_to_the_journal_once, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_second_share_is_appended_under_the_first, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_is_attached_and_its_line_reads_the_file_name, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_with_no_signal_is_kept_on_the_phone_and_waits_to_sync, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_through_the_capture_entry_still_captures_to_the_inbox]
+```
+
+The phone SHALL offer a Journal entry in the share sheet beside the capture one. A share through it SHALL write the shared text or link into today's journal item as a `- HH:MM` line stamped with the time now, with no life tag and no task mark, and keep it on the phone before it is sent. A shared photo SHALL be attached to the item under the line's time, and a share with no words SHALL read the photo's file name.
+
+#### Scenario: A link shared with no signal
+
+- **Given** the phone offline at 09:12
+- **When** the reader shares a link to Journal from the browser
+- **Then** today's journal item ends `- 09:12` and the link, the Journal tab opens on today, and it says Waiting to sync
+- **And** nothing reaches the Inbox
+
+#### Scenario: A photo shared from the gallery
+
+- **Given** the reader at 09:12 with no journal item for today
+- **When** the reader shares `IMG_2041.jpg` to Journal
+- **Then** today's journal item reads `- 09:12 IMG_2041.jpg` and holds the photo as `09-12 IMG_2041.jpg`
+
 ### Requirement: The Journal tab writes a stamped line into today's journal
 
 ```meta
