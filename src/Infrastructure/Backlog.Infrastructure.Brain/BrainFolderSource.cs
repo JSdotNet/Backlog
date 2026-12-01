@@ -120,6 +120,7 @@ public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSour
             tabs.Add(new DevbookTab(folder ?? CollectionKey(collection.Collection), collection.Collection.Name, collection.Collection.Dated)
             {
                 Chapters = chapters,
+                NoteType = collection.Collection.Type,
                 Excluded = excluded,
                 StartsGroup = index == 0,
                 ListsFolder = folder is not null

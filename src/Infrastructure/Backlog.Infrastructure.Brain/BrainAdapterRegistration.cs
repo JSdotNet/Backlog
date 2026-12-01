@@ -78,6 +78,10 @@ public static class BrainAdapterRegistration
         // tasks or roadmap list, and a finished project note moved to the archive.
         services.AddSingleton<IBrainNoteLinkWriter>(sp => new BrainNoteLinkWriter(sp.GetRequiredService<BrainFolderSource>()));
 
+        // The Books shelf (local ADR 0076 §6): every book note, and the rating,
+        // note, Mark as read and Add book it writes into a book's own file.
+        services.AddSingleton<IBrainBookShelf>(sp => new BrainBookShelf(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
+
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's
         // devbook shows its owner "From your Brain" and nothing is written there.

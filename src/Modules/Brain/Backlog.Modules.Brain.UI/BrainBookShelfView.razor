@@ -1,0 +1,498 @@
+@implements IDisposable
+@using global::Backlog.UI.Components.Badges
+@using global::Backlog.UI.Components.Data
+
+@*
+    The Books collection as a shelf (local ADR 0076 §6,
+    .devbook/domain/brain/features.md#books; the design canvas's artboards
+    "Books — shelf" and "Books — one book"): Read and Wishlist with their counts,
+    a search, Author and Series chips, the table, the selected book beside it, and
+    Add book. Everything it shows is read from the book notes and every change is
+    written back into one of them, through IBrainBookShelf; the view keeps nothing
+    of its own but what is selected and typed.
+*@
+
+<div class="brain-books" data-testid="brain-books">
+    <div class="brain-books__header">
+        <RadioGroup TValue="BrainBookStatus"
+                    Options="@Lists"
+                    Value="@_list"
+                    ValueChanged="PickList"
+                    AriaLabel="List"
+                    CssClass="brain-books__lists"
+                    OptionTestId="@(list => $"brain-books-list-{ListKey(list)}")"
+                    TestId="brain-books-lists">
+            <OptionContent Context="list">@ListLabel(list) <Badge BaseClass="brain-books__count" Kind="" TestId="@($"brain-books-count-{ListKey(list)}")">· @Count(list)</Badge></OptionContent>
+        </RadioGroup>
+        <AppButton Variant="ButtonVariant.Primary"
+                   CssClass="brain-books__add"
+                   OnClick="OpenAdd"
+                   TestId="brain-books-add">Add book</AppButton>
+    </div>
+
+    <Alert Message="@_error" TestId="brain-books-error" Role="alert" />
+
+    <div class="brain-books__body">
+        <section class="brain-books__list" aria-label="Books">
+            <div class="brain-books__filters">
+                <SearchBox Value="@_search"
+                           ValueChanged="OnSearch"
+                           Placeholder="Title, author or series"
+                           AriaLabel="Search books"
+                           DebounceMilliseconds="0"
+                           CssClass="brain-books__search"
+                           TestId="brain-books-search" />
+                <div class="brain-books__filter">
+                    <span class="brain-books__filter-label" id="brain-books-author-label">Author</span>
+                    <RadioGroup TValue="string"
+                                Options="@AuthorOptions"
+                                Value="@(_author ?? string.Empty)"
+                                ValueChanged="PickAuthor"
+                                OptionLabel="@(author => author.Length == 0 ? "All" : author)"
+                                AriaLabel="Filter by author"
+                                CssClass="brain-books__chips"
+                                OptionTestId="@(author => $"brain-books-author-{Slug(author)}")"
+                                TestId="brain-books-authors" />
+                </div>
+                <div class="brain-books__filter">
+                    <span class="brain-books__filter-label">Series</span>
+                    <RadioGroup TValue="string"
+                                Options="@SeriesOptions"
+                                Value="@(_series ?? string.Empty)"
+                                ValueChanged="PickSeries"
+                                OptionLabel="@SeriesLabel"
+                                AriaLabel="Filter by series"
+                                CssClass="brain-books__chips"
+                                OptionTestId="@(series => $"brain-books-series-{Slug(series)}")"
+                                TestId="brain-books-series" />
+                </div>
+            </div>
+
+            <DataTable TItem="BrainBook"
+                       Items="@Shown"
+                       Columns="@Columns"
+                       RowKey="@(book => book.Path)"
+                       RowCssClass="@(book => string.Equals(book.Path, Selected?.Path, StringComparison.Ordinal) ? "brain-books__row--selected" : null)"
+                       AriaLabel="Books"
+                       EmptyMessage="@(_loaded ? "No books match these filters." : "Reading the shelf…")"
+                       RowNoun="book"
+                       CssClass="brain-books__table"
+                       TestId="brain-books-table">
+                <Row Context="book">
+                    <td>
+                        <AppButton Variant="ButtonVariant.None"
+                                   BaseClass="brain-books__pick"
+                                   OnClick="@(() => Select(book))"
+                                   TestId="@($"brain-books-row-{Slug(book.Path)}")">
+                            <span class="brain-books__title">@book.Title</span>
+                            <span class="brain-books__line">@book.NoteLine</span>
+                        </AppButton>
+                    </td>
+                    <td>@SeriesLine(book)</td>
+                    <td>@(book.Author ?? "—")</td>
+                    @if (_list == BrainBookStatus.Read)
+                    {
+                        <td class="brain-books__stars" data-testid="brain-books-rating">
+                            <span aria-hidden="true">@Stars(book.Rating)</span>
+                            <span class="sr-only">@(book.Rating is { } rating ? $"{rating} of 5" : "Not rated")</span>
+                        </td>
+                    }
+                </Row>
+            </DataTable>
+        </section>
+
+        @if (Selected is { } book)
+        {
+            <aside class="brain-books__detail" aria-label="Selected book" data-testid="brain-books-detail">
+                <div class="brain-books__detail-head">
+                    <h2 class="brain-books__detail-title" data-testid="brain-books-detail-title">@book.Title</h2>
+                    <span class="brain-books__detail-by">@(book.Author ?? "Unknown author") · @SeriesLine(book)</span>
+                </div>
+
+                @if (book.Status == BrainBookStatus.Read)
+                {
+                    <div class="brain-books__rating">
+                        <span class="brain-books__heading">Rating</span>
+                        <RadioGroup TValue="int"
+                                    Options="@Ratings"
+                                    Value="@(book.Rating ?? 0)"
+                                    ValueChanged="@(stars => RateAsync(book, stars))"
+                                    AriaLabel="Rating"
+                                    OptionVariantClass=""
+                                    OptionCssClass="brain-books__star"
+                                    CheckedOptionCssClass="brain-books__star brain-books__star--checked"
+                                    OptionTestId="@(stars => $"brain-books-star-{stars}")"
+                                    TestId="brain-books-stars">
+                            <OptionContent Context="stars"><span aria-hidden="true" class="@(stars <= (book.Rating ?? 0) ? "brain-books__glyph brain-books__glyph--on" : "brain-books__glyph")">★</span><span class="sr-only">@stars of 5</span></OptionContent>
+                        </RadioGroup>
+                    </div>
+                    @if (book.ReadMonths.Count > 0)
+                    {
+                        <span class="brain-books__read" data-testid="brain-books-read">Read @string.Join(", ", book.ReadMonths)</span>
+                    }
+                }
+                else
+                {
+                    <AppButton Variant="ButtonVariant.Primary"
+                               CssClass="brain-books__mark-read"
+                               OnClick="@(() => MarkReadAsync(book))"
+                               Busy="_busy"
+                               BusyLabel="Saving"
+                               TestId="brain-books-mark-read">Mark as read</AppButton>
+                }
+
+                <div class="brain-books__note" @onfocusout="@(() => SaveNoteAsync(book))">
+                    <TextArea Label="Note"
+                              @bind-Value="_noteDraft"
+                              Rows="5"
+                              HelpText="Saved into the book's file when you leave the field."
+                              TestId="brain-books-note" />
+                </div>
+
+                <code class="brain-books__path" data-testid="brain-books-path">@book.Path</code>
+            </aside>
+        }
+    </div>
+</div>
+
+<Modal Open="@_adding"
+       OpenChanged="OnAddOpenChanged"
+       Title="Add book"
+       CssClass="brain-books-add"
+       TestId="brain-books-add-dialog">
+    <ChildContent>
+        <div class="brain-books-add__form">
+            <TextField Label="Title" @bind-Value="_newTitle" TestId="brain-books-add-title" />
+            <TextField Label="Author" @bind-Value="_newAuthor" TestId="brain-books-add-author" />
+            <div class="brain-books-add__series">
+                <TextField Label="Series" @bind-Value="_newSeries" HelpText="Empty for a standalone book." TestId="brain-books-add-series" />
+                <TextField Label="Index" @bind-Value="_newIndex" CssClass="brain-books-add__index" TestId="brain-books-add-index" />
+            </div>
+            <RadioGroup TValue="BrainBookStatus"
+                        Options="@Lists"
+                        @bind-Value="_newStatus"
+                        OptionLabel="@ListLabel"
+                        AriaLabel="Read or Wishlist"
+                        OptionTestId="@(list => $"brain-books-add-{ListKey(list)}")"
+                        TestId="brain-books-add-status" />
+            <Alert Message="@_addError" TestId="brain-books-add-error" Role="alert" />
+            <ButtonGroup AriaLabel="Add book actions" CssClass="brain-books-add__actions" TestId="brain-books-add-actions">
+                <AppButton Variant="ButtonVariant.Primary"
+                           OnClick="AddAsync"
+                           Disabled="@(string.IsNullOrWhiteSpace(_newTitle) || _busy)"
+                           Busy="_busy"
+                           BusyLabel="Adding"
+                           TestId="brain-books-add-save">Add book</AppButton>
+                <AppButton Variant="ButtonVariant.Ghost"
+                           Disabled="_busy"
+                           OnClick="CloseAdd"
+                           TestId="brain-books-add-cancel">Cancel</AppButton>
+            </ButtonGroup>
+        </div>
+    </ChildContent>
+</Modal>
+
+@code {
+    private static readonly IReadOnlyList<BrainBookStatus> Lists = [BrainBookStatus.Read, BrainBookStatus.Wishlist];
+    private static readonly IReadOnlyList<int> Ratings = [1, 2, 3, 4, 5];
+
+    /// <summary>The Series chip that picks the books in no series.</summary>
+    private const string StandaloneKey = "\u0001standalone";
+
+    /// <summary>The shelf every book is read from and written through.</summary>
+    [Parameter, EditorRequired]
+    public IBrainBookShelf Shelf { get; set; } = null!;
+
+    /// <summary>The Brain's source, whose change — a write here, a sync, an edit in
+    /// another editor — reads the shelf again.</summary>
+    [Parameter]
+    public IDevbookPersonalSource? Source { get; set; }
+
+    private IReadOnlyList<BrainBook> _books = [];
+    private bool _loaded;
+    private BrainBookStatus _list = BrainBookStatus.Read;
+    private string? _search;
+    private string? _author;
+    private string? _series;
+    private string? _selectedPath;
+    private string? _noteDraft;
+    private string? _noteOf;
+    private string? _error;
+    private bool _busy;
+    private int _read;
+
+    private bool _adding;
+    private string? _newTitle;
+    private string? _newAuthor;
+    private string? _newSeries;
+    private string? _newIndex;
+    private BrainBookStatus _newStatus = BrainBookStatus.Wishlist;
+    private string? _addError;
+
+    private IDevbookPersonalSource? _subscribed;
+    private readonly SemaphoreSlim _writes = new(1, 1);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!ReferenceEquals(_subscribed, Source))
+        {
+            if (_subscribed is not null) _subscribed.Changed -= OnSourceChanged;
+            _subscribed = Source;
+            if (_subscribed is not null) _subscribed.Changed += OnSourceChanged;
+        }
+
+        if (!_loaded) await ReloadAsync();
+    }
+
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
+    {
+        await ReloadAsync();
+        StateHasChanged();
+    });
+
+    private async Task ReloadAsync()
+    {
+        var read = ++_read;
+        IReadOnlyList<BrainBook> books;
+        try
+        {
+            books = await Shelf.ReadAsync();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _error = $"The shelf could not be read: {exception.Message}";
+            return;
+        }
+
+        if (read != _read) return;
+        _books = books;
+        _loaded = true;
+        SyncNoteDraft();
+    }
+
+    private IEnumerable<BrainBook> InList => _books.Where(book => book.Status == _list);
+
+    private int Count(BrainBookStatus list) => _books.Count(book => book.Status == list);
+
+    private IReadOnlyList<string> AuthorOptions =>
+        [string.Empty, .. InList.Select(book => book.Author).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase)];
+
+    /// <summary>The series of the list's books, narrowed to the author picked, then
+    /// Standalone.</summary>
+    private IReadOnlyList<string> SeriesOptions =>
+        [string.Empty, .. ByAuthor.Select(book => book.Series).OfType<string>().Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase), StandaloneKey];
+
+    private IEnumerable<BrainBook> ByAuthor =>
+        InList.Where(book => _author is null || string.Equals(book.Author, _author, StringComparison.CurrentCultureIgnoreCase));
+
+    /// <summary>The rows: the list, the author, the series and the search, in the
+    /// shelf's order — by series and index, standalone last.</summary>
+    private IReadOnlyList<BrainBook> Shown =>
+        [.. ByAuthor
+            .Where(book => _series is null
+                || (_series == StandaloneKey ? book.Standalone : string.Equals(book.Series, _series, StringComparison.CurrentCultureIgnoreCase)))
+            .Where(Matches)];
+
+    private bool Matches(BrainBook book)
+    {
+        if (string.IsNullOrWhiteSpace(_search)) return true;
+
+        var search = _search.Trim();
+        return Contains(book.Title) || Contains(book.Author) || Contains(book.Series);
+
+        bool Contains(string? value) => value?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true;
+    }
+
+    private IReadOnlyList<DataTableColumn> Columns =>
+        _list == BrainBookStatus.Read
+            ? [new("Title"), new("Series"), new("Author"), new("Rating", "brain-books__stars")]
+            : [new("Title"), new("Series"), new("Author")];
+
+    /// <summary>The book on the side: the one picked, while it is on the list
+    /// shown, else the first row.</summary>
+    private BrainBook? Selected =>
+        Shown.FirstOrDefault(book => string.Equals(book.Path, _selectedPath, StringComparison.Ordinal)) ?? Shown.FirstOrDefault();
+
+    private void SyncNoteDraft()
+    {
+        var selected = Selected;
+        if (selected is null)
+        {
+            _noteOf = null;
+            _noteDraft = null;
+            return;
+        }
+
+        if (!string.Equals(_noteOf, selected.Path, StringComparison.Ordinal))
+        {
+            _noteOf = selected.Path;
+            _noteDraft = selected.Note;
+        }
+    }
+
+    private void Select(BrainBook book)
+    {
+        _selectedPath = book.Path;
+        SyncNoteDraft();
+    }
+
+    private void PickList(BrainBookStatus list)
+    {
+        _list = list;
+        _author = null;
+        _series = null;
+        SyncNoteDraft();
+    }
+
+    private void OnSearch(string? search)
+    {
+        _search = search;
+        SyncNoteDraft();
+    }
+
+    /// <summary>An author narrows the Series chips to theirs, so a series picked
+    /// under another author lets go.</summary>
+    private void PickAuthor(string author)
+    {
+        _author = author.Length == 0 ? null : author;
+        _series = null;
+        SyncNoteDraft();
+    }
+
+    private void PickSeries(string series)
+    {
+        _series = series.Length == 0 ? null : series;
+        SyncNoteDraft();
+    }
+
+    private async Task RateAsync(BrainBook book, int stars)
+    {
+        await WriteAsync(() => Shelf.SetRatingAsync(book.Path, stars));
+    }
+
+    private async Task MarkReadAsync(BrainBook book)
+    {
+        if (await WriteAsync(() => Shelf.MarkReadAsync(book.Path)))
+        {
+            _list = BrainBookStatus.Read;
+            _author = null;
+            _series = null;
+            _selectedPath = book.Path;
+            SyncNoteDraft();
+        }
+    }
+
+    private async Task SaveNoteAsync(BrainBook book)
+    {
+        if (!string.Equals(_noteOf, book.Path, StringComparison.Ordinal)) return;
+
+        var draft = (_noteDraft ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
+        if (string.Equals(draft, book.Note.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd(), StringComparison.Ordinal)) return;
+
+        await WriteAsync(() => Shelf.SetNoteAsync(book.Path, draft));
+    }
+
+    /// <summary>Runs one write, shows its refusal, and reads the shelf again.</summary>
+    private async Task<bool> WriteAsync(Func<Task<BrainBookWrite>> write)
+    {
+        // One write at a time, in the order asked: leaving the note for a star
+        // saves the note, then the rating, rather than dropping either.
+        await _writes.WaitAsync();
+        _busy = true;
+        _error = null;
+        try
+        {
+            var written = await write();
+            if (!written.Written)
+            {
+                _error = written.Error;
+                return false;
+            }
+
+            _noteOf = null;
+            await ReloadAsync();
+            return true;
+        }
+        finally
+        {
+            _busy = false;
+            _writes.Release();
+        }
+    }
+
+    private void OpenAdd()
+    {
+        _adding = true;
+        _addError = null;
+    }
+
+    private Task OnAddOpenChanged(bool open)
+    {
+        if (open) OpenAdd();
+        else CloseAdd();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Closing keeps what was typed until a book is added.</summary>
+    private void CloseAdd()
+    {
+        if (_busy) return;
+
+        _adding = false;
+        _addError = null;
+    }
+
+    private async Task AddAsync()
+    {
+        if (_busy || string.IsNullOrWhiteSpace(_newTitle)) return;
+
+        _busy = true;
+        _addError = null;
+        try
+        {
+            var written = await Shelf.AddAsync(new BrainBookDraft(_newTitle, _newAuthor, _newSeries, _newIndex, _newStatus));
+            if (!written.Written)
+            {
+                _addError = written.Error;
+                return;
+            }
+
+            _adding = false;
+            _list = _newStatus;
+            _author = null;
+            _series = null;
+            _search = null;
+            _selectedPath = written.Path;
+            _newTitle = _newAuthor = _newSeries = _newIndex = null;
+            _noteOf = null;
+            await ReloadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string ListLabel(BrainBookStatus list) => list == BrainBookStatus.Read ? "Read" : "Wishlist";
+
+    private static string ListKey(BrainBookStatus list) => list == BrainBookStatus.Read ? "read" : "wishlist";
+
+    private static string SeriesLabel(string series) =>
+        series.Length == 0 ? "All" : series == StandaloneKey ? "Standalone" : series;
+
+    private static string SeriesLine(BrainBook book) =>
+        book.Series is null ? "Standalone" : book.SeriesIndex is null ? book.Series : $"{book.Series} #{book.SeriesIndex}";
+
+    private static string Stars(int? rating) =>
+        rating is { } stars ? new string('★', stars) + new string('☆', 5 - stars) : "—";
+
+    /// <summary>A test id's tail: letters and digits, lower case, hyphens between.</summary>
+    private static string Slug(string value) =>
+        value.Length == 0 ? "all" : value == StandaloneKey ? "standalone" : BrainNoteText.FileStemFor(value);
+
+    public void Dispose()
+    {
+        if (_subscribed is not null) _subscribed.Changed -= OnSourceChanged;
+        _writes.Dispose();
+    }
+}
