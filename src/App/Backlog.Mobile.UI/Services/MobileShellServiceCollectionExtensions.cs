@@ -91,6 +91,9 @@ public static class MobileShellServiceCollectionExtensions
         // The Capture shortcut on the Android launcher icon, handed to the layout the same way.
         // Registered here rather than in the head, so every host's layout can inject it.
         services.TryAddSingleton<CaptureOpenRequests>();
+
+        // The Journal widget on the Android home screen, the same way.
+        services.TryAddSingleton<JournalComposeRequests>();
         services.TryAddSingleton<IPushTokenSource, NoPushTokenSource>();
         services.TryAddSingleton<PushRegistration>();
 
