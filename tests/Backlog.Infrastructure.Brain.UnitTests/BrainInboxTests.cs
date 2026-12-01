@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Time.Testing;
+
 namespace Backlog.Infrastructure.Brain.UnitTests;
 
 /// <summary>
@@ -17,7 +19,12 @@ public sealed class BrainInboxTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private BrainInbox Inbox() => new(new BrainFolderSource(() => _temp.Path), new FixedClock(Now));
+    private BrainInbox Inbox()
+    {
+        var clock = new FakeTimeProvider(Now);
+        clock.SetLocalTimeZone(TimeZoneInfo.Utc);
+        return new(new BrainFolderSource(() => _temp.Path), clock);
+    }
 
     private string Write(string relativePath, string text)
     {
@@ -152,12 +159,5 @@ public sealed class BrainInboxTests : IDisposable
         await Inbox().JournalAsync("_inbox/gutter.md", Ct);
 
         Assert.StartsWith("# 2026-12-01\n\n- 08:00 coffee\n- ", Read("journal/2026/12/2026-12-01.md"), StringComparison.Ordinal);
-    }
-
-    private sealed class FixedClock(DateTimeOffset now) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => now;
-
-        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
 }

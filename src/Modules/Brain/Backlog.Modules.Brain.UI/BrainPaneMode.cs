@@ -136,23 +136,43 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         await context.OpenNoteAsync(inbox.Folder, path);
     }
 
+    private IBrainBookShelf? Shelf => services.GetService<IBrainBookShelf>();
+
     private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
 
     /// <summary>
-    /// The inbox area's tab is a clarify queue (local ADR 0054, ADR 0076 §5) where
-    /// the host composed the inbox — its folder named <c>_inbox</c> or
-    /// <c>inbox</c>, as <see cref="BrainNoteText.InboxArea"/> recognises one by its
-    /// folder — so the pane draws no menu beside it. Asked on every render: a name
-    /// compare, no disk walk.
+    /// Two tabs are drawn whole, with no chapter tree beside them: the Books
+    /// collection as the shelf (local ADR 0076 §6), and the inbox area as a
+    /// clarify queue (local ADR 0054, ADR 0076 §5) — an area tab whose folder is
+    /// <c>_inbox</c> or <c>inbox</c>, as <see cref="BrainNoteText.InboxArea"/>
+    /// recognises one by its folder. Each only where the host composed its port;
+    /// every other tab is the chapter tree and the note. Asked on every render: a
+    /// name compare, no disk walk.
     /// </summary>
-    public bool DrawsWholeTab(string folder) =>
-        Inbox is not null && BrainNoteText.IsInboxFolder(folder);
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsInboxQueue(tab);
+
+    private bool IsShelf(DevbookTab? tab) =>
+        tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsInboxQueue(DevbookTab? tab) =>
+        tab is { NoteType: null, ListsFolder: true } && Inbox is not null && BrainNoteText.IsInboxFolder(tab.Folder);
 
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
 
-        if (tab.Folder is { } folder && Inbox is { } inbox && BrainNoteText.IsInboxFolder(folder))
+        if (IsShelf(tab.Tab) && Shelf is { } shelf)
+        {
+            return builder =>
+            {
+                builder.OpenComponent<BrainBookShelfView>(0);
+                builder.AddComponentParameter(1, nameof(BrainBookShelfView.Shelf), shelf);
+                builder.AddComponentParameter(2, nameof(BrainBookShelfView.Source), Source);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsInboxQueue(tab.Tab) && Inbox is { } inbox)
         {
             var filter = NoteFilter;
             return builder =>

@@ -224,10 +224,20 @@ Each says what it did, and a refusal says why and leaves the note where it was. 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#book]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#book, .devbook/domain/brain/requirements.md#books-shelf]
 ```
 
 Keep a shelf of the books read and wished for. A [book](domain.md#book) is a note of `type: book`, filed anywhere, and the Books collection lists them all. It carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (the month or months it was read) and a `rating` of 1 to 5 once read. The body is the person's own note on it. Nothing else is tracked (local ADR 0076 §6).
+
+The Books tab is the shelf itself, with no chapter tree beside it:
+
+- **Read** and **Wishlist** switch the list, each with its count.
+- A search matches title, author and series. **Author** chips narrow the list and the **Series** chips to that author's books, and **Standalone** picks the books in no series.
+- The table shows each book's title over the first line of its note, its series and index, its author and, on Read, its rating as stars. It sorts by series, then `series-index`, with standalone books last.
+- Beside the table, the selected book shows its 1–5 star rating as a radio group on Read, **Mark as read** on Wishlist, its note in a text area saved when the field is left, and its file path. Mark as read sets `status: read` and adds the current month to `read`.
+- **Add book** asks for a title, author, series, index and Read or Wishlist. It writes `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields when there is none, and never overwrites a file.
+
+Every change is written into the book's own `meta` block or body; the shelf keeps nothing else.
 
 ## Journal
 

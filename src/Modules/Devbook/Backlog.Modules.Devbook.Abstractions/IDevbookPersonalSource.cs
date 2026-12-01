@@ -71,6 +71,10 @@ public sealed record DevbookTab(string Folder, string Label, bool NewestFirst = 
     /// A collection's <see cref="Folder"/> need not exist.</summary>
     public IReadOnlyList<string>? Chapters { get; init; }
 
+    /// <summary>The note <c>type</c> a collection tab gathers — <c>book</c> for
+    /// Books — or null for a tab over a folder.</summary>
+    public string? NoteType { get; init; }
+
     /// <summary>Whether a divider comes before this tab: the first of a group of
     /// tabs of another kind, such as the first collection after the areas.</summary>
     public bool StartsGroup { get; init; }

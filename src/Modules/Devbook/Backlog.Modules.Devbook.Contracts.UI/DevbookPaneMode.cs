@@ -53,14 +53,15 @@ public interface IDevbookPaneMode
         remove { }
     }
 
-    /// <summary>Whether the mode draws the whole of the tab over
-    /// <paramref name="folder"/> (from the source's root) itself, so the pane
-    /// draws no menu beside it — the Brain's inbox, drawn as a clarify queue
-    /// with its own list. False by default.</summary>
-    bool DrawsWholeTab(string folder) => false;
-
     /// <summary>One tab's panel.</summary>
     RenderFragment RenderTab(DevbookPaneModeTab tab);
+
+    /// <summary>Whether the mode draws <paramref name="tab"/> whole — a view of its
+    /// own in place of the chapter tree and the chapter beside it, as the Brain's
+    /// Books shelf is (local ADR 0076 §6) and its inbox's clarify queue (local ADR
+    /// 0054). The pane then draws no menu for it, and
+    /// <see cref="RenderTab"/> is handed the tab. None by default.</summary>
+    bool DrawsWholeTab(DevbookTab tab) => false;
 
     /// <summary>The body while there is no tab to show.</summary>
     RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message);
@@ -119,14 +120,16 @@ public sealed record DevbookPaneModeContext(bool Readable, Func<string, string, 
 /// <param name="TaskTitleFor">The title of a task by id, or null when the backlog
 /// holds none.</param>
 /// <param name="OnOpenTask">Raised with a task id the reader follows.</param>
-/// <param name="Folder">The tab's folder, from the source's root, as its key
-/// names it (lower case); null when the pane cannot say.</param>
 public sealed record DevbookPaneModeTab(
     string? SelectedPath,
     EventCallback<DevbookRepositoryChapter> OnOpenRepositoryChapter,
     Func<string, string?>? TaskTitleFor,
-    EventCallback<string> OnOpenTask,
-    string? Folder = null);
+    EventCallback<string> OnOpenTask)
+{
+    /// <summary>The tab on screen, as the source listed it; null when the pane
+    /// does not know it.</summary>
+    public DevbookTab? Tab { get; init; }
+}
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>
 public enum DevbookPaneModeStatus

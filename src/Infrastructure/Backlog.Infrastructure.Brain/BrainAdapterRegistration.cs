@@ -81,7 +81,11 @@ public static class BrainAdapterRegistration
         // The third (local ADR 0076 §5): the inbox tab's clarify queue, which files
         // a note at a home, adds it to today's journal or sets it aside, and moves
         // the stamped original to archive/processed/ as tend-brain does.
-        services.AddSingleton<IBrainInbox>(sp => new BrainInbox(sp.GetRequiredService<BrainFolderSource>()));
+        services.AddSingleton<IBrainInbox>(sp => new BrainInbox(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
+
+        // The Books shelf (local ADR 0076 §6): every book note, and the rating,
+        // note, Mark as read and Add book it writes into a book's own file.
+        services.AddSingleton<IBrainBookShelf>(sp => new BrainBookShelf(sp.GetRequiredService<BrainFolderSource>(), sp.GetService<TimeProvider>()));
 
         // The Brain notes that link to a repository chapter, read in reverse from
         // the Brain's own database (local ADR 0027 §6) — so the repository's

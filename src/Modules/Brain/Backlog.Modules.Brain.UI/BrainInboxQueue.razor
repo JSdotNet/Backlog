@@ -20,7 +20,7 @@
     <section class="brain-inbox__queue" aria-label="Inbox queue" data-testid="brain-inbox-queue">
         <div class="brain-inbox__queue-head">
             <h2 class="brain-inbox__heading">Inbox</h2>
-            <span class="brain-inbox__count" data-testid="brain-inbox-count">@CountLine</span>
+            <Badge BaseClass="brain-inbox__count" Kind="" TestId="brain-inbox-count">@CountLine</Badge>
         </div>
         <SearchBox Value="@_query"
                    ValueChanged="OnQueryChanged"
@@ -51,7 +51,7 @@
             @foreach (var group in BrainInboxNotes.Group(Visible))
             {
                 <div class="brain-inbox__group" data-testid="brain-inbox-group">
-                    <h3 class="brain-inbox__group-name">@group.Name <span class="brain-inbox__group-count">· @group.Notes.Count</span></h3>
+                    <h3 class="brain-inbox__group-name">@group.Name <Badge BaseClass="brain-inbox__group-count" Kind="">· @group.Notes.Count</Badge></h3>
                     @foreach (var row in group.Notes)
                     {
                         var selected = string.Equals(row.Path, current, StringComparison.OrdinalIgnoreCase);
