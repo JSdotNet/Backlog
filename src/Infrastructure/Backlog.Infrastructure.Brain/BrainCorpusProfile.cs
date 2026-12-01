@@ -18,7 +18,10 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     {
     }
 
-    public override string? FingerprintTag => "brain";
+    /// <summary>The tag, and with it the profile's version: changing it rebuilds
+    /// every Brain database once, so a field the profile starts storing reaches
+    /// notes nobody touched. <c>-2</c> added <c>life</c> (local ADR 0076 §1).</summary>
+    public override string? FingerprintTag => "brain-2";
 
     public override bool ReadsCloudPlaceholders => true;
 
@@ -51,7 +54,9 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     /// <c>tasks</c> it names — and, on a file, the <c>review</c> date its top block
     /// names (local ADR 0054 §6), kept as written: whether it reads as a date is
     /// <see cref="BrainReviewDateReader"/>'s question, which reports one that does
-    /// not as a warning, so the build never refuses it.
+    /// not as a warning, so the build never refuses it — and, on a file, its
+    /// <c>life</c> (<see cref="BrainLife.Of"/>), resolved from the field or the
+    /// folders, when either gives one.
     /// </summary>
     public override void ApplyNodeFields(IDevbookNodeFields node, string? folder)
     {
@@ -69,6 +74,13 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
         if (node.IsFile && node.Scalar(BrainReviewDate.Field) is { Length: > 0 } review)
         {
             node.AddAttribute(BrainReviewDate.Field, [review]);
+        }
+
+        // A file's life, its field else its folders (local ADR 0076 §1), stored
+        // resolved so the lens asks the database one question per note.
+        if (node.IsFile && BrainLife.Of(node.Scalar(BrainLife.Field), node.Path) is { } life)
+        {
+            node.AddAttribute(BrainLife.Field, [life]);
         }
     }
 }

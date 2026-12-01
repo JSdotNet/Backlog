@@ -267,6 +267,14 @@
                 @(_atlasOpen ? "Hide atlas" : "Atlas")
             </AppButton>
         }
+        @* The mode's control right of the tab strip, last so it sits at the far
+           right — the Brain's All / Work / Personal lens (local ADR 0076 §1). It
+           narrows every tab and the search, so it is offered only on a Brain the
+           pane can read. *@
+        @if (BrainMode && _brainRoot is not null && _brainUnavailable is null)
+        {
+            @_mode!.StripTrailing
+        }
         @* No close of its own (interaction-guidelines.md#shell-header, "A surface
            draws no close of its own"): in the main window the Devbook's header
            option pressed again, or Escape, is the way back; in a window of its own
@@ -392,7 +400,7 @@
                         }
                         else if (_searchOpen)
                         {
-                            <DevbookSearchView OnOpen="OpenSearchResultAsync" />
+                            <DevbookSearchView OnOpen="OpenSearchResultAsync" AppliesNoteFilter="BrainMode" />
                         }
                         else if (BrainMode && _atlasOpen)
                         {
@@ -773,6 +781,28 @@
     /// mode on every ask; with no mode, they are not.</summary>
     private bool ShowHidden => _mode?.ShowsHidden == true;
 
+    /// <summary>The mode's note filter moved — the Brain's life lens, here or in
+    /// another window: the menu is read again under it. The tabs stay, so the
+    /// Brain itself is not. Raised on whichever thread moved it.</summary>
+    private async void OnNoteFilterChanged()
+    {
+        if (_disposed) return;
+
+        try
+        {
+            await InvokeAsync(async () =>
+            {
+                if (_disposed || !BrainMode) return;
+
+                await ReloadMenuAsync();
+                if (!_disposed) StateHasChanged();
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
+        {
+        }
+    }
+
     /// <summary>The mode's hidden folders were shown or hidden, here or in another
     /// window: the tabs and the menu are read again, as on a Brain change. Raised
     /// on whichever thread moved it, so the work goes onto the dispatcher.</summary>
@@ -932,6 +962,7 @@
         {
             _mode.Source.Changed += OnBrainChanged;
             _mode.ShowsHiddenChanged += OnShowHiddenChanged;
+            _mode.NoteFilterChanged += OnNoteFilterChanged;
         }
         _review = Services.GetService<DevbookBranchReview>();
         _overview = Services.GetService<DevbookBranchOverview>();
@@ -1083,6 +1114,7 @@
         {
             _mode.Source.Changed -= OnBrainChanged;
             _mode.ShowsHiddenChanged -= OnShowHiddenChanged;
+            _mode.NoteFilterChanged -= OnNoteFilterChanged;
         }
         _disposed = true;
         OpenChapter.Clear();
@@ -2441,7 +2473,7 @@
         try
         {
             var tree = brain && PersonalSource is not null
-                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden)
+                ? await DevbookMenu.LoadBrainAsync(PersonalSource, ShowHidden, include: _mode?.NoteFilter)
                 : await DevbookMenu.LoadAsync(visibleKeys, repositoryAlias);
             if (load != _menuLoadSequence) return;
 

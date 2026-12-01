@@ -90,8 +90,17 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// No generated outline is read: a chapter's place in its tab is its name,
     /// the same order the folder shows in any file browser.
     /// </para>
+    /// <para>
+    /// With <paramref name="include"/> — the mode's note filter, the Brain's life
+    /// lens — a tab lists only the notes it keeps, by path from the root, and a
+    /// folder left with none of its notes is not listed; the tabs themselves stay.
+    /// </para>
     /// </summary>
-    public async Task<DevbookMenuTree> LoadBrainAsync(IDevbookPersonalSource source, bool showHidden = false, CancellationToken cancellationToken = default)
+    public async Task<DevbookMenuTree> LoadBrainAsync(
+        IDevbookPersonalSource source,
+        bool showHidden = false,
+        CancellationToken cancellationToken = default,
+        Func<string, bool>? include = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
@@ -108,8 +117,37 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         return await Task.Run(() =>
         {
             IReadOnlyList<DevbookTab> tabs = showHidden ? [.. source.Tabs(), .. source.HiddenTabs()] : source.Tabs();
-            return new DevbookMenuTree([.. tabs.Select(tab => ReadPersonalTab(tree, root, tab, showHidden, cancellationToken))]);
+            return new DevbookMenuTree([.. tabs
+                .Select(tab => ReadPersonalTab(tree, root, tab, showHidden, cancellationToken))
+                .Select(tab => include is null ? tab : tab with { Children = Kept(tab.Children, include) })]);
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The rows <paramref name="include"/> keeps: every note it lets
+    /// through, every folder still holding one or whose own row is a note it lets
+    /// through (a folder opening on its index note), and every message row.</summary>
+    private static IReadOnlyList<DevbookMenuNode> Kept(IReadOnlyList<DevbookMenuNode> nodes, Func<string, bool> include)
+    {
+        var kept = new List<DevbookMenuNode>(nodes.Count);
+        foreach (var node in nodes)
+        {
+            switch (node.Kind)
+            {
+                case DevbookMenuNodeKind.File when include(node.Path):
+                    kept.Add(node);
+                    break;
+                case DevbookMenuNodeKind.Folder:
+                    var children = Kept(node.Children, include);
+                    var ownNote = node.Path.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && include(node.Path);
+                    if (children.Count > 0 || ownNote) kept.Add(node with { Children = children });
+                    break;
+                case DevbookMenuNodeKind.Message:
+                    kept.Add(node);
+                    break;
+            }
+        }
+
+        return kept;
     }
 
     private static DevbookMenuNode ReadPersonalTab(IDevbookFileTree tree, string root, DevbookTab tab, bool showHidden, CancellationToken cancellationToken)

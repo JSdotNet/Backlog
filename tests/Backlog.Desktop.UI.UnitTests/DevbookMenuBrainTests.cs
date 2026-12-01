@@ -86,6 +86,50 @@ public sealed class DevbookMenuBrainTests : IDisposable
         Assert.Equal("projects/launch/brief.md", Assert.Single(projects.Children.Single(node => node.Path == "projects/launch").Children).Path);
     }
 
+    /// <summary>The life lens's filter (local ADR 0076 §1): every tab stays, each
+    /// listing only the notes the filter keeps, and a folder left with none of
+    /// its notes is not listed.</summary>
+    [Fact]
+    public async Task A_note_filter_keeps_the_tabs_and_lists_only_the_notes_it_lets_through()
+    {
+        Write("projects/plan.md", "# Plan\n");
+        Write("projects/work/launch.md", "# Launch\n");
+        Write("projects/garden/beds.md", "# Beds\n");
+        Write("areas/work/team.md", "# Team\n");
+        _setting = Brain;
+
+        var tree = await Menu().LoadBrainAsync(
+            Source(),
+            cancellationToken: TestContext.Current.CancellationToken,
+            include: path => path.Contains("/work/", StringComparison.Ordinal));
+
+        Assert.Contains(tree.Roots, root => root.Path == "journal");
+        var projects = tree.Roots.Single(root => root.Path == "projects");
+        var folder = Assert.Single(projects.Children);
+        Assert.Equal("projects/work", folder.Path);
+        Assert.Equal("projects/work/launch.md", Assert.Single(folder.Children).Path);
+        Assert.Equal("areas/work/team.md", Assert.Single(Assert.Single(tree.Roots.Single(root => root.Path == "areas").Children).Children).Path);
+    }
+
+    /// <summary>A folder whose row opens its index note stays while the filter
+    /// keeps that note, though it keeps none of the folder's other notes.</summary>
+    [Fact]
+    public async Task A_folder_opening_on_a_kept_index_note_stays()
+    {
+        Write("projects/acme/index.md", "# Acme\n");
+        Write("projects/acme/notes.md", "# Notes\n");
+        _setting = Brain;
+
+        var tree = await Menu().LoadBrainAsync(
+            Source(),
+            cancellationToken: TestContext.Current.CancellationToken,
+            include: path => path == "projects/acme/index.md");
+
+        var acme = Assert.Single(tree.Roots.Single(root => root.Path == "projects").Children);
+        Assert.Equal("projects/acme/index.md", acme.Path);
+        Assert.Empty(acme.Children);
+    }
+
     /// <summary>Show hidden off: the menu is the areas, declared then discovered,
     /// and no area lists a dot-entry.</summary>
     [Fact]

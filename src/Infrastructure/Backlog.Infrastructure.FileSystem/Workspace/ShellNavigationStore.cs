@@ -202,6 +202,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         ShowArchivedRepositories = dto?.ShowArchivedRepositories ?? false;
         C4ZoomHintDismissed = dto?.C4ZoomHintDismissed ?? false;
         BrainHiddenShown = dto?.BrainHiddenShown ?? false;
+        BrainLifeLens = string.IsNullOrWhiteSpace(dto?.BrainLifeLens) ? null : dto.BrainLifeLens.Trim();
         RoadmapArchiveOffered = dto?.RoadmapArchiveOffered ?? Empty;
     }
 
@@ -347,6 +348,12 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// §2): off until turned on on this device. Read through the Devbook module's
     /// <c>IBrainShowHidden</c>.</summary>
     public bool BrainHiddenShown { get; private set; }
+
+    /// <summary>The Brain's life lens on this device (local ADR 0076 §1), as
+    /// stored — <c>work</c> or <c>personal</c> — or null for All, the default.
+    /// Read through the Brain module's <c>IBrainLifeLensChoice</c>, which says what
+    /// a stored value means.</summary>
+    public string? BrainLifeLens { get; private set; }
 
     /// <summary>The roadmap items, by id, this device has offered to move a finished
     /// plan's project note to the archive (local ADR 0052 §5): each is offered once,
@@ -600,6 +607,17 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         return true;
     });
 
+    /// <summary>Remembers the Brain's life lens on this device; null or blank is
+    /// All, which writes no key.</summary>
+    public void SetBrainLifeLens(string? lens) => Update(() =>
+    {
+        var value = string.IsNullOrWhiteSpace(lens) ? null : lens.Trim();
+        if (string.Equals(value, BrainLifeLens, StringComparison.Ordinal)) return false;
+
+        BrainLifeLens = value;
+        return true;
+    });
+
     /// <summary>Remembers that the roadmap item <paramref name="itemId"/> was offered
     /// the archive move. One already remembered writes nothing.</summary>
     public void MarkRoadmapArchiveOffered(string itemId)
@@ -838,6 +856,9 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 C4ZoomHintDismissed = C4ZoomHintDismissed ? true : null,
                 // Likewise left out while off, and likewise a stored name.
                 BrainHiddenShown = BrainHiddenShown ? true : null,
+                // Left out on All, the default. A stored name: never rename it
+                // without reading the old one.
+                BrainLifeLens = BrainLifeLens,
                 // Left out until the first offer. A stored name: never rename it
                 // without reading the old one.
                 RoadmapArchiveOffered = RoadmapArchiveOffered.Count == 0 ? null : [.. RoadmapArchiveOffered]
@@ -937,6 +958,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         /// <summary>Written as <c>brainHiddenShown</c>, and only while on.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? BrainHiddenShown { get; init; }
+
+        /// <summary>Written as <c>brainLifeLens</c>, and only while not All.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? BrainLifeLens { get; init; }
 
         /// <summary>Written as <c>roadmapArchiveOffered</c>, and only once a plan was offered.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

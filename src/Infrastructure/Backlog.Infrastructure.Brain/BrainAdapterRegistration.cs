@@ -50,6 +50,13 @@ public static class BrainAdapterRegistration
         services.AddSingleton<IBrainShowHidden>(sp =>
             new BrainShowHidden(sp.GetService<ShellNavigationStore>()));
 
+        // The life lens (local ADR 0076 §1): All, Work or Personal, kept per device
+        // in the same file as Show hidden, and each note's life as the Brain's
+        // database carries it.
+        services.AddSingleton<IBrainLifeLensChoice>(sp =>
+            new BrainLifeLensChoice(sp.GetService<ShellNavigationStore>()));
+        services.AddSingleton<IBrainLives>(sp => new BrainLifeReader(sp.GetRequiredService<IBrainFolderSource>()));
+
         // The Brain's folder, asked of the person's setting on every resolve, under
         // a port of its own — registering it as a second IDevbookFolderSource would
         // replace the repository source every search, reference and annotation

@@ -35,6 +35,24 @@ public interface IDevbookPaneMode
     /// <summary>The strip's first action while the mode is shown; null draws none.</summary>
     RenderFragment? StripAction(DevbookPaneModeContext context);
 
+    /// <summary>The control right of the tab strip while the mode is shown — the
+    /// Brain's life lens; null draws none, as it does by default.</summary>
+    RenderFragment? StripTrailing => null;
+
+    /// <summary>Which notes of <see cref="Source"/> the tabs' trees and the
+    /// search show, by path from its root — the Brain's life lens; null shows
+    /// every note, as it does by default. Asked off the render thread.</summary>
+    Func<string, bool>? NoteFilter => null;
+
+    /// <summary>Raised, on whichever thread moved it, when what
+    /// <see cref="NoteFilter"/> lets through changes. Never raised by
+    /// default.</summary>
+    event Action? NoteFilterChanged
+    {
+        add { }
+        remove { }
+    }
+
     /// <summary>One tab's panel.</summary>
     RenderFragment RenderTab(DevbookPaneModeTab tab);
 

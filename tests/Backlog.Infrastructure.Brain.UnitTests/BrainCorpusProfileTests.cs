@@ -99,6 +99,26 @@ public class BrainCorpusProfileTests : IDisposable
     }
 
     [Fact]
+    public void A_files_life_is_its_field_else_its_folder_and_comes_last()
+    {
+        var field = new FakeNode { Path = "work/home.md", ["life"] = "Personal", ["review"] = "2026-11-20" };
+        var folder = new FakeNode { Path = "areas/Work/team.md" };
+        var none = new FakeNode { Path = "areas/garden.md", ["life"] = "hobby" };
+        var heading = new FakeNode { IsFile = false, Path = "work/home.md", ["life"] = "work" };
+
+        BrainCorpusProfile.Instance.ApplyNodeFields(field, "work");
+        BrainCorpusProfile.Instance.ApplyNodeFields(folder, "areas");
+        BrainCorpusProfile.Instance.ApplyNodeFields(none, "areas");
+        BrainCorpusProfile.Instance.ApplyNodeFields(heading, folder: null);
+
+        Assert.Equal(["para", "review", "life"], field.Added.Keys);
+        Assert.Equal(["personal"], field.Added["life"]);
+        Assert.Equal(["work"], folder.Added["life"]);
+        Assert.False(none.Added.ContainsKey("life"));
+        Assert.False(heading.Added.ContainsKey("life"));
+    }
+
+    [Fact]
     public void The_folders_are_the_declared_ones_first_then_the_discovered_ones()
     {
         Write("CONVENTIONS.md", "# Conventions\n\n## Areas\n\n| Area | Folder |\n|---|---|\n| Work | work |\n| Design | design |\n");
@@ -133,7 +153,7 @@ public class BrainCorpusProfileTests : IDisposable
     public void Its_extra_input_is_the_conventions_file_and_its_tag_is_brain()
     {
         Assert.Equal(["CONVENTIONS.md"], BrainCorpusProfile.Instance.ExtraInputs(_temp.Path));
-        Assert.Equal("brain", BrainCorpusProfile.Instance.FingerprintTag);
+        Assert.Equal("brain-2", BrainCorpusProfile.Instance.FingerprintTag);
         Assert.True(BrainCorpusProfile.Instance.ReadsCloudPlaceholders);
         Assert.True(BrainCorpusProfile.Instance.ReadsCrossCorpusLinks);
         Assert.False(BrainCorpusProfile.Instance.HasFolderConventions);
@@ -159,6 +179,8 @@ public class BrainCorpusProfileTests : IDisposable
         private readonly Dictionary<string, string> _scalars = new(StringComparer.Ordinal);
 
         public bool IsFile { get; init; } = true;
+
+        public string? Path { get; init; }
 
         public Dictionary<string, IReadOnlyList<string>> Lists { get; } = new(StringComparer.Ordinal);
 

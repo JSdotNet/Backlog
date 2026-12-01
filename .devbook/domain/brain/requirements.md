@@ -515,6 +515,70 @@ The system SHALL build the Brain's database in the app's storage under the folde
 - **When** the app has built the Brain's database
 - **Then** the folder holds no SQLite file and no sidecar, and the database is in the app's storage
 
+## Life lens
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+> The All / Work / Personal lens over the Brain mode of the Devbook pane (local
+> ADR 0076 §1). Lens folders are not here yet.
+
+### Requirement: The lens names its three choices in words
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.The_lens_is_three_worded_radios_and_all_is_chosen_by_default]
+```
+
+The system SHALL show, right of the tab strip while the pane shows the Brain, one choice of *All*, *Work* and *Personal*, each labelled in words, with *All* chosen until the reader picks another.
+
+#### Scenario: First look
+
+- **Given** the reader has never picked a lens on this device
+- **When** the pane shows the Brain
+- **Then** the lens reads *All*, *Work*, *Personal*, and *All* is chosen
+
+### Requirement: Work and Personal narrow every tab and the Brain's search
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.Work_lists_only_the_work_notes_in_every_tab_and_all_brings_the_rest_back, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLifeLensTests.A_lens_moved_elsewhere_reloads_the_tree_and_a_note_with_no_life_is_under_all_only, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_note_filter_keeps_the_tabs_and_lists_only_the_notes_it_lets_through, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_brain_group_only, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookUnifiedSearchTests.The_brain_filter_narrows_the_meaning_hits_too]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, list in every Brain tab and in the Brain's search results only the notes of that [life](domain.md#life), and list a note with no life under *All* only.
+
+#### Scenario: Work
+
+- **Given** `projects/launch.md` names `life: work`, `areas/personal/garden.md` sits in a `personal` folder, and `projects/plan.md` has neither
+- **When** the reader picks *Work*
+- **Then** Projects lists *Launch* alone and Areas lists nothing
+
+#### Scenario: Search under a lens
+
+- **Given** *Personal* is chosen and the Brain's notes `work/standup.md` and `personal/standup.md` both say *standup*
+- **When** the reader searches for *standup*
+- **Then** the Brain's group lists `personal/standup.md` alone, and every repository's group is unchanged
+
+### Requirement: The lens is kept per device
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainLifeLensChoiceTests.The_lens_is_all_until_chosen_and_survives_a_restart, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainLifeLensChoiceTests.All_writes_no_key, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainLifeLensChoiceTests.Changed_fires_only_when_the_lens_moves]
+```
+
+The system SHALL remember the chosen lens on this device, in the app's own settings, and write nothing into the Brain folder for it.
+
+#### Scenario: A restart
+
+- **Given** the reader picked *Personal*
+- **When** the app starts again
+- **Then** the pane shows the Brain under *Personal*, and the Brain folder holds no file the lens wrote
+
 ## Repo links and backlinks
 
 ```meta
