@@ -138,23 +138,51 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
 
     private IBrainBookShelf? Shelf => services.GetService<IBrainBookShelf>();
 
-    /// <summary>The Books collection is drawn whole, as the shelf (local ADR 0076
-    /// §6), where the host composed one; every other tab is the chapter tree and
-    /// the note.</summary>
-    public bool DrawsWholeTab(DevbookTab tab) =>
+    private IBrainInbox? Inbox => services.GetService<IBrainInbox>();
+
+    /// <summary>
+    /// Two tabs are drawn whole, with no chapter tree beside them: the Books
+    /// collection as the shelf (local ADR 0076 §6), and the inbox area as a
+    /// clarify queue (local ADR 0054, ADR 0076 §5) — an area tab whose folder is
+    /// <c>_inbox</c> or <c>inbox</c>, as <see cref="BrainNoteText.InboxArea"/>
+    /// recognises one by its folder. Each only where the host composed its port;
+    /// every other tab is the chapter tree and the note. Asked on every render: a
+    /// name compare, no disk walk.
+    /// </summary>
+    public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsInboxQueue(tab);
+
+    private bool IsShelf(DevbookTab? tab) =>
         tab is not null && Shelf is not null && string.Equals(tab.NoteType, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase);
+
+    private bool IsInboxQueue(DevbookTab? tab) =>
+        tab is { NoteType: null, ListsFolder: true } && Inbox is not null && BrainNoteText.IsInboxFolder(tab.Folder);
 
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {
         ArgumentNullException.ThrowIfNull(tab);
 
-        if (tab.Tab is { } shown && DrawsWholeTab(shown) && Shelf is { } shelf)
+        if (IsShelf(tab.Tab) && Shelf is { } shelf)
         {
             return builder =>
             {
                 builder.OpenComponent<BrainBookShelfView>(0);
                 builder.AddComponentParameter(1, nameof(BrainBookShelfView.Shelf), shelf);
                 builder.AddComponentParameter(2, nameof(BrainBookShelfView.Source), Source);
+                builder.CloseComponent();
+            };
+        }
+
+        if (IsInboxQueue(tab.Tab) && Inbox is { } inbox)
+        {
+            var filter = NoteFilter;
+            return builder =>
+            {
+                builder.OpenComponent<BrainInboxQueue>(0);
+                builder.AddComponentParameter(1, nameof(BrainInboxQueue.Inbox), inbox);
+                builder.AddComponentParameter(2, nameof(BrainInboxQueue.Brain), Source);
+                builder.AddComponentParameter(3, nameof(BrainInboxQueue.NoteFilter), filter);
+                builder.AddComponentParameter(4, nameof(BrainInboxQueue.TaskTitleFor), tab.TaskTitleFor);
+                builder.AddComponentParameter(5, nameof(BrainInboxQueue.OnOpenTask), tab.OnOpenTask);
                 builder.CloseComponent();
             };
         }

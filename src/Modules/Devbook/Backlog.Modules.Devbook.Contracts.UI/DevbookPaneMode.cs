@@ -58,7 +58,8 @@ public interface IDevbookPaneMode
 
     /// <summary>Whether the mode draws <paramref name="tab"/> whole — a view of its
     /// own in place of the chapter tree and the chapter beside it, as the Brain's
-    /// Books shelf is (local ADR 0076 §6). The pane then draws no menu for it, and
+    /// Books shelf is (local ADR 0076 §6) and its inbox's clarify queue (local ADR
+    /// 0054). The pane then draws no menu for it, and
     /// <see cref="RenderTab"/> is handed the tab. None by default.</summary>
     bool DrawsWholeTab(DevbookTab tab) => false;
 
