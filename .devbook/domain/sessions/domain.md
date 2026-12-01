@@ -1424,8 +1424,8 @@ What the record leaves to this context:
 - **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`.
   [Only the dispatcher holding the claim may mark it](domain.invariants.md#invariant-only-one-manager-holds-a-delivery). `list_deliveries` lists the deliveries
   not yet delivered, or those Pending or Claimed, for a Manager that restarts.
-- **`GET /hooks/ask-backlog.mjs`:** It serves the hook script the desktop app embeds,
-  behind the listener's guard.
+- **The hook script:** The listener serves the hook script the desktop app embeds,
+  behind its guard ([Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters)).
 
 The hooks are one script the desktop app ships (ADR 0041 §4). On a question dialog
 it holds the dialog on `get_answer` while Backlog does not answer, and stops at once
