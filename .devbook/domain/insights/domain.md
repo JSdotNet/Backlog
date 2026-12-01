@@ -187,7 +187,7 @@ aliases: [office hours, inside office hours, outside office hours]
 related: [.devbook/domain/work/context.md#working-week, .devbook/domain/work/domain.md#working-week, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/domain.md#actual-hours, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/requirements.md#hours-worked]
 ```
 
-The span of time on one date that the person meant to work: that date's start and end in the [working week](../work/context.md#working-week), with the [day overrides](../work/domain.md#day-override) applied. A blocked date has no office hours. An unblocked date has the start and end its weekday stores. A day whose end is not after its start has none either.
+The span of time on one date that the person meant to work: that date's start and end in the [working week](../work/context.md#working-week), with the [day overrides](../work/domain.md#day-override) applied. A blocked date has no office hours, nor does a day whose end is not after its start; [an unblocked date has its weekday's](requirements.md#requirement-an-unblocked-date-has-its-weekdays-office-hours).
 
 The dashboard's [Hours worked](features.md#hours-worked) part splits the person's [actual hours](../work/domain.md#actual-hours) by it into time **inside office hours** and time **outside office hours**. The split is to the minute, not by the hour grids' rule of outlining a whole hour that office hours only touch. Each chart figure is that time in hours, rounded half to even to the hundredth from the duration itself: 26 minutes 42 seconds is 0.445 hours and reads 0.44.
 

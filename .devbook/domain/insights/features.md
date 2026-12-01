@@ -165,7 +165,7 @@ The pane holds six tabs, in this order:
 
 The Devbook tab carries a badge with the number of [drift issues](../../ai/05-unattended-runs.md#scheduled-devbook-upkeep) open. It is hidden when no issue is open and when the issues could not be read. A zero or a dash gives the reader nothing to act on. Every tab reads its figures as the pane opens, so the badge is there before anyone opens the Devbook tab.
 
-The pane opens on the Overview every time. Nothing on the dashboard outlives the pane being closed: the scope, window and tab are forgotten. The tabs hold no folds of their own, because a tab is already the second look a fold used to give. A part that folds some figures away keeps that fold, such as the Sessions tab's More, and the fold starts closed each time the pane opens.
+Nothing on the dashboard outlives the pane being closed: the scope, window and tab are forgotten. The tabs hold no folds of their own, because a tab is already the second look a fold used to give. A part that folds some figures away keeps that fold, such as the Sessions tab's More, and the fold starts closed each time the pane opens.
 
 The Productivity tab opens with five throughput tiles in one row:
 
@@ -255,7 +255,7 @@ related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsDeltaPartTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.ProductivityInsightsTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.CostInsightsTests]
 ```
 
-A headline figure carries a delta against the previous window of the same length: a window of N weeks is compared with the N weeks just before it. Pull requests merged and story points done show the difference as a count. Agent-active time shows it as a share of the earlier figure.
+A headline figure carries a delta against [the previous window of the same length](requirements.md#requirement-a-figure-is-compared-with-the-window-just-before-it). Pull requests merged and story points done show the difference as a count. Agent-active time shows it as a share of the earlier figure.
 
 Story points are counted in whole weeks. The earlier window ends on the day before the first week shown and is as long as the current one, with no day counted twice. A previous window with no points done is a zero, not a missing figure.
 
@@ -326,15 +326,14 @@ Needs you lists what the person should look at, in this order:
    points left".
 3. Providers projected to pass their monthly budget by the end of the month, with the
    day the projection crosses it, or that it is past it already.
-4. Rework, when the pull requests that came back after review are more than 25% of
-   those reviewed in the window. Exactly 25% does not count, and a window with none
-   reviewed raises nothing. The title counts them, "6 pull requests came back after
+4. Rework, when [more than a quarter](requirements.md#requirement-rework-needs-you-above-a-quarter-of-the-reviewed-pull-requests)
+   of the pull requests reviewed in the window came back after review. The title counts them, "6 pull requests came back after
    review", and the detail splits the count by repository.
 
 Rework divides by the pull requests reviewed, as the Productivity tab's rework rate
 does, so the two never disagree.
 
-Over the items, Needs you says "Everything below is fine. These are not." Each item has a title, a one-line detail and a link to its tab. The link names what to do there: "Open the drift issue", "Review the roadmap", "See spend over time" or "See rework". The list only points; the tab holds the evidence. When nothing qualifies, it says "Nothing needs you."
+Over the items, Needs you says "Everything below is fine. These are not." Each item has a title, a one-line detail and a link to its tab. The link names what to do there: "Open the drift issue", "Review the roadmap", "See spend over time" or "See rework". The list only points; the tab holds the evidence.
 
 Each rule reads its tab's own figures, so an item never says what its tab does not show. A source that cannot be read is skipped rather than failing the list, and the list keeps the reason, so an empty list over a skipped source is not mistaken for an all-clear. [The requirements](requirements.md#what-needs-you) say what Needs you promises.
 
@@ -362,7 +361,7 @@ Each provider has its own monthly budget, set in Insights settings; an empty bud
 projected = spend so far this month + (average daily spend over the last 7 days × days left)
 ```
 
-The days left are the days after today. The 7 days include today and stay inside the month. With fewer than 7 days gone, the average is over the days there are, so on the first of the month it is that day's spend. A provider is projected past its budget only when it has a budget and the projection is above it.
+A provider is projected past its budget only when it has a budget and the projection is above it.
 
 A provider with no spend yet this month is shown, projected and budgeted in the currency of the month's other spend. With none, it is US dollars. So a quiet card never reads "of $100" in an otherwise euro month.
 
@@ -474,7 +473,7 @@ Show how long the person actually worked, and how much of it fell outside the ho
 
 The part draws days over four weeks, because a month of weeks is five columns that hide the day off it exists to show. It draws weeks over longer windows, because a quarter of days is ninety columns nobody can read.
 
-Actual hours are the union of the person's [working stretches](../work/domain.md#working-stretch), as Work defines them, so the axis and this part count the same time. Office hours apply the [day overrides](../work/domain.md#day-override) set on the roadmap. A blocked day off counts all its work outside, and an unblocked Saturday has office hours from its stored times. Neither the repository chips nor the machine select narrow it, because a working stretch is the person's own, merged over every machine.
+Actual hours are the union of the person's [working stretches](../work/domain.md#working-stretch), as Work defines them, so the axis and this part count the same time. Office hours apply the [day overrides](../work/domain.md#day-override) set on the roadmap. Neither the repository chips nor the machine select narrow it, because a working stretch is the person's own, merged over every machine.
 
 It is presentation only, like the hour grids: no other dashboard figure changes and no work is left out. [The requirements](requirements.md#hours-worked) say what it promises.
 
@@ -579,4 +578,4 @@ The assistant reads the whole dashboard, whichever part was pressed: one line of
 
 A second press on the same part keeps what the person already typed. Pressing a part clears an answer still on screen from an earlier question and drops an earlier question still waiting. The Overview's five tiles and the weekly brief's blocks carry no control, because they are not parts.
 
-With the assistant switched off, no part shows the control.
+[The requirements](requirements.md#asking-ai-about-a-part) say what the control promises, with the assistant on and off.
