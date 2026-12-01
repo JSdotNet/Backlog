@@ -68,7 +68,8 @@ Access channels:
 - Phone app
 - MCP server — where agents enter; each tool group passes a call to one context
 
-See [`.devbook/domain/context-map.md`](.devbook/domain/context-map.md) for functional boundaries and
+See the bounded contexts in the C4 workspace, [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl), with their published languages
+and strategic rules in [chapter 8](.devbook/arc42/08-crosscutting-concepts.md#published-languages), for functional boundaries and
 [`.devbook/arc42/`](.devbook/arc42/) for technical design.
 
 ## Solution structure
@@ -88,7 +89,7 @@ projects — `src/Modules/Inbox/Backlog.Modules.Inbox.UI` and its siblings — s
 context's screens ship with the context instead of inside the shell.
 
 `Sync` is the Sync bounded context in
-[`.devbook/domain/context-map.md`](.devbook/domain/context-map.md), described in
+[`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl), described in
 [`.devbook/domain/sync/context.md`](.devbook/domain/sync/context.md). It owns the devices,
 their pairing and the owner-scoped replicas, and carries between devices the documents
 other contexts sync: tasks, session records, devbook annotations, and Inbox captures with
@@ -215,7 +216,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 
 The desktop client is several bounded contexts, and each one is its own project
 rather than a folder inside the shell. The split follows
-[`.devbook/domain/context-map.md`](.devbook/domain/context-map.md) rather than layers:
+the bounded contexts of [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl) rather than layers:
 
 | Project | Bounded context / role |
 |---|---|
@@ -244,7 +245,7 @@ holding where the backlog lives, which repositories are configured and which
 features are on. Being readable by everyone made it the place two contexts could
 meet without either publishing anything: Devbook read the backlog root and
 the task screens read the knowledge-folder resolver, which is not the
-Partnership `.devbook/domain/context-map.md` describes. Those four types are now module
+Partnership [chapter 8's strategic rules](.devbook/arc42/08-crosscutting-concepts.md#strategic-rules) describe. Those four types are now module
 ports — `ITaskStore` in Work's Abstractions,
 `IDevbookFolderSource` in Devbook's, `IAppFeatureSettings` in the shared
 kernel — with the adapters that answer them in
@@ -516,4 +517,4 @@ automatically, so they do not need to be on `PATH`.
 ## Language and conventions
 
 Term definitions and naming conventions are in each context's `naming.md` under
-[`.devbook/domain/`](.devbook/domain/), indexed by [`.devbook/domain/context-map.md`](.devbook/domain/context-map.md).
+[`.devbook/domain/`](.devbook/domain/), one folder per bounded context of [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspace.dsl).

@@ -188,7 +188,10 @@ else if (_read?.Problem is { } problem)
         {
             return ContextMapReading.Failed("No context.md names its element in the C4 workspace, and the domain folder has no context-map.md.");
         }
-        return new ContextMapReading(map, ContextMapLayout.Arrange(map), mapPath, null) { Models = models, Events = events };
+        // A relative link in the published languages or the rules resolves against
+        // the file they were read from: context-map.md, else chapter 8.
+        var documentPath = mapPath ?? (map.Languages.Length > 0 || map.Rules.Length > 0 ? DomainContextMapSource.Concepts(view)?.Path : null);
+        return new ContextMapReading(map, ContextMapLayout.Arrange(map), documentPath, null) { Models = models, Events = events };
     }
 
     /// <summary>The slug of every <c>domain-event</c> chapter's heading in a

@@ -282,16 +282,24 @@ public static partial class ContextMaps
     /// element counting as that context. A relationship's description opens with its
     /// DDD pattern — <c>"Customer/Supplier: reads the order total"</c> — which the
     /// line keeps; the rest words the line unless a dependency table already does.
-    /// A context with no element is listed, unnamed, with no line.
+    /// A context with no element is listed, unnamed, with no line. A context whose
+    /// element carries the <c>Composition</c> tag is left out with its lines: a
+    /// composition reads contracts and owns no state, so it is no context (local
+    /// ADR 0073 §6).
     /// </summary>
     /// <param name="contextMap">A <c>context-map.md</c> still beside the workspace,
     /// whose title, published languages and strategic rules are kept; its contexts
     /// and lines are not read. <see langword="null"/> once it is gone.</param>
+    /// <param name="concepts">The cross-cutting concepts chapter,
+    /// <c>arc42/08-crosscutting-concepts.md</c>, where the migration moved the
+    /// published languages and the strategic rules: read from there once
+    /// <paramref name="contextMap"/> is gone. Its title is not the map's.</param>
     public static ContextMap FromWorkspace(
         C4Workspace workspace,
         IReadOnlyList<ContextMapElement> elements,
         IReadOnlyList<ContextMapSource> sources,
-        string? contextMap = null)
+        string? contextMap = null,
+        string? concepts = null)
     {
         ArgumentNullException.ThrowIfNull(workspace);
         ArgumentNullException.ThrowIfNull(elements);
@@ -311,6 +319,7 @@ public static partial class ContextMaps
                 .Where(e => !byElement.ContainsKey(e.Id))
                 .ToList();
             var element = named.FirstOrDefault();
+            if (element is not null && IsComposition(element)) continue;
             var name = !string.IsNullOrWhiteSpace(source.Name) ? source.Name : element?.Name ?? source.Slug;
             var id = UnusedId(Slugify(source.Slug), [], contexts);
             if (element is null)
@@ -355,14 +364,15 @@ public static partial class ContextMaps
         }
 
         var map = new ContextMap(contexts, lines, string.Empty, string.Empty);
-        if (string.IsNullOrWhiteSpace(contextMap)) return map;
+        var fromMap = !string.IsNullOrWhiteSpace(contextMap);
+        if (!fromMap && string.IsNullOrWhiteSpace(concepts)) return map;
 
-        var written = Read(contextMap, sources);
+        var written = fromMap ? Read(contextMap, sources) : Read(WithoutMeta(concepts!), sources);
         return map with
         {
             Languages = written.Languages,
             Rules = written.Rules,
-            Title = written.Title,
+            Title = fromMap ? written.Title : string.Empty,
             LanguagesTitle = written.LanguagesTitle,
             ContractColumns = written.ContractColumns,
             Contracts = written.Contracts,
@@ -381,6 +391,16 @@ public static partial class ContextMaps
             return null;
         }
     }
+
+    /// <summary>Whether a workspace element is tagged <c>Composition</c>.</summary>
+    private static bool IsComposition(C4Element element) =>
+        element.Tags.Any(tag => string.Equals(tag.Trim(), "composition", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary><paramref name="markdown"/> without its <c>meta</c> fences: a chapter
+    /// 8 section carries its own, which the retired map's sections never had and
+    /// which would stop a table or a rule list reading as one.</summary>
+    private static string WithoutMeta(string markdown) =>
+        MetaFence().Replace(markdown.Replace("\r\n", "\n", StringComparison.Ordinal), string.Empty);
 
     /// <summary>A relationship description split at the DDD pattern it opens with:
     /// <c>"ACL: reads the total"</c> is <c>("ACL", "reads the total")</c>. With no
@@ -818,6 +838,9 @@ public static partial class ContextMaps
     /// dashed line already says, so the wording drops it.</summary>
     [GeneratedRegex(@"\s*[;,(]\s*not built(?: yet)?\)?\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex NotBuiltSuffix();
+
+    [GeneratedRegex(@"^```meta[ \t]*\n[\s\S]*?\n```[ \t]*(?:\n|$)\n*", RegexOptions.Multiline)]
+    private static partial Regex MetaFence();
 
     [GeneratedRegex(@"<br\s*/?>", RegexOptions.IgnoreCase)]
     private static partial Regex BreakTag();

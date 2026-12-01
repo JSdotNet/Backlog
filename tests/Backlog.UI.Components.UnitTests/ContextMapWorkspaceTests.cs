@@ -211,6 +211,100 @@ public sealed class ContextMapWorkspaceTests
         Assert.NotEmpty(map.Rules);
     }
 
+    private const string Concepts = """
+        # 08. Cross-cutting Concepts
+
+        ```meta
+        type: chapter
+        ```
+
+        ## Storage and Sync
+
+        Everything is a file.
+
+        ## Published languages
+
+        ```meta
+        related: [.devbook/arc42/05-building-block-view.md]
+        ```
+
+        | Contract owner | Published language / contract | Used by |
+        |---|---|---|
+        | Inbox | `.devbook/domain/inbox/domain.md#itemtriaged` | Work |
+
+        ## Strategic rules
+
+        ```meta
+        related: [.devbook/arc42/05-building-block-view.md]
+        ```
+
+        - Only the owning context defines a published language. Consumers conform to it.
+        - `Work` and `Brain` are a deliberate `Partnership`.
+        """;
+
+    [Fact]
+    public void Once_the_context_map_is_gone_the_languages_and_rules_come_from_chapter_8()
+    {
+        var map = ContextMaps.FromWorkspace(C4DslReader.Read(Workspace), Elements, Sources, contextMap: null, concepts: Concepts);
+
+        Assert.Equal(4, map.Lines.Count);
+        // Chapter 8's title is the chapter's, not the map's.
+        Assert.Equal(string.Empty, map.Title);
+        Assert.Equal("Published languages", map.LanguagesTitle);
+        var contract = Assert.Single(map.Contracts);
+        Assert.Equal("Inbox", contract.Owner);
+        Assert.Equal(["Itemtriaged"], contract.Names.Select(n => n.Name), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(".devbook/domain/inbox/domain.md#itemtriaged", contract.Names[0].Reference);
+        Assert.Equal(
+            ["Only the owning context defines a published language", "`Work` and `Brain` are a deliberate `Partnership`"],
+            map.RuleCards.Select(r => r.Title));
+        Assert.DoesNotContain("meta", map.Languages + map.Rules, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_context_map_still_beside_the_workspace_wins_over_chapter_8()
+    {
+        var map = ContextMaps.FromWorkspace(C4DslReader.Read(Workspace), Elements, Sources, ContextMapTests.Map, Concepts);
+
+        Assert.Equal("Backlog", map.Title);
+        Assert.DoesNotContain("Partnership", map.Rules, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_context_whose_element_is_a_composition_is_left_off_the_map_with_its_lines()
+    {
+        const string composed = """
+            workspace {
+                !identifiers hierarchical
+                model {
+                    s = softwareSystem "S" {
+                        d = container "Desktop" {
+                            work = component "Work" "Tasks and plans." "" "Core"
+                            events = component "Events" "Decided events." "" "Supporting"
+                            calendar = component "Calendar" "Lays layers out on days." "" "Composition"
+                        }
+                    }
+                    s.d.calendar -> s.d.work "Customer/Supplier: hosts the Tasks layer"
+                    s.d.calendar -> s.d.events "Customer/Supplier: reads the Events layer"
+                    s.d.events -> s.d.work "Reads the task an event names"
+                }
+            }
+            """;
+        ContextMapSource[] sources =
+        [
+            new("work", "Work", null, ".devbook/domain/work/context.md"),
+            new("events", "Events", null, ".devbook/domain/events/context.md"),
+            new("calendar", "Calendar", null, ".devbook/domain/calendar/context.md"),
+        ];
+        ContextMapElement[] elements = [new("work", "s.d.work"), new("events", "s.d.events"), new("calendar", "s.d.calendar")];
+
+        var map = ContextMaps.FromWorkspace(C4DslReader.Read(composed), elements, sources);
+
+        Assert.Equal(["work", "events"], map.Contexts.Select(c => c.Slug));
+        var line = Assert.Single(map.Lines);
+        Assert.Equal(("events", "work"), (line.From, line.To));
+    }
+
     [Fact]
     public void Map_draws_the_workspace_with_the_pattern_in_the_tooltip_and_not_on_the_canvas()
     {

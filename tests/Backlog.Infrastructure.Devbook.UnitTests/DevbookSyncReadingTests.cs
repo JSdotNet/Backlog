@@ -89,7 +89,6 @@ public sealed class DevbookSyncReadingTests : IDisposable
                 "domain/orders/domain.md#order-line",
                 "domain/orders/domain.md#order-placed",
                 "domain/orders/context.md",
-                "domain/context-map.md",
             ],
             asked);
     }

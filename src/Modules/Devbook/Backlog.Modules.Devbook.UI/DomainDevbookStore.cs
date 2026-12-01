@@ -386,6 +386,28 @@ public sealed class DomainDevbookStore : IDisposable
         return File.ReadAllText(Path.Combine(view.RootPath, within.Replace('/', Path.DirectorySeparatorChar)));
     }
 
+    /// <summary>
+    /// A chapter of the architecture folder beside <paramref name="view"/>'s domain
+    /// folder — <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or the legacy
+    /// <c>.arc42/</c> beside <c>.domain/</c> — as its repository-relative path, which
+    /// a relative link in it resolves against, and its text; <see langword="null"/>
+    /// when there is none. Devbook contract 39 moved the published languages and the
+    /// strategic rules there, into chapter 8.
+    /// </summary>
+    public static (string Path, string Text)? ReadArchitectureChapter(DomainDevbookView view, string fileName)
+    {
+        if (string.IsNullOrEmpty(view.RootPath)) return null;
+        var full = Path.GetFullPath(view.RootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (Path.GetDirectoryName(full) is not { } parent) return null;
+
+        foreach (var (folder, path) in (ReadOnlySpan<(string, string)>)[("arc42", $".devbook/arc42/{fileName}"), (".arc42", $".arc42/{fileName}")])
+        {
+            var file = Path.Combine(parent, folder, fileName);
+            if (File.Exists(file)) return (path, File.ReadAllText(file));
+        }
+        return null;
+    }
+
     private DomainDevbookDocument ReadDocument(string path, string root, DomainDevbookDocumentKind kind) =>
         _documents.GetOrAdd(path, () => ParseDocument(path, root, kind));
 
