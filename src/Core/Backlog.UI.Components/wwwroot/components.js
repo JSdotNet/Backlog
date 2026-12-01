@@ -679,6 +679,13 @@
         Modal renders the layer already `open`, so a page whose script never ran
         still shows the dialog — in place, which beats not at all. `showModal()`
         throws on an open dialog, so it is closed first and shown again here.
+
+        Both of those move the focus: the close drops it, and showModal() puts it
+        on the first control it finds, which is nobody's choice. So the focus is
+        settled here too, in the same step, where nothing can land in between. An
+        element its own content focused before the layer was shown — the first row
+        of a menu — gets it back; otherwise it goes to the panel named by
+        `panelId`. Says whether it landed, so the caller knows to place it.
     */
     const backlogModalLayers = new Map();
 
@@ -722,9 +729,14 @@
         });
     }
 
-    window.backlogShowModalLayer = (id) => {
+    window.backlogShowModalLayer = (id, panelId) => {
         const layer = document.getElementById(id);
-        if (!(layer instanceof HTMLDialogElement)) return;
+        if (!(layer instanceof HTMLDialogElement)) return false;
+
+        // Read before the layer is closed and shown again, while it still says what
+        // the content did rather than what showModal() did.
+        const active = document.activeElement;
+        const held = active && active !== layer && layer.contains(active) ? active : null;
 
         if (!backlogModalLayers.has(id)) {
             const onKeyDown = (event) => {
@@ -747,12 +759,17 @@
         // one never drawn at all.
         try {
             layer.showModal();
+            backlogRaiseTopLayerElements();
         } catch {
             layer.setAttribute('open', '');
-            return;
         }
 
-        backlogRaiseTopLayerElements();
+        held?.focus();
+        if (held && document.activeElement === held) return true;
+
+        const panel = panelId ? document.getElementById(panelId) : null;
+        panel?.focus();
+        return !!panel && document.activeElement === panel;
     };
 
     // Tolerates the layer being gone already, which is the usual case: Blazor

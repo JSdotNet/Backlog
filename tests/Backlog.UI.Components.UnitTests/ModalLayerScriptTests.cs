@@ -134,6 +134,80 @@ public sealed class ModalLayerScriptTests
         Assert.Equal("showModal", result);
     }
 
+    /// <summary>A menu in the dialog focused its first row before the layer was
+    /// shown. Closing and showing the layer moves the focus; the row gets it back.</summary>
+    [Fact]
+    public void Focus_the_content_took_is_kept_through_show_modal()
+    {
+        var result = Run("""
+            layer.open = true;
+            row.focus();
+            const focused = window.backlogShowModalLayer('layer', 'panel');
+            console.log(`${document.activeElement.name} ${focused}`);
+            """);
+
+        Assert.Equal("row true", result);
+    }
+
+    /// <summary>showModal() focuses the first control it finds. That is not the
+    /// content taking the focus, so the panel gets it.</summary>
+    [Fact]
+    public void The_control_show_modal_focuses_gives_way_to_the_panel()
+    {
+        var result = Run("""
+            layer.open = true;
+            opener.focus();
+            const focused = window.backlogShowModalLayer('layer', 'panel');
+            console.log(`${document.activeElement.name} ${focused}`);
+            """);
+
+        Assert.Equal("panel true", result);
+    }
+
+    /// <summary>A control that cannot take the focus back — disabled meanwhile —
+    /// must not leave it on whatever showModal() picked.</summary>
+    [Fact]
+    public void Content_that_cannot_take_the_focus_back_gives_way_to_the_panel()
+    {
+        var result = Run("""
+            layer.open = true;
+            row.focus();
+            row.focus = () => {};
+            const focused = window.backlogShowModalLayer('layer', 'panel');
+            console.log(`${document.activeElement.name} ${focused}`);
+            """);
+
+        Assert.Equal("panel true", result);
+    }
+
+    /// <summary>A layer opened in place, where showModal() refuses, keeps the
+    /// content's focus too.</summary>
+    [Fact]
+    public void Focus_the_content_took_is_kept_when_show_modal_refuses()
+    {
+        var result = Run("""
+            layer.open = true;
+            layer.showModal = () => { throw new Error('refused'); };
+            row.focus();
+            const focused = window.backlogShowModalLayer('layer', 'panel');
+            console.log(`${document.activeElement.name} ${focused} open=${layer.open}`);
+            """);
+
+        Assert.Equal("row true open=true", result);
+    }
+
+    /// <summary>With no panel to name, the caller is told to place the focus.</summary>
+    [Fact]
+    public void A_panel_that_is_not_there_reports_the_focus_unplaced()
+    {
+        var result = Run("""
+            opener.focus();
+            console.log(window.backlogShowModalLayer('layer', 'missing'));
+            """);
+
+        Assert.Equal("false", result);
+    }
+
     private static string Run(string body)
     {
         var harness = $$"""
@@ -144,13 +218,20 @@ public sealed class ModalLayerScriptTests
             class HTMLDialogElement {}
             class HTMLElement {}
             const listeners = {};
+            const focusable = name => ({ name, focus() { document.activeElement = this; } });
+            const opener = focusable('opener');
+            const panel = focusable('panel');
+            const closeButton = focusable('close');
+            const row = focusable('row');
+            const body = focusable('body');
             const layer = Object.assign(new HTMLDialogElement(), {
                 open: false,
                 isConnected: true,
                 addEventListener(type, fn) { (listeners[type] ??= []).push(fn); },
                 removeEventListener(type, fn) { listeners[type] = (listeners[type] ?? []).filter(f => f !== fn); },
-                showModal() { if (this.open) throw new Error('InvalidStateError'); calls.push('showModal'); this.open = true; },
-                close() { calls.push('close'); this.open = false; },
+                showModal() { if (this.open) throw new Error('InvalidStateError'); calls.push('showModal'); this.open = true; closeButton.focus(); },
+                contains: element => [panel, closeButton, row].includes(element),
+                close() { calls.push('close'); this.open = false; if (this.contains(document.activeElement)) document.activeElement = body; },
                 setAttribute(name) { if (name === 'open') this.open = true; },
                 dispatch(type, init) {
                     const event = { ...init, type, defaultPrevented: false, stopped: false,
@@ -173,7 +254,8 @@ public sealed class ModalLayerScriptTests
             };
             const window = {};
             const document = {
-                getElementById: id => id === 'layer' && present ? layer : null,
+                activeElement: body,
+                getElementById: id => !present ? null : id === 'layer' ? layer : id === 'panel' ? panel : null,
                 querySelectorAll: selector => selector === '[data-backlog-top-layer]' ? trays : [],
                 querySelector: selector => selector !== '.modal-layer:modal' ? null
                     : otherModalOpen ? {} : present && layer.open ? layer : null

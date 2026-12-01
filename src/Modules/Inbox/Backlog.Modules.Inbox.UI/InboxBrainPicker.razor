@@ -70,7 +70,8 @@
 
     private async Task OnKeyDownAsync(KeyboardEventArgs e)
     {
-        if (e.CtrlKey || e.AltKey || e.MetaKey || !string.Equals(e.Key, "b", StringComparison.OrdinalIgnoreCase)) return;
+        // A repeat is the B that opened the picker still held, not a second press.
+        if (e.Repeat || e.CtrlKey || e.AltKey || e.MetaKey || !string.Equals(e.Key, "b", StringComparison.OrdinalIgnoreCase)) return;
 
         var inbox = _destinations.FirstOrDefault(destination => destination.IsInbox) ?? _destinations[0];
         await RouteAsync(inbox);
