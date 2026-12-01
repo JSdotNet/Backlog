@@ -80,7 +80,24 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         Assert.Equal("tasks/domain.md", component.FindComponent<DomainView>().Instance.SelectedPath);
     }
 
-    /// <summary>The page the Domain view is drawing: <c>context-map</c>,
+    /// <summary>After devbook contract 39 the domain folder holds no
+    /// <c>context-map.md</c>: the map is the C4 workspace's and the menu synthesises
+    /// the Context map row. The pane still opens Domain on that row, not on the
+    /// first context folder.</summary>
+    [Fact]
+    public async Task A_migrated_domain_folder_opens_on_the_Context_map_row()
+    {
+        await using var harness = CreateHarness(migrated: true);
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Equal("context-map", Page(component)));
+
+        Assert.False(File.Exists(Path.Combine(harness.Root, ".domain", DevbookMenu.ContextMapRowPath)));
+        Assert.Equal(DevbookMenu.ContextMapRowPath, component.FindComponent<DomainView>().Instance.SelectedPath);
+        Assert.Contains("devbook-menu__item--active", MenuItem(component, "Context Map").ClassName, StringComparison.Ordinal);
+    }
+
+    /// <summary>The page the Domain view is drawing:<c>context-map</c>,
     /// <c>context</c>, <c>domain</c>.</summary>
     private static string? Page(IRenderedComponent<DevbookPane> component) =>
         component.Find("[data-testid='domain-view']").GetAttribute("data-page");
@@ -92,7 +109,9 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         component.FindAll(".devbook-menu__item")
             .Single(item => string.Equals(item.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal));
 
-    private Harness CreateHarness()
+    /// <param name="migrated">Whether the domain folder is past devbook contract 39:
+    /// no <c>context-map.md</c>, and a C4 workspace in the architecture folder beside it.</param>
+    private Harness CreateHarness(bool migrated = false)
     {
         var temp = new TemporaryDirectory("backlog-devbook-pane-context-overview");
         _temps.Add(temp);
@@ -101,7 +120,8 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".domain", "sessions"));
         Directory.CreateDirectory(Path.Combine(root, ".arc42"));
 
-        File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts and what joins them.\n");
+        if (migrated) File.WriteAllText(Path.Combine(root, ".arc42", C4DevbookStore.WorkspaceFile), "workspace \"Backlog\" {\n    model {\n    }\n}\n");
+        else File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"),"# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts and what joins them.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), "# Domain: Tasks\n\n```meta\nstatus: draft\n```\n\nWhat the tasks context is.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "sessions", "domain.md"), "# Domain: Sessions\n\n```meta\nstatus: proposed\n```\n\nWhat the sessions context is.\n");
         File.WriteAllText(Path.Combine(root, ".arc42", "03-context-and-scope.md"), "# Context and scope\n\nThe system in its surroundings.\n");
@@ -146,7 +166,7 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         context.Services.AddSingleton<DevbookFolderOpenService>();
         context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
 
-        return new Harness(context, repository.Alias);
+        return new Harness(context, repository.Alias, root);
     }
 
     public void Dispose()
@@ -154,7 +174,7 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         foreach (var temp in _temps) temp.Dispose();
     }
 
-    private sealed record Harness(BunitContext Context, string RepositoryAlias) : IAsyncDisposable
+    private sealed record Harness(BunitContext Context, string RepositoryAlias, string Root) : IAsyncDisposable
     {
         public IRenderedComponent<DevbookPane> Render() =>
             Context.Render<DevbookPane>(parameters => parameters.Add(pane => pane.RepositoryAlias, RepositoryAlias));
