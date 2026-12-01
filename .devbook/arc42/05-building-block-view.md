@@ -416,7 +416,7 @@ Two AI ports reach `Backlog.Infrastructure.AzureFoundry` over the one configured
 ```mermaid
 flowchart LR
   Budget["AiContentBudget\n(character budget)"]
-  Sources["IAiContentSource, one per area UI\n(Tasks, Inbox, Devbook, Roadmap,\nDashboard, Sessions, Tools)"]
+  Sources["IAiContentSource, one per area UI\n(Tasks, Inbox, Devbook, Roadmap,\nGoals, Insights, Sessions, Tools)"]
   Panel["Shell Ask AI panel\n(the area on screen)"]
   Client["Azure Foundry client\n(Infrastructure.AzureFoundry)"]
   Model["Azure AI Foundry\ndeployment"]
@@ -433,7 +433,8 @@ The port is `IAiContentSource` under `Backlog.SharedKernel.Ai`. Each area's UI p
 - `InboxAiContentSource`
 - `DevbookAiContentSource`
 - `RoadmapAiContentSource`
-- `DashboardAiContentSource`
+- `GoalsAiContentSource`
+- `InsightsAiContentSource`
 - `SessionsAiContentSource`
 - `ToolsAiContentSource`
 
