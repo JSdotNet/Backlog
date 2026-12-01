@@ -1280,6 +1280,24 @@ These save at once:
 Pinning, a linked task, a formatting toolbar and turning a line into an Inbox
 item are not part of the phone's note editor.
 
+### Journal on the phone
+
+```meta
+type: sub-feature
+related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/06-runtime-view.md#mobile-note-sync]
+```
+
+Jot a line on the phone without a title or a decision. Each line is stamped
+with its time, `- HH:MM <text>`, may end with `#work` or `#personal`, and
+starts with `[ ]` when it is meant as a task. The phone keeps one
+[journal](domain.md#journal) Inbox item per day and writes every line of that
+day into it. It syncs as a note does (local ADR 0025), and the desktop appends
+each new line to the Brain's day file ([Journal](../brain/features.md#journal)).
+
+A journal item is not clarified in the Inbox. Its `[ ]` lines reach the Inbox
+as captures from the Brain's day file, at the time the person sets, 18:00 by
+default, or on **Send to Inbox now** (local ADR 0076 §7).
+
 ### Notes on the desktop
 
 ```meta
