@@ -78,6 +78,9 @@ Debt that belongs to no single decision:
 | D23 | **Reorder announcements are polite during a grab** (2026-11-30, [TDR 0021](tdr/0021-reorder-announcements-are-polite-during-a-grab.md)). | A screen reader may queue a move's announcement behind other speech while the item is held. |
 | D24 | **Target sizes are unverified** (2026-11-30, [TDR 0022](tdr/0022-target-sizes-are-unverified.md)). | A target below the minimum can ship without anything noticing. |
 | D25 | **The per-stack token mapping is web-only** (2026-11-30, [TDR 0023](tdr/0023-the-per-stack-token-mapping-is-web-only.md)). | None while every channel renders the web components; a native MAUI view or an IDE webview would have no tokens to read. |
+| D26 | **The Collections MCP reporting path is unbuilt** (2026-12-01, [TDR 0024](tdr/0024-the-collections-mcp-reporting-path-is-unbuilt.md)). | The Sessions chapters describe a reporting path, its states and its privacy rules that no session has. |
+| D27 | **The session activity stream is unbuilt** (2026-12-01, [TDR 0025](tdr/0025-the-session-activity-stream-is-unbuilt.md)). | The Sessions model shows an activity stream on every agent session that no session has. |
+| D28 | **Session activity enrichment is unbuilt** (2026-12-01, [TDR 0026](tdr/0026-session-activity-enrichment-is-unbuilt.md)). | A session row shows only its local record, though the features read as if it could say what the session is doing. |
 
 - **D1:** See [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
 - **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
@@ -86,5 +89,6 @@ Debt that belongs to no single decision:
 - **D5:** See [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md).
 - **D6:** See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md).
 - **D7–D25:** The design guidelines' known gaps: [TDRs 0005–0023](tdr/README.md#records).
+- **D26–D28:** The Sessions chapters that run ahead of the code: [TDRs 0024–0026](tdr/README.md#records).
 
 New concrete debt is recorded as a TDR under `tdr/` and linked here; `tdr/README.md` is the index.
