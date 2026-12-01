@@ -169,8 +169,7 @@ the declared ones with the reason beside each.
 - **`mobile-web-harness`** is reset to a phone that was never paired: it is stopped,
   its `obj/local-development` credential, outbox database and staged talk-note files are
   removed, and it is started again. These files belong to this worktree only.
-- **`desktop-web-harness`** gets the *Sync* and *Inbox pane* features turned on (kept
-  per worktree) and is registered with the sync service if it was not already.
+- **`desktop-web-harness`** gets the *Sync* feature turned on (kept per worktree) and is registered with the sync service if it was not already.
 - **The desktop workspace is shared.** Every worktree on the machine uses the one
   `Backlog.Debug` folder, so the captures, the tasks and the archived note stay there.
   Each run stamps its own `MMdd-HHmmss` token on every title and asserts only on rows
@@ -188,7 +187,7 @@ the declared ones with the reason beside each.
   back in afterwards, pass or fail. The temporary folder is then deleted; nothing is
   written into the remembered one. The Brain's search database for each temporary folder
   stays in the app's storage (`devbook-cache`), as for any folder the Brain has used.
-- **`BrainTests` turn on the *Inbox pane*** (kept per worktree), leave a routed
+- **`BrainTests`** leave a routed
   `Standup <token>` item in the shared Inbox, and leave the remembered scope as the last
   test set it. `The_scope_survives_a_restart_with_the_brain_as_its_anchor` stops and
   starts `desktop-web-harness` once. The class runs in a collection of its own with

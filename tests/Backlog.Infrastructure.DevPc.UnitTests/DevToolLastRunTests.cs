@@ -15,7 +15,7 @@ public sealed class DevToolLastRunTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private DevToolConfigurationPaths Paths => DevToolConfigurationPaths.FromStorageRoot(_temp.Path, "Test PC");
+    private DevToolConfigurationPaths Paths => DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc);
 
     [Fact]
     public void The_last_run_sits_beside_the_per_pc_tool_choices()
@@ -153,7 +153,7 @@ public sealed class DevToolLastRunTests : IDisposable
     [Fact]
     public async Task The_port_reads_none_on_a_fresh_machine_and_the_saved_run_after_one_finishes()
     {
-        var service = new DevToolService(configPath: Paths.CatalogPath);
+        var service = new DevToolService(configPath: Paths.CatalogPath) { Machine = TestMachine.DevPc };
 
         Assert.Null(await service.ReadLastRunAsync(Ct));
 
@@ -163,7 +163,7 @@ public sealed class DevToolLastRunTests : IDisposable
         Assert.NotNull(read);
         Assert.Equal(DevToolRunKind.Update, read.Kind);
         Assert.Equal("updated", read.Transcript);
-        Assert.True(File.Exists(DevToolConfigurationPaths.FromCatalogPath(Paths.CatalogPath).LastRunPath));
+        Assert.True(File.Exists(DevToolConfigurationPaths.FromCatalogPath(Paths.CatalogPath, TestMachine.DevPc).LastRunPath));
     }
 
     /// <summary>This machine's MCP token as the settings store mints it: 32 random
@@ -260,11 +260,11 @@ public sealed class DevToolLastRunTests : IDisposable
     public async Task The_port_keeps_the_last_run_without_this_machines_token_and_mints_none()
     {
         var mcp = new TokenEndpoint(McpToken);
-        var service = new DevToolService(Paths.CatalogPath, mcp);
+        var service = new DevToolService(Paths.CatalogPath, mcp) { Machine = TestMachine.DevPc };
 
         await service.SaveLastRunAsync(Run(DevToolRunKind.Update, $"$ claude mcp get backlog\n    X-Backlog-Token: {McpToken}"), Ct);
 
-        var onDisk = await File.ReadAllTextAsync(DevToolConfigurationPaths.FromCatalogPath(Paths.CatalogPath).LastRunPath, Ct);
+        var onDisk = await File.ReadAllTextAsync(DevToolConfigurationPaths.FromCatalogPath(Paths.CatalogPath, TestMachine.DevPc).LastRunPath, Ct);
         Assert.DoesNotContain(McpToken, onDisk, StringComparison.Ordinal);
         Assert.Contains("X-Backlog-Token: [redacted]", (await service.ReadLastRunAsync(Ct))!.Transcript, StringComparison.Ordinal);
         Assert.Equal(0, mcp.TokensMinted);

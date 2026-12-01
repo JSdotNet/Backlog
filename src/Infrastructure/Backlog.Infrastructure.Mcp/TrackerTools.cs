@@ -585,10 +585,15 @@ public sealed class TrackerTools(
     [McpServerTool(Name = CreateItem, Title = "Create a backlog entry", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
     [Description(
         "Files a new backlog entry from a block of entry markdown - a `# Title` line, an optional metadata line of "
-        + "`task` `*high` `!ready` tokens, prose, and `##` headings for steps. Appended to the end of the backlog. "
-        + "Not idempotent: calling it twice files two entries.")]
+        + "`task` `*high` `!ready` tokens, prose, and `##` headings for steps. Every metadata token is wrapped in "
+        + "its own backticks; a line of bare tokens is refused, since it would be saved as prose. A plan entry "
+        + "carries its plan tag on the metadata line as `+plan` and names its plan item with `id:<slug>`. "
+        + "Appended to the end of the backlog. Not idempotent: calling it twice files two entries.")]
     public async Task<EntryRefPayload> CreateItemAsync(
-        [Description("The entry as markdown, starting with a `# Title` line.")]
+        [Description(
+            "The entry as markdown, starting with a `# Title` line, then optionally a metadata line whose tokens are "
+            + "each in backticks, e.g. `prompt` `!ready` `+plan` `id:<slug>` `effort:3` - the plan tag as `+plan`, "
+            + "the plan item as `id:<slug>`.")]
         string rawText,
         [Description(
             "Optional. The repository in owner/name form to file it against, applied only when the text names no "
@@ -598,13 +603,26 @@ public sealed class TrackerTools(
         string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
+        var text = rawText ?? string.Empty;
+
+        // Refused before anything is resolved or counted, the way Import refuses
+        // before resolution. The grammar reads a bare-token line as prose, so saving
+        // it would file the entry without its plan tag, id or type and with no word
+        // said; a session can retry in one step with the rewrite.
+        if (EntryTextParser.BareMetadataLine(text) is { } rewrite)
+        {
+            throw RepositoryScope.Failure(Error.Validation(
+                TaskEntryErrorCodes.MetadataLineNotBackticked,
+                "The line after the title is a metadata line written without backticks, so it would be saved as "
+                + "prose and the entry would lose its type, status, plan tag and id. Wrap every token in its own "
+                + $"backticks and send it again: {rewrite}"));
+        }
+
         var scope = string.IsNullOrWhiteSpace(repository)
             ? null
             : RepositoryScope.Resolve(repositories, repository).ValueOrThrow();
 
         var count = await entries.CountAsync(cancellationToken).ConfigureAwait(false);
-
-        var text = rawText ?? string.Empty;
 
         if (scope is not null && (EntryTextParser.Parse(text).RepoIds ?? []).Count == 0)
         {

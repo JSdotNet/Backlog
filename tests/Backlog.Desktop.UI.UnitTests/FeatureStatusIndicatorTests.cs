@@ -20,6 +20,9 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class FeatureStatusIndicatorTests
 {
+    /// <summary>The unfinished, opt-in feature these tests flag: Dev and off by default.</summary>
+    private const string WeeklyReview = Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview;
+
     [Fact]
     public void A_released_feature_says_nothing_anywhere()
     {
@@ -49,13 +52,13 @@ public sealed class FeatureStatusIndicatorTests
     {
         using var features = NewFeatureStore();
 
-        _ = features.Store.SetEnabled(AppFeatures.InboxPane, true);
-        Assert.Equal("dev", AppFeatureStatusBadge.SlugFor(AppFeatures.All, features.Store, AppFeatures.InboxPane));
-        Assert.NotNull(AppFeatureStatusBadge.TitleFor(AppFeatures.All, features.Store, AppFeatures.InboxPane));
+        _ = features.Store.SetEnabled(WeeklyReview, true);
+        Assert.Equal("dev", AppFeatureStatusBadge.SlugFor(AppFeatures.All, features.Store, WeeklyReview));
+        Assert.NotNull(AppFeatureStatusBadge.TitleFor(AppFeatures.All, features.Store, WeeklyReview));
 
-        _ = features.Store.SetEnabled(AppFeatures.InboxPane, false);
-        Assert.Equal(string.Empty, AppFeatureStatusBadge.SlugFor(AppFeatures.All, features.Store, AppFeatures.InboxPane));
-        Assert.Null(AppFeatureStatusBadge.TitleFor(AppFeatures.All, features.Store, AppFeatures.InboxPane));
+        _ = features.Store.SetEnabled(WeeklyReview, false);
+        Assert.Equal(string.Empty, AppFeatureStatusBadge.SlugFor(AppFeatures.All, features.Store, WeeklyReview));
+        Assert.Null(AppFeatureStatusBadge.TitleFor(AppFeatures.All, features.Store, WeeklyReview));
     }
 
     [Fact]
@@ -91,11 +94,11 @@ public sealed class FeatureStatusIndicatorTests
     [Fact]
     public void The_settings_row_shows_the_status_of_a_feature_that_is_switched_off()
     {
-        // Inbox is Dev and ships off. The badge is what tells somebody looking at
+        // Weekly review is Dev and ships off. The badge is what tells somebody looking at
         // the switch why they might not want to flip it.
-        using var context = RenderSettings(features => features.SetEnabled(AppFeatures.InboxPane, false));
+        using var context = RenderSettings(features => features.SetEnabled(WeeklyReview, false));
 
-        var badge = context.Component.Find($"[data-testid='feature-status-{AppFeatures.InboxPane}']");
+        var badge = context.Component.Find($"[data-testid='feature-status-{WeeklyReview}']");
 
         Assert.Contains("badge--feature-dev", badge.ClassList);
         Assert.Equal("DEV", badge.TextContent.ToUpperInvariant());
@@ -124,17 +127,17 @@ public sealed class FeatureStatusIndicatorTests
 
     /// <summary>The badge sits on the label's line rather than under the
     /// description, and outside the span the checkbox is named by — so the switch
-    /// is still called "Inbox pane" and not "Inbox pane dev".</summary>
+    /// is still called "Weekly review" and not "Weekly review dev".</summary>
     [Fact]
     public void The_settings_badge_qualifies_the_name_without_becoming_part_of_it()
     {
         using var context = RenderSettings();
 
-        var badge = context.Component.Find($"[data-testid='feature-status-{AppFeatures.InboxPane}']");
+        var badge = context.Component.Find($"[data-testid='feature-status-{WeeklyReview}']");
         var row = badge.ParentElement!;
 
         Assert.Contains("feature-flag__title", row.QuerySelector(".feature-flag__title")!.ClassList);
-        Assert.Equal("Inbox pane", row.QuerySelector(".feature-flag__title")!.TextContent);
+        Assert.Equal("Weekly review", row.QuerySelector(".feature-flag__title")!.TextContent);
         Assert.DoesNotContain("dev", row.QuerySelector(".feature-flag__title")!.TextContent, StringComparison.OrdinalIgnoreCase);
     }
 

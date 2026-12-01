@@ -292,7 +292,7 @@ public sealed class DevToolCatalogSeedTests : IDisposable
     [Fact]
     public async Task The_seeded_write_refuses_an_existing_catalog_too()
     {
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(_temp.Path, "dev-pc");
+        var paths = DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc);
         Directory.CreateDirectory(Path.GetDirectoryName(paths.CatalogPath)!);
         await File.WriteAllTextAsync(paths.CatalogPath, "{}", TestContext.Current.CancellationToken);
 
@@ -316,8 +316,8 @@ public sealed class DevToolCatalogSeedTests : IDisposable
         Write(manifests.ClaudeUserConfig, ClaudeUserConfig);
         Write(manifests.ClaudeDesktopConfigCandidates[0], ClaudeDesktopConfig);
 
-        var paths = DevToolConfigurationPaths.FromRepositoryRoot(Path.Combine(home, "repo"), "dev-pc");
-        var service = new DevToolService(configPath: paths.CatalogPath) { HostManifestPaths = manifests };
+        var paths = DevToolConfigurationPaths.FromStorageRoot(Path.Combine(home, "repo"), TestMachine.DevPc);
+        var service = new DevToolService(configPath: paths.CatalogPath) { HostManifestPaths = manifests, Machine = TestMachine.DevPc };
 
         return (service, paths, home);
     }

@@ -1913,22 +1913,13 @@ h1, h2, h3 {
     font-size: var(--font-size-sm);
 }
 
+/* Flat's acts, inside the selection bar's Actions slot. */
 .flat-selection {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--spacing-xs);
-    padding: var(--spacing-2xs) var(--spacing-sm);
-    border-bottom: 1px solid var(--color-border);
     font-size: var(--font-size-sm);
-}
-
-.flat-selection__count {
-    color: var(--color-text-primary);
-}
-
-.flat-action--clear {
-    margin-left: auto;
 }
 
 .flat-selection__options {
@@ -3513,19 +3504,6 @@ h1, h2, h3 {
         min-height: 0;
         padding: 0;
         color: transparent;
-    }
-
-    /* The quiet row (TaskItem Quiet) draws its status as ink with no fill, so its
-       dot is filled with that ink instead: the same state colour, said shorter.
-       Scoped one class deeper than the quiet rule in components.css so the dot, not
-       the word, wins at this width. */
-    .task-item--quiet .entry-row__pickers .badge--status {
-        width: var(--spacing-md);
-        min-width: var(--spacing-md);
-        height: var(--spacing-md);
-        border: var(--border-width) solid currentColor;
-        border-radius: var(--border-radius-full);
-        background: currentColor;
     }
 }
 

@@ -167,15 +167,34 @@
                     </div>
                 </Card>
 
-                @if (advice is not null && cards.Count > 0)
+                @* Drawn once the advisor's answer for the item has arrived — with
+                   cards, with none, or after a failure — so Ask again is always there
+                   to send the item once more (requirements.md#ai-triage). *@
+                @if (State.TriageAdviceAnswered)
                 {
+                    var hasCards = advice is not null && cards.Count > 0;
                     <section class="inbox-triage__ai" aria-labelledby="inbox-triage-ai-title" data-testid="inbox-triage-ai">
-                        <h3 class="inbox-triage__section-title" id="inbox-triage-ai-title">
-                            <SparklesIcon Size="14" CssClass="inbox-triage__ai-icon" />
-                            AI noticed <span class="inbox-triage__section-hint">· press the number to take it</span>
-                        </h3>
+                        <div class="inbox-triage__section-head">
+                            <h3 class="inbox-triage__section-title" id="inbox-triage-ai-title">
+                                <SparklesIcon Size="14" CssClass="inbox-triage__ai-icon" />
+                                @if (hasCards)
+                                {
+                                    <text>AI noticed <span class="inbox-triage__section-hint">· press the number to take it</span></text>
+                                }
+                                else
+                                {
+                                    <text>No AI cards to show</text>
+                                }
+                            </h3>
+                            <AppButton Size="ButtonSize.Small"
+                                       Variant="ButtonVariant.Ghost"
+                                       Disabled="@State.TriageAdvicePending"
+                                       Title="Send this item to the AI once more; its answer replaces these cards"
+                                       OnClick="State.AskTriageAdviceAgainAsync"
+                                       TestId="inbox-triage-ask-again">@(State.TriageAdvicePending ? "Asking…" : "Ask again")</AppButton>
+                        </div>
 
-                        @if (advice.Duplicate is { } duplicate)
+                        @if (advice?.Duplicate is { } duplicate)
                         {
                             var number = Number(cards, InboxTriageCardKind.Duplicate);
                             var companion = State.TriageDuplicateCompanion;
@@ -250,7 +269,7 @@
                             </Modal>
                         }
 
-                        @if (advice.Plan is { } plan)
+                        @if (advice?.Plan is { } plan)
                         {
                             var number = Number(cards, InboxTriageCardKind.Plan);
                             var members = State.TriagePlanMembers;
@@ -274,8 +293,10 @@
                                                OnClick="() => State.MakeTriagePlanAsync()"
                                                TestId="inbox-triage-make-plan">Make the plan · @plan.ItemIds.Count items</AppButton>
                                     <AppButton Size="ButtonSize.Small"
-                                               Disabled="true"
-                                               Title="Adding to an existing plan is not available yet"
+                                               Disabled="@Busy"
+                                               Title="Add this item and the others to a plan already in the backlog"
+                                               aria-haspopup="dialog"
+                                               OnClick="() => _planPickerOpen = true"
                                                TestId="inbox-triage-add-to-plan">Add to an existing plan…</AppButton>
                                     <AppButton Size="ButtonSize.Small"
                                                Variant="ButtonVariant.Ghost"
@@ -285,7 +306,7 @@
                             </Card>
                         }
 
-                        @if (advice.Outcome is { } outcome)
+                        @if (advice?.Outcome is { } outcome)
                         {
                             var number = Number(cards, InboxTriageCardKind.Outcome);
                             var someday = outcome.Outcome == InboxClarifyOutcome.Someday;
@@ -590,6 +611,10 @@
             </ChildContent>
         </Modal>
 
+        <InboxPlanPicker State="State"
+                         Open="@_planPickerOpen"
+                         OpenChanged="value => _planPickerOpen = value" />
+
         <InboxRoutePanel State="State" />
     </article>
 }
@@ -607,6 +632,9 @@
     private bool _deferOpen;
 
     private bool _compareOpen;
+
+    /// <summary>Whether the plan card's "Add to an existing plan…" picker is open.</summary>
+    private bool _planPickerOpen;
 
     private bool Busy => State.RoutingInFlight;
 

@@ -77,7 +77,7 @@ internal sealed partial class InboxBacklogTarget(
         foreach (var repo in targets)
         {
             var saved = await tasks
-                .SaveFromTextAsync(null, Compose(request, repo), order++, request.InboxItemId.ToString("D"), cancellationToken)
+                .SaveFromTextAsync(null, Compose(request, repo, request.PlanTag), order++, request.InboxItemId.ToString("D"), cancellationToken)
                 .ConfigureAwait(false);
 
             Error? failure = saved switch

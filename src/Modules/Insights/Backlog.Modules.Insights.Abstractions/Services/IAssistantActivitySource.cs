@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Insights.Abstractions.Services;
 
-/// <summary>One stretch, in the Dashboard's words. Half-open.</summary>
+/// <summary>One stretch, in Insights' words. Half-open.</summary>
 public sealed record AssistantActivityInterval(DateTimeOffset From, DateTimeOffset To);
 
 /// <summary>
@@ -60,7 +60,7 @@ public enum AssistantLimitKind
 }
 
 /// <summary>
-/// One allowance refusal, in the Dashboard's words: when, which allowance, when it
+/// One allowance refusal, in Insights' words: when, which allowance, when it
 /// resets, and which session on which machine.
 /// </summary>
 public sealed record AssistantLimitHit(

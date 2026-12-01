@@ -1,14 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Cross-cutting SQLite adapter: the canonical local store for Backlog
-    Management's tasks, for Roadmap Planning's stored plan, for Goals' goals
+    Cross-cutting SQLite adapter: the canonical local store for Work's
+    tasks and stored plan, for Goals' goals
     and impediments, for the Inbox's items, lists and groups, for Notifications'
     notifications, and for Events' knowledge events and event series. Implements
     ports declared by those modules; no module may reference this project except
     through its own port interfaces.
 
-    One file, with an owner per table: tasks, roadmap_plan, the progress_*,
+    One file, with an owner per table: tasks, work_plan, the goals_*,
     inbox_* and events_* tables, notifications, and the Sessions context's
     tables. Inherited ADR 0014 puts persistence in the hands of
     the module that owns the data, so no adapter here reads, writes, or creates
@@ -28,7 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <!-- Roadmap Planning's IRoadmapPlanRepository, answered under Roadmap/ by one
+    <!-- Work's IRoadmapPlanRepository, answered under Roadmap/ by one
          document row in the same database the tasks use. An adapter referencing a
          module implementation is the normal direction; the module never sees this
          project. -->
