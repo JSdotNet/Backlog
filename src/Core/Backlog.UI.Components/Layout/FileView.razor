@@ -111,6 +111,7 @@
                 ShowMetadataFields="@RenderDevbookMetadataFields"
                 CanEditStatus="@CanEditDevbookStatus"
                 ShowStatus="@ShowDevbookStatus"
+                FrontmatterStatus="@HeaderFrontmatterStatus"
                 OnStatusChanged="ReportFileStatusAsync"
                 Subject="@DevbookSubject"
                 OnSubjectStateChanged="@OnDevbookSubjectStateChanged"
@@ -137,7 +138,7 @@
                 Refreshing="@Refreshing"
                 TestId="@TestId" /><FileContent Name="@Name"
                                                 TestId="@TestId"
-                                                Frontmatter="@_frontmatter"
+                                                Frontmatter="@StripFrontmatter"
                                                 ShowsComparison="@ShowsComparison"
                                                 SelectedBaseline="@SelectedBaseline"
                                                 Comparison="@_comparison"
@@ -156,16 +157,16 @@
                                                 ShowDevbookStatus="@ShowDevbookStatus"
                                                 DevbookFolder="@DevbookFolder"
                                                 DevbookDocumentPath="@DevbookDocumentPath"
-                                                OnDevbookStatusChanged="@OnDevbookStatusChanged"
+                                                OnDevbookStatusChanged="@BodyStatusChanged"
                                                 OnDevbookNavigate="@OnDevbookNavigate"
                                                 DevbookHrefFor="@DevbookHrefFor"
                                                 ChapterAdornment="@ChapterAdornment"
                                                 ChapterInsert="@ChapterInsert"
-                                                Comments="@Comments"
+                                                Comments="@BodyComments"
                                                 CommentLayout="@CommentLayout"
-                                                OnAddComment="@OnAddComment"
+                                                OnAddComment="@BodyAddComment"
                                                 OnResolveComment="@OnResolveComment"
-                                                OnEditComment="@OnEditComment"
+                                                OnEditComment="@BodyEditComment"
                                                 OnDeleteComment="@OnDeleteComment"
                                                 Fill="@Fill"
                                                 MaxHeight="@MaxHeight" />
@@ -500,7 +501,7 @@
     /// <remarks>Reads the blocks as they stand. They are reparsed in
     /// <c>OnParametersSet</c>, so by the time a reader has pressed the
     /// affordance on one they are the blocks being looked at.</remarks>
-    public string? BlockDigestAt(int index) => MdBlockDigest.Of(_blocks, index);
+    public string? BlockDigestAt(int index) => MdBlockDigest.Of(_blocks, index - _frontmatterBlocks);
 
     [Parameter]
     public EventCallback<string> OnResolveComment { get; set; }
@@ -616,7 +617,9 @@
     /// </summary>
     private void ReadFrontmatter()
     {
-        if (!ShowFrontmatter)
+        // Only where the body is markdown: a `---` that opens a `.yaml` file starts a
+        // document, and this pane never reads a code file as markdown.
+        if (!ShowFrontmatter || !RendersMarkdown)
         {
             _frontmatter = MarkdownFrontmatter.None;
             _readFrontmatterFrom = null;
@@ -739,7 +742,7 @@
     /// </para>
     /// </summary>
     private Task ReportFileStatusAsync(string? status) =>
-        OnDevbookStatusChanged.InvokeAsync(new DevbookStatusChange(0, _fileRecord?.Title, status));
+        OnDevbookStatusChanged.InvokeAsync(new DevbookStatusChange(_frontmatterBlocks, _fileRecord?.Title, status));
 
     private void ParseBody()
     {
@@ -758,6 +761,7 @@
         if (SuppliedBody is not null || !RendersMarkdown)
         {
             _blocks = [];
+            _frontmatterBlocks = 0;
             _parsedBody = null;
             _bodyMarkdown = null;
             _parsedFrontmatterSource = null;
@@ -780,6 +784,7 @@
         // from the first `##` down into an MdSubItem that MarkdownView renders
         // nothing for, which is most of any real file.
         _blocks = MarkdownPreview.ParseDocument(_bodyMarkdown);
+        _frontmatterBlocks = CountFrontmatterBlocks();
         _parsedBody = Body;
         _parsedFrontmatterShown = ShowFrontmatter;
         _parsedFrontmatterSource = FrontmatterSource;
@@ -811,9 +816,97 @@
     /// </para>
     /// </summary>
     private string? BodyMarkdown =>
-        ShowFrontmatter && (FrontmatterSource is null || FrontmatterSource == Body)
-            ? _frontmatter.Body
-            : Body;
+        StripsFrontmatter ? _frontmatter.Body : Body;
+
+    /// <summary>Whether the body is drawn without its frontmatter: a host asked for
+    /// the strip, the strip has something to show, and it is showing this text.</summary>
+    private bool StripsFrontmatter =>
+        ShowFrontmatter && !_frontmatter.IsEmpty && (FrontmatterSource is null || FrontmatterSource == Body);
+
+    /// <summary>How many blocks the frontmatter is when the whole file is parsed —
+    /// the blocks the body is drawn without.
+    /// <para>
+    /// A remark is anchored to a block index of the <em>file</em>, and so is every
+    /// other reader of one: the notes the app already stores, the chapters the MCP
+    /// server hands out. Taking the frontmatter off the top of the body moves every
+    /// index under it, so this is the difference, put back on the way in and out.
+    /// </para></summary>
+    private int _frontmatterBlocks;
+
+    private int CountFrontmatterBlocks()
+    {
+        if (!StripsFrontmatter || Body is not { } whole || _bodyMarkdown is not { } rest) return 0;
+
+        return MarkdownPreview.ParseDocument(whole[..(whole.Length - rest.Length)]).Count;
+    }
+
+    /// <summary>The remarks, counted from the first block the body draws. One left
+    /// on the frontmatter itself, back when it was drawn as body, hangs off the first
+    /// block rather than off nothing.</summary>
+    private IReadOnlyList<MarkdownComment> BodyComments => _frontmatterBlocks == 0
+        ? Comments
+        : [.. Comments.Select(comment => comment with { BlockIndex = Math.Max(0, comment.BlockIndex - _frontmatterBlocks) })];
+
+    /// <summary>The host's callbacks, counted from the file's first block again. Handed
+    /// through untouched when there is nothing to count, and when the host listens for
+    /// nothing: an affordance is offered on whether one has a delegate.</summary>
+    private EventCallback<int> BodyAddComment => _frontmatterBlocks == 0 || !OnAddComment.HasDelegate
+        ? OnAddComment
+        : EventCallback.Factory.Create<int>(this, index => OnAddComment.InvokeAsync(index + _frontmatterBlocks));
+
+    private EventCallback<MarkdownComment> BodyEditComment => _frontmatterBlocks == 0 || !OnEditComment.HasDelegate
+        ? OnEditComment
+        : EventCallback.Factory.Create<MarkdownComment>(
+            this,
+            comment => OnEditComment.InvokeAsync(comment with { BlockIndex = comment.BlockIndex + _frontmatterBlocks }));
+
+    private EventCallback<DevbookStatusChange> BodyStatusChanged => _frontmatterBlocks == 0 || !OnDevbookStatusChanged.HasDelegate
+        ? OnDevbookStatusChanged
+        : EventCallback.Factory.Create<DevbookStatusChange>(
+            this,
+            change => OnDevbookStatusChanged.InvokeAsync(change with { BlockIndex = change.BlockIndex + _frontmatterBlocks }));
+
+    private const string TitleKey = "title";
+
+    private const string StatusKey = "status";
+
+    /// <summary>
+    /// The status the frontmatter states, drawn in the header beside the name like
+    /// any other file's.
+    /// <para>
+    /// Null whenever the file has its own <c>meta</c> block — that record draws the
+    /// header's status, or the control that sets one, and two on one line would be
+    /// two answers — and when the host draws no status at all. The strip then keeps it as a row, so it is never taken
+    /// out of the body and shown nowhere.
+    /// </para>
+    /// </summary>
+    private string? HeaderFrontmatterStatus =>
+        ShowDevbookStatus
+        && _fileRecord is null
+        && _frontmatter.Other.FirstOrDefault(entry => IsKey(entry, StatusKey)) is { Values: [var status] }
+            ? status
+            : null;
+
+    /// <summary>The frontmatter the strip draws: everything the header is not already
+    /// saying. A title that is the name, and a status the header took.</summary>
+    private MarkdownFrontmatter StripFrontmatter
+    {
+        get
+        {
+            var status = HeaderFrontmatterStatus;
+
+            return _frontmatter.Other.Any(InHeader)
+                ? _frontmatter with { Other = [.. _frontmatter.Other.Where(entry => !InHeader(entry))] }
+                : _frontmatter;
+
+            bool InHeader(MarkdownFrontmatterField entry) =>
+                (IsKey(entry, StatusKey) && status is not null)
+                || (IsKey(entry, TitleKey) && string.Equals(entry.Text, Name, StringComparison.Ordinal));
+        }
+    }
+
+    private static bool IsKey(MarkdownFrontmatterField field, string key) =>
+        field.Key.Equals(key, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The language in play: what the caller named, or failing that
     /// what the file is called.</summary>

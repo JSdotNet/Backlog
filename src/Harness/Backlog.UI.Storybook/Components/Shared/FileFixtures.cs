@@ -393,4 +393,55 @@ internal static class FileFixtures
 
         Name the entry point, then follow it until it leaves the process.
         """;
+
+    /// <summary>A guideline chapter: frontmatter with a title, a status and a list,
+    /// then a listing in a known language, one in none, and a diagram.</summary>
+    public const string GuidelineFile = """"
+        ---
+        title: "Building Block: Api"
+        date: 2026-11-19
+        status: Accepted
+        tags: [building-blocks, api, minimal-api, endpoints]
+        ---
+
+        # Building Block: Api
+
+        `Company.Product.{Module}.Api` is a module's HTTP edge and its host.
+
+        ## Layout
+
+        ```
+        Contoso.Orders.Api/
+        ├── Features/
+        │   └── SubmitOrder/SubmitOrderEndpoint.cs
+        └── Program.cs
+        ```
+
+        ## Endpoint class
+
+        ```csharp
+        // One class per feature slice.
+        public static class SubmitOrderEndpoint
+        {
+            public static RouteGroupBuilder MapSubmitOrder(this RouteGroupBuilder orders)
+            {
+                orders.MapPost("/{id:guid}/submit", Handle).WithName("SubmitOrder");
+                return orders;
+            }
+        }
+        ```
+
+        ## Request flow
+
+        ```mermaid
+        flowchart LR
+          Client([Client]) -->|POST submit| Endpoint[SubmitOrderEndpoint]
+          subgraph module[Orders module]
+            Endpoint --> Handler[SubmitOrderHandler]
+            Handler --> Valid{Valid?}
+          end
+          Valid -->|yes| Store[(Orders)]
+          Valid -.->|no| Client
+        ```
+        """";
 }

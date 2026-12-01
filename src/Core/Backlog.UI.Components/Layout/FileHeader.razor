@@ -24,11 +24,11 @@
     baselines. A header with nothing but a name renders the name.
 
     The layout is two lines, and everything in them is here for reasons recorded
-    where it is drawn — the record around the name, the path right-aligned on the
-    name's line just before the status the record closes it with, then a second
-    line shared by the detail line on the left and, right-aligned opposite it, the
-    action group named for the file with the baseline picker beside it while a
-    comparison is running against more than one version.
+    where it is drawn — the record around the name and the status that closes its
+    line, then a second line shared by the detail line and the path on the left and,
+    right-aligned opposite them, the action group named for the file with the
+    baseline picker beside it while a comparison is running against more than one
+    version.
 
     Two lines and not two columns because the first one grows: a path is a machine
     string as long as the tree it sits in, and buttons opposite it were taking the
@@ -78,13 +78,12 @@
                record with nothing in it draws no element at all.
 
                The same fragment goes into both parameters, and that is not an
-               oversight. The two used to be different markup — an item of the
-               record's headline row, or this column's own content — and the path
-               joining the name's line collapsed the difference: whatever holds
-               the name now has to be a row, so with no record the column is the
-               row and the items are the same two either way. The parameters stay
-               two because MetadataFileView is not only this header's, and a
-               caller whose heading is not a row still needs the other one. *@
+               oversight. Whatever holds the name has to be a row — the status, or
+               the refreshing mark, follows it on the line — so with no record the
+               column is the row and the items are the same either way. The
+               parameters stay two because MetadataFileView is not only this
+               header's, and a caller whose heading is not a row still needs the
+               other one. *@
             <MetadataFileView Metadata="@Metadata"
                               Vocabulary="@Vocabulary"
                               Folder="@MetadataFolder"
@@ -110,17 +109,27 @@
            that knows nothing about the file and offers no acts would carry a strip
            of space saying so.
 
-           The two share it because neither is what the file is — that is the line
-           above — and because they are what the eye reaches after the name. Which
-           is also why the details are here rather than in the identity column,
-           where they used to be drawn under the name and where they were the third
-           line of a header that claims two. *@
-        @if (Details.Count > 0 || HasAside)
+           They share it because none of them is what the file is — that is the
+           line above — and because they are what the eye reaches after the name:
+           what kind of file, where it is, and what may be done to it. *@
+        @if (Details.Count > 0 || HasPath || HasAside)
         {
         <div class="file-view__summary">
             @if (Details.Count > 0)
             {
                 <p class="file-view__meta">@string.Join(" · ", Details)</p>
+            }
+
+            @if (HasPath)
+            {
+                @* Where the file is, under its name and beside its kind, and left to
+                   right like both. It used to be right-aligned on the name's line,
+                   where it had to share the room with the name and the status and
+                   left the line under it half empty.
+
+                   Truncated visually when the header is narrow, never in the DOM, so
+                   a screen reader still reads the whole path. *@
+                <p class="file-view__path">@Path</p>
             }
 
             @if (HasAside)
@@ -262,52 +271,49 @@
         <h3 class="file-view__name">@NameMark@Name</h3>
     };
 
-    /// <summary>The name's line: the name, the path right-aligned in whatever is
-    /// left of it, and — when there is a record — the status closing it.
+    /// <summary>The name's line: the name, and the status closing it — the record's,
+    /// or the one the frontmatter states.
     ///
     /// <para>The row itself belongs to whatever is holding this. With a record that
-    /// is <c>.devbook-record__headline</c>, which appends the status after these
-    /// two items; without one it is the identity column, which has nothing else in
-    /// it. So the items are the same either way and one fragment serves both,
-    /// which is why <see cref="MetadataFileView.Heading"/> and
-    /// <see cref="MetadataFileView.HeadingAlone"/> are given the same value.</para>
-    ///
-    /// <para>The name is wrapped rather than handed over loose. It was wrapped
-    /// because the details were under it and loose they would have been a second
-    /// item of the row; with the details gone to the line below, the wrapper is what
-    /// the row's other two items are aligned against — the path grows into what it
-    /// leaves and the status closes the line after it, both by name in the
-    /// stylesheet. Unwrapping it would make the <c>h3</c> the item those rules mean,
-    /// which is a rename of the row's parts for no gain.</para></summary>
+    /// is <c>.devbook-record__headline</c>, which appends its status after these
+    /// items; without one it is the identity column, which has nothing else in it.
+    /// So the items are the same either way and one fragment serves both, which is
+    /// why <see cref="MetadataFileView.Heading"/> and
+    /// <see cref="MetadataFileView.HeadingAlone"/> are given the same value.</para></summary>
     private RenderFragment NameLine => __builder =>
     {
         <div class="file-view__headline">@IdentityLines</div>
 
-        @if (!string.IsNullOrWhiteSpace(Path))
-        {
-            @* After the name and before the status, which is the order a reader
-               asks for them in: which file, where it is, and whether it is still
-               current. The status is what fixes it — the record draws the status
-               at the right edge of the row the name is on, so anything that is
-               to precede it has to be an item of that row too. In the aside,
-               which is where this used to be, the path could only ever follow.
-
-               The row's one growing item, so it takes the space between the name
-               and the status and its right alignment lands it against the status
-               rather than against the name. Truncated visually when the header is
-               narrow, never in the DOM, so a screen reader still reads the whole
-               path. *@
-            <p class="file-view__path">@Path</p>
-        }
-
         @if (Refreshing)
         {
-            @* After the path and before the status: the file shown is being read
+            @* After the name and before the status: the file shown is being read
                again, and the header is where a region refreshing in place says so
                (interaction-guidelines.md#scoped-loading, Refresh). *@
             <Spinner Size="SpinnerSize.Small" Label="Refreshing" CssClass="file-view__refreshing" TestId="@Suffix("refreshing")" />
         }
+
+        @if (!string.IsNullOrWhiteSpace(FrontmatterStatus))
+        {
+            @* The status a file states in its YAML frontmatter, where a record's
+               would be. A badge and never a select: nothing here writes
+               frontmatter. Judged only when the surface knows the word — a
+               frontmatter block is not the folder's `meta` contract, so a word the
+               folder does not define is not a mistake here. *@
+            <MetadataStatusBadge Status="@FrontmatterStatus"
+                                 Vocabulary="@FrontmatterVocabulary"
+                                 TestId="@Suffix("frontmatter-status")" />
+        }
     };
+
+    /// <summary>The status the file's frontmatter states, when no record states
+    /// one. Null draws nothing.</summary>
+    [Parameter]
+    public string? FrontmatterStatus { get; set; }
+
+    private MetadataStatusVocabulary FrontmatterVocabulary =>
+        Vocabulary.IsUnrecognised(FrontmatterStatus) ? MetadataStatusVocabulary.None : Vocabulary;
+
+    private bool HasPath => !string.IsNullOrWhiteSpace(Path);
 
     /// <summary>The file's name — the title, and what every control here is named
     /// for.</summary>

@@ -4,8 +4,8 @@ namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
 /// What the file pane's header does with the things that fight for its width: the
-/// name's line — the name, the path right-aligned in what is left of it and the
-/// status closing it — and the actions stacked opposite.
+/// name's line — the name and the status closing it — and the line under it, which
+/// the details, the path and the actions share.
 ///
 /// <para>The layout half is asserted against the stylesheet rather than a render,
 /// for the reason <c>DesignTokenTests</c> gives for the same shape of test: the
@@ -30,19 +30,15 @@ public sealed class FileViewHeaderLayoutTests
         """;
 
     /// <summary>
-    /// The name's line reads name, path, status — and the three are siblings of one
-    /// row, which is what makes that order the header's rather than a coincidence of
-    /// which column each landed in.
+    /// The name's line reads name, status — siblings of one row — and the path is
+    /// under them, on the line that says what kind of file this is.
     ///
-    /// <para>The status is what fixes it. It is drawn inside the record, held to the
-    /// right edge of the row the name is on, so anything that is to precede it has
-    /// to be an item of that row. The path was in the aside opposite, where it could
-    /// only ever follow; it then led the identity column as a line of its own above
-    /// the name, which put it before the status but took it off the name's line
-    /// altogether. It is now the row's flexible middle.</para>
+    /// <para>The path was the flexible middle of the name's line, where it had to
+    /// share the room with the name and the status and left the line under it half
+    /// empty.</para>
     /// </summary>
     [Fact]
-    public void The_name_then_the_path_then_the_status_are_one_row()
+    public void The_name_and_the_status_are_one_row_and_the_path_is_under_it()
     {
         using var context = new BunitContext();
 
@@ -57,15 +53,15 @@ public sealed class FileViewHeaderLayoutTests
 
         // All three have to be there, or the order asserted here is the order of
         // fewer elements and passes while proving nothing.
-        Assert.Equal(["name", "path", "status"], header.QuerySelectorAll(Parts).Select(Role).ToList());
+        Assert.Equal(["name", "status", "path"], header.QuerySelectorAll(Parts).Select(Role).ToList());
 
-        // Siblings of the record's headline, and not three things in three places
-        // that happen to read left to right. The row is what holds the alignment:
-        // the status takes its right edge, and the path is the item that grows into
-        // whatever the name leaves.
+        // Siblings of the record's headline, and not two things in two places that
+        // happen to read left to right. The row is what holds the alignment: the
+        // status takes its right edge.
         var row = view.Find(".file-view__record .devbook-record__headline");
 
-        Assert.Equal(["name", "path", "status"], row.Children.Select(Role).ToList());
+        Assert.Equal(["name", "status"], row.Children.Select(Role).ToList());
+        Assert.NotNull(view.Find(".file-view__summary > .file-view__path"));
     }
 
     /// <summary>
@@ -73,13 +69,11 @@ public sealed class FileViewHeaderLayoutTests
     /// is in.
     ///
     /// <para>There is no headline row then — <c>MetadataFileView</c> draws the
-    /// heading and nothing around it — so the identity column holds those same items
-    /// directly, and the stylesheet makes the column the row. The path still ends up
-    /// on the name's line, right-aligned, rather than reverting to a line of its own
-    /// above it.</para>
+    /// heading and nothing around it — so the identity column holds its items
+    /// directly, and the stylesheet makes the column the row.</para>
     /// </summary>
     [Fact]
-    public void The_path_is_still_on_the_names_line_with_no_status_at_all()
+    public void The_path_is_under_the_name_with_no_status_at_all()
     {
         using var context = new BunitContext();
 
@@ -93,10 +87,9 @@ public sealed class FileViewHeaderLayoutTests
         Assert.Empty(view.FindAll(".badge--status"));
         Assert.Empty(identity.QuerySelectorAll(".devbook-record"));
 
-        // The column is the row: the name's wrapper and the path, in that order,
-        // with nothing between them and nothing wrapping either.
-        Assert.Equal(["name", "path"], identity.Children.Select(Role).ToList());
-        Assert.Equal("docs/notes.md", identity.QuerySelector(".file-view__path")!.TextContent);
+        // The column is the row, and the name's wrapper is what is in it.
+        Assert.Equal(["name"], identity.Children.Select(Role).ToList());
+        Assert.Equal("docs/notes.md", view.Find(".file-view__summary > .file-view__path").TextContent);
         Assert.Equal("notes.md", identity.QuerySelector(".file-view__headline .file-view__name")!.TextContent);
 
         // And the stylesheet turns exactly that column into a row. Scoped to the
@@ -157,49 +150,31 @@ public sealed class FileViewHeaderLayoutTests
     }
 
     /// <summary>
-    /// What gives the ellipsis something to engage against, and what holds the path
-    /// against the status rather than against the name.
-    ///
-    /// <para>The path is the one item of the line that grows, so it takes whatever
-    /// the name leaves and its <c>text-align: right</c> — the shared declaration,
-    /// which the lead-line arrangement had to override and no longer does — puts the
-    /// text at the far end of that space, next to the status. Growing is also what
-    /// spends the free space the status's own <c>margin-inline-start: auto</c> would
-    /// otherwise have taken, which is why the two end up adjacent.</para>
-    ///
-    /// <para>Truncation then needs the item to be allowed below its content.
-    /// Without <c>min-width: 0</c> a flex item refuses to go under its own
-    /// min-content, which for a nowrap path is the whole string, and the header
-    /// stops truncating and starts growing instead — so the declaration is asserted
-    /// on the identity column and on the path itself. The lead-line rule that
-    /// left-aligned it is gone rather than overridden: two rules arguing about the
-    /// same property is how the arrangement stopped being legible.</para>
+    /// What gives the ellipsis something to engage against: the path is the item of
+    /// its line that shrinks, and it is allowed below its own content. Without
+    /// <c>min-width: 0</c> a flex item refuses to go under its min-content, which for
+    /// a nowrap path is the whole string, and the header stops truncating and starts
+    /// growing instead.
     /// </summary>
     [Fact]
-    public void The_path_grows_into_the_space_the_name_leaves_and_truncates_there()
+    public void The_path_shrinks_on_its_line_and_truncates_there()
     {
         Assert.Contains("min-width: 0", Rule(".file-view__identity,"), StringComparison.Ordinal);
 
         var shared = Rule(".file-view__path,");
 
         Assert.Contains("min-width: 0", shared, StringComparison.Ordinal);
-        Assert.Contains("text-align: right", shared, StringComparison.Ordinal);
 
-        // Both rows the file pane's path can be an item of: the record's headline,
-        // and the identity column itself when there is no record to draw one.
-        var grows = Rule(".file-view__identity > .file-view__path,");
+        var own = Rule(".file-view__summary > .file-view__path {");
 
-        Assert.Contains(".devbook-record__headline > .file-view__path", grows, StringComparison.Ordinal);
-        Assert.True(
-            Regex.IsMatch(grows, @"flex\s*:\s*1\s+1\s"),
-            "The path is the line's flexible middle: it has to grow into what the name leaves, or "
-            + "right-aligning it lands it against the name and the status keeps the free space "
-            + $"instead. Rule found:\n{grows}");
+        Assert.True(Regex.IsMatch(own, @"flex\s*:\s*0\s+1\s"), $"The path has to give when the line is short. Rule found:\n{own}");
+        Assert.Contains("text-align: left", own, StringComparison.Ordinal);
 
-        // And nothing left behind to argue with it.
+        // And nothing left behind from the line it used to be on.
         var css = Stylesheet();
 
-        Assert.DoesNotContain(".file-view__identity > .file-view__path {", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(".file-view__identity > .file-view__path", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(".devbook-record__headline > .file-view__path", css, StringComparison.Ordinal);
     }
 
     /// <summary>The other half of the bargain, and the reason the fix had to be a
@@ -267,7 +242,7 @@ public sealed class FileViewHeaderLayoutTests
         // of them still being a line of its own.
         var summary = view.Find(".file-view__summary");
 
-        Assert.Equal(["file-view__meta", "file-view__aside"], summary.Children.Select(child => child.ClassName).ToList());
+        Assert.Equal(["file-view__meta", "file-view__path", "file-view__aside"], summary.Children.Select(child => child.ClassName).ToList());
 
         // The details are out of the identity column, which is what made the third
         // line. Left behind, they would still draw one.
@@ -286,10 +261,10 @@ public sealed class FileViewHeaderLayoutTests
     [Fact]
     public void The_acts_hold_the_lines_right_edge_with_or_without_details()
     {
-        var line = Rule(".file-view__summary");
+        var line = Rule(".file-view__summary {");
 
         Assert.Contains("display: flex", line, StringComparison.Ordinal);
-        Assert.Contains("align-items: baseline", line, StringComparison.Ordinal);
+        Assert.Contains("align-items: center", line, StringComparison.Ordinal);
         Assert.Contains("min-width: 0", line, StringComparison.Ordinal);
 
         var aside = Rule(".file-view__aside");

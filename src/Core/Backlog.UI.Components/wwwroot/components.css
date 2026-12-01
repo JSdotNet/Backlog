@@ -1219,6 +1219,17 @@ button.badge:hover {
     color: var(--color-text-secondary);
 }
 
+/* One value of a list a file's frontmatter states — its `tags`. Outlined like a
+   glob, because a row of them is a set of labels and not a sentence, and without
+   the monospace: a tag is a word, not a machine string. */
+.badge--tag {
+    background: transparent;
+    color: var(--color-text-secondary);
+    border: var(--border-width) solid var(--color-border);
+    padding-left: var(--spacing-xs);
+    padding-right: var(--spacing-xs);
+}
+
 .metadata-editor--repo {
     width: 7rem;
     min-width: 5rem;
@@ -2024,11 +2035,15 @@ button.md-check {
     font-style: italic;
 }
 
+/* Framed the way a CodeView is, border and all: the block's fill is the page's
+   own, which is what the code tokens are measured against, so on a page of that
+   colour the border is the only thing that says where the listing starts. */
 .md-code {
     margin: 0 0 var(--spacing-sm);
-    padding: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
     background: var(--color-background);
-    border-radius: var(--border-radius-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
     overflow-x: auto;
     font-family: var(--font-family-mono);
     font-size: var(--font-size-sm);
@@ -2340,6 +2355,26 @@ button.md-check {
     background: none;
     max-height: none;
     overflow: visible;
+}
+
+/* One face for every listing in a document, coloured or not. A plain fence's
+   `code` is drawn in the browser's own monospace, which no rule here sets, and a
+   coloured one would take the token's fallback beside it. */
+.md-code .code-view__code {
+    font-family: monospace;
+}
+
+/* A fenced block in a language the highlighter knows: the read view hands
+   CodeView its own <pre> class, so the block keeps the frame it has as a plain
+   listing and only its text is coloured. Bare's rule above takes that frame away,
+   and comes later than the block's own; this puts it back. */
+.code-view--bare.md-code {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    margin: 0 0 var(--spacing-sm);
+    overflow-x: auto;
 }
 
 /* The numbers are a counter rather than markup so that selecting the block and
@@ -8676,9 +8711,12 @@ button.task-panel__check:focus-visible {
     font-weight: 700;
 }
 
+/* A drawing wider than the column scrolls sideways at its own size, as the
+   Domain view's figures do, rather than shrinking its labels past reading. */
 .diagram-view__canvas {
     display: grid;
     gap: var(--spacing-md);
+    overflow-x: auto;
 }
 
 .diagram-view__nodes {
@@ -11271,30 +11309,14 @@ select.field__input {
 /*
    The file pane's header is two lines, not two columns, and at every width.
 
-   The identity line holds what the file *is* — name, path, status — and it is
-   already the widest thing in the pane: a path is a machine string that grows
-   with the tree it sits in, and the status closes the line at the right edge. A
-   row of buttons opposite that was competing with the path for the same space,
-   so the path clipped to an ellipsis on a header that had room, and on a knowledge
-   file the marks landed hard against the status badge with nothing separating a
-   fact about the file from a thing you can do to it.
+   The first line is what the file *is*: its name, and the status that closes it.
+   The second is everything trailing: what kind of file it is and where, then what
+   may be done to it at the far end (see .file-view__summary). `stretch` rather
+   than the row's `baseline`, which is a cross-axis declaration and in a column
+   would size the two lines to their content instead of to the header.
 
-   So the acts drop to their own line and stay right-aligned there
-   (see .file-view__summary). What a reader is here to read holds the full width of
-   the pane; what a reader may do to it sits under, where the eye lands after the
-   line rather than inside it. `stretch` rather than the row's `baseline`, which
-   is a cross-axis declaration and in a column would size the two lines to their
-   content instead of to the header; `--spacing-xs` rather than the row's
-   `--spacing-md`, because the gap is now between two lines of one block and not
-   between two columns.
-
-   Two lines is a count this had stopped keeping. It was written when the identity
-   column was one line, and the detail line — source · kind · size — is drawn
-   inside that column, so any file stating one of the three had three lines and
-   the acts made four; a comparison with a choice of baselines made five. The
-   details are an item of the second line now rather than of the column, and every
-   other way a line could arrive is closed below: the name truncates, the details
-   truncate, and neither group of controls wraps.
+   Two lines is a count, and every way a third could arrive is closed below: the
+   name, the details and the path truncate, and neither group of controls wraps.
 
    FolderView and MarkdownCompare keep the row. Neither has a growing path on the
    name's line — both keep theirs in an aside — so neither has the collision this
@@ -11305,7 +11327,8 @@ select.field__input {
 .file-view__header {
     flex-direction: column;
     align-items: stretch;
-    gap: var(--spacing-xs);
+    gap: var(--spacing-2xs);
+    padding-block: var(--spacing-sm) var(--spacing-xs);
 }
 
 .file-view__identity,
@@ -11435,15 +11458,12 @@ select.field__input {
    The name's line, when there is no record to be the row.
 
    With a record, MetadataView draws .devbook-record__headline and the row is
-   that: the wrapped name, the path, the status. Without one, MetadataFileView
-   draws the heading and nothing around it, and the column holds those same two
-   items directly — so the column is the row. One arrangement, two elements
-   providing it, which is why the path can be a single fragment either way rather
-   than one shape per case (see FileHeader's NameLine).
+   that: the wrapped name and the status. Without one, MetadataFileView
+   draws the heading and nothing around it, and the column holds its items
+   directly — so the column is the row (see FileHeader's NameLine).
 
    `nowrap` and `align-items: baseline` for the reasons the record's headline
-   gives for the same two declarations: the path never drops under the name, and
-   it sits on the name's first line however many lines the name has wrapped to.
+   gives for the same two declarations.
 */
 .file-view__identity:not(.file-view__identity--record) {
     display: flex;
@@ -11515,6 +11535,16 @@ select.field__input {
     min-width: 0;
 }
 
+/* The status a file states in its frontmatter, on a name's line that has no
+   record around it: closing the line the way a record's does, as wide as its
+   word for the same reason. */
+.file-view__identity > .badge--status {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    margin-inline-start: auto;
+}
+
 /* The path earns the monospace: it is a machine string, and the reader is
    usually checking one segment of it rather than reading it as prose. It gives up
    room when the header is narrow — the name beside it still identifies the file,
@@ -11534,36 +11564,12 @@ select.field__input {
     text-overflow: ellipsis;
 }
 
-/*
-   The file pane's path, which is the flexible middle of the name's line rather
-   than a stacked item of the aside.
-
-   The line reads name, path, status: which file, where it is, and whether it is
-   still current. The status is what fixes the order. It is drawn inside the
-   record, held to the right edge of the row the name is on, so anything that is
-   to come before it has to be in that row too — opposite it, in the aside, the
-   path could only ever follow.
-
-   So the path is the one item in the row that grows. The name takes its natural
-   width, this takes everything left over, and the status closes the line: with the
-   free space already spent the status's own `margin-inline-start: auto` resolves
-   to nothing and the two end up adjacent, separated by the row's gap alone.
-   `text-align: right` in the shared rule above is then doing exactly what it says
-   — the path sits at the far end of the space it was given, against the status.
-
-   Overflowing, both give. Shrinking is distributed in proportion to the two
-   items' own widths, so a long name gives the larger share of it and does so
-   first; both declare `min-width: 0`, so neither can refuse. The name wraps
-   (`overflow-wrap: anywhere`) and the path clips to an ellipsis, and the status
-   never moves either way.
-
-   FolderView and the comparison header still keep their path in the aside, which
-   is why the growth is scoped to the two rows the file pane's path can be in —
-   the record's headline, and the identity column itself when there is no record.
-*/
-.file-view__identity > .file-view__path,
-.devbook-record__headline > .file-view__path {
-    flex: 1 1 auto;
+/* The file pane's path is on the second line, after the kind and left-aligned
+   like it: both say where and what the file is, and both read left to right. It
+   is the item of that line that gives first — the kind is a word or two. */
+.file-view__summary > .file-view__path {
+    flex: 0 1 auto;
+    text-align: left;
 }
 
 /* Scrollbars are chrome, not content. app.css says the same thing globally for
@@ -11886,16 +11892,25 @@ select.field__input {
    were two: the details were drawn under the name inside the identity column and
    the acts had a line to themselves under that.
 
-   `baseline` and not `center`, so the detail text and the marks opposite it sit
-   on one line rather than each centring inside the taller of the two. The details
-   are the item that gives: they are the only one with text to lose, and they lose
-   it to an ellipsis (below) rather than to a second line. */
+   `center`, because the marks are 2rem boxes with no text baseline to share. The
+   path is the item that gives first, to an ellipsis rather than to a second
+   line. */
 .file-view__summary {
     display: flex;
     flex-wrap: nowrap;
-    align-items: baseline;
+    align-items: center;
     gap: var(--spacing-sm);
     min-width: 0;
+    /* As tall as the marks on it, so the line keeps its height whether or not a
+       file offers any. */
+    min-height: 2rem;
+}
+
+/* The kind and the path, one fact each, separated the way the details are. */
+.file-view__summary > .file-view__meta + .file-view__path::before {
+    content: "·";
+    margin-inline-end: var(--spacing-sm);
+    font-family: var(--font-family-base);
 }
 
 /* The details, once they are an item of that line rather than a block under the
@@ -11903,7 +11918,8 @@ select.field__input {
    the truncation that keeps them on one line. */
 .file-view__summary .file-view__meta {
     margin: 0;
-    flex: 0 1 auto;
+    flex: 0 0 auto;
+    max-width: 50%;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -11936,6 +11952,10 @@ select.field__input {
     gap: var(--spacing-xs);
     flex: 0 0 auto;
     margin-inline-start: auto;
+    /* The marks are 2rem boxes around a narrower glyph, so a flush box left the
+       last glyph short of the edge the status above it closes on. Pulled out by
+       the box's own padding, the glyph lands on that edge. */
+    margin-inline-end: -0.5rem;
     min-width: 0;
 }
 
@@ -12003,6 +12023,12 @@ select.field__input {
     white-space: nowrap;
 }
 
+/* With nothing to say it is still an item of the row, so the row's gap falls on
+   both sides of nothing. It gives its own back. */
+.file-view__copy-status:empty {
+    margin-inline-start: calc(-1 * var(--spacing-xs));
+}
+
 /* Which version is being compared against — the same segmented shape the
    Devbook panes use for their context tabs, because it is the same question:
    one of these, and you can see which. */
@@ -12038,10 +12064,14 @@ select.field__input {
    things, which is as much chrome as
    .devbook/design/design-principles.md#low-chrome-content-first allows for something a
    reader passes on the way to the body. */
+/* A wrapping row of facts rather than a stack of them: a date and a handful of
+   tags are a line, not a list. The description takes a line of its own above
+   them, since it is a sentence. */
 .file-view__frontmatter {
     display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-xs) var(--spacing-lg);
     padding: var(--spacing-sm) var(--spacing-md);
     border-bottom: var(--border-width) solid var(--color-border);
 }
@@ -12062,13 +12092,14 @@ select.field__input {
 }
 
 .file-view__frontmatter-description {
+    flex: 1 0 100%;
     margin: 0;
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
 }
 
-/* The same wrapping row the header's actions are: a file naming a dozen globs
-   wraps down the strip instead of pushing a second scrollbar under the pane. */
+/* A file naming a dozen globs wraps down the strip instead of pushing a second
+   scrollbar under the pane. */
 .file-view__frontmatter-row {
     display: flex;
     flex-wrap: wrap;
@@ -12095,9 +12126,8 @@ select.field__input {
    unavailable control. Same finding this stylesheet already records above, in the
    note on the integration chips. */
 .file-view__frontmatter-label {
+    font-family: var(--font-family-mono);
     font-size: var(--font-size-xs);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--color-secondary);
 }
 
@@ -12119,9 +12149,7 @@ select.field__input {
         gap: var(--spacing-xs);
     }
 
-    /* The stacked paths only. The file pane's is an item of the name's line at
-       every width — the header stacks, that row does not — and left-aligning it
-       there would pull it off the right edge it is holding. */
+    /* The stacked paths only. The file pane's is left-aligned at every width. */
     .folder-view__path,
     .md-compare__path {
         text-align: left;

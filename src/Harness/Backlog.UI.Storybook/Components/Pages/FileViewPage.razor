@@ -137,7 +137,7 @@ The name, the headings, the sync direction and the fields stay where they were. 
     <Story Name="The frontmatter is read once, here"
            Description="`ShowFrontmatter` is another reading: the pane reads the YAML block a markdown file may open with, hands the result to the body as a value, and hands the body the text *without* those lines. Left in, the same four lines come back underneath as the divider and run-together paragraph the markdown parser makes of them, which is the noise this replaces.
 
-Handing the block over as a value rather than a flag is what makes the removal safe: the strip draws every key the block states, including the ones it has no shape for, so nothing leaves the body that the strip does not show. What the strip then looks like — the description as prose, the globs as badges, an unrecognised `mode` as a row of its own — is `FileContent`'s, and it is on that page.
+Handing the block over as a value rather than a flag is what makes the removal safe: the strip draws every key the block states, including the ones it has no shape for, so nothing leaves the body that the strip does not show. What the strip then looks like — the description as prose, the globs as badges, an unrecognised `mode` as a row of its own, a list such as `tags` as a badge per value — is `FileContent`'s, and it is on that page. Two keys belong to the header instead: a `status` is drawn beside the name, where every other file's is, and a `title` that is the name is not said again.
 
 A host that renders its own body names `FrontmatterSource` instead, so the strip is drawn from the file's text while the buffer that host writes back stays whole. A file with no frontmatter, or one nobody asked about, renders exactly as it did before any of this — no strip, and no empty row where it would have been."
            Code="@FrontmatterCode">
@@ -159,6 +159,17 @@ A host that renders its own body names `FrontmatterSource` instead, so the strip
                       ShowFrontmatter="true"
                       MaxHeight="12rem"
                       TestId="file-view-prompt" />
+
+            <FileView Name="Building Block: Api"
+                      Kind="Architecture chapter"
+                      Path="defaults/arc42/building-blocks/api.md"
+                      Body="@FileFixtures.GuidelineFile"
+                      ShowFrontmatter="true"
+                      AllowCopy="true"
+                      RenderDevbookMetadata="true"
+                      DevbookFolder="DevbookFolder.Arc42"
+                      MaxHeight="40rem"
+                      TestId="file-view-guideline" />
         </div>
     </Story>
 

@@ -257,6 +257,99 @@ public sealed class FileViewFrontmatterTests
         Assert.DoesNotContain("name:", view.Find(".file-view__body").TextContent, StringComparison.Ordinal);
     }
 
+    /// <summary>A guideline chapter as the app-defaults folders write one.</summary>
+    private const string Chapter =
+        "---\ntitle: \"Building Block: Api\"\ndate: 2026-11-19\nstatus: Accepted\ntags: [api, endpoints]\n---\n\n# Building Block: Api\n\nThe edge.\n";
+
+    private static IRenderedComponent<FileView> RenderChapter(
+        BunitContext context,
+        Action<ComponentParameterCollectionBuilder<FileView>>? extra = null) =>
+        context.Render<FileView>(parameters =>
+        {
+            parameters
+                .Add(v => v.Name, "Building Block: Api")
+                .Add(v => v.Body, Chapter)
+                .Add(v => v.TestId, "file")
+                .Add(v => v.ShowFrontmatter, true)
+                .Add(v => v.RenderDevbookMetadata, true)
+                .Add(v => v.DevbookFolder, DevbookFolder.Arc42);
+            extra?.Invoke(parameters);
+        });
+
+    [Fact]
+    public void A_status_is_in_the_header_and_a_title_that_is_the_name_is_not_said_again()
+    {
+        using var context = new BunitContext();
+
+        var view = RenderChapter(context);
+
+        var status = view.Find(".file-view__header [data-testid='file-frontmatter-status']");
+
+        Assert.Equal("Accepted", status.TextContent);
+        Assert.DoesNotContain("badge--status-unrecognised", status.ClassList);
+
+        var strip = view.Find("[data-testid='file-frontmatter']");
+
+        Assert.Equal(["file-field-date", "file-field-tags"], strip.Children.Select(row => row.GetAttribute("data-testid")));
+
+        // A list is a set, so it is a badge per value.
+        Assert.Equal(["api", "endpoints"], strip.QuerySelectorAll(".badge--tag").Select(badge => badge.TextContent));
+        Assert.DoesNotContain("status:", view.Find(".file-view__body").TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_host_that_draws_no_status_still_shows_the_frontmatters_in_the_strip()
+    {
+        using var context = new BunitContext();
+
+        var view = RenderChapter(context, parameters => parameters.Add(v => v.ShowDevbookStatus, false));
+
+        Assert.Empty(view.FindAll("[data-testid='file-frontmatter-status']"));
+        Assert.Equal("Accepted", view.Find("[data-testid='file-field-status'] .file-view__frontmatter-value").TextContent);
+    }
+
+    [Fact]
+    public void A_remark_keeps_the_block_index_of_the_whole_file()
+    {
+        // Notes are stored, and handed out over MCP, against the blocks of the file
+        // as it is on disk. Drawing the body without its frontmatter must not move
+        // one, in either direction.
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var whole = MarkdownPreview.ParseDocument(Chapter);
+        var edge = whole.ToList().FindIndex(block => block is MdParagraph paragraph && MarkdownRender.PlainText(paragraph.Content) == "The edge.");
+        var added = -1;
+
+        var view = RenderChapter(context, parameters => parameters
+            .Add(v => v.Comments, [new MarkdownComment("one", edge, "About the edge.")])
+            .Add(v => v.CommentLayout, MarkdownCommentLayout.Margin)
+            .Add(v => v.OnAddComment, index => added = index));
+
+        var row = view.FindAll(".md-block-row").Single(candidate => candidate.TextContent.Contains("About the edge.", StringComparison.Ordinal));
+        Assert.Contains("The edge.", row.TextContent, StringComparison.Ordinal);
+
+        // The digest is asked for by the same whole-file index.
+        Assert.Equal(MdBlockDigest.Of(whole, edge), view.Instance.BlockDigestAt(edge));
+
+        view.FindAll("button.md-block__comment")[^1].Click();
+        Assert.Equal(edge, added);
+    }
+
+    [Fact]
+    public void A_code_file_that_opens_with_a_fence_is_never_read_as_frontmatter()
+    {
+        using var context = new BunitContext();
+
+        var view = context.Render<FileView>(parameters => parameters
+            .Add(v => v.Name, "compose.yaml")
+            .Add(v => v.Body, "---\nname: stack\n---\nservices: {}\n")
+            .Add(v => v.ShowFrontmatter, true));
+
+        Assert.Empty(view.FindAll(".file-view__frontmatter"));
+        Assert.Contains("name", view.Find(".file-view__body").TextContent, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_block_that_states_nothing_keeps_its_place_in_the_file()
     {
