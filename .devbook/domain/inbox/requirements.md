@@ -1999,6 +1999,28 @@ The phone SHALL offer a Journal tab after Inbox that opens on today's lines, and
 - **When** the reader presses Work
 - **Then** the timeline shows the work line only, and All shows all three
 
+### Requirement: The Journal's past days list each day and open it editable
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.Today_s_back_control_opens_the_past_days, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.One_card_a_day_newest_first_with_its_counts_and_first_line, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.The_week_strip_ends_on_today_and_marks_it, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.Search_narrows_the_days_to_those_with_a_matching_line, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.A_card_opens_its_day_in_the_today_layout_and_a_line_written_there_joins_that_day, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.An_address_naming_today_or_a_day_to_come_opens_today]
+```
+
+The Journal's back control SHALL open the past days: a week strip of the last seven days with today marked, a search over the journal lines the phone holds, and one card per journal day, newest first, with its entry count, task-line count and first line. A card SHALL open its day in the Today layout, where send writes into that day's journal.
+
+#### Scenario: Cards for the days the phone holds
+
+- **Given** journals for Thursday 26 (three lines, two tasks), Friday 27 (two lines, one task) and today, Monday 30 (one line)
+- **When** the reader opens the past days
+- **Then** the cards read Today, Fri 27 Nov and Thu 26 Nov, with "1 entry", "2 entries · 1 → inbox" and "3 entries · 2 → inbox"
+- **And** the week strip runs 24 to 30 with 30 marked as today
+
+#### Scenario: Writing on a past day
+
+- **Given** the past days open at 09:12 on Monday 30
+- **When** the reader opens Fri 27 Nov and sends "Forgot: called the garage"
+- **Then** Friday's journal ends `- 09:12 Forgot: called the garage #work` and today's journal is unchanged
+
 ## Recordings on a note
 
 ```meta

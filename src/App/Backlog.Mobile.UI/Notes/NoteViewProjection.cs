@@ -215,6 +215,23 @@ public sealed class NoteViewProjection : IDisposable
         string? life,
         bool isTask,
         IReadOnlyList<AttachmentMetadata>? photos,
+        CancellationToken cancellationToken = default) =>
+        AppendJournalLineAsync(day: null, text, life, isTask, photos, cancellationToken);
+
+    /// <summary>
+    /// Writes one line into the journal of <paramref name="day"/>, today when null: a
+    /// past day opened from the Journal's past days is edited in the Today layout
+    /// (<c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>). The line is
+    /// stamped with the time now, as every line is — the stamp says when it was
+    /// written — and taken as that day's last line, the day's journal note created by
+    /// it when the phone holds none.
+    /// </summary>
+    public Task<NoteViewRow?> AppendJournalLineAsync(
+        DateOnly? day,
+        string? text,
+        string? life,
+        bool isTask,
+        IReadOnlyList<AttachmentMetadata>? photos,
         CancellationToken cancellationToken = default)
     {
         var local = _clock.GetLocalNow().DateTime;
@@ -222,7 +239,7 @@ public sealed class NoteViewProjection : IDisposable
         var line = JournalLine.Format(time, text, life, isTask);
         if (line is null) return Task.FromResult<NoteViewRow?>(null);
 
-        var day = DateOnly.FromDateTime(local);
+        var target = day ?? DateOnly.FromDateTime(local);
         IReadOnlyList<AttachmentMetadata> named = [.. (photos ?? []).Select(photo => photo with { Name = JournalLine.PhotoName(time, photo.Name) })];
 
         return WriteAsync(
@@ -230,9 +247,9 @@ public sealed class NoteViewProjection : IDisposable
             {
                 var now = _clock.GetUtcNow();
 
-                if (JournalOf(rows, day) is not { } current)
+                if (JournalOf(rows, target) is not { } current)
                 {
-                    return (NewNote(Guid.CreateVersion7(), JournalLine.TitleOf(day), line, named, now, NoteFold.JournalKind), [.. named.Select(file => file.Id)]);
+                    return (NewNote(Guid.CreateVersion7(), JournalLine.TitleOf(target), line, named, now, NoteFold.JournalKind), [.. named.Select(file => file.Id)]);
                 }
 
                 var added = named.Where(file => current.Attachments.All(held => held.Id != file.Id)).ToList();
