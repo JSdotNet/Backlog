@@ -228,6 +228,83 @@ public sealed class DevbookPaneBrainInboxQueueTests
         });
     }
 
+    /// <summary>Tasks made with Create n tasks while the note sat in the inbox
+    /// follow it when it is filed: they are asked to point at the filed copy, and
+    /// the status says so.</summary>
+    [Fact]
+    public async Task File_it_points_the_notes_tasks_at_the_filed_copy()
+    {
+        var id = Guid.NewGuid().ToString("D");
+        var (harness, component, pickup) = Open(meeting: Meeting.Replace("suggested: areas/work", $"suggested: areas/work\ntasks: [{id}]", StringComparison.Ordinal));
+        await using var _ = harness;
+        component.WaitForAssertion(() => Assert.False(component.Find("[data-testid='brain-inbox-file']").HasAttribute("disabled")));
+
+        component.Find("[data-testid='brain-inbox-file']").Click();
+
+        component.WaitForAssertion(() =>
+        {
+            var (ids, from, to) = Assert.Single(pickup.Repoints);
+            Assert.Equal([id], ids);
+            Assert.Equal("_inbox/amsterdam/meeting 01-10-2026.md", from);
+            Assert.Equal("areas/work/meeting 01-10-2026.md", to);
+            Assert.Contains("Its task now points there.", component.Find("[data-testid='brain-inbox-status']").TextContent, StringComparison.Ordinal);
+        });
+    }
+
+    [Fact]
+    public async Task A_note_with_no_tasks_repoints_none()
+    {
+        var (harness, component, pickup) = Open();
+        await using var _ = harness;
+        component.WaitForAssertion(() => Assert.False(component.Find("[data-testid='brain-inbox-file']").HasAttribute("disabled")));
+
+        component.Find("[data-testid='brain-inbox-file']").Click();
+
+        component.WaitForAssertion(() => Assert.True(File.Exists(Disk(harness, "areas/work/meeting 01-10-2026.md"))));
+        Assert.Empty(pickup.Repoints);
+    }
+
+    /// <summary>The artboards put the to-clarify count on the Inbox tab itself.</summary>
+    [Fact]
+    public async Task The_inbox_tab_carries_its_to_clarify_count()
+    {
+        var (harness, component, _) = Open();
+        await using var _ = harness;
+
+        component.WaitForAssertion(() =>
+        {
+            var count = component.Find("[data-testid='brain-inbox-tab-count']");
+            Assert.Equal("2", count.TextContent.Trim());
+            Assert.Equal("2 notes to clarify", count.GetAttribute("title"));
+        });
+        Assert.Single(component.FindAll("[data-testid='brain-inbox-tab-count']"));
+
+        component.Find("[data-testid='brain-inbox-outcome-trash']").Click();
+
+        component.WaitForAssertion(() => Assert.Equal("1", component.Find("[data-testid='brain-inbox-tab-count']").TextContent.Trim()));
+    }
+
+    /// <summary>An inbox area <c>CONVENTIONS.md</c> declares under another folder
+    /// is the queue too, as the writer files captures there.</summary>
+    [Fact]
+    public async Task An_inbox_declared_under_another_folder_is_the_queue()
+    {
+        var harness = DevbookPaneBrainHarness.Create();
+        await using var _ = harness;
+        harness.WriteNote("CONVENTIONS.md", "## Areas\n\n| Area | Folder |\n|---|---|\n| Inbox | capture |\n| Projects | projects |\n");
+        harness.WriteNote("capture/idea.md", Capture);
+        harness.Context.Services.AddSingleton<IBrainInbox>(new BrainInbox(harness.Brain));
+
+        var component = harness.RenderBrain();
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("get new running shoes before december", component.Find("[data-testid='brain-inbox-row-title']").TextContent.Trim());
+            Assert.Equal("1", component.Find("[data-testid='brain-inbox-tab-count']").TextContent.Trim());
+        });
+        Assert.Empty(component.FindAll(".devbook-stack__menu-column"));
+    }
+
     [Fact]
     public async Task A_host_without_the_inbox_keeps_the_tab_a_folder_of_notes()
     {
@@ -262,5 +339,13 @@ public sealed class DevbookPaneBrainInboxQueueTests
 
         public Task<BrainPickupResult> PlanProjectAsync(string notePath, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+
+        public List<(IReadOnlyList<string> Ids, string From, string To)> Repoints { get; } = [];
+
+        public Task<int> RepointTasksAsync(IReadOnlyList<string> taskIds, string fromPath, string toPath, CancellationToken cancellationToken = default)
+        {
+            Repoints.Add((taskIds, fromPath, toPath));
+            return Task.FromResult(taskIds.Count);
+        }
     }
 }

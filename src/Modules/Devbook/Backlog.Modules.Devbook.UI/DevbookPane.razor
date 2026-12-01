@@ -392,11 +392,11 @@
                                    before it, drawn by the title's own class since the
                                    strip is the shared Tabs component's, and only a
                                    line — the tabs either side name what they are. *@
-                                <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start" data-testid="@($"devbook-tab-group-start-{area.Key}")"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label</span>
+                                <span class="devbook-stack__tab-title devbook-stack__tab-title--group-start" data-testid="@($"devbook-tab-group-start-{area.Key}")"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
                             }
                             else
                             {
-                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label</span>
+                                <span class="devbook-stack__tab-title"><DevbookAreaIcon Area="@area.Key" CssClass="devbook-stack__tab-icon" TestId="@($"devbook-tab-icon-{area.Key}")" />@area.Label @TabTrailing(area.Key)</span>
                             }
                         </TitleContent>
                         <ChildContent>
@@ -562,6 +562,11 @@
     /// tree beside it.</summary>
     private bool ModeDrawsActiveTab =>
         BrainMode && _mode is not null && _brainTabs.TryGetValue(EffectiveSection, out var tab) && _mode.DrawsWholeTab(tab);
+
+    /// <summary>What the mode draws after a tab's name — the Brain inbox's
+    /// to-clarify count; nothing outside the mode.</summary>
+    private RenderFragment? TabTrailing(string key) =>
+        BrainMode && _mode is not null && _brainTabs.TryGetValue(key, out var tab) ? _mode.TabTrailing(tab) : null;
     private string? _brainUnavailable;
     private IReadOnlyList<DevbookConflictPair> _brainConflicts = [];
     private bool _disposed;

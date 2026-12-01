@@ -226,9 +226,16 @@ public static partial class BrainNoteText
         return fallbackIgnored && areas.Count > 0 ? areas[0] : fallback;
     }
 
-    private static bool IsInbox(BrainArea area) =>
-        string.Equals(area.Name.Trim(), "Inbox", StringComparison.OrdinalIgnoreCase)
-        || IsInboxFolder(area.Folder);
+    /// <summary>Whether <paramref name="area"/> reads as the inbox the way
+    /// <see cref="InboxArea"/> picks one: named Inbox, or in an inbox folder
+    /// (<see cref="IsInboxFolder"/>) — so <c>| Inbox | capture |</c> declares its
+    /// inbox under <c>capture</c>.</summary>
+    public static bool IsInbox(BrainArea area)
+    {
+        ArgumentNullException.ThrowIfNull(area);
+        return string.Equals(area.Name.Trim(), "Inbox", StringComparison.OrdinalIgnoreCase)
+               || IsInboxFolder(area.Folder);
+    }
 
     /// <summary>Whether <paramref name="folder"/>, a top folder of the Brain, is
     /// an inbox by its name: <c>_inbox</c> or <c>inbox</c>, in any case.</summary>

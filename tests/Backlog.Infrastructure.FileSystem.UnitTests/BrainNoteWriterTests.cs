@@ -209,6 +209,33 @@ public sealed class BrainNoteWriterTests : IDisposable
             destinations.Select(destination => destination.Folder));
     }
 
+    /// <summary>The picker offers the area tabs the pane draws: a lens folder
+    /// (<c>Work</c>) and a folder a collection takes (<c>journal</c>,
+    /// <c>people</c>) hold notes yet are no tab, so they are no destination — and
+    /// a write naming one by its folder still lands there.</summary>
+    [Fact]
+    public async Task Lens_and_collection_folders_are_no_destination()
+    {
+        UseBrain();
+        File.WriteAllText(Path.Combine(Brain, BrainConventions.FileName), "## Lens\n\n| Folder | Life |\n|---|---|\n| Work | work |\n");
+        foreach (var folder in new[] { "Work", "journal", "people", "recipes" })
+        {
+            Directory.CreateDirectory(Path.Combine(Brain, folder));
+            File.WriteAllText(Path.Combine(Brain, folder, "a.md"), "# A\n");
+        }
+
+        var (writer, _) = Create();
+
+        var destinations = await writer.ListDestinationsAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["_inbox", "projects", "areas", "resources", "someday", "archive", "recipes"],
+            destinations.Select(destination => destination.Folder));
+
+        var written = await writer.WriteAsync(new BrainNoteDraft("Ada", null, BrainNoteSource.Manual, Folder: "people"), TestContext.Current.CancellationToken);
+        Assert.StartsWith("people/", written.RelativePath);
+    }
+
     [Fact]
     public async Task No_brain_folder_lists_no_destinations()
     {

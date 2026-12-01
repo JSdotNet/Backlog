@@ -146,11 +146,12 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     /// Three tabs are drawn whole, with no chapter tree beside them: the Books
     /// collection as the shelf (local ADR 0076 §6), the Journal collection as the
     /// journal with its days list (local ADR 0076 §7), and the inbox area as a
-    /// clarify queue (local ADR 0054, ADR 0076 §5) — an area tab whose folder is
-    /// <c>_inbox</c> or <c>inbox</c>, as <see cref="BrainNoteText.InboxArea"/>
-    /// recognises one by its folder. Each only where the host composed its port;
-    /// every other tab is the chapter tree and the note. Asked on every render: a
-    /// name compare, no disk walk.
+    /// clarify queue (local ADR 0054, ADR 0076 §5) — the area tab that reads as
+    /// the inbox the way <see cref="BrainNoteText.InboxArea"/> picks it: named
+    /// Inbox, whatever folder <c>CONVENTIONS.md</c> declares it under, or in an
+    /// <c>_inbox</c> or <c>inbox</c> folder. Each only where the host composed its
+    /// port; every other tab is the chapter tree and the note. Asked on every
+    /// render: a name compare, no disk walk.
     /// </summary>
     public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsJournal(tab) || IsInboxQueue(tab);
 
@@ -161,7 +162,29 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         tab is not null && Journal is not null && string.Equals(tab.NoteType, BrainJournalText.NoteType, StringComparison.OrdinalIgnoreCase);
 
     private bool IsInboxQueue(DevbookTab? tab) =>
-        tab is { NoteType: null, ListsFolder: true } && Inbox is not null && BrainNoteText.IsInboxFolder(tab.Folder);
+        tab is { NoteType: null, ListsFolder: true } && Inbox is not null && BrainNoteText.IsInbox(new BrainArea(tab.Label, tab.Folder, 0));
+
+    /// <summary>
+    /// The to-clarify count on the inbox tab itself, as the artboards "Inbox —
+    /// clarify queue" and "Structure" draw it: the notes in the inbox area the
+    /// life lens lets through, the number the queue's header counts. None on any
+    /// other tab, or while the host composed no inbox.
+    /// </summary>
+    public RenderFragment? TabTrailing(DevbookTab tab)
+    {
+        ArgumentNullException.ThrowIfNull(tab);
+        if (!IsInboxQueue(tab) || Inbox is not { } inbox) return null;
+
+        var filter = NoteFilter;
+        return builder =>
+        {
+            builder.OpenComponent<BrainInboxTabCount>(0);
+            builder.AddComponentParameter(1, nameof(BrainInboxTabCount.Inbox), inbox);
+            builder.AddComponentParameter(2, nameof(BrainInboxTabCount.Brain), Source);
+            builder.AddComponentParameter(3, nameof(BrainInboxTabCount.NoteFilter), filter);
+            builder.CloseComponent();
+        };
+    }
 
     public RenderFragment RenderTab(DevbookPaneModeTab tab)
     {

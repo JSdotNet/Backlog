@@ -44,11 +44,13 @@ public sealed class BrainCollectionTabsTests : IDisposable
         Write("people/ada.md", "# Ada\n\n```meta\ntype: person\n```\n");
         Write("projects/launch.md", "# Launch\n\n```meta\ntype: project\n```\n");
         Write("areas/front-matter-book.md", "---\ntype: book\n---\n\n# Not a book to the app\n");
+        Write("areas/cookbook.md", "# Cookbook\n\n```meta\ntype: [book, recipe]\n```\n");
     }
 
     /// <summary>ADR 0076 Verification 4 and 5: every book shows in Books wherever
-    /// it is filed, a note with only front matter has no type, and a processed
-    /// original stays out.</summary>
+    /// it is filed, a list-valued type among them, and a note with only front
+    /// matter has no type. A processed original is listed for the menu to hide
+    /// behind the tab's ignored paths, which Show hidden lifts.</summary>
     [Fact]
     public void A_collection_lists_every_note_of_its_type_wherever_it_is_filed()
     {
@@ -57,7 +59,10 @@ public sealed class BrainCollectionTabsTests : IDisposable
         var tabs = BrainFolderSource.ToTabs(BrainConventions.ReadLayout(Brain), BrainFolderSource.NoteTypesAt(Target));
 
         var books = tabs.Single(tab => tab.Label == "Books");
-        Assert.Equal(["Work/resources/clean-code.md", "resources/books/dune.md"], books.Chapters);
+        Assert.Equal(
+            ["archive/processed/old-book.md", "areas/cookbook.md", "resources/books/dune.md", "Work/resources/clean-code.md"],
+            books.Chapters!.Order(StringComparer.OrdinalIgnoreCase));
+        Assert.Equal(["archive/processed"], books.Excluded);
         Assert.False(books.NewestFirst);
         Assert.Equal("book", books.NoteType);
     }

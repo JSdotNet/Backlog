@@ -87,8 +87,11 @@ public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSour
     }
 
     /// <summary>The tabs over <paramref name="layout"/>, each collection listing
-    /// the notes of <paramref name="noteTypes"/> whose type it names, outside its
-    /// own folder and outside every deeper ignored folder.</summary>
+    /// the notes of <paramref name="noteTypes"/> whose type names it — one value of
+    /// a list-valued <c>type</c> is enough (<see cref="BrainConventions.HasType"/>) —
+    /// outside its own folder. A note under a deeper ignored folder is listed too
+    /// and left to the tab's <see cref="DevbookTab.Excluded"/>, so the menu hides it
+    /// as it hides it in an area tab, and <b>Show hidden</b> brings it back.</summary>
     internal static DevbookTab[] ToTabs(BrainLayout layout, IReadOnlyList<DevbookFileKindRow> noteTypes)
     {
         ArgumentNullException.ThrowIfNull(layout);
@@ -111,9 +114,9 @@ public sealed class BrainFolderSource : IBrainFolderSource, IDevbookPersonalSour
         {
             var folder = collection.Folder;
             var chapters = noteTypes
-                .Where(note => string.Equals(note.Kind, collection.Collection.Type, StringComparison.OrdinalIgnoreCase))
+                .Where(note => BrainConventions.HasType(note.Kind, collection.Collection.Type))
                 .Select(note => note.Path.Replace('\\', '/'))
-                .Where(path => (folder is null || !Under(path, folder)) && !excluded.Any(ignored => Under(path, ignored)))
+                .Where(path => folder is null || !Under(path, folder))
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 

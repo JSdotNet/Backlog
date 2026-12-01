@@ -78,14 +78,15 @@ public static partial class BrainBooks
         "# Book title\n\n```meta\ntype: book\nauthor:\nseries:\nseries-index:\nstatus: wishlist\nread:\nrating:\n```\n";
 
     /// <summary>The book <paramref name="text"/> is, at <paramref name="path"/>, or
-    /// null when its top <c>meta</c> block does not say <c>type: book</c>.</summary>
+    /// null when its top <c>meta</c> block does not say <c>type: book</c>, alone or
+    /// in a list (<c>type: [book, recipe]</c>).</summary>
     public static BrainBook? Parse(string path, string text)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(text);
 
         var fields = BrainNoteLinks.ReadFields(text);
-        if (!fields.TryGetValue("type", out var type) || !string.Equals(type, NoteType, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!fields.TryGetValue("type", out var type) || !BrainConventions.HasType(type, NoteType)) return null;
 
         var status = string.Equals(Value(fields, "status"), "read", StringComparison.OrdinalIgnoreCase)
             ? BrainBookStatus.Read

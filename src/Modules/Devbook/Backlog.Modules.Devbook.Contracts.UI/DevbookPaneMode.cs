@@ -63,6 +63,11 @@ public interface IDevbookPaneMode
     /// <see cref="RenderTab"/> is handed the tab. None by default.</summary>
     bool DrawsWholeTab(DevbookTab tab) => false;
 
+    /// <summary>What <paramref name="tab"/>'s title carries after its name — the
+    /// Brain inbox's to-clarify count; null draws nothing, as it does by
+    /// default.</summary>
+    RenderFragment? TabTrailing(DevbookTab tab) => null;
+
     /// <summary>The body while there is no tab to show.</summary>
     RenderFragment RenderStatus(DevbookPaneModeStatus status, string? message);
 

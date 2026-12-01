@@ -354,6 +354,37 @@ public sealed class BrainPickupTests : IDisposable
         }
     }
 
+    /// <summary>Create n tasks, then File it: each task's <c>#brain:</c> reference
+    /// to the inbox path the note left becomes one to the filed copy, its heading
+    /// kept; a reference to another note, and an id that names no task, stay as
+    /// they are.</summary>
+    [Fact]
+    public async Task Repoint_moves_the_tasks_reference_from_the_inbox_path_to_the_filed_copy()
+    {
+        Note("_inbox/meeting.md", Plain);
+        var tasks = new PickupRecordingTaskItems();
+        var pickup = Pickup(tasks);
+        var made = await pickup.CreateTasksAsync("_inbox/meeting.md", ["Buy a ladder", "Call the roofer"], life: null, Ct);
+        var (first, second) = (made.TaskIds[0], made.TaskIds[1]);
+        await tasks.SetDevbookReferencesAsync(second, ["#brain:_inbox/meeting.md#raw-notes", "#brain:areas/other.md", ".devbook/domain/brain/features.md"], Ct);
+
+        var repointed = await pickup.RepointTasksAsync(
+            [first.ToString("D").ToUpperInvariant(), second.ToString("D"), Guid.NewGuid().ToString("D"), "not an id"],
+            "_inbox/meeting.md",
+            "areas/home/meeting.md",
+            Ct);
+
+        Assert.Equal(2, repointed);
+        Assert.Equal(["#brain:areas/home/meeting.md"], tasks.References[first]);
+        Assert.Equal(["#brain:areas/home/meeting.md#raw-notes", "#brain:areas/other.md", ".devbook/domain/brain/features.md"], tasks.References[second]);
+    }
+
+    [Fact]
+    public async Task Repoint_without_a_backlog_repoints_nothing()
+    {
+        Assert.Equal(0, await Pickup(tasks: null).RepointTasksAsync([Guid.NewGuid().ToString("D")], "_inbox/a.md", "areas/a.md", Ct));
+    }
+
     // Differs from RecordingTaskItems: records devbook references and answers an import without its plan entry.
     private sealed class PickupRecordingTaskItems : ITaskItems
     {
@@ -364,7 +395,8 @@ public sealed class BrainPickupTests : IDisposable
         public Dictionary<Guid, IReadOnlyList<string>> References { get; } = [];
 
         public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TaskItemDto>>([]);
+            Task.FromResult<IReadOnlyList<TaskItemDto>>(
+                [.. Saves.Select(save => Entry(save.Id, "x") with { DevbookReferences = References.GetValueOrDefault(save.Id) ?? [] })]);
 
         public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
         {

@@ -69,7 +69,7 @@ public sealed class BrainBookShelf : IBrainBookShelf
 
         foreach (var row in BrainFolderSource.NoteTypesAt(BrainDatabaseLocation.ForBrainFolder(root)))
         {
-            if (string.Equals(row.Kind, BrainBooks.NoteType, StringComparison.OrdinalIgnoreCase)) candidates.Add(row.Path.Replace('\\', '/'));
+            if (BrainConventions.HasType(row.Kind, BrainBooks.NoteType)) candidates.Add(row.Path.Replace('\\', '/'));
         }
 
         var folders = layout.Collections

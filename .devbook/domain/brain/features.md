@@ -174,9 +174,11 @@ depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal]
 ```
 
-See every note of one kind together, wherever it is filed. `CONVENTIONS.md` declares [collections](domain.md#collection) in a `## Collections` table: a name, a note `type`, and whether it is dated. Each is a tab after a divider that follows the area tabs, listing every note whose `type` it names. A dated collection lists newest first. A collection moves no file.
+See every note of one kind together, wherever it is filed. `CONVENTIONS.md` declares [collections](domain.md#collection) in a `## Collections` table: a name, a note `type`, and whether it is dated. Each is a tab after a divider that follows the area tabs, listing every note whose `type` it names. A list-valued `type` (`type: [book, recipe]`) joins every collection one of its values names. A dated collection lists newest first. A collection moves no file.
 
-The shipped `CONVENTIONS.md` declares four: Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated) and Books (`book`).
+The shipped `CONVENTIONS.md` declares four: Journal (`journal`, dated), People (`person`), Meetings (`meeting-note`, dated) and Books (`book`). A Brain without a `## Collections` section has those four on the PARA set and none once it declares its own areas. A `## Collections` section with no row declares none, which turns the four off.
+
+A note under a deeper ignored folder, such as `archive/processed`, stays out of a collection tab as it stays out of its area's tab, and **Show hidden** brings it back in both.
 
 A note's properties, its `type` among them, are read from its fenced `meta` block only. A note with YAML `---` front matter and no `meta` block has no `type` to the app and joins no collection. tend-brain writes a `meta` block in each copy it files (local ADR 0076 §4).
 
@@ -200,7 +202,7 @@ depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 related: [.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens]
 ```
 
-Clarify what waits in the Brain's inbox area, one note at a time, and send each to its one home (local ADR 0054). The inbox tab draws no menu: it is a queue beside the note being clarified.
+Clarify what waits in the Brain's inbox area, one note at a time, and send each to its one home (local ADR 0054). The inbox tab draws no menu: it is a queue beside the note being clarified. The inbox tab is the area the writer files captures into: the one named Inbox, under whatever folder `CONVENTIONS.md` declares it, or an `_inbox` or `inbox` folder. The tab carries the to-clarify count after its name, the notes the life lens lets through, and drops it when none waits.
 
 The queue lists every note in the inbox area, its subfolders included, grouped by its `type`: **Meetings to process**, **Captures** and **Book highlights**, then any other type. A row is titled by the note's title heading, else its first line with words, never its file name. It carries the kind's letter, a meta line — kind, date and how many action lines it holds — and its life. The header counts the notes and says how old the oldest is. The search narrows the queue to the notes holding every word typed, and the [life lens](#life-lens) filters it.
 
@@ -217,7 +219,7 @@ The note picked shows its title and path, its properties as chips, and a **Sugge
 
 Each says what it did, and a refusal says why and leaves the note where it was. An outcome that cannot run here stays on screen, disabled with its reason.
 
-**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists the lines that read as actions, each ticked: an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none.
+**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists the lines that read as actions, each ticked: an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none. The tasks follow the note when it leaves the inbox: every outcome that moves it points each listed task's `#brain:` reference at the filed copy, or at the processed original when the note went to the journal, the trash or a task.
 
 ## Books
 
@@ -464,7 +466,7 @@ flowchart LR
 
 Get a thought into the Brain without leaving what is on screen. In Brain mode the pane header carries **Capture**: a title and a Markdown body, written as a new note with its `meta` block in the Brain's inbox area. That area is `_inbox` under the PARA default, or the area `CONVENTIONS.md` marks as the inbox. Inbox triage writes the same kind of note through its **To Brain** route, from a capture or an Inbox note, keeping the title and body.
 
-The writer takes a target area: an area's folder, or a folder below one such as a project's (`someday`, `projects/launch`). With none it writes into the inbox area. A target that is not one of the Brain's areas, or climbs out of the Brain or into a dot-folder, is refused in words and nothing is written. The writer also lists where a note can go, which is the list To Brain's destination picker shows ([Route to Brain](../inbox/features.md#route-to-brain)). Create plan's **Also start a project note** writes through it too, into the projects area, with the plan's Roadmap Tag already in the note's `roadmap` list ([Create plan from an item](../inbox/features.md#create-plan-from-an-item)).
+The writer takes a target area: an area's folder, or a folder below one such as a project's (`someday`, `projects/launch`). With none it writes into the inbox area. A target that is not one of the Brain's areas, or climbs out of the Brain or into a dot-folder, is refused in words and nothing is written. The writer also lists where a note can go, which is the list To Brain's destination picker and the clarify queue's **Change…** show ([Route to Brain](../inbox/features.md#route-to-brain)). The list is the area tabs the pane draws, with the projects beside the projects area. A [lens folder](#life-lens) gives a note its life and a [collection](#collections) gathers it by its type wherever it is filed, so neither is a destination, whether declared or found on disk. A write that names such a folder still lands there. Create plan's **Also start a project note** writes through it too, into the projects area, with the plan's Roadmap Tag already in the note's `roadmap` list ([Create plan from an item](../inbox/features.md#create-plan-from-an-item)).
 
 Whatever the person typed stays text. A heading, fence or meta block typed into a capture gets a zero-width space just before its marker. The space is invisible when read, and no reader takes the line for structure.
 
