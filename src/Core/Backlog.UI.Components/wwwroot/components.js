@@ -2701,14 +2701,14 @@
         event.preventDefault();
     });
 
-    // The arrows on an arrow pad — the devbook sync direction's. Each one states a
-    // direction from the keydown and moves the focus to its key; left alone it
-    // would also scroll the pane the pad sits in. The same reasoning and contract
-    // as the radio keys above: refused at the keydown because a state-bound
-    // `@onkeydown:preventDefault` is one key late, only the default, the event
-    // keeps bubbling. Matched on the pad's marker, so its menu — rendered beside
-    // it, not inside — keeps the row keys' own refusal. A key held with a modifier
-    // is not the pad's: Alt+Left is the browser's Back.
+    // The arrows on the devbook sync direction's picker. Each one states a
+    // direction from the keydown; left alone it would also scroll the pane the
+    // picker sits in. The same reasoning and contract as the radio keys above:
+    // refused at the keydown because a state-bound `@onkeydown:preventDefault` is
+    // one key late, only the default, the event keeps bubbling. Matched on the
+    // picker's marker, so its menu — rendered beside it, not inside — keeps the row
+    // keys' own refusal. A key held with a modifier is not the picker's: Alt+Left
+    // is the browser's Back.
     const ARROW_PAD_SWALLOWED_KEYS = new Set(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight']);
 
     document.addEventListener('keydown', (event) => {
@@ -2952,6 +2952,31 @@
             dotNetRef.invokeMethodAsync('OnShortcutAsync', event.key).catch(() => { });
             return;
         }
+    });
+
+    // Window-wide Ctrl shortcuts — the Brain journal's Ctrl+J quick jot today. Unlike
+    // the pane letters above, one of these is heard wherever the focus is, a field
+    // included, because Ctrl+<letter> is never typing; the registered component
+    // decides what it opens. Decided here, at the keydown, so the browser's own
+    // binding for the key (Ctrl+J opens the downloads list) is refused before it
+    // acts. Only Ctrl (or Cmd) and the letter: with Shift or Alt the key stays the
+    // platform's. A key nobody registered is left alone.
+    const ctrlShortcuts = new Map();
+
+    window.backlogCtrlShortcuts = {
+        register(key, dotNetRef) { ctrlShortcuts.set(String(key).toLowerCase(), dotNetRef); },
+        unregister(key) { ctrlShortcuts.delete(String(key).toLowerCase()); }
+    };
+
+    document.addEventListener('keydown', (event) => {
+        if (ctrlShortcuts.size === 0) return;
+        if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.isComposing) return;
+
+        const dotNetRef = ctrlShortcuts.get(String(event.key).toLowerCase());
+        if (!dotNetRef) return;
+
+        event.preventDefault();
+        dotNetRef.invokeMethodAsync('OnCtrlShortcutAsync', String(event.key).toLowerCase()).catch(() => { });
     });
 
     // The picker's open list is positioned under its control and is as tall as

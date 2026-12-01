@@ -55,18 +55,27 @@ namespace Backlog.Infrastructure.Mcp;
 /// the question is answered or closed, and <c>close</c> takes the relay's three reasons. A call
 /// that passes none of the new arguments, about a notification id, behaves as before.
 /// </para>
+/// <para>
+/// <b>Images are named by path and checked before anything is published</b> (local ADR 0039 §8,
+/// <see cref="AgentImages"/>). The draft only names the files: the owner's exchange uploads them
+/// later, so a call never waits on an upload. The images need <c>runs:write</c> beside
+/// <c>notify:ask</c>, which the scope gate asks (<see cref="McpToolScopes.ArgumentScopeOf"/>).
+/// </para>
 /// </summary>
 /// <param name="notifications">The Notifications port every publish and close goes through.</param>
 /// <param name="statuses">Where a notification stands, for <c>get_answer</c> and <c>close</c>.</param>
 /// <param name="relay">The Sessions question relay, or null when the host composed none; a
 /// relay argument is then refused as notifications not available.</param>
 /// <param name="timings">The dialog wait <c>ask</c> answers; the default 8 hours when null.</param>
+/// <param name="clones">The registered clones an image may be attached from (local ADR 0039 §8), or
+/// null when the host composed none; every image is then refused.</param>
 [McpServerToolType]
 public sealed class NotificationTools(
     INotifications notifications,
     INotificationStatuses statuses,
     IQuestionRelay? relay = null,
-    INotificationTimingSettings? timings = null)
+    INotificationTimingSettings? timings = null,
+    IRegisteredClones? clones = null)
 {
     internal const string Notify = "notify";
     internal const string Ask = "ask";
@@ -109,6 +118,18 @@ public sealed class NotificationTools(
     /// background and five-minute idle limits for an MCP call (local ADR 0041).</summary>
     internal const int MaxWaitSeconds = 55;
 
+    /// <summary>The argument <c>notify</c> and <c>ask</c> take image paths in, which needs
+    /// <c>runs:write</c> as well (<see cref="McpToolScopes.ArgumentScopeOf"/>).</summary>
+    internal const string ImagesArgument = "images";
+
+    private const string ImagesHelp =
+        "images attaches files by full path: at most 6 png, jpeg or webp of at most 5 MB each, inside a registered clone "
+        + "or one of its worktrees. It needs the scope runs:write as well, and one refused image refuses the whole call.";
+
+    private const string ImagesParameterHelp =
+        "Full paths of images to show with it, in order: at most 6 png, jpeg or webp of at most 5 MB each, inside a "
+        + "registered clone or one of its worktrees, through no link. Needs the scope runs:write. Optional.";
+
     /// <summary>The severity tokens a call names, as the wire carries them.</summary>
     internal static readonly IReadOnlyDictionary<string, NotificationSeverity> Severities =
         new Dictionary<string, NotificationSeverity>(StringComparer.OrdinalIgnoreCase)
@@ -122,7 +143,8 @@ public sealed class NotificationTools(
     [Description(
         "Publishes an alert: something the person should know, on this desktop and on every paired device. Nothing "
         + "waits on it. Answers the notification's id, which close takes. Pass sessionId - your Claude session id - "
-        + "so the alert is about your session; then pass it to close too. Calling it twice publishes two.")]
+        + "so the alert is about your session; then pass it to close too. Calling it twice publishes two. "
+        + ImagesHelp)]
     public async Task<NotificationPublishedPayload> NotifyAsync(
         [Description("One line of plain text, at most 80 characters, shaped repository · change · what the person must do, e.g. \"Backlog · Notification titles · Approve or revise\".")]
         string title,
@@ -135,8 +157,11 @@ public sealed class NotificationTools(
         [Description("Your Claude session id, so the alert is about this session. Optional.")]
         string? sessionId = null,
         CancellationToken cancellationToken = default,
-        McpServer? server = null)
+        McpServer? server = null,
+        [Description(ImagesParameterHelp)]
+        string[]? images = null)
     {
+        var attached = AgentImages.Check(images, body, clones).ValueOrThrow();
         var key = NewKey();
         var draft = new NotificationDraft(
             new NotificationSource(SourceContext, key),
@@ -146,7 +171,8 @@ public sealed class NotificationTools(
             title,
             summary ?? string.Empty,
             body ?? string.Empty,
-            Origin: Origin(server?.ClientInfo, sessionId, NotificationOrigins.McpNotify));
+            Origin: Origin(server?.ClientInfo, sessionId, NotificationOrigins.McpNotify),
+            Images: attached);
 
         var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
 
@@ -164,7 +190,9 @@ public sealed class NotificationTools(
         + "A session hook relaying its own question passes sessionId with questions (and toolUseId for a question "
         + "dialog) instead of title and choices: Backlog then decides from the person's presence whether the question "
         + "stays in the session for now or is published at once, and answers route (session or backlog), the waiting "
-        + "question's id and waitSeconds, the dialog wait. Asked again for the same tool use, it answers the same question.")]
+        + "question's id and waitSeconds, the dialog wait. Asked again for the same tool use, it answers the same question; "
+        + "a relayed question takes no images. "
+        + ImagesHelp)]
     public async Task<NotificationPublishedPayload> AskAsync(
         [Description("One line of plain text, at most 80 characters, shaped repository · change · what the person must do, e.g. \"Backlog · Notification titles · Approve or revise\". Required unless questions is given.")]
         string? title = null,
@@ -191,10 +219,18 @@ public sealed class NotificationTools(
         [Description("dialog or prose. Defaults to dialog with toolUseId, prose without.")]
         string? kind = null,
         CancellationToken cancellationToken = default,
-        McpServer? server = null)
+        McpServer? server = null,
+        [Description(ImagesParameterHelp)]
+        string[]? images = null)
     {
         if (toolUseId is not null || questions is not null || kind is not null)
+        {
+            // Its content is the session's own dialog, which shows no images.
+            if (images is { Length: > 0 })
+                throw RepositoryScope.Failure(NotificationsErrors.ImageInvalid("A session's relayed question takes no images."));
+
             return await RelayAskAsync(sessionId, toolUseId, questions, kind, cancellationToken).ConfigureAwait(false);
+        }
 
         if (string.IsNullOrWhiteSpace(title))
             throw RepositoryScope.Failure(Error.Validation("notification.title_required", "A question needs its title."));
@@ -207,6 +243,7 @@ public sealed class NotificationTools(
             ? new OpenAnswer(string.IsNullOrWhiteSpace(placeholder) ? null : placeholder.Trim())
             : null;
 
+        var attached = AgentImages.Check(images, body, clones).ValueOrThrow();
         var draft = new NotificationDraft(
             new NotificationSource(SourceContext, key),
             SessionSubject(sessionId) ?? new NotificationSubject(SourceContext, AskSubjectType, key),
@@ -216,7 +253,8 @@ public sealed class NotificationTools(
             summary ?? string.Empty,
             body ?? string.Empty,
             new AnswerSpec([.. labels.Select(label => new AnswerChoice(label, label))], allowMultiple, open),
-            Origin: Origin(server?.ClientInfo, sessionId));
+            Origin: Origin(server?.ClientInfo, sessionId),
+            Images: attached);
 
         var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
 

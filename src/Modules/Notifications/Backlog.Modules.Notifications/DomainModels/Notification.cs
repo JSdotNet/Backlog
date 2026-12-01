@@ -41,7 +41,7 @@ public sealed class Notification : IAggregateRoot
     public const int MaxSummaryLength = 180;
 
     /// <summary>The most bytes of UTF-8 Markdown a body holds: 32 KB.</summary>
-    public const int MaxBodyBytes = 32 * 1024;
+    public const int MaxBodyBytes = NotificationText.MaxBodyBytes;
 
     private Notification(
         Guid id,

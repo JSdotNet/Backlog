@@ -377,8 +377,9 @@ flowchart TD
     O[The pane first opens on the repository in an app session] --> Q[Background check of the clone]
     P[Somebody presses for a check] --> Q
     Q --> S{What stands in the way?}
-    S -->|being behind, nothing else| U[Offers Pull latest]
-    S -->|anything else| R[Reports the state as it stands]
+    S -->|being behind, nothing else| U[Warns a pull is needed and offers Pull latest]
+    S -->|behind, and something else| W[Warns a pull is needed, with git's reason]
+    S -->|not behind| R[Reports the state as it stands]
     U -->|somebody presses| N[The chapters on screen become the chapters that arrived]
 ```
 
@@ -389,7 +390,10 @@ chapter still opens, and nothing says somebody has revised it since.
 The first question is asked on its own, beside loading
 [its branches](#choosing-where-the-devbook-is-read-from). It reaches for the
 repository itself, so opening a folder never waits on
-it.
+it. A clone found behind shows a warning that a pull is needed as soon as its
+check lands, with no "Check now" first, and is offered "Pull latest" when a pull
+would work. The check runs once per session, so a repository that moves later is
+found by pressing "Check now".
 
 The question concerns only the local clone, so
 [the control shows only for it](requirements.md#requirement-the-version-control-is-offered-only-for-the-clone). A branch snapshot keeps itself current on its own cadence
@@ -401,7 +405,8 @@ The answer says how far behind the clone is. Three other states are not reconcil
 - a clone holding revisions the repository does not have;
 - a clone whose history has parted from the repository's.
 
-Whoever owns the clone decides what to do about those. A devbook kept outside a
+Whoever owns the clone decides what to do about those. When such a clone is
+also behind, the warning still shows, with git's reason beside it. A devbook kept outside a
 repository has no latest version and is not asked about, nor is that of an
 [archived repository](../repositories/domain.md#archived-repository),
 which [is read-only](../repositories/requirements.md#requirement-an-archived-repositorys-devbook-is-read-only).

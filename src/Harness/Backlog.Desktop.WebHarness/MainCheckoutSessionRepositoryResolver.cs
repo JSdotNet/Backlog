@@ -1,3 +1,4 @@
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Desktop.WebHarness;
@@ -15,12 +16,21 @@ namespace Backlog.Desktop.WebHarness;
 /// them lexically, so asking it second places them without the Devbook panels
 /// moving and without reading anything off a path leaf.
 /// </para>
+/// <para>
+/// It lists the same clones as <see cref="IRegisteredClones"/>, the main checkout last, so an
+/// agent working in the main checkout may name an image there as on the desktop (local ADR 0039
+/// §8). Without a main checkout — the harness runs from the clone itself — it is the registered
+/// clones alone.
+/// </para>
 /// </summary>
 internal sealed class MainCheckoutSessionRepositoryResolver(
-    ISessionRepositoryResolver registered,
-    RegisteredClone mainCheckout) : ISessionRepositoryResolver
+    SettingsSessionRepositoryResolver registered,
+    RegisteredClone? mainCheckout) : ISessionRepositoryResolver, IRegisteredClones
 {
     public string? RepositoryOf(string workingFolder) =>
         registered.RepositoryOf(workingFolder)
-            ?? RegisteredClones.RepositoryContaining(workingFolder, [mainCheckout]);
+            ?? (mainCheckout is null ? null : RegisteredClones.RepositoryContaining(workingFolder, [mainCheckout]));
+
+    public IReadOnlyList<RegisteredClone> List() =>
+        mainCheckout is null ? registered.List() : [.. registered.List(), mainCheckout];
 }

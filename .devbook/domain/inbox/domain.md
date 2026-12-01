@@ -295,6 +295,9 @@ It is distinct from `Capture Source`, which says how it arrived:
 - `meeting` — a [Meeting](#meeting): a note started by recording a meeting on
   the phone. It syncs both ways like a note, and is a meeting because it was
   created as one.
+- `journal` — a [Journal](#journal): one day's journal lines written on the
+  phone. It syncs both ways like a note, one per day, and is a journal because
+  it was created as one (local ADR 0076).
 - `article` — a web page worth reading, clipped or linked.
 - `link` — a bare URL not yet known to be an article.
 - `youtube` — a video, from the YouTube monitor or a shared link.
@@ -306,8 +309,8 @@ It is distinct from `Capture Source`, which says how it arrived:
 - `claude-artifact` — an artifact a Claude session produced and shared.
 
 The set will grow. A kind nobody has drawn yet is shown as its plain word.
-Seven of the kinds are [collected material](#collected-material). `note` and
-`meeting` are the kinds both sides edit. The phone may reword a capture of any
+Seven of the kinds are [collected material](#collected-material). `note`,
+`meeting` and `journal` are the kinds both sides edit. The phone may reword a capture of any
 other kind only until the desktop decides it ([Inbox Item](#inbox-item)).
 
 ### Inbox Status
@@ -668,6 +671,21 @@ An Inbox Item of `Content Kind` `meeting`: a note the phone starts with a
 [meeting recording](../capture/features.md#meeting-recording) already running.
 It syncs, edits and is triaged exactly as a [Note](#note) does. Its body is the
 reader's notes, and the desktop appends the transcript and summary to it.
+
+### Journal
+
+```meta
+type: term
+aliases: [journal, journal note]
+related: [.devbook/domain/inbox/domain.md#content-kind, .devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+An Inbox Item of `Content Kind` `journal`: the lines the phone writes into one
+day's journal, `- HH:MM <text>` each, one item per day, titled with the day. It syncs as a
+[Note](#note) does (local ADR 0025), and is never triaged: the desktop appends
+each new line to the Brain's [journal day](../brain/domain.md#journal-day) for
+that date. A line marked `[ ]` reaches the Inbox as a capture only from the
+Brain's file, once sent (local ADR 0076 §7).
 
 ### Plan tag
 

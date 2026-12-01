@@ -6,6 +6,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.DomainModels;
 using Backlog.SharedKernel.Results;
+using Backlog.SharedKernel.Storage;
 using Backlog.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -45,7 +46,7 @@ public sealed class ValidationQuestionScreenshotTests : IDisposable
         Assert.Equal(["p3.png", "p2.png", "p1.png", "v2.png", "v1.png", "a3.png"], images.Select(image => image.Name));
         Assert.All(images, image => Assert.Equal("image/png", image.ContentType));
         Assert.All(images, image => Assert.Equal(1_000, image.SizeBytes));
-        Assert.Equal(Path.Combine(_worktree.Path, "shots", "p3.png"), images[0].Path);
+        Assert.Equal(LocalPaths.CanonicalPath(Path.Combine(_worktree.Path, "shots", "p3.png")), images[0].Path);
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public sealed class ValidationQuestionScreenshotTests : IDisposable
         var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png", _worktree.Combine("alias", "board.png"))));
 
         var image = Assert.Single(ValidationQuestions.Images(run, _worktree.Path));
-        Assert.Equal(_worktree.Combine("shots", "board.png"), image.Path);
+        Assert.Equal(LocalPaths.CanonicalPath(_worktree.Combine("shots", "board.png")), image.Path);
     }
 
     /// <summary>The worktree itself may be reached through a link: its screenshots are named by
@@ -218,7 +219,24 @@ public sealed class ValidationQuestionScreenshotTests : IDisposable
         var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png")));
 
         var image = Assert.Single(ValidationQuestions.Images(run, links.Combine("worktree")));
-        Assert.Equal(_worktree.Combine("shots", "board.png"), image.Path);
+        Assert.Equal(LocalPaths.CanonicalPath(_worktree.Combine("shots", "board.png")), image.Path);
+    }
+
+    /// <summary>A screenshot is named in the one spelling its later reads hold the opened file's
+    /// real path to (local ADR 0039 §8): the folder behind a <c>subst</c> drive the worktree was
+    /// reached by, so the owner's card and the upload still read it. Windows only; skipped where
+    /// no drive letter is free or <c>subst</c> refuses.</summary>
+    [Fact]
+    public async Task A_worktree_reached_by_a_subst_drive_names_its_screenshots_as_the_folder_behind_it_and_they_read()
+    {
+        Shot("board.png", 10);
+        using var drive = PathSpellings.SubstOrSkip(Path.GetDirectoryName(_worktree.Path)!);
+
+        var run = Run(Stage("Verify", completedAt: "2026-11-26T10:00:00.000Z", scenarios: Evidence("board.png")));
+
+        var image = Assert.Single(ValidationQuestions.Images(run, Path.Combine(drive.Root, Path.GetFileName(_worktree.Path))));
+        Assert.Equal(LocalPaths.CanonicalPath(_worktree.Combine("shots", "board.png")), image.Path);
+        Assert.NotNull(await new NotificationImageFiles().ReadAsync(image, Cancellation));
     }
 
     /// <summary>Two spellings that differ in case are one file where the file system ignores case,

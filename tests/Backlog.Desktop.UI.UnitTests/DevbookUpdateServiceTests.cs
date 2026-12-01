@@ -220,6 +220,27 @@ public sealed class DevbookUpdateServiceTests : IDisposable
         Assert.Equal(checks + 1, harness.Git.ChecksRequested);
     }
 
+    /// <summary>The seed follows the clone's answer as soon as it lands, not once
+    /// every branch has been compared.</summary>
+    [Fact]
+    public async Task The_clones_answer_seeds_the_state_before_the_comparisons_land()
+    {
+        var harness = CreateHarness(withOverview: true, holdComparisons: true);
+        harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(
+            LocalGitRepositoryCurrency.Behind, 0, 3, false, "origin/main", "3 commits behind origin/main.");
+
+        var load = harness.Overview!.LoadAsync(harness.Alias, TestContext.Current.CancellationToken);
+        await harness.Overview.WhenLocalCheckedAsync(harness.Alias, TestContext.Current.CancellationToken);
+
+        var seeded = harness.Service.SeededState(harness.Alias);
+        Assert.Null(harness.Overview.Current(harness.Alias));
+        Assert.Equal(DevbookUpdateAvailability.UpdateAvailable, seeded!.Availability);
+        Assert.Equal(3, seeded.BehindBy);
+
+        harness.Comparisons!.Gate!.SetResult();
+        await load;
+    }
+
     [Fact]
     public void Nothing_loaded_seeds_nothing()
     {
@@ -281,10 +302,89 @@ public sealed class DevbookUpdateServiceTests : IDisposable
         Assert.Equal(classes.Length, classes.Distinct(StringComparer.Ordinal).Count());
     }
 
+    // --- "Pull needed" ----------------------------------------------------------
+
+    /// <summary>A clone that is behind its upstream says so, whether a pull would
+    /// work or something is in the way of one; the reader should not have to press
+    /// "Check now" to find out.</summary>
+    [Fact]
+    public void A_clone_a_pull_would_bring_level_warns_that_a_pull_is_needed()
+    {
+        var state = DevbookUpdateState.From(new LocalGitRepositoryUpdateCheck(
+            LocalGitRepositoryCurrency.Behind, 0, 3, false, "origin/main", "3 commits behind origin/main."));
+
+        Assert.Equal(
+            "Local devbook is 3 commits behind origin/main — pull needed.",
+            DevbookUpdatePresentation.PullNeededWarning(state));
+    }
+
+    [Fact]
+    public void One_commit_behind_warns_in_the_singular()
+    {
+        var state = DevbookUpdateState.From(new LocalGitRepositoryUpdateCheck(
+            LocalGitRepositoryCurrency.Behind, 0, 1, false, "origin/main", "1 commit behind origin/main."));
+
+        Assert.Equal(
+            "Local devbook is 1 commit behind origin/main — pull needed.",
+            DevbookUpdatePresentation.PullNeededWarning(state));
+    }
+
+    /// <summary>Behind with local changes, or diverged: still a pull needed, and
+    /// git's own reason says what is in the way of it.</summary>
+    [Theory]
+    [InlineData(LocalGitRepositoryCurrency.Behind, 0, 2, true)]
+    [InlineData(LocalGitRepositoryCurrency.Diverged, 1, 2, false)]
+    public void A_clone_behind_with_something_in_the_way_warns_with_gits_reason(
+        LocalGitRepositoryCurrency currency,
+        int ahead,
+        int behind,
+        bool hasLocalChanges)
+    {
+        var state = DevbookUpdateState.From(new LocalGitRepositoryUpdateCheck(
+            currency, ahead, behind, hasLocalChanges, "origin/main", "Commit or discard them first."));
+
+        Assert.Equal(
+            "Pull needed: Commit or discard them first.",
+            DevbookUpdatePresentation.PullNeededWarning(state));
+    }
+
+    [Theory]
+    [InlineData(LocalGitRepositoryCurrency.UpToDate)]
+    [InlineData(LocalGitRepositoryCurrency.Ahead)]
+    [InlineData(LocalGitRepositoryCurrency.NoUpstream)]
+    [InlineData(LocalGitRepositoryCurrency.Detached)]
+    [InlineData(LocalGitRepositoryCurrency.Unknown)]
+    public void A_clone_that_is_not_behind_warns_of_nothing(LocalGitRepositoryCurrency currency)
+    {
+        var state = DevbookUpdateState.From(new LocalGitRepositoryUpdateCheck(
+            currency, currency is LocalGitRepositoryCurrency.Ahead ? 2 : 0, 0, false, "origin/main", "whatever git said"));
+
+        Assert.Null(DevbookUpdatePresentation.PullNeededWarning(state));
+        Assert.Null(DevbookUpdatePresentation.PullNeededWarning(DevbookUpdateState.NotChecked));
+        Assert.Null(DevbookUpdatePresentation.PullNeededWarning(DevbookUpdateState.NotApplicable));
+    }
+
+    /// <summary>The warning wears a modifier of its own — the alert tone — apart
+    /// from "on the latest version" and from a refusal that is not about being
+    /// behind.</summary>
+    [Fact]
+    public void A_behind_clone_wears_the_warning_modifier_whether_or_not_a_pull_would_work()
+    {
+        var pullable = new DevbookUpdateState(DevbookUpdateAvailability.UpdateAvailable, 3, "3 behind.");
+        var blockedBehind = new DevbookUpdateState(DevbookUpdateAvailability.Blocked, 2, "local changes");
+
+        Assert.Contains("devbook-stack__update-status--behind", DevbookUpdatePresentation.StatusClass(pullable), StringComparison.Ordinal);
+        Assert.Contains("devbook-stack__update-status--behind", DevbookUpdatePresentation.StatusClass(blockedBehind), StringComparison.Ordinal);
+        Assert.DoesNotContain("--behind", DevbookUpdatePresentation.StatusClass(DevbookUpdateState.Blocked("unreachable")), StringComparison.Ordinal);
+        Assert.DoesNotContain("--behind", DevbookUpdatePresentation.StatusClass(new DevbookUpdateState(DevbookUpdateAvailability.UpToDate, 0, null)), StringComparison.Ordinal);
+    }
+
     /// <param name="alongside">A second repository configured after the one
     /// under test, for a test that archives it: one repository must stay
     /// active.</param>
-    private Harness CreateHarness(string? cloneDirectory = "clone", bool withOverview = false, string? alongside = null)
+    /// <param name="holdComparisons">Lists a second branch whose comparison
+    /// waits for the test to release <see cref="Harness.Comparisons"/>' gate.</param>
+    private Harness CreateHarness(string? cloneDirectory = "clone", bool withOverview = false, string? alongside = null, bool holdComparisons = false)
     {
         var gitHubSettings = new GitHubSettingsStore(_temp.Combine("github", Guid.NewGuid().ToString("n"), "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText(alongside is null ? "JSdotNet/Backlog" : $"JSdotNet/Backlog\n{alongside}");
@@ -302,13 +402,21 @@ public sealed class DevbookUpdateServiceTests : IDisposable
         var folders = new AnnouncementCountingFolderSource();
 
         DevbookBranchOverview? overview = null;
+        ScriptedBranchComparisons? comparisons = null;
         if (withOverview)
         {
             // The overview looks at a clone only where the folder is there.
             if (resolvedClone is not null) Directory.CreateDirectory(resolvedClone);
 
             var catalog = new StubBranchCatalog { Branches = { "main" }, Heads = { [string.Empty] = new GitHubBranchHead("main", "sha-main") } };
-            overview = new DevbookBranchOverview(gitHubSettings, catalog, new DevbookBranchComparisons(new ScriptedBranchComparisons()), git);
+            comparisons = new ScriptedBranchComparisons();
+            if (holdComparisons)
+            {
+                catalog.Branches.Add("feature/a");
+                comparisons.Gate = new TaskCompletionSource();
+            }
+
+            overview = new DevbookBranchOverview(gitHubSettings, catalog, new DevbookBranchComparisons(comparisons), git);
         }
 
         return new Harness(
@@ -318,7 +426,8 @@ public sealed class DevbookUpdateServiceTests : IDisposable
             repository.Alias,
             resolvedClone,
             gitHubSettings,
-            overview);
+            overview,
+            comparisons);
     }
 
     private sealed record Harness(
@@ -328,7 +437,8 @@ public sealed class DevbookUpdateServiceTests : IDisposable
         string Alias,
         string? CloneDirectory,
         GitHubSettingsStore Settings,
-        DevbookBranchOverview? Overview = null);
+        DevbookBranchOverview? Overview = null,
+        ScriptedBranchComparisons? Comparisons = null);
 
     public void Dispose() => _temp.Dispose();
 }

@@ -217,8 +217,8 @@
     <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.21.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.19.0" />
-    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.19.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <!--
       The exceptions the standard resilience handler ends a call with when it gives
       up — a total timeout, an open circuit. Backlog.Infrastructure.Sync catches
@@ -227,18 +227,18 @@
       Pinning applies it to every project, so it is at least what
       Aspire.Hosting.AppHost asks for.
     -->
-    <PackageVersion Include="Polly.Core" Version="8.7.0" />
+    <PackageVersion Include="Polly.Core" Version="8.9.1" />
     <!--
       The sync service's API reference (org ADR 0004): it renders the OpenAPI
       document in Development, the only environment that maps the document.
     -->
-    <PackageVersion Include="Scalar.AspNetCore" Version="3.2.1" />
+    <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />
     <!--
       The phone's talk note shrinks a slide photo to 1600 px JPEG before it
       enters the outbox. MIT, with the Android and Windows natives in the box, so
       the MAUI head, the browser harness and the unit tests run one codec.
     -->
-    <PackageVersion Include="SkiaSharp" Version="4.153.1" />
+    <PackageVersion Include="SkiaSharp" Version="4.158.0" />
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
     <!--
       The Android push (local ADR 0039 §4): Firebase Cloud Messaging's token and

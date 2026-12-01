@@ -1,7 +1,7 @@
 # ADR 0039: Notifications are an owned document kind on their own replica container, and the realtime channel only nudges
 
 ```meta
-date: 2026-11-30
+date: 2026-12-01
 related: [".devbook/tech/mobile.md#xamarinfirebasemessaging", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md#2-brain-is-the-scope-of-everything-filed-against-no-repository", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0059-tokenless-mcp-calls-get-the-scopes-the-person-opens-to-them.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/06-runtime-view.md#notification-reply", ".devbook/arc42/08-crosscutting-concepts.md#notifications", ".devbook/domain/notifications/context.md", ".devbook/tech/cloud.md#azure-web-pubsub", ".devbook/tech/cloud.md#azure-notification-hubs"]
 ```
 
@@ -45,7 +45,7 @@ is built by flow-code run `run-mwy3bo2q-bp42ba`.
 §7 was levelled with that build, and §8 added, in place on 2026-11-30 by flow-spec run
 `run-mx3okqe5-5bscll`, accepted by the repository owner at its Personal Validation gate: an
 agent attaches images to `notify` and `ask` by path, from registered checkouts only. §8
-amends §4 of local ADR 0058. It is not yet built.
+amends §4 of local ADR 0058. It is built by flow-code run `run-mx3wgfus-z4ahro`.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It **extends** ADR 0005 with a fourth replica container,
@@ -610,11 +610,22 @@ entered, so no test or device check has yet seen a push reach a phone.
   hook. `NotificationExchangeTests.A_questions_screenshot_reaches_the_phone_byte_for_byte`
   proves the whole path against a real sync service. No FCM push has carried one to a
   device yet.
-- §8 is not yet built. The flow-code run that builds it names its tests on the
+- §8 is built. Its tests are named on the
   [requirements](../../domain/notifications/requirements.md#attaching-images-from-an-agent).
-  One test per refusal uses a real junction and a real symbolic link. One swaps a folder for
-  a junction between the call and the upload. One proves that a refused path touches no file
-  system before step 3.
+  `NotificationToolsImageTests` refuses a real junction, a real folder symbolic link and a
+  real file symbolic link.
+  `NotificationScreenshotTests.An_agents_alert_whose_image_folder_became_a_junction_after_the_call_uploads_nothing_from_it_and_still_goes`
+  swaps a folder for a junction between the call and the upload.
+  `NotificationToolsImageTests.A_path_refused_by_its_text_is_not_allowed_and_never_asks_for_the_checkouts`
+  proves that a path refused by its text never reaches the checkouts, the first file system
+  read. `McpScopeGateTests.The_question_hook_naming_an_image_is_refused_for_want_of_runs_write`
+  proves the second scope over the real endpoint. A worktree read from git metadata also
+  counts only when no link lies on its own folder's path
+  (`A_paired_worktree_whose_folder_is_a_junction_is_not_allowed`): git metadata, unlike a
+  clone folder, is not the person's choice.
+- One window of §8 stays open. A folder below a checkout swapped for a symbolic link to a
+  network share, between the link check and the open, is followed by the open itself.
+  Making that swap takes the symbolic-link privilege and write access to the checkout.
 
 ## History
 
@@ -623,6 +634,7 @@ entered, so no test or device check has yet seen a push reach a phone.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-01 | §8 built. A stored image path is the file's final spelling, and every later read compares it with the real path of the handle it opened. | Flow-code run `run-mx3wgfus-z4ahro`: comparing with a path derived at read time let a swap inside the read pass. |
 | 2026-11-30 | §8 added: `notify` and `ask` take images by path, read only from registered checkouts, through no link, under `notify:ask` and `runs:write`; one refused file refuses the call. | Attachments on `notify` had no specification, and any MCP client could otherwise have arbitrary files uploaded. |
 | 2026-11-30 | §7 levelled with the build: the owner's centre draws from its own files and other desktops show names; a push answers a change with missing attachments in `AttachmentsMissing`, stores the rest, and the owner uploads again under the same ids. | PR #2108 built it so, and the decision text still described one render hook and a refused push. |
 | 2026-11-24 | §2: the owner rejects a reply from a device not paired now before it accepts it, and the notification stays Open. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §2): a revoked device must not answer, and a paired one still can. |

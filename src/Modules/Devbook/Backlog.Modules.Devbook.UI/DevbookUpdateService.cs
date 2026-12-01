@@ -40,11 +40,12 @@ public sealed class DevbookUpdateService(
     /// The state the clone's control starts in when the branch overview has
     /// already looked at the clone: the same state <see cref="CheckAsync"/> would
     /// give for that answer, so the pane offers "Pull latest" without anybody
-    /// pressing "Check now" first. Null when the scope does not read its clone or
-    /// the overview holds no answer for it.
+    /// pressing "Check now" first. Taken from the clone's newest answer, which
+    /// lands ahead of the branch comparisons. Null when the scope does not read
+    /// its clone or the overview holds no answer for it.
     /// </summary>
     public DevbookUpdateState? SeededState(string? repositoryAlias) =>
-        CanUpdateClone(repositoryAlias) && overview?.Current(repositoryAlias)?.Local is { } local
+        CanUpdateClone(repositoryAlias) && overview?.CurrentLocal(repositoryAlias) is { } local
             ? DevbookUpdateState.From(local)
             : null;
 
@@ -216,10 +217,13 @@ public enum DevbookUpdateAvailability
 /// assembled here, so the reason a clone cannot be pulled is git's reason and not
 /// a paraphrase of it.
 /// </summary>
+/// <param name="Upstream">The remote branch the clone tracks, where git named
+/// one, so a warning can say what the clone is behind.</param>
 public sealed record DevbookUpdateState(
     DevbookUpdateAvailability Availability,
     int BehindBy,
-    string? Message)
+    string? Message,
+    string? Upstream = null)
 {
     public static readonly DevbookUpdateState NotApplicable = new(DevbookUpdateAvailability.NotApplicable, 0, null);
 
@@ -231,9 +235,9 @@ public sealed record DevbookUpdateState(
 
     public static DevbookUpdateState From(LocalGitRepositoryUpdateCheck check) => check switch
     {
-        { CanPull: true } => new DevbookUpdateState(DevbookUpdateAvailability.UpdateAvailable, check.Behind, check.Summary),
-        { Currency: LocalGitRepositoryCurrency.UpToDate } => new DevbookUpdateState(DevbookUpdateAvailability.UpToDate, 0, check.Summary),
-        _ => new DevbookUpdateState(DevbookUpdateAvailability.Blocked, check.Behind, check.Summary)
+        { CanPull: true } => new DevbookUpdateState(DevbookUpdateAvailability.UpdateAvailable, check.Behind, check.Summary, check.Upstream),
+        { Currency: LocalGitRepositoryCurrency.UpToDate } => new DevbookUpdateState(DevbookUpdateAvailability.UpToDate, 0, check.Summary, check.Upstream),
+        _ => new DevbookUpdateState(DevbookUpdateAvailability.Blocked, check.Behind, check.Summary, check.Upstream)
     };
 }
 
@@ -266,9 +270,51 @@ public static class DevbookUpdatePresentation
             ? $"{state.BehindBy} behind"
             : null;
 
+    /// <summary>
+    /// The warning a clone behind its upstream earns, or null when it is not
+    /// behind. Said whether or not anybody pressed "Check now": a reader should
+    /// not have to ask to learn that the devbook in front of them is out of date.
+    /// A clone that is behind with something in the way — local changes, or a
+    /// diverged history — is still a pull needed, and git's reason follows, since
+    /// that is what the reader has to clear first.
+    /// </summary>
+    public static string? PullNeededWarning(DevbookUpdateState state)
+    {
+        if (!IsPullNeeded(state)) return null;
+
+        var commits = state.BehindBy == 1 ? "1 commit" : $"{state.BehindBy} commits";
+        var lead = $"Local devbook is {commits} behind {state.Upstream ?? "its upstream"} — pull needed.";
+
+        // git's reason already says how far behind, so it follows "Pull needed"
+        // alone rather than repeating the count.
+        return state.Availability is DevbookUpdateAvailability.Blocked && !string.IsNullOrWhiteSpace(state.Message)
+            ? $"Pull needed: {state.Message}"
+            : lead;
+    }
+
+    /// <summary>Whether the clone is behind its upstream — a pull needed, whether
+    /// or not one would work. The warning's text and its modifier both ask this.</summary>
+    private static bool IsPullNeeded(DevbookUpdateState state) =>
+        state is { BehindBy: > 0, Availability: DevbookUpdateAvailability.UpdateAvailable or DevbookUpdateAvailability.Blocked };
+
+    /// <summary>
+    /// The sentence the status line shows: the "pull needed" warning for a clone
+    /// behind its upstream, else the answer to a press. A state the branch
+    /// overview seeded on opening that is not behind says nothing — nobody asked,
+    /// and "on the latest version" on every open would be noise.
+    /// </summary>
+    public static string? StatusMessage(DevbookUpdateState state, bool seeded) =>
+        PullNeededWarning(state) ?? (seeded ? null : state.Message);
+
     /// <summary>The modifier the status line wears, so up to date, an available
-    /// update and something in the way do not all read the same.</summary>
-    public static string StatusClass(DevbookUpdateState state) => state.Availability switch
+    /// update and something in the way do not all read the same. A clone behind
+    /// its upstream wears the warning, whether or not a pull would work.</summary>
+    public static string StatusClass(DevbookUpdateState state) =>
+        IsPullNeeded(state)
+            ? "devbook-stack__update-status devbook-stack__update-status--behind"
+            : AvailabilityClass(state.Availability);
+
+    private static string AvailabilityClass(DevbookUpdateAvailability availability) => availability switch
     {
         DevbookUpdateAvailability.UpToDate => "devbook-stack__update-status devbook-stack__update-status--ok",
         DevbookUpdateAvailability.UpdateAvailable => "devbook-stack__update-status devbook-stack__update-status--available",

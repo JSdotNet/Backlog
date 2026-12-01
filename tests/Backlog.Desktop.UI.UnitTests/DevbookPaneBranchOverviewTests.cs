@@ -201,9 +201,10 @@ public sealed class DevbookPaneBranchOverviewTests
     // --- The version control -------------------------------------------------
 
     /// <summary>The load already asked git where the clone stands, so a clone
-    /// found behind offers the pull at once.</summary>
+    /// found behind warns that a pull is needed and offers it at once, with
+    /// nobody pressing "Check now" and nothing pulled.</summary>
     [Fact]
-    public async Task A_clone_found_behind_offers_the_pull_without_a_check_first()
+    public async Task A_clone_found_behind_warns_a_pull_is_needed_and_offers_it_without_a_check_first()
     {
         await using var harness = CreateHarness(branches: ["main"]);
         harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(LocalGitRepositoryCurrency.Behind, 0, 3, false, "origin/main", "3 commits behind origin/main.");
@@ -215,8 +216,100 @@ public sealed class DevbookPaneBranchOverviewTests
             Assert.Equal("Pull latest", component.Find("[data-testid='devbook-update-action']").TextContent.Trim());
             Assert.Equal("3 behind", component.Find("[data-testid='devbook-update-behind']").TextContent.Trim());
         });
+        var status = component.Find("[data-testid='devbook-update-status']");
+        Assert.Equal("Local devbook is 3 commits behind origin/main — pull needed.", status.TextContent.Trim());
+        Assert.Contains("devbook-stack__update-status--behind", status.ClassList);
+        Assert.Equal("status", status.GetAttribute("role"));
+        Assert.Contains("badge--tone-alert", component.Find("[data-testid='devbook-update-behind']").ClassList);
         Assert.Equal(1, harness.Git.ChecksRequested);
+        Assert.Equal(0, harness.Git.PullsRequested);
+    }
+
+    /// <summary>Behind with local changes in the way: still a pull needed, with
+    /// git's reason; the button stays a check, because the pull would fail.</summary>
+    [Fact]
+    public async Task A_clone_found_behind_with_local_changes_warns_with_gits_reason()
+    {
+        await using var harness = CreateHarness(branches: ["main"]);
+        harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(
+            LocalGitRepositoryCurrency.Behind, 0, 2, true, "origin/main",
+            "2 commits behind origin/main, but there are local changes in the clone. Commit or discard them first.");
+
+        var component = harness.Render();
+
+        component.WaitForAssertion(() => Assert.Equal(
+            "Pull needed: 2 commits behind origin/main, but there are local changes in the clone. Commit or discard them first.",
+            component.Find("[data-testid='devbook-update-status']").TextContent.Trim()));
+        Assert.Contains("devbook-stack__update-status--behind", component.Find("[data-testid='devbook-update-status']").ClassList);
+        Assert.Equal("Check now", component.Find("[data-testid='devbook-update-action']").TextContent.Trim());
+        Assert.Empty(component.FindAll("[data-testid='devbook-update-behind']"));
+    }
+
+    /// <summary>Not behind: the seeded answer announces nothing, as before.</summary>
+    [Theory]
+    [InlineData(LocalGitRepositoryCurrency.UpToDate, 0)]
+    [InlineData(LocalGitRepositoryCurrency.Ahead, 2)]
+    [InlineData(LocalGitRepositoryCurrency.NoUpstream, 0)]
+    [InlineData(LocalGitRepositoryCurrency.Unknown, 0)]
+    public async Task A_clone_found_not_behind_says_nothing_on_opening(LocalGitRepositoryCurrency currency, int ahead)
+    {
+        await using var harness = CreateHarness(branches: ["main"]);
+        harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(currency, ahead, 0, false, "origin/main", "whatever git said");
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(harness.Overview.Current(harness.RepositoryAlias)));
+
         Assert.Empty(component.FindAll("[data-testid='devbook-update-status']"));
+        Assert.Equal("Check now", component.Find("[data-testid='devbook-update-action']").TextContent.Trim());
+    }
+
+    /// <summary>The clone's answer is one fetch and the comparisons can take
+    /// minutes: the warning shows as soon as the fetch lands, while the branch
+    /// list is still loading.</summary>
+    [Fact]
+    public async Task The_warning_shows_before_the_branch_comparisons_land()
+    {
+        await using var harness = CreateHarness(branches: ["main", "docs/adr"]);
+        var gate = new TaskCompletionSource();
+        harness.Catalog.Gates[string.Empty] = gate;
+        harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(LocalGitRepositoryCurrency.Behind, 0, 3, false, "origin/main", "3 commits behind origin/main.");
+
+        var component = harness.Render();
+
+        component.WaitForAssertion(() => Assert.Equal(
+            "Local devbook is 3 commits behind origin/main — pull needed.",
+            component.Find("[data-testid='devbook-update-status']").TextContent.Trim()));
+        Assert.Equal("Pull latest", component.Find("[data-testid='devbook-update-action']").TextContent.Trim());
+        Assert.True(harness.Overview.IsLoading(harness.RepositoryAlias));
+        Assert.Equal(0, harness.Overview.Generation(harness.RepositoryAlias));
+
+        gate.SetResult();
+        component.WaitForAssertion(() => Assert.False(harness.Overview.IsLoading(harness.RepositoryAlias)));
+    }
+
+    /// <summary>After the pull, the line is the pull's own answer and the count
+    /// is gone.</summary>
+    [Fact]
+    public async Task Pulling_replaces_the_warning_with_the_pulls_answer()
+    {
+        await using var harness = CreateHarness(branches: ["main"]);
+        harness.Git.NextCheck = new LocalGitRepositoryUpdateCheck(LocalGitRepositoryCurrency.Behind, 0, 3, false, "origin/main", "3 commits behind origin/main.");
+        harness.Git.NextPull = LocalGitRepositoryPullResult.Succeeded(
+            "Pulled the latest JSdotNet/Backlog into the clone.",
+            new LocalGitRepositoryUpdateCheck(LocalGitRepositoryCurrency.UpToDate, 0, 0, false, "origin/main", "On the latest version of origin/main."));
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='devbook-update-status']")));
+
+        Raise(component, () => component.Find("[data-testid='devbook-update-action']").Click());
+
+        component.WaitForAssertion(() =>
+        {
+            var status = component.Find("[data-testid='devbook-update-status']");
+            Assert.Equal("Pulled the latest JSdotNet/Backlog into the clone.", status.TextContent.Trim());
+            Assert.Contains("devbook-stack__update-status--ok", status.ClassList);
+        });
+        Assert.Empty(component.FindAll("[data-testid='devbook-update-behind']"));
     }
 
     /// <summary>A pull moves the clone's row and asks GitHub nothing.</summary>

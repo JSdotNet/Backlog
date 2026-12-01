@@ -189,6 +189,11 @@ public static class InboxModuleRegistration
         services.TryAddSingleton<InboxRecordingTranscriptionWorker>();
         services.TryAddSingleton<IInboxRecordingQueue>(provider => provider.GetRequiredService<InboxRecordingTranscriptionWorker>());
 
+        // Every journal note handed to the Brain once more on start (local ADR 0076 §7),
+        // so lines held back while no Brain was set or an append failed do not wait for
+        // the phone's next line. The host starts it, as it starts the worker above.
+        services.TryAddSingleton<InboxJournalCatchUp>();
+
         return services;
     }
 }
