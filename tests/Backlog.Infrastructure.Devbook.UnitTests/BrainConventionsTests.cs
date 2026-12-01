@@ -453,6 +453,38 @@ public class BrainConventionsTests : IDisposable
         Assert.Equal(["journal", "person", "meeting-note", "book"], BrainConventions.DefaultCollections.Select(collection => collection.Type));
     }
 
+    [Theory]
+    [InlineData("## Collections\n")]
+    [InlineData("## Collections\n\n| Collection | Type | Dated |\n|---|---|---|\n")]
+    public void An_empty_collections_section_turns_the_defaults_off(string markdown) =>
+        Assert.Empty(BrainConventions.Collections(markdown));
+
+    [Fact]
+    public void An_empty_collections_table_leaves_the_para_brain_no_collection_tab()
+    {
+        File.WriteAllText(Path.Combine(_temp.Path, BrainConventions.FileName), "## Collections\n\n| Collection | Type | Dated |\n|---|---|---|\n");
+
+        Assert.Empty(BrainConventions.ReadLayout(_temp.Path).Collections);
+    }
+
+    [Theory]
+    [InlineData("book", new[] { "book" })]
+    [InlineData("book,x", new[] { "book", "x" })]
+    [InlineData("[book, x]", new[] { "book", "x" })]
+    [InlineData(" 'book' , \"x\" ", new[] { "book", "x" })]
+    [InlineData("", new string[0])]
+    [InlineData(null, new string[0])]
+    public void A_type_reads_one_value_or_a_list(string? kind, string[] expected) =>
+        Assert.Equal(expected, BrainConventions.TypesOf(kind));
+
+    [Fact]
+    public void A_list_valued_type_matches_each_collection_it_names()
+    {
+        Assert.True(BrainConventions.HasType("book,x", "book"));
+        Assert.True(BrainConventions.HasType("book,X", "x"));
+        Assert.False(BrainConventions.HasType("bookshelf", "book"));
+    }
+
     [Fact]
     public void A_deeper_ignored_folder_is_a_path_not_an_area_folder()
     {

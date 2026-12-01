@@ -354,10 +354,13 @@ public static partial class BrainConventions
     /// <c>Dated</c> column reading <c>yes</c> for a collection that lists newest
     /// first. A row without a type is skipped, one without a name is named after
     /// its type, and a type or a name declared twice counts once.
-    /// <see cref="DefaultCollections"/> when it declares none.
+    /// <see cref="DefaultCollections"/> when there is no such section; a section
+    /// with no row declares none, which is how a Brain turns the defaults off.
     /// </summary>
     public static IReadOnlyList<BrainCollection> Collections(string? markdown)
     {
+        if (!HasSection(markdown, CollectionsHeading)) return DefaultCollections;
+
         var types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var collections = new List<BrainCollection>();
@@ -374,8 +377,32 @@ public static partial class BrainConventions
             collections.Add(new BrainCollection(name, type, dated));
         }
 
-        return collections.Count > 0 ? collections : DefaultCollections;
+        return collections;
     }
+
+    /// <summary>
+    /// The types a note's <c>type</c> names, as the Brain database stores it: one
+    /// value, or a list — <c>type: [book, x]</c> is held as <c>book,x</c> — each
+    /// trimmed, brackets and quotes dropped. Empty for none.
+    /// </summary>
+    public static IReadOnlyList<string> TypesOf(string? kind)
+    {
+        if (string.IsNullOrWhiteSpace(kind)) return [];
+
+        return
+        [
+            .. kind.Trim().TrimStart('[').TrimEnd(']')
+                .Split(',')
+                .Select(value => value.Trim().Trim('"', '\'').Trim())
+                .Where(value => value.Length > 0)
+        ];
+    }
+
+    /// <summary>Whether a note whose <c>type</c> is <paramref name="kind"/>
+    /// (<see cref="TypesOf"/>) belongs to the collection of
+    /// <paramref name="type"/>: one of its values names it, ignoring case.</summary>
+    public static bool HasType(string? kind, string type) =>
+        TypesOf(kind).Contains(type, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// How the Brain at <paramref name="brainRoot"/> lays out as tabs
@@ -396,7 +423,8 @@ public static partial class BrainConventions
 
         // A Brain on the PARA set gets the default collections with it; one that
         // declares its own areas has the collections it declares, none until it
-        // does, so a convention written before collections keeps its tabs.
+        // does, so a convention written before collections keeps its tabs. An
+        // empty `## Collections` section declares none, either way.
         var collections = declared.Count == 0 || HasSection(markdown, CollectionsHeading) ? Collections(markdown) : [];
         return Arrange(areas, Lens(markdown), collections, folder => TopFolders(System.IO.Path.Combine(brainRoot, folder))) with
         {

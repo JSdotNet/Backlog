@@ -437,7 +437,7 @@
         {
             var move = await Inbox.FileAsync(path, folder);
             return move.Moved
-                ? ($"Filed at {move.Written}. The original is in {move.Processed}.", false, true)
+                ? ($"Filed at {move.Written}. The original is in {move.Processed}.{await RepointAsync(path, move.Written!)}", false, true)
                 : (move.Error!, true, false);
         });
 
@@ -446,7 +446,7 @@
         {
             var move = await Inbox.JournalAsync(path);
             return move.Moved
-                ? ($"Added to {move.Written}. The original is in {move.Processed}.", false, true)
+                ? ($"Added to {move.Written}. The original is in {move.Processed}.{await RepointAsync(path, move.Processed!)}", false, true)
                 : (move.Error!, true, false);
         });
 
@@ -455,9 +455,33 @@
         {
             var move = await Inbox.ProcessAsync(path);
             return move.Moved
-                ? ($"Set aside in {move.Processed}.", false, true)
+                ? ($"Set aside in {move.Processed}.{await RepointAsync(path, move.Processed!)}", false, true)
                 : (move.Error!, true, false);
         });
+
+    /// <summary>
+    /// The tasks the note lists in its <c>tasks</c> — those <b>Create n tasks</b>
+    /// made while it sat in the inbox — pointed at where it now lives: the filed
+    /// copy, which carries the list, or the processed original when the note went
+    /// to the journal or the trash. What the move says after itself; nothing when
+    /// no task followed.
+    /// </summary>
+    private async Task<string> RepointAsync(string fromPath, string toPath)
+    {
+        var ids = _notes.FirstOrDefault(note => string.Equals(note.Path, fromPath, StringComparison.OrdinalIgnoreCase))?
+            .Properties.Where(property => string.Equals(property.Key, "tasks", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(property => property.Values)
+            .ToList() ?? [];
+        if (_pickup is null || ids.Count == 0) return string.Empty;
+
+        var moved = await _pickup.RepointTasksAsync(ids, fromPath, toPath);
+        return moved switch
+        {
+            0 => string.Empty,
+            1 => " Its task now points there.",
+            _ => $" Its {moved} tasks now point there.",
+        };
+    }
 
     /// <summary>Task: the note set aside first, then a draft task made from the
     /// processed original, in the note's life — so the task points at the file
@@ -469,6 +493,8 @@
             var move = await Inbox.ProcessAsync(path);
             if (!move.Moved) return (move.Error!, true, false);
 
+            // Tasks made earlier with Create n tasks follow the note too.
+            await RepointAsync(path, move.Processed!);
             var made = await _pickup!.CreateTasksAsync(move.Processed!, [note.Title], note.Life);
             return made.Outcome is BrainPickupOutcome.Failed
                 ? ($"The note is in {move.Processed}, but no task was made: {made.Message}", true, true)
@@ -483,6 +509,7 @@
             var move = await Inbox.FileAsync(path, ProjectsFolder!);
             if (!move.Moved) return (move.Error!, true, false);
 
+            await RepointAsync(path, move.Written!);
             var planned = await _pickup!.PlanProjectAsync(move.Written!);
             return ($"Filed at {move.Written}. {planned.Message}", planned.Outcome is not BrainPickupOutcome.Linked, true);
         });
