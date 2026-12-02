@@ -6,6 +6,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.Extensions.Time.Testing;
 
 using ModelContextProtocol;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 

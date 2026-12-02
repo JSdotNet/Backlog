@@ -2,6 +2,7 @@ using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.UI.Components.Layout;
 using Bunit;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

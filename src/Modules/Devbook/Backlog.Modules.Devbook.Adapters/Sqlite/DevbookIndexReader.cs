@@ -3,6 +3,7 @@ using System.Text.Json;
 using Backlog.Modules.Devbook.Abstractions;
 
 using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
 /// <summary>

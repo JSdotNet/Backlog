@@ -87,6 +87,7 @@ using Backlog.Modules.Repositories.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Sessions.Adapters.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.GitHub;
 
 namespace Backlog.Desktop.Composition;
 
@@ -342,6 +343,7 @@ public static partial class DesktopCompositionRegistration
             return store;
         });
         services.AddGitHub();
+        services.AddGitHubSettingsReplication();
         services.AddRepositoriesAdapters();
         services.AddSingleton(options.PullRequestPins);
         services.AddWorkspaceCaches();

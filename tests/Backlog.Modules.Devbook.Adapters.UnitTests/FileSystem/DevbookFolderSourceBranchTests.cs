@@ -2,6 +2,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem;
 

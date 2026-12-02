@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Data.Sqlite;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

@@ -2,8 +2,9 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Adapters.GitHub;
 
-namespace Backlog.Infrastructure.GitHub.UnitTests;
+namespace Backlog.Modules.Work.Adapters.UnitTests.GitHub;
 
 /// <summary>
 /// The GitHub issues connector: one configured repository's issues, normalised to

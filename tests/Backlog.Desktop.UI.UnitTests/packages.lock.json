@@ -875,10 +875,6 @@
       "backlog.infrastructure.github": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
@@ -1321,6 +1317,7 @@
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.Copilot": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
@@ -1349,6 +1346,7 @@
       "backlog.modules.sync.adapters": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
@@ -1393,6 +1391,7 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",

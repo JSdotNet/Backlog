@@ -1,6 +1,7 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Sessions.Adapters.GitHub;
 
-namespace Backlog.Infrastructure.GitHub.UnitTests;
+namespace Backlog.Modules.Sessions.Adapters.UnitTests.GitHub;
 
 /// <summary>
 /// The registered clones listed for the images a notification may carry (local ADR 0039 §8):

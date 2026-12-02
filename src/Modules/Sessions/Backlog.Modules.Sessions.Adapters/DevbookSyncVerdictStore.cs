@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Sessions.Adapters;
 

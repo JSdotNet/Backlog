@@ -4,11 +4,12 @@ using System.Text.Json.Nodes;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Adapters.GitHub;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Infrastructure.GitHub.UnitTests;
+namespace Backlog.Modules.Sync.Adapters.UnitTests.GitHub;
 
 /// <summary>
 /// The repository registry and the account identities as two whole documents that

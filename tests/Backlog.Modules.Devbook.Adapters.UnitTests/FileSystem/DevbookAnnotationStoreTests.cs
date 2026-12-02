@@ -5,6 +5,7 @@ using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem;
 

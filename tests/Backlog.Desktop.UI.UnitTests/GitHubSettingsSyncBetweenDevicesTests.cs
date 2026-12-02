@@ -2,6 +2,7 @@ using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Results;
@@ -18,7 +19,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// the task feed (local ADR 0021, Verification 1, 2, 5, 7 and 8 end to end).
 /// <para>
 /// Each device is composed the way a host composes itself — its own per-user
-/// <c>github.json</c> over its own workspace root, the port <c>AddGitHub</c>
+/// <c>github.json</c> over its own workspace root, the port <c>AddGitHubSettingsReplication</c>
 /// registers, and the real merge and session — and the two exchange through one
 /// replica that keeps what the deployed one keeps. The store's own tests pin each
 /// rule; these say two devices built on it end holding the same registry and the
@@ -164,7 +165,7 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
 
     /// <summary>
     /// One desktop: its own GitHub settings over its own workspace root and its own
-    /// sync state, composed through <c>AddGitHub</c>, with a session over the shared
+    /// sync state, composed through <c>AddGitHub</c> and its replication, with a session over the shared
     /// replica. Asking for the same name again is that device after a restart.
     /// </summary>
     private sealed class DesktopDevice : IDisposable
@@ -185,6 +186,7 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
             services.AddSingleton(Settings);
             services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => workspace));
             services.AddGitHub();
+            services.AddGitHubSettingsReplication();
             _provider = services.BuildServiceProvider();
 
             var tasks = _provider.GetRequiredService<ITaskRepository>();

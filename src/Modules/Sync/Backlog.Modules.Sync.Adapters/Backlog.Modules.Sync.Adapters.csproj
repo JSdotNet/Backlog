@@ -52,8 +52,8 @@
     <!-- Also the GitHub settings replication port (local ADR 0021): the merge hands
          a repository-registry or github-accounts document to
          IGitHubSettingsReplication and the session reads both from it on the push.
-         Taken as optional, like the roadmap's, so this project routes by kind and
-         never sees the GitHub adapter that answers it. -->
+         Taken as optional, like the roadmap's, so the merge and the session route by
+         kind; GitHub/ holds the answer to the port. -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <!-- The Inbox's two sync-facing ports and the capture shape they are phrased
          in: the merge hands a capture document to IInboxIntake, and the session
@@ -105,6 +105,11 @@
          is the one the phone reads. Published surface only, resolved per cycle, so a head
          without the module composes unchanged. -->
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <!-- GitHub/: GitHubSettingsReplication answers the GitHub settings replication port
+         (local ADR 0021) over the GitHub settings store, which the GitHub technology
+         project may not do itself (local ADR 0074 §1). A host composing AddGitHub()
+         adds it with AddGitHubSettingsReplication(); the phone composes neither. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>
 
   <ItemGroup>

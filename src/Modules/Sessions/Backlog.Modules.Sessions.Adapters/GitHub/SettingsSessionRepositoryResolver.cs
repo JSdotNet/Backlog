@@ -1,16 +1,17 @@
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Abstractions;
 
-namespace Backlog.Infrastructure.GitHub;
+namespace Backlog.Modules.Sessions.Adapters.GitHub;
 
 /// <summary>
 /// Answers the Sessions module's <see cref="ISessionRepositoryResolver"/> from the
 /// repositories already configured in Settings — the same store the Repositories
 /// screen writes and the Tasks module's repository directory reads.
 /// <para>
-/// Here rather than in the Sessions module, because the module may not reference
-/// an infrastructure project (<c>ModuleBoundaryTests</c>): it declares the port
-/// and the adapter conforms to it, the same direction the transcript facts cache
-/// runs in. The host composes this beside that cache.
+/// Here, in Sessions' adapters, because the module may not reference a technology
+/// project and the GitHub project may not reference a module (local ADR 0074 §1,
+/// §4): the module declares the port and this binds it to the settings store. The
+/// host composes this beside the transcript facts cache.
 /// </para>
 /// <para>
 /// Read on every call rather than snapshotted, for the reason the Tasks adapter

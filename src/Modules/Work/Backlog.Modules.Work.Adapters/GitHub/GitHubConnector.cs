@@ -1,5 +1,6 @@
 using System.Globalization;
 
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
@@ -7,7 +8,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Infrastructure.GitHub;
+namespace Backlog.Modules.Work.Adapters.GitHub;
 
 /// <summary>
 /// GitHub issues as linked tasks: the <see cref="ITaskConnector"/> for a configured
@@ -35,8 +36,9 @@ namespace Backlog.Infrastructure.GitHub;
 public sealed class GitHubConnector : ITaskConnector
 {
     /// <summary>The connector id every GitHub linked task carries. Stored on each
-    /// task, so it never changes.</summary>
-    public const string ConnectorId = "github";
+    /// task, so it never changes: <see cref="GitHubIssueSource.Id"/>, which the
+    /// task screens read without seeing this class.</summary>
+    public const string ConnectorId = GitHubIssueSource.Id;
 
     /// <summary>
     /// How far before the last sync the closed query reaches back. Issue search is

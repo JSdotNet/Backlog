@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks and its stored roadmap plan, the tasks and work_plan tables in backlog.db, the task store's answer to Notifications' startup probe, and the spec-manager connector (SpecManager/).
+    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks and its stored roadmap plan, the tasks and work_plan tables in backlog.db, the task store's answer to Notifications' startup probe, the spec-manager connector (SpecManager/), and the GitHub issues connector (GitHub/).
 
     The tables are the context's own (inherited ADR 0014) and keep their names (local
     ADR 0074 §6); the file, the open, the stamp and the change journal they share are
@@ -35,6 +35,9 @@
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- GitHub/: GitHubConnector answers ITaskConnector (local ADR 0020) from the GitHub
+         client's issue search and the repositories its settings store configures. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>
 
   <ItemGroup>

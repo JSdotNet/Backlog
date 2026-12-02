@@ -1,8 +1,9 @@
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Replication;
 
-namespace Backlog.Infrastructure.GitHub;
+namespace Backlog.Modules.Sync.Adapters.GitHub;
 
 /// <summary>
 /// The published <see cref="IGitHubSettingsReplication"/> port over the settings
@@ -11,13 +12,15 @@ namespace Backlog.Infrastructure.GitHub;
 /// <para>
 /// A thin door rather than a second owner of the rules. Which copy wins and what a
 /// copy may change on this machine are the store's, because only the store knows
-/// which half of a repository is shared and which is this machine's; this forwards
-/// and nothing more. Both are synchronous file work behind an asynchronous port, as
-/// the roadmap's pace file is.
+/// which half of a repository is shared and which is this machine's; this forwards,
+/// mapping the port's document and copy to the store's own, and nothing more. Both
+/// are synchronous file work behind an asynchronous port, as the roadmap's pace
+/// file is.
 /// </para>
 /// <para>
-/// A singleton over the store singleton, so the subscription below never keeps
-/// anything alive past its time.
+/// Here, in Sync's adapters, because the GitHub technology project references no
+/// module (local ADR 0074 §1). A singleton over the store singleton, so the
+/// subscription below never keeps anything alive past its time.
 /// </para>
 /// </summary>
 internal sealed class GitHubSettingsReplication : IGitHubSettingsReplication
@@ -39,7 +42,10 @@ internal sealed class GitHubSettingsReplication : IGitHubSettingsReplication
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_store.ReadReplica(document));
+
+        return Task.FromResult(_store.ReadReplica(SharedDocument(document)) is { } copy
+            ? new GitHubReplicaCopyDto(copy.Content, copy.UpdatedAt)
+            : null);
     }
 
     public Task<ReplicaOutcome> ApplyAsync(
@@ -50,6 +56,18 @@ internal sealed class GitHubSettingsReplication : IGitHubSettingsReplication
         ArgumentNullException.ThrowIfNull(inbound);
         cancellationToken.ThrowIfCancellationRequested();
 
-        return Task.FromResult(_store.ApplyReplica(document, inbound));
+        return Task.FromResult(_store.ApplyReplica(
+            SharedDocument(document),
+            new GitHubSharedCopy(inbound.Content, inbound.UpdatedAt)));
     }
+
+    /// <summary>The store's name for a document the port names. A value the store
+    /// does not know passes through as itself, which the store reads as no document
+    /// and answers as it always has: nothing to read, and unreadable to apply.</summary>
+    private static GitHubSharedDocument SharedDocument(GitHubReplicaDocument document) => document switch
+    {
+        GitHubReplicaDocument.Registry => GitHubSharedDocument.Registry,
+        GitHubReplicaDocument.Accounts => GitHubSharedDocument.Accounts,
+        _ => (GitHubSharedDocument)(int)document,
+    };
 }

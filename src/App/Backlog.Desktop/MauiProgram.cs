@@ -21,6 +21,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.FileSystem.Logging;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 

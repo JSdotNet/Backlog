@@ -1,16 +1,18 @@
 using Backlog.Infrastructure.GitHub;
 
-namespace Backlog.Infrastructure.GitHub.UnitTests;
+namespace Backlog.Tests;
 
 /// <summary>
 /// A <c>gh</c> CLI that answers from a dictionary.
 /// <para>
-/// The real source launches a subprocess, so <see cref="GhCliAccountSourceTests"/>
+/// The real source launches a subprocess, so <c>GhCliAccountSourceTests</c>
 /// drives it through the stand-in executable. Everything <em>above</em> it —
 /// which account a path resolves to, and what happens when the CLI cannot produce a
 /// credential for one — is about the decision rather than the command line, and is
 /// better tested against a table than against a batch file.
 /// </para>
+/// <para>Linked only into the test projects that use it, because it implements
+/// a product interface a project without the GitHub reference cannot see.</para>
 /// </summary>
 internal sealed class StubGhCliAccountSource : IGhCliAccountSource
 {

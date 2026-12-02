@@ -1,16 +1,15 @@
-using Backlog.SharedKernel.Devbook;
-
-namespace Backlog.Modules.Devbook.Abstractions;
+namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
 /// One configured devbook folder: which area it is, what it is called, where
 /// it conventionally sits, and whether somebody has pointed it somewhere else.
 /// <para>
-/// This is Devbook's published language rather than a storage detail, which
-/// is why it moved out of <c>Backlog.Infrastructure.GitHub</c> and why that
-/// adapter now references this project instead of the other way round: a
+/// This is Devbook's published language rather than a storage detail: a
 /// repository carries a list of these because a repository is one place these
-/// folders can live, not because GitHub defines what they are.
+/// folders can live, not because GitHub defines what they are. It sits in the
+/// kernel beside <see cref="DevbookPaths"/> so that the GitHub technology
+/// project, which stores the list in <c>github.json</c>, references no module
+/// (local ADR 0074 §1).
 /// </para>
 /// </summary>
 public sealed record DevbookFolderSetting(string Key, string DisplayName, string DefaultRelativePath, bool SupportsPathOverride = true)
