@@ -92,11 +92,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Devbook.Adapters", "The Brain project leaves — " + BrainMove + "."),
 
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Inbox.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Events.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-
         ("Backlog.Infrastructure.Claude", "Backlog.Modules.Insights.Abstractions", ProviderReason),
 
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
@@ -129,11 +124,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Goals.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
         ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Notifications.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
         ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Events.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-
-        ("Backlog.Infrastructure.Sessions", "Backlog.Modules.Devbook.Abstractions", "The Sessions project leaves — " + SessionsMove + "."),
-        ("Backlog.Infrastructure.Sessions", "Backlog.Modules.Notifications.Abstractions", "The Sessions project leaves — " + SessionsMove + "."),
-        ("Backlog.Infrastructure.Sessions", "Backlog.Modules.Sessions.Abstractions", "The Sessions project leaves — " + SessionsMove + "."),
-        ("Backlog.Infrastructure.Sessions", "Backlog.Modules.Work.Abstractions", "The Sessions project leaves — " + SessionsMove + "."),
 
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work", UnplannedReason),
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work.Abstractions", UnplannedReason),
@@ -174,8 +164,6 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Capture", "The project becomes Backlog.Infrastructure.Web — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Sessions", "The project leaves — " + SessionsMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 
         ("Backlog.Infrastructure.AzureFoundry/Insights", ProviderReason),
@@ -200,8 +188,8 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Sqlite/Sessions", "The repository moves to Sessions' .Adapters/Sqlite — " + SqliteMove + "."),
     ];
 
-    /// <summary>No <c>.Adapters</c> project exists yet, so nothing is excepted.
-    /// The first move creates one; it either keeps to §4 or adds a row here.</summary>
+    /// <summary>Every <c>.Adapters</c> project keeps to §4 today, so nothing is
+    /// excepted. A move that creates one either keeps to §4 or adds a row here.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions = [];
 
     /// <summary>No module references an adapter or a technology today, so nothing

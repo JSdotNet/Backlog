@@ -301,14 +301,14 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// Every port the Sessions adapters answer is resolvable, and answered from
-    /// <c>Backlog.Infrastructure.Sessions</c> rather than from the module's screen
+    /// <c>Backlog.Modules.Sessions.Adapters</c> rather than from the module's screen
     /// project; the Ask AI source the screen project keeps is still composed beside
     /// them.
     /// </summary>
     [Fact]
-    public void The_desktop_harness_composes_the_sessions_adapters_from_their_infrastructure_project()
+    public void The_desktop_harness_composes_the_sessions_adapters_from_their_adapters_project()
     {
-        const string adapter = "Backlog.Infrastructure.Sessions";
+        const string adapter = "Backlog.Modules.Sessions.Adapters";
 
         using var harness = new Harness<DesktopHarness::Program>();
 
@@ -401,9 +401,9 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var watch = harness.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>();
+        var watch = harness.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
-        Assert.Same(watch, harness.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>());
+        Assert.Same(watch, harness.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>());
     }
 
     /// <summary>

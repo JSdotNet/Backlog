@@ -91,7 +91,7 @@
          wins. Published surface only, resolved per cycle, so a head without the module
          composes unchanged. -->
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- The published surface only, and deliberately not Backlog.Infrastructure.Sessions,
+    <!-- The published surface only, and deliberately not Backlog.Modules.Sessions.Adapters,
          which holds the local readers. Session replication reads AgentSession off
          whatever answers IAgentSessionSource and hands replicated records back as a
          second implementation of the same port, which is the widening that port's
