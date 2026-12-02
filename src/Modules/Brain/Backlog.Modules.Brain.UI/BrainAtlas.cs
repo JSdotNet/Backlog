@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.Brain;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 

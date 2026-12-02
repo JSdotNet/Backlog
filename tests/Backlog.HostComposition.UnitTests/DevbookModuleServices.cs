@@ -1,9 +1,9 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Infrastructure.Devbook;
-using Backlog.Infrastructure.Devbook.Chapters;
-using Backlog.Infrastructure.Devbook.Code;
-using Backlog.Infrastructure.Devbook.Documents;
-using Backlog.Infrastructure.Devbook.Instructions;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Adapters.Roslyn;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;

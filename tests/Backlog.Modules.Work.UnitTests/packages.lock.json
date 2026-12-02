@@ -594,27 +594,16 @@
       "backlog.infrastructure.copilot": {
         "type": "Project"
       },
-      "backlog.infrastructure.devbook": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
-          "Microsoft.Data.Sqlite": "[11.0.0, )"
-        }
-      },
       "backlog.infrastructure.filesystem": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Infrastructure.Devbook": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Calendar.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
@@ -664,10 +653,29 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.devbook": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.devbook.abstractions": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.devbook.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Devbook": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
+          "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
       },
       "backlog.modules.devpc.abstractions": {

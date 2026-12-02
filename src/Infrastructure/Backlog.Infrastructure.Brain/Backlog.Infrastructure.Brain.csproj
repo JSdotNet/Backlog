@@ -27,7 +27,7 @@
     <InternalsVisibleTo Include="Backlog.Infrastructure.FileSystem.UnitTests" />
     <!-- BrainBacklinkTests and BrainTaskLinkTests (the readers' database seam and
          their queries over an open database), beside the Brain database they read. -->
-    <InternalsVisibleTo Include="Backlog.Infrastructure.Devbook.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
@@ -49,7 +49,7 @@
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- Devbook's builder and registry, for the corpus profile, the database
          location and the readers over the Brain's database. -->
-    <ProjectReference Include="..\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <!-- ShellNavigationStore, which Show hidden reads, and the synced-folder probe
          and the workspace's settings-file conventions the Brain setup reuses.
          FileSystem does not reference this project, so the graph stays acyclic. -->

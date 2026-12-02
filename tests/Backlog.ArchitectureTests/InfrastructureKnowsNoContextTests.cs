@@ -88,10 +88,7 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Inbox.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Events.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
-
-        ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Devbook.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
-        ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Work.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
-        ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Notifications.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
+        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Devbook.Adapters", "The Brain project leaves — " + BrainMove + "."),
 
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
@@ -105,6 +102,8 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.DevPc.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Repositories.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Abstractions", FileSystemReason),
+        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook", FileSystemReason),
+        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Adapters", FileSystemReason),
 
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", GitHubPortReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", GitHubPortReason),
@@ -159,7 +158,6 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Devbook", "The project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 
         ("Backlog.Infrastructure.Cosmos/Notifications", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),

@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;

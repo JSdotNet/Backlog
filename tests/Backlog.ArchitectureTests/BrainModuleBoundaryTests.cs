@@ -31,9 +31,10 @@ public sealed partial class BrainModuleBoundaryTests
     private const string DevbookAbstractions = "src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions";
     private const string DevbookUi = "src/Modules/Devbook/Backlog.Modules.Devbook.UI";
     private const string DevbookContractsUi = "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI";
-    private const string DevbookAdapter = "src/Infrastructure/Backlog.Infrastructure.Devbook";
+    private const string DevbookModule = "src/Modules/Devbook/Backlog.Modules.Devbook";
+    private const string DevbookAdapter = "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters";
 
-    private static readonly string[] DevbookProjects = [DevbookAbstractions, DevbookUi, DevbookContractsUi, DevbookAdapter];
+    private static readonly string[] DevbookProjects = [DevbookAbstractions, DevbookModule, DevbookUi, DevbookContractsUi, DevbookAdapter];
 
     /// <summary>
     /// Where "capture" means a screenshot a scenario run took, not the Brain's
@@ -45,7 +46,7 @@ public sealed partial class BrainModuleBoundaryTests
     [
         ($"{DevbookUi}/DevbookScenarioShot.razor", "a scenario screenshot the run captured"),
         ($"{DevbookUi}/DevbookScenarioStore.cs", "a scenario screenshot the run captured"),
-        ($"{DevbookAdapter}/Scenarios/", "a scenario screenshot the run captured"),
+        ($"{DevbookAdapter}/FileSystem/Scenarios/", "a scenario screenshot the run captured"),
     ];
 
     /// <summary>
@@ -108,7 +109,7 @@ public sealed partial class BrainModuleBoundaryTests
     [Fact]
     public void Devbook_holds_no_brain_file()
     {
-        var offenders = new[] { "src/Modules/Devbook", DevbookAdapter }
+        var offenders = new[] { "src/Modules/Devbook" }
             .Select(Folder)
             .Where(folder => folder.Exists)
             .SelectMany(folder => folder.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
@@ -171,7 +172,7 @@ public sealed partial class BrainModuleBoundaryTests
         Assert.Contains("Backlog.Modules.Brain.Abstractions", adapter);
         Assert.DoesNotContain(adapter, name => name.EndsWith(".UI", StringComparison.Ordinal));
 
-        foreach (var project in new[] { "src/Infrastructure/Backlog.Infrastructure.FileSystem", DevbookAdapter })
+        foreach (var project in new[] { "src/Infrastructure/Backlog.Infrastructure.FileSystem", DevbookModule, DevbookAdapter })
         {
             var references = References(ProjectFile(project));
 

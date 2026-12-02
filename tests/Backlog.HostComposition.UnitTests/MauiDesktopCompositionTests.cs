@@ -121,7 +121,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker),
             typeof(Backlog.Modules.Notifications.Services.NotificationsStartup),
             typeof(RepositoryAliasFollower),
-            typeof(Backlog.Infrastructure.Devbook.DevbookDatabaseRefresher),
+            typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
             typeof(Backlog.Modules.Notifications.Abstractions.INotificationCentre),

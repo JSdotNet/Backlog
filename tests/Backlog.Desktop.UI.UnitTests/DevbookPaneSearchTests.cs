@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Devbook;
-
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Bunit;
 
 using Microsoft.Data.Sqlite;

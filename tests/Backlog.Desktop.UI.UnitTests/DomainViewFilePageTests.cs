@@ -1,7 +1,8 @@
 using AngleSharp.Dom;
 
 using Backlog.Infrastructure.Copilot;
-using Backlog.Infrastructure.Devbook.Scenarios;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 using Backlog.Infrastructure.GitHub;
 
 using Bunit;

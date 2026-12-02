@@ -1,5 +1,4 @@
-using Backlog.Infrastructure.Devbook;
-
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Bunit;
 
 using Microsoft.Data.Sqlite;

@@ -33,7 +33,7 @@ public sealed partial class ModuleUiIoTests
         // Devbook: the readers, writers and walkers #738 has not moved yet. The
         // index reader and its parse cache, the chapter readers and writers, and
         // the instruction-source readers (with the instructions panel's file read)
-        // went to Backlog.Infrastructure.Devbook in its first three slices, and the
+        // went to the Devbook adapters (Backlog.Modules.Devbook.Adapters since local ADR 0074) in its first three slices, and the
         // design/ai document provider with the sync reader and writer in its
         // fourth; the later slices move the rest.
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/Arc42Devbook.cs",
