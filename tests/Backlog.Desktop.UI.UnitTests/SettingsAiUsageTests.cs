@@ -8,6 +8,8 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -1149,7 +1151,7 @@ public sealed class SettingsAiUsageTests
         testContext.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         testContext.Services.AddSingleton<IUsageResetSettings>(
-            new UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         testContext.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         testContext.Services.AddSingleton(azureFoundry);

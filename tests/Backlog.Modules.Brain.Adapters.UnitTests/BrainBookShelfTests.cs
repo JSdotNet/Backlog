@@ -1,0 +1,147 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+using Backlog.Modules.Brain.Abstractions;
+
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
+
+/// <summary>
+/// The Books shelf against a real Brain folder (local ADR 0076 §6,
+/// <c>.devbook/domain/brain/features.md#books</c>): it lists every <c>book</c> note
+/// in shelf order, and each of its four writes lands in one book's own file — its
+/// top <c>meta</c> block or its body — and nowhere else.
+/// </summary>
+public sealed class BrainBookShelfTests : IDisposable
+{
+    private readonly TemporaryDirectory _temp = new("brain-book-shelf-tests");
+
+    public void Dispose() => _temp.Dispose();
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private BrainBookShelf Shelf() => new(new BrainFolderSource(() => _temp.Path));
+
+    private string Write(string relativePath, string text)
+    {
+        var path = _temp.Combine(relativePath.Split('/'));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+        return path;
+    }
+
+    private string Read(string relativePath) => File.ReadAllText(_temp.Combine(relativePath.Split('/')));
+
+    private const string Dune = "# Dune\n\n```meta\ntype: book\nauthor: Frank Herbert\nseries: Dune\nseries-index: 1\nstatus: read\nread: 2025-11\nrating: 4\n```\n\nSand.\n";
+
+    private const string Messiah = "# Dune Messiah\n\n```meta\ntype: book\nauthor: Frank Herbert\nseries: Dune\nseries-index: 2\nstatus: wishlist\n```\n";
+
+    [Fact]
+    public async Task The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else()
+    {
+        Write("resources/books/messiah.md", Messiah);
+        Write("resources/books/dune.md", Dune);
+        Write("resources/books/gtd.md", "# Getting Things Done\n\n```meta\ntype: book\nauthor: David Allen\nstatus: read\n```\n");
+        Write("resources/books/not-a-book.md", "# Reading list\n\n```meta\ntype: note\n```\n");
+        Write("books/hail-mary.md", "# Project Hail Mary\n\n```meta\ntype: book\nstatus: wishlist\n```\n");
+        Write("resources/books/.draft.md", Dune);
+
+        var books = await Shelf().ReadAsync(Ct);
+
+        Assert.Equal(["Dune", "Dune Messiah", "Getting Things Done", "Project Hail Mary"], books.Select(book => book.Title));
+        Assert.Equal("resources/books/dune.md", books[0].Path);
+    }
+
+    [Fact]
+    public async Task A_brain_that_is_not_set_up_has_an_empty_shelf_and_refuses_writes()
+    {
+        var shelf = new BrainBookShelf(new BrainFolderSource(() => null));
+
+        Assert.Empty(await shelf.ReadAsync(Ct));
+        Assert.False((await shelf.AddAsync(new BrainBookDraft("Dune", null, null, null, BrainBookStatus.Read), Ct)).Written);
+        Assert.False((await shelf.SetRatingAsync("resources/books/dune.md", 3, Ct)).Written);
+    }
+
+    [Fact]
+    public async Task A_rating_and_a_note_are_written_into_the_book_and_nowhere_else()
+    {
+        Write("resources/books/dune.md", Dune);
+        var before = Directory.GetFiles(_temp.Path, "*", SearchOption.AllDirectories);
+        var shelf = Shelf();
+
+        Assert.True((await shelf.SetRatingAsync("resources/books/dune.md", 5, Ct)).Written);
+        Assert.True((await shelf.SetNoteAsync("resources/books/dune.md", "Spice.\nMore spice.", Ct)).Written);
+
+        Assert.Equal(
+            Dune.Replace("rating: 4", "rating: 5", StringComparison.Ordinal).Replace("Sand.\n", "Spice.\nMore spice.\n", StringComparison.Ordinal),
+            Read("resources/books/dune.md"));
+        Assert.Equal(before, Directory.GetFiles(_temp.Path, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Mark_as_read_sets_the_status_and_this_month()
+    {
+        var path = Write("resources/books/messiah.md", Messiah);
+        File.WriteAllBytes(path, [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(Messiah.Replace("\n", "\r\n", StringComparison.Ordinal))]);
+        var shelf = Shelf();
+
+        Assert.Matches(new Regex(@"^\d{4}-\d{2}$"), shelf.CurrentMonth);
+        Assert.True((await shelf.MarkReadAsync("resources/books/messiah.md", Ct)).Written);
+
+        var bytes = File.ReadAllBytes(path);
+        Assert.Equal([0xEF, 0xBB, 0xBF], bytes[..3]);
+        Assert.Equal(
+            Messiah.Replace("status: wishlist\n", $"status: read\nread: {shelf.CurrentMonth}\n", StringComparison.Ordinal).Replace("\n", "\r\n", StringComparison.Ordinal),
+            Encoding.UTF8.GetString(bytes[3..]));
+
+        var book = Assert.Single(await shelf.ReadAsync(Ct));
+        Assert.Equal(BrainBookStatus.Read, book.Status);
+    }
+
+    [Fact]
+    public async Task A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused()
+    {
+        Write("resources/books/messiah.md", Messiah);
+        Write("projects/plan.md", "# Plan\n\n```meta\ntype: project\n```\n");
+        var shelf = Shelf();
+
+        Assert.False((await shelf.SetRatingAsync("resources/books/messiah.md", 3, Ct)).Written);
+        Assert.False((await shelf.SetNoteAsync("../outside.md", "x", Ct)).Written);
+        Assert.False((await shelf.SetNoteAsync("projects/plan.md", "x", Ct)).Written);
+        Assert.Equal(Messiah, Read("resources/books/messiah.md"));
+        Assert.Equal("# Plan\n\n```meta\ntype: project\n```\n", Read("projects/plan.md"));
+    }
+
+    [Fact]
+    public async Task Add_book_writes_a_new_note_from_the_template_and_never_overwrites()
+    {
+        Write("_templates/book.md", "# Book title\n\n```meta\ntype: book\nauthor:\nseries:\nseries-index:\nstatus: wishlist\nread:\nrating:\n# a comment the template keeps\n```\n\nGuidance.\n");
+        Write("resources/books/dune.md", Dune);
+        var shelf = Shelf();
+
+        var added = await shelf.AddAsync(new BrainBookDraft("Dune", "Frank Herbert", "Dune", "1", BrainBookStatus.Wishlist), Ct);
+
+        Assert.True(added.Written);
+        Assert.Equal("resources/books/dune-2.md", added.Path);
+        Assert.Equal(Dune, Read("resources/books/dune.md"));
+        Assert.Equal(
+            "# Dune\n\n```meta\ntype: book\nauthor: Frank Herbert\nseries: Dune\nseries-index: 1\nstatus: wishlist\nread:\nrating:\n# a comment the template keeps\n```\n",
+            Read("resources/books/dune-2.md"));
+
+        var read = await shelf.AddAsync(new BrainBookDraft("Children of Time", "Adrian Tchaikovsky", null, null, BrainBookStatus.Read), Ct);
+        Assert.Equal("resources/books/children-of-time.md", read.Path);
+        Assert.Contains($"status: read\nread: {shelf.CurrentMonth}\n", Read("resources/books/children-of-time.md"), StringComparison.Ordinal);
+
+        Assert.Equal(3, (await shelf.ReadAsync(Ct)).Count);
+    }
+
+    [Fact]
+    public async Task Add_book_without_a_template_uses_the_shipped_fields()
+    {
+        var added = await Shelf().AddAsync(new BrainBookDraft("Leviathan Wakes", "James S. A. Corey", "The Expanse", "1", BrainBookStatus.Wishlist), Ct);
+
+        Assert.Equal("resources/books/leviathan-wakes.md", added.Path);
+        Assert.Equal(
+            "# Leviathan Wakes\n\n```meta\ntype: book\nauthor: James S. A. Corey\nseries: The Expanse\nseries-index: 1\nstatus: wishlist\nread:\nrating:\n```\n",
+            Read("resources/books/leviathan-wakes.md"));
+    }
+}

@@ -1,6 +1,7 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.UI.Components.Diagrams.C4;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

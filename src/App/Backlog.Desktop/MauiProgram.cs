@@ -4,6 +4,7 @@ using Backlog.Desktop.Services;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Aspire.ServiceDefaults;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Brain.Abstractions;
@@ -12,26 +13,31 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Goals;
+using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.FileSystem.Logging;
-using Backlog.Infrastructure.FileSystem.Tasks;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Infrastructure.Devbook;
-using Backlog.Infrastructure.DevPc;
-using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Annotations;
-using Backlog.Infrastructure.Sync.Sessions;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Annotations;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Sessions.Adapters.FileSystem;
 
 namespace Backlog.Desktop;
 
@@ -294,7 +300,7 @@ public static partial class MauiProgram
         builder.Services.TryAddSingleton<IMachineLoad, WindowsMachineLoad>();
         builder.Services.TryAddSingleton<IPresence>(sp =>
         {
-            var settings = sp.GetRequiredService<WorkspaceSettingsStore>();
+            var settings = sp.GetRequiredService<WorkspacePresenceSettings>();
             return new Presence(
                 sp.GetRequiredService<IInputActivity>(),
                 sp.GetRequiredService<SessionPrompts>(),
@@ -388,10 +394,10 @@ public static partial class MauiProgram
         app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
 
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
         // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.KnowledgeEvents.KnowledgeEventSyncWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
         // And the one-time devbook import, on the same terms: it reads each repository's
         // default branch once into the two stores above, and a worker nobody resolves
@@ -399,11 +405,15 @@ public static partial class MauiProgram
         _ = app.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookImportWorker>();
 
         // And the notification exchange's loop (local ADR 0039), on the same terms.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationSyncWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker>();
 
         // And its realtime nudge (local ADR 0039 §4): the Web PubSub socket that has the loop
         // above run at once when a reply lands, with the two-minute poll as its fallback.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationNudgeListener>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
+
+        // And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
+        // order, in the background. Each store still sets its own up on open, so nothing waits on it.
+        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.SqliteBootstrapWorker>();
 
         // And the backup loop, on the same terms: a timer that only existed
         // while the Storage tab was open would miss every slot it was set for.
@@ -429,19 +439,19 @@ public static partial class MauiProgram
         // And the spec-manager question source, on the same terms: while signed in to
         // spec-manager it holds the notification stream and brings the product's questions
         // in as notifications; a singleton nobody resolves asks nothing.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.SpecManager.Questions.SpecManagerQuestionSource>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
 
         // And the question relay's escalation timer (local ADR 0041): it publishes a waiting
         // question still open in its session once the notify delay passes.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.QuestionRelayEscalation>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
         // And the schedule and loop alerts' sweep (local ADR 0051 §5): it raises an alert when a
         // schedule or a loop session needs the person and closes it once the cause clears.
-        app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.SessionAlertPublisher>().Start();
+        app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
         // And the run subject watch: an open Personal Validation question closes once its run's
         // pull request merged or closed, or its sessions are all archived, while the app runs.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.

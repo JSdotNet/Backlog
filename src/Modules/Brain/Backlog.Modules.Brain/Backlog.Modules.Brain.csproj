@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Brain module - the Brain context's rules (local ADR 0074 §3):
+      BrainPickup       a Brain note made into backlog work - a task or a plan -
+                        and the link written back into the note
+      InboxBrainTarget  the Inbox's To Brain routing: which note an item becomes,
+                        and where it is filed
+      BrainRefusals     the words the Brain refuses in
+    Neither touches a folder or a database: they speak to the Brain's own ports,
+    which Backlog.Modules.Brain.Adapters answers. This project may reference the
+    shared kernel, its own Abstractions and other modules' Abstractions, and
+    nothing else in the solution (local ADR 0074 §4).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Brain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <!-- Devbook's personal source, which the routing asks whether the Brain folder resolves. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <!-- The Inbox's IInboxBrainTarget port and the plan drafter the pickup asks. -->
+    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <!-- Tasks' ITaskItems, which the pickup saves its work through. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- InboxBrainTarget.BodyOf: the talk notes adapter writes a note body the
+         way the routing does, and InboxBrainTargetTests checks it directly. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Brain.Adapters" />
+    <InternalsVisibleTo Include="Backlog.Modules.Brain.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -1,7 +1,8 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using System.Net.Http.Json;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.UI.Tasks;
@@ -11,6 +12,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Results;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
@@ -323,8 +325,8 @@ public sealed class PhoneTaskEditSyncTests : IDisposable
     private static TaskSyncSession Session(HttpClient http, SqliteTaskRepository tasks, DeviceCredential credential, string statePath) =>
         new(
             new TaskSyncClient(http),
-            new TaskReplicaMerge(tasks),
-            tasks,
+            new TaskFeedMerge(new TaskReplication(tasks)),
+            new TaskReplication(tasks),
             new FileTaskSyncStateStore(statePath),
             new InMemoryDeviceCredentialStore(credential),
             TimeProvider.System);

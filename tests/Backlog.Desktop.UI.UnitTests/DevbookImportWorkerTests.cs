@@ -1,6 +1,7 @@
 using Backlog.Infrastructure.GitHub;
 
 using Microsoft.Extensions.Time.Testing;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

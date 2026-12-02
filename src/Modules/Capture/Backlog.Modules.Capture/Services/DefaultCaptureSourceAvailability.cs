@@ -11,7 +11,7 @@ namespace Backlog.Modules.Capture.Services;
 /// Fail closed, because the event page source belongs to an area that starts
 /// off. With nobody to say the area is on, the source stays withdrawn — the
 /// state a fresh device is in — rather than appearing in a panel whose area
-/// the person never switched on. The infrastructure adapter that reads the
+/// the person never switched on. The adapter in Backlog.Modules.Capture.Adapters that reads the
 /// <c>events</c> flag replaces this.
 /// </para>
 /// </summary>

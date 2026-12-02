@@ -299,7 +299,7 @@ Enforced at: `Reschedule()` and `UpdateItem()`, which change the one item's wind
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.Rescheduling_ClearsIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.ALaneOnlyDrop_KeepsIt_BecauseNoDateWasOverruled, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.EditingTheWindow_ClearsTheImportProvenance, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PinItemEndTests.PinEnd_ToTheDateTheImporterPlaced_StillHandsTheWindowToThePerson, integration:dotnet:Backlog.Desktop.UI.UnitTests.RoadmapBandKeepUpTests.The_editor_offers_no_update_from_tasks_and_a_save_that_leaves_the_dates_keeps_the_placement]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.Rescheduling_ClearsIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.ALaneOnlyDrop_KeepsIt_BecauseNoDateWasOverruled, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.EditingTheWindow_ClearsTheImportProvenance, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PinItemEndTests.PinEnd_ToTheDateTheImporterPlaced_StillHandsTheWindowToThePerson, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.The_editor_offers_no_update_from_tasks_and_a_save_that_leaves_the_dates_keeps_the_placement]
 ```
 
 A change to an item's dates clears its `placed_by_import`, and a change that leaves both dates as they were keeps it.

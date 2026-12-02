@@ -33,7 +33,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// <b>Why read off the schema.</b> The schema is what <c>tools/list</c> told the
 /// caller, built by the SDK from the method's parameters. Reading the same document
 /// keeps this check from becoming a second list of parameters to drift from
-/// <see cref="SurfaceTools"/>'s signatures.
+/// <c>SurfaceTools</c>'s signatures.
 /// </para>
 /// <para>
 /// <b>Why only the surface.</b> Its callers are flows, which compose these calls
@@ -44,27 +44,30 @@ namespace Backlog.Infrastructure.Mcp;
 public static class ToolArguments
 {
     /// <summary>
-    /// The call-tool filter a host installs: prepares the arguments of a surface tool
-    /// the SDK has already matched, and passes every other call on untouched.
+    /// The call-tool filter a host installs: prepares the arguments of a tool the SDK has
+    /// already matched when <paramref name="applies"/> says its group asks for it — the
+    /// delivery surface's, whose group is marked <see cref="McpToolGroup.PreparesArguments"/>
+    /// — and passes every other call on untouched. The host passes
+    /// <see cref="McpToolCatalog.PreparesArguments"/>; the names are the composed catalog's,
+    /// since this project knows no context's tools (local ADR 0074 §1).
     /// </summary>
-    public static McpRequestHandler<CallToolRequestParams, CallToolResult> Filter(
-        McpRequestHandler<CallToolRequestParams, CallToolResult> next) =>
-        async (request, cancellationToken) =>
+    public static McpRequestFilter<CallToolRequestParams, CallToolResult> Filter(
+        Func<string, bool> applies)
+    {
+        ArgumentNullException.ThrowIfNull(applies);
+
+        return next => async (request, cancellationToken) =>
         {
             if (request.MatchedPrimitive is McpServerTool tool
                 && request.Params is { } call
-                && Applies(tool.ProtocolTool.Name))
+                && applies(tool.ProtocolTool.Name))
             {
                 call.Arguments = Prepare(tool.ProtocolTool, call.Arguments);
             }
 
             return await next(request, cancellationToken).ConfigureAwait(false);
         };
-
-    /// <summary>Whether a tool's arguments are prepared here: the delivery surface's,
-    /// and no other group's.</summary>
-    internal static bool Applies(string toolName) =>
-        BacklogMcpTools.Surface.ToolNames.Contains(toolName, StringComparer.Ordinal);
+    }
 
     /// <summary>
     /// The arguments as the binder should see them: a JSON-encoded string decoded
@@ -240,5 +243,5 @@ public static class ToolArguments
     };
 
     private static McpException Refusal(string code, string message) =>
-        RepositoryScope.Failure(Error.Validation(code, message));
+        McpFailure.From(Error.Validation(code, message));
 }

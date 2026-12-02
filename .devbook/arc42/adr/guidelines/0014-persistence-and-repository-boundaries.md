@@ -37,26 +37,27 @@ migration at startup is prohibited.
 - Local storage is **one SQLite database, canonical** — see local ADR 0003,
   `.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md`. A task's content
   is markdown text inside it.
-- `src/Infrastructure/Backlog.Infrastructure.Sqlite` holds the repository
-  implementations (`SqliteTaskRepository`, `RootedSqliteTaskRepository`; under
-  `Roadmap/` since 2026-09-05 `SqliteRoadmapPlanRepository` and
-  `RootedSqliteRoadmapPlanRepository`; under `Inbox/` since 2026-09-15
-  `SqliteInboxRepository` and `RootedSqliteInboxRepository`) and the
-  persistence-only mapping types (`TaskPayloads`, `EnumMap`,
-  `RoadmapPlanDocument`, `InboxPayloads`).
-- **Three modules persist in that one database, and each owns its own tables.**
-  Tasks owns `tasks`; Roadmap Planning owns `roadmap_plan`; the Inbox owns
-  `inbox_items`, `inbox_lists` and `inbox_groups`. No adapter reads, writes or
-  creates another module's table, and each runs only its own bootstrap DDL —
-  which is what keeps "persistence belongs to the module that owns the data" true
-  of a shared file. It is also the deviation below made literal: the shared
-  adapter project serves the modules that persist locally, rather than each
-  growing a `Data.*` of its own.
-- Repository **ports** stay in the module (`ITaskRepository` at the root of
-  `Backlog.Modules.Tasks`, `IRoadmapPlanRepository` at the root of
-  `Backlog.Modules.Roadmap`, `IInboxItemRepository` and
-  `IInboxOrganizerRepository` at the root of `Backlog.Modules.Inbox`), exactly
-  as the decision requires.
+- **Each module's repositories are in its own adapters project** (local ADR 0074 §2,
+  amending local ADR 0064 §1): `Backlog.Modules.<Context>.Adapters/Sqlite/` holds the
+  repository implementations, the persistence-only mapping types and the bootstrap DDL
+  for that context's tables. `Backlog.Infrastructure.Sqlite` holds only what knows no
+  context — the file, its open and pool, the schema stamp, the bootstrap runner and the
+  change journal.
+- **Six modules persist in that one database, and each owns its own tables.** Work owns
+  `tasks` and `work_plan`; Inbox `inbox_items`, `inbox_lists`, `inbox_groups` and their
+  attachment and capture tables; Events `events_knowledge_events` and `events_series`;
+  Goals `goals_goals` and `goals_impediments`; Notifications `notifications`; Sessions
+  its session-request, schedule, question and usage tables. No adapter reads, writes or
+  creates another module's table, and each runs only its own bootstrap DDL, which is
+  what keeps "persistence belongs to the module that owns the data" true of a shared
+  file.
+- **The sync service's Cosmos replica stores** are Sync's, in
+  `Backlog.Modules.Sync.Api.Adapters/Cosmos/`, written over the client, options and
+  container handle `Backlog.Infrastructure.Cosmos` keeps.
+- Repository **ports** stay in the module (`ITaskRepository` and
+  `IRoadmapPlanRepository` in `Backlog.Modules.Work`, `IInboxItemRepository` and
+  `IInboxOrganizerRepository` in `Backlog.Modules.Inbox`), exactly as the decision
+  requires.
 - Domain models are persistence-agnostic: no ORM attributes anywhere in a module
   project.
 
@@ -65,9 +66,9 @@ migration at startup is prohibited.
 - **No EF Core.** Persistence is `Microsoft.Data.Sqlite` and hand-written SQL.
   The decision permits EF Core in an adapter; it does not require it, and a
   local-first single-file store does not need a full ORM.
-- **Adapters are shared infrastructure projects, not per-module `Data.*`
-  projects.** `Backlog.Infrastructure.Sqlite` serves the modules that persist
-  locally. See the deviation note in
+- **One `.Adapters` project per module, not one `Data.<Provider>` project per
+  module and provider.** A module's SQLite, file-system and Cosmos adapters share one
+  project, foldered by technology (local ADR 0074 §2). See the deviation note in
   [0005](0005-modular-monolith-structure.md).
 - **No schema-per-module and no migration mechanism.** One local database, one
   schema, created by the adapter. A migration story is owed before the first

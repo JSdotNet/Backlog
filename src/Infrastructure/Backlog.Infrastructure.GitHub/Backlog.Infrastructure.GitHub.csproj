@@ -2,7 +2,8 @@
 
   <!--
     Cross-cutting GitHub adapter: issue read/write over the gh CLI or a token.
-    Knows nothing about any module's domain model — callers map between the two.
+    Knows nothing about any module and references none (local ADR 0074 §1) — callers
+    map between the two.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.GitHub</RootNamespace>
@@ -14,36 +15,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The kernel alone (local ADR 0074 §1): a repository's devbook folders
+         (DevbookFolderSetting) and the replica outcome are the kernel's. The ports
+         this project's clients and settings store answer — Work's ITaskConnector,
+         Sessions' ISessionRepositoryResolver, Sync's IGitHubSettingsReplication (in
+         Repositories', which owns the registry) — are bound in a context's .Adapters
+         project, under GitHub/. -->
     <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <!-- Devbook's published surface. A repository carries a list of that
-         context's DevbookFolderSetting, which is the adapter conforming to a
-         module's language rather than a module reaching for an adapter — the
-         direction ModuleBoundaryTests allows and the one that keeps the setting
-         out of a project the module may not see. -->
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <!-- Sessions' published surface, in the same direction and for the same
-         reason: ISessionRepositoryResolver is that module's port, and the settings
-         store answers it (SettingsSessionRepositoryResolver) with the clone
-         directory each registered repository carries. -->
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- The Dashboard's published surface, in the same direction again: the
-         adapters under Dashboard/ answer its repository-directory, activity,
-         baseline and Copilot-spend ports from the clients beside them. -->
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
-    <!-- The Sync module's published surface, in the same direction: the settings
-         store answers IGitHubSettingsReplication (local ADR 0021), which is how the
-         repository registry and the account identities ride the task feed without
-         this adapter and the sync adapter ever seeing each other. -->
-    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
-    <!-- Tasks' published surface, in the same direction again: GitHubConnector
-         answers the module's ITaskConnector port (local ADR 0020) from the issue
-         search beside it, and reads the entries' issue projections for its loop
-         guard. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Repositories' published surface, in the same direction again
-         (local ADR 0042): Repositories/ maps this adapter's pull request
-         records to the module's status and back. -->
-    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -58,6 +36,12 @@
          answers with are both worth testing directly. -->
     <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.GitHub.UnitTests" />
+    <!-- The settings store's replica half (ReadReplica, ApplyReplica,
+         SharedDocumentChanged and their document and copy) is internal: the one
+         caller is GitHubSettingsReplication, the door Sync's port goes through, in
+         Repositories' adapters. An assembly name, not a reference, so this project
+         still references no module (local ADR 0074 §1 records the exception). -->
+    <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters" />
   </ItemGroup>
 
 </Project>

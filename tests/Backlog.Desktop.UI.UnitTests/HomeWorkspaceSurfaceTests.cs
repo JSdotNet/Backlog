@@ -8,7 +8,9 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Modules.Insights.Abstractions.Insights;
 using Backlog.Modules.Insights.Abstractions.Services;
@@ -30,6 +32,9 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -3861,7 +3866,7 @@ public sealed class HomeWorkspaceSurfaceTests
     {
         services.AddCalendarModule();
         services.AddScoped<ICalendarTasks>(sp =>
-            new Backlog.Infrastructure.FileSystem.Calendar.TasksCalendarTasks(
+            new Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 null,
                 null));
@@ -3953,7 +3958,7 @@ public sealed class HomeWorkspaceSurfaceTests
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor, so a host that composes the band composes the rollup with it.
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Infrastructure.FileSystem.Roadmap.RoadmapItemRollupService(
+            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -3961,7 +3966,7 @@ public sealed class HomeWorkspaceSurfaceTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Infrastructure.FileSystem.Roadmap.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();

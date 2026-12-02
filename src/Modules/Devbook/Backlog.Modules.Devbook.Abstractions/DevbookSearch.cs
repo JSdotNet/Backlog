@@ -56,7 +56,7 @@ public sealed record DevbookSearchHit(DevbookChapterAddress Chapter, string Exce
 /// <para>The port deliberately does not restate the reader's tier enum. Which
 /// rung a database is on is a fact about a file that has been opened, and it is
 /// the reader's word — <c>DevbookRetrievalTier</c>, in
-/// <c>Backlog.Infrastructure.Devbook</c>. What a caller of this port needs is
+/// <c>Backlog.Modules.Devbook.Adapters</c>. What a caller of this port needs is
 /// the answer and, when there is none, the sentence to show.</para>
 /// </summary>
 public sealed record DevbookSearchAnswer(IReadOnlyList<DevbookSearchHit> Hits, string? UnavailableMessage)

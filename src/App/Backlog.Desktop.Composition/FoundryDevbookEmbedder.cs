@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Abstractions;
 
 namespace Backlog.Desktop.Composition;

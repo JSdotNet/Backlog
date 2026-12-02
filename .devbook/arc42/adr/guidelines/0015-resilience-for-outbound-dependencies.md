@@ -72,7 +72,7 @@ primary-path result.
   this is not an adapter that was missed, it is a dependency the mechanism does
   not cover. Its resilience is the SDK's own options, stated in the one place the
   client is built (`Backlog.Infrastructure.Cosmos`,
-  `Extensions/CosmosReplicaRegistration.cs`): a 10-second `RequestTimeout`,
+  `Extensions/CosmosClientRegistration.cs`): a 10-second `RequestTimeout`,
   nine retries on rate-limited requests within ten seconds in total, and
   Gateway connection mode. Nine is the SDK's own default. A push writes eight
   documents of one owner at once, all on one logical partition, so a large
@@ -83,7 +83,8 @@ primary-path result.
   is the SDK's 429-only policy rather than the standard pipeline's transient set.
 - **Six HTTP clients now set a purposeful per-dependency pipeline; the rest
   still inherit the standard handler's defaults.** The named `capture-feeds`
-  client in `Backlog.Infrastructure.Capture` (`FeedFetcher`) configures its own
+  client, read by `FeedFetcher` in `Backlog.Infrastructure.Web` and registered by
+  `Backlog.Modules.Capture.Adapters`, configures its own
   — 1 retry, a 10 s attempt timeout, 15 s total — rather than the standard
   handler's, and the response body read is bounded by the same clock so a slow
   body cannot outlast the timeout that stopped the headers. The reason is where
@@ -107,7 +108,7 @@ primary-path result.
   only and sends every unsafe method once. The backup `PUT` and a branch snapshot
   download run to megabytes, so each attempt gets 100 s and a call 5 minutes in
   total.
-  The three replication clients in `Backlog.Infrastructure.Sync`
+  The three replication clients in `Backlog.Modules.Sync.Adapters`
   change the defaults because a push is not idempotent. The standard pipeline
   re-sends a push whose attempt ran past 10 seconds or answered 503, and
   neither says the batch did not land. A replica that already holds every

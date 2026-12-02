@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Sqlite.Goals;
+using Backlog.Modules.Goals.Adapters.Sqlite;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Results;

@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Backlog.Infrastructure.NotificationHubs;
-using Backlog.Infrastructure.NotificationHubs.Extensions;
+using Backlog.Modules.Sync.Api.Adapters.NotificationHubs;
+using Backlog.Modules.Sync.Api.Adapters.NotificationHubs.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;

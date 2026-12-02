@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Devbook context's adapters (local ADR 0074 §2), its folders named by technology:
+      Sqlite/      Backlog.Modules.Devbook.Adapters.Sqlite - the generated devbook
+                   database (local ADRs 0004 and 0015): its builder and Building/
+                   rows, its refresher, its index reader, full-text and semantic
+                   search, chapter embeddings, and the reference resolver Work
+                   asks; the reader, rows, schema and location are published in
+                   Backlog.Modules.Devbook.Contracts.Database
+      Roslyn/      Backlog.Modules.Devbook.Adapters.Roslyn - the Code level of the C4
+                   zoom navigation (local ADR 0046 §3): a component's C# files parsed
+                   into syntax trees, never a compilation
+      FileSystem/  Backlog.Modules.Devbook.Adapters.FileSystem - the chapter
+                   resolver, reader and writers, the design/ai document provider,
+                   the instruction source readers, fingerprints, scenarios and the
+                   parse cache
+      Remarks/     Backlog.Modules.Devbook.Adapters.Remarks - the join that carries
+                   the module's remark alert rules to Notifications: the decorator
+                   over the annotation port and the startup subject probe
+
+    The database is its own file with its own lifecycle - a build output rebuilt
+    whole from the devbook folders, never migrated - which is why it is not a table
+    set in Backlog.Infrastructure.Sqlite's task store. Roslyn has no project of its
+    own: only this context uses it (local ADR 0074 §1).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Devbook.Adapters</RootNamespace>
+    <!-- The Devbook component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Builds and reads the devbook database and draws the chapters, diagrams and C4 model.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SQLitePCLRaw.bundle_e_sqlite3 arrives transitively and ships FTS5
+         compiled in; an explicit SQLitePCLRaw reference would pin a second
+         opinion about which native build is loaded. FtsAvailability is the test
+         that says so out loud. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
+    <!-- Devbook's published surface: IDevbookFolderSource, which says which
+         repository's database to open, and the two retrieval ports answered here,
+         IDevbookSearch and IDevbookVectorSearch. -->
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <!-- The database's read surface Devbook publishes to other contexts: the
+         reader, its rows, the schema and the location registry the builder and
+         the refresher here write and watch by. -->
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
+    <!-- Work's published surface, for IDevbookReferenceResolver: Work asks what a
+         task's Devbook references point at, and this adapter answers from the
+         devbook. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Notifications' published surface, for the remark join in Remarks/: Devbook
+         owns the remark subject, so it tells Notifications when a remark alert is
+         raised and ended (.devbook/domain/notifications/context.md). -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters.UnitTests" />
+    <!-- The chapter reader seam, the chapter writers and the path helpers stayed
+         internal when they left the Devbook UI project: the stores and panels there
+         still call them. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.UI" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Contracts.UI" />
+    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
+         DevbookMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
+         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
+</Project>

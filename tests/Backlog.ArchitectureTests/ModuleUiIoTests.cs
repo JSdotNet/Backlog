@@ -33,7 +33,7 @@ public sealed partial class ModuleUiIoTests
         // Devbook: the readers, writers and walkers #738 has not moved yet. The
         // index reader and its parse cache, the chapter readers and writers, and
         // the instruction-source readers (with the instructions panel's file read)
-        // went to Backlog.Infrastructure.Devbook in its first three slices, and the
+        // went to the Devbook adapters (Backlog.Modules.Devbook.Adapters since local ADR 0074) in its first three slices, and the
         // design/ai document provider with the sync reader and writer in its
         // fourth; the later slices move the rest.
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/Arc42Devbook.cs",
@@ -50,7 +50,7 @@ public sealed partial class ModuleUiIoTests
 
         // Capture: the import row writes the picked manifest to a temp folder for
         // the run to read and deletes it afterwards. The run's port should take
-        // the text instead, answered in Backlog.Infrastructure.Capture. No issue
+        // the text instead, answered in Backlog.Modules.Capture.Adapters. No issue
         // is filed for it yet; #741 seeded the entry and its pull request names
         // the follow-up.
         "src/Modules/Capture/Backlog.Modules.Capture.UI/CaptureSourcesPanel.razor"

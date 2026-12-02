@@ -69,7 +69,7 @@
       ServiceDefaults, because every one of those is on a path the mobile head
       compiles". Eleven projects reach net11.0-android through
       Backlog.Mobile — ServiceDefaults, Backlog.Mobile.UI, Backlog.UI.Components,
-      Backlog.Infrastructure.Sync, Backlog.SharedKernel, Backlog.Modules.Work
+      Backlog.Modules.Sync.Adapters, Backlog.SharedKernel, Backlog.Modules.Work
       and the Tasks/Sync/Inbox/Devbook/Sessions abstractions — and that head
       cannot take this reference: it fails NETSDK1082, which is exactly how an
       AspNetCore instrumentation package once broke it through ServiceDefaults.
@@ -125,26 +125,26 @@
     <!-- And its adapter, DevToolService, which answers that port against the
          Copilot, Claude, dotnet and winget CLIs. The head composes it with its
          MCP endpoint source. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <!-- The Brain's published surface (local ADR 0040): this head answers its
          folder picker port with the Windows folder dialog. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <!-- The feed readers behind the Inbox's Capture button, and the delivery
          that hands what they found to the Inbox. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Capture\Backlog.Infrastructure.Capture.csproj" />
+    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
     <!-- The Brain's adapters (local ADR 0040): this head names where the Brain
          setting is kept and starts the Brain folder watch. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- The Sessions context's disk readers, which this head composes. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sessions\Backlog.Infrastructure.Sessions.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <!-- The device half of cloud sync: where this device keeps its registration
          credential, and the client that trades it for a short-lived token. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The read-only MCP tool classes McpServerWorker's listener serves. A leaf
          library with no framework reference of its own, so that the tools are
          testable without a host and the web harness maps the same

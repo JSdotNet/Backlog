@@ -215,7 +215,7 @@ Enforced at: `Accept()` on the Notification
 
 ```meta
 type: invariant
-tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
+tests: [integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
 ```
 
 A reply, an acknowledgement included, is accepted only from a device under the same owner as the notification (`reply.foreign_owner`). The sync service checks it first, and the owner instance checks it again.
@@ -229,7 +229,7 @@ The sync service stores a reply only in its poster's own partition, against a no
 ```meta
 type: invariant
 related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#2-a-device-proves-itself-with-a-non-exportable-key, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md]
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.A_reply_from_a_device_not_paired_now_is_rejected_and_the_question_can_be_answered_again, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.A_reply_from_a_revoked_device_is_audited_once_as_a_dropped_answer, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.A_reply_from_a_paired_device_is_accepted, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.Three_replies_from_one_device_read_its_standing_once_a_cycle, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.A_reply_whose_device_cannot_be_checked_is_left_for_the_next_cycle, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.The_owners_own_reply_is_accepted_without_reading_the_owners_devices]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_from_a_device_not_paired_now_is_rejected_and_the_question_can_be_answered_again, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_from_a_revoked_device_is_audited_once_as_a_dropped_answer, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_from_a_paired_device_is_accepted, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.Three_replies_from_one_device_read_its_standing_once_a_cycle, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_whose_device_cannot_be_checked_is_left_for_the_next_cycle, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.The_owners_own_reply_is_accepted_without_reading_the_owners_devices]
 ```
 
 A reply to an Open notification from a device that is not one of the owner's paired devices now, revoked or unknown, is rejected for every source (`reply.unpaired_device`). The audit log records it as a dropped answer, and the notification stays Open for a paired device to answer.

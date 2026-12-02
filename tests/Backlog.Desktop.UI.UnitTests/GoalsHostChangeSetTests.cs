@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Goals;
+using Backlog.Modules.Goals.Adapters.Sqlite;
 using Backlog.Modules.Goals;
 using Backlog.Modules.Goals.Abstractions;
 using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
@@ -165,7 +165,7 @@ public sealed class GoalsHostChangeSetTests : IDisposable
     /// <summary>The journal's revisions with the change set each belongs to, straight from
     /// the database the stores write.</summary>
     private Task<IReadOnlyList<JournalRow>> ReadAsync() =>
-        JournalRows.ReadAsync(SqliteTaskRepository.DatabasePathFor(_temp.Path), Ct);
+        JournalRows.ReadAsync(SqliteDatabaseFile.PathFor(_temp.Path), Ct);
 
     /// <summary>No tasks: the goal and impediment writes read none.</summary>
     private sealed class NoTasks : IGoalsTaskSource

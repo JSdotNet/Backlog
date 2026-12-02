@@ -3,4 +3,7 @@
   <!-- No project references on purpose: these tests read the repository layout
        itself, so adding a reference would defeat what they are checking. -->
 
+  <ItemGroup>
+  </ItemGroup>
+
 </Project>

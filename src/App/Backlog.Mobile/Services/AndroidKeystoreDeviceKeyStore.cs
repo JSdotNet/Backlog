@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 using Android.Security.Keystore;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 
 using Java.Security;
 using Java.Security.Spec;

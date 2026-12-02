@@ -8,15 +8,12 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// Wires what the pane itself answers: the Ask AI pair, which reads what one
 /// reader's pane is showing, and the Dashboard's page on the settings screen.
 /// <para>
-/// The provider adapters are not here. Each lives in the infrastructure project it
-/// wraps and is registered there — <c>AddGitHubInsightsAdapters()</c>,
-/// <c>AddClaudeInsightsAdapters()</c> and <c>AddAzureFoundryInsightsAdapters()</c>
-/// — so this project hosts without any provider client. One port is not in any of
-/// those either. <c>IAssistantSessionSource</c> is a cross-context join, and only
-/// an infrastructure adapter may see both this context and the Sessions one, so a
-/// host registers it with <c>AddInsightsCrossContextAdapters()</c> instead. The
-/// machine filter reads Dev PCs' <c>IMachineRegistry</c>, which
-/// <c>AddDevPcCrossContextAdapters()</c> registers (local ADR 0073 §7).
+/// The provider adapters are not here. They live in
+/// <c>Backlog.Modules.Insights.Adapters</c> and are registered there —
+/// <c>AddInsightsAdapters()</c> — so this project hosts without any provider client,
+/// together with the joins with Sessions, Devbook and Work, such as
+/// <c>IAssistantSessionSource</c>. The machine filter reads Dev PCs'
+/// <c>IMachineRegistry</c>, which <c>AddDevPcAdapters()</c> registers (local ADR 0073 §7).
 /// </para>
 /// </summary>
 /// <remarks>

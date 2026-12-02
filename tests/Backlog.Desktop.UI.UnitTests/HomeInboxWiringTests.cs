@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
@@ -6,7 +7,7 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
@@ -20,6 +21,9 @@ using System.Net;
 using System.Net.Http.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.Mcp;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -551,7 +555,7 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IRoadmapPlanning>(sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Infrastructure.FileSystem.Roadmap.RoadmapItemRollupService(
+            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -559,7 +563,7 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Infrastructure.FileSystem.Roadmap.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();
@@ -628,7 +632,7 @@ public sealed class HomeInboxWiringTests
             context.Services.AddSingleton<IDeviceCredentialStore>(credentials);
             context.Services.AddSingleton<ITaskSyncStateStore>(syncState);
             context.Services.AddSingleton(_ => new TaskSyncSession(
-                new TaskSyncClient(http), new TaskReplicaMerge(tasks), tasks, syncState, credentials, TimeProvider.System));
+                new TaskSyncClient(http), new TaskFeedMerge(new TaskReplication(tasks)), new TaskReplication(tasks), syncState, credentials, TimeProvider.System));
             context.Services.AddSingleton(sp => new TaskSyncWorker(
                 sp, featureSettings, credentials, syncState, new FakeTimeProvider()));
         }
@@ -680,7 +684,7 @@ public sealed class HomeInboxWiringTests
                 Content = JsonContent.Create(new
                 {
                     tasks = firstPull
-                        ? new[] { new { change = TaskReplicaMerge.ToChange(task), deviceId = Guid.NewGuid(), serverTimestamp = 100L } }
+                        ? new[] { new { change = TaskReplicaDocuments.ToChange(task), deviceId = Guid.NewGuid(), serverTimestamp = 100L } }
                         : [],
                     since = "cursor-1",
                     hasMore = false

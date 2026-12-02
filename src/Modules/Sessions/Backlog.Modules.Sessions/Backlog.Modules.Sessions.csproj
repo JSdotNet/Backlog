@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Sessions module — the Sessions bounded context's rules (.devbook/domain/sessions,
+    local ADR 0074 §3): which question a session's Personal Validation asks and how its
+    answer is recorded (ValidationQuestions), how a waiting question is relayed and
+    escalated (QuestionRelay, QuestionRelayEscalation), when a session alert is raised
+    or ended (SessionAlertPublisher), and how much room this machine has for another
+    session (CapacityReader), with the pure helpers those rules read a run file through
+    (HandoffText, ReviewLinks, RunEntryMarkers, RunPullRequests).
+
+    They used to sit in Backlog.Infrastructure.Sessions beside the disk readers. Every
+    one of them speaks to a port, never to a technology, so this project references the
+    shared kernel and published surfaces only; Backlog.Modules.Sessions.Adapters
+    answers the ports over the disk and composes these.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Sessions</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The adapters compose the rules and read run files through the helpers. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Sessions.Adapters" />
+    <InternalsVisibleTo Include="Backlog.Modules.Sessions.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.Sessions.Adapters.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <!-- INotifications: a waiting question, a validation question and a session alert
+         are published through Notifications' published surface, never its module. -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <!-- ITaskFollowUps: an Approve + follow-up answer files a follow-up entry after the
+         gated entry, which is Tasks' to create
+         (.devbook/domain/work/features.md#filing-a-follow-up-after-an-entry). -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

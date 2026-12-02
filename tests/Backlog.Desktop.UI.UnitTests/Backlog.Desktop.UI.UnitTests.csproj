@@ -34,9 +34,10 @@
          folder in Backlog.Desktop.UI to keep a namespace from, so its types say
          Backlog.Modules.DevPc.Abstractions. -->
     <Using Include="Backlog.Modules.DevPc.Abstractions" />
-    <!-- And its adapter's namespace: DevToolService, and the command lines and
-         refresh ordering that moved out of the abstractions with it. -->
-    <Using Include="Backlog.Infrastructure.DevPc" />
+    <!-- And its module's and adapter's namespaces: the command lines and refresh
+         ordering, and DevToolService. -->
+    <Using Include="Backlog.Modules.DevPc" />
+    <Using Include="Backlog.Modules.DevPc.Adapters" />
     <!-- Sessions publishes the session port, the DTOs behind it, the stale
          threshold and the grouping. Same shape as Dev PC Management above: a context
          that never had a folder in Backlog.Desktop.UI, so its types say
@@ -51,15 +52,16 @@
          of the Devbook pane and the shell's Brain card still read. -->
     <Using Include="Backlog.Modules.Brain.Abstractions" />
     <!-- And its adapters, which the Brain harness composes for real. -->
-    <Using Include="Backlog.Infrastructure.Brain" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
     <!-- And its screens on the Devbook pane, with the registration that adds them. -->
     <Using Include="Backlog.Modules.Brain.UI" />
     <Using Include="Backlog.Modules.Brain.UI.Extensions" />
     <!-- And the chapter resolver, reader and writers, which left the Devbook UI
          project for its adapter under issue #738 and say so in their namespace. -->
-    <Using Include="Backlog.Infrastructure.Devbook.Chapters" />
-    <Using Include="Backlog.Infrastructure.Devbook.Instructions" />
-    <Using Include="Backlog.Infrastructure.Devbook.Documents" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Instructions" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
     <!-- Roadmap Planning now has a domain module, so its feature key and its DTOs
          come from the abstractions project like every other context's; the .UI
          namespace is still imported for the band and the view that maps a plan onto
@@ -99,6 +101,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <!-- The desktop web harness. Referencing a harness from a test project is
@@ -112,7 +117,7 @@
          rather than only through Playwright. Also the command lines and refresh
          ordering the MCP tests check. The module's own tests, the tools pane's
          among them, are Backlog.Modules.DevPc.UnitTests. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
@@ -120,7 +125,7 @@
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.UI\Backlog.Modules.Inbox.UI.csproj" />
     <!-- The Events takeover's registration, read by the takeover tests. -->
@@ -140,8 +145,8 @@
     <!-- The Sessions readers, for the tests here that drive the telemetry through
          the shell's MCP tools; the pane's tests over them are
          Backlog.Modules.Sessions.UnitTests and the readers' own are
-         Backlog.Infrastructure.Sessions.UnitTests. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sessions\Backlog.Infrastructure.Sessions.csproj" />
+         Backlog.Modules.Sessions.Adapters.UnitTests. -->
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <!-- Capture, all three sides: the Home hosts here compose the module the way

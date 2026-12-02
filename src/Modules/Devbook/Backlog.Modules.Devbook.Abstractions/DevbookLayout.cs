@@ -26,7 +26,7 @@ public static class DevbookLayout
 
     /// <summary>The folder of rendered diagram artifacts another repository may still
     /// keep beside a chapter (local ADR 0057 §4): generated, never authored.</summary>
-    public const string RenderedArtifactsDirectory = "_archify";
+    public const string RenderedArtifactsDirectory = DevbookPaths.RenderedArtifactsDirectory;
 
     /// <summary>
     /// A path in the root layout's spelling: <c>.devbook/arc42/05.md</c> becomes

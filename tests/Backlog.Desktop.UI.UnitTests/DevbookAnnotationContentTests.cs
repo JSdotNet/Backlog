@@ -5,6 +5,8 @@ using Backlog.SharedKernel.Ai;
 using Backlog.Tests;
 
 using Bunit;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

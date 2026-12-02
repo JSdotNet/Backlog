@@ -1015,7 +1015,7 @@ public sealed partial class GitHubClient(IGitHubTransport transport, TimeProvide
     /// <see cref="HeadCheckLimit"/> checks beside its own facts, and one query aliasing
     /// too many is the kind GitHub refuses for its size. Repositories' source
     /// batches the pinned read by it.</summary>
-    internal const int LinkedStatusBatchSize = 25;
+    public const int LinkedStatusBatchSize = 25;
 
     /// <summary>
     /// Every page sent the way the open list is, through the repository's own GraphQL

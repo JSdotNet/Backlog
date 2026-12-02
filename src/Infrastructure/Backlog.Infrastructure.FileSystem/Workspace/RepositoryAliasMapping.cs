@@ -7,7 +7,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// normalized, a blank side or an alias mapped onto itself left out, because neither is
 /// a move. A type of its own so a lookup always normalizes the alias it is asked about.
 /// </summary>
-internal sealed class RepositoryAliasMapping
+public sealed class RepositoryAliasMapping
 {
     private readonly Dictionary<string, string> _oldToNew;
 

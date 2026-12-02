@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
-
-using Backlog.Infrastructure.Devbook.Documents;
+using Backlog.Modules.Devbook.Chapters;
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;

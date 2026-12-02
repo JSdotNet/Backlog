@@ -13,7 +13,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// fails for both.
 /// </para>
 /// </summary>
-internal static class RepositoryFileMove
+public static class RepositoryFileMove
 {
     /// <param name="moves">Each source with each file its data went to; a source may
     /// appear once per target.</param>

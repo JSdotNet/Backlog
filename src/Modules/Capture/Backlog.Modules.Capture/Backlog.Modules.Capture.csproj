@@ -5,7 +5,7 @@
     Clean architecture, inside out:
       Features/      one vertical slice per use case (command + handler)
       Ports/         ICaptureSourceAdapter, one per source kind, and ICaptureDelivery,
-                     where a capture goes — both answered in src/Infrastructure
+                     where a capture goes — both answered in Backlog.Modules.Capture.Adapters
       Services/      the published port, wired to the slices
       Extensions/    AddCaptureModule() composition root for hosts
     The adapters fetch and normalise; every rule — what is new, what a source's
