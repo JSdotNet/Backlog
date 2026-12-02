@@ -159,6 +159,132 @@ public sealed class ContextMapTests
         Assert.NotNull(ContextMapLayout.Arrange(map));
     }
 
+    private const string ComposedMap = """
+        # Map
+
+        ## Subdomain landscape
+
+        | Context | Type | Why |
+        |---|---|---|
+        | Work | Core | It owns the tasks. |
+
+        Two parts of the product are drawn on the map and are not contexts:
+
+        - **Desktop shell** — a composition. It composes the cards.
+        - **Calendar** — a composition beside the shell. It owns no data.
+
+        ## Context map
+
+        ```mermaid
+        flowchart LR
+            Work[Work]
+            Shell(["Desktop shell<br/>(composition root, not a context)"])
+            CALENDAR_NODE
+            Work --> Shell
+        ```
+        """;
+
+    private static readonly ContextMapSource[] ComposedSources =
+    [
+        new("work", "Work", null, ".devbook/domain/work/context.md"),
+        new("calendar", "Calendar", null, ".devbook/domain/calendar/context.md"),
+    ];
+
+    /// <summary>A context folder the map's fence labels <c>(composition, not a
+    /// context)</c> is listed as a composition, under its bare name, with its lines,
+    /// and is no part of the product (local ADR 0073 §6). The shell's "composition
+    /// root" holds no folder and stays no card.</summary>
+    [Fact]
+    public void A_folder_the_fence_labels_a_composition_is_listed_as_one()
+    {
+        var markdown = ComposedMap
+            .Replace("\r\n", "\n", StringComparison.Ordinal)
+            .Replace("- **Calendar** — a composition beside the shell. It owns no data.\n", string.Empty, StringComparison.Ordinal)
+            .Replace("CALENDAR_NODE", "Calendar([\"Calendar<br/>(composition, not a context)\"])\n    Work --> Calendar", StringComparison.Ordinal);
+
+        var map = ContextMaps.Read(markdown, ComposedSources);
+
+        Assert.Equal(["Work", "Calendar"], map.Contexts.Select(c => c.Id));
+        var calendar = map.Context("Calendar")!;
+        Assert.Equal(("Calendar", "composition", "calendar"), (calendar.Name, calendar.Kind, calendar.Slug));
+        Assert.True(calendar.IsComposition);
+        Assert.True(calendar.Named);
+        Assert.False(map.Context("Work")!.IsComposition);
+        Assert.Equal(1, map.LinesTouching("Calendar"));
+        Assert.Equal(1, map.PartCount);
+    }
+
+    /// <summary>A context folder the list of parts that are not contexts calls a
+    /// composition is one, though the fence does not draw it.</summary>
+    [Fact]
+    public void A_folder_the_list_of_parts_that_are_not_contexts_calls_a_composition_is_listed_as_one()
+    {
+        var map = ContextMaps.Read(ComposedMap.Replace("CALENDAR_NODE", string.Empty, StringComparison.Ordinal), ComposedSources);
+
+        Assert.Equal(["work", "calendar"], map.Contexts.Select(c => c.Slug));
+        var calendar = map.Contexts[1];
+        Assert.True(calendar.IsComposition);
+        Assert.True(calendar.Named);
+        Assert.Equal(0, map.LinesTouching(calendar.Id));
+        Assert.Equal(1, map.PartCount);
+    }
+
+    /// <summary>A bullet calling a part "a composition root" or "a composition of"
+    /// something is not the list naming a composition; without a landscape table a
+    /// fence node labelled a composition is one, folder or not.</summary>
+    [Fact]
+    public void Only_a_bullet_calling_a_part_a_composition_and_a_labelled_node_make_one()
+    {
+        var bullets = ContextMaps.Read("""
+            # Map
+
+            ## Strategic rules
+
+            - **Roadmap** — a composition of plans, owned by Work.
+            - **Calendar** — a composition root for the layers.
+            """, [new("roadmap", "Roadmap", null, ".devbook/domain/roadmap/context.md"), new("calendar", "Calendar", null, ".devbook/domain/calendar/context.md")]);
+        Assert.All(bullets.Contexts, c => Assert.False(c.IsComposition, c.Id));
+
+        var fence = ContextMaps.Read("""
+            # Map
+
+            ## Context map
+
+            ```mermaid
+            flowchart LR
+                A[Alpha] --> Cal(["Calendar<br/>(composition, not a context)"])
+            ```
+            """, []);
+        var calendar = fence.Context("Cal")!;
+        Assert.Equal(("Calendar", "composition"), (calendar.Name, calendar.Kind));
+        Assert.Equal(1, fence.PartCount);
+    }
+
+    /// <summary>List names a composition outside the core and supporting groups,
+    /// last, and the intro counts it among no parts of the product; Map's card
+    /// reads "composition".</summary>
+    [Fact]
+    public void List_names_a_composition_last_and_counts_it_among_no_parts_and_Map_marks_its_card()
+    {
+        using var context = Context();
+        var map = ContextMaps.Read(ComposedMap.Replace("CALENDAR_NODE", string.Empty, StringComparison.Ordinal), ComposedSources);
+        var calendar = map.Contexts[1].Id;
+
+        var view = context.Render<ContextMapView>(p => p.Add(v => v.Map, map));
+
+        Assert.StartsWith("1 part of the product and", view.Find("[data-testid='context-map-page-intro']").TextContent.Trim(), StringComparison.Ordinal);
+        var card = view.Find($"[data-testid='context-map-card'][data-context='{calendar}']");
+        Assert.Equal("composition", card.QuerySelector("[data-testid='context-map-card-kind']")!.TextContent);
+        Assert.Contains("context-map__card--composition", card.ClassName, StringComparison.Ordinal);
+
+        view.Find("[data-testid='context-map-page-tab-list']").Click();
+
+        var groups = view.FindAll("[data-testid='context-map-list-group']");
+        Assert.Equal(["core", "composition"], groups.Select(g => g.GetAttribute("data-kind")));
+        Assert.Equal("Composition · 1", groups[1].QuerySelector(".context-map-list__kind-name")!.TextContent);
+        Assert.Equal([calendar], groups[1].QuerySelectorAll("[data-testid='context-map-list-card']").Select(c => c.GetAttribute("data-context")));
+    }
+
     /// <summary>Without a landscape table the fence alone says what the contexts
     /// are, folder or not.</summary>
     [Fact]
@@ -588,8 +714,8 @@ public sealed class ContextMapTests
 
         var layout = ContextMapLayout.Arrange(map);
 
-        // Goals folded into Work (local ADR 0075 §7).
-        Assert.Equal(12, layout.Cards.Count);
+        // Goals folded into Work (local ADR 0075 §7); the Calendar composition is a card too.
+        Assert.Equal(13, layout.Cards.Count);
         Assert.DoesNotContain(map.Contexts, c => c.Slug == "goals");
         Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");
         // Devbook's component is generated from its building block (devbook:c4-update),
@@ -597,8 +723,10 @@ public sealed class ContextMapTests
         // lets the workspace reopen one to add it, so its card reads untagged until it can.
         Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug is "devbook", $"{c.Slug} names no tagged element"));
         // The shell and the Calendar are compositions, never contexts (local ADR 0073 §6):
-        // the Calendar keeps its domain folder, and its element's Composition tag leaves it off.
-        Assert.DoesNotContain(map.Contexts, c => c.Slug is "shell" or "calendar");
+        // the shell holds no folder, and the Calendar's element's Composition tag lists it as one.
+        Assert.DoesNotContain(map.Contexts, c => c.Slug is "shell");
+        Assert.True(map.Contexts.Single(c => c.Slug is "calendar").IsComposition);
+        Assert.Equal(map.Contexts.Count - 1, map.PartCount);
         Assert.Equal(map.Lines.Count, layout.Strokes.Count);
         var ids = map.Contexts.Select(c => c.Id).ToList();
         var pairs = map.Lines.Select(l => (ids.IndexOf(l.From), ids.IndexOf(l.To))).ToList();

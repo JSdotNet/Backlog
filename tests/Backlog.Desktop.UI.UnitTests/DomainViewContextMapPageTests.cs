@@ -155,14 +155,20 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var read = DomainViewContextMapPage.Read(view, catalog);
 
         Assert.Null(read.Problem);
-        // Five core and five supporting contexts, and the two generic ones (local ADR 0075 §7).
-        Assert.Equal(12, read.Map.Contexts.Count);
+        // Five core and five supporting contexts, the two generic ones, and the Calendar
+        // composition (local ADR 0075 §7, local ADR 0073 §6).
+        Assert.Equal(13, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
         // Goals folded into Work (local ADR 0075 §7): no card is Goals'.
         Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "goals");
         // The Calendar is a composition, not a context (local ADR 0073 §6): its element's
-        // Composition tag leaves it off the map though its folder stays.
-        Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "calendar");
+        // Composition tag shows it as one, outside the parts of the product, and its
+        // page states no subdomain type.
+        Assert.True(read.Map.Contexts.Single(context => context.Slug == "calendar").IsComposition);
+        Assert.Equal(12, read.Map.PartCount);
+        var kinds = DomainViewContextPage.Kinds(view, catalog);
+        Assert.False(kinds.ContainsKey("calendar"));
+        Assert.True(kinds["work"].IsCore);
         // Every card is a context folder: the change journal, a landscape row of the
         // retired context-map.md with no folder, is no element any context.md names.
         Assert.All(read.Map.Contexts, context => Assert.NotNull(context.Slug));
@@ -171,8 +177,8 @@ public sealed class DomainViewContextMapPageTests : IDisposable
     }
 
     /// <summary>Every context folder of the repository's own devbook is listed —
-    /// as a row of the Domain menu, as a context the view loads, and, unless it is a
-    /// composition, as a card on the Context map — whatever the map's table and fence happen to name. On 12
+    /// as a row of the Domain menu, as a context the view loads, and as a card on the
+    /// Context map, a composition's marked as one — whatever the map's table and fence happen to name. On 12
     /// Nov 2026 the view showed 12 of the 16 then on disk.</summary>
     [Fact]
     public async Task Every_context_folder_of_the_repositorys_own_devbook_is_listed()
@@ -198,9 +204,8 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var catalog = await DomainContextMapSource.CatalogAsync(services.GetRequiredService<C4DevbookStore>(), harness.RepositoryAlias);
         var read = DomainViewContextMapPage.Read(view, catalog);
         Assert.Null(read.Problem);
-        // Every folder but a composition's is a card: the Calendar's element is tagged
-        // Composition (local ADR 0073 §6).
-        Assert.Equal(folders.Where(name => name != "calendar"), read.Map.Contexts.Select(context => context.Slug).OfType<string>().Order(StringComparer.OrdinalIgnoreCase));
+        // Every folder is a card, a composition's among them (local ADR 0073 §6).
+        Assert.Equal(folders, read.Map.Contexts.Select(context => context.Slug).OfType<string>().Order(StringComparer.OrdinalIgnoreCase));
 
         var tree = await services.GetRequiredService<DevbookMenu>().LoadAsync(["domain"], harness.RepositoryAlias, TestContext.Current.CancellationToken);
         var root = Assert.Single(tree.Roots);
