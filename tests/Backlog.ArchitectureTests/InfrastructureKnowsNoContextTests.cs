@@ -99,10 +99,6 @@ public class InfrastructureKnowsNoContextTests
 
         ("Backlog.Infrastructure.Claude", "Backlog.Modules.Insights.Abstractions", ProviderReason),
 
-        ("Backlog.Infrastructure.DevPc", "Backlog.Modules.DevPc.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
-        ("Backlog.Infrastructure.DevPc", "Backlog.Modules.Work.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
-
-
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Goals.Abstractions", FileSystemReason),
@@ -179,7 +175,6 @@ public class InfrastructureKnowsNoContextTests
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Capture", "The project becomes Backlog.Infrastructure.Web — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.DevPc", "The project leaves — " + DevPcMove + "."),
         ("Backlog.Infrastructure.Sessions", "The project leaves — " + SessionsMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 

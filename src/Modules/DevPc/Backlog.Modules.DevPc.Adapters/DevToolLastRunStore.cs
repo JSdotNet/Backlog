@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
 /// Reads and writes the one file that holds this machine's last tool run,
@@ -44,7 +44,7 @@ internal static class DevToolLastRunStore
             {
                 var run = await JsonSerializer.DeserializeAsync<DevToolLastRun>(stream, JsonOptions, ct).ConfigureAwait(false);
 
-                return IsWhole(run) ? run : null;
+                return DevToolLastRunRecord.IsWhole(run) ? run : null;
             }
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
@@ -71,10 +71,7 @@ internal static class DevToolLastRunStore
     /// when it has one.</param>
     public static async Task WriteAsync(string path, DevToolLastRun run, IEnumerable<string?> secrets, CancellationToken ct = default)
     {
-        ArgumentNullException.ThrowIfNull(run);
-        ArgumentNullException.ThrowIfNull(secrets);
-
-        var redacted = run with { Transcript = DevToolOutput.RedactTranscript(run.Transcript, secrets) };
+        var redacted = DevToolLastRunRecord.Redacted(run, secrets);
 
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? Environment.CurrentDirectory);
 
@@ -92,13 +89,4 @@ internal static class DevToolLastRunStore
     /// <remarks>No value is known to be secret, so only the shapes are masked.</remarks>
     public static Task WriteAsync(string path, DevToolLastRun run, CancellationToken ct = default) =>
         WriteAsync(path, run, [], ct);
-
-    /// <summary>Whether a deserialized record carries everything a run has. A
-    /// positional record fills a missing property with its default rather than
-    /// refusing, so the parts nothing could stand in for are checked here.</summary>
-    private static bool IsWhole(DevToolLastRun? run) =>
-        run is { Steps: not null, Transcript: not null }
-        && run.Steps.All(step => step is { Name: not null })
-        && Enum.IsDefined(run.Kind)
-        && Enum.IsDefined(run.Outcome);
 }

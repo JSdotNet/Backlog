@@ -24,12 +24,13 @@
     question about files on that machine and nothing useful is left once the
     reading is taken out.
 
-    The adapter that answers the port is Backlog.Infrastructure.DevPc: one
+    The adapter that answers the port is Backlog.Modules.DevPc.Adapters: one
     DevToolService both hosts compose - the desktop app to shell out to the
     Copilot, Claude, dotnet and winget CLIs, the web harness in its catalog-only
     configuration, which reads the JSON and starts no process. The command lines
-    it runs and the refresh ordering live there with it; what stays here is what
-    a caller or a hand-edited catalog has to agree on.
+    it runs, the refresh ordering and the other rules it applies are the
+    module's, in Backlog.Modules.DevPc (local ADR 0074 §3); what stays here is
+    what a caller or a hand-edited catalog has to agree on.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.DevPc.Abstractions</RootNamespace>
@@ -52,7 +53,7 @@
          source, and the harness composes none and never will - so naming it here
          keeps the vocabulary closed to it, rather than opening it to everything
          that references this project. -->
-    <InternalsVisibleTo Include="Backlog.Infrastructure.DevPc" />
+    <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters" />
   </ItemGroup>
 
   <ItemGroup>

@@ -31,7 +31,7 @@
     <!-- And its adapter, the same DevToolService the desktop head composes, in
          its catalog-only configuration: it answers from the JSON alone and
          starts no process. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <!-- The feed readers behind the Inbox's Capture button, and the delivery
          that hands what they found to the Inbox. -->

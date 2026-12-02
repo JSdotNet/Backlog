@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>"Create from this machine": the catalog it writes is the hosts'
 /// own manifests, read back as entries.</summary>

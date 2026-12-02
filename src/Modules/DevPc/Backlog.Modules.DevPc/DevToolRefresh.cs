@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc;
 
 /// <summary>
 /// The source-refresh half of a listing: what has to be pulled before a version

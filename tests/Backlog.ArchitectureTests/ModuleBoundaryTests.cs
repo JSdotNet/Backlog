@@ -1019,13 +1019,13 @@ public class ModuleBoundaryTests
     /// sits under <c>src/Modules</c> because that is the context it serves, not
     /// because it is a module.</para>
     /// </summary>
-    /// <remarks>A context's <c>.Adapters</c> project is none: it answers its module's
-    /// ports and holds the joins over other modules' published surfaces, and
-    /// <see cref="InfrastructureKnowsNoContextTests"/> holds it to local ADR 0074 §4.</remarks>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project) && !IsHost(project) && !IsAdapters(project));
 
+    /// <summary>A context's adapters: it answers the module's ports over a
+    /// technology, so it is not a domain project. What it may reference is local
+    /// ADR 0074 §4, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
     private static bool IsAdapters(FileInfo project) =>
         project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
