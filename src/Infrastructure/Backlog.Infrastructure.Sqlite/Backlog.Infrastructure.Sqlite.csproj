@@ -2,7 +2,7 @@
 
   <!--
     Cross-cutting SQLite adapter: the canonical local store for Work's
-    tasks and stored plan, for Goals' goals
+    tasks, stored plan, goals
     and impediments, for the Inbox's items, lists and groups, for Notifications'
     notifications, and for Events' knowledge events and event series. Implements
     ports declared by those modules; no module may reference this project except

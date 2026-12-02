@@ -90,7 +90,7 @@ public static class SqliteRegistration
         services.AddSingleton<IRoadmapPlanRepository>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
         services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
 
-        // Goals' goals (local ADR 0035): one row per goal in work_goal, the row
+        // Work's goals (local ADR 0035): one row per goal in work_goal, the row
         // also the `goal` document that travels, so one instance answers both ports. The
         // retired progress_series table stays in the file unread: local ADR 0006 adds and
         // never drops (ADR 0035, Consequences).
@@ -99,7 +99,7 @@ public static class SqliteRegistration
         services.AddSingleton<IGoalRepository>(sp => sp.GetRequiredService<RootedSqliteGoalRepository>());
         services.AddSingleton<IGoalReplicaStore>(sp => sp.GetRequiredService<RootedSqliteGoalRepository>());
 
-        // Goals' impediments (local ADR 0035): one row per impediment in
+        // Work's impediments (local ADR 0035): one row per impediment in
         // work_impediment, the row also the `impediment` document that travels.
         services.AddSingleton(sp =>
             new RootedSqliteImpedimentRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));

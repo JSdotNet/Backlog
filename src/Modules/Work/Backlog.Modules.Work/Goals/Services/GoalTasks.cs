@@ -38,7 +38,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
         return Select(backlog, query, repositories()?.Repositories ?? []);
     }
 
-    /// <summary>The tasks <paramref name="query"/> asks for, in Goals' words.</summary>
+    /// <summary>The tasks <paramref name="query"/> asks for, in the goals' words.</summary>
     internal static IReadOnlyList<GoalsTaskDto> Select(
         IReadOnlyList<TaskItemDto> backlog,
         GoalsTaskQuery query,

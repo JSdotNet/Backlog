@@ -33,7 +33,7 @@ public class InfrastructureGraphTests
             "The workspace folder's stores — feature settings, device identity, transcript caches, devbook "
             + "snapshots, working hours, planning velocity — each answer a different module's port from the "
             + "one folder that knows the workspace root. It is several adapters in one project; splitting "
-            + "Workspace/ by module is what brings it under the cap. The ninth is Goals' published "
+            + "Workspace/ by module is what brings it under the cap. The ninth is Work's published "
             + "surface, for the cross-context join under Goals/ that reads the tasks goals name through "
             + "Tasks' ITaskItems, beside the Roadmap and Inbox joins of the same kind. The tenth is Repository "
             + "Management's published surface, for the settled-fact store under Workspace/ that remembers "

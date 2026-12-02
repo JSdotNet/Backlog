@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Goals;
 
 /// <summary>
-/// The feature keys the Goals context owns. Goals and impediments are always on
+/// The feature keys Work owns for its goals and impediments. Goals and impediments are always on
 /// (<c>.devbook/domain/work/features.goals.md</c>); what is switched is what is not
 /// finished yet.
 /// </summary>

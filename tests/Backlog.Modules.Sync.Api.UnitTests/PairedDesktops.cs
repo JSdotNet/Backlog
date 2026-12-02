@@ -18,7 +18,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// Two desktops paired through one real sync service, each the real Goals module over
+/// Two desktops paired through one real sync service, each the real Work module over
 /// its own <c>backlog.db</c>, the real merge and session between it and the API — what
 /// <see cref="GoalSyncBetweenDevicesTests"/> and <see cref="ImpedimentSyncBetweenDevicesTests"/>
 /// both run on (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
@@ -74,7 +74,7 @@ internal sealed class PairedDesktops : IDisposable
         _temp.Dispose();
     }
 
-    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Goals module
+    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Work module
     /// and the SQLite stores composed through the registrations a host calls.</summary>
     internal sealed class Desktop : IDisposable
     {

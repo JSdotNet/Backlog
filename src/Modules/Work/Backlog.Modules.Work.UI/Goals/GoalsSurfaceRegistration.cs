@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.UI.Goals;
 /// </summary>
 public static class GoalsSurfaceRegistration
 {
-    /// <summary>Goals' place among the views: last. The header draws its option first
+    /// <summary>The goals view's place among the views: last. The header draws its option first
     /// in the Goals group rather than in the view switch.</summary>
     public const int Order = 50;
 

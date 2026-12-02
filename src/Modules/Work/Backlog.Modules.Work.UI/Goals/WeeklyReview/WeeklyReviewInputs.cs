@@ -1,9 +1,9 @@
 namespace Backlog.Modules.Work.UI.Goals.WeeklyReview;
 
 /// <summary>
-/// What the weekly review reads, in Goals' own words: the shell gathers it from the
+/// What the weekly review reads, in Work's own words: the shell gathers it from the
 /// Inbox, the Brain, the task list, the roadmap and the goals
-/// (<see cref="IWeeklyReviewSource"/>), because Goals UI may reach none of those
+/// (<see cref="IWeeklyReviewSource"/>), because Work's goals UI may reach none of those
 /// modules. <see cref="WeeklyReviewChecklistBuilder"/> turns it into the checklist.
 /// </summary>
 /// <param name="Inbox">Every Inbox item still in the queue or put aside to a date.</param>

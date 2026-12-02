@@ -1401,11 +1401,11 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// merge, the session and the worker alike.</summary>
         public RecordingIterationSettingsReplication? Iteration { get; }
 
-        /// <summary>Goals' goal replication port, where a test composed one, handed to
+        /// <summary>Work's goal replication port, where a test composed one, handed to
         /// the merge, the session and the worker alike.</summary>
         public RecordingGoalReplication? Goals { get; }
 
-        /// <summary>Goals' impediment replication port, where a test composed one, on
+        /// <summary>Work's impediment replication port, where a test composed one, on
         /// the goals' terms.</summary>
         public RecordingImpedimentReplication? Impediments { get; }
 

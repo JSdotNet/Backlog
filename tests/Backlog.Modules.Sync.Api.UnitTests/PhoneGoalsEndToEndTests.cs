@@ -23,7 +23,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// reaching the desktop, end to end through this service (local ADR 0035 §8, §9,
 /// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>).
 /// <para>
-/// Every piece is the real one: the desktop's Goals module over its own
+/// Every piece is the real one: the desktop's Work module over its own
 /// <c>backlog.db</c>, its merge and session; the phone's Goals view over its own SQLite
 /// file, and its outbox. Only GitHub is a stand-in: the desktop reads pull requests through
 /// a fake reader, which is the point — the phone reads them without asking GitHub at all.
@@ -319,7 +319,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         }
     }
 
-    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Goals module and
+    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Work module and
     /// its SQLite stores composed through the registrations a host calls, and a session built
     /// the way <c>AddTaskSyncClient</c> composes one.</summary>
     private sealed class Desktop : IDisposable

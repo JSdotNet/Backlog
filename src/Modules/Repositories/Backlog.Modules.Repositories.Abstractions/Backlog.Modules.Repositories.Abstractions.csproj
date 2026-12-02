@@ -16,7 +16,7 @@
       PullRequestLabelFilter
                             the one verdict per pull request, its stack and its
                             merge offer, as pure policy statics. A deviation from
-                            ADR 0009's "DTOs and ports only", made after Goals'
+                            ADR 0009's "DTOs and ports only", made after Work's
                             GoalForecasting: every reader must derive the same
                             verdict from the same status, so the rule ships with
                             the surface rather than behind a call.
