@@ -133,6 +133,7 @@
     <Project Path="tests/Backlog.HostComposition.UnitTests/Backlog.HostComposition.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.AzureFoundry.UnitTests/Backlog.Infrastructure.AzureFoundry.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Brain.Adapters.UnitTests/Backlog.Modules.Brain.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Brain.UnitTests/Backlog.Modules.Brain.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Web.UnitTests/Backlog.Infrastructure.Web.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Claude.UnitTests/Backlog.Infrastructure.Claude.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Copilot.UnitTests/Backlog.Infrastructure.Copilot.UnitTests.csproj" />

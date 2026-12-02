@@ -97,7 +97,7 @@ Enforced at: `WaitingQuestions.StateWith()`, `WaitingSessionSource` (the session
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_copilot_session_has_no_turn_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_session_with_no_transcript_yet_has_no_turn_count_or_branch, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_copilot_session_has_no_turn_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_session_with_no_transcript_yet_has_no_turn_count_or_branch, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
 ```
 
 A fact the agent did not record is absent from the log, never inferred.
@@ -109,7 +109,7 @@ Enforced at: each reader, with no single point: `CopilotSessionReader` and `Clau
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionToolsTests.A_capped_list_carries_what_it_dropped_and_what_it_could_not_read, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.Only_the_most_recent_claude_sessions_are_read_and_the_rest_are_counted, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_list_that_fits_is_not_reported_as_capped, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_subtitle_names_the_older_open_sessions_apart]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_capped_list_carries_what_it_dropped_and_what_it_could_not_read, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.Only_the_most_recent_claude_sessions_are_read_and_the_rest_are_counted, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_list_that_fits_is_not_reported_as_capped, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_subtitle_names_the_older_open_sessions_apart]
 ```
 
 A reading that describes fewer sessions than exist says how many exist.
@@ -121,7 +121,7 @@ Enforced at: `AgentSessionCatalog` (`Discovered`, `Capped`, `OpenBeyondCap`)
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionToolsTests.A_filtered_list_still_reports_the_catalog_s_own_truncation, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_list_names_both_numbers]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_filtered_list_still_reports_the_catalog_s_own_truncation, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_list_names_both_numbers]
 ```
 
 The log's completeness counts only what the reading dropped, never the rows the reader's `Session View` removes.
@@ -243,7 +243,7 @@ Enforced at: `AgentSessionRecords.Amend()`; `AgentSessionRecordStore`, which nev
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_under_a_registered_clone_carries_the_resolved_repository_beside_the_recorded_one, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_outside_every_registered_clone_is_placed_nowhere, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_under_a_registered_clone_carries_the_resolved_repository_beside_the_recorded_one, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_outside_every_registered_clone_is_placed_nowhere, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
 ```
 
 The repository this product places a session in is held beside the repository the agent recorded, never written in its place, and is absent where no registered clone contains the session's folder.
@@ -403,7 +403,7 @@ related: [.devbook/domain/sessions/domain.md#delivery-run-recording]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.Starting_again_for_the_same_skill_reattaches_rather_than_forking_the_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_finished_run_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_for_another_skill_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_in_another_worktree_is_not_reattached_to, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SurfaceToolsTests.Start_run_carries_the_stage_list_over_and_reports_a_reattach]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.Starting_again_for_the_same_skill_reattaches_rather_than_forking_the_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_finished_run_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_for_another_skill_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_in_another_worktree_is_not_reattached_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.Start_run_carries_the_stage_list_over_and_reports_a_reattach]
 ```
 
 Starting a run for a skill that has a run in progress in the same worktree continues that run rather than opening a second; a finished run is never reattached to.
@@ -940,7 +940,7 @@ Enforced at: `SessionRequests.Claim()`, `Report()`, `Link()` and `Cancel()` (ADR
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Link_session_given_a_desktop_alias_stores_the_transcript_id, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Link_session_finds_a_link_stored_under_the_desktop_alias, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Link_session_keeps_a_desktop_alias_no_record_names, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.TrackerToolsTests.Link_session_also_tells_the_queue_the_sessions_desktop_id, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionRequestToolsTests.Marking_started_stores_the_transcript_id_a_desktop_alias_resolves_to, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.DeliveryToolsTests.A_delivery_stored_under_a_desktop_alias_reports_the_transcript_id_and_its_desktop_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_link_stored_under_a_desktop_alias_resolves_to_its_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_session_linked_under_both_its_ids_is_drawn_once, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.LinkedSessionStatesTests.A_link_under_the_desktop_alias_reads_its_sessions_state, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_asked_for_by_its_desktop_alias_is_shown_and_marked]
+tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_given_a_desktop_alias_stores_the_transcript_id, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_finds_a_link_stored_under_the_desktop_alias, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_keeps_a_desktop_alias_no_record_names, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Link_session_also_tells_the_queue_the_sessions_desktop_id, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.Marking_started_stores_the_transcript_id_a_desktop_alias_resolves_to, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.DeliveryToolsTests.A_delivery_stored_under_a_desktop_alias_reports_the_transcript_id_and_its_desktop_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_link_stored_under_a_desktop_alias_resolves_to_its_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.WorkLinksProjectionSessionPresenceTests.A_session_linked_under_both_its_ids_is_drawn_once, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.LinkedSessionStatesTests.A_link_under_the_desktop_alias_reads_its_sessions_state, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_asked_for_by_its_desktop_alias_is_shown_and_marked]
 ```
 
 A session link, a Started request and an answer delivery name a Claude session by its Claude Code transcript id.
@@ -1046,7 +1046,7 @@ Enforced at: `WaitingQuestions.DeliveryText()`, `AnswerDeliveryPayload.From()` (
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_second_dispatcher_cannot_claim_a_held_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_reads_as_pending_again_and_can_be_claimed_by_another, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Delivered_is_final, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Only_the_holder_marks_a_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_nobody_took_since_is_still_marked_delivered_by_its_claimant, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_released_delivery_is_pending_and_held_back_from_the_route_for_one_lease, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.DeliveryToolsTests.A_lapsed_claim_reads_as_pending_and_its_holder_can_no_longer_release_it]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_second_dispatcher_cannot_claim_a_held_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_reads_as_pending_again_and_can_be_claimed_by_another, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Delivered_is_final, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.Only_the_holder_marks_a_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_lapsed_claim_nobody_took_since_is_still_marked_delivered_by_its_claimant, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AnswerDeliveriesTests.A_released_delivery_is_pending_and_held_back_from_the_route_for_one_lease, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.DeliveryToolsTests.A_lapsed_claim_reads_as_pending_and_its_holder_can_no_longer_release_it]
 ```
 
 A delivery is claimed only while Pending, under a two-minute lease; a lease that runs out reads as Pending again, and Delivered is final.

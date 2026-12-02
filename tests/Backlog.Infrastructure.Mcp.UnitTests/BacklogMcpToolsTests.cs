@@ -7,6 +7,7 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.SharedKernel.Changes;
 
 using ModelContextProtocol.Server;
 
@@ -655,6 +656,98 @@ public class BacklogMcpToolsTests
         features.SetEnabled(SessionFeatures.Sessions, enabled: true);
 
         Assert.True(BacklogMcpTools.IsCallable(shouted, features));
+    }
+
+    // --- across every context's groups ----------------------------------------------------
+    // These read the whole composed catalog, so they stay here when each context's own tool
+    // tests live in its adapters' test project (local ADR 0074 §6).
+
+    /// <summary>
+    /// No delete tool, and no route to one.
+    /// <para>
+    /// Enforced rather than merely true today. A session that has misunderstood an
+    /// instruction can undo a status change, a comment and a link by asking for
+    /// the opposite; a deleted entry is gone from every device the moment the
+    /// tombstone replicates, and no sequence of tool calls brings it back.
+    /// </para>
+    /// <para>
+    /// Asserted two ways because neither is enough on its own: the catalog
+    /// publishes no name that could be a delete, and calling every tool in the
+    /// assembly reaches no <c>DeleteAsync</c> — which is what Work's
+    /// <c>FakeTaskItems</c> throws on, so any tool that ever grew one
+    /// would fail its own tests rather than this one.
+    /// </para>
+    /// <para>
+    /// One delete is named, and it is not an entry's: <c>delete_goal</c> removes a goal
+    /// and leaves every task, plan and pull request it held as it was (local ADR 0035 §6).
+    /// It is excepted by name, on <see cref="GoalTools"/> alone, so a second delete
+    /// anywhere still fails here and has to be argued for in this list.
+    /// <c>archive_inbox_item</c> is the other name excepted: it archives an Inbox capture, which stays
+    /// restorable, and is never a backlog entry's archive.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void No_tool_in_the_catalog_is_a_delete()
+    {
+        Assert.DoesNotContain(
+            BacklogMcpTools.ToolNames.Where(name => name != GoalTools.DeleteGoal && name != InboxTools.ArchiveInboxItem),
+            name => name.Contains("delete", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("remove", StringComparison.OrdinalIgnoreCase)
+                || name.Contains("archive", StringComparison.OrdinalIgnoreCase));
+
+        // And no method on any tool class names it either, which is the half a
+        // renamed tool would slip past.
+        var sources = BacklogMcpTools.Groups
+            .Select(group => group.ToolType)
+            .Distinct()
+            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
+            .Where(method => !(method.DeclaringType == typeof(GoalTools) && method.Name == nameof(GoalTools.DeleteAsync)))
+            .Select(method => method.Name);
+
+        Assert.DoesNotContain(sources, name => name.Contains("Delete", StringComparison.Ordinal));
+    }
+
+    /// <summary>The whole group behind no key: the backlog is permanent, so no
+    /// switch takes the operations out of the list.</summary>
+    [Fact]
+    public void Every_tracker_tool_is_always_listed()
+    {
+        Assert.Null(BacklogMcpTools.Tracker.FeatureKey);
+
+        var features = new FakeAppFeatureSettings([.. BacklogMcpTools.Groups.Select(group => group.FeatureKey).OfType<string>().Distinct(StringComparer.Ordinal)]);
+        foreach (var key in BacklogMcpTools.Groups.Select(group => group.FeatureKey).OfType<string>().Distinct(StringComparer.Ordinal))
+        {
+            features.SetEnabled(key, enabled: false);
+        }
+
+        Assert.All(BacklogMcpTools.Tracker.ToolNames, name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
+    }
+
+    /// <summary>No tool restores directly (local ADR 0071 §5): no served tool class is handed
+    /// the restore port, so none can reach it.</summary>
+    [Fact]
+    public void No_tool_class_takes_the_restore_port()
+    {
+        var takers = BacklogMcpTools.Groups
+            .Select(group => group.ToolType)
+            .Distinct()
+            .Where(type => type.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Any(parameter => parameter.ParameterType == typeof(IChangeRestore)))
+            .ToList();
+
+        Assert.Empty(takers);
+    }
+
+    [Fact]
+    public void The_notification_tools_follow_the_notifications_switch_alone()
+    {
+        var features = Everything();
+
+        features.SetEnabled(NotificationsFeatures.Notifications, enabled: false);
+
+        Assert.All(BacklogMcpTools.Notifications.ToolNames, name => Assert.False(BacklogMcpTools.IsExposed(name, features)));
+        Assert.All(
+            BacklogMcpTools.Groups.Where(group => group != BacklogMcpTools.Notifications).SelectMany(group => group.ToolNames),
+            name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
     }
 
     /// <summary>Every key the catalog names, all on. Built from the catalog so a

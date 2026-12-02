@@ -1,17 +1,8 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Tests;
-
-using Microsoft.Extensions.DependencyInjection;
-
 using ModelContextProtocol.Server;
-using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 
@@ -392,106 +383,25 @@ public class McpToolCreationTests
     }
 
     /// <summary>
-    /// The notification tools build the way the SDK builds them, with the question relay and
-    /// its timings composed or not: a host without them keeps the Notifications-only tools.
+    /// Every tool of the composed catalog, built the way <c>WithTools</c> builds it.
+    /// <para>
+    /// The SDK reads a tool's schema and annotations from its method, never from the target,
+    /// so each target is an uninitialized instance of its class. That keeps this test free of
+    /// every context's port doubles: those live with the context's own tool tests, in
+    /// <c>Backlog.Modules.&lt;Context&gt;.Adapters.UnitTests</c> (local ADR 0074 §6).
+    /// </para>
     /// </summary>
-    [Fact]
-    public async Task The_notification_tools_build_with_or_without_the_question_relay()
-    {
-        var port = new FakeNotifications();
-        var relay = new FakeQuestionRelay(TimeProvider.System);
-
-        var bare = ActivatorUtilities.CreateInstance<NotificationTools>(new ServiceCollection()
-            .AddSingleton<INotifications>(port)
-            .AddSingleton<INotificationStatuses>(port)
-            .BuildServiceProvider());
-        var relayed = ActivatorUtilities.CreateInstance<NotificationTools>(new ServiceCollection()
-            .AddSingleton<INotifications>(port)
-            .AddSingleton<INotificationStatuses>(port)
-            .AddSingleton<IQuestionRelay>(relay)
-            .BuildServiceProvider());
-
-        AskQuestion[] questions = [new("What should the module be called?")];
-        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
-            bare.AskAsync(sessionId: "sess-1", questions: questions, cancellationToken: TestContext.Current.CancellationToken));
-        var payload = await relayed.AskAsync(sessionId: "sess-1", questions: questions, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal("session", payload.Route);
-        Assert.Single(relay.Asked);
-    }
-
-    /// <summary>
-    /// A host that composes no Brain still builds the devbook tools, the way the
-    /// SDK builds them — <c>ActivatorUtilities.CreateInstance</c> over the
-    /// request's services — and answers the Brain unavailable rather than failing
-    /// every devbook tool on its first call.
-    /// </summary>
-    [Fact]
-    public void A_host_without_the_brain_ports_still_builds_the_devbook_tools()
-    {
-        var services = new ServiceCollection()
-            .AddSingleton<IDevbookFolderSource>(
-                new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")))
-            .AddSingleton<IDevbookAnnotationStore>(new FakeDevbookAnnotationStore())
-            .AddSingleton<IRepositoryDirectory>(new FakeRepositoryDirectory())
-            .BuildServiceProvider();
-
-        var tools = ActivatorUtilities.CreateInstance<DevbookTools>(services);
-
-        var context = Assert.Single(tools.ListKnowledgeContextsFor("#brain").Contexts);
-        Assert.Equal(BrainConventions.FolderKey, context.Key);
-        Assert.False(context.Available);
-    }
-
     private static IEnumerable<McpServerTool> Tools()
     {
-        var targets = new Dictionary<Type, object>
-        {
-            [typeof(WorkTools)] = new WorkTools(new FakeTaskItems(), new FakeRepositoryDirectory()),
-            [typeof(TrackerTools)] = new TrackerTools(new FakeTaskItems(), new FakeRepositoryDirectory(), new FakeDevbookReferenceResolver()),
-            [typeof(RoadmapTools)] = new RoadmapTools(
-                new FakeRoadmapPlanning(RoadmapPlanDto.Empty),
-                new FakeRepositoryDirectory()),
-            [typeof(DevbookTools)] = new DevbookTools(
-                new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
-                new FakeDevbookAnnotationStore(),
-                new FakeRepositoryDirectory()),
-            [typeof(BrainTools)] = new BrainTools(),
-            [typeof(DecisionTools)] = new DecisionTools(
-                new FakeDevbookSubjectStateStore(TimeProvider.System),
-                new FakeRepositoryDirectory(),
-                new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
-                new FakeDevbookAnnotationStore()),
-            [typeof(SyncDirectionTools)] = new SyncDirectionTools(new FakeDevbookSyncDirectionStore(), new FakeRepositoryDirectory()),
-            [typeof(SessionTools)] = new SessionTools(
-                new FakeAgentSessionSource(AgentSessionCatalog.Empty),
-                new FakeRepositoryDirectory()),
-            [typeof(SurfaceTools)] = new SurfaceTools(new FakeDeliverySurfaceLifecycle()),
-            [typeof(UsageTools)] = new UsageTools(
-                new FakeDeliveryRunSource(DeliveryRunCatalog.Empty),
-                new FakeAgentSessionSource(AgentSessionCatalog.Empty),
-                new FakeClaudeApiRequestStore()),
-            [typeof(ImpedimentTools)] = new ImpedimentTools(new FakeImpediments(), new FakeRepositoryDirectory()),
-            [typeof(GoalTools)] = new GoalTools(new FakeGoals(), new FakeRepositoryDirectory(), new FakeStandUp()),
-            [typeof(SessionRequestTools)] = new SessionRequestTools(new InMemorySessionRequestStore()),
-            [typeof(ScheduleTools)] = new ScheduleTools(new InMemoryScheduleRegister()),
-            [typeof(LoopTools)] = new LoopTools(new InMemoryLoopRegister()),
-            [typeof(NotificationTools)] = new NotificationTools(new FakeNotifications(), new FakeNotifications()),
-            [typeof(ChangeTools)] = new ChangeTools(new FakeNotifications()),
-            [typeof(InboxTools)] = new InboxTools(InboxToolsTests.FakeInbox.Over()),
-            [typeof(WindowTools)] = new WindowTools(FakeSurfaceWindows.Catalog(), new FakeSurfaceWindows()),
-            [typeof(AccessTools)] = new AccessTools(new McpCallContext()),
-            [typeof(EventTools)] = new EventTools(new EventToolsTests.FakeEventsPane()),
-            [typeof(GrantTools)] = new GrantTools(new McpCallContext())
-        };
-
         foreach (var group in BacklogMcpTools.Groups)
         {
+            var target = RuntimeHelpers.GetUninitializedObject(group.ToolType);
+
             foreach (var method in group.ToolType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (method.GetCustomAttribute<McpServerToolAttribute>() is null) continue;
 
-                yield return McpServerTool.Create(method, targets[group.ToolType]);
+                yield return McpServerTool.Create(method, target);
             }
         }
     }

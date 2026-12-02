@@ -3,10 +3,12 @@
   <!--
     The Brain adapters' own suite: the corpus profile Devbook's builder reads the
     Brain under, the Brain's side of the corpus registry, the readers over the
-    Brain's database, and the pickup composed over the real folder source and link
-    writer. The older adapter suites stayed where they were written
+    Brain's database, and the Brain's review tool (Mcp/). The devbook tools' Brain scope
+    and capture_note are tested with the devbook tools, in
+    Modules.Devbook.Adapters.UnitTests, which Devbook's internals open to. The older adapter suites stayed where they were written
     (Infrastructure.FileSystem.UnitTests, Modules.Devbook.Adapters.UnitTests), so
-    their devbook test ids still resolve.
+    their devbook test ids still resolve. The pickup's rules are the module's, tested
+    in Backlog.Modules.Brain.UnitTests.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
@@ -28,6 +30,8 @@
     <Using Include="Backlog.Modules.Devbook.Contracts.Database" />
     <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
     <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
   </ItemGroup>
 
 </Project>

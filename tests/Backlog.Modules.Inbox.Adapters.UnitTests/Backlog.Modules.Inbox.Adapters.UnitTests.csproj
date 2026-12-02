@@ -2,7 +2,8 @@
 
   <!--
     The suite of the Inbox's adapters: the Azure Foundry adapters, and its SQLite store
-    over a database in a temporary folder, the way the app opens one (local ADR 0074 §6).
+    over a database in a temporary folder, the way the app opens one (local ADR 0074 §6),
+    and its MCP tool group (Mcp/).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
@@ -26,6 +27,11 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\RecordingTaskItems.cs" Link="Shared\TestDoubles\RecordingTaskItems.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Inbox.Adapters.Mcp" />
   </ItemGroup>
 
 </Project>

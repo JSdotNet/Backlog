@@ -52,4 +52,17 @@
     <Compile Include="..\Shared\TestDoubles\StubFolderSource.cs" Link="Shared\TestDoubles\StubFolderSource.cs" />
   </ItemGroup>
 
+  <!-- The devbook MCP tools (Mcp/) and the doubles the context tool test projects share. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Mcp\FakeDevbook.cs" Link="Shared\Mcp\FakeDevbook.cs" />
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />
+    <!-- capture_note, beside the devbook tools' Brain scope (BrainScopeToolsTests). -->
+    <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
+  </ItemGroup>
+
 </Project>
