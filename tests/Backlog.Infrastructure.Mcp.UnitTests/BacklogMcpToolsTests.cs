@@ -26,7 +26,9 @@ public class BacklogMcpToolsTests
     [Fact]
     public void The_published_tools_are_the_ones_the_items_name()
     {
-        Assert.Equal(
+        // A set, not a sequence: each module's adapters ship their own groups (local ADR
+        // 0074 §2), and the order the channel composes them in is not part of the contract.
+        string[] published =
             [
                 "list_entries",
                 "get_plan_items",
@@ -146,8 +148,9 @@ public class BacklogMcpToolsTests
                 "grant_agent",
                 "edit_agent_scopes",
                 "revoke_agent"
-            ],
-            BacklogMcpTools.ToolNames);
+            ];
+
+        Assert.Equal(published.Order(StringComparer.Ordinal), BacklogMcpTools.ToolNames.Order(StringComparer.Ordinal));
     }
 
     /// <summary>
@@ -211,11 +214,12 @@ public class BacklogMcpToolsTests
             [
                 BacklogMcpTools.Work,
                 BacklogMcpTools.Tracker,
-                ChangeTools.Group,
                 BacklogMcpTools.Roadmap,
+                ChangeTools.Group,
                 BacklogMcpTools.Devbook,
                 DecisionTools.Group,
                 SyncDirectionTools.Group,
+                BacklogMcpTools.Brain,
                 BacklogMcpTools.Impediments,
                 BacklogMcpTools.Goals,
                 BacklogMcpTools.Inbox,
@@ -321,7 +325,7 @@ public class BacklogMcpToolsTests
         string[] writers =
         [
             DevbookTools.ResolveAnnotation,
-            DevbookTools.CaptureNote,
+            BrainTools.CaptureNote,
             InboxTools.ArchiveInboxItem,
             InboxTools.CaptureToInbox,
             EventTools.AddKnowledgeEvent,

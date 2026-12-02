@@ -136,12 +136,21 @@
          has with the GitHub, Claude and Azure Foundry adapters. The Devices page
          that drives them went to Backlog.Modules.Sync.UI. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
-    <!-- The read-only MCP tool classes and the table saying which feature key
-         each group answers to. Referenced for the registration under Extensions/
+    <!-- The MCP channel's technology half: the catalog shape, the gating and the
+         channel's own tools. Referenced for the registration under Extensions/
          that both MCP hosts call; no screen in this project reads a tool. The
          library is a leaf with no framework reference — see its csproj, which
          makes never gaining one its stated rule. -->
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <!-- Each context's MCP tool group ships from its adapters' Mcp/ folder (local ADR
+         0074 §2); Mcp/BacklogMcpTools composes their sets into the channel's catalog. -->
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
   </ItemGroup>
 
 </Project>

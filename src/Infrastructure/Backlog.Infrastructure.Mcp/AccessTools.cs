@@ -13,7 +13,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// Backlog's request window forward. It changes no grant — the caller's least of all — because
 /// only the person answers a request, in the desktop window, with Windows Hello.
 /// <para>
-/// <b>Any grant holding a tool scope may call it</b> (<see cref="McpToolScopes.RequesterTools"/>):
+/// <b>Any grant holding a tool scope may call it</b> (<see cref="McpToolCatalog.RequesterTools"/>):
 /// an agent that lacks a scope is exactly the one that needs to ask. A grant holding only
 /// <see cref="McpScopes.SinglePurpose"/> scopes is refused by the host, so a leaked Telemetry
 /// or Question hook block asks for nothing; so is a caller that holds no grant — the shared
@@ -32,7 +32,7 @@ public sealed class AccessTools(McpCallContext call, IAgentAccessRequests? reque
     internal const string RequestAccess = "request_access";
 
     /// <summary>The group <c>request_access</c> is served in: behind no key.</summary>
-    public static BacklogMcpTools.McpToolGroup Group { get; } = new(
+    public static McpToolGroup Group { get; } = new(
         FeatureKey: null,
         typeof(AccessTools),
         [RequestAccess]);
@@ -62,14 +62,14 @@ public sealed class AccessTools(McpCallContext call, IAgentAccessRequests? reque
     {
         if (requests is null)
         {
-            throw RepositoryScope.Failure(Error.Validation(
+            throw McpFailure.From(Error.Validation(
                 "access.not_available",
                 "This host keeps no agent grants, so there is nothing to ask for: every caller reaches every tool here."));
         }
 
         if (scopes is not { Length: > 0 })
         {
-            throw RepositoryScope.Failure(Error.Validation("access.scopes_required", "Name at least one scope to ask for."));
+            throw McpFailure.From(Error.Validation("access.scopes_required", "Name at least one scope to ask for."));
         }
 
         var answer = await requests
@@ -78,7 +78,7 @@ public sealed class AccessTools(McpCallContext call, IAgentAccessRequests? reque
 
         if (answer.Refused)
         {
-            throw RepositoryScope.Failure(Error.Validation("access." + answer.Refusal!.Replace('-', '_'), answer.Message));
+            throw McpFailure.From(Error.Validation("access." + answer.Refusal!.Replace('-', '_'), answer.Message));
         }
 
         return new AccessRequestedPayload(answer.RequestId!, answer.WindowOpened, answer.Message);

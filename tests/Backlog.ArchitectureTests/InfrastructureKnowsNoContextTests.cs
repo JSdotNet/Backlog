@@ -80,15 +80,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sync.Abstractions", GitHubPortReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Work.Abstractions", GitHubPortReason),
 
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Work.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Devbook.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Brain.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Inbox.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Sessions.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Goals.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Notifications.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-        ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Events.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
-
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work", UnplannedReason),
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work.Abstractions", UnplannedReason),
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Notifications.Abstractions", UnplannedReason),

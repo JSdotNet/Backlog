@@ -30,6 +30,7 @@ using Backlog.Infrastructure.Sqlite.Mcp;
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Goals.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;

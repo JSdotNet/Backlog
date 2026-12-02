@@ -583,7 +583,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<Backlog.Infrastructure.Mcp.EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.Adapters.Mcp.EventTools>(request.ServiceProvider);
         var added = await tools.AddAsync("Techorama Belgium 2027", series: "Techorama", start: "2027-05-18", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));

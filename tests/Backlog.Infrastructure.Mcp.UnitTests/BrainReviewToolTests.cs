@@ -75,10 +75,7 @@ public sealed class BrainReviewToolTests : IDisposable
     public async Task No_brain_set_or_none_composed_is_said_in_words()
     {
         var unset = Tools(new FakeReviews(BrainReviewsDue.None), brainFolder: null);
-        var none = new DevbookTools(
-            new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
-            new FakeDevbookAnnotationStore(),
-            new FakeRepositoryDirectory([Backlog]));
+        var none = new BrainTools();
 
         var notSet = await Assert.ThrowsAsync<McpException>(() => unset.ListBrainReviewsAsync(cancellationToken: TestContext.Current.CancellationToken));
         var unavailable = await Assert.ThrowsAsync<McpException>(() => none.ListBrainReviewsAsync(cancellationToken: TestContext.Current.CancellationToken));
@@ -110,14 +107,11 @@ public sealed class BrainReviewToolTests : IDisposable
         Assert.Empty(answer.ToArchive ?? []);
     }
 
-    private DevbookTools Tools(IBrainReviewDates reviews, string? brainFolder, IRoadmapProjectNoteArchive? projectNotes = null)
+    private static BrainTools Tools(IBrainReviewDates reviews, string? brainFolder, IRoadmapProjectNoteArchive? projectNotes = null)
     {
         var brain = new BrainFolderSource(() => brainFolder);
 
-        return new DevbookTools(
-            new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
-            new FakeDevbookAnnotationStore(),
-            new FakeRepositoryDirectory([Backlog]),
+        return new BrainTools(
             brain,
             new BrainNoteWriter(brain),
             reviews,

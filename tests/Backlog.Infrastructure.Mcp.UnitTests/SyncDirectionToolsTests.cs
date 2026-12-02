@@ -132,7 +132,7 @@ public sealed class SyncDirectionToolsTests
     {
         var tools = Tools(out var store);
 
-        var refused = Assert.Throws<McpException>(() => tools.ListSyncDirectionsOf(BrainMcpScope.Value, [".devbook/domain/inbox/domain.md#inbox-item"]));
+        var refused = Assert.Throws<McpException>(() => tools.ListSyncDirectionsOf(PersonalScope.Value, [".devbook/domain/inbox/domain.md#inbox-item"]));
 
         Assert.Contains(SyncDirectionTools.BrainCode, refused.Message, StringComparison.Ordinal);
         Assert.Empty(store.AskedAliases);

@@ -74,4 +74,4 @@ What depends on the block:
 | `Backlog.Desktop.Composition` | Registers the adapters in `AddDevbookAdapters` |
 | `Infrastructure.FileSystem` | Implements `IDevbookFolderSource` over clones and branch snapshots |
 | Brain, `Modules.Brain.Adapters` and `Modules.Brain.UI` | Reuse the builder and the panels for the Brain |
-| `Infrastructure.Mcp` | Reads through the Abstractions ports |
+| `Modules.Devbook.Adapters/Mcp` | The devbook tool groups, read through the Abstractions ports |
