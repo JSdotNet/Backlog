@@ -127,13 +127,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The generators are devbook's own and are not vendored into .devbook/_tools/,
-      # so the job reads them from the devbook release the stamp names (1.38.0).
+      # so the job reads them from the devbook release the stamp names (1.38.1).
       # Move the ref with components.devbook.pluginVersion in .devbook/config.json.
       - name: Checkout the devbook generators
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: JSdotNet/devbook
-          ref: 7c26646bbabaf860ee5d6b8bfb9fcd144cb76a0a # release 1.38.0
+          ref: ad2d4946ced4a33964b32a0cf6dd2a5e24b2050e # release 1.38.1
           path: .devbook-generators
           sparse-checkout: plugins/devbook/tools
 

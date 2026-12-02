@@ -17,6 +17,7 @@
     <!-- The Goals component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
     <Description>Goals and impediments, and the pull requests that move them.</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

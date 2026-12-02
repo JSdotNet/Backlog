@@ -17,6 +17,7 @@
     <!-- The Notifications component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
     <Description>Notifications raised on any device, read and dismissed here.</Description>
+    <C4Tags>Generic</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
