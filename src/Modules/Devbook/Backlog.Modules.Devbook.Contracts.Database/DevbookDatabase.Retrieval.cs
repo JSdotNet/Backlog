@@ -35,7 +35,7 @@ public sealed partial class DevbookDatabase
     /// Chapters matching an FTS5 expression, best first.
     ///
     /// <para><paramref name="match"/> is FTS5 query syntax and not a reader's
-    /// typing — see <see cref="DevbookSearchExpression"/>, which is the only
+    /// typing — see <c>DevbookSearchExpression</c> in Devbook's adapters, which is the only
     /// thing that should be producing it. Handing user input straight to the
     /// MATCH parser is a syntax error waiting for the first apostrophe.</para>
     ///
