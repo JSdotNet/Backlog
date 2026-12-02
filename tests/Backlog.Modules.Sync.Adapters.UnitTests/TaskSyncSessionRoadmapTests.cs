@@ -51,7 +51,7 @@ public sealed class TaskSyncSessionRoadmapTests
 
         var plan = Assert.Single(Pushed(fixture.Bodies[1]));
         Assert.Equal(RoadmapReplicaDocuments.PlanId, plan.Id);
-        Assert.Equal("roadmap-plan", plan.Task.Type);
+        Assert.Equal("work-plan", plan.Task.Type);
         Assert.Equal(PlanJson, plan.Task.ContentMd);
         Assert.Equal(Morning.AddMinutes(1), plan.UpdatedAt);
         Assert.Null(plan.DeletedAt);
@@ -82,6 +82,32 @@ public sealed class TaskSyncSessionRoadmapTests
 
         Assert.Equal(2, fixture.Bodies.Count);
         Assert.Equal(Morning.AddMinutes(5), state.Current.DocumentWatermark(RoadmapReplicaDocuments.WrittenPlanType));
+    }
+
+    /// <summary>Local ADR 0073 §10, the second step: the push mark is keyed by the written
+    /// token, so a device that last sent the plan under <c>roadmap-plan</c> has no mark under
+    /// <c>work-plan</c> and sends the unchanged plan once more under the new token — and
+    /// then not again.</summary>
+    [Fact]
+    public async Task A_plan_marked_under_its_kind_before_the_rename_is_sent_once_under_the_new_one()
+    {
+        var roadmap = new RecordingRoadmapReplication();
+        roadmap.Held[RoadmapReplicaDocument.Plan] = new RoadmapReplicaCopyDto(PlanJson, Morning);
+        var state = new InMemoryTaskSyncStateStore(
+            new TaskSyncState(DateTimeOffset.MinValue, null, OwnerId, DeviceId)
+                .WithDocumentWatermark(RoadmapReplicaDocuments.LegacyPlanType, Morning));
+
+        using var fixture = Fixture.Create(new InMemoryTaskStore(), state, roadmap, (_, _) => Accepted(1));
+
+        await fixture.Session.PushAsync(Cancellation);
+        await fixture.Session.PushAsync(Cancellation);
+
+        var plan = Assert.Single(Pushed(Assert.Single(fixture.Bodies)));
+        Assert.Equal(RoadmapReplicaDocuments.PlanId, plan.Id);
+        Assert.Equal("work-plan", plan.Task.Type);
+        Assert.Equal(Morning, plan.UpdatedAt);
+        Assert.Equal(Morning, state.Current.DocumentWatermark("work-plan"));
+        Assert.Equal(Morning, state.Current.DocumentWatermark("roadmap-plan"));
     }
 
     /// <summary>ADR 0018 Verification 5: a device with no saved plan and no velocity
@@ -203,6 +229,9 @@ public sealed class TaskSyncSessionRoadmapTests
         Assert.Equal("cursor-after-the-page", state.Current.PullCursor);
     }
 
+    private static readonly Guid OwnerId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid DeviceId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
     private static IReadOnlyList<TaskChange> Pushed(string body) =>
         JsonSerializer.Deserialize<PushTasksRequest>(body, Web)!.Tasks;
 
@@ -254,8 +283,8 @@ public sealed class TaskSyncSessionRoadmapTests
                 new TaskReplication(tasks),
                 state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(
-                    Guid.Parse("11111111-1111-1111-1111-111111111111"),
-                    Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                    OwnerId,
+                    DeviceId,
                     "Workshop PC",
                     "a-registration-credential")),
                 new FakeTimeProvider(Morning.AddHours(6)),

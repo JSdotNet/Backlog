@@ -565,7 +565,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay);
         await settled.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
-        Assert.Equal("roadmap-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
+        Assert.Equal("work-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
     }
 
     /// <summary>ADR 0021, Decision §4: a binding set or an account added here is
@@ -1100,7 +1100,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         fixture.Worker.RepublishEverything();
         await republished.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
-        Assert.Equal("roadmap-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
+        Assert.Equal("work-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
     }
 
     /// <summary>ADR 0018, Consequences: the roadmap's first read follows a pull. On a
