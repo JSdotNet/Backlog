@@ -3,6 +3,7 @@ using System.Text.Json;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Notifications.UI;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

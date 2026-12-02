@@ -128,6 +128,19 @@ internal static class Repository
             text += "\n" + File.ReadAllText(sqlite);
         }
 
+        // Each context's stores in backlog.db are registered by its own adapter (local ADR
+        // 0074 §2), beside AddSqlite.
+        foreach (var context in new[] { "Work", "Goals", "Inbox", "Notifications", "Events", "Sessions" })
+        {
+            var registration = Path.Combine(
+                Root.FullName, "src", "Modules", context, $"Backlog.Modules.{context}.Adapters", "Sqlite", $"{context}SqliteRegistration.cs");
+
+            if (text.Contains($".Add{context}Sqlite(", StringComparison.Ordinal) && File.Exists(registration))
+            {
+                text += "\n" + File.ReadAllText(registration);
+            }
+        }
+
         return text;
     }
 

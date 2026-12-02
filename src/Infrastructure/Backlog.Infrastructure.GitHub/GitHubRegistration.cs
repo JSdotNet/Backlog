@@ -1,5 +1,3 @@
-using Backlog.Modules.Sync.Abstractions.Services;
-
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Infrastructure.GitHub;
@@ -90,10 +88,8 @@ public static class GitHubRegistration
         services.AddSingleton<GitHubIntegration>();
 
         // The registry and the account identities ride the task feed (local ADR
-        // 0021). The sync client takes this port as optional, so a head that never
-        // calls AddGitHub — the phone — composes without it and skips both kinds.
-        services.AddSingleton<IGitHubSettingsReplication>(sp => new GitHubSettingsReplication(
-            sp.GetRequiredService<GitHubSettingsStore>()));
+        // 0021) through Sync's port, which Repositories' adapters answer over this store:
+        // a host that calls this also calls AddGitHubSettingsReplication().
 
         return services;
     }

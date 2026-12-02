@@ -28,90 +28,100 @@
   </Folder>
   <Folder Name="/src/Infrastructure/">
     <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureFoundry/Backlog.Infrastructure.AzureFoundry.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureMaps/Backlog.Infrastructure.AzureMaps.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.BlobStorage/Backlog.Infrastructure.BlobStorage.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Brain/Backlog.Infrastructure.Brain.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Capture/Backlog.Infrastructure.Capture.csproj" />
+    <Project Path="src/Infrastructure/Backlog.Infrastructure.Web/Backlog.Infrastructure.Web.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Claude/Backlog.Infrastructure.Claude.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Copilot/Backlog.Infrastructure.Copilot.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Cosmos/Backlog.Infrastructure.Cosmos.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Devbook/Backlog.Infrastructure.Devbook.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.DevPc/Backlog.Infrastructure.DevPc.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.FileSystem/Backlog.Infrastructure.FileSystem.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.GitHub/Backlog.Infrastructure.GitHub.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Mcp/Backlog.Infrastructure.Mcp.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.NotificationHubs/Backlog.Infrastructure.NotificationHubs.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Sessions/Backlog.Infrastructure.Sessions.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.SpecManager/Backlog.Infrastructure.SpecManager.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Sqlite/Backlog.Infrastructure.Sqlite.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Sync/Backlog.Infrastructure.Sync.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.WebPubSub/Backlog.Infrastructure.WebPubSub.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Brain/">
+    <Project Path="src/Modules/Brain/Backlog.Modules.Brain/Backlog.Modules.Brain.csproj" />
     <Project Path="src/Modules/Brain/Backlog.Modules.Brain.Abstractions/Backlog.Modules.Brain.Abstractions.csproj" />
+    <Project Path="src/Modules/Brain/Backlog.Modules.Brain.Adapters/Backlog.Modules.Brain.Adapters.csproj" />
     <Project Path="src/Modules/Brain/Backlog.Modules.Brain.UI/Backlog.Modules.Brain.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Calendar/">
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar.Abstractions/Backlog.Modules.Calendar.Abstractions.csproj" />
+    <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar.Adapters/Backlog.Modules.Calendar.Adapters.csproj" />
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar.UI/Backlog.Modules.Calendar.UI.csproj" />
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar/Backlog.Modules.Calendar.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Capture/">
+    <Project Path="src/Modules/Capture/Backlog.Modules.Capture.Adapters/Backlog.Modules.Capture.Adapters.csproj" />
     <Project Path="src/Modules/Capture/Backlog.Modules.Capture.Abstractions/Backlog.Modules.Capture.Abstractions.csproj" />
     <Project Path="src/Modules/Capture/Backlog.Modules.Capture.UI/Backlog.Modules.Capture.UI.csproj" />
     <Project Path="src/Modules/Capture/Backlog.Modules.Capture/Backlog.Modules.Capture.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Insights/">
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights.Abstractions/Backlog.Modules.Insights.Abstractions.csproj" />
+    <Project Path="src/Modules/Insights/Backlog.Modules.Insights.Adapters/Backlog.Modules.Insights.Adapters.csproj" />
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights.UI/Backlog.Modules.Insights.UI.csproj" />
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights/Backlog.Modules.Insights.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Devbook/">
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook/Backlog.Modules.Devbook.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions/Backlog.Modules.Devbook.Abstractions.csproj" />
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Backlog.Modules.Devbook.Adapters.csproj" />
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.Database/Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/Backlog.Modules.Devbook.Contracts.UI.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.UI/Backlog.Modules.Devbook.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/DevPc/">
+    <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc/Backlog.Modules.DevPc.csproj" />
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Abstractions/Backlog.Modules.DevPc.Abstractions.csproj" />
+    <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Adapters/Backlog.Modules.DevPc.Adapters.csproj" />
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.UI/Backlog.Modules.DevPc.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Events/">
     <Project Path="src/Modules/Events/Backlog.Modules.Events.Abstractions/Backlog.Modules.Events.Abstractions.csproj" />
+    <Project Path="src/Modules/Events/Backlog.Modules.Events.Adapters/Backlog.Modules.Events.Adapters.csproj" />
     <Project Path="src/Modules/Events/Backlog.Modules.Events.UI/Backlog.Modules.Events.UI.csproj" />
     <Project Path="src/Modules/Events/Backlog.Modules.Events/Backlog.Modules.Events.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Inbox/">
     <Project Path="src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions/Backlog.Modules.Inbox.Abstractions.csproj" />
+    <Project Path="src/Modules/Inbox/Backlog.Modules.Inbox.Adapters/Backlog.Modules.Inbox.Adapters.csproj" />
     <Project Path="src/Modules/Inbox/Backlog.Modules.Inbox.UI/Backlog.Modules.Inbox.UI.csproj" />
     <Project Path="src/Modules/Inbox/Backlog.Modules.Inbox/Backlog.Modules.Inbox.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications.Abstractions/Backlog.Modules.Notifications.Abstractions.csproj" />
+    <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications.Adapters/Backlog.Modules.Notifications.Adapters.csproj" />
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications.UI/Backlog.Modules.Notifications.UI.csproj" />
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications/Backlog.Modules.Notifications.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Goals/">
     <Project Path="src/Modules/Goals/Backlog.Modules.Goals.Abstractions/Backlog.Modules.Goals.Abstractions.csproj" />
+    <Project Path="src/Modules/Goals/Backlog.Modules.Goals.Adapters/Backlog.Modules.Goals.Adapters.csproj" />
     <Project Path="src/Modules/Goals/Backlog.Modules.Goals.UI/Backlog.Modules.Goals.UI.csproj" />
     <Project Path="src/Modules/Goals/Backlog.Modules.Goals/Backlog.Modules.Goals.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Repositories/">
     <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories.Abstractions/Backlog.Modules.Repositories.Abstractions.csproj" />
+    <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories.Adapters/Backlog.Modules.Repositories.Adapters.csproj" />
     <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories/Backlog.Modules.Repositories.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sessions/">
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Abstractions/Backlog.Modules.Sessions.Abstractions.csproj" />
+    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Adapters/Backlog.Modules.Sessions.Adapters.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.UI/Backlog.Modules.Sessions.UI.csproj" />
+    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions/Backlog.Modules.Sessions.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sync/">
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Abstractions/Backlog.Modules.Sync.Abstractions.csproj" />
+    <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Adapters/Backlog.Modules.Sync.Adapters.csproj" />
+    <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Api.Adapters/Backlog.Modules.Sync.Api.Adapters.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.UI/Backlog.Modules.Sync.UI.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync/Backlog.Modules.Sync.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Work/">
     <Project Path="src/Modules/Work/Backlog.Modules.Work.Abstractions/Backlog.Modules.Work.Abstractions.csproj" />
+    <Project Path="src/Modules/Work/Backlog.Modules.Work.Adapters/Backlog.Modules.Work.Adapters.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work.UI/Backlog.Modules.Work.UI.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work/Backlog.Modules.Work.csproj" />
   </Folder>
@@ -122,33 +132,42 @@
     <Project Path="tests/Backlog.EndToEndTests/Backlog.EndToEndTests.csproj" />
     <Project Path="tests/Backlog.HostComposition.UnitTests/Backlog.HostComposition.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.AzureFoundry.UnitTests/Backlog.Infrastructure.AzureFoundry.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.AzureMaps.UnitTests/Backlog.Infrastructure.AzureMaps.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.BlobStorage.UnitTests/Backlog.Infrastructure.BlobStorage.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Brain.UnitTests/Backlog.Infrastructure.Brain.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Capture.UnitTests/Backlog.Infrastructure.Capture.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Brain.Adapters.UnitTests/Backlog.Modules.Brain.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Brain.UnitTests/Backlog.Modules.Brain.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Infrastructure.Web.UnitTests/Backlog.Infrastructure.Web.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Claude.UnitTests/Backlog.Infrastructure.Claude.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Copilot.UnitTests/Backlog.Infrastructure.Copilot.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Cosmos.UnitTests/Backlog.Infrastructure.Cosmos.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Devbook.UnitTests/Backlog.Infrastructure.Devbook.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.DevPc.UnitTests/Backlog.Infrastructure.DevPc.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.FileSystem.UnitTests/Backlog.Infrastructure.FileSystem.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.GitHub.UnitTests/Backlog.Infrastructure.GitHub.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Mcp.UnitTests/Backlog.Infrastructure.Mcp.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Sessions.UnitTests/Backlog.Infrastructure.Sessions.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.SpecManager.UnitTests/Backlog.Infrastructure.SpecManager.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Sqlite.UnitTests/Backlog.Infrastructure.Sqlite.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Sync.UnitTests/Backlog.Infrastructure.Sync.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Sync.Adapters.UnitTests/Backlog.Modules.Sync.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Mobile.UI.UnitTests/Backlog.Mobile.UI.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Calendar.UnitTests/Backlog.Modules.Calendar.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Capture.Adapters.UnitTests/Backlog.Modules.Capture.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Capture.UnitTests/Backlog.Modules.Capture.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.UnitTests/Backlog.Modules.Insights.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Devbook.Adapters.UnitTests/Backlog.Modules.Devbook.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Devbook.UnitTests/Backlog.Modules.Devbook.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Insights.Adapters.UnitTests/Backlog.Modules.Insights.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.DevPc.Adapters.UnitTests/Backlog.Modules.DevPc.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.DevPc.UnitTests/Backlog.Modules.DevPc.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Events.UnitTests/Backlog.Modules.Events.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Inbox.UnitTests/Backlog.Modules.Inbox.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Inbox.Adapters.UnitTests/Backlog.Modules.Inbox.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Notifications.UnitTests/Backlog.Modules.Notifications.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Goals.UnitTests/Backlog.Modules.Goals.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Repositories.Adapters.UnitTests/Backlog.Modules.Repositories.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Sessions.Adapters.UnitTests/Backlog.Modules.Sessions.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Work.Adapters.UnitTests/Backlog.Modules.Work.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Notifications.Adapters.UnitTests/Backlog.Modules.Notifications.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Goals.Adapters.UnitTests/Backlog.Modules.Goals.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Events.Adapters.UnitTests/Backlog.Modules.Events.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Calendar.Adapters.UnitTests/Backlog.Modules.Calendar.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.UnitTests/Backlog.Modules.Sessions.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Sync.Api.Adapters.UnitTests/Backlog.Modules.Sync.Api.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.Api.UnitTests/Backlog.Modules.Sync.Api.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.UnitTests/Backlog.Modules.Sync.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Work.UnitTests/Backlog.Modules.Work.UnitTests.csproj" />

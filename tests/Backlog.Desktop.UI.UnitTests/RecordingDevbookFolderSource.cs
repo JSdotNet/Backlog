@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Devbook;
+
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>

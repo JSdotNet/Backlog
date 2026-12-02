@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Infrastructure.Sqlite.Events;
-using Backlog.Infrastructure.Sqlite.Inbox;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
@@ -18,6 +18,7 @@ using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -44,8 +45,8 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
         _tasks = new SqliteTaskRepository(_temp.Path);
         _inbox = new SqliteInboxRepository(_temp.Path);
         _events = new SqliteKnowledgeEventRepository(_temp.Path);
-        _restore = new SqliteChangeRestore(_temp.Path, _tasks);
-        _journal = new SqliteChangeJournal(_tasks.DatabasePath);
+        _restore = new SqliteChangeRestore(_temp.Path, JournalledKinds.All(_tasks));
+        _journal = new SqliteChangeJournal(_tasks.DatabasePath, JournalledKinds.All(_tasks));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -381,8 +382,7 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
 
     private async Task<TaskItem> StoredTaskAsync(Guid id)
     {
-        await using var connection = await SqliteTaskRepository.OpenForJournalAsync(_tasks.DatabasePath, Token);
-        return await SqliteTaskRepository.ReadCurrentAsync(connection, id.ToString(), Token)
+        return await _tasks.GetIncludingDeletedAsync(id, Token)
             ?? throw new InvalidOperationException($"Task {id} has no row.");
     }
 

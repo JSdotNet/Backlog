@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Sync.Abstractions.Services;
 
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
@@ -10,7 +9,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// <para>
 /// The flag is shared, in the registry row beside the alias and the hue, so it travels
 /// to every paired device inside the registry document (local ADR 0021) with no sync
-/// code of its own; <see cref="GitHubSettingsReplicationTests"/> carries it across.
+/// code of its own; <c>GitHubSettingsReplicationTests</c> carries it across.
 /// Asserted against the files as well as through <c>Current</c>, for the reason
 /// <see cref="RepositoryRegistrySplitTests"/> gives.
 /// </para>
@@ -104,15 +103,14 @@ public sealed class RepositoryArchiveTests : IDisposable
     }
 
     [Fact]
-    public async Task Archiving_gives_the_registry_document_a_new_version()
+    public void Archiving_gives_the_registry_document_a_new_version()
     {
         var store = Configured();
-        var replication = new GitHubSettingsReplication(store);
-        var before = (await replication.ReadAsync(GitHubReplicaDocument.Registry, TestContext.Current.CancellationToken))!.UpdatedAt;
+        var before = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
         Assert.Null(store.SetRepositoryArchived("almanac", archived: true));
 
-        var after = (await replication.ReadAsync(GitHubReplicaDocument.Registry, TestContext.Current.CancellationToken))!.UpdatedAt;
+        var after = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
         Assert.True(after > before);
     }
 

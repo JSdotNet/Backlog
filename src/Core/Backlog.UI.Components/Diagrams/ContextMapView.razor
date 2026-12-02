@@ -2,7 +2,8 @@
 
 @*
     The Domain view's Context map page (local ADR 0047), read from the C4 workspace
-    or, before devbook contract 39, context-map.md: the map's title — that file's
+    or, when a repository still below devbook contract 39 keeps one, from
+    context-map.md: the map's title — that file's
     heading, while it exists — and a sentence of counts, then a Map | List bar that opens on
     Map. Map is ContextMapDiagram. List names the contexts in the Subdomain
     landscape table's reading order, Core first and Supporting after, each card its
@@ -12,7 +13,7 @@
     names an event its model documents (EventsOf), else the context's page; then
     each strategic rule
     as a card titled by its first sentence. A chapter List cannot read that way is
-    shown as context-map.md writes it. A card on either tab hands its context to
+    shown as its source writes it. A card on either tab hands its context to
     OnOpen, which opens the context on its neighbours; with a host that opens
     contexts, List's intro says so.
 *@
@@ -25,11 +26,11 @@
             <p class="context-map-page__intro" data-testid="context-map-page-intro">
                 @if (_tab == "list")
                 {
-                    @($"{Parts(Map.Contexts.Count)} and {Relationships(Map.Lines.Count)}. Each card says why the part exists and how many relationships touch it.{(OnOpen.HasDelegate ? " Pick one to open it on its neighbours." : string.Empty)}")
+                    @($"{Parts(Map.PartCount)} and {Relationships(Map.Lines.Count)}. Each card says why the part exists and how many relationships touch it.{(OnOpen.HasDelegate ? " Pick one to open it on its neighbours." : string.Empty)}")
                 }
                 else
                 {
-                    @($"{Parts(Map.Contexts.Count)} and how they rely on each other. Point at a line to read it{(OnOpen.HasDelegate ? "; pick a part to zoom in" : string.Empty)}.")
+                    @($"{Parts(Map.PartCount)} and how they rely on each other. Point at a line to read it{(OnOpen.HasDelegate ? "; pick a part to zoom in" : string.Empty)}.")
                 }
             </p>
         }
@@ -66,7 +67,7 @@
                                 var canOpen = OnOpen.HasDelegate && context.Slug is not null;
                                 <li class="context-map-list__item">
                                     <button type="button"
-                                            class="@(context.IsCore ? "context-map-list__card context-map-list__card--core" : "context-map-list__card")"
+                                            class="@(context.IsCore ? "context-map-list__card context-map-list__card--core" : context.IsComposition ? "context-map-list__card context-map-list__card--composition" : "context-map-list__card")"
                                             data-testid="context-map-list-card"
                                             data-context="@context.Id"
                                             aria-disabled="@(canOpen ? null : "true")"
@@ -347,15 +348,17 @@
     {
         "core" => "What makes the product different",
         "supporting" => "Needed, but not the product's edge",
+        ContextMaps.CompositionKind => "Draws what other parts own; not a part of its own",
         _ => null
     };
 
     /// <summary>Core, then Supporting, then any other type the landscape table
-    /// names, each in the table's order; a group with no context is left out.</summary>
+    /// names, each in the table's order, and the compositions last, outside the
+    /// parts of the product; a group with no context is left out.</summary>
     private IEnumerable<(string Title, IReadOnlyList<ContextMapContext> Contexts, string Key)> Groups()
     {
         var kinds = Map.Contexts.Select(c => c.Kind).Distinct(StringComparer.Ordinal)
-            .OrderBy(k => k switch { "core" => 0, "supporting" => 1, _ => 2 })
+            .OrderBy(k => k switch { "core" => 0, "supporting" => 1, ContextMaps.CompositionKind => 3, _ => 2 })
             .ThenBy(k => k, StringComparer.Ordinal);
         foreach (var kind in kinds)
         {

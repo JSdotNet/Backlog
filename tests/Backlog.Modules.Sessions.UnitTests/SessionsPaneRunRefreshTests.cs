@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Sessions;
+using Backlog.Modules.Sessions.Adapters;
 using Backlog.Modules.Sessions.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

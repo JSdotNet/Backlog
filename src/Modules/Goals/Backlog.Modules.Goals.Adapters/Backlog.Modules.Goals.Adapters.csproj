@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Goals' adapters (local ADR 0074 §2): the SQLite repositories behind its goals and impediments (local ADR 0035), the goals_goals and goals_impediments tables in backlog.db.
+
+    The tables are the context's own (inherited ADR 0014) and keep their names (local
+    ADR 0074 §6); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context. The module sees none of
+    this project, so the edge runs from here to the module and never back.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Goals.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Goals.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The module: the aggregates these rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Goals\Backlog.Modules.Goals.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- The joins under FileSystem/: the tasks goals name and the pace, over Work's published surface, and the pull requests, over Repositories'; and the stamped settings file the iteration is kept in. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
+         GoalsMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
+         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
+</Project>

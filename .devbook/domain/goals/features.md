@@ -93,7 +93,7 @@ An item another goal holds is not attached silently. The picker opens on the goa
 ```meta
 type: sub-feature
 related: [.devbook/domain/goals/domain.md#goal, .devbook/domain/goals/domain.md#goal-attachment, .devbook/domain/goals/features.md#setting-a-goal, .devbook/domain/goals/requirements.md#attaching-work-to-a-goal, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests]
+tests: [unit:dotnet:Backlog.Modules.Goals.Adapters.UnitTests.Mcp.GoalToolsTests]
 ```
 
 Let an agent keep the goals its work is for. Behind the always-on Tasks key, beside the [impediment tools](#impediments-for-agents), an agent works with goals through MCP tools:
@@ -264,7 +264,7 @@ The impediments it raised stay. Each holds back its one task, so it reads ready 
 ```meta
 type: feature
 related: [.devbook/domain/goals/requirements.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/design/color-scheme.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RepositoriesGoalPullRequestsTests]
+tests: [unit:dotnet:Backlog.Modules.Goals.Adapters.UnitTests.FileSystem.RepositoriesGoalPullRequestsTests]
 ```
 
 Goal rows show the status Repositories publishes. Every pull request row in Goals carries its number and the checks and approvals marks of [Pull request status](../repositories/features.md#pull-request-status). A merged one reads "merged" instead of both. An open or draft one that asks for your review ends on "your review", on a goal and in the phone's stand-up alike. An open or draft one on a goal's desktop row also shows its title above that line; with no title known, the line stands alone.

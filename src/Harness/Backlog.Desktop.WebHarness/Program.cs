@@ -1,12 +1,12 @@
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Infrastructure.FileSystem.Tasks;
+using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Desktop.Composition;
+using Backlog.Modules.Work.Tasks;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Desktop.UI.Shell;
 using Backlog.SharedKernel;
@@ -18,12 +18,13 @@ using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Devbook;
-using Backlog.Infrastructure.DevPc;
-using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Annotations;
-using Backlog.Infrastructure.Sync.Sessions;
+using Backlog.Modules.Sessions.Adapters.GitHub;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Annotations;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.WebHarness;
@@ -31,6 +32,11 @@ using Backlog.Desktop.WebHarness.Components;
 using Backlog.Aspire.ServiceDefaults;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 // The deployment and API key the harness seeds for the local azure-foundry-test
 // service. The key is a marker, not a credential: it is how a later session
 // recognises a stored configuration as its own seed rather than a person's.
@@ -310,21 +316,25 @@ _ = app.Services.GetRequiredService<SessionSyncWorker>();
 _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 
 // And devbook subject state's loop, the annotations' sibling, on the same terms.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
 // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.KnowledgeEvents.KnowledgeEventSyncWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
 // And the one-time devbook import, on the same terms and for the same reason the
 // desktop head resolves it.
 _ = app.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookImportWorker>();
 
 // And the notification exchange's loop (local ADR 0039), on the same terms.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationSyncWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker>();
 
 // And its realtime nudge (local ADR 0039 §4). Under Aspire the sync service has no Web PubSub,
 // so the listener hears there is no hub and the two-minute poll carries on alone.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationNudgeListener>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
+
+// And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
+// order, in the background. Each store still sets its own up on open, so nothing waits on it.
+_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.SqliteBootstrapWorker>();
 
 // And the backup loop, on the same terms: a timer that only existed while the
 // Storage tab was open would miss every slot it was set for.
@@ -347,16 +357,16 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Events.Services.HarvestTaskW
 
 // And the spec-manager question source, on the same terms and for the same reason the
 // desktop head resolves it.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.SpecManager.Questions.SpecManagerQuestionSource>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
 
 // And the question relay's escalation timer (local ADR 0041), as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.QuestionRelayEscalation>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
 // And the schedule and loop alerts' sweep (local ADR 0051 §5), as the desktop head starts it.
-app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.SessionAlertPublisher>().Start();
+app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
 // And the run subject watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.

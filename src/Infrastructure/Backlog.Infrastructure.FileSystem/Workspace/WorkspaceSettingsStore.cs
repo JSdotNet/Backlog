@@ -3,8 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.SharedKernel.Storage;
@@ -137,9 +135,9 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         // and the next save carries it under the current name only.
         _devbookCacheOverride = Clean(settings?.DevbookCacheDirectory) ?? Clean(settings?.KnowledgeCacheDirectory);
 
-        // Absent, or a row that does not read as settings this store would have kept,
-        // reads as the defaults ADR 0041 settles.
-        Presence = settings?.Notifications?.ToPresence() ?? PresenceSettings.Default;
+        // Kept as read: whether the row reads as settings, and what an absent value
+        // defaults to, is the Sessions adapters' call (local ADR 0041).
+        StoredPresence = settings?.Notifications?.ToStored();
 
         // Absent reads as on, and as no hint shown yet (local ADR 0043 §5).
         KeepRunningInTray = settings?.Tray?.KeepRunning ?? true;
@@ -153,7 +151,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         SessionActivityCacheDirectory = Path.Combine(appData, SessionActivityCacheFolderName);
         SessionRecordsDirectory = Path.Combine(appData, SessionRecordsFolderName);
         SpendCacheDirectory = Path.Combine(appData, SpendCacheFolderName);
-        UsageReadsPath = Path.Combine(appData, UsageReadLogStore.FileName);
+        UsageReadsPath = Path.Combine(appData, UsageReadsFileName);
 
         // The store owns the location, so it is the store that makes sure the
         // location is usable. This used to happen as a side effect of building a
@@ -318,17 +316,17 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public event Action? McpChanged;
 
     /// <summary>
-    /// The notification settings the question relay reads on this desktop: away
-    /// after, notify after and dialog wait (local ADR 0041,
-    /// <c>.devbook/domain/sessions/domain.md#presence</c>).
-    /// <see cref="PresenceSettings.Default"/> until somebody chooses otherwise. Kept
-    /// in this machine-local file because presence is read on the desktop only and
-    /// never travels.
+    /// The notification settings row the question relay's timings are kept in on this
+    /// desktop: away after, notify after and dialog wait, in whole minutes, as the file
+    /// holds them (local ADR 0041). Null when the file holds none. What the row means —
+    /// its defaults and the ranges it must fall in — is the Sessions context's, read by
+    /// its <c>WorkspacePresenceSettings</c> adapter. Kept in this machine-local file
+    /// because presence is read on the desktop only and never travels.
     /// </summary>
-    public PresenceSettings Presence { get; private set; }
+    public StoredPresence? StoredPresence { get; private set; }
 
-    /// <summary>Raised when <see cref="Presence"/> changes, for the settings page and
-    /// whatever schedules a question's notify delay. Separate from the other events
+    /// <summary>Raised when <see cref="StoredPresence"/> changes, for the settings page
+    /// and whatever schedules a question's notify delay. Separate from the other events
     /// for the reason they are separate from each other.</summary>
     public event Action? PresenceChanged;
 
@@ -479,6 +477,10 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     private const string SpendCacheFolderName = "spend-cache";
 
+    /// <summary>The usage read log's file name. Stored, and Insights' usage read log
+    /// keeps the same literal (local ADR 0074 §6); its tests pin the two together.</summary>
+    private const string UsageReadsFileName = "usage-reads.json";
+
     private static string? Clean(string? path) => string.IsNullOrWhiteSpace(path) ? null : path.Trim();
 
     public bool IsDefaultRoot =>
@@ -490,7 +492,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>The database file the tasks are kept in — shown on the settings
     /// page so it can be found in a file manager, and so it is obvious what to
     /// copy when somebody wants a backup.</summary>
-    public string DatabasePath => SqliteTaskRepository.DatabasePathFor(RootDirectory);
+    public string DatabasePath => SqliteDatabaseFile.PathFor(RootDirectory);
 
     public string InboxDirectory => Path.Combine(RootDirectory, InboxFolderName);
 
@@ -510,14 +512,17 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// "move the backlog" means to the person pressing the button. A folder
     /// the app wrote that is not named here is one it no longer reads —
     /// <c>_backlog</c>, <c>_roadmap</c> — and stays behind for the same reason.</summary>
-    internal static readonly string[] OwnedRootFolders =
+    /// <remarks>The tools catalog's and the Devbook stores' folders are written as the
+    /// literals their owners keep (local ADR 0074 §6), so this project sees no context;
+    /// the DevPc and Devbook adapters' tests pin each to its owner's name.</remarks>
+    public static IReadOnlyList<string> OwnedRootFolders { get; } =
     [
         InboxFolderName,
         GitHubSettingsStore.RegistryFolderName,
-        DevToolConfigurationPaths.ToolFolderName,
-        DevbookAnnotationStore.FolderName,
-        DevbookSubjectStateStore.FolderName,
-        DevbookImportLedger.FolderName,
+        ".tools",
+        "devbook-annotations",
+        "devbook-subjects",
+        "devbook-imports",
     ];
 
     /// <summary>Makes a chosen root usable: the folder itself, and the inbox
@@ -599,8 +604,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
         if (IsCurrentRoot(source, full)) return PreparedRoot.Done(source, RootMove.Pointed);
 
-        var sourceDatabase = SqliteTaskRepository.DatabasePathFor(source);
-        var targetDatabase = SqliteTaskRepository.DatabasePathFor(full);
+        var sourceDatabase = SqliteDatabaseFile.PathFor(source);
+        var targetDatabase = SqliteDatabaseFile.PathFor(full);
 
         // Nothing written yet means nothing to carry: the move is a plain
         // repoint, and whatever the folder holds is what the app reads next.
@@ -891,7 +896,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// </summary>
     private static SourceMarker MarkSource(string root)
     {
-        var database = SqliteTaskRepository.DatabasePathFor(root);
+        var database = SqliteDatabaseFile.PathFor(root);
         IEnumerable<string> files = [database, database + "-wal"];
         foreach (var name in OwnedRootFolders)
         {
@@ -1045,20 +1050,15 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     }
 
     /// <summary>
-    /// Changes the notification settings the question relay reads: away after,
-    /// notify after and dialog wait. Settings out of range are answered with a
-    /// sentence and leave the stored ones unchanged; the in-memory value moves even
-    /// when the write fails, the way every setter here behaves.
+    /// Replaces the notification settings row; null removes it. The caller has checked
+    /// it (<c>WorkspacePresenceSettings</c>); the in-memory value moves even when the
+    /// write fails, the way every setter here behaves.
     /// </summary>
-    public string? SetPresence(PresenceSettings settings)
+    public string? SetStoredPresence(StoredPresence? stored)
     {
-        ArgumentNullException.ThrowIfNull(settings);
+        if (stored == StoredPresence) return null;
 
-        if (settings.Problem() is { } problem) return problem;
-
-        if (settings == Presence) return null;
-
-        Presence = settings;
+        StoredPresence = stored;
         var error = SaveSettings("Notification settings changed, but the choice couldn't be saved for next time.");
         PresenceChanged?.Invoke();
         return error;
@@ -1306,7 +1306,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                 DevbookCacheDirectory = _devbookCacheOverride,
 
                 // Written as null while every setting is its default, for the same reason.
-                Notifications = StoreNotificationSettings.From(Presence),
+                Notifications = StoreNotificationSettings.From(StoredPresence),
 
                 // Written as null while both are their defaults, for the same reason.
                 Tray = StoreTraySettings.From(KeepRunningInTray, TrayHintShown),
@@ -1420,9 +1420,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>
     /// The notification settings' row: three durations in whole minutes, the unit the
-    /// settings page edits two of them in. A row that does not read as settings
-    /// <see cref="SetPresence"/> would have kept reads as the defaults, the way a
-    /// hand-edited port or schedule does.
+    /// settings page edits two of them in. Read and written as it stands.
     /// </summary>
     private sealed record StoreNotificationSettings
     {
@@ -1432,25 +1430,16 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
         public int? DialogWaitMinutes { get; init; }
 
-        public PresenceSettings? ToPresence()
-        {
-            var defaults = PresenceSettings.Default;
-            var settings = new PresenceSettings(
-                AwayAfterMinutes is int away ? TimeSpan.FromMinutes(away) : defaults.AwayAfter,
-                NotifyAfterMinutes is int notify ? TimeSpan.FromMinutes(notify) : defaults.NotifyAfter,
-                DialogWaitMinutes is int wait ? TimeSpan.FromMinutes(wait) : defaults.DialogWait);
+        public StoredPresence ToStored() => new(AwayAfterMinutes, NotifyAfterMinutes, DialogWaitMinutes);
 
-            return settings.Problem() is null ? settings : null;
-        }
-
-        public static StoreNotificationSettings? From(PresenceSettings settings) =>
-            settings == PresenceSettings.Default
+        public static StoreNotificationSettings? From(StoredPresence? stored) =>
+            stored is null
                 ? null
                 : new StoreNotificationSettings
                 {
-                    AwayAfterMinutes = (int)settings.AwayAfter.TotalMinutes,
-                    NotifyAfterMinutes = (int)settings.NotifyAfter.TotalMinutes,
-                    DialogWaitMinutes = (int)settings.DialogWait.TotalMinutes
+                    AwayAfterMinutes = stored.AwayAfterMinutes,
+                    NotifyAfterMinutes = stored.NotifyAfterMinutes,
+                    DialogWaitMinutes = stored.DialogWaitMinutes
                 };
     }
 

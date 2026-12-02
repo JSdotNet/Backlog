@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Backlog.Infrastructure.GitHub;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />
+  </ItemGroup>
+
+  <!-- The scripted wire the Web suite drives the fetcher over, compiled in rather
+       than copied so the two suites fake the web the same way. -->
+  <ItemGroup>
+    <Compile Include="..\Backlog.Infrastructure.Web.UnitTests\StubHttpMessageHandler.cs" Link="StubHttpMessageHandler.cs" />
+    <Using Include="Backlog.Infrastructure.Web.UnitTests" />
+  </ItemGroup>
+
+  <!-- A clock that can be moved a day, and fires any timer set on it when it is, so a test
+       can show that nothing reads a page until a run is asked for. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <!-- Import manifests read from disk, as the adapter reads them. -->
+  <ItemGroup>
+    <None Update="Fixtures\*.md" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Event pages as they were saved from the web on 2026-11-10, served to the
+       adapter over the scripted wire so it reads the markup the sites write. -->
+  <ItemGroup>
+    <None Update="Fixtures\EventPages\*.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

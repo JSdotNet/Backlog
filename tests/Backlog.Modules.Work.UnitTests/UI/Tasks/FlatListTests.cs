@@ -269,7 +269,7 @@ public sealed class FlatListTests
         using var host = seeded.Host;
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
-        host.State.SelectRailItem(PlanRailItem.Plan, "+zta", Today);
+        host.State.SelectRailItem(PlanRailItem.Plan, "+zta");
         pane.WaitForAssertion(() => Assert.Equal("+zta", host.State.SelectedPlan));
 
         pane.Render(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
@@ -288,14 +288,14 @@ public sealed class FlatListTests
     }
 
     [Fact]
-    public async Task Unplanned_selected_on_the_rail_keeps_the_plan_entry_on_My_Day_in_Flat()
+    public async Task A_No_plan_chip_left_pressed_keeps_the_plan_entry_on_My_Day_in_Flat()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
-        host.State.SelectRailItem(PlanRailItem.Unplanned, null, Today);
-        pane.WaitForAssertion(() => Assert.True(host.State.IsRailItemSelected(PlanRailItem.Unplanned)));
+        host.State.ToggleTagFilter(TasksDesktopState.NoPlanTag);
+        pane.WaitForAssertion(() => Assert.True(host.State.IsTagSelected(TasksDesktopState.NoPlanTag)));
 
         pane.Render(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
 
@@ -305,7 +305,7 @@ public sealed class FlatListTests
             Assert.Contains("Write the runbook", titles);
             Assert.Contains("16 - Keep sessions alive +zta", titles);
         });
-        Assert.False(host.State.IsRailItemSelected(PlanRailItem.Unplanned));
+        Assert.False(host.State.IsTagSelected(TasksDesktopState.NoPlanTag));
     }
 
     // --- Selection ------------------------------------------------------------

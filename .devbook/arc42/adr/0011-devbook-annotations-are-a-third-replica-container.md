@@ -253,7 +253,7 @@ copy of the task one.
 ### The desktop exchange
 
 `AnnotationSyncClient`, `AnnotationReplicaMerge`, `AnnotationSyncSession` and
-`AnnotationSyncWorker` (in `Backlog.Infrastructure.Sync/Annotations`) are the
+`AnnotationSyncWorker` (in `Backlog.Modules.Sync.Adapters/Annotations`) are the
 task pipeline's client, merge, exchange and loop over the third feed, with
 their own progress file (`annotation-sync-state.json`, per-user, never the
 workspace root). The merge's rules are the task merge's exactly — replica

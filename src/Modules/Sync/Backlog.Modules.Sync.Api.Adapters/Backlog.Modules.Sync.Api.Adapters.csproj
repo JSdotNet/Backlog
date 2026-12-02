@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Sync's adapters on the service (local ADR 0074 §2): the Cosmos replica stores
+    the sync service reads and writes (.devbook/arc42/adr/0005), one folder per
+    container under Cosmos/. They answer the ports Backlog.Modules.Sync declares —
+    the task, session, annotation, devbook-subject, knowledge-event and
+    notification replicas, the device registry, the pairing-code store, the
+    connector credential stores and the assertion replay cache — and
+    Extensions/AddCosmosReplicas is the one registration the service calls.
+    Beside them, the service's three single-context technologies (local ADR 0074 §1):
+    the Blob Storage attachment store (BlobStorage/), the Web PubSub nudge
+    (WebPubSub/) and the Notification Hubs push (NotificationHubs/), each with its
+    registration in its own Extensions/ folder.
+
+    Sync is the one context with two deployables, so it has two adapters projects:
+    Backlog.Modules.Sync.Adapters is the client on the desktop and the phone, and
+    this one is the service's. The Cosmos client, its options and container names,
+    the readiness gate and the container handle stay in Backlog.Infrastructure.Cosmos,
+    which knows the technology and no context; the two Cosmos packages come
+    through it and are referenced nowhere else.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Sync.Api.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Cosmos\Backlog.Infrastructure.Cosmos.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- BlobStorage/: the attachment store behind IAttachmentStore (.devbook/arc42/adr/0014).
+         The Aspire package reads the connection the AppHost supplies and registers the
+         container client; the SDK package is what the store is written against. -->
+    <PackageReference Include="Aspire.Azure.Storage.Blobs" />
+    <PackageReference Include="Azure.Storage.Blobs" />
+    <!-- WebPubSub/: the realtime nudge to the desktops behind INotificationNudgeChannel
+         (local ADR 0039 §4), the service client registered with DefaultAzureCredential. -->
+    <PackageReference Include="Aspire.Azure.Messaging.WebPubSub" />
+    <!-- NotificationHubs/: the Android push to the phones behind INotificationPushChannel
+         (local ADR 0039 §4), built from two SAS connection strings (ADR 0039 §5). -->
+    <PackageReference Include="Microsoft.Azure.NotificationHubs" />
+    <!-- Lifts the client's vulnerable 6.0.1 dependency; see Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Sync.Api.Adapters.UnitTests" />
+    <!-- The nudge and push endpoints are asserted against the channels' internals. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Sync.Api.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -1,19 +1,19 @@
-using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Sessions.Adapters.FileSystem;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Desktop.Composition;
 
 /// <summary>
-/// The Notifications settings page's timings, answered over the workspace settings file
-/// where the Sessions context's <see cref="PresenceSettings"/> are kept. The host joins the
+/// The Notifications settings page's timings, answered over the Sessions context's
+/// <see cref="PresenceSettings"/> kept in the workspace settings file. The host joins the
 /// two contexts here because neither may see the other (<c>ModuleBoundaryTests</c>).
 /// </summary>
 public sealed class WorkspaceNotificationTimingSettings : INotificationTimingSettings, IDisposable
 {
-    private readonly WorkspaceSettingsStore _store;
+    private readonly WorkspacePresenceSettings _store;
 
-    public WorkspaceNotificationTimingSettings(WorkspaceSettingsStore store)
+    public WorkspaceNotificationTimingSettings(WorkspacePresenceSettings store)
     {
         ArgumentNullException.ThrowIfNull(store);
 

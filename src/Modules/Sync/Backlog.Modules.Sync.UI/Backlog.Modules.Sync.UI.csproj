@@ -10,7 +10,7 @@
 
     It sees its own module's published surface and the shared control library,
     and takes the adapters it drives the way the shell did: the sync clients in
-    Backlog.Infrastructure.Sync, and the log location in
+    Backlog.Modules.Sync.Adapters, and the log location in
     Backlog.Infrastructure.FileSystem. Never the module implementation - the
     device aggregate and its handlers live behind the sync service, not here.
   -->
@@ -31,7 +31,7 @@
     <ProjectReference Include="..\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <!-- The pairing client, the credential store, the service address and the two
          loops the page drives. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- AppLogLocation, so the Sync tasks card can say where an unplanned failure
          was written out in full. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />

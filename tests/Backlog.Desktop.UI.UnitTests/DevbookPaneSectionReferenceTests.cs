@@ -3,6 +3,8 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -241,9 +243,25 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
         await component.InvokeAsync(harness.Listing.NotifyContentChanged);
         component.WaitForAssertion(() => Assert.Equal(2, harness.Listing.Listings));
+        Assert.Equal([true, false], harness.Listing.Cancelled);
 
         menu.SetResult();
         component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='tree-loading']")));
+    }
+
+    /// <summary>A walk nobody will read stops with the pane that asked for it.</summary>
+    [Fact]
+    public async Task Disposing_the_pane_cancels_the_menu_load_still_out()
+    {
+        var menu = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var harness = CreateHarness(menu.Task);
+        harness.Render();
+        Assert.Equal([false], harness.Listing!.Cancelled);
+
+        await harness.Context.DisposeComponentsAsync();
+
+        Assert.Equal([true], harness.Listing.Cancelled);
+        menu.SetResult();
     }
 
     /// <summary>The scenarios mark the menu and are read after it, so the menu is
@@ -505,11 +523,26 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
     // Differs from StubFolderSource: wraps another source and holds every listing until released.
     private sealed class HeldListingSource(IDevbookFolderSource inner, Task release, Task? contentRelease = null) : IDevbookFolderSource
     {
-        private int _listings;
+        private readonly List<CancellationToken> _listings = [];
 
         /// <summary>How many listings were asked for. A held load asks for one and
         /// waits on it, so while held this counts the loads started.</summary>
-        public int Listings => Volatile.Read(ref _listings);
+        public int Listings
+        {
+            get
+            {
+                lock (_listings) return _listings.Count;
+            }
+        }
+
+        /// <summary>Whether each listing asked for, in order, has been cancelled.</summary>
+        public bool[] Cancelled
+        {
+            get
+            {
+                lock (_listings) return [.. _listings.Select(token => token.IsCancellationRequested)];
+            }
+        }
 
         public event Action? Changed
         {
@@ -525,7 +558,7 @@ public sealed class DevbookPaneSectionReferenceTests : IDisposable
 
         public async Task<DevbookFolderLocation> PrepareListingAsync(string key, string? repositoryAlias = null, CancellationToken cancellationToken = default)
         {
-            Interlocked.Increment(ref _listings);
+            lock (_listings) _listings.Add(cancellationToken);
             await release.WaitAsync(cancellationToken);
             return await inner.PrepareListingAsync(key, repositoryAlias, cancellationToken);
         }

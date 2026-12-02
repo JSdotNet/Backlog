@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -44,7 +45,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             await repository.SaveAsync(tasks[0], Token);
         }
 
-        var journal = new SqliteChangeJournal(repository.DatabasePath);
+        var journal = new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository));
         var entries = await journal.ListAsync(cancellationToken: Token);
 
         Assert.Equal([agent.Id, adding.Id], entries.Select(entry => entry.ChangeSet.Id));
@@ -83,7 +84,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             await repository.SaveAsync(task, Token);
         }
 
-        var journal = new SqliteChangeJournal(repository.DatabasePath);
+        var journal = new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository));
         var entry = Assert.Single(await journal.ListAsync("abc-session", cancellationToken: Token));
 
         Assert.Equal(mine.Id, entry.ChangeSet.Id);
@@ -111,7 +112,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             }
         }
 
-        var journal = new SqliteChangeJournal(repository.DatabasePath);
+        var journal = new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository));
 
         var byCaller = await journal.QueryAsync(new ChangeSetQuery(Caller: "delivery (G_1)"), Token);
         Assert.Equal([made[2].Id, made[0].Id], byCaller.Select(entry => entry.ChangeSet.Id));
@@ -133,7 +134,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             await repository.SaveManyAsync([new TaskItem("One", string.Empty, EntryType.Task), new TaskItem("Two", string.Empty, EntryType.Task)], Token);
         }
 
-        var journal = new SqliteChangeJournal(repository.DatabasePath);
+        var journal = new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository));
 
         var found = await journal.FindAsync(changeSet.Id, Token);
         Assert.NotNull(found);
@@ -161,7 +162,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             }
         }
 
-        var journal = new SqliteChangeJournal(repository.DatabasePath);
+        var journal = new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository));
         var entries = await journal.ListAsync(limit: 2, cancellationToken: Token);
 
         Assert.Equal([ids[2], ids[1]], entries.Select(entry => entry.ChangeSet.Id));
@@ -186,7 +187,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             await repository.SaveAsync(task, Token);
         }
 
-        var journal = new SqliteChangeJournal(repository.DatabasePath);
+        var journal = new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository));
         var document = Assert.Single(await journal.ReadAsync(agent.Id, Token));
 
         Assert.Equal("task", document.Kind);
@@ -213,7 +214,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             await repository.SaveAsync(task, Token);
         }
 
-        var document = Assert.Single(await new SqliteChangeJournal(repository.DatabasePath).ReadAsync(adding.Id, Token));
+        var document = Assert.Single(await new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository)).ReadAsync(adding.Id, Token));
 
         Assert.Null(document.Before);
         Assert.Equal("Brand new", document.Title);
@@ -244,7 +245,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
             await command.ExecuteNonQueryAsync(Token);
         }
 
-        var documents = await new SqliteChangeJournal(repository.DatabasePath).ReadAsync(changeSet.Id, Token);
+        var documents = await new SqliteChangeJournal(repository.DatabasePath, JournalledKinds.All(repository)).ReadAsync(changeSet.Id, Token);
         var goal = Assert.Single(documents, document => document.Kind == "goal");
 
         Assert.Equal("Ship it", goal.Title);
@@ -255,7 +256,7 @@ public sealed class SqliteChangeJournalTests : IDisposable
     [Fact]
     public async Task A_journal_over_a_database_never_written_is_empty()
     {
-        var journal = new SqliteChangeJournal(SqliteTaskRepository.DatabasePathFor(_temp.Path));
+        var journal = new SqliteChangeJournal(SqliteDatabaseFile.PathFor(_temp.Path), JournalledKinds.All(new SqliteTaskRepository(_temp.Path)));
 
         Assert.Empty(await journal.ListAsync(cancellationToken: Token));
         Assert.Empty(await journal.ReadAsync(Guid.NewGuid(), Token));

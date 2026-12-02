@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Events' adapters (local ADR 0074 §2): the SQLite repositories behind its knowledge events and event series (local ADR 0050 §2), the events_knowledge_events and events_series tables in backlog.db, and the Azure Maps geocoder and tile source behind its two map ports (AzureMaps/).
+
+    The tables are the context's own (inherited ADR 0014) and keep their names (local
+    ADR 0074 §6); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context. The module sees none of
+    this project, so the edge runs from here to the module and never back.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Events.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Events.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The module: the aggregates these rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- Tasks' published port, for the prep task an event files and its task chips (FileSystem/EventsTaskTarget, local ADR 0050 §3). -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
+         EventsMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
+         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- AzureMaps/: the Azure Maps geocoder an in-person event's address is sent to once,
+         on save, the tile source the Events map draws from, and the sealed map key
+         (local ADR 0061 §4). Events alone uses Azure Maps, so it has no technology
+         project of its own (local ADR 0074 §1). -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <!-- DPAPI, for the linked SecretEnvelope below (local ADR 0030). -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one envelope every settings file seals its secret in (local ADR 0030),
+         compiled in from the GitHub adapter as the Azure Foundry adapter does. -->
+    <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\SecretEnvelope.cs" Link="AzureMaps\SecretEnvelope.cs" />
+    <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="AzureMaps\UserDpapi.cs" />
+  </ItemGroup>
+
+</Project>

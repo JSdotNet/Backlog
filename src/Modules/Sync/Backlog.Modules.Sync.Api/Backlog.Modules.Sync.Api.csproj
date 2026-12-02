@@ -26,19 +26,13 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Aspire\Backlog.Aspire.ServiceDefaults\Backlog.Aspire.ServiceDefaults.csproj" />
-    <!-- The Cosmos-backed ITaskReplica. A host is what picks an adapter for a
-         port, so the two Cosmos packages stay in that project and this one
-         depends on a port implementation rather than on a database driver. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Cosmos\Backlog.Infrastructure.Cosmos.csproj" />
-    <!-- The blob-backed IAttachmentStore (.devbook/arc42/adr/0014), for the same
-         reason: the storage packages stay in that project. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.BlobStorage\Backlog.Infrastructure.BlobStorage.csproj" />
-    <!-- The Web PubSub INotificationNudgeChannel (local ADR 0039 §4), on the same
-         terms: the Web PubSub client stays in that project. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.WebPubSub\Backlog.Infrastructure.WebPubSub.csproj" />
-    <!-- The Notification Hubs INotificationPushChannel (local ADR 0039 §4), on the same
-         terms: the Notification Hubs client stays in that project. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.NotificationHubs\Backlog.Infrastructure.NotificationHubs.csproj" />
+    <!-- The Cosmos-backed replica stores (local ADR 0074 §2), the blob-backed
+         IAttachmentStore (.devbook/arc42/adr/0014), and the Web PubSub nudge and
+         Notification Hubs push channels (local ADR 0039 §4). A host is what picks an
+         adapter for a port, so the Cosmos, storage, Web PubSub and Notification Hubs
+         packages stay behind Sync's own service adapters and this one depends on port
+         implementations rather than on service drivers. -->
+    <ProjectReference Include="..\Backlog.Modules.Sync.Api.Adapters\Backlog.Modules.Sync.Api.Adapters.csproj" />
     <!-- The Foundry transcription client the dictation relay calls (local ADR 0045 §3).
          The host answers the module's IDictationTranscriber over it, so the adapter itself
          never references the Sync module and the desktop that also composes it does not

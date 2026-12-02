@@ -555,7 +555,7 @@ public sealed class DeliveryRunStagesTests
             Directory.CreateDirectory(folder);
             File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "delivery-runs", name), Path.Combine(folder, name));
 
-            var catalog = await new Backlog.Infrastructure.Sessions.LocalDeliveryRunSource(home, "machine", "Machine")
+            var catalog = await new Backlog.Modules.Sessions.Adapters.LocalDeliveryRunSource(home, "machine", "Machine")
                 .GetRunsAsync(TestContext.Current.CancellationToken);
 
             return Assert.Single(catalog.Runs);

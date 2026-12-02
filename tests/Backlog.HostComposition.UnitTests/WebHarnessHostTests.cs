@@ -4,6 +4,9 @@ extern alias MobileHarness;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -53,7 +56,7 @@ public class WebHarnessHostTests
 
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Infrastructure.Sync.TaskSyncSession>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
     }
 
     /// <summary>
@@ -75,7 +78,7 @@ public class WebHarnessHostTests
 
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Infrastructure.Sync.TaskSyncWorker>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncWorker>());
     }
 
     /// <summary>
@@ -93,7 +96,7 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Infrastructure.Sync.TaskSyncSession>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxIntake>());
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxCaptureOutbox>());
     }
@@ -130,6 +133,33 @@ public class WebHarnessHostTests
         Assert.Same(
             harness.Services.GetRequiredService<Backlog.Desktop.UI.Shell.SessionsSurfaceActivator>(),
             harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator>());
+    }
+
+    /// <summary>
+    /// The desktop harness forwards the same two ports the MAUI head does: Sync's
+    /// GitHub settings replication over Repositories' adapters, and the devbook
+    /// database refresher as the one the Devbook panes use. See
+    /// <see cref="ForwardedPorts"/>.
+    /// </summary>
+    [Fact]
+    public void The_desktop_harness_composes_the_github_settings_replication_and_forwards_the_devbook_refresher()
+    {
+        using var harness = new Harness<DesktopHarness::Program>();
+
+        ForwardedPorts.AssertComposed(harness.Services);
+    }
+
+    /// <summary>
+    /// The phone's harness composes Sync's client but neither GitHub nor the
+    /// repository registry, so it has no answer to the GitHub settings replication
+    /// port: the sync session skips both documents, as on the phone itself.
+    /// </summary>
+    [Fact]
+    public void The_mobile_harness_answers_no_github_settings_replication()
+    {
+        using var harness = new Harness<MobileHarness::Program>();
+
+        Assert.Null(harness.Services.GetService<Backlog.Modules.Sync.Abstractions.Services.IGitHubSettingsReplication>());
     }
 
     /// <summary>
@@ -261,7 +291,7 @@ public class WebHarnessHostTests
 
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IRepositoryDirectory>(harness.Services);
         AssertSingleton<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>(harness.Services);
-        Assert.IsType<Backlog.Infrastructure.FileSystem.DevPc.SessionMachineRegistry>(
+        Assert.IsType<Backlog.Modules.DevPc.Adapters.FileSystem.SessionMachineRegistry>(
             harness.Services.GetRequiredService<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>());
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivitySource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivityBaselineSource>(harness.Services);
@@ -269,7 +299,7 @@ public class WebHarnessHostTests
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.ICopilotSpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IAzureFoundrySpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>(harness.Services);
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Insights.AgentActivityHoursWorkedSource>(
+        Assert.IsType<Backlog.Modules.Insights.Adapters.FileSystem.AgentActivityHoursWorkedSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>());
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IDriftIssueSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IDriftUnitSource>(harness.Services);
@@ -301,14 +331,14 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// Every port the Sessions adapters answer is resolvable, and answered from
-    /// <c>Backlog.Infrastructure.Sessions</c> rather than from the module's screen
+    /// <c>Backlog.Modules.Sessions.Adapters</c> rather than from the module's screen
     /// project; the Ask AI source the screen project keeps is still composed beside
     /// them.
     /// </summary>
     [Fact]
-    public void The_desktop_harness_composes_the_sessions_adapters_from_their_infrastructure_project()
+    public void The_desktop_harness_composes_the_sessions_adapters_from_their_adapters_project()
     {
-        const string adapter = "Backlog.Infrastructure.Sessions";
+        const string adapter = "Backlog.Modules.Sessions.Adapters";
 
         using var harness = new Harness<DesktopHarness::Program>();
 
@@ -345,11 +375,11 @@ public class WebHarnessHostTests
         var probes = harness.Services.GetServices<Backlog.Modules.Notifications.Abstractions.INotificationSubjectProbe>().ToList();
 
         Assert.Equal(["devbook", "sessions", "spec-manager", "sync", "work"], probes.Select(probe => probe.Context).Order(StringComparer.Ordinal));
-        Assert.IsType<Backlog.Infrastructure.Devbook.RemarkNotificationStore>(
+        Assert.IsType<Backlog.Modules.Devbook.Adapters.Remarks.RemarkNotificationStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookAnnotationStore>());
         Assert.IsType<Backlog.Desktop.UI.PullRequests.PullRequestSubjects>(
             harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionPullRequestStates>());
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Infrastructure.Sync.PairingSubjects>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.PairingSubjects>());
     }
 
     /// <summary>
@@ -380,14 +410,14 @@ public class WebHarnessHostTests
                 "WorkspaceSettingsStore"
             ],
             stores.Select(store => store.GetType().Name).Order(StringComparer.Ordinal));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.PlanningVelocitySettingsStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookSubjectStateStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookAnnotationStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySettingsStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookSubjectStateStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookAnnotationStore>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.ShellNavigationStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookImportLedger>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookImportLedger>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.WorkspaceSettingsStore>()));
         Assert.Same(
-            services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookImportLedger>(),
+            services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookImportLedger>(),
             services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookImportLedger>());
     }
 
@@ -401,9 +431,9 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var watch = harness.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>();
+        var watch = harness.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
-        Assert.Same(watch, harness.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>());
+        Assert.Same(watch, harness.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>());
     }
 
     /// <summary>
@@ -421,20 +451,20 @@ public class WebHarnessHostTests
 
         Assert.Equal("Backlog.Modules.Repositories", pullRequests.GetType().Assembly.GetName().Name);
         Assert.Same(pullRequests, harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequests>());
-        Assert.IsType<Backlog.Infrastructure.GitHub.Repositories.GitHubPullRequestSource>(
+        Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubPullRequestSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequestSource>());
-        Assert.IsType<Backlog.Infrastructure.GitHub.Repositories.GitHubRegisteredRepositories>(
+        Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubRegisteredRepositories>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IRegisteredRepositories>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.SettledPullRequestStore>(
+        Assert.IsType<Backlog.Modules.Repositories.Adapters.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Goals.RepositoriesGoalPullRequests>(
+        Assert.IsType<Backlog.Modules.Goals.Adapters.FileSystem.RepositoriesGoalPullRequests>(
             harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IGoalPullRequestReader>());
         // And so does the task row, through Tasks' own port (V5, V10); which entries a
         // merge's finish is settled for stays Tasks' fact, in the folder it always had.
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates>(
+        Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ILinkedPullRequestStates>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.PullRequestFinishMemory>(
+        Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.PullRequestFinishMemory>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IPullRequestFinishMemory>());
     }
 
@@ -495,9 +525,9 @@ public class WebHarnessHostTests
 
         using var harness = new Harness<DesktopHarness::Program>();
 
-        Assert.IsType<Backlog.Infrastructure.Sqlite.Events.RootedSqliteKnowledgeEventRepository>(
+        Assert.IsType<Backlog.Modules.Events.Adapters.Sqlite.RootedSqliteKnowledgeEventRepository>(
             harness.Services.GetRequiredService<Backlog.Modules.Events.IKnowledgeEventRepository>());
-        Assert.IsType<Backlog.Infrastructure.Sqlite.Events.RootedSqliteEventSeriesRepository>(
+        Assert.IsType<Backlog.Modules.Events.Adapters.Sqlite.RootedSqliteEventSeriesRepository>(
             harness.Services.GetRequiredService<Backlog.Modules.Events.IEventSeriesRepository>());
 
         using var scope = harness.Services.CreateScope();
@@ -525,7 +555,7 @@ public class WebHarnessHostTests
             .GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReader>()
             .GetType().Assembly.GetName().Name);
         var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>();
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.EventsCalendarEvents>(calendarEvents);
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.EventsCalendarEvents>(calendarEvents);
         Assert.False((await calendarEvents.ReadAsync(TestContext.Current.CancellationToken)).Available);
     }
 
@@ -546,9 +576,9 @@ public class WebHarnessHostTests
         Assert.Equal(
             "EventsTaskTarget",
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventTaskTarget>().GetType().Name);
-        Assert.IsType<Backlog.Infrastructure.Brain.EventsBrainNotes>(
+        Assert.IsType<Backlog.Modules.Brain.Adapters.EventsBrainNotes>(
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventBrainNotes>());
-        Assert.IsType<Backlog.Infrastructure.Brain.EventsTalkNotes>(
+        Assert.IsType<Backlog.Modules.Brain.Adapters.EventsTalkNotes>(
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventTalkNotes>());
     }
 
@@ -582,7 +612,7 @@ public class WebHarnessHostTests
         Assert.NotSame(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.RoadmapCalendarPlans>(
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.RoadmapCalendarPlans>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>());
         Assert.Same(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
@@ -592,14 +622,14 @@ public class WebHarnessHostTests
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>());
         Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarViewPreferences>(
             services.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.EventsCalendarEvents>(
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.EventsCalendarEvents>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
         Assert.Same(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
         // The Tasks layer's port over Tasks' ITaskItems, and its layer, one of each per
         // window, as ITaskItems is (local ADR 0056 §2).
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.TasksCalendarTasks>(
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>());
         Assert.NotSame(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>(),
@@ -629,13 +659,13 @@ public class WebHarnessHostTests
 
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Infrastructure.Sync.DevicePairingClient>());
-        Assert.Null(scope.ServiceProvider.GetService<Backlog.Infrastructure.Sync.TaskSyncSession>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Sync.Adapters.DevicePairingClient>());
+        Assert.Null(scope.ServiceProvider.GetService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
 
         // And no loop either, which is the same statement: the worker comes with
         // the session, and a phone with no local task database has nothing for
         // either of them to replicate.
-        Assert.Null(scope.ServiceProvider.GetService<Backlog.Infrastructure.Sync.TaskSyncWorker>());
+        Assert.Null(scope.ServiceProvider.GetService<Backlog.Modules.Sync.Adapters.TaskSyncWorker>());
     }
 
     /// <summary>
@@ -655,7 +685,7 @@ public class WebHarnessHostTests
         var data = HandlerChain(handlers.CreateHandler(nameof(Backlog.Mobile.UI.Services.CloudSyncClient)));
 
         Assert.DoesNotContain(upload, handler => handler is Microsoft.Extensions.Http.Resilience.ResilienceHandler);
-        Assert.Contains(upload, handler => handler is Backlog.Infrastructure.Sync.SyncAuthenticationHandler);
+        Assert.Contains(upload, handler => handler is Backlog.Modules.Sync.Adapters.SyncAuthenticationHandler);
         Assert.Contains(data, handler => handler is Microsoft.Extensions.Http.Resilience.ResilienceHandler);
     }
 
@@ -720,12 +750,12 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var store = harness.Services.GetRequiredService<Backlog.Infrastructure.FileSystem.Goals.IterationSettingsStore>();
+        var store = harness.Services.GetRequiredService<Backlog.Modules.Goals.Adapters.FileSystem.IterationSettingsStore>();
 
         Assert.Same(
             store,
             harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Goals.IterationSettings>(
+        Assert.IsType<Backlog.Modules.Goals.Adapters.FileSystem.IterationSettings>(
             harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>());
         Assert.StartsWith(HarnessIsolation.Root, Path.GetFullPath(store.SettingsPath), StringComparison.OrdinalIgnoreCase);
     }

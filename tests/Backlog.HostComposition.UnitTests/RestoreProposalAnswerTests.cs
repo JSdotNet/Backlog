@@ -1,8 +1,9 @@
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Infrastructure.Sqlite.Goals;
+using Backlog.Modules.Goals.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;

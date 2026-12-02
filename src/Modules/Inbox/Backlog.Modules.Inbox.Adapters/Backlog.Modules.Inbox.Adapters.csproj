@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Inbox module's adapters (local ADR 0074 §2), each in a folder named for the
+    technology:
+      AzureFoundry/  the plan drafter, the triage advisor and its prompt, and
+                     the recording transcriber, over the Foundry clients
+      Sqlite/        the store behind IInboxItemRepository and IInboxOrganizerRepository,
+                     the inbox_* tables in backlog.db, and how the change journal
+                     restores an item
+    InboxAdaptersRegistration and InboxSqliteRegistration are the calls the composition
+    roots make.
+
+    The tables are the context's own (inherited ADR 0014) and keep their names (local
+    ADR 0074 §6); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context. The module sees none of
+    this project, so the edge runs from here to the module and never back.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Inbox.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <!-- The module: the aggregates the inbox rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- The joins under FileSystem/: an item routed to the backlog or to an event, over Work's and Events' published surfaces, and the workspace folder an item's files are kept in. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Inbox.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
+         InboxMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
+         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
+</Project>

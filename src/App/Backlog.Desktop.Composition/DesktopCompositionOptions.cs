@@ -1,14 +1,14 @@
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Goals;
+using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.DevPc.Abstractions;
@@ -17,6 +17,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Desktop.Composition;
 

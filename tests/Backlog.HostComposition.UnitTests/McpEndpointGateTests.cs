@@ -12,7 +12,9 @@ using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Mcp;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Adapters.Mcp;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Mcp;
@@ -369,12 +371,12 @@ public class McpEndpointGateTests
             DeliverySurfaceOperations.All,
             operation => Assert.DoesNotContain($"\"{operation}\"", body, StringComparison.Ordinal));
 
-        Assert.DoesNotContain($"\"{BacklogMcpTools.Sessions.ToolNames.Single()}\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain($"\"{SessionsMcpTools.Sessions.ToolNames.Single()}\"", body, StringComparison.Ordinal);
 
         // The endpoint is answering and the other areas are listed: the eight are
         // missing because the switch says so, not because nothing was published.
         Assert.All(
-            BacklogMcpTools.Tracker.ToolNames,
+            WorkMcpTools.Tracker.ToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -392,7 +394,7 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.All(
-            BacklogMcpTools.SessionRequests.ToolNames,
+            SessionsMcpTools.SessionRequests.ToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -406,11 +408,11 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.All(
-            BacklogMcpTools.SessionRequests.ToolNames,
+            SessionsMcpTools.SessionRequests.ToolNames,
             tool => Assert.DoesNotContain($"\"{tool}\"", body, StringComparison.Ordinal));
 
         Assert.All(
-            BacklogMcpTools.Sessions.ToolNames.Concat(BacklogMcpTools.Tracker.ToolNames),
+            SessionsMcpTools.Sessions.ToolNames.Concat(WorkMcpTools.Tracker.ToolNames),
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -517,8 +519,8 @@ public class McpEndpointGateTests
 
         var body = await ListToolsAsync(client);
 
-        Assert.Equal(sessions, body.Contains($"\"{BacklogMcpTools.Schedules.ToolNames.Single()}\"", StringComparison.Ordinal));
-        Assert.All(BacklogMcpTools.Tracker.ToolNames, tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
+        Assert.Equal(sessions, body.Contains($"\"{SessionsMcpTools.Schedules.ToolNames.Single()}\"", StringComparison.Ordinal));
+        Assert.All(WorkMcpTools.Tracker.ToolNames, tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
     /// <summary>The harness maps the report route too, recording a report while
@@ -1074,7 +1076,7 @@ public class McpEndpointGateTests
                 method = "tools/call",
                 @params = new
                 {
-                    name = BacklogMcpTools.Sessions.ToolNames.Single(),
+                    name = SessionsMcpTools.Sessions.ToolNames.Single(),
                     arguments = new { repository = "JSdotNet/NoSuchRepositoryInThisTest" }
                 }
             })

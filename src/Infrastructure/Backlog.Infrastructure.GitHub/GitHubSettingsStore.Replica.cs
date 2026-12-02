@@ -1,8 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Infrastructure.GitHub;
@@ -55,16 +53,22 @@ public sealed partial class GitHubSettingsStore
     /// taken from another device, and never for a write that changed neither
     /// document. <see cref="Changed"/> is the notice every screen reloads on; this
     /// one is for the sync loop alone.
+    /// <para>
+    /// This member, <see cref="ReadReplica"/> and <see cref="ApplyReplica"/> are
+    /// internal: the replication door in Repositories' adapters is their one caller,
+    /// through <c>InternalsVisibleTo</c>, so no screen or other adapter can write a
+    /// copy past the port.
+    /// </para>
     /// </summary>
     internal event Action? SharedDocumentChanged;
 
     /// <summary>The document as this device holds it, or null when it was never
     /// saved here or cannot be read.</summary>
-    internal GitHubReplicaCopyDto? ReadReplica(GitHubReplicaDocument document) => document switch
+    internal GitHubSharedCopy? ReadReplica(GitHubSharedDocument document) => document switch
     {
-        GitHubReplicaDocument.Registry => LocalRegistryCopy().Copy,
-        GitHubReplicaDocument.Accounts => _accountsStamp is { } stamp
-            ? new GitHubReplicaCopyDto(AccountsDocument(Current.Accounts, stamp), stamp)
+        GitHubSharedDocument.Registry => LocalRegistryCopy().Copy,
+        GitHubSharedDocument.Accounts => _accountsStamp is { } stamp
+            ? new GitHubSharedCopy(AccountsDocument(Current.Accounts, stamp), stamp)
             : null,
         _ => null,
     };
@@ -75,21 +79,21 @@ public sealed partial class GitHubSettingsStore
     /// an equal stamp and refused on an older one, neither writing anything; and a
     /// later one taken, at its own stamp.
     /// </summary>
-    internal ReplicaOutcome ApplyReplica(GitHubReplicaDocument document, GitHubReplicaCopyDto inbound)
+    internal ReplicaOutcome ApplyReplica(GitHubSharedDocument document, GitHubSharedCopy inbound)
     {
         ArgumentNullException.ThrowIfNull(inbound);
 
         return document switch
         {
-            GitHubReplicaDocument.Registry => ApplyRegistry(inbound),
-            GitHubReplicaDocument.Accounts => ApplyAccounts(inbound),
+            GitHubSharedDocument.Registry => ApplyRegistry(inbound),
+            GitHubSharedDocument.Accounts => ApplyAccounts(inbound),
             _ => ReplicaOutcome.Unreadable,
         };
     }
 
     // --- The registry -------------------------------------------------------------
 
-    private ReplicaOutcome ApplyRegistry(GitHubReplicaCopyDto inbound)
+    private ReplicaOutcome ApplyRegistry(GitHubSharedCopy inbound)
     {
         if (ParseRegistry(inbound.Content) is not { } document) return ReplicaOutcome.Unreadable;
 
@@ -168,7 +172,7 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>The registry file as a copy, or null when there is no document; and
     /// whether the file is there and cannot be read.</summary>
-    private (GitHubReplicaCopyDto? Copy, bool Unreadable) LocalRegistryCopy()
+    private (GitHubSharedCopy? Copy, bool Unreadable) LocalRegistryCopy()
     {
         try
         {
@@ -183,7 +187,7 @@ public sealed partial class GitHubSettingsStore
             // save writes on a fresh workspace: no document, so a newly paired device
             // never sends an empty list over another device's.
             var stamp = dto.UpdatedAt ?? (IsEmpty(dto) ? null : LastWriteOf(path));
-            return stamp is { } at ? (new GitHubReplicaCopyDto(content, at), false) : (null, false);
+            return stamp is { } at ? (new GitHubSharedCopy(content, at), false) : (null, false);
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
@@ -255,7 +259,7 @@ public sealed partial class GitHubSettingsStore
 
     // --- The accounts -------------------------------------------------------------
 
-    private ReplicaOutcome ApplyAccounts(GitHubReplicaCopyDto inbound)
+    private ReplicaOutcome ApplyAccounts(GitHubSharedCopy inbound)
     {
         if (ParseAccounts(inbound.Content) is not { } entries) return ReplicaOutcome.Unreadable;
 

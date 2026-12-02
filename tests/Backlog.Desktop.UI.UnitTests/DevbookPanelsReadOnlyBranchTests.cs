@@ -3,6 +3,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

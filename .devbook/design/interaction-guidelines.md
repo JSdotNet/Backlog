@@ -728,6 +728,8 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
 |---|---|
 | Only the Tasks pane | The quiet look is the Tasks pane's. Every other list keeps its plain row. |
 | Status pill | The status keeps the same filled pill selector as every other row. |
+| Done in a plan is filled | A task row in a plan shows its plan state as text, except Done, which is a filled `settled` badge. |
+| Plan task row | A task row in a plan carries the completion checkbox and its latest pull request link, as a task without a plan does. |
 | Trailing slot | After the badges the row ends in two 26px borderless icon buttons: copy, then queue. |
 | Copy on demand | The copy shows on hover and on focus; where nothing hovers it stays shown. |
 | Three queue looks | The queue button is idle, queued or inert for a plan entry, and its label names the act. |
@@ -735,6 +737,21 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
 
 - **Status pill:** status as coloured text was tried and dropped: the pill
   reads faster down a long list and is the control people already know.
+- **Done in a plan is filled:** a plan reads as finished work at a glance only
+  if its done rows stand out from its open ones (local ADR 0072 §5). The badge
+  takes `color-success` as its surface and `color-border-strong` as its edge,
+  per `color-scheme.md#badge-and-chip-tones`. It sits inside the row button, so
+  pressing it opens the entry; the checkbox, not the badge, changes the state.
+  A done row outside a plan keeps its status pill.
+- **Plan task row:** left to right, the completion checkbox, the row button,
+  then the pull request link and the trailing slot (local ADR 0072 §5).
+  - The checkbox is the one every task row has, per
+    [Task Rows](#task-rows); a plan changes nothing about checking a task off.
+  - The link names the latest pull request and its state, merged or open.
+    More pull requests than one show as `+n` after it, with the rest on its
+    tooltip.
+  - The link sits beside the row button, never inside it: an interactive
+    element nested in a button has no keyboard path of its own.
 - **Copy on demand:** a row a pointer hovers shows the copy then; a keyboard
   reaching it shows it on focus. A copy refused on a blocked row stays dimmed,
   as on any row.

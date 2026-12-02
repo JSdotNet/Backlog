@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// The window's task rows as <see cref="ITaskLookup"/> matches over them: one
 /// <see cref="TaskLookupCandidate"/> per row with an id, each id once (local ADR 0042,
 /// V8). <see cref="TasksDesktopState"/> builds them, here because a GitHub-linked task's
-/// issue is read with <see cref="GitHubConnector.ConnectorId"/>, which the Tasks core
+/// issue is read with <see cref="GitHubIssueSource.Id"/>, which the Tasks core
 /// does not see.
 /// </summary>
 internal static class TaskLookupCandidates
@@ -47,7 +47,7 @@ internal static class TaskLookupCandidates
     /// </summary>
     public static TaskIssueReference? GitHubIssueOf(string? connectorId, string? target, string? displayKey, string? url)
     {
-        if (!string.Equals(connectorId, GitHubConnector.ConnectorId, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!string.Equals(connectorId, GitHubIssueSource.Id, StringComparison.OrdinalIgnoreCase)) return null;
         if (string.IsNullOrWhiteSpace(target)) return null;
 
         var key = (displayKey ?? string.Empty).Trim();

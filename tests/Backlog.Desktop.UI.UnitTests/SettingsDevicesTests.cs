@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Adapters.Sync;
 ﻿using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
@@ -7,8 +8,8 @@ using Bunit;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Sessions;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions;
@@ -22,6 +23,8 @@ using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -1803,7 +1806,7 @@ public sealed class SettingsDevicesTests
         testContext.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         testContext.Services.AddSingleton<IUsageResetSettings>(
-            new UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         testContext.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         testContext.Services.AddSingleton(new AzureFoundrySettingsStore(Path.Combine(root, "azure", "azure-foundry.json")));
@@ -1856,8 +1859,8 @@ public sealed class SettingsDevicesTests
 
             testContext.Services.AddSingleton(_ => new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskReplicaMerge(tasks),
-                tasks,
+                new TaskFeedMerge(new TaskReplication(tasks)),
+                new TaskReplication(tasks),
                 syncState,
                 credentials,
                 TimeProvider.System));

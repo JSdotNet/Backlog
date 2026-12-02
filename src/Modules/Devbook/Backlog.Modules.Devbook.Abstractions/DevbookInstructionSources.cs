@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Devbook;
+
 namespace Backlog.Modules.Devbook.Abstractions;
 
 /// <summary>

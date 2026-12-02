@@ -3,16 +3,28 @@ using Backlog.UI.Components.Diagrams.C4;
 
 namespace Backlog.Desktop.UI.Devbook;
 
-/// <summary>One numbered arc42 chapter on the architecture surface's chapter list, with
+/// <summary>One arc42 chapter, or a building block's own file, on the architecture surface's chapter list, with
 /// the counts its badges carry.</summary>
 /// <param name="Number">The two digits its file name opens with, or null for a file
 /// that has none — a building block's own file.</param>
 /// <param name="Views">The C4 views that say they document it.</param>
-/// <param name="Decisions">On the chapter that holds the architecture decisions (09),
-/// how many ADRs there are; zero on every other.</param>
-/// <param name="Debt">On the chapter that holds the risks and technical debt (11), how
-/// many TDRs there are; zero on every other.</param>
-public sealed record Arc42SurfaceChapter(string Path, string? Number, string Title, int Views, int Decisions, int Debt);
+public sealed record Arc42SurfaceChapter(string Path, string? Number, string Title, int Views)
+{
+    private const string BuildingBlockPrefix = "Building Block:";
+
+    /// <summary>Whether it is a building block's own file, which the surface lists under
+    /// the building block view (05) rather than among the numbered chapters.</summary>
+    public bool BuildingBlock { get; init; }
+
+    /// <summary>What its line reads: the title, without the "Building Block:" the list
+    /// it stands in already says.</summary>
+    public string Label =>
+        BuildingBlock
+        && Title.StartsWith(BuildingBlockPrefix, StringComparison.OrdinalIgnoreCase)
+        && Title[BuildingBlockPrefix.Length..].Trim() is { Length: > 0 } name
+            ? name
+            : Title;
+}
 
 /// <summary>One decision or debt record on the surface's lists.</summary>
 /// <param name="Number">The number its file name opens with or, for a file that has
@@ -85,10 +97,13 @@ public sealed record Arc42FindHit(Arc42FindKind Kind, string Key, string Label, 
 /// </summary>
 public static class Arc42Surface
 {
-    /// <summary>The arc42 chapter whose badge counts the ADRs.</summary>
+    /// <summary>The arc42 chapter the building blocks' own files are listed under.</summary>
+    public const string BuildingBlocksChapter = "05";
+
+    /// <summary>The arc42 chapter the decision log is listed under.</summary>
     public const string DecisionsChapter = "09";
 
-    /// <summary>The arc42 chapter whose badge counts the TDRs.</summary>
+    /// <summary>The arc42 chapter the debt records are listed under.</summary>
     public const string DebtChapter = "11";
 
     /// <summary>The numbered chapters, in file order, then any other chapter file — a
@@ -99,23 +114,23 @@ public static class Arc42Surface
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(c4);
 
-        var decisions = Decisions(catalog).Count(record => !record.Guideline);
-        var debt = Debt(catalog).Count;
-
         return
         [
             .. catalog.Documents
                 .Where(IsChapter)
                 .Select(document =>
                 {
-                    var number = C4ElementInspection.NumberOf(document.Path);
+                    // A building block is never a numbered chapter, whatever its file name opens with.
+                    var block = Arc42DevbookCatalog.IsBuildingBlock(document.Path);
+                    var number = block ? null : C4ElementInspection.NumberOf(document.Path);
                     return new Arc42SurfaceChapter(
                         document.Path,
                         number,
                         C4ElementInspection.WithoutNumber(document.Title),
-                        c4.Views.Count(view => view.Documented(document.Path)),
-                        number == DecisionsChapter ? decisions : 0,
-                        number == DebtChapter ? debt : 0);
+                        c4.Views.Count(view => view.Documented(document.Path)))
+                    {
+                        BuildingBlock = block
+                    };
                 })
                 .OrderBy(chapter => chapter.Number is null)
                 .ThenBy(chapter => C4ViewEntry.FileOf(chapter.Path), StringComparer.OrdinalIgnoreCase)

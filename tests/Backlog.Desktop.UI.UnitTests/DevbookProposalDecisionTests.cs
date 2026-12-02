@@ -1,10 +1,14 @@
-using Backlog.Infrastructure.Devbook.Fingerprints;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
 using Backlog.Infrastructure.GitHub;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

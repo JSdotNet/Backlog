@@ -1,8 +1,9 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Goals.Adapters.FileSystem;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Goals.Abstractions;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Results;
@@ -223,8 +224,8 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskReplicaMerge(tasks, iteration: Store),
-                tasks,
+                new TaskFeedMerge(new TaskReplication(tasks), iteration: Store),
+                new TaskReplication(tasks),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 Clock,

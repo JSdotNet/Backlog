@@ -6,7 +6,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <para>
 /// Plain strings, because this project may not see the Notifications context's
 /// abstractions (<c>ModuleBoundaryTests</c>). The adapter that does — the remark store's
-/// decorator in <c>Backlog.Infrastructure.Devbook</c> — builds the subject from these, and
+/// decorator in <c>Backlog.Modules.Devbook</c> — builds the subject from these, and
 /// so does whatever publishes about a remark.
 /// </para>
 /// </summary>

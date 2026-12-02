@@ -9,8 +9,8 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// without changing a single edge, because a second caller arrived that may not
 /// see the aggregate. Local ADR 0012 §5 says the MCP <c>transition</c> tool
 /// "consults it rather than carrying a copy of the graph", and the tool classes
-/// sit in <c>Backlog.Infrastructure.Mcp</c>, whose own csproj forbids referencing
-/// a module implementation. Published from the abstractions project, the rule is
+/// sit in <c>Backlog.Modules.Work.Adapters</c>, which may not reference a module's
+/// implementation beside its own (local ADR 0074 §4). Published from the abstractions project, the rule is
 /// reachable from both sides and still stated in exactly one place.
 /// </para>
 /// <para>

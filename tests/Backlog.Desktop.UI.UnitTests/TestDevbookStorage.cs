@@ -1,7 +1,5 @@
 using System.Runtime.CompilerServices;
-
-using Backlog.Infrastructure.Devbook;
-
+using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>

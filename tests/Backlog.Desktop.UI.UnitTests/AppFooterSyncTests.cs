@@ -1,11 +1,12 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.KnowledgeEvents;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Work.Tasks;
@@ -273,8 +274,8 @@ public sealed class AppFooterSyncTests
         context.Services.AddSingleton(activity);
         context.Services.AddSingleton(_ => new TaskSyncSession(
             new TaskSyncClient(http),
-            new TaskReplicaMerge(tasks, activity: activity),
-            tasks,
+            new TaskFeedMerge(new TaskReplication(tasks), activity: activity),
+            new TaskReplication(tasks),
             state,
             credentials,
             TimeProvider.System,
@@ -330,8 +331,8 @@ public sealed class AppFooterSyncTests
 
         private string Page()
         {
-            var echo = TaskReplicaMerge.ToChange(mine);
-            var theirs = TaskReplicaMerge.ToChange(new TaskItem("From the other machine", string.Empty, EntryType.Task));
+            var echo = TaskReplicaDocuments.ToChange(mine);
+            var theirs = TaskReplicaDocuments.ToChange(new TaskItem("From the other machine", string.Empty, EntryType.Task));
 
             return JsonSerializer.Serialize(new
             {

@@ -25,7 +25,6 @@ public class AzureFoundryAdapterTestPlacementTests
         "AzureFoundryTests.cs",
         "AzureFoundryCostClientTests.cs",
         "AzureFoundryRegistrationTests.cs",
-        "AzureFoundryInsightsAdapterRegistrationTests.cs",
         "AzureFoundryPlanFixtureTests.cs",
         "FoundryMessagesTests.cs"
     ];

@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sync.DomainModels;
 /// to the copy the other had pulled an hour earlier. The first desktop then
 /// took the older copy over its own pushed one, because the replica is
 /// authoritative for anything a device has already sent
-/// (<c>AnnotationReplicaMerge.ShouldApply</c>).
+/// (<c>DevbookAnnotationReplication.ShouldApply</c> in <c>Backlog.Modules.Devbook</c>).
 /// </para>
 /// <para>
 /// The rule is on the device stamp and not on arrival order, because an echo

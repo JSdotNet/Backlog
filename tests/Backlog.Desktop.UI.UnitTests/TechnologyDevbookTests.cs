@@ -2,6 +2,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.UI.Components.Diagrams;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

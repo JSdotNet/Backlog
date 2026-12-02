@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Infrastructure.FileSystem.Tasks;
+using Backlog.Modules.Goals.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;

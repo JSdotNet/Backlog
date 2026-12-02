@@ -3,11 +3,19 @@ using Backlog.Infrastructure.GitHub;
 
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 
 public sealed partial class DevbookMenu(IDevbookFolderSource source)
 {
+    /// <summary>The path of the Domain area's Context map row. The row is
+    /// synthesised: after devbook contract 39 it stands for the map drawn from the
+    /// C4 workspace, with no file behind it; before it, a legacy
+    /// <c>context-map.md</c> still sits there. The menu builds and sorts the row on
+    /// this path, and the pane opens Domain on it.</summary>
+    public const string ContextMapRowPath = "context-map.md";
+
     /// <summary>Re-published from the folder source so an open pane can rebuild
     /// its menu when the configured folder moves. The four knowledge stores
     /// forward it the same way; this is the one the pane subscribes to, and the
@@ -522,7 +530,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         string areaKey,
         CancellationToken cancellationToken)
     {
-        const string file = "context-map.md";
+        const string file = ContextMapRowPath;
         if (children.Any(child => string.Equals(child.Path, file, StringComparison.OrdinalIgnoreCase))) return children;
         var contexts = children.Where(child => IsBoundedContext(tree, root, child)).ToList();
         if (contexts.Count < 2 || !HasWorkspaceBeside(tree, root)) return children;
@@ -710,9 +718,9 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             }
 
             if (string.Equals(areaKey, "domain", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(node.Path, "context-map.md", StringComparison.OrdinalIgnoreCase))
+                && string.Equals(node.Path, ContextMapRowPath, StringComparison.OrdinalIgnoreCase))
             {
-                return "00-context-map.md";
+                return "00-" + ContextMapRowPath;
             }
 
             // `.ai` declares no order: its root is the adoption map by convention

@@ -130,6 +130,31 @@ flowchart TB
   PCRegistry -.->|WoL relay| SyncAPI
 ```
 
+### Project layout
+
+```meta
+related: [".devbook/arc42/adr/0074-infrastructure-is-organised-by-technology-never-by-context.md", ".devbook/arc42/adr/0064-data-access-stays-in-infrastructure-adapters-without-ef-core-or-an-outbox.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md"]
+```
+
+Every container is composed from the same kinds of project. Infrastructure is organised by technology and knows no context; each context keeps its rules, its adapters and its screens under `src/Modules/<Context>/` (local ADR 0074).
+
+| Project | Holds | May reference |
+| --- | --- | --- |
+| `Backlog.Infrastructure.<Technology>`, under `src/Infrastructure/`: AzureFoundry, Claude, Copilot, Cosmos, FileSystem, GitHub, Mcp, Sqlite, Web | Context-free code: clients and connections, the SQLite open and bootstrap runner, file-store primitives, readers that return the technology's own model. It answers no module port, and no folder or namespace in it names a context. | `Backlog.SharedKernel`, other technology projects |
+| `Backlog.Modules.<C>` | The context's rules. | its `.Abstractions`, other modules' `.Abstractions` |
+| `Backlog.Modules.<C>.Abstractions` | The ports and contracts other projects see. | `Backlog.SharedKernel` |
+| `Backlog.Modules.<C>.Contracts.*` | A surface published beyond the ports: screens to embed, a database reader. | its own context's projects, technology projects |
+| `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`, `AzureFoundry/`. | its module and `.Abstractions`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
+| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0067). | its module, `.Abstractions` and `.Adapters`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
+| composition roots | The desktop, phone, service and harness heads. | every `.Adapters` they register |
+
+`tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, an adapters project references only its module and published surfaces, and a module references neither its adapters nor a technology. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
+
+- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook.Adapters/Roslyn/`, Azure Maps in `Backlog.Modules.Events.Adapters/AzureMaps/`, Spec Manager in `Backlog.Modules.Work.Adapters/SpecManager/`, and Blob Storage, Notification Hubs and Web PubSub in `Backlog.Modules.Sync.Api.Adapters`.
+- **Sync has two deployables**, so two adapters projects: `Backlog.Modules.Sync.Adapters`, the client on the desktop and the phone, and `Backlog.Modules.Sync.Api.Adapters`, the service's stores and channels.
+- **Devbook publishes two contracts.** `Backlog.Modules.Devbook.Contracts.UI` holds the pane, atlas and Lobes other contexts' screens embed. `Backlog.Modules.Devbook.Contracts.Database` holds the devbook database's reader: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher`. The Brain's and Work's adapters read the database through it; the builder and the refresher stay in `Backlog.Modules.Devbook.Adapters`.
+- **Values a technology project carries for a context** live in the shared kernel: the GitHub settings hold each repository's devbook folders as `DevbookFolderSetting` and `DevbookSourceKind`, from `Backlog.SharedKernel.Devbook`.
+
 ## Desktop App
 
 ```meta
@@ -172,6 +197,10 @@ graph TB
       Events["Backlog.Modules.Events\n(knowledge events, series,\nharvest task worker)"]
       Calendar["Backlog.Modules.Calendar\n(Tasks, Plans and Events layer policies,\nno data of its own)"]
       Goals["Backlog.Modules.Goals\n(goals, impediments, stand-up)"]
+      Devbook["Backlog.Modules.Devbook\n(chapter format, write guard, remarks)"]
+      Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
+      Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
+      DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
     end
 
     subgraph "Background workers"
@@ -180,20 +209,23 @@ graph TB
       McpWorker["McpServerWorker"]
     end
 
-    subgraph "Adapters (Backlog.Infrastructure.*)"
-      Sqlite["Infrastructure.Sqlite\n(backlog.db: tasks, roadmap,\ngoals_goals, goals_impediments,\ninbox_items, inbox_lists, inbox_groups,\nevents_knowledge_events, events_series)"]
-      FileSystem["Infrastructure.FileSystem\n(InboxBacklogTarget, InboxEventTarget,\nEventsTaskTarget, EventsCalendarEvents,\nRoadmapCalendarPlans, TasksCalendarTasks,\nbackups)"]
-      BrainInfra["Infrastructure.Brain\n(EventsBrainNotes)"]
-      DevbookInfra["Infrastructure.Devbook\n(devbook database in app storage)"]
-      SyncClient["Infrastructure.Sync\n(Sync Client, optional)"]
+    subgraph "Context adapters (Backlog.Modules.*.Adapters)"
+      BrainInfra["Modules.Brain.Adapters\n(Brain folder, EventsBrainNotes)"]
+      DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
+      DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
+      SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
+      CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
+    end
+
+    subgraph "Technology (Backlog.Infrastructure.*)"
+      Sqlite["Infrastructure.Sqlite\n(backlog.db: the open and stamp,\nbootstrap runner, change journal)"]
+      FileSystem["Infrastructure.FileSystem\n(workspace files, backups)"]
       Mcp["Infrastructure.Mcp\n(MCP server, loopback only)"]
-      CaptureInfra["Infrastructure.Capture\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
-      Foundry["Infrastructure.AzureFoundry\n(IInboxPlanDrafter, IInboxTriageAdvisor,\nAsk AI)"]
+      Web["Infrastructure.Web\n(feed, HTML, schema.org readers)"]
+      Foundry["Infrastructure.AzureFoundry\n(chat, embeddings, Ask AI)"]
       Claude["Infrastructure.Claude"]
       Copilot["Infrastructure.Copilot"]
       GitHubInfra["Infrastructure.GitHub"]
-      DevPcInfra["Infrastructure.DevPc"]
-      SessionsInfra["Infrastructure.Sessions"]
     end
   end
 
@@ -209,40 +241,44 @@ graph TB
   InboxUI -->|Abstractions| Inbox
   InsightsUI -->|Abstractions| Insights
   CaptureUI -->|Abstractions| Capture
-  ToolsUI -->|DevPc.Abstractions| DevPcInfra
-  SessionsUI -->|Sessions.Abstractions| SessionsInfra
+  ToolsUI -->|Abstractions| DevPc
+  SessionsUI -->|Abstractions| Sessions
   SyncUI -->|pairing, sync loops| SyncClient
   EventsUI -->|Abstractions| Events
   CalendarUI -->|Abstractions| Calendar
   GoalsUI -->|Abstractions| Goals
   Goals --> Sqlite
-  FileSystem -->|"IGoalsTaskSource, IGoalPullRequestReader"| Goals
+  Goals -->|"IGoalsTaskSource (Goals.Adapters)"| Work
+  Goals -->|"IGoalPullRequestReader (Goals.Adapters)"| RepoMgmt
+  Work -->|"ILinkedPullRequestStates (Work.Adapters)"| RepoMgmt
   Shell -->|IPullRequests| RepoMgmt
 
   WorkUI --> Copilot & GitHubInfra
   DevbookUI --> DevbookInfra & Copilot & GitHubInfra
   DevbookUI -->|publishes the pane to a mode| DevbookContractsUI
   BrainUI -->|IDevbookPaneMode| DevbookContractsUI
+  BrainUI & BrainInfra -->|reads the Brain database| DevbookDb
+  DevbookInfra -->|builds| DevbookDb
 
   Work --> Sqlite
+  Work -->|"pace, view choices, project notes\n(Work.Adapters/FileSystem)"| FileSystem
   Inbox --> Sqlite
-  Inbox -->|IInboxBacklogTarget| FileSystem
-  FileSystem -->|ITaskItems| Work
-  Inbox -->|IInboxPlanDrafter, IInboxTriageAdvisor| Foundry
-  Claude -->|Insights.Abstractions| Insights
-  GitHubInfra -->|IPullRequestSource, IRegisteredRepositories| RepoMgmt
-  FileSystem -->|"IPullRequests for Tasks and Goals, ISettledPullRequestStore"| RepoMgmt
+  Inbox -->|"IInboxBacklogTarget (Inbox.Adapters)\nover ITaskItems"| Work
+  Inbox -->|"IInboxPlanDrafter, IInboxTriageAdvisor\n(Inbox.Adapters)"| Foundry
+  Insights -->|"spend sources (Insights.Adapters)"| Claude
+  RepoMgmt -->|"IPullRequestSource, IRegisteredRepositories\n(Repositories.Adapters)"| GitHubInfra
+  RepoMgmt -->|"ISettledPullRequestStore\n(Repositories.Adapters)"| FileSystem
 
   Events --> Sqlite
-  Events -->|IEventTaskTarget| FileSystem
+  Events -->|"IEventTaskTarget (Events.Adapters)"| Work
   Events -->|IEventBrainNotes| BrainInfra
-  Inbox -->|IInboxEventTarget| FileSystem
-  FileSystem -->|IKnowledgeEvents, IKnowledgeEventReader| Events
-  Calendar -->|ICalendarTasks, ICalendarEvents, ICalendarPlans| FileSystem
-  FileSystem -->|"rollup, pace, actual hours"| Work
+  Inbox -->|"IInboxEventTarget (Inbox.Adapters)"| Events
+  Calendar -->|"ICalendarTasks, ICalendarPlans\n(Calendar.Adapters)"| Work
+  Calendar -->|"ICalendarEvents (Calendar.Adapters)"| Events
 
   Capture -->|ICaptureDelivery| CaptureInfra
-  CaptureInfra --> Sources
+  CaptureInfra --> Web
+  Web --> Sources
   CaptureInfra -->|IInboxIntake| Inbox
 
   SyncWorkers --> SyncClient
@@ -253,7 +289,7 @@ graph TB
 
   McpCallers -->|HTTP on 127.0.0.1 / ::1| Mcp
   McpWorker --> Mcp
-  Mcp -->|"tool groups, one context's Abstractions each"| Work & Inbox & Goals & Events & DevbookInfra & SessionsInfra
+  Mcp -->|"tool groups from each .Adapters/Mcp,\none context's Abstractions each"| Work & Inbox & Goals & Events & Devbook & Sessions
 
   GitHubInfra --> GitHub
   Foundry --> FoundryApi
@@ -261,11 +297,11 @@ graph TB
 
 Capture sources and background workers run inside the desktop process, so external credentials stay on the machine. `MauiProgram` starts the sync, backup and MCP workers at launch.
 
-**Local task store** is `Backlog.Infrastructure.Sqlite`, which holds the `backlog.db` tables [SQLite](../tech/shared.md#sqlite) lists (local ADR 0003). Its `RootedSqlite*` repositories bind them to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
+**Local task store** is the one `backlog.db` (local ADR 0003). `Backlog.Infrastructure.Sqlite` holds the file, the open and its per-owner stamp (local ADR 0006), the bootstrap runner and the change journal, and references no module (local ADR 0074 §1). The tables [SQLite](../tech/shared.md#sqlite) lists and the repositories over them live in each context's `Backlog.Modules.<Context>.Adapters/Sqlite` — Work, Goals, Inbox, Notifications, Events and Sessions. Each registers its setup as a `SqliteBootstrap`, which the runner sets up in one order when a host starts, and its journalled kinds, through which the shared journal reads and restores a row it does not own. Their `RootedSqlite*` repositories bind the tables to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
 
 **Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
 
-**MCP server** is `Backlog.Infrastructure.Mcp`, hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
+**MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
 
 ### MCP channel
 
@@ -273,55 +309,60 @@ Capture sources and background workers run inside the desktop process, so extern
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/05-building-block-view.md"]
 ```
 
-The MCP server is a channel, like the desktop shell, and not a context (local ADR 0073 §6). It owns no domain data. Each tool group is one `[McpServerToolType]` class, listed in `BacklogMcpTools.Groups` with the feature key that switches it, and passes a call to one context's Abstractions. Each context chapter's **Over MCP** section names its groups, or says it has none.
+The MCP server is a channel, like the desktop shell, and not a context (local ADR 0073 §6). It owns no domain data. Each tool group is one `[McpServerToolType]` class and passes a call to one context's Abstractions. A context's groups ship from its own `Backlog.Modules.<Context>.Adapters/Mcp`, as its screens ship from its `.UI` (local ADR 0074 §2). Each adapters project declares one `<Context>McpTools` set: its groups with the feature key that switches each, the scope each tool needs and the notice each write raises. `BacklogMcpTools` in `Backlog.Desktop.UI` composes the sets into one `McpToolCatalog`. Both hosts register the server from that catalog. `McpToolNameSetTests` pins the tool names it serves. Each context chapter's **Over MCP** section names its groups, or says it has none.
 
 ```mermaid
 flowchart LR
   Agents["MCP clients\n(agents, IDE extensions)"]
 
-  subgraph Channel["MCP channel — Backlog.Infrastructure.Mcp (loopback only)"]
-    Own["The channel's own\nGrantTools, AccessTools (grants and scopes)\nChangeTools (change journal)"]
-    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · EventTools · NotificationTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+  subgraph Channel["MCP channel (loopback only)"]
+    Own["Backlog.Infrastructure.Mcp\ncatalog, gating, ToolArguments\nGrantTools, AccessTools, WindowTools"]
+    Catalog["Backlog.Desktop.UI\nBacklogMcpTools composes the sets"]
+  end
+
+  subgraph Adapters["Each context's .Adapters/Mcp"]
+    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
     Composed["Two contexts each\nTrackerTools (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
-    Shell["WindowTools (desktop shell)"]
   end
 
   Agents -->|"HTTP on 127.0.0.1 / ::1"| Own
-  Own -->|grant and scope checked| Single & Composed & Shell
-  Single -->|Abstractions| Contexts["Work, Goals, Inbox, Devbook,\nEvents, Notifications, Sessions"]
+  Catalog -->|registers| Single & Composed
+  Own -->|grant and scope checked| Single & Composed
+  Single -->|Abstractions| Contexts["Work, Goals, Inbox, Devbook, Brain,\nEvents, Notifications, Sessions"]
   Composed -->|both contexts' Abstractions| Contexts
-  Own -->|propose_restore| Notif["Notifications.Abstractions"]
 ```
 
-- **The channel's own groups.** `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal through Notifications (local ADR 0071). None of them is a context's.
+- **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `WindowTools` (`open_window`) opens a registered surface (local ADR 0043 §7). None of them is a context's.
+- **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0071).
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Goals' groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
-- **The contexts with no group** are Brain (a `#brain` scope on `DevbookTools`), Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory` and never registers one.
+- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0040).
+- **The contexts with no group** are Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
-**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Infrastructure.FileSystem` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file and its replica store, the roadmap's view choices, and the actual hours.
+**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work.Adapters/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0074 §3).
 
-Module UI projects reference adapters directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references `Backlog.Infrastructure.Devbook` (local ADR 0015). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0042 §8).
+Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own `Backlog.Modules.Devbook.Adapters` (local ADR 0015). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0042 §8).
 
-**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. `Backlog.Infrastructure.GitHub` answers its source ports. `Backlog.Infrastructure.FileSystem` keeps its settled pull requests and translates its contract for Tasks (`ILinkedPullRequestStates`) and Goals (`IGoalPullRequestReader`). Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
+**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. Its own `Backlog.Modules.Repositories.Adapters` answers its source ports under `GitHub/`, over `Backlog.Infrastructure.GitHub`, and keeps its settled pull requests under `FileSystem/`. Tasks and Goals translate its contract in their own adapters: `ILinkedPullRequestStates` in `Backlog.Modules.Work.Adapters`, `IGoalPullRequestReader` in `Backlog.Modules.Goals.Adapters`. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
-**Goals** is `Backlog.Modules.Goals`, with its `.Abstractions` and `.UI` (local ADRs 0035, 0073 §4): goals, impediments and the stand-up. Its stores are the `goals_goals` and `goals_impediments` tables in `backlog.db`; a file from before the rename has its `progress_goals` and `progress_impediments` rows copied over on first open (local ADR 0073 §10). Its `.UI` draws the Goals view and the weekly review. It reads tasks through `GoalsTaskSource` and pull requests through `RepositoriesGoalPullRequests`, both in `Backlog.Infrastructure.FileSystem/Goals/`, and never sees Tasks.
+**Goals** is `Backlog.Modules.Goals`, with its `.Abstractions` and `.UI` (local ADRs 0035, 0073 §4): goals, impediments and the stand-up. Its stores are the `goals_goals` and `goals_impediments` tables in `backlog.db`; a file from before the rename has its `progress_goals` and `progress_impediments` rows copied over on first open (local ADR 0073 §10). Its `.UI` draws the Goals view and the weekly review. It reads tasks through `GoalsTaskSource` and pull requests through `RepositoriesGoalPullRequests`, both in `Backlog.Modules.Goals.Adapters/FileSystem/`, and never sees Tasks' implementation.
 
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0050). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 
-- `EventsTaskTarget`, in `Backlog.Infrastructure.FileSystem/Events/`, answers `IEventTaskTarget` over Tasks' `ITaskItems`. It is the one place a prep or harvest task becomes entry text.
-- `EventsBrainNotes`, in `Backlog.Infrastructure.Brain`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
-- `InboxEventTarget`, in `Backlog.Infrastructure.FileSystem/Inbox/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
+- `EventsTaskTarget`, in `Backlog.Modules.Events.Adapters/FileSystem/`, answers `IEventTaskTarget` over Tasks' `ITaskItems`. It is the one place a prep or harvest task becomes entry text.
+- `EventsBrainNotes`, in `Backlog.Modules.Brain.Adapters`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
+- `InboxEventTarget`, in `Backlog.Modules.Inbox.Adapters/FileSystem/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
 
-The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskReplicaMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
+The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskFeedMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
 
-**Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0055). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0056). Adapters in `Backlog.Infrastructure.FileSystem/Calendar/` answer its ports:
+**Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0055). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0056). Its own `Backlog.Modules.Calendar.Adapters`, under `FileSystem/`, answers its ports (local ADR 0074 §2):
 
 - `TasksCalendarTasks` answers `ICalendarTasks` over Tasks' `ITaskItems`, `ITaskStore` and `ITaskChangeSignal`. In a host with no Tasks module, `NoCalendarTasks` answers it, and the Calendar draws plans and events alone.
 
-- `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlans` and `ICalendarCapacity` over Work's plan ports. They stay adapters: their other end is the Calendar, not Work.
+- `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlans` and `ICalendarCapacity` over Work's plan ports. They are the Calendar's adapters: their other end is the Calendar, not Work.
 - `EventsCalendarEvents` answers `ICalendarEvents` over Events' `IKnowledgeEventReader`. With the `events` area off it reads nothing, and the Calendar offers no events.
 
-**Devbook database** is `Backlog.Infrastructure.Devbook`: the C# builder that indexes a repository's devbook folders and the read-only reader over the result. It indexes:
+**Devbook database** is two projects: the C# builder and its refresher, under `Backlog.Modules.Devbook.Adapters/Sqlite/`, which index a repository's devbook folders, and the read-only reader over the result, `DevbookDatabase` in `Backlog.Modules.Devbook.Contracts.Database`. The builder indexes:
 
 - the chapters;
 - the reference graph;
@@ -333,19 +374,19 @@ The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKno
 
 The `demo` and `demo_link` tables (schema 5) pair each `*.demo.html` with its page by name and with every chapter whose `demo` field names it. `DevbookReadingConvention`, in the Devbook module's Abstractions, holds the pairing rule that the builder, the MCP chapter read and the Domain devbook pane share. Each identifier a chapter's `tests` field names is a `tests` row of `node_attribute` (schema 6), read through `DevbookDatabase.Attributes("tests")`, so the Domain view can tell a proved requirement from one no test is linked to (local ADR 0047). `tools/devbook/build-database.mjs` writes the same tables, and `DevbookBuilderParityTests` compares the two writers.
 
-`Backlog.Infrastructure.Devbook` also reads the Code level of the C4 zoom surface (local ADR 0046 §3). `Code/CSharpCodeReader` parses every `*.cs` under a component's folder, `bin/` and `obj/` left out, with Roslyn syntax trees and never a compilation. It returns the types with their public members and the members of every accessibility, and the uses between types it can see by name. It merges a partial type by name. It reads on demand, keeps each folder's model while every file keeps its path, size and modification time, and writes nothing to the devbook database.
+`Backlog.Modules.Devbook.Adapters` also reads the Code level of the C4 zoom surface (local ADR 0046 §3). `Roslyn/CSharpCodeReader` parses every `*.cs` under a component's folder, `bin/` and `obj/` left out, with Roslyn syntax trees and never a compilation. It returns the types with their public members and the members of every accessibility, and the uses between types it can see by name. It merges a partial type by name. It reads on demand, keeps each folder's model while every file keeps its path, size and modification time, and writes nothing to the devbook database.
 
 Devbook.UI's `C4DevbookCode` hands it the folders a building block names in `code`, spelled from the repository root. It maps the model for `C4CodeView` in the component library: class boxes laid out by `C4LayoutEngine`, and a type panel with the component's decision records. A component no building block names code for stops at level 3, and a branch snapshot carries no source to read. The Devbook component's own block, [`building-blocks/devbook.md`](building-blocks/devbook.md), names its code folder; the [building-blocks index](building-blocks/README.md) lists every block.
 
-The same builder reads the Brain (local ADR 0026) under `DevbookCorpusKind.Brain`:
+The same builder reads the Brain (local ADR 0026) under `BrainCorpusProfile`, which `Backlog.Modules.Brain.Adapters` derives from the Devbook Abstractions' `DevbookCorpusProfile`:
 
 ```mermaid
 flowchart LR
   Settings["IBrainSettings\n(BrainFolder)"]
-  Watch["BrainFolderWatch\n(Infrastructure.FileSystem)"]
-  Refresher["DevbookDatabaseRefresher\n.WatchBrain"]
+  Watch["BrainFolderWatch\n(Brain.Adapters)"]
+  Refresher["IDevbookDatabaseRefresher\n.WatchBrain"]
   Conventions["BrainConventions\n(declared areas + top folders\nholding a note, minus Ignore)"]
-  Builder["Devbook builder\n(DevbookCorpusKind.Brain)"]
+  Builder["Devbook builder\n(BrainCorpusProfile)"]
   Db[("Brain database\n(app storage)")]
   Source["BrainFolderSource\n(IBrainFolderSource, key brain)"]
   Pane["Devbook pane"]
@@ -360,10 +401,10 @@ flowchart LR
   Source --> Pane
 ```
 
-- **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Devbook Abstractions) resolves (local ADR 0026 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
-- **A port of its own.** `BrainFolderSource` resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource`. The pane reads it through `IBrainFolderSource`, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddDevbookAdapters` builds the source over `IBrainSettings.BrainFolder`.
+- **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Abstractions) resolves (local ADR 0026 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
+- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain.Adapters`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's adapters. The pane reads it through `IBrainFolderSource` in the Brain Abstractions, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
 - **The watch.** Both heads resolve `BrainFolderWatch` after `Build()` and call `Start()`. It raises the source's `Changed` after a setting change or a Brain rebuild.
-- **Its own root.** `DevbookDatabaseLocation` records the folder as a Brain, with its own database in app storage. `BrainConflictCopies` (Abstractions) finds OneDrive conflict pairs from note names alone.
+- **Its own root.** `BrainDatabaseLocation`, in the Brain's adapters, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts.Database`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Abstractions) finds OneDrive conflict pairs from note names alone.
 - **Parity.** `tools/devbook/brain.mjs` is the Node side of the same convention, compared on a Brain fixture.
 
 The `repo:` edges are read back by four readers (local ADR 0027 §6):
@@ -389,12 +430,12 @@ flowchart LR
   Resolver --> Lobes
 ```
 
-- **Forward links.** `BrainRepoLinkResolver`, in the Devbook UI, asks whether this machine has the link's alias and section. The shell opens the chapter through the `DevbookOpenRequest` a task's reference takes.
-- **Backlinks.** `BrainBacklinkReader`, in `Backlog.Infrastructure.Devbook`, answers `IBrainBacklinks` from the Brain's database; `BrainBacklinksBox` asks it for the chapter on screen.
+- **Forward links.** `BrainRepoLinkResolver`, in the Brain UI, asks whether this machine has the link's alias and section. The shell opens the chapter through the `DevbookOpenRequest` a task's reference takes.
+- **Backlinks.** `BrainBacklinkReader`, in `Backlog.Modules.Brain.Adapters`, answers `IBrainBacklinks` from the Brain's database; `BrainBacklinksBox` asks it for the chapter on screen.
 - **The atlas.** `DevbookAtlasReader.ReadBrain` gives every `repo:` target a node and each link a `repo-link` edge labelled with the alias, dashed where it does not resolve. `GraphAtlas` draws an edge's optional `label` and `dashed`.
 - **The Lobes atlas.** `DevbookAtlasService.ReadLobesAsync` reads the Brain's database and the devbook database of every repository alias it is handed, nothing else. `DevbookLobesReader` gives each node a scope, a region and a kind by the mappings of [Lobes atlas](../domain/brain/features.md#lobes-atlas). A `repo:` link resolves through `BrainRepoLinkResolver` to that devbook's chapter node, both spellings folded. An unfollowable link is a ghost chapter; an alias not handed in is a ghost scope. Each scope counts its nodes per region and the Brain notes linking into it.
 
-The same project reads scenarios files outside the database. `Scenarios/` ports devbook's scenarios-file parser and journey signature (each `##` journey of a `scenarios.md` or `scenarios.<name>.md` with its `###` parts), held to devbook's shared vector by `ScenarioSignatureVectorTests`. It also reads each journey's committed `run.json` in all three versions and devbook's `_meta/scenarios.json` register at schema 2, with the disk reads behind them.
+Devbook's adapters also read scenarios files outside the database. `FileSystem/Scenarios/` ports devbook's scenarios-file parser and journey signature (each `##` journey of a `scenarios.md` or `scenarios.<name>.md` with its `###` parts), held to devbook's shared vector by `ScenarioSignatureVectorTests`. It also reads each journey's committed `run.json` in all three versions and devbook's `_meta/scenarios.json` register at schema 2, with the disk reads behind them.
 
 The Devbook UI's `DevbookScenarioStore` keeps one catalog per repository from those reads. The menu, the Domain panel, every chapter's `scenario:` images and a task entry's text draw from it; the Tasks pane may not reach it directly. The shell answers the pane's `DevbookImagesFor` parameter from `DevbookScenarioImageSources`, one `IDevbookImageSource` per repository over the same store. `IDevbookImageSource` lives in the component library, so Work.UI references no Devbook project. Outside a devbook document, `MarkdownView` asks that source about images only.
 
@@ -412,9 +453,9 @@ A followed reference's `#anchor` reaches a scenarios file as a `DevbookFocus`, p
 - create plan;
 - the list and group organiser.
 
-The Inbox reaches Tasks only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Infrastructure.FileSystem` answers it over Tasks' `ITaskItems` and is the one place an inbox item becomes entry text. A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Tasks' `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0009).
+The Inbox reaches Tasks only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Tasks' `ITaskItems`. What the entry text says is the Inbox module's `InboxEntryText`, written in Tasks' published grammar (local ADR 0074 §3). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Tasks' `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0009).
 
-Two AI ports reach `Backlog.Infrastructure.AzureFoundry` over the one configured deployment. `IInboxPlanDrafter` serves the plan drafter. `IInboxTriageAdvisor` serves the AI triage of local ADR 0023: the cards over an item in triage, and the triage pass. If either is unregistered, the Inbox reads the feature as unavailable. The desktop web harness swaps in a deterministic advisor, so triage surfaces can be driven without Azure.
+Two AI ports reach the one configured deployment through the Inbox's adapters in `Backlog.Modules.Inbox.Adapters/AzureFoundry/`, over the client in `Backlog.Infrastructure.AzureFoundry`. `IInboxPlanDrafter` serves the plan drafter. `IInboxTriageAdvisor` serves the AI triage of local ADR 0023: the cards over an item in triage, and the triage pass. If either is unregistered, the Inbox reads the feature as unavailable. The desktop web harness swaps in a deterministic advisor, so triage surfaces can be driven without Azure.
 
 **Ask AI content** flows from one source per area to the shell's Ask AI panel:
 
@@ -453,7 +494,7 @@ Insights pins one line per insight across every tab, worded as its part words it
 
 An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard part's title to the shell, which opens the panel on Insights. The part travels in the question and never in the body, because which part was pressed is screen state. What the question begins with, and when a part offers the control, are [Asking AI about a part](../domain/insights/requirements.md#asking-ai-about-a-part).
 
-**Sync Client** is `Backlog.Infrastructure.Sync`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
+**Sync Client** is `Backlog.Modules.Sync.Adapters`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
 
 - `IDeviceKeyStore` holds the device key, a P-256 key whose private half cannot be exported (local ADR 0058 §2). On Windows, `CngDeviceKeyStore` keeps it in the TPM's Platform Crypto Provider, or in the Software Key Storage Provider where there is no usable TPM. On the phone, `AndroidKeystoreDeviceKeyStore` tries StrongBox first. The development harnesses use `DpapiDeviceKeyStore`, a software key under DPAPI, and tests use an in-memory store. Each reports whether its key is in hardware or software.
 - `IDeviceCredentialStore` holds what the device is: its owner, device id and name, and, only for a device not yet on a key, its registration credential. `DpapiDeviceCredentialStore` serves Windows, `SecureValueDeviceCredentialStore` Android over MAUI `SecureStorage` (Keystore-wrapped `EncryptedSharedPreferences`) so a force-stop does not un-pair the phone, and an in-memory store tests.
@@ -463,9 +504,11 @@ An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard
 
 The GitHub, Claude and Azure Foundry settings stores seal their keys with the same DPAPI scope, one value at a time (local ADR 0030).
 
-On the desktop the Sync Client also carries the capture path. `TaskReplicaMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
+On the desktop the Sync Client routes the task feed. `TaskFeedMerge` reduces a pulled page to one document per id and routes each by its kind. A task goes to Work through `ITaskReplication`: `TaskReplication` in `Backlog.Modules.Work.Adapters/Sync` maps the document, and `TaskReplicaMerge` in `Backlog.Modules.Work` decides whether it replaces the local task (local ADR 0074 §3). A remark goes to Devbook's `IDevbookAnnotationReplication` on the same terms.
 
-`InboxCaptureDelivery` in `Backlog.Infrastructure.Capture` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
+The Sync Client also carries the capture path. `TaskFeedMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
+
+`InboxCaptureDelivery` in `Backlog.Modules.Capture.Adapters/Inbox/` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
 
 **The Settings screen** is the shell's: `Settings.razor` in `Backlog.Desktop.UI/Settings`, drawn in the component library's `SettingsFrame`. The frame holds:
 
@@ -522,14 +565,14 @@ what the rule means and links here for the name the code gives it.
 related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md"]
 ```
 
-- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Infrastructure.Sessions`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Infrastructure.Sync`, so the Sessions pane and the dashboard read the same list.
+- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Modules.Sessions.Adapters`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
 - **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
 - **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
 - **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
 - **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` asks `get_answer` again every 15 seconds and keeps the ids it was given in a file per session beside it.
 - **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre` with a 28800-second timeout; `PostToolUse` (`post`), `Stop`, `UserPromptSubmit` and `SessionEnd` time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
 - **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
-- **The machines.** `SessionMachineRegistry`, in `Backlog.Infrastructure.FileSystem/DevPc/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
+- **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
 
 #### Sync and Notifications adapters
 
@@ -555,11 +598,11 @@ A module never references another module, so each subject context reaches the No
 
 | Context | Adapter | Notices the end in |
 | --- | --- | --- |
-| Sessions | `Backlog.Infrastructure.Sessions` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
+| Sessions | `Backlog.Modules.Sessions.Adapters` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
 | Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
-| Tasks | `Backlog.Infrastructure.Sqlite` | the task store, which the sync merge also writes through |
-| Devbook | `Backlog.Infrastructure.Devbook` | a decorator over the remark store |
-| Sync | `Backlog.Infrastructure.Sync` | the answer to the pairing question, and the code's expiry |
+| Tasks | `Backlog.Modules.Work.Adapters` | the task store, which the sync merge also writes through |
+| Devbook | `Backlog.Modules.Devbook.Adapters` | a decorator over the remark store |
+| Sync | `Backlog.Modules.Sync.Adapters` | the answer to the pairing question, and the code's expiry |
 
 - **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.
 - **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `INotificationCentre`. `AnswerAsync` passes an answer to `INotificationReplies.AcceptReplyAsync` as a reply from this device, and `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
@@ -570,15 +613,15 @@ A module never references another module, so each subject context reaches the No
 related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/inbox/domain.md#itemtriaged", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md", ".devbook/domain/work/domain.md#device"]
 ```
 
-- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Infrastructure.Brain`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
-- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. The `IInboxBrainTarget` adapter writes through Devbook's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses. Work's lists reach the Inbox through `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`; adapters in `Backlog.Infrastructure.FileSystem` answer both.
-- **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter:
+- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Modules.Brain.Adapters`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, writes through the Brain's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses, which `Backlog.Modules.Brain.Adapters` answers. Work's lists reach the Inbox through `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`; `InboxBacklogTagSource` and `InboxBacklogPlanSource` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answer both.
+- **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter in `Backlog.Modules.Insights.Adapters`:
 
 | Port | Adapter | Over |
 | --- | --- | --- |
 | `IAssistantSessionSource` | `AgentSessionAssistantSessionSource` | Sessions' `IAgentSessionSource` |
 | `IAssistantActivitySource` | `AgentActivityAssistantActivitySource` | Sessions' `IAgentActivitySource` |
-| `IHoursWorkedSource` | an `Infrastructure.FileSystem` adapter | Sessions' agent-activity source |
+| `IHoursWorkedSource` | `AgentActivityHoursWorkedSource` | Sessions' agent-activity source |
 | `IPlanProgressSource` | `RoadmapPlanProgressSource` | Work's plans |
 | `IDriftSources` | `SyncVerdictDriftUnitSource` | Devbook's sync verdicts |
 | `IRepositoryDirectory` | `SettingsRepositoryDirectory` | the registered repositories |
@@ -1053,28 +1096,24 @@ The cloud service is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md
 
 "Cloud Service" names where this container runs; the code is `src/Modules/Sync/Backlog.Modules.Sync.Api`, the `sync` resource in the Aspire app model. The Sync Service and Notification Service components below are built, their Azure resources first provisioned on 2026-11-04. No push reaches a phone until the hub has its FCM credential (local ADR 0039). The webhook receiver and PC registry are not built.
 
-The sync service is seven projects:
+The sync service is five projects:
 
 ```mermaid
 flowchart LR
   Api["Backlog.Modules.Sync.Api\n(HTTP, JWT bearer, owner-scope filter)"]
   Module["Backlog.Modules.Sync\n(device identity; ports and\nin-memory adapters)"]
   Abs["Backlog.Modules.Sync.Abstractions\n(contracts, error codes)"]
-  Cosmos["Backlog.Infrastructure.Cosmos\n(replica ports, device registry)"]
-  Blob["Backlog.Infrastructure.BlobStorage\n(IAttachmentStore)"]
-  WebPubSub["Backlog.Infrastructure.WebPubSub\n(INotificationNudgeChannel)"]
-  Hubs["Backlog.Infrastructure.NotificationHubs\n(INotificationPushChannel)"]
+  Stores["Backlog.Modules.Sync.Api.Adapters\nCosmos/: replica ports, device registry\nBlobStorage/: IAttachmentStore\nWebPubSub/: INotificationNudgeChannel\nNotificationHubs/: INotificationPushChannel"]
+  Cosmos["Backlog.Infrastructure.Cosmos\n(client, containers)"]
 
   Api --> Module
   Api --> Abs
   Module --> Abs
-  Cosmos -->|implements ports| Module
-  Blob -->|implements port| Module
-  WebPubSub -->|implements port| Module
-  Hubs -->|implements port| Module
+  Stores -->|implements ports| Module
+  Stores --> Cosmos
 ```
 
-Each adapter project is the only one that references its Azure SDK; the Azure resources behind them are in [Cloud Deployment (Azure)](07-deployment-view.md#cloud-deployment-azure).
+Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Backlog.Infrastructure.Cosmos`, the other three by `Backlog.Modules.Sync.Api.Adapters`, which alone uses them (local ADR 0074 §1). The Azure resources behind them are in [Cloud Deployment (Azure)](07-deployment-view.md#cloud-deployment-azure).
 
 - `Backlog.Modules.Sync.Abstractions` carries the contracts and error codes both sides reference.
 - `Backlog.Modules.Sync` holds the domain logic behind ports: device registration, pairing-code issuance and redemption, and device-token issuance. Its `Ports` declare these:
@@ -1091,18 +1130,18 @@ Each adapter project is the only one that references its Azure SDK; the Azure re
   Its `Adapters` hold an in-memory stand-in for each store, for endpoint tests and runs with no Cosmos. They also hold no-op channels (`NoNotificationNudgeChannel`, `NoNotificationPushChannel`) for runs with no hub, Aspire included.
 - `Backlog.Modules.Sync.Api` wires the module to HTTP, JWT-bearer authentication,
   and the owner-scoping filter.
-- `Backlog.Infrastructure.Cosmos` implements the replica ports against the
+- `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0074 §2). Under `Cosmos/` it implements the replica ports against the
   `tasks`, `sessions`, `annotations`, `devbookSubjects`, `knowledgeEvents`,
   `notifications` and `notificationReplies` containers (local ADRs 0005, 0011,
   0039, 0044 and 0050). It
-  serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). It is the only project referencing the Cosmos SDK.
-- `Backlog.Infrastructure.BlobStorage` implements `IAttachmentStore` against the
-  `attachments` blob container (local ADR 0014). It is the only project that
-  references the Storage SDK.
-- `Backlog.Infrastructure.WebPubSub` implements `INotificationNudgeChannel`: it
-  hands a desktop its socket URL and publishes "pull now" to an owner's group.
-- `Backlog.Infrastructure.NotificationHubs` implements `INotificationPushChannel`
-  through `Microsoft.Azure.NotificationHubs`. It keeps one FCM v1 installation per
+  serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). `AddCosmosReplicas` registers them all.
+- `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0074 §1). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
+- Under `BlobStorage/`, `Backlog.Modules.Sync.Api.Adapters` implements `IAttachmentStore`
+  against the `attachments` blob container (local ADR 0014).
+- Under `WebPubSub/`, it implements `INotificationNudgeChannel`: it hands a desktop
+  its socket URL and publishes "pull now" to an owner's group.
+- Under `NotificationHubs/`, it implements `INotificationPushChannel` through
+  `Microsoft.Azure.NotificationHubs`. It keeps one FCM v1 installation per
   phone and sends a data-only push to the owner's tag. It sends with the hub's
   `sync-send` rule and keeps installations with `sync-manage`.
 
