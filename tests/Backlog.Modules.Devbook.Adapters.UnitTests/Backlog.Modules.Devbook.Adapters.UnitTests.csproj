@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Devbook adapters' suite (local ADR 0074 §6): the database, its builder
+    and readers, the Roslyn code index, fingerprints and scenarios. It holds the cross-language contract ADR 0004 names
+    as this change's main risk: every database these tests read is created from
+    the DDL in tools/devbook/devbook-schema.mjs, read from disk at test time,
+    so a column renamed on the writing side fails here rather than in a panel.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <!-- The Brain's conventions, note text and link types (local ADR 0040), whose
+         suites live here beside the Brain database they describe. -->
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <!-- The Brain's corpus profile, database location and readers (local ADR
+         0040), which the Brain database suites here build and read through. -->
+    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The refresher's quiet interval, driven without waiting it out. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite.Building" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Roslyn" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Instructions" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Remarks" />
+    <Using Include="Backlog.Modules.Devbook.Remarks" />
+    <Using Include="Backlog.Modules.Brain.Abstractions" />
+    <Using Include="Backlog.Infrastructure.Brain" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The code reader's fixture: C# source the reader parses as text, never
+         code this suite compiles. Copied beside the tests so each test can copy
+         it again into a folder of its own and change it. -->
+    <Compile Remove="Fixtures\**" />
+    <None Include="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
+  </ItemGroup>
+
+</Project>

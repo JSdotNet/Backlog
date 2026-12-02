@@ -58,9 +58,10 @@
     <Using Include="Backlog.Modules.Brain.UI.Extensions" />
     <!-- And the chapter resolver, reader and writers, which left the Devbook UI
          project for its adapter under issue #738 and say so in their namespace. -->
-    <Using Include="Backlog.Infrastructure.Devbook.Chapters" />
-    <Using Include="Backlog.Infrastructure.Devbook.Instructions" />
-    <Using Include="Backlog.Infrastructure.Devbook.Documents" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Instructions" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
     <!-- Roadmap Planning now has a domain module, so its feature key and its DTOs
          come from the abstractions project like every other context's; the .UI
          namespace is still imported for the band and the view that maps a plan onto

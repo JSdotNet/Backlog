@@ -18,7 +18,7 @@ using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.SpecManager;
 using Backlog.Infrastructure.Sync;

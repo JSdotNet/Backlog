@@ -93,7 +93,7 @@
     <!-- The read side of the generated devbook database. The roadmap rollup is
          a join only an adapter may make, and the knowledge half of it is now a
          few indexed rows rather than a 947 KB document parse. -->
-    <ProjectReference Include="..\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
   </ItemGroup>
 

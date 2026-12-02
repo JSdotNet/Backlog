@@ -1,5 +1,8 @@
 using Backlog.Infrastructure.Copilot;
-using Backlog.Infrastructure.Devbook.Code;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Adapters.Roslyn;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel;

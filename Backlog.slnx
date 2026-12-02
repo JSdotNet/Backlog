@@ -35,7 +35,6 @@
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Claude/Backlog.Infrastructure.Claude.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Copilot/Backlog.Infrastructure.Copilot.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Cosmos/Backlog.Infrastructure.Cosmos.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Devbook/Backlog.Infrastructure.Devbook.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.FileSystem/Backlog.Infrastructure.FileSystem.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.GitHub/Backlog.Infrastructure.GitHub.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Mcp/Backlog.Infrastructure.Mcp.csproj" />
@@ -68,7 +67,9 @@
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights/Backlog.Modules.Insights.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Devbook/">
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook/Backlog.Modules.Devbook.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions/Backlog.Modules.Devbook.Abstractions.csproj" />
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Backlog.Modules.Devbook.Adapters.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/Backlog.Modules.Devbook.Contracts.UI.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.UI/Backlog.Modules.Devbook.UI.csproj" />
   </Folder>
@@ -139,7 +140,6 @@
     <Project Path="tests/Backlog.Infrastructure.Claude.UnitTests/Backlog.Infrastructure.Claude.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Copilot.UnitTests/Backlog.Infrastructure.Copilot.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Cosmos.UnitTests/Backlog.Infrastructure.Cosmos.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Devbook.UnitTests/Backlog.Infrastructure.Devbook.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.FileSystem.UnitTests/Backlog.Infrastructure.FileSystem.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.GitHub.UnitTests/Backlog.Infrastructure.GitHub.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Mcp.UnitTests/Backlog.Infrastructure.Mcp.UnitTests.csproj" />
@@ -151,6 +151,8 @@
     <Project Path="tests/Backlog.Modules.Capture.Adapters.UnitTests/Backlog.Modules.Capture.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Capture.UnitTests/Backlog.Modules.Capture.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.UnitTests/Backlog.Modules.Insights.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Devbook.Adapters.UnitTests/Backlog.Modules.Devbook.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Devbook.UnitTests/Backlog.Modules.Devbook.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.Adapters.UnitTests/Backlog.Modules.Insights.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.DevPc.Adapters.UnitTests/Backlog.Modules.DevPc.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.DevPc.UnitTests/Backlog.Modules.DevPc.UnitTests.csproj" />

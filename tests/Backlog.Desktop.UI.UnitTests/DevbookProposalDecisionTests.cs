@@ -1,4 +1,6 @@
-using Backlog.Infrastructure.Devbook.Fingerprints;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
 using Backlog.Infrastructure.GitHub;
 
 using Bunit;

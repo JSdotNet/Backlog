@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Devbook module's own suite (local ADR 0074 §6): the chapter parser, the
+    sync reading and its import, and the remark alert rules - no database, no
+    Roslyn, no adapter. The adapters' suites are Backlog.Modules.Devbook.Adapters.UnitTests.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Modules.Devbook.Abstractions" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Remarks" />
+  </ItemGroup>
+
+</Project>

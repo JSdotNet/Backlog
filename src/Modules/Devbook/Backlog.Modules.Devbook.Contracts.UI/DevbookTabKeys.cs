@@ -53,7 +53,7 @@ public static class DevbookC4Paths
     public const string WorkspaceFile = "workspace.dsl";
 
     /// <summary>The only folder the workspace may <c>!include</c> from.</summary>
-    public const string IncludeDirectory = Backlog.Infrastructure.Devbook.Building.DevbookC4Includes.Folder;
+    public const string IncludeDirectory = Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookC4Includes.Folder;
 
     /// <summary>The folder that held the workspaces before contract 33 and still holds
     /// the authored view references. Named to sit next to <c>_meta</c>, which is what

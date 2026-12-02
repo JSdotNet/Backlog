@@ -35,7 +35,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Backlog.Infrastructure.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
     <Using Include="Backlog.SharedKernel.Devbook" />
   </ItemGroup>
 
@@ -45,7 +46,7 @@
     <ProjectReference Include="..\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <!-- The devbook database the atlas and Lobes read, the chapter reader and writer
          the content and the editor go through. A screen may take an adapter. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <!-- The repository registry the scope reads a repository's configured folders from. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>
