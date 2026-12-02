@@ -414,7 +414,7 @@ The system SHALL return an unarchived repository to every place it held while ac
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
-tests: unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubSettingsReplicationTests.An_archive_and_its_unarchive_on_one_device_reach_the_other
+tests: unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.GitHub.GitHubSettingsReplicationTests.An_archive_and_its_unarchive_on_one_device_reach_the_other
 ```
 
 The system SHALL carry whether a repository is archived to every paired device with the repository registry.

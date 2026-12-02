@@ -70,7 +70,7 @@ that ADR left it so, naming it as a follow-up.
 | Component | Role |
 | --- | --- |
 | `Backlog.Modules.Work.Abstractions` | Publishes `ILinkedSessionStates`. |
-| `Backlog.Infrastructure.FileSystem/Tasks/LinkedSessionStates.cs` | Answers the port from the session record. |
+| `Backlog.Modules.Work.Adapters/FileSystem/LinkedSessionStates.cs` | Answers the port from the session record. |
 | `Backlog.Modules.Work.UI/Tasks/TasksDesktopState.cs` | Reads the port for the task row's badge. |
 | `Backlog.Desktop.UI/ShellGoals/` | `WorkInProgressReader`, `LinkedWorkSection.razor` and `WorkLinksProjection` read and draw the side panel. |
 

@@ -151,7 +151,7 @@ Markdown, so state kept there would be lost on the next build. Nothing under
 ```meta
 ```
 
-`DevbookFingerprint`, in `Backlog.Infrastructure.Devbook/Fingerprints`, computes
+`DevbookFingerprint`, in `Backlog.Modules.Devbook.Adapters/FileSystem/Fingerprints`, computes
 `devbook.chapter.fingerprint@1` for a block and for a change. `DevbookFingerprint.Change`
 takes a change's proposal and deltas. `DevbookFingerprint.ReadChange` reads them
 from `openspec/changes/<name>/` — `proposal.md` and every Markdown file and demo

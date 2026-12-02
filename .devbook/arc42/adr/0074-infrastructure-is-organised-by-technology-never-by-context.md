@@ -18,7 +18,8 @@ infrastructure move into the context's module. Stored values keep their names.
 ```meta
 ```
 
-Proposed, 2026-11-27. A follow-up to local ADR 0073 on `plan/boundary-redesign`: it uses
+Accepted, 2026-12-02, when plan `infra-by-technology` emptied the ratchet of §5.
+Proposed 2026-11-27. A follow-up to local ADR 0073 on `plan/boundary-redesign`: it uses
 0073's contexts and names, and changes none of its sections.
 
 A **local** decision. Every bare ADR number below means the local one. It amends local
@@ -274,3 +275,4 @@ registered module bootstrap when the database is opened, in today's table order.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-11-27 | Proposed: infrastructure named and organised by technology and referencing no module; one `.Adapters` project per context; leaked rules into their module; a ratcheting architecture test; no stored value renamed. | The person, on `+boundary-redesign`: infrastructure should not know the boundary. |
+| 2026-12-02 | Accepted. Every exception list in `InfrastructureKnowsNoContextTests` is empty. The single-context AzureMaps, BlobStorage, NotificationHubs, WebPubSub and SpecManager projects folded into their context's `.Adapters` (§1). GitHub answers no module port. Devbook publishes its database reader as `Backlog.Modules.Devbook.Contracts.Database`. ADR 0064 §1, inherited ADRs 0005 and 0014, chapter 5 and `CLAUDE.md` now follow this record. | Plan `infra-by-technology`, entry `close-infra-ratchet`: the last move. |

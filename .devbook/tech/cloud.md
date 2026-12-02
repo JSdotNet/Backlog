@@ -30,9 +30,8 @@ The HTTP surface of the cloud service.
   Webhook intake, push dispatch, and the remote PC registry are to follow.
 - **Why** — the organization's governed .NET stack for services; minimal APIs fit
   a handful of endpoints. The API head sits over the `Backlog.Modules.Sync`
-  module, with stores in `Backlog.Modules.Sync.Api.Adapters` (over
-  `Backlog.Infrastructure.Cosmos`) and
-  `Backlog.Infrastructure.BlobStorage`.
+  module, with its stores and Azure channels in `Backlog.Modules.Sync.Api.Adapters`
+  (the Cosmos stores over `Backlog.Infrastructure.Cosmos`).
 
 ## Microsoft.AspNetCore.Authentication.JwtBearer
 
@@ -126,7 +125,7 @@ Microsoft Entra token credentials.
   - `AzureFoundryTranscriptionRegistration`, in the same project, gives the
     sync service's transcription client a `ManagedIdentityCredential` for the
     Foundry data plane (local ADR 0045).
-  - `Backlog.Infrastructure.WebPubSub` reaches the hub through
+  - `Backlog.Modules.Sync.Api.Adapters/WebPubSub` reaches the hub through
     `Aspire.Azure.Messaging.WebPubSub`, which registers the service client with
     `DefaultAzureCredential`. In Azure that resolves to the sync service's
     managed identity.
@@ -240,8 +239,8 @@ related: [".devbook/tech/desktop.md#leaflet", ".devbook/arc42/03-context-and-sco
 alternatives: ["MapTiler", "OpenStreetMap tiles and Nominatim", "OpenFreeMap"]
 ```
 
-The map service behind the Events map, on the EU endpoint, called from the adapter
-project `Backlog.Infrastructure.AzureMaps`. Built; the account is not yet provisioned.
+The map service behind the Events map, on the EU endpoint, called from the Events
+adapters, `Backlog.Modules.Events.Adapters/AzureMaps/`. Built; the account is not yet provisioned.
 
 - **Used for** — two calls the desktop makes itself, with the key it stores:
   - **Render**, Get Map Tile: the raster road tiles the map shows.
@@ -281,7 +280,7 @@ related: [".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-besid
 
 The attachment store beside the Cosmos replica, provisioned as
 [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
-`Backlog.Infrastructure.BlobStorage` uses `Azure.Storage.Blobs` through the
+`Backlog.Modules.Sync.Api.Adapters/BlobStorage` uses `Azure.Storage.Blobs` through the
 `Aspire.Azure.Storage.Blobs` client integration; locally the AppHost runs Azurite.
 
 - **Why** — a capture carries metadata only, and a device holds no storage
@@ -345,7 +344,7 @@ The realtime channel to the desktops (local ADR 0039).
   resource with local auth off and a `notifications` hub that refuses anonymous
   connects. The sync service reaches it with its managed identity, which holds
   the Web PubSub Service Owner role. The service-side client is
-  `Aspire.Azure.Messaging.WebPubSub`, in `Backlog.Infrastructure.WebPubSub` alone.
+  `Aspire.Azure.Messaging.WebPubSub`, in `Backlog.Modules.Sync.Api.Adapters` alone.
   A desktop holds a plain `ClientWebSocket` on the URL that negotiate hands it.
   There is no emulator, so the Aspire run has no hub and polls.
 - **Rating** — `candidate`: built and deployed on 2026-11-04, but not yet used
@@ -375,7 +374,7 @@ ADR 0039).
   [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
   The service-side client is
   `Microsoft.Azure.NotificationHubs` 4.2.0, in
-  `Backlog.Infrastructure.NotificationHubs` alone. It keeps one FCM v1
+  `Backlog.Modules.Sync.Api.Adapters` alone. It keeps one FCM v1
   installation per phone and sends to the owner's tag. There is no emulator, so
   the Aspire run has no hub and pushes nothing.
 - **Rating** — `candidate`: built and deployed on 2026-11-04, but not yet used

@@ -132,7 +132,7 @@ source module, and no source references the Calendar: there is no cycle (ADR 004
 | Plans | A port, over Roadmap's plans | `ICalendarPlans`, answered by `RoadmapCalendarPlans` |
 | Events | A port, over Events' `IKnowledgeEventReader` | `ICalendarEvents`, answered by `EventsCalendarEvents` |
 
-All three adapters sit in `Backlog.Infrastructure.FileSystem/Calendar/`. Tasks'
+All three adapters sit in `Backlog.Modules.Calendar.Adapters/FileSystem/`. Tasks'
 `.Abstractions` names no plan window, no working week and no event. In a host with no
 Events module, `NoCalendarEvents` answers the port, and the Events layer stays off.
 
