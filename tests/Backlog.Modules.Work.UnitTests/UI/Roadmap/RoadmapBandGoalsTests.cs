@@ -8,6 +8,7 @@ using Backlog.UI.Components.Roadmap;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Work.UI.UnitTests;
 
@@ -278,6 +279,38 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
     }
 
     [Fact]
+    public async Task A_goals_read_still_pending_when_the_band_is_disposed_is_dropped_without_a_warning()
+    {
+        await PlanAsync();
+        TwoGoals();
+        StandUp.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        // What a prerender leaves behind: the read outlives the request, and the scope it
+        // resolves its pace from is gone by the time it gets there.
+        StandUp.AfterHold = _ => throw new ObjectDisposedException("IServiceProvider");
+
+        var log = new RecordingLogger<RoadmapBand>();
+        using var context = GoalsContext();
+        context.Services.AddSingleton<ILogger<RoadmapBand>>(log);
+        var band = Drawn(context);
+
+        var pending = Assert.IsType<Task<Result<StandUpDto>>>(StandUp.LastRead, exactMatch: false);
+
+        // Disposed as the renderer disposes it, then the read is let go.
+        var disposing = Record.Exception(band.Instance.Dispose);
+        StandUp.Hold.SetResult();
+        await Task.WhenAny(pending).WaitAsync(TestContext.Current.CancellationToken);
+
+        // The band's own continuation on the read runs on the renderer's dispatcher;
+        // queuing behind it lets it finish before anything is asserted.
+        await band.InvokeAsync(() => { });
+
+        Assert.Null(disposing);
+        Assert.Empty(log.Warnings);
+        Assert.True(StandUp.CancelledBeforeRead);
+    }
+
+    [Fact]
     public async Task Nothing_is_placed_on_a_goals_row()
     {
         await PlanAsync();
@@ -327,9 +360,25 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
         public Task<Result<StandUpDto>> ReadAsync(DateOnly today, IterationLength length, CancellationToken cancellationToken = default) =>
             ReadAsync(cancellationToken);
 
-        public async Task<Result<StandUpDto>> ReadAsync(CancellationToken cancellationToken = default)
+        /// <summary>Runs once a held read is let go, before it answers.</summary>
+        public Action<CancellationToken>? AfterHold { get; set; }
+
+        /// <summary>The last read asked for, as the band awaits it.</summary>
+        public Task<Result<StandUpDto>>? LastRead { get; private set; }
+
+        /// <summary>Whether the last held read was cancelled by the time it was let go.</summary>
+        public bool CancelledBeforeRead { get; private set; }
+
+        public Task<Result<StandUpDto>> ReadAsync(CancellationToken cancellationToken = default) =>
+            LastRead = ReadHeldAsync(cancellationToken);
+
+        private async Task<Result<StandUpDto>> ReadHeldAsync(CancellationToken cancellationToken)
         {
-            if (Hold is { } hold) await hold.Task;
+            if (Hold is not { } hold) return Read();
+
+            await hold.Task;
+            CancelledBeforeRead = cancellationToken.IsCancellationRequested;
+            AfterHold?.Invoke(cancellationToken);
             return Read();
         }
 

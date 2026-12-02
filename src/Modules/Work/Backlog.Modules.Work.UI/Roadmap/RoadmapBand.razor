@@ -663,40 +663,55 @@
     private int _goalsReadings;
 
     /// <summary>
+    /// Ends the band's goals reads with the band. The plan never waits for the stand-up,
+    /// so a read can outlive the band — a prerender's request scope above all — and one
+    /// that does is dropped: it asks its ports nothing more, logs nothing, draws nothing.
+    /// Cancelled in <see cref="Dispose"/> and never disposed, so a read still in flight
+    /// can read its token.
+    /// </summary>
+    private readonly CancellationTokenSource _goalsLifetime = new();
+
+    /// <summary>
     /// Reads the band afresh: the Stand-up Reading's goals — the reading the Goals view
     /// draws — what each goal holds, and the open impediments. A failed or refused read
     /// keeps the last reading, logged and not shown: the plan on screen is right without
-    /// the band.
+    /// the band. A read the band's disposal overtook is dropped without a word: whatever
+    /// it failed on, its scope is gone.
     /// </summary>
     private async Task ReadGoalsAsync()
     {
         if (_standUp is null) return;
 
         var reading = ++_goalsReadings;
+        var lifetime = _goalsLifetime.Token;
 
         try
         {
-            if (await _standUp.ReadAsync() is not Ok<StandUpDto>(var standUp)) return;
+            if (await _standUp.ReadAsync(lifetime) is not Ok<StandUpDto>(var standUp)) return;
 
             // A refused list keeps what the last reading held, so a goal never redraws as
             // holding nothing because one read failed.
             IReadOnlyList<GoalDto> goals = _goals is null
                 ? []
-                : await _goals.ListAsync() is Ok<IReadOnlyList<GoalSummaryDto>>(var listed)
+                : await _goals.ListAsync(cancellationToken: lifetime) is Ok<IReadOnlyList<GoalSummaryDto>>(var listed)
                     ? [.. listed.Select(summary => summary.Goal)]
                     : _goalsReading.Attachments;
             IReadOnlyList<ImpedimentDto> impediments = _impediments is null
                 ? []
-                : await _impediments.ListAsync() is Ok<IReadOnlyList<ImpedimentDto>>(var open)
+                : await _impediments.ListAsync(cancellationToken: lifetime) is Ok<IReadOnlyList<ImpedimentDto>>(var open)
                     ? open
                     : _goalsReading.Impediments;
 
-            if (reading != _goalsReadings) return;
+            if (reading != _goalsReadings || lifetime.IsCancellationRequested) return;
             _goalsReading = new RoadmapGoalsReading(standUp.Goals, goals, impediments);
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException && !lifetime.IsCancellationRequested)
         {
             LogGoalsNotRead(Log, exception);
+        }
+        catch (Exception) when (lifetime.IsCancellationRequested)
+        {
+            // Overtaken by the band's disposal: nothing is left to draw it on.
         }
     }
 
@@ -708,7 +723,7 @@
     private async Task RefreshGoalsAsync()
     {
         await ReadGoalsAsync();
-        if (!_loaded) return;
+        if (!_loaded || _goalsLifetime.IsCancellationRequested) return;
 
         _view = Drawn();
         StateHasChanged();
@@ -726,6 +741,7 @@
         if (_goals is not null) _goals.Changed -= OnGoalsChanged;
         if (_impediments is not null) _impediments.Changed -= OnGoalsChanged;
         if (_iterations is not null) _iterations.Changed -= OnGoalsChanged;
+        _goalsLifetime.Cancel();
     }
 
     // --- Queue a plan session (local ADR 0038) -----------------------------
