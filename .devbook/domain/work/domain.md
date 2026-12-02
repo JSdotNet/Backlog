@@ -1007,7 +1007,9 @@ repositories draws its [part](#part) in each of their bands.
 
 The last band holds work under no repository, or under a repository nobody
 configured. It takes no colour, shows no name, and carries the default pace. The
-plan's milestones share a band at the top, which takes no colour either.
+plan's milestones share a band at the top, which takes no colour either. Below it,
+while a goal is set, the Goals band holds a row per goal
+([The Goals band](features.md#the-goals-band)).
 
 ### Own Task
 

@@ -416,7 +416,7 @@
                                                         Preview="@PreviewFor(bar.Id)"
                                                         DependencyCount="@DependencyCount(bar.Id)"
                                                         Selected="@Is(SelectedId, bar.Id)"
-                                                        Related="@Related(bar.Id)"
+                                                        Related="@(Related(bar.Id) || PickedOut(bar.Id))"
                                                         Sibling="@Sibling(bar)"
                                                         Dimmed="@Dimmed(bar.Id, bar)"
                                                         Pinned="@Pinned(bar.Id)"
@@ -828,6 +828,12 @@
     /// screen is a way of looking at the plan, not a change to it.</summary>
     [Parameter]
     public EventCallback<IReadOnlyDictionary<string, IReadOnlyList<string>>> OnFilterChanged { get; set; }
+
+    /// <summary>The bars the host picks out beside the selection — the plans a selected
+    /// goal holds, say — drawn with the ring a traced chain's bars wear. The host decides
+    /// what belongs together; the chart only draws it. Null or empty picks out nothing.</summary>
+    [Parameter]
+    public IReadOnlyCollection<string>? Highlighted { get; set; }
 
     [Parameter]
     public string Title { get; set; } = "Roadmap";
@@ -2155,6 +2161,9 @@
         Tracing && !Is(TraceId, id) && !CurrentChain!.Nodes.Contains(id) && !(bar is not null && Sibling(bar));
 
     private bool Pinned(string id) => Is(_pinnedId, id);
+
+    /// <summary>Whether the host picked <paramref name="id"/> out (<see cref="Highlighted"/>).</summary>
+    private bool PickedOut(string id) => Highlighted is { Count: > 0 } picked && picked.Any(candidate => Is(candidate, id));
 
     /// <summary>Pins the trace on <paramref name="id"/>, moves the pin there from
     /// wherever it was, or, on the pinned thing, clears it.</summary>
