@@ -42,7 +42,7 @@
     <Story Name="On the Model page"
            Description="Fields as the Model page lays it out: the fields of each fence, the model file's relationship notes beneath, then how the services run. On Diagram, the Sub-Item part counts the rule the invariants write about it, and the count opens it under the card."
            Code="@PageCode">
-        <DomainModelView Fences="@Fences" Markdown="@Purposes" Rules="@RuleIndex" RuleCatalog="@Catalog" ChapterReferences="@References" RelationshipNotes="@Notes" Chapters="@Chapters" Title="Tasks" AriaLabel="Model of Tasks" TestId="story-domain-model-fields-view" />
+        <DomainModelView Fences="@Fences" Markdown="@Purposes" Rules="@RuleIndex" RuleCatalog="@Catalog" ChapterReferences="@References" RelationshipNotes="@Notes" Chapters="@Chapters" Title="Work" AriaLabel="Model of Work" TestId="story-domain-model-fields-view" />
     </Story>
 
 </StoryPage>
@@ -146,7 +146,7 @@
     // The context's domain and invariants files, which give each rule its mark
     // and its row on Always true.
     private const string TaskDomain = """
-        # Tasks
+        # Work
 
         ## Task
 
@@ -173,7 +173,7 @@
 
         ```meta
         type: invariants
-        related: [.devbook/domain/tasks/domain.md#task]
+        related: [.devbook/domain/work/domain.md#task]
         ```
 
         ### Invariant: A new task starts in draft
@@ -220,12 +220,12 @@
         """;
 
     private static readonly DomainRuleCatalog Catalog = DomainRuleCatalog.Of(
-        [DomainUnits.Parse(TaskDomain, ".devbook/domain/tasks/domain.md")],
-        [DomainUnits.Parse(TaskInvariants, ".devbook/domain/tasks/domain.invariants.md")]);
+        [DomainUnits.Parse(TaskDomain, ".devbook/domain/work/domain.md")],
+        [DomainUnits.Parse(TaskInvariants, ".devbook/domain/work/domain.invariants.md")]);
 
     private static readonly IReadOnlyDictionary<string, string> References = new Dictionary<string, string>
     {
-        ["SubItem"] = ".devbook/domain/tasks/domain.md#sub-item"
+        ["SubItem"] = ".devbook/domain/work/domain.md#sub-item"
     };
 
     private const string Broken = """
@@ -244,7 +244,7 @@
             "Called synchronously by the use case that completes the task. It is deliberately not an event-triggered policy.")
         {
             Reason = "It creates a second Task, which an aggregate cannot do to itself.",
-            References = [".devbook/domain/tasks/domain.md#occurrence-spawning", ".devbook/domain/tasks/domain.md#sub-item"]
+            References = [".devbook/domain/work/domain.md#occurrence-spawning", ".devbook/domain/work/domain.md#sub-item"]
         },
         new("Classification", "#classification", "Proposes where an inbox item belongs.",
             "- On intake, it is called by the intake and capture commands.\n- Otherwise it is a query the pane asks for whenever the item on screen changes."),
@@ -292,6 +292,6 @@
     private const string PageCode = """
         <DomainModelView Fences="@fences" Markdown="@modelMarkdown" Rules="@rules" Profiles="@profiles"
                          RuleCatalog="@catalog" ChapterReferences="@references" OnOpenAlwaysTrue="OpenAlwaysTrueAsync"
-                         RelationshipNotes="@notes" Chapters="@reading" Title="Tasks" AriaLabel="Model of Tasks" />
+                         RelationshipNotes="@notes" Chapters="@reading" Title="Work" AriaLabel="Model of Work" />
         """;
 }

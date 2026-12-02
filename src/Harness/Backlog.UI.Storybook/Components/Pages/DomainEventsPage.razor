@@ -21,7 +21,7 @@
            Source="@Lifecycle"
            SourceLabel="domain.md"
            SourceLanguage="markdown">
-        <DomainEventContracts Events="@Fired.Events" Moves="@Fired.Moves" Context="Tasks" Root="Task" OnOpenMove="@(move => _openedMove = move)" TestId="story-domain-events-fires" />
+        <DomainEventContracts Events="@Fired.Events" Moves="@Fired.Moves" Context="Work" Root="Task" OnOpenMove="@(move => _openedMove = move)" TestId="story-domain-events-fires" />
         @if (_openedMove?.Place is { } place)
         {
             <p class="story-followed">Opened the Domain page on <code>@place.Reference</code>, diagram @(place.Flow + 1).</p>
@@ -128,7 +128,7 @@
 
         ```meta
         type: domain-event
-        related: [.devbook/domain/tasks/domain.md#task]
+        related: [.devbook/domain/work/domain.task.md#task]
         ```
 
         Published when work on a `Task` starts, once per target repository.
@@ -141,20 +141,20 @@
 
         ```meta
         type: domain-event
-        related: [.devbook/domain/tasks/domain.md#task]
+        related: [.devbook/domain/work/domain.task.md#task]
         ```
 
         Published when a `Task` is done.
         """;
 
     private static readonly DomainChapterReading Fired =
-        DomainChapterContracts.Read([new DomainChapterSource(".domain/tasks/domain.md", Lifecycle)])
-            with { Moves = DomainEventIndex.Moves([DomainUnits.Parse(Lifecycle, ".domain/tasks/domain.md")]) };
+        DomainChapterContracts.Read([new DomainChapterSource(".domain/work/domain.md", Lifecycle)])
+            with { Moves = DomainEventIndex.Moves([DomainUnits.Parse(Lifecycle, ".domain/work/domain.md")]) };
 
     private DomainEventMove? _openedMove;
 
     private const string MovesCode = """
-        <DomainEventContracts Events="@reading.Events" Moves="@reading.Moves" Context="Tasks" Root="Task"
+        <DomainEventContracts Events="@reading.Events" Moves="@reading.Moves" Context="Work" Root="Task"
                               OnOpenMove="OpenLifecycleAsync" />
 
         @code {
@@ -178,7 +178,7 @@
     ];
 
     private const string EventsCode = """
-        <DomainEventContracts Events="@reading.Events" Listens="@reading.Listens" Context="Tasks" Root="Task" />
+        <DomainEventContracts Events="@reading.Events" Listens="@reading.Listens" Context="Work" Root="Task" />
 
         @code {
             // Read from the context's domain.md and its splits.

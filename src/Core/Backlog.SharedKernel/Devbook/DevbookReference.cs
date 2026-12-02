@@ -173,7 +173,7 @@ public sealed record DevbookReference
             : Resolve(target, fromDocument);
 
         // A store may name its documents in the root layout's spelling
-        // (.domain/tasks/x.md) while the folder actually sits at
+        // (.domain/work/x.md) while the folder actually sits at
         // .devbook/domain, where a relative link to a neighbouring folder is
         // written ../../arc42/… rather than ../../.arc42/…. Walked from the
         // spelling the store used, that lands outside every section; walked from
@@ -291,7 +291,7 @@ public sealed record DevbookReference
     }
 
     /// <summary>The same document in the devbook layout's spelling —
-    /// <c>.domain/tasks/x.md</c> as <c>.devbook/domain/tasks/x.md</c> — or
+    /// <c>.domain/work/x.md</c> as <c>.devbook/domain/work/x.md</c> — or
     /// <see langword="null"/> for a document not spelled against a root-level
     /// section folder.</summary>
     private static string? DevbookLayoutSpelling(string? documentPath)

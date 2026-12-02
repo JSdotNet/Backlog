@@ -164,7 +164,7 @@ public static class DevbookSync
     /// <summary>
     /// A block's address in Backlog's direction map: <c>&lt;folder&gt;/&lt;path below
     /// the folder&gt;</c>, with the chapter's <c>#slug</c> when it has one —
-    /// <c>domain/tasks/domain.md#task</c>, <c>arc42/building-blocks/sync.md</c>.
+    /// <c>domain/work/domain.task.md#task</c>, <c>arc42/building-blocks/sync.md</c>.
     /// <para>
     /// Folder-qualified and free of the repository's layout, so a direction set
     /// on a clone under <c>.devbook/</c> names the same block on a branch still
@@ -294,8 +294,8 @@ public static class DevbookSync
     }
 
     /// <summary>The file's path below the folder's own root, with forward
-    /// slashes: <c>.devbook/domain/tasks/domain.md</c> and <c>tasks/domain.md</c>
-    /// both give <c>tasks/domain.md</c>.</summary>
+    /// slashes: <c>.devbook/domain/work/domain.md</c> and <c>work/domain.md</c>
+    /// both give <c>work/domain.md</c>.</summary>
     public static string FolderRelative(DevbookFolder folder, string path)
     {
         var normalised = (path ?? string.Empty).Replace('\\', '/').Split('#', 2)[0].TrimStart('/');

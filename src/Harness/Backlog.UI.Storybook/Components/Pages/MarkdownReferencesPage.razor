@@ -106,20 +106,20 @@ The label is the heading's words or the page's title, which only a host that rea
         <div class="sb-stack" data-testid="devbook-references-chips">
             <div class="sb-row" role="list" aria-label="Devbook references">
                 <DevbookReferenceChip role="listitem"
-                                      Reference=".devbook/domain/tasks/domain.md#task"
+                                      Reference=".devbook/domain/work/domain.task.md#task"
                                       Title="Task"
                                       Status="active"
                                       OnOpen="FollowChip"
                                       OnRemove="RemoveChip"
                                       TestId="devbook-references-chip-chapter" />
                 <DevbookReferenceChip role="listitem"
-                                      Reference=".devbook/domain/tasks/domain.md"
-                                      Title="Tasks domain"
+                                      Reference=".devbook/domain/work/domain.md"
+                                      Title="Work domain"
                                       OnOpen="FollowChip"
                                       OnRemove="RemoveChip"
                                       TestId="devbook-references-chip-page" />
                 <DevbookReferenceChip role="listitem"
-                                      Reference=".devbook/domain/tasks/domain.md#renamed"
+                                      Reference=".devbook/domain/work/domain.task.md#renamed"
                                       Broken="true"
                                       Problem="No heading with this anchor on the page any more."
                                       OnOpen="FollowChip"
@@ -316,7 +316,7 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
     /// that is plainly not a path, a scheme, and a relative target that reaches no
     /// chapter.</summary>
     private const string ProseSample = """
-        The `.devbook/domain/tasks/domain.md` chapter owns the entry aggregate, and
+        The `.devbook/domain/work/domain.task.md` chapter owns the task aggregate, and
         [the roadmap feature](backlog/features.md#feature-roadmap-planning) is
         planned against it. The convention itself is written down in
         [the crosscutting concepts](.devbook/arc42/08-crosscutting-concepts.md#storage-and-sync).
@@ -351,8 +351,8 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
     /// against each other.</summary>
     private const string DuplicateBlock = """
         status: draft
-        related: [.devbook/domain/tasks/domain.md#task]
-        depends-on: [.devbook/domain/tasks/domain.md#task, .devbook/tech/shared.md#markdown]
+        related: [.devbook/domain/work/domain.task.md#task]
+        depends-on: [.devbook/domain/work/domain.task.md#task, .devbook/tech/shared.md#markdown]
         """;
 
     private static readonly MetadataRecord DuplicateMetadata = MetadataReader.Parse(DuplicateBlock);
@@ -390,7 +390,7 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
         new("A whole file", ".devbook/tech/technology-graph.md", "file",
             "No hash, so the whole file is the target and Label falls back to its name."),
 
-        new("Several segments deep", ".devbook/domain/tasks/domain.md#task", "nested",
+        new("Several segments deep", ".devbook/domain/work/domain.task.md#task", "nested",
             "The folder is still the first segment of the path, never the last, however deep it goes."),
 
         new("A trailing hash", ".devbook/design/color-scheme.md#", "trailing",
@@ -447,14 +447,14 @@ The resolver answers only for `.domain`, so the mixed case is visible throughout
         """;
 
     private const string ChipCode = """
-        <DevbookReferenceChip Reference=".devbook/domain/tasks/domain.md#task"
+        <DevbookReferenceChip Reference=".devbook/domain/work/domain.task.md#task"
                               Title="Task"
                               Status="active"
                               OnOpen="Open"
                               OnRemove="Remove" />
 
         @* Broken: the reason is the mark's name and the tooltip's tail. *@
-        <DevbookReferenceChip Reference=".devbook/domain/tasks/domain.md#renamed"
+        <DevbookReferenceChip Reference=".devbook/domain/work/domain.task.md#renamed"
                               Broken="true"
                               Problem="No heading with this anchor on the page any more."
                               OnOpen="Open"

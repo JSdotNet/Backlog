@@ -73,7 +73,7 @@ public sealed record DomainChapter(
 
 /// <summary>One <c>.domain</c> Markdown file read into chapters.</summary>
 /// <param name="Path">The file's path as the host spells it —
-/// <c>.devbook/domain/tasks/domain.md</c> or <c>.domain/tasks/domain.md</c>. A
+/// <c>.devbook/domain/work/domain.md</c> or <c>.domain/work/domain.md</c>. A
 /// <c>related</c> entry is matched against it whichever spelling either side
 /// uses.</param>
 /// <param name="Title">The <c># </c> heading.</param>

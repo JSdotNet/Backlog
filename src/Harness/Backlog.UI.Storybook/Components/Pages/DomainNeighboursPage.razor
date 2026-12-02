@@ -11,7 +11,7 @@
            Code="@BoardCode"
            Source="@Dependencies"
            SourceLabel="dependencies.md">
-        <DomainNeighboursView ContextName="Tasks" Neighbours="@Board" OnNavigate="@(reference => _followed = reference.Path)" TestId="story-domain-neighbours" />
+        <DomainNeighboursView ContextName="Work" Neighbours="@Board" OnNavigate="@(reference => _followed = reference.Path)" TestId="story-domain-neighbours" />
         @if (_followed is not null)
         {
             <p class="sb-state" data-testid="story-domain-neighbours-followed">Followed: <code>@_followed</code></p>
@@ -44,7 +44,7 @@
     private string? _followed;
 
     internal const string Dependencies = """
-        # Tasks
+        # Work
 
         ```meta
         type: dependencies
@@ -55,20 +55,19 @@
 
         | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
         |---|---|---|---|---|
-        | GitHub (external) | ACL | REST call via the Projection policy | `.devbook/domain/tasks/domain.md#projection` | Multi-repo tasks project to one GitHub issue per target repo; status syncs bidirectionally through an adapter. |
-        | Copilot CLI (external) | ACL | Command projection | `.devbook/domain/tasks/domain.md#projection` | Entries can project to one CLI task per target repo. |
+        | GitHub (external) | ACL | REST call via the Projection policy | `.devbook/domain/work/domain.md#projection` | Multi-repo tasks project to one GitHub issue per target repo; status syncs bidirectionally through an adapter. |
+        | Copilot CLI (external) | ACL | Command projection | `.devbook/domain/work/domain.md#projection` | Entries can project to one CLI task per target repo. |
         | [Devbook](../devbook/domain.md#knowledge-note) | Partnership | Id-based cross-link | `.devbook/domain/devbook/domain.md#cross-linking` | Entries embed or deep-link Knowledge Note content for context. |
-        | [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Tasks = customer) | Repo-registry lookup | `.devbook/domain/repositories/domain.md#repository` | `repo_ids` resolve to registered repos and their local clone paths. |
-        | [Sessions](../sessions/domain.md#session-state) | Customer/Supplier (Tasks = customer) | Port in Tasks' abstractions | `.devbook/domain/sessions/domain.md#session-state` | A task's work badge colours a linked session by its state. Tasks keeps only the session id. |
+        | [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Work = customer) | Repo-registry lookup | `.devbook/domain/repositories/domain.md#repository` | `repo_ids` resolve to registered repos and their local clone paths. |
+        | [Sessions](../sessions/domain.md#session-state) | Customer/Supplier (Work = customer) | Port in Work's abstractions | `.devbook/domain/sessions/domain.md#session-state` | A task's work badge colours a linked session by its state. Work keeps only the session id. |
 
         ## Inbound dependents (known)
 
         | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
         |---|---|---|---|---|
-        | [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Inbox = supplier) | Publishes `ItemTriaged` | `.devbook/domain/inbox/domain.md#itemtriaged` | Relies on Tasks creating a draft task from a triaged item. |
+        | [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Inbox = supplier) | Publishes `ItemTriaged` | `.devbook/domain/inbox/domain.md#itemtriaged` | Relies on Work creating a draft task from a triaged item. |
         | [Devbook](../devbook/domain.md#knowledge-note) | Partnership | Bi-directional link by id | `.devbook/domain/devbook/domain.md#cross-linking` | Notes link to tasks and tasks link back. |
-        | [Roadmap Planning](../work/domain.plan.md#plan) | Partnership | Optional cross-link by foreign id | `.devbook/domain/work/domain.plan.md#task-link` | Relies on a task id staying resolvable so a planned item can show real progress. |
-        | [Insights](../insights/domain.md#productivity-ledger) | OHS + Published Language (Tasks = supplier) | Subscribes to `AIWorkLogged` | `.devbook/domain/work/domain.md#aiworklogged` | Relies on AI-assisted activity evidence linked to a task. |
+        | [Insights](../insights/domain.md#productivity-ledger) | OHS + Published Language (Work = supplier) | Subscribes to `AIWorkLogged` | `.devbook/domain/work/domain.md#aiworklogged` | Relies on AI-assisted activity evidence linked to a task. |
         """;
 
     private const string Inline = """
@@ -88,16 +87,16 @@
 
         | Consumer (context/module) | DDD pattern | What it relies on |
         |---|---|---|
-        | [Tasks](../tasks/domain.md#task) | OHS + Published Language | A task document is stored whole and handed back unchanged. |
+        | [Work](../work/domain.task.md#task) | OHS + Published Language | A task document is stored whole and handed back unchanged. |
         | [Sessions](../sessions/domain.md#session-log) | OHS + Published Language | A record is keyed by the machine that wrote it. |
         """;
 
-    private static readonly DomainNeighbourhood Board = DomainNeighbours.Read(Dependencies, ".devbook/domain/tasks/dependencies.md");
+    private static readonly DomainNeighbourhood Board = DomainNeighbours.Read(Dependencies, ".devbook/domain/work/dependencies.md");
 
     private static readonly DomainNeighbourhood InlineBoard = DomainNeighbours.Read(Inline, ".devbook/domain/sync/context.md");
 
     private const string BoardCode = """
-        <DomainNeighboursView ContextName="Tasks"
+        <DomainNeighboursView ContextName="Work"
                               Neighbours="@DomainNeighbours.Read(dependenciesMd, dependenciesPath)"
                               OnNavigate="Follow" />
         """;

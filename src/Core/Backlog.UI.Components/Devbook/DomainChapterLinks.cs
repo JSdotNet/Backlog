@@ -47,8 +47,8 @@ public sealed class DomainChapterLinks
 
     /// <summary>
     /// A chapter's reference in the one spelling both sides compare: beneath the
-    /// domain folder, lower case — <c>tasks/domain.md#task</c> for
-    /// <c>.devbook/domain/tasks/domain.md#task</c> and <c>.domain/tasks/domain.md#Task</c>.
+    /// domain folder, lower case — <c>work/domain.task.md#task</c> for
+    /// <c>.devbook/domain/work/domain.task.md#task</c> and <c>.domain/work/domain.task.md#Task</c>.
     /// </summary>
     public static string Key(string reference) => DomainUnits.Normalize(reference);
 
