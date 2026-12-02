@@ -761,9 +761,11 @@
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
+          "Backlog.Modules.Insights.Adapters": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Notifications.Adapters": "[1.0.0, )",
           "Backlog.Modules.Repositories": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
           "Backlog.Modules.Work.Adapters": "[1.0.0, )"
@@ -838,8 +840,6 @@
         "type": "Project",
         "dependencies": {
           "Azure.Identity": "[1.21.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
@@ -873,7 +873,6 @@
       "backlog.infrastructure.claude": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
@@ -918,8 +917,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
@@ -1208,8 +1205,10 @@
       "backlog.modules.inbox.adapters": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Inbox": "[1.0.0, )"
+          "Backlog.Modules.Inbox": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.inbox.ui": {
@@ -1234,6 +1233,15 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.insights.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
+          "Backlog.Infrastructure.Claude": "[1.0.0, )",
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Modules.Insights.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.insights.ui": {
@@ -1286,6 +1294,13 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.repositories.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.sessions": {

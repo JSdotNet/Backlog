@@ -1,7 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Inbox's adapters (local ADR 0074 §2): the SQLite repository behind its items, lists and groups, the inbox_* tables in backlog.db.
+    The Inbox module's adapters (local ADR 0074 §2), each in a folder named for the
+    technology:
+      AzureFoundry/  the plan drafter, the triage advisor and its prompt, and
+                     the recording transcriber, over the Foundry clients
+      Sqlite/        the store behind IInboxItemRepository and IInboxOrganizerRepository,
+                     the inbox_* tables in backlog.db, and how the change journal
+                     restores an item
+    InboxAdaptersRegistration and InboxSqliteRegistration are the calls the composition
+    roots make.
 
     The tables are the context's own (inherited ADR 0014) and keep their names (local
     ADR 0074 §6); the file, the open, the stamp and the change journal they share are
@@ -13,14 +21,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Backlog.Modules.Inbox.Adapters.UnitTests" />
+    <ProjectReference Include="..\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <!-- The module: the aggregates the inbox rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The module: the aggregates these rows are read into and the ports they answer. -->
-    <ProjectReference Include="..\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <!-- The shared database file, its open and stamp, and the change journal. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <InternalsVisibleTo Include="Backlog.Modules.Inbox.Adapters.UnitTests" />
   </ItemGroup>
 
 </Project>

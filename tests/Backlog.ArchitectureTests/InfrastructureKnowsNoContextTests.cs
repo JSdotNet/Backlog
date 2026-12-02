@@ -50,9 +50,10 @@ public class InfrastructureKnowsNoContextTests
         FileSystemWorkspaceMove, SyncMove, CosmosMove, ProviderFoldersMove, McpMove, CloseTheRatchet
     ];
 
-    private const string ProviderReason =
-        "A provider project keeps only its client; its Insights/, Repositories/ and Inbox port adapters move to "
-        + "the consuming context's .Adapters — " + ProviderFoldersMove + ".";
+    private const string GitHubPortReason =
+        "GitHub's settings store, connector and session resolver still answer this context's port; "
+        + ProviderFoldersMove + " moved only the Insights/, Repositories/ and Inbox adapters, so "
+        + CloseTheRatchet + " moves these to the context's .Adapters rather than keep the row.";
 
     private const string FileSystemReason =
         "FileSystem's context folders move to their consumers' .Adapters (" + FileSystemFoldersMove + ") and its "
@@ -69,9 +70,6 @@ public class InfrastructureKnowsNoContextTests
     /// </summary>
     internal static readonly (string Project, string Reference, string Reason)[] ModuleReferenceExceptions =
     [
-        ("Backlog.Infrastructure.AzureFoundry", "Backlog.Modules.Inbox.Abstractions", ProviderReason),
-        ("Backlog.Infrastructure.AzureFoundry", "Backlog.Modules.Insights.Abstractions", ProviderReason),
-
         ("Backlog.Infrastructure.AzureMaps", "Backlog.Modules.Events", UnplannedReason),
         ("Backlog.Infrastructure.AzureMaps", "Backlog.Modules.Events.Abstractions", UnplannedReason),
 
@@ -91,8 +89,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Events.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
 
-        ("Backlog.Infrastructure.Claude", "Backlog.Modules.Insights.Abstractions", ProviderReason),
-
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Devbook.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Work.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Notifications.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
@@ -110,12 +106,10 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Repositories.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Abstractions", FileSystemReason),
 
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", ProviderReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", ProviderReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Insights.Abstractions", ProviderReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sync.Abstractions", ProviderReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Work.Abstractions", ProviderReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Repositories.Abstractions", ProviderReason),
+        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", GitHubPortReason),
+        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", GitHubPortReason),
+        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sync.Abstractions", GitHubPortReason),
+        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Work.Abstractions", GitHubPortReason),
 
         ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Work.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
         ("Backlog.Infrastructure.Mcp", "Backlog.Modules.Devbook.Abstractions", "Each tool group moves to its module's .Adapters/Mcp — " + McpMove + "."),
@@ -155,11 +149,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Devbook", "The project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-
-        ("Backlog.Infrastructure.AzureFoundry/Insights", ProviderReason),
-        ("Backlog.Infrastructure.Claude/Insights", ProviderReason),
-        ("Backlog.Infrastructure.GitHub/Insights", ProviderReason),
-        ("Backlog.Infrastructure.GitHub/Repositories", ProviderReason),
 
         ("Backlog.Infrastructure.Cosmos/Notifications", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
         ("Backlog.Infrastructure.Cosmos/Sessions", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),

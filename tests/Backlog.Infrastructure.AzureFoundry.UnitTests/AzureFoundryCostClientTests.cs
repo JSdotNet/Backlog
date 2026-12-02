@@ -4,7 +4,6 @@ using System.Text.Json;
 using Azure.Core;
 using Azure.Identity;
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureFoundry.Insights;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Infrastructure.AzureFoundry.UnitTests;
@@ -199,27 +198,6 @@ public sealed class AzureFoundryCostClientTests : IDisposable
         clock.Advance(TimeSpan.FromMinutes(57));
         _ = await source.GetTokenAsync(TestContext.Current.CancellationToken);
         Assert.Equal(2, credential.Calls);
-    }
-
-    [Fact]
-    public async Task The_spend_adapter_passes_meters_through_as_the_model_with_no_tokens_and_no_estimate()
-    {
-        var handler = new RecordingHandler(_ => Ok(Page(rows: """[[ 1.5, 20260901, "gpt-5.4 Input Tokens", "EUR" ]]""")));
-        var source = new AzureFoundrySpendSource(
-            new AzureFoundryCostClient(new HttpClient(handler), Settings(Scope), new FixedToken()));
-
-        var availability = await source.GetAvailabilityAsync(TestContext.Current.CancellationToken);
-        var report = await source.GetSpendAsync(new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 2), TestContext.Current.CancellationToken);
-
-        Assert.True(availability.IsAvailable);
-        var entry = Assert.Single(report.Entries);
-        Assert.Equal(new DateOnly(2026, 9, 1), entry.Date);
-        Assert.Equal("gpt-5.4 Input Tokens", entry.Model);
-        Assert.Null(entry.Tokens);
-        Assert.Equal(1.5m, entry.Cost.Amount);
-        Assert.Equal("EUR", entry.Cost.Currency);
-        Assert.Null(report.Allowance);
-        Assert.False(report.IsEstimate);
     }
 
     private static string Page(string rows, string? nextLink = null) => $$"""

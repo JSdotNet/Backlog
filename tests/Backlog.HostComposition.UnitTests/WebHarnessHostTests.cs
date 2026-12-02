@@ -422,9 +422,9 @@ public class WebHarnessHostTests
 
         Assert.Equal("Backlog.Modules.Repositories", pullRequests.GetType().Assembly.GetName().Name);
         Assert.Same(pullRequests, harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequests>());
-        Assert.IsType<Backlog.Infrastructure.GitHub.Repositories.GitHubPullRequestSource>(
+        Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubPullRequestSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequestSource>());
-        Assert.IsType<Backlog.Infrastructure.GitHub.Repositories.GitHubRegisteredRepositories>(
+        Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubRegisteredRepositories>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IRegisteredRepositories>());
         Assert.IsType<Backlog.Infrastructure.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());

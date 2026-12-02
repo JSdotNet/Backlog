@@ -20,6 +20,7 @@
     <!-- The pull request port the pane reads linked work through, composed as the
          host composes it. -->
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
   </ItemGroup>
 
   <ItemGroup>
