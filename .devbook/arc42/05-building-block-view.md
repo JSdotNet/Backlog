@@ -142,9 +142,10 @@ Every container is composed from the same kinds of project. Infrastructure is or
 | --- | --- | --- |
 | `Backlog.Infrastructure.<Technology>`, under `src/Infrastructure/`: AzureFoundry, Claude, Copilot, Cosmos, FileSystem, GitHub, Mcp, Sqlite, Web | Context-free code: clients and connections, the SQLite open and bootstrap runner, file-store primitives, readers that return the technology's own model. It answers no module port, and no folder or namespace in it names a context. | `Backlog.SharedKernel`, other technology projects |
 | `Backlog.Modules.<C>` | The context's rules. | its `.Abstractions`, other modules' `.Abstractions` |
-| `Backlog.Modules.<C>.Abstractions` | The ports and contracts other projects see. | — |
+| `Backlog.Modules.<C>.Abstractions` | The ports and contracts other projects see. | `Backlog.SharedKernel` |
+| `Backlog.Modules.<C>.Contracts.*` | A surface published beyond the ports: screens to embed, a database reader. | its own context's projects, technology projects |
 | `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`, `AzureFoundry/`. | its module and `.Abstractions`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
-| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0067). | its module, `.Abstractions` and `.Adapters`, technology projects |
+| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0067). | its module, `.Abstractions` and `.Adapters`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
 | composition roots | The desktop, phone, service and harness heads. | every `.Adapters` they register |
 
 `tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, an adapters project references only its module and published surfaces, and a module references neither its adapters nor a technology. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
