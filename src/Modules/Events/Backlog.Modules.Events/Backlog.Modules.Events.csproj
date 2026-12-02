@@ -15,6 +15,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Events</RootNamespace>
+    <!-- The Events component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone.</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

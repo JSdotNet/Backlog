@@ -48,7 +48,7 @@ is built as both decide. `Backlog.Modules.Calendar.Abstractions` holds the layer
 and `Backlog.Modules.Calendar.UI` the surface and its grid.
 
 - **Grid:** the Calendar's own, `CalendarGrid` in `Backlog.Modules.Calendar.UI`. Built.
-- **Tasks layer:** the Calendar's own port, `ICalendarTasks`, which an adapter answers
+- **Tasks layer:** the Calendar's own tasks port ([ADR 0056 §2](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#2-tasks-answers-a-layer-port-icalendartasks)), which an adapter answers
   over Work's published task contract. Built.
 - **Plans layer and the hours worked each day:** the Calendar's own ports, which adapters
   answer over Work's plan. Built.
@@ -125,10 +125,10 @@ The Calendar has no tool group on the [MCP channel](../../arc42/05-building-bloc
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Work](../work/features.md#tasks-on-the-calendar) | Customer/Supplier | `ICalendarTasks` in `Backlog.Modules.Calendar.Abstractions`, answered by `TasksCalendarTasks` under `Calendar.Adapters/FileSystem/`, or `NoCalendarTasks` (Off) in a host without Tasks | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions`; local ADR 0056 §2 | The tasks with a due date in the range, their hours, and the due-date and hours writes back |
+| [Work](../work/features.md#tasks-on-the-calendar) | Customer/Supplier | The Calendar's tasks port, answered over Work's task contract, or Off in a host without Tasks ([ADR 0056 §2](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#2-tasks-answers-a-layer-port-icalendartasks)) | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions`; local ADR 0056 §2 | The tasks with a due date in the range, their hours, and the due-date and hours writes back |
 | [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier | `ICalendarPlans` and `ICalendarCapacity` in `Backlog.Modules.Calendar.Abstractions`, answered by `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` under `Calendar.Adapters/FileSystem/` over Roadmap's abstractions | Roadmap's plans, shelf and working week | The plan bars, the shelf drop, and a day's capacity |
 | [Events](../events/domain.md#knowledge-event) | Customer/Supplier | `ICalendarEvents` in `Backlog.Modules.Calendar.Abstractions`, answered by `EventsCalendarEvents` under `Calendar.Adapters/FileSystem/`, or `NoCalendarEvents` (Off) in a host without Events | `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions` | The event bars and key dates |
-| The desktop shell | Composition root | `ICalendarWindowScope`, which the host answers from the window's view state as `ShellCalendarWindowScope`, and `ISurfaceNavigator` (local ADR 0043 §3) | The repository scope and colours; the `tasks` surface id and its `entry` key | Narrowing the Tasks layer, colouring chips and bars, and opening a task in the Tasks view |
+| The desktop shell | Composition root | `ICalendarWindowScope`, which the shell answers from the window's view state ([ADR 0056](../../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#history)), and `ISurfaceNavigator` (local ADR 0043 §3) | The repository scope and colours; the `tasks` surface id and its `entry` key | Narrowing the Tasks layer, colouring chips and bars, and opening a task in the Tasks view |
 
 ### Inbound dependents (known)
 
