@@ -26,4 +26,18 @@ public sealed class StandUpPaceTests
 
         Assert.Null(await pace.PointsPerWeekAsync(TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task A_cancelled_read_resolves_no_roadmap()
+    {
+        var resolved = false;
+        var pace = new StandUpPace(() =>
+        {
+            resolved = true;
+            return null;
+        });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => pace.PointsPerWeekAsync(new CancellationToken(canceled: true)));
+        Assert.False(resolved);
+    }
 }

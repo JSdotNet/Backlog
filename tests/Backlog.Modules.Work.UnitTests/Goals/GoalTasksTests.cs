@@ -224,6 +224,21 @@ public class GoalTasksTests
         Assert.Equal(1, tasks.Lists);
     }
 
+    [Fact]
+    public async Task A_cancelled_read_resolves_no_task_port()
+    {
+        var resolved = false;
+        var source = new GoalTasks(() =>
+        {
+            resolved = true;
+            return null;
+        }, () => null);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            source.ReadAsync(new GoalsTaskQuery([], ["plan"], []), new CancellationToken(canceled: true)));
+        Assert.False(resolved);
+    }
+
     /// <summary>The backlog's port, answering its list and refusing every write, so a
     /// write this read made would fail the test rather than pass unnoticed.</summary>
     // Differs from RecordingTaskItems: answers a fixed list, counts the reads and refuses every write.

@@ -32,6 +32,8 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
     {
         ArgumentNullException.ThrowIfNull(query);
 
+        // A cancelled read resolves nothing: its caller may be gone, and the scope with it.
+        cancellationToken.ThrowIfCancellationRequested();
         if (tasks() is not { } items) return [];
 
         var backlog = await items.ListAsync(cancellationToken).ConfigureAwait(false);
@@ -141,9 +143,13 @@ public class StandUpPace(Func<Abstractions.Plans.Services.IPlanningVelocity?> ve
     {
     }
 
-    /// <summary>Points a working week, or null when no pace is known.</summary>
-    public virtual async Task<decimal?> PointsPerWeekAsync(CancellationToken cancellationToken = default) =>
-        velocity() is { } plan
+    /// <summary>Points a working week, or null when no pace is known. A cancelled read
+    /// resolves nothing: its caller may be gone, and the scope with it.</summary>
+    public virtual async Task<decimal?> PointsPerWeekAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return velocity() is { } plan
             ? await plan.GetStoryPointsPerWeekAsync(null, cancellationToken).ConfigureAwait(false)
             : null;
+    }
 }
