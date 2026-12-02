@@ -1,0 +1,18 @@
+{
+ "tables": [
+  "goals_goals",
+  "goals_impediments",
+  "work_goal",
+  "work_impediment"
+ ],
+ "work_goal": 2,
+ "work_impediment": 2,
+ "goals_goals_kept_unread": 2,
+ "goals_impediments_kept_unread": 2,
+ "stamps": [
+  "journal:work_goal",
+  "journal:work_impediment",
+  "work_goal",
+  "work_impediment"
+ ]
+}
