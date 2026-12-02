@@ -147,11 +147,17 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
 
         Assert.Equal(Day(11, 26), span.Start);
         Assert.Equal(Day(12, 11), span.End);
-        Assert.Equal("Sync on every device 2/9 At risk", span.Title);
+        Assert.Equal("Sync on every device 2/9", span.Title);
         Assert.Equal("At risk", span.Warning);
+        Assert.True(span.WarningInWords);
 
         var drawn = band.Find($"[data-roadmap-bar=\"{span.Id}\"]");
         Assert.Contains("roadmap-bar--warning", drawn.ClassList);
+
+        // The chip reads the words on a pill, so At risk never reads as an impediment's ⚠.
+        var chip = drawn.QuerySelector(".roadmap-bar__warning");
+        Assert.Equal("At risk", chip?.TextContent);
+        Assert.Contains("roadmap-bar__warning--words", chip!.ClassList);
         Assert.Contains("roadmap-bar--locked", drawn.ClassList);
     }
 
@@ -246,6 +252,8 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
 
         var chip = band.Find($"[data-roadmap-bar=\"{PlanBar(timeline, "Bank files").Id}\"] .roadmap-bar__warning");
         Assert.Equal("Bank sample files missing", chip.GetAttribute("title"));
+        Assert.Equal("⚠︎", chip.TextContent);
+        Assert.DoesNotContain("roadmap-bar__warning--words", chip.ClassList);
     }
 
     [Fact]

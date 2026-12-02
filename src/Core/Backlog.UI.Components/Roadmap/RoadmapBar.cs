@@ -87,6 +87,11 @@ namespace Backlog.UI.Components.Roadmap;
 /// and a heavier frame that leaves the fill and leading edge the group's. Not an alert in the error tone, as <paramref name="Overdue"/> is: the
 /// work is held back or at risk, not late. Say it in <paramref name="Detail"/> too, since
 /// the chip is hidden from a screen reader.</param>
+/// <param name="WarningInWords">Whether the warning chip reads the <paramref name="Warning"/>
+/// words themselves, on a rounded pill, rather than the ⚠ glyph on a square chip. For a
+/// warning that is a standing — a goal At risk — so it never reads as the glyph a plan held
+/// back by an impediment wears. Keep the words short: the chip is never clipped, the title
+/// is. Ignored while <paramref name="Warning"/> is null.</param>
 public sealed record RoadmapBar(
     string Id,
     string RowId,
@@ -108,7 +113,8 @@ public sealed record RoadmapBar(
     int PartIndex = 1,
     int PartCount = 1,
     RoadmapBarMark? Mark = null,
-    string? Warning = null)
+    string? Warning = null,
+    bool WarningInWords = false)
 {
     /// <summary>Whether the bar is one of several parts of one piece of work, so it
     /// carries the part chip.</summary>
