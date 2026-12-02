@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.Sqlite.Goals;
 
 /// <summary>
 /// The stored shape of one <see cref="Impediment"/>: one JSON document per row of
-/// <c>goals_impediments</c>, and the <c>impediment</c> document that travels between
+/// <c>work_impediment</c>, and the <c>impediment</c> document that travels between
 /// devices (local ADR 0035 §9). Dates as <c>yyyy-MM-dd</c> and the state by name, the
 /// conventions <see cref="GoalDocument"/> keeps.
 /// <para>

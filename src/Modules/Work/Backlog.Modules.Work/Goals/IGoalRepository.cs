@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Goals;
 /// <para>
 /// An internal port, deliberately not registered by <c>AddGoalsModule()</c>: which
 /// adapter implements it is the host's decision — today one row per goal in the same
-/// SQLite database the tasks live in (<c>goals_goals</c>).
+/// SQLite database the tasks live in (<c>work_goal</c>).
 /// </para>
 /// </summary>
 public interface IGoalRepository

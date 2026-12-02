@@ -12,7 +12,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Goals;
 
 /// <summary>
-/// Local-first <see cref="IGoalRepository"/>: one row per goal in <c>goals_goals</c>,
+/// Local-first <see cref="IGoalRepository"/>: one row per goal in <c>work_goal</c>,
 /// in the same SQLite database the tasks live in, each row the whole goal as one JSON
 /// document, because the goal is the consistency boundary for its attachments and the
 /// document is what travels.
@@ -52,7 +52,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT document, created_at FROM goals_goals;";
+        command.CommandText = "SELECT document, created_at FROM work_goal;";
 
         var all = new List<Goal>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -72,7 +72,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT document, created_at FROM goals_goals WHERE id = $id;";
+        command.CommandText = "SELECT document, created_at FROM work_goal WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -100,7 +100,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
     private static async Task<Dictionary<string, JsonElement>?> StoredExtraAsync(SqliteConnection connection, Guid id, CancellationToken cancellationToken)
     {
         await using var read = connection.CreateCommand();
-        read.CommandText = "SELECT document FROM goals_goals WHERE id = $id;";
+        read.CommandText = "SELECT document FROM work_goal WHERE id = $id;";
         read.Parameters.AddWithValue("$id", Key(id));
 
         return await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string stored
@@ -131,7 +131,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         string title;
         await using (var read = connection.CreateCommand())
         {
-            read.CommandText = "SELECT document FROM goals_goals WHERE id = $id;";
+            read.CommandText = "SELECT document FROM work_goal WHERE id = $id;";
             read.Parameters.AddWithValue("$id", Key(id));
             if (await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not string stored) return false;
 
@@ -146,7 +146,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         await using var journal = await ChangeSetTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.Transaction = journal.Transaction;
-        command.CommandText = "UPDATE goals_goals SET document = $document, updated_at = $updated_at WHERE id = $id AND ($held IS NULL OR updated_at = $held);";
+        command.CommandText = "UPDATE work_goal SET document = $document, updated_at = $updated_at WHERE id = $id AND ($held IS NULL OR updated_at = $held);";
         command.Parameters.AddWithValue("$id", Key(id));
         command.Parameters.AddWithValue("$document", tombstone);
         command.Parameters.AddWithValue("$updated_at", Stamp(stamp));
@@ -167,7 +167,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT id, document, updated_at, created_at FROM goals_goals;";
+        command.CommandText = "SELECT id, document, updated_at, created_at FROM work_goal;";
 
         var all = new List<(GoalReplicaCopyDto Copy, long? Rank, DateTimeOffset? CreatedAt)>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -187,7 +187,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT id, document, updated_at FROM goals_goals WHERE id = $id;";
+        command.CommandText = "SELECT id, document, updated_at FROM work_goal WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -227,7 +227,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         command.Transaction = journal.Transaction;
         command.CommandText =
             """
-            INSERT INTO goals_goals (id, document, created_at, updated_at)
+            INSERT INTO work_goal (id, document, created_at, updated_at)
             VALUES ($id, $document, $created_at, $updated_at)
             ON CONFLICT(id) DO UPDATE SET
                 document = excluded.document,
@@ -251,7 +251,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
         var stamp = _clock.GetUtcNow();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT updated_at FROM goals_goals WHERE id = $id;";
+        command.CommandText = "SELECT updated_at FROM work_goal WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string stored)
@@ -314,26 +314,31 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
     /// <summary>The triggers that write a <c>goal</c> revision for every write of a goal
     /// row, a tombstone included (local ADR 0071 §2).</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
-        owner: "journal:goals_goals",
-        ddl: SqliteJournal.Triggers("goals_goals", "goal", ["id", "document", "created_at", "updated_at"]));
+        owner: "journal:work_goal",
+        ddl: SqliteJournal.Triggers("work_goal", "goal", ["id", "document", "created_at", "updated_at"]));
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped
     /// for (local ADR 0003, ADR 0006), under its own stamp so the series' setup and this
     /// one never re-run each other. An existing <c>backlog.db</c> gains the table and loses
-    /// nothing. The table was <c>progress_goals</c> before the context was renamed Goals
-    /// (local ADR 0073 §10): a file that still has it has its rows copied over, and the old
-    /// table stays behind unread.
+    /// nothing. The table was <c>goals_goals</c> before Goals merged into Work (local
+    /// ADR 0075 §5), and <c>progress_goals</c> before that (local ADR 0073 §10): a file that
+    /// still has either has its rows copied over, the newer name first so its rows win, and
+    /// the old tables stay behind unread.
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(
-        owner: "goals_goals",
+        owner: "work_goal",
         ddl: """
-            CREATE TABLE IF NOT EXISTS goals_goals (
+            CREATE TABLE IF NOT EXISTS work_goal (
                 id         TEXT PRIMARY KEY NOT NULL,
                 document   TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
             """,
-        renamedTables: [new SqliteRenamedTable("progress_goals", "goals_goals", ["id", "document", "created_at", "updated_at"])]);
+        renamedTables:
+        [
+            new SqliteRenamedTable("goals_goals", "work_goal", ["id", "document", "created_at", "updated_at"]),
+            new SqliteRenamedTable("progress_goals", "work_goal", ["id", "document", "created_at", "updated_at"]),
+        ]);
 }

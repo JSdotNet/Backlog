@@ -271,7 +271,7 @@ related: [.devbook/domain/work/domain.md#shared-value-objects, .devbook/domain/w
 type: invariant
 ```
 
-An iteration's length is Day, Week, Two weeks or Month (`goals.length_not_allowed`).
+An iteration's length is Day, Week, Two weeks or Month (`work.length_not_allowed`).
 
 Enforced at: `Iteration`
 
@@ -291,7 +291,7 @@ Enforced at: `Iteration`
 type: invariant
 ```
 
-A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; without a start there is no such window (`goals.two_weeks_without_start`).
+A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; without a start there is no such window (`work.two_weeks_without_start`).
 
 Enforced at: `Iteration`
 

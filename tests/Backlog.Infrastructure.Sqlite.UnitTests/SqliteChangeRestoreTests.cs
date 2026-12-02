@@ -198,6 +198,50 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_goal_revision_journalled_while_the_table_was_goals_goals_restores_into_work_goal()
+    {
+        // Local ADR 0075 §5: before Goals merged into Work the goals lived in goals_goals,
+        // journalled by triggers stamped under journal:goals_goals. A revision those wrote
+        // is still a step of its change set, and restoring it writes the goal into work_goal.
+        var goals = new SqliteGoalRepository(_temp.Path);
+        var kept = Goal.Restore(Guid.NewGuid(), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
+        using (ChangeContext.Begin(ChangeActor.Person, "adding"))
+        {
+            await goals.SaveAsync(kept, Token);
+        }
+
+        var agent = await AgentAsync("update_goal", async () =>
+        {
+            var held = (await goals.GetAsync(kept.Id, Token))!;
+            held.Rename("Renamed by the agent");
+            await goals.SaveAsync(held, Token);
+        });
+
+        // The file as a build before the merge left it: the table, its triggers and its
+        // stamps under the old names, the revisions as they were.
+        await RawAsync($"""
+            ALTER TABLE work_goal RENAME TO goals_goals;
+            DROP TRIGGER work_goal_journal_insert;
+            DROP TRIGGER work_goal_journal_insert_unknown;
+            DROP TRIGGER work_goal_journal_update;
+            DROP TRIGGER work_goal_journal_update_unknown;
+            {SqliteJournal.Triggers("goals_goals", "goal", ["id", "document", "created_at", "updated_at"])}
+            DELETE FROM schema_stamps WHERE owner IN ('work_goal', 'journal:work_goal');
+            INSERT INTO schema_stamps VALUES ('goals_goals', 'a build before the merge'), ('journal:goals_goals', 'a build before the merge');
+            """);
+
+        var plan = Assert.IsType<RestorePlan>(await _restore.PlanAsync(agent.Id, Token));
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal("goal", step.Key.Kind);
+        Assert.Equal(RestoreAction.Revert, step.Action);
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal(1, outcome.Restored);
+        Assert.Equal("Ship the journal", (await goals.GetAsync(kept.Id, Token))?.Title);
+    }
+
+    [Fact]
     public async Task A_plan_revision_journalled_under_the_kind_before_the_Work_merge_restores_into_the_renamed_table()
     {
         // Local ADR 0073 §10: a plan revision journalled before Tasks and Roadmap Planning

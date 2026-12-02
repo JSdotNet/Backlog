@@ -18,7 +18,7 @@ namespace Backlog.HostComposition.UnitTests;
 /// A task's blocked mark is a Tasks-only mark, in the desktop harness's own composition
 /// (<c>.devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>):
 /// a <c>set_blocked</c> call and a <c>blocked:</c> token added or removed are task writes
-/// that raise, move and change no impediment over real <c>goals_impediments</c> rows.
+/// that raise, move and change no impediment over real <c>work_impediment</c> rows.
 /// </summary>
 public sealed class BlockedMarkRaisesNoImpedimentTests
 {

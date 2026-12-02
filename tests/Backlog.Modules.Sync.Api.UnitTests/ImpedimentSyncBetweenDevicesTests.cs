@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// <summary>
 /// Two paired desktops sharing their impediments through this service, end to end — the
 /// twin of <see cref="GoalSyncBetweenDevicesTests"/>: each the real Goals module over
-/// real <c>goals_impediments</c> rows in its own <c>backlog.db</c>, the real merge and
+/// real <c>work_impediment</c> rows in its own <c>backlog.db</c>, the real merge and
 /// session, and the real sync API between them
 /// (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
 /// </summary>

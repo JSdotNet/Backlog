@@ -84,8 +84,11 @@ public sealed class SqliteChangeRestore : IChangeRestore
     /// and the setup that journals it, so the restore's own write is journalled too.</summary>
     private static readonly IReadOnlyDictionary<string, DocumentTable> Tables = new Dictionary<string, DocumentTable>(StringComparer.Ordinal)
     {
-        ["goal"] = new("goals_goals", SqliteGoalRepository.Schema, SqliteGoalRepository.JournalSchema, HasCreatedAt: true, CanTombstone: true),
-        ["impediment"] = new("goals_impediments", SqliteImpedimentRepository.Schema, SqliteImpedimentRepository.JournalSchema, HasCreatedAt: true, CanTombstone: false),
+        // A goal or impediment revision journalled while the tables were goals_goals and
+        // goals_impediments (local ADR 0075 §5) carries the same kind, and restores into
+        // the renamed table.
+        ["goal"] = new("work_goal", SqliteGoalRepository.Schema, SqliteGoalRepository.JournalSchema, HasCreatedAt: true, CanTombstone: true),
+        ["impediment"] = new("work_impediment", SqliteImpedimentRepository.Schema, SqliteImpedimentRepository.JournalSchema, HasCreatedAt: true, CanTombstone: false),
         [SqliteRoadmapPlanRepository.JournalKind] = new("work_plan", SqliteRoadmapPlanRepository.Schema, SqliteRoadmapPlanRepository.JournalSchema, HasCreatedAt: false, CanTombstone: false),
 
         // A plan revision journalled before Tasks and Roadmap Planning merged into Work
@@ -470,6 +473,14 @@ public sealed class SqliteChangeRestore : IChangeRestore
         }
         else if (RowTableFor(key.Kind) is { } rowTable)
         {
+            // A renamed table is filled from its old name by its own setup (local
+            // ADR 0075 §5): run it first, so a file no store has opened since the rename
+            // reads the row where the restore will write it.
+            if (Tables.TryGetValue(key.Kind, out var documentTable))
+            {
+                await SqliteSchema.EnsureSetUpAsync(connection, documentTable.Schema, cancellationToken).ConfigureAwait(false);
+            }
+
             if (!await TableExistsAsync(connection, rowTable, cancellationToken).ConfigureAwait(false)) return null;
             (table, stamp) = (rowTable, "updated_at");
         }
