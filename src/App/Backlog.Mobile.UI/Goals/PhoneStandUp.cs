@@ -1,6 +1,6 @@
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.SharedKernel;
@@ -8,7 +8,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Mobile.UI.Goals;
 
 /// <summary>
-/// The stand-up on the phone (<c>.devbook/domain/goals/features.md#goals-on-the-phone</c>):
+/// The stand-up on the phone (<c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>):
 /// read from the goals and impediments the phone holds, its synced tasks, and the pull
 /// request statuses, pace and working week a desktop last sent in the stand-up context —
 /// by <see cref="StandUpReading"/>, the rule code the desktop reads it with, so the two never

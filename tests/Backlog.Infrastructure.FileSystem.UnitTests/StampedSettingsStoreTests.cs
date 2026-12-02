@@ -1,8 +1,8 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
+using Backlog.Infrastructure.FileSystem.Work;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Replication;

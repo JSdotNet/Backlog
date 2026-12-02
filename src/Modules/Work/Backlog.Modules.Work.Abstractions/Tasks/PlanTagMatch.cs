@@ -44,7 +44,7 @@ public static class PlanTagMatch
     /// with <c>@</c> — so <c>Carries(tag, slug)</c> holds exactly when the slug is here.
     /// <para>
     /// The third reader of the rule: a goal's attached plan counts what the roadmap item
-    /// of that tag gathers (<c>.devbook/domain/goals/domain.md#goal-attachment</c>).
+    /// of that tag gathers (<c>.devbook/domain/work/domain.goal.md#goal-attachment</c>).
     /// Goals may not reach Tasks, so whoever hands Goals its tasks — the desktop's
     /// task source, the Goals view's candidates, the phone's task fold — names the slugs
     /// with this, and Goals compares slugs alone. While it read only <c>+slug</c>, a

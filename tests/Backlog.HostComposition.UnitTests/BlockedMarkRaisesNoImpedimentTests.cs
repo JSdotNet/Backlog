@@ -1,9 +1,9 @@
 extern alias DesktopHarness;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
@@ -16,7 +16,7 @@ namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// A task's blocked mark is a Tasks-only mark, in the desktop harness's own composition
-/// (<c>.devbook/domain/goals/requirements.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>):
+/// (<c>.devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>):
 /// a <c>set_blocked</c> call and a <c>blocked:</c> token added or removed are task writes
 /// that raise, move and change no impediment over real <c>goals_impediments</c> rows.
 /// </summary>

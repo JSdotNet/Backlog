@@ -773,7 +773,6 @@
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
           "Backlog.Modules.Events.UI": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
@@ -801,7 +800,6 @@
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Goals.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.UI": "[1.0.0, )",
           "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
@@ -932,7 +930,6 @@
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
@@ -964,7 +961,6 @@
           "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
@@ -1001,7 +997,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Events": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
@@ -1014,7 +1009,6 @@
         "dependencies": {
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
@@ -1171,28 +1165,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.UI.Components": "[1.0.0, )",
-          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
-        }
-      },
-      "backlog.modules.goals": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.goals.abstractions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.goals.ui": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
         }

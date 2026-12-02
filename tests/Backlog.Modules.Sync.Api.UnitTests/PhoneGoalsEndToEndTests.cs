@@ -2,15 +2,15 @@ using System.Net.Http.Json;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sync;
-using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Goals;
+using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 
@@ -21,7 +21,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// <summary>
 /// Goals, impediments and the stand-up reaching the phone, and the phone's impediment edits
 /// reaching the desktop, end to end through this service (local ADR 0035 §8, §9,
-/// <c>.devbook/domain/goals/features.md#goals-on-the-phone</c>).
+/// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>).
 /// <para>
 /// Every piece is the real one: the desktop's Goals module over its own
 /// <c>backlog.db</c>, its merge and session; the phone's Goals view over its own SQLite
@@ -263,7 +263,6 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
 
             var services = new ServiceCollection();
             services.AddSingleton(TimeProvider.System);
-            services.AddSingleton<IGoalsTaskSource, NoTasks>();
             services.AddSingleton<IGoalPullRequestReader, OneOpenPullRequest>();
             services.AddSqlite(_ => root);
             services.AddGoalsModule();
@@ -325,11 +324,6 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         }
     }
 
-    private sealed class NoTasks : IGoalsTaskSource
-    {
-        public Task<IReadOnlyList<GoalsTaskDto>> ReadAsync(GoalsTaskQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<GoalsTaskDto>>([]);
-    }
 
     /// <summary>GitHub's answer, as the desktop's reader would give it: every pull request
     /// asked about is open, 12 of 14 checks passed, with one of two approvals, and asks for

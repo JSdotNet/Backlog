@@ -53,9 +53,9 @@ The system also tracks repository health, pull requests and each repository's na
 
 ## Domains and channels
 
-Bounded contexts ([local ADR 0073](.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md)):
+Bounded contexts ([local ADR 0073](.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md), [local ADR 0075](.devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md)):
 - Core: Capture, Inbox, Work, Devbook, Brain
-- Supporting: Goals, Sessions, Insights, Repositories, Dev PC Management, Events
+- Supporting: Sessions, Insights, Repositories, Dev PC Management, Events
 - Generic: Sync, Notifications
 
 Compositions, which read the contexts and own no state:
@@ -116,12 +116,9 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Devbook/Backlog.Modules.Devbook.UI` | Devbook's desktop face — the Devbook menu and the arc42, domain, design, technology, and instruction panels |
 | `src/Modules/Brain/Backlog.Modules.Brain.Abstractions` | The Brain's published surface (local ADR 0040) — `IBrainFolderSource`, `BrainConventions`, the Brain folder setting, Show hidden, the note writer, and the backlink and task-link ports |
 | `src/Modules/Brain/Backlog.Modules.Brain.UI` | The Brain's desktop face on the Devbook pane (local ADR 0040) — the note panel, Capture, Show hidden, the From your Brain box and the Brain atlas, handed to the pane through its mode extension point; `AddBrainModule` registers it with the Brain's adapters |
-| `src/Modules/Work/Backlog.Modules.Work` | Work module — the Task (`TaskItem`, sub-items, lifecycle rules, `ITaskRepository`) and the Plan (items, sequencing, `IRoadmapPlanRepository`) aggregates, their vertical-slice features, and the services where the two meet |
-| `src/Modules/Work/Backlog.Modules.Work.Abstractions` | The Work module's published surface — the task and plan DTOs, the entry text format, `ITaskItems`, `IRoadmapPlanning`, and `RoadmapFeatures` |
-| `src/Modules/Work/Backlog.Modules.Work.UI` | Work's desktop face — the Tasks pane, its state and the GitHub and Copilot CLI projections under `Tasks/`, and the Roadmap band above the panes and its editor under `Roadmap/` |
-| `src/Modules/Goals/Backlog.Modules.Goals` | Goals module — goals, impediments and the stand-up, their use cases, and the `IGoalRepository` and `IImpedimentRepository` ports |
-| `src/Modules/Goals/Backlog.Modules.Goals.Abstractions` | The Goals module's published surface — the goal, impediment and stand-up DTOs, `IGoals`, `IImpediments`, `IStandUp`, the `IGoalsTaskSource` and `IGoalPullRequestReader` ports, and `GoalsFeatures` |
-| `src/Modules/Goals/Backlog.Modules.Goals.UI` | Goals' desktop face — the Goals view, the attach-to-goal control and the weekly review |
+| `src/Modules/Work/Backlog.Modules.Work` | Work module — the Task (`TaskItem`, sub-items, lifecycle rules, `ITaskRepository`), the Plan (items, sequencing, `IRoadmapPlanRepository`), and the Goal and Impediment (`IGoalRepository`, `IImpedimentRepository`, the stand-up and the iteration, under `Goals/`) aggregates, their vertical-slice features, and the services where they meet |
+| `src/Modules/Work/Backlog.Modules.Work.Abstractions` | The Work module's published surface — the task, plan, goal, impediment and stand-up DTOs, the entry text format, `ITaskItems`, `IRoadmapPlanning`, `IGoals`, `IImpediments`, `IStandUp`, the `IGoalPullRequestReader` port, and `RoadmapFeatures` and `GoalsFeatures` |
+| `src/Modules/Work/Backlog.Modules.Work.UI` | Work's desktop face — the Tasks pane, its state and the GitHub and Copilot CLI projections under `Tasks/`, the Roadmap band above the panes and its editor under `Roadmap/`, and the Goals view, the attach-to-goal control and the weekly review under `Goals/` |
 | `src/Modules/Repositories/Backlog.Modules.Repositories` | Repositories module (local ADR 0042) — the one pull-request cache every reader shares, the open, merged and by-number reads and the merge, auto-merge, update-branch, mark-ready and re-run commands as feature slices behind `IPullRequests` |
 | `src/Modules/Repositories/Backlog.Modules.Repositories.Abstractions` | The Repositories module's published surface (local ADR 0042) — the pull request status every reader draws, its one verdict, stacks and merge offer as pure rules, the `IPullRequests` contract, the `IPullRequestSource`, `IRegisteredRepositories` and `ISettledPullRequestStore` ports, and `RepositoriesFeatures` |
 | `src/Modules/Notifications/Backlog.Modules.Notifications` | Notifications module — the Notification aggregate and its reply rules, the owner's and the viewer's ports, answer delivery and replay, the startup subject probes, and the `INotificationRepository` port |
@@ -144,7 +141,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Infrastructure/Backlog.Infrastructure.Brain` | The Brain's adapters (local ADR 0040) — its settings file, folder source, note writer and folder watch, the corpus profile the devbook builder reads the Brain under, the backlink and task-link readers over the Brain's database, the Inbox's To Brain join and Show hidden, registered through `AddBrainAdapters`, which `AddBrainModule` calls |
 | `src/Infrastructure/Backlog.Infrastructure.Devbook` | Cross-cutting adapter — the generated devbook database: the reference graph, reading outline, chapter text, full-text index and demo rows. The app builds it itself, one per repository path, into its own storage rather than any repository, and every read degrades to the Markdown rather than failing. See [ADR 0004](.devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md) and [ADR 0015](.devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md) |
 | `src/Infrastructure/Backlog.Infrastructure.DevPc` | Dev PC Management's adapter — the one `IDevToolService` both hosts compose: the desktop app runs the Copilot, Claude, dotnet and winget CLIs through it, and the web harness uses its catalog-only configuration, which reads the catalog JSON and starts no process. The command lines it runs and the refresh ordering live beside it |
-| `src/Infrastructure/Backlog.Infrastructure.FileSystem` | Cross-cutting adapter — the JSON on local disk: the workspace settings and feature flags behind `ITaskStore`, `IDevbookFolderSource` and `IAppFeatureSettings`, all per-device and deliberately unsynced. Also the roadmap plan's two cross-context joins and Goals' read of a sprint's tasks, which are lookups rather than storage |
+| `src/Infrastructure/Backlog.Infrastructure.FileSystem` | Cross-cutting adapter — the JSON on local disk: the workspace settings and feature flags behind `ITaskStore`, `IDevbookFolderSource` and `IAppFeatureSettings`, all per-device and deliberately unsynced. Also the roadmap plan's two cross-context joins, and under `Work/` the goals' pull request reader over Repositories' contract and the iteration settings store, which are lookups rather than storage |
 | `src/Infrastructure/Backlog.Infrastructure.Claude` | Cross-cutting adapter — Claude usage and spend from the Anthropic organization APIs |
 | `src/Infrastructure/Backlog.Infrastructure.Copilot` | Cross-cutting adapter — starting the GitHub Copilot CLI from a Backlog workflow |
 | `src/Infrastructure/Backlog.Infrastructure.AzureFoundry` | Cross-cutting adapter — the Azure Foundry chat client behind the AI assistant |
@@ -181,8 +178,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Modules.Sync.UnitTests` | Unit tests for the Sync module — device pairing, the attachment store handler, and change precedence in the in-memory replicas |
 | `tests/Backlog.Modules.Sync.Api.UnitTests` | Unit tests for the sync service's endpoints — tasks, sessions, annotations, attachments, captures, device pairing, and authentication |
 | `tests/Backlog.Modules.Insights.UnitTests` | Unit tests for the Insights module's derivations — scoring, bucketing, churn rates, spend aggregation, and the cache |
-| `tests/Backlog.Modules.Work.UnitTests` | Unit tests for the Work module — the task domain, plan items, sequencing, the scheduling rules, and where the task and the plan meet |
-| `tests/Backlog.Modules.Goals.UnitTests` | Unit tests for the Goals module — one per goal and impediment invariant, the forecast, the stand-up reading and the replicated documents |
+| `tests/Backlog.Modules.Work.UnitTests` | Unit tests for the Work module — the task domain, plan items, sequencing, the scheduling rules, where the task and the plan meet, and under `Goals/` one per goal and impediment invariant, the forecast, the stand-up reading and the replicated documents |
 | `tests/Backlog.Modules.Repositories.UnitTests` | Unit tests for the Repositories module — the one verdict per pull request, its stacks, its merge offer, the label filter and the `pull-requests` key, and the `IPullRequests` cache, archived repositories, commands and settled facts |
 | `tests/Backlog.Modules.Notifications.UnitTests` | Unit tests for the Notifications module — one or more per notification and reply invariant, answer delivery and replay, and the startup subject probes |
 | `tests/Backlog.Modules.Events.UnitTests` | Unit tests for the Events module — one or more per knowledge event, value object and event series invariant, the restore from storage, and `AddEventsModule` |
@@ -221,10 +217,9 @@ the bounded contexts of [`.devbook/arc42/workspace.dsl`](.devbook/arc42/workspac
 | Project | Bounded context / role |
 |---|---|
 | `src/Modules/Inbox/Backlog.Modules.Inbox.UI` | Inbox — what has been captured but not decided on. Reaches Work only through a port its own module publishes |
-| `src/Modules/Work/Backlog.Modules.Work.UI` | Work — the Tasks pane and its GitHub and Copilot CLI projections, and the Roadmap view: the forward plan, as a band above the panes |
+| `src/Modules/Work/Backlog.Modules.Work.UI` | Work — the Tasks pane and its GitHub and Copilot CLI projections, the Roadmap view: the forward plan, as a band above the panes, and the Goals view: goals, impediments and the stand-up over an iteration |
 | `src/Modules/Devbook/Backlog.Modules.Devbook.UI` | Devbook — arc42, domain, design, technology, and instruction knowledge, scoped by a repository alias |
 | `src/Modules/Brain/Backlog.Modules.Brain.UI` | Brain — the person's own notes, drawn on the Devbook pane through the mode extension point Devbook publishes; references Devbook, never the reverse |
-| `src/Modules/Goals/Backlog.Modules.Goals.UI` | Goals — goals, impediments and the stand-up over an iteration. Reads tasks only through a port its own module publishes |
 | `src/Modules/Insights/Backlog.Modules.Insights.UI` | Insights — productivity and cost insight over what the other systems already hold. Reads only; writes nothing back |
 | `src/Modules/DevPc/Backlog.Modules.DevPc.UI` | Dev PC Management — the tools surface: plugins, repository tools, and MCP servers |
 | `src/Modules/Sessions/Backlog.Modules.Sessions.UI` | Sessions — what the coding agents have been doing on this PC. Reads the profile; writes nothing |

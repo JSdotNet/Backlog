@@ -1,19 +1,19 @@
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.UI.Goals;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.SharedKernel;
-using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Goals view's host against the Goals ports
-/// (<c>.devbook/domain/goals/features.md#the-goals-view</c>): what it reads and when,
+/// (<c>.devbook/domain/work/features.goals.md#the-goals-view</c>): what it reads and when,
 /// and each write it makes — the iteration, New goal, attach with the other-goal question,
 /// and an impediment's move — with the module's refusals shown where the person acted.
 /// The ports are doubles at the module's boundary; the shell's candidates are handed in.

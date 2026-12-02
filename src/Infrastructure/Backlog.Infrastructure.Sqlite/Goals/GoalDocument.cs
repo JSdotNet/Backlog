@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.DomainModels;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.SharedKernel.Results;
 
 namespace Backlog.Infrastructure.Sqlite.Goals;

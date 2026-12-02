@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.SharedKernel.Replication;
 using Backlog.SharedKernel.Results;
 
@@ -39,7 +39,7 @@ internal sealed class RecordingImpedimentReplication : IImpedimentReplication
 /// An <c>impediment</c> document is not a task (local ADR 0035 §9): it goes to Goals'
 /// impediment port whole on the pull, and leaves the machine whole on the push with a mark
 /// per impediment
-/// (<c>.devbook/domain/goals/requirements.md#requirement-goals-and-impediments-travel-as-one-document-each</c>).
+/// (<c>.devbook/domain/work/requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each</c>).
 /// </summary>
 public sealed class ImpedimentSyncTests
 {

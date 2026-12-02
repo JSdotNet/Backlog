@@ -428,8 +428,8 @@ public class WebHarnessHostTests
         Assert.IsType<Backlog.Infrastructure.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Goals.RepositoriesGoalPullRequests>(
-            harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IGoalPullRequestReader>());
+        Assert.IsType<Backlog.Infrastructure.FileSystem.Work.RepositoriesGoalPullRequests>(
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IGoalPullRequestReader>());
         // And so does the task row, through Tasks' own port (V5, V10); which entries a
         // merge's finish is settled for stays Tasks' fact, in the folder it always had.
         Assert.IsType<Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates>(
@@ -720,13 +720,13 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var store = harness.Services.GetRequiredService<Backlog.Infrastructure.FileSystem.Goals.IterationSettingsStore>();
+        var store = harness.Services.GetRequiredService<Backlog.Infrastructure.FileSystem.Work.IterationSettingsStore>();
 
         Assert.Same(
             store,
-            harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Goals.IterationSettings>(
-            harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>());
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>());
+        Assert.IsType<Backlog.Infrastructure.FileSystem.Work.IterationSettings>(
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>());
         Assert.StartsWith(HarnessIsolation.Root, Path.GetFullPath(store.SettingsPath), StringComparison.OrdinalIgnoreCase);
     }
 

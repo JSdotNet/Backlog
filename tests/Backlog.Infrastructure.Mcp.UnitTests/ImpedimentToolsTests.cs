@@ -1,6 +1,6 @@
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Results;
 
@@ -9,7 +9,7 @@ using ModelContextProtocol;
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 
 /// <summary>
-/// The impediment tools (<c>.devbook/domain/goals/features.md#impediments-for-agents</c>):
+/// The impediment tools (<c>.devbook/domain/work/features.goals.md#impediments-for-agents</c>):
 /// <c>raise_impediment</c>, <c>set_impediment_state</c>, <c>link_to_impediment</c> and
 /// <c>unlink_from_impediment</c>. Each hands its arguments to Goals'
 /// <see cref="IImpediments"/> port, answers the impediment with its state as a wire token,

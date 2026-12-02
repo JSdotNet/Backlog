@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Text.Json;
 
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Goals;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.DomainModels;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals;
+using Backlog.Modules.Work.Goals.DomainModels;
 
 using Microsoft.Data.Sqlite;
 
@@ -277,7 +277,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
     /// <summary>The goal a row holds, or null for a tombstone and for a document this build
     /// cannot read. A document that does not say when the goal was set reads as set at its
     /// row's <c>created_at</c> — the stamp of its first save, where the row has always listed
-    /// it — so the store's order and the order <see cref="Modules.Goals.Services.GoalOrdering"/> counts a move in are
+    /// it — so the store's order and the order <see cref="Modules.Work.Goals.Services.GoalOrdering"/> counts a move in are
     /// one order, both by <see cref="GoalOrder.Key"/>.</summary>
     private static Goal? Parse(string document, string rowCreatedAt) =>
         ParseDocument(document) is { IsTombstone: false } parsed ? parsed.ToGoal(Moment(rowCreatedAt)) : null;

@@ -396,7 +396,7 @@ public sealed class DomainFlowFiguresTests
                 [*] --> Open
                 Open --> Resolved : resolved
             ```
-            """, ".devbook/domain/goals/domain.md");
+            """, ".devbook/domain/work/domain.goal.md");
 
         var flow = Assert.Single(DomainFlows.InChapter(file.Chapters[0]));
         Assert.Equal("Impediment State", flow.Title);

@@ -32,10 +32,6 @@
          document row in the same database the tasks use. An adapter referencing a
          module implementation is the normal direction; the module never sees this
          project. -->
-    <!-- Goals' IGoalRepository and IImpedimentRepository, answered under Goals/
-         by the goals_goals and goals_impediments tables in the same database.
-         Same direction. -->
-    <ProjectReference Include="..\..\Modules\Goals\Backlog.Modules.Goals\Backlog.Modules.Goals.csproj" />
     <!-- The Inbox module's two repository ports, answered under Inbox/ by three
          tables in the same database. Same direction, same reasoning. -->
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />

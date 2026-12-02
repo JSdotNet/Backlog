@@ -36,10 +36,9 @@ flowchart TB
 
     subgraph "Desktop App (standalone or connected)"
       InboxQueue["Inbox Queue\n(triage, route)"]
-      WorkSvc["Work\n(tasks, plan, sequence, pace)"]
+      WorkSvc["Work\n(tasks, plan, goals, impediments,\nsequence, pace)"]
       DevbookSvc["Devbook\n(reader, viewer, search)"]
       BrainSvc["Brain\n(personal notes)"]
-      GoalsSvc["Goals\n(goals, impediments)"]
       EventsSvc["Events\n(knowledge events)"]
       InsightsSvc["Insights\n(dashboard)"]
       DevPCSvc["Dev PC Management\n(registry, compliance)"]
@@ -95,7 +94,6 @@ flowchart TB
   WorkSvc <-->|task links by id| BrainSvc
   DevbookSvc -->|"reader, viewer, search;\npane via Devbook.Contracts.UI"| BrainSvc
   DevbookSvc -->|chapters by tag| WorkSvc
-  WorkSvc -->|task by id, plan tag| GoalsSvc
   WorkSvc -->|prep and harvest tasks| EventsSvc
   EventsSvc -.->|harvested Talk notes| BrainSvc
   WorkSvc -->|plan progress, pace| InsightsSvc
@@ -116,7 +114,6 @@ flowchart TB
 
   WorkSvc --> LocalDB
   InboxQueue --> LocalDB
-  GoalsSvc --> LocalDB
   EventsSvc --> LocalDB
   DevbookSvc --> RepoMD
   BrainSvc --> BrainMD
@@ -148,7 +145,7 @@ graph TB
     Shell["Shell UI — Backlog.Desktop.UI\n(.NET MAUI Blazor Hybrid, Ask AI panel)"]
 
     subgraph "Module UIs"
-      WorkUI["Backlog.Modules.Work.UI\n(Tasks pane, Roadmap view)"]
+      WorkUI["Backlog.Modules.Work.UI\n(Tasks pane, Roadmap view,\nGoals view, weekly review)"]
       InboxUI["Backlog.Modules.Inbox.UI"]
       DevbookUI["Backlog.Modules.Devbook.UI"]
       DevbookContractsUI["Backlog.Modules.Devbook.Contracts.UI\n(pane mode, atlas, Lobes, scope,\nchapter content, editor, parser)"]
@@ -160,18 +157,16 @@ graph TB
       SyncUI["Backlog.Modules.Sync.UI\n(Devices settings)"]
       EventsUI["Backlog.Modules.Events.UI"]
       CalendarUI["Backlog.Modules.Calendar.UI"]
-      GoalsUI["Backlog.Modules.Goals.UI\n(Goals view, weekly review)"]
     end
 
     subgraph "Modules"
-      Work["Backlog.Modules.Work\n(Task and Plan, and where they meet)"]
+      Work["Backlog.Modules.Work\n(Task, Plan, Goal and Impediment,\nand where they meet)"]
       Inbox["Backlog.Modules.Inbox"]
       Insights["Backlog.Modules.Insights"]
       Capture["Backlog.Modules.Capture"]
       RepoMgmt["Backlog.Modules.Repositories\n(pull-request contract, one cache)"]
       Events["Backlog.Modules.Events\n(knowledge events, series,\nharvest task worker)"]
       Calendar["Backlog.Modules.Calendar\n(Tasks, Plans and Events layer policies,\nno data of its own)"]
-      Goals["Backlog.Modules.Goals\n(goals, impediments, stand-up)"]
     end
 
     subgraph "Background workers"
@@ -202,7 +197,7 @@ graph TB
   Sources["YouTube, websites / feeds,\nimport manifests"]
   FoundryApi["Azure AI Foundry"]
 
-  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & CalendarUI & GoalsUI
+  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & CalendarUI
   Shell --> Foundry & Claude & GitHubInfra & FileSystem & SyncClient & Mcp
 
   WorkUI -->|Abstractions| Work
@@ -214,9 +209,7 @@ graph TB
   SyncUI -->|pairing, sync loops| SyncClient
   EventsUI -->|Abstractions| Events
   CalendarUI -->|Abstractions| Calendar
-  GoalsUI -->|Abstractions| Goals
-  Goals --> Sqlite
-  FileSystem -->|"IGoalsTaskSource, IGoalPullRequestReader"| Goals
+  FileSystem -->|IGoalPullRequestReader| Work
   Shell -->|IPullRequests| RepoMgmt
 
   WorkUI --> Copilot & GitHubInfra
@@ -231,7 +224,7 @@ graph TB
   Inbox -->|IInboxPlanDrafter, IInboxTriageAdvisor| Foundry
   Claude -->|Insights.Abstractions| Insights
   GitHubInfra -->|IPullRequestSource, IRegisteredRepositories| RepoMgmt
-  FileSystem -->|"IPullRequests for Tasks and Goals, ISettledPullRequestStore"| RepoMgmt
+  FileSystem -->|"IPullRequests for Work's tasks and goals, ISettledPullRequestStore"| RepoMgmt
 
   Events --> Sqlite
   Events -->|IEventTaskTarget| FileSystem
@@ -253,7 +246,7 @@ graph TB
 
   McpCallers -->|HTTP on 127.0.0.1 / ::1| Mcp
   McpWorker --> Mcp
-  Mcp -->|"tool groups, one context's Abstractions each"| Work & Inbox & Goals & Events & DevbookInfra & SessionsInfra
+  Mcp -->|"tool groups, one context's Abstractions each"| Work & Inbox & Events & DevbookInfra & SessionsInfra
 
   GitHubInfra --> GitHub
   Foundry --> FoundryApi
@@ -288,7 +281,7 @@ flowchart LR
 
   Agents -->|"HTTP on 127.0.0.1 / ::1"| Own
   Own -->|grant and scope checked| Single & Composed & Shell
-  Single -->|Abstractions| Contexts["Work, Goals, Inbox, Devbook,\nEvents, Notifications, Sessions"]
+  Single -->|Abstractions| Contexts["Work, Inbox, Devbook,\nEvents, Notifications, Sessions"]
   Composed -->|both contexts' Abstractions| Contexts
   Own -->|propose_restore| Notif["Notifications.Abstractions"]
 ```
@@ -302,9 +295,9 @@ flowchart LR
 
 Module UI projects reference adapters directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references `Backlog.Infrastructure.Devbook` (local ADR 0015). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0042 §8).
 
-**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. `Backlog.Infrastructure.GitHub` answers its source ports. `Backlog.Infrastructure.FileSystem` keeps its settled pull requests and translates its contract for Tasks (`ILinkedPullRequestStates`) and Goals (`IGoalPullRequestReader`). Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
+**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. `Backlog.Infrastructure.GitHub` answers its source ports. `Backlog.Infrastructure.FileSystem` keeps its settled pull requests and translates its contract for Work's tasks (`ILinkedPullRequestStates`) and goals (`IGoalPullRequestReader`). Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
-**Goals** is `Backlog.Modules.Goals`, with its `.Abstractions` and `.UI` (local ADRs 0035, 0073 §4): goals, impediments and the stand-up. Its stores are the `goals_goals` and `goals_impediments` tables in `backlog.db`; a file from before the rename has its `progress_goals` and `progress_impediments` rows copied over on first open (local ADR 0073 §10). Its `.UI` draws the Goals view and the weekly review. It reads tasks through `GoalsTaskSource` and pull requests through `RepositoriesGoalPullRequests`, both in `Backlog.Infrastructure.FileSystem/Goals/`, and never sees Tasks.
+**Work's goals** fold into Work's three projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Abstractions.Goals` and `Backlog.Modules.Work.UI.Goals` (local ADR 0075 §3): the Goal and Impediment aggregates, the stand-up and the iteration. Their stores are the `goals_goals` and `goals_impediments` tables in `backlog.db`; a file from before the rename has its `progress_goals` and `progress_impediments` rows copied over on first open (local ADR 0073 §10). Work.UI draws the Goals view and the weekly review, and its own screens — the Roadmap item editor, the Tasks pane's side panel and its plan rail — read goals and impediments in process. They read Work's tasks and pace in process too (`GoalTasks`, `StandUpPace`), and pull requests through `RepositoriesGoalPullRequests` in `Backlog.Infrastructure.FileSystem/Work/`, beside the iteration settings store. The screens outside Work — the pull requests pane, the shared plan shelf and work links — reach the goal control through the `GoalControlSlot` the shell cascades.
 
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0050). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 

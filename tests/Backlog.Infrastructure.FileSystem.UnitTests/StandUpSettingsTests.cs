@@ -1,9 +1,7 @@
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Infrastructure.FileSystem.Work;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
@@ -11,9 +9,8 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// <summary>
 /// What the stand-up asks of the desktop: the person's iteration length and two-week start,
 /// kept in the per-user iteration settings file that travels between desktops (local ADR
-/// 0036; <c>.devbook/domain/goals/context.md#iteration-length</c>, <c>#two-week-start</c>)
-/// and seeded once from the shell navigation file an earlier build kept them in, and the
-/// global pace Roadmap Planning places by.
+/// 0036; <c>.devbook/domain/work/context.md#iteration-length</c>, <c>#two-week-start</c>)
+/// and seeded once from the shell navigation file an earlier build kept them in.
 /// </summary>
 public sealed class StandUpSettingsTests : IDisposable
 {
@@ -201,40 +198,9 @@ public sealed class StandUpSettingsTests : IDisposable
         Assert.Equal(new IterationChoice("quarter", new DateOnly(2026, 10, 5)), store.Choice);
     }
 
-    [Fact]
-    public async Task The_pace_is_the_global_pace_of_the_roadmap()
-    {
-        var velocity = new FixedVelocity(18m);
-        var pace = new PlanningVelocityStandUpPace(() => velocity);
-
-        Assert.Equal(18m, await pace.PointsPerWeekAsync(TestContext.Current.CancellationToken));
-        Assert.Equal([null], velocity.Asked);
-    }
-
-    [Fact]
-    public async Task Without_the_roadmap_there_is_no_pace()
-    {
-        var pace = new PlanningVelocityStandUpPace(() => null);
-
-        Assert.Null(await pace.PointsPerWeekAsync(TestContext.Current.CancellationToken));
-    }
-
     public void Dispose()
     {
         ShellNavigationStore.WaitForPendingWrites(ShellPath);
         _temp.Dispose();
-    }
-
-    private sealed class FixedVelocity(decimal pace) : IPlanningVelocity
-    {
-        public List<string?> Asked { get; } = [];
-
-        public Task<PacesInUseDto> ReadPacesInUseAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<decimal> GetStoryPointsPerWeekAsync(string? repository = null, CancellationToken cancellationToken = default)
-        {
-            Asked.Add(repository);
-            return Task.FromResult(pace);
-        }
     }
 }

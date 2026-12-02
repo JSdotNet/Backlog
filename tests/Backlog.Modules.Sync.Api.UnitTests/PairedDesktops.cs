@@ -3,13 +3,13 @@ using System.Net.Http.Json;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Goals;
 using Backlog.Infrastructure.Sync;
-using Backlog.Modules.Goals;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Goals;
+using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -21,7 +21,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// Two desktops paired through one real sync service, each the real Goals module over
 /// its own <c>backlog.db</c>, the real merge and session between it and the API — what
 /// <see cref="GoalSyncBetweenDevicesTests"/> and <see cref="ImpedimentSyncBetweenDevicesTests"/>
-/// both run on (<c>.devbook/domain/goals/requirements.md#syncing-goals-and-impediments</c>).
+/// both run on (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
 /// </summary>
 internal sealed class PairedDesktops : IDisposable
 {
@@ -91,7 +91,6 @@ internal sealed class PairedDesktops : IDisposable
 
             var services = new ServiceCollection();
             services.AddSingleton(clock);
-            services.AddSingleton<IGoalsTaskSource, NoTasks>();
             services.AddSqlite(_ => root);
             services.AddGoalsModule();
 
@@ -170,9 +169,4 @@ internal sealed class PairedDesktops : IDisposable
         }
     }
 
-    private sealed class NoTasks : IGoalsTaskSource
-    {
-        public Task<IReadOnlyList<GoalsTaskDto>> ReadAsync(GoalsTaskQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<GoalsTaskDto>>([]);
-    }
 }

@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Sync.KnowledgeEvents;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 
 namespace Backlog.Infrastructure.Sync;
 

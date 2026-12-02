@@ -5,8 +5,11 @@
     adapters that read and write repository-authored entries, under Tasks/; and the
     Roadmap band above the panes, with the mapping from a stored plan onto the shared
     timeline control (.devbook/domain/work/features.md#feature-reading-and-rescheduling-on-a-timeline),
-    under Roadmap/. It references the shared control library rather than growing its
-    own controls, which is the rule every module UI project follows (local ADR 0067).
+    under Roadmap/; and the Goals view, the stand-up and the weekly review, with the
+    goal control Work's own screens draw in process and the screens outside Work reach
+    through a cascaded slot, under Goals/ (local ADR 0075 §3). It references the shared
+    control library rather than growing its own controls, which is the rule every module
+    UI project follows (local ADR 0067).
 
     The band's own rules ship here too, in wwwroot/roadmap.css, served at
     _content/Backlog.Modules.Work.UI/roadmap.css; every host that renders the band

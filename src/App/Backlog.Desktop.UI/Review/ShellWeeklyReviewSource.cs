@@ -1,15 +1,15 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.UI.Goals;
-using Backlog.Modules.Goals.UI.WeeklyReview;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.Modules.Work.UI.Goals.WeeklyReview;
+using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 
@@ -17,7 +17,7 @@ namespace Backlog.Desktop.UI.Review;
 
 /// <summary>
 /// The window's answer to the weekly review's <see cref="IWeeklyReviewSource"/>
-/// (<c>.devbook/domain/goals/features.md#the-weekly-review</c>): the window's Inbox
+/// (<c>.devbook/domain/work/features.goals.md#the-weekly-review</c>): the window's Inbox
 /// and task list, the Brain's notes, links and review dates, the roadmap's finished
 /// project notes and the goals, read in Goals' words; and each line's action,
 /// carried out in this window.

@@ -21,7 +21,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class FeatureStatusIndicatorTests
 {
     /// <summary>The unfinished, opt-in feature these tests flag: Dev and off by default.</summary>
-    private const string WeeklyReview = Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview;
+    private const string WeeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
 
     [Fact]
     public void A_released_feature_says_nothing_anywhere()

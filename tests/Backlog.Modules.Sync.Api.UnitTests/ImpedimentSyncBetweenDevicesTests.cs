@@ -1,10 +1,10 @@
 using System.Net.Http.Json;
 
 using Backlog.Infrastructure.Sync;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// twin of <see cref="GoalSyncBetweenDevicesTests"/>: each the real Goals module over
 /// real <c>goals_impediments</c> rows in its own <c>backlog.db</c>, the real merge and
 /// session, and the real sync API between them
-/// (<c>.devbook/domain/goals/requirements.md#syncing-goals-and-impediments</c>).
+/// (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
 /// </summary>
 public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
 {

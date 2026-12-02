@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-using Backlog.Infrastructure.FileSystem.Goals;
+using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Infrastructure.Sync;
-using Backlog.Modules.Goals.Abstractions;
 using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;

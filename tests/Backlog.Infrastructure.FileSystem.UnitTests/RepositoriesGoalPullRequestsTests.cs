@@ -1,9 +1,9 @@
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
+using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Tests;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// Goals' pull request reader, answered through Repositories' contract
 /// (<see cref="RepositoriesGoalPullRequests"/>, local ADR 0042 §5, V6): state,
 /// merge day, the check counts and failing check names, and the approvals against what
-/// the base branch requires (<c>.devbook/domain/goals/features.md#pull-request-status</c>).
+/// the base branch requires (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
 /// What it keeps, and for how long, is the contract's one cache; this reader asks it by
 /// number and maps the answer.
 /// </summary>

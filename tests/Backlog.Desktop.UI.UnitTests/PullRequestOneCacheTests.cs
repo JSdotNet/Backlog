@@ -1,8 +1,8 @@
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Infrastructure.FileSystem.Goals;
+using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Goals.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Abstractions.Goals;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;

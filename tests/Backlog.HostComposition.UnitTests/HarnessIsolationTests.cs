@@ -7,7 +7,7 @@ using Backlog.Infrastructure.AzureMaps;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Devbook;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Goals;
+using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite.Mcp;
 using Backlog.Infrastructure.Sync;
