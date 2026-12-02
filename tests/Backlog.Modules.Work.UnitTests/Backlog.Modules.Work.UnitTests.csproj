@@ -24,7 +24,6 @@
     <!-- The other contexts' adapters the cross-context UI suites compose, and the session queue's store SessionRequestCompletion is held to. -->
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
   </ItemGroup>
 
@@ -38,6 +37,8 @@
     <!-- The published port is built as the host builds it, from the module's own
          registration, so the stale-write mapping is proved where callers meet it. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <!-- AddGoalsModule() is resolved through a real container once. -->
+    <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
 
   <ItemGroup>
@@ -67,6 +68,7 @@
     <Compile Include="..\Shared\TestDoubles\InMemoryTaskRepository.cs" Link="Shared\TestDoubles\InMemoryTaskRepository.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubClient.cs" Link="Shared\TestDoubles\StubGitHubClient.cs" />
     <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
   </ItemGroup>
 

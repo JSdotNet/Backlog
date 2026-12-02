@@ -1,12 +1,12 @@
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// A <c>goal</c> document is not a task (local ADR 0035 §9). It goes to Goals' goal
+/// A <c>goal</c> document is not a task (local ADR 0035 §9). It goes to Work's goal
 /// replication port whole — its id, its text and its stamp — never to the task store, and
 /// how it is counted follows what the port said.
 /// </summary>

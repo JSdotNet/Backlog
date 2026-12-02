@@ -1,0 +1,144 @@
+@page "/roadmap/goals"
+
+<PageTitle>Goals band — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Goals band"
+           Summary="The Roadmap's Goals band, drawn with `RoadmapTimeline` and `RoadmapTimelineBar`: a band below the Dates band with one row per goal, each a locked span from its plans' earliest start to its due day, its landing date as a marker, and on the plan bars a goal's `Mark` and an impediment's `Warning`. The host reads the goals and builds the band; the timeline only draws what it is handed."
+           Guidelines="@Rules">
+
+    <Story Name="Goals below the dates, one row per goal"
+           Description="Three goals in the person's order. Customers get paid faster holds two plans, so its span starts where the earlier one starts, and lands on 16 Dec, before its due day. Sync on every device is At risk: its span carries a warning chip that reads At risk on a rounded pill (`WarningInWords`), and its landing marker sits after its due day. Ship the docs site holds no plan on the Roadmap, so its span starts on the day its first item was attached and it has no landing date, so no marker.
+
+Each plan a goal holds carries the goal's mark, ◆1 or ◆2. +bank-files carries a warning too: an open impediment holds it back, so it wears the square ⚠ chip whose tooltip is the impediment's title — a different shape and no words, so a plan held back never reads as a goal at risk. The spans are `Locked`, and a goal's rows are `Milestones` rows, so no plan lands on one."
+           Code="@BandCode">
+        <RoadmapTimeline Groups="@Groups"
+                         Bars="@Bars"
+                         Milestones="@Milestones"
+                         Links="@NoLinks"
+                         Today="@Today"
+                         Title="Roadmap"
+                         HeadingLevel="3"
+                         TestId="roadmap-goals" />
+    </Story>
+
+    <Story Name="Selecting a goal picks out its plans"
+           Description="Select a goal's span and the bars of the plans it holds wear the ring a traced chain wears, through `Highlighted`; select anything else and nothing is picked out. The host decides what belongs together — the timeline knows no goals."
+           Code="@PickCode">
+        <RoadmapTimeline Groups="@Groups"
+                         Bars="@Bars"
+                         Milestones="@Milestones"
+                         Links="@NoLinks"
+                         Today="@Today"
+                         Title="Roadmap"
+                         HeadingLevel="3"
+                         SelectedId="@_selectedId"
+                         OnBarSelected="Select"
+                         Highlighted="@Picked"
+                         TestId="roadmap-goals-pick" />
+        <p class="sb-state" data-testid="roadmap-goals-picked">Picked out: @(Picked.Count == 0 ? "(none)" : string.Join(", ", Picked))</p>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#timelines-and-roadmaps", "What a bar, a milestone and a locked bar mean on the timeline."),
+        new("color-scheme.md#badge-and-chip-tones", "Why At risk and a held-back plan take the warning surface, not the error tone.")
+    ];
+
+    private static readonly DateOnly Today = new(2026, 12, 2);
+
+    private static DateOnly Day(int month, int day) => new(2026, month, day);
+
+    private static readonly IReadOnlyList<RoadmapGroup> Groups =
+    [
+        new("dates", "Dates", [new RoadmapRow("dates::all", "Milestones", RoadmapRowKind.Milestones)]),
+        new("goals", "Goals",
+        [
+            new RoadmapRow("goals::(name)", string.Empty, RoadmapRowKind.Milestones),
+            new RoadmapRow("goals::paid", "Customers get paid faster", RoadmapRowKind.Milestones),
+            new RoadmapRow("goals::sync", "Sync on every device", RoadmapRowKind.Milestones),
+            new RoadmapRow("goals::docs", "Ship the docs site", RoadmapRowKind.Milestones),
+        ]),
+        new("backlog", "JSdotNet/Backlog",
+        [
+            new RoadmapRow("backlog::1", "Payments"),
+            new RoadmapRow("backlog::2", "Platform"),
+        ], Color: "#7FD1C1"),
+        new("sync", "JSdotNet/Backlog-sync", [new RoadmapRow("sync::1", "Devices")], Color: "#B9A7E8"),
+    ];
+
+    private static readonly IReadOnlyList<RoadmapBar> Bars =
+    [
+        new("goal:paid", "goals::paid", "Customers get paid faster 7/12", Day(11, 23), Day(12, 18),
+            Detail: "7/12 done\nDue 18 Dec\nLands 16 Dec\nThe due day is changed in the goal's editor",
+            Locked: true, Mark: new RoadmapBarMark("◆1", "Goal 1")),
+        new("goal:sync", "goals::sync", "Sync on every device 2/9", Day(11, 30), Day(12, 11),
+            Detail: "At risk\n2/9 done\nDue 11 Dec\nLands 23 Dec, after its due day\nThe due day is changed in the goal's editor",
+            Locked: true, Mark: new RoadmapBarMark("◆2", "Goal 2"), Warning: "At risk", WarningInWords: true),
+        new("goal:docs", "goals::docs", "Ship the docs site 0/3", Day(11, 27), Day(12, 4),
+            Detail: "0/3 done\nDue 4 Dec, the end of next\nNo landing date\nThe due day is changed in the goal's editor",
+            Locked: true, Mark: new RoadmapBarMark("◆3", "Goal 3")),
+        new("payments-export", "backlog::1", "+payments-export", Day(11, 23), Day(12, 9),
+            Detail: "Goal 1: Customers get paid faster", Mark: new RoadmapBarMark("◆1", "Goal 1: Customers get paid faster")),
+        new("bank-files", "backlog::1", "+bank-files", Day(12, 10), Day(12, 15), Shade: 1,
+            Detail: "Goal 1: Customers get paid faster\nHeld back: Bank sample files missing",
+            Mark: new RoadmapBarMark("◆1", "Goal 1: Customers get paid faster"), Warning: "Bank sample files missing"),
+        new("boundary-redesign", "backlog::2", "+boundary-redesign", Day(11, 26), Day(12, 4)),
+        new("device-pairing", "sync::1", "+device-pairing", Day(11, 30), Day(12, 11),
+            Detail: "Goal 2: Sync on every device", Mark: new RoadmapBarMark("◆2", "Goal 2: Sync on every device")),
+    ];
+
+    private static readonly IReadOnlyList<RoadmapMilestone> Milestones =
+    [
+        new("release-4-2", "dates::all", "Release 4.2", Day(12, 18), RoadmapMarker.Star, Line: true),
+        new("goal-lands:paid", "goals::paid", "lands 16 Dec", Day(12, 16)),
+        new("goal-lands:sync", "goals::sync", "lands 23 Dec, after its due day", Day(12, 23)),
+    ];
+
+    private static readonly IReadOnlyList<RoadmapLink> NoLinks = [];
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> PlansOf =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+        {
+            ["goal:paid"] = ["payments-export", "bank-files"],
+            ["goal:sync"] = ["device-pairing"],
+            ["goal:docs"] = [],
+        };
+
+    private string? _selectedId;
+
+    private IReadOnlyList<string> Picked =>
+        _selectedId is not null && PlansOf.TryGetValue(_selectedId, out var plans) ? plans : [];
+
+    private void Select(string id) => _selectedId = id;
+
+    private const string BandCode = """
+        <RoadmapTimeline Groups="@Groups" Bars="@Bars" Milestones="@Milestones" Links="@Links" Today="@Today" />
+
+        // A goal's row is a Milestones row, so no plan is dropped or placed on it.
+        new RoadmapRow("goals::sync", "Sync on every device", RoadmapRowKind.Milestones)
+
+        // Its span: locked, its standing a warning chip that reads the words on a pill.
+        new RoadmapBar("goal:sync", "goals::sync", "Sync on every device 2/9", Day(11, 30), Day(12, 11),
+            Locked: true, Mark: new RoadmapBarMark("◆2", "Goal 2"), Warning: "At risk", WarningInWords: true)
+
+        // Its landing date, a marker on its row.
+        new RoadmapMilestone("goal-lands:sync", "goals::sync", "lands 23 Dec, after its due day", Day(12, 23))
+
+        // A plan a goal holds, held back by an open impediment: the square ⚠ chip, titled with it.
+        new RoadmapBar("bank-files", "backlog::1", "+bank-files", Day(12, 10), Day(12, 15),
+            Mark: new RoadmapBarMark("◆1", "Goal 1: Customers get paid faster"),
+            Warning: "Bank sample files missing")
+        """;
+
+    private const string PickCode = """
+        <RoadmapTimeline Groups="@Groups"
+                         Bars="@Bars"
+                         Milestones="@Milestones"
+                         Links="@Links"
+                         SelectedId="@_selectedId"
+                         OnBarSelected="id => _selectedId = id"
+                         Highlighted="@PlansOf(_selectedId)" />
+        """;
+}

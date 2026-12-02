@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks and its stored roadmap plan, the tasks and work_plan tables in backlog.db, the task store's answer to Notifications' startup probe, the spec-manager connector (SpecManager/), and the GitHub issues connector (GitHub/).
+    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks, its stored roadmap plan, its goals and its impediments, the tasks, work_plan, work_goal and work_impediment tables in backlog.db (the goal stores under Goals/, folded in from Goals' adapters, local ADR 0075 §3), the task store's answer to Notifications' startup probe, the spec-manager connector (SpecManager/), and the GitHub issues connector (GitHub/).
 
     The tables are the context's own (inherited ADR 0014) and keep their names (local
     ADR 0074 §6); the file, the open, the stamp and the change journal they share are

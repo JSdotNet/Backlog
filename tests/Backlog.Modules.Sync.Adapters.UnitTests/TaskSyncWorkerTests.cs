@@ -2,16 +2,16 @@ using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -768,7 +768,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     /// A build from before goals rode the feed skipped a <c>goal</c> document and saved
     /// its cursor past it. Upgraded — with its My Day replay already taken — the device
     /// reads the feed from the start once more, so the goal set on the other desktop
-    /// reaches this one (<c>.devbook/domain/goals/requirements.md#syncing-goals-and-impediments</c>).
+    /// reaches this one (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
     /// </summary>
     [Fact]
     public async Task An_upgraded_device_replays_the_feed_once_and_takes_goals_its_cursor_had_passed()
@@ -1402,11 +1402,11 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// merge, the session and the worker alike.</summary>
         public RecordingIterationSettingsReplication? Iteration { get; }
 
-        /// <summary>Goals' goal replication port, where a test composed one, handed to
+        /// <summary>Work's goal replication port, where a test composed one, handed to
         /// the merge, the session and the worker alike.</summary>
         public RecordingGoalReplication? Goals { get; }
 
-        /// <summary>Goals' impediment replication port, where a test composed one, on
+        /// <summary>Work's impediment replication port, where a test composed one, on
         /// the goals' terms.</summary>
         public RecordingImpedimentReplication? Impediments { get; }
 

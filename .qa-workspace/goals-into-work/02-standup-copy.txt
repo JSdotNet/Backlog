@@ -1,0 +1,12 @@
+Goals 1
+- Customers get paid faster: 0/4 · due 4 Dec · At risk
+
+Finished 0
+
+Planned 2 · 5 / 7 pts
+Customers get paid faster
+- JSdotNet/Backlog#2208
+- 1 - Parse the sample file
+
+Impediments 1
+- Bank sample files missing · Reported · 1 day · Customers get paid faster

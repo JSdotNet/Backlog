@@ -4,19 +4,19 @@ using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 
@@ -28,9 +28,9 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 /// <summary>
 /// Goals, impediments and the stand-up reaching the phone, and the phone's impediment edits
 /// reaching the desktop, end to end through this service (local ADR 0035 §8, §9,
-/// <c>.devbook/domain/goals/features.md#goals-on-the-phone</c>).
+/// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>).
 /// <para>
-/// Every piece is the real one: the desktop's Goals module over its own
+/// Every piece is the real one: the desktop's Work module over its own
 /// <c>backlog.db</c>, its merge and session; the phone's Goals view over its own SQLite
 /// file, and its outbox. Only GitHub is a stand-in: the desktop reads pull requests through
 /// a fake reader, which is the point — the phone reads them without asking GitHub at all.
@@ -168,6 +168,82 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         Assert.Equal(history, (await devices.Desktop.Impediments(impediments => impediments.GetAsync(impediment.Id, Cancellation))).History.Count);
     }
 
+    /// <summary>ADR 0075 §5, toward the phone: a desktop still on a build from before goals
+    /// moved into Work writes a goal, an impediment and the stand-up context in the shapes
+    /// that build knew, under the kinds <c>goal</c>, <c>impediment</c> and
+    /// <c>stand-up-context</c>. A phone reads each, and the feed hands each back unchanged —
+    /// the same text at the same stamp — to every device that pulls it.</summary>
+    [Fact]
+    public async Task What_an_older_desktop_wrote_reaches_the_phone_and_comes_back_from_the_feed_unchanged()
+    {
+        await using var devices = await PairedAsync();
+        var at = DateTimeOffset.UtcNow.AddMinutes(-5);
+        var goal = Guid.NewGuid();
+        var impediment = Guid.NewGuid();
+        TaskChange[] older =
+        [
+            Document(goal, "goal", $$"""{"version":1,"id":"{{goal}}","title":"Customers get paid faster","dueDate":"2026-10-31","attachments":[{"kind":"PullRequest","repository":"JSdotNet/Backlog","number":1364,"attachedOn":"2026-10-12"}]}""", at),
+            Document(impediment, "impediment", $$"""{"version":2,"id":"{{impediment}}","title":"Bank sample files missing","history":[{"state":"New","on":"2026-10-14"}],"holdsBack":[],"heldBack":[{"kind":"Plan","plan":"bank-files"}]}""", at),
+            Document(StandUpContextReplicaDocuments.ContextId, "stand-up-context", """{"readAt":"2026-10-19T09:00:00+00:00","pullRequests":[],"pointsPerWeek":12.5,"length":"TwoWeeks","twoWeekStart":"2026-10-19"}""", at),
+        ];
+        (await devices.Clients[0].PushChanges(older)).EnsureSuccessStatusCode();
+
+        await devices.Phone.PullAsync(Cancellation);
+
+        var view = Assert.Single(devices.Phone.Goals());
+        Assert.Equal(goal, view.Goal.Id);
+        Assert.Equal("Customers get paid faster", view.Goal.Title);
+        Assert.Equal(Due, view.Goal.DueDate);
+        var held = Assert.Single(devices.Phone.Impediments());
+        Assert.Equal(impediment, held.Id);
+        Assert.Equal([HeldBackItemDto.ForPlan("bank-files")], held.HoldsBack);
+        var context = devices.Phone.Context();
+        Assert.NotNull(context);
+        Assert.Equal(12.5m, context.PointsPerWeek);
+        Assert.Equal(IterationLength.TwoWeeks, context.Length);
+        Assert.Equal(new DateOnly(2026, 10, 19), context.TwoWeekStart);
+
+        var feed = (await devices.Clients[1].PullTasks()).Tasks.Select(record => record.Change).ToList();
+        foreach (var sent in older)
+        {
+            var back = Assert.Single(feed, change => change.Id == sent.Id);
+            Assert.Equal(sent.Task.Type, back.Task.Type);
+            Assert.Equal(sent.Task.ContentMd, back.Task.ContentMd);
+            Assert.Equal(sent.UpdatedAt, back.UpdatedAt);
+        }
+    }
+
+    /// <summary>ADR 0075 §5, from the phone: a phone still on a build from before goals moved
+    /// into Work asks for a note on an impediment in the shape that build wrote — an
+    /// <c>impediment-edit</c> document carrying the note and the one it saw. A desktop on this
+    /// build applies it through Work's impediment features and retires it, and the phone
+    /// reads the note back.</summary>
+    [Fact]
+    public async Task An_impediment_edit_an_older_phone_wrote_is_applied_on_the_desktop_and_retired()
+    {
+        await using var devices = await PairedAsync();
+        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+        Assert.IsType<Ok<TaskSyncSummary>>((await devices.Desktop.SyncAsync()).Value);
+        await Task.Delay(20, Cancellation);
+
+        var edit = Guid.NewGuid();
+        var askedAt = DateTimeOffset.UtcNow.ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        (await devices.Clients[1].PushChanges(
+        [
+            Document(edit, "impediment-edit", $$"""{"impedimentId":"{{impediment.Id}}","kind":"Note","note":"Asked the bank twice","askedAt":"{{askedAt}}"}""", DateTimeOffset.Parse(askedAt, System.Globalization.CultureInfo.InvariantCulture)),
+        ])).EnsureSuccessStatusCode();
+
+        Assert.IsType<Ok<TaskSyncSummary>>((await devices.Desktop.SyncAsync()).Value);
+
+        Assert.Equal("Asked the bank twice", (await devices.Desktop.Impediments(impediments => impediments.GetAsync(impediment.Id, Cancellation))).Note);
+        var retired = Assert.Single((await devices.Clients[0].PullTasks()).Tasks, record => record.Change.Id == edit).Change;
+        Assert.Equal("impediment-edit", retired.Task.Type);
+        Assert.NotNull(retired.DeletedAt);
+
+        await devices.Phone.PullAsync(Cancellation);
+        Assert.Equal("Asked the bank twice", devices.Phone.FindImpediment(impediment.Id)!.Note);
+    }
+
     /// <summary>The phone sends a move and restarts before any desktop has applied it; the
     /// move it asks next names the first one's state, so the desktop applies both in order
     /// rather than dropping the second as stale.</summary>
@@ -250,7 +326,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         }
     }
 
-    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Goals module and
+    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Work module and
     /// its SQLite stores composed through the registrations a host calls, and a session built
     /// the way <c>AddTaskSyncClient</c> composes one.</summary>
     private sealed class Desktop : IDisposable
@@ -270,7 +346,6 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
 
             var services = new ServiceCollection();
             services.AddSingleton(TimeProvider.System);
-            services.AddSingleton<IGoalsTaskSource, NoTasks>();
             services.AddSingleton<IGoalPullRequestReader, OneOpenPullRequest>();
             services.AddSqlite(_ => root).AddWorkSqlite(_ => root).AddGoalsSqlite(_ => root).AddInboxSqlite(_ => root).AddNotificationsSqlite(_ => root).AddEventsSqlite(_ => root).AddSessionsSqlite(_ => root);
             services.AddGoalsModule();
@@ -332,11 +407,6 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
         }
     }
 
-    private sealed class NoTasks : IGoalsTaskSource
-    {
-        public Task<IReadOnlyList<GoalsTaskDto>> ReadAsync(GoalsTaskQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<GoalsTaskDto>>([]);
-    }
 
     /// <summary>GitHub's answer, as the desktop's reader would give it: every pull request
     /// asked about is open, 12 of 14 checks passed, with one of two approvals, and asks for

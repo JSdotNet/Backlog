@@ -4,7 +4,8 @@
     The suite of Work's adapters (local ADR 0074 §6): its SQLite stores over a
     database in a temporary folder, the way the app opens one, and the spec-manager
     connector against recorded responses and a stub server (SpecManager/), and its
-    MCP tool groups - the backlog, the tracker operations and the planned work (Mcp/).
+    MCP tool groups - the backlog, the tracker operations and the planned work (Mcp/) -
+    and the goals' stores, files and tool groups (Goals/, local ADR 0075 §3).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
@@ -44,6 +45,7 @@
   <ItemGroup>
     <Using Include="Backlog.Infrastructure.Mcp" />
     <Using Include="Backlog.Modules.Work.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Work.Adapters.Goals.Mcp" />
   </ItemGroup>
 
 </Project>

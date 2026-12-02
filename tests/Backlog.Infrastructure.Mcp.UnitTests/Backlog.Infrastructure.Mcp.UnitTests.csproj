@@ -19,7 +19,6 @@
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Abstractions\Backlog.Modules.Goals.Abstractions.csproj" />
     <!-- Each context's MCP tool set, which ships from its adapters' Mcp/ folder (local ADR
          0074 §2). Referenced for the composed catalog alone (BacklogMcpTools.cs): the catalog
          checks read every group at once, which no one context's test project can. -->
@@ -27,7 +26,6 @@
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
   </ItemGroup>
@@ -38,7 +36,7 @@
     <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Sessions.Adapters.Mcp" />
-    <Using Include="Backlog.Modules.Goals.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Work.Adapters.Goals.Mcp" />
     <Using Include="Backlog.Modules.Inbox.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
   </ItemGroup>

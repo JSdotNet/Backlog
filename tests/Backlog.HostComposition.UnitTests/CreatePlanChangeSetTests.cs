@@ -1,6 +1,6 @@
 extern alias DesktopHarness;
 
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.SharedKernel;

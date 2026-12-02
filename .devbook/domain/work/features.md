@@ -494,7 +494,7 @@ and [dependency loops are named rather than broken](domain.task.invariants.md#in
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/goals/features.md#raising-an-impediment, .devbook/domain/goals/features.md#linking-what-an-impediment-holds-back, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.goals.md#raising-an-impediment, .devbook/domain/work/features.goals.md#linking-what-an-impediment-holds-back, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
 ```
 
 Mark a task blocked by hand when something outside the backlog holds it up. Readiness differs: it reads blocked from `depends_on`. The mark is the
@@ -502,8 +502,8 @@ Mark a task blocked by hand when something outside the backlog holds it up. Read
 sets or clears it with the `set_blocked` tool. Removing the token unblocks the task.
 
 The mark is the task's alone and raises no impediment. A person who wants the block
-tracked [raises an impediment](../goals/features.md#raising-an-impediment) and
-[links the task](../goals/features.md#linking-what-an-impediment-holds-back) to it.
+tracked [raises an impediment](features.goals.md#raising-an-impediment) and
+[links the task](features.goals.md#linking-what-an-impediment-holds-back) to it.
 The task stores no impediment id, and Work never calls Goals.
 
 ### Waiting for someone
@@ -2094,6 +2094,34 @@ would need rewriting whenever the choice changed.
 
 The band for work under no repository, and the band carrying the plan's dates,
 take no colour, because a colour here means "which repository".
+
+### The Goals band
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/work/features.goals.md#the-goals-view]
+related: [.devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#4-the-roadmap-draws-a-goals-band, .devbook/domain/work/domain.goal.md#goal-forecast, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/requirements.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates, .devbook/domain/work/requirements.md#requirement-a-goals-landing-date-is-a-marker-on-its-row-and-no-goal-draws-no-band, .devbook/domain/work/requirements.md#requirement-a-goal-marks-the-plans-it-holds-and-picks-them-out, .devbook/domain/work/requirements.md#requirement-a-plan-an-open-impediment-holds-back-carries-its-warning]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar]
+```
+
+See where each goal stands against the plan: a Goals [band](domain.md#band) below
+the Dates band, one row per goal in the person's goal order, read from the same
+Stand-up Reading the Goals view draws.
+
+- A goal's span runs from the earliest start of the plans it holds to its due day, its
+  own or the end of next. A goal holding no plan on the roadmap starts on the day its
+  first item was attached.
+- The span says the title and `done/total`; an At risk goal says so, in a chip on the
+  warning surface. Its landing date is a marker on its row, after the due day when it lands
+  late; a goal with no landing date has none.
+- Each plan a goal holds by its tag carries the goal's mark, `◆n`. Selecting the span
+  picks those plans out.
+- A plan an open impediment holds back, by its tag or through one of its entries,
+  carries a warning titled with the impediment.
+
+The band is read-only: a span is never dragged, and a due day is changed in the goal's
+editor. With no goal it is not drawn. Tasks, pull requests and sessions a goal holds
+count in `done/total` and are not drawn.
 
 ## Editing the plan in place
 

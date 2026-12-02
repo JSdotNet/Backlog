@@ -714,7 +714,9 @@ public sealed class ContextMapTests
 
         var layout = ContextMapLayout.Arrange(map);
 
-        Assert.Equal(14, layout.Cards.Count);
+        // Goals folded into Work (local ADR 0075 §7); the Calendar composition is a card too.
+        Assert.Equal(13, layout.Cards.Count);
+        Assert.DoesNotContain(map.Contexts, c => c.Slug == "goals");
         Assert.Contains(map.Contexts, c => c.Slug == "brain" && c.Kind == "core");
         // Devbook's component is generated from its building block (devbook:c4-update),
         // and devbook 1.38.0 neither writes a subdomain tag on a generated component nor

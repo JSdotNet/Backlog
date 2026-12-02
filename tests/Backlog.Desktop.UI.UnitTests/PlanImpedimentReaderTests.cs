@@ -1,7 +1,7 @@
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.UI.Goals;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 
@@ -43,10 +43,10 @@ public sealed class PlanImpedimentReaderTests
         };
         using var reader = await ReaderAsync(impediments);
 
-        Assert.Equal("Roofer not booked", reader.Source.TitleOf("+delta", [Roof, Paint]));
-        Assert.Equal("Budget frozen", reader.Source.TitleOf("+delta", [Paint]));
-        Assert.Equal("Budget frozen", reader.Source.TitleOf("Delta", []));
-        Assert.Null(reader.Source.TitleOf("+gamma", [Paint]));
+        Assert.Equal("Roofer not booked", reader.TitleOf("+delta", [Roof, Paint]));
+        Assert.Equal("Budget frozen", reader.TitleOf("+delta", [Paint]));
+        Assert.Equal("Budget frozen", reader.TitleOf("Delta", []));
+        Assert.Null(reader.TitleOf("+gamma", [Paint]));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class PlanImpedimentReaderTests
         };
         using var reader = await ReaderAsync(impediments);
 
-        Assert.Null(reader.Source.TitleOf("+delta", [Roof]));
+        Assert.Null(reader.TitleOf("+delta", [Roof]));
     }
 
     [Fact]
@@ -67,14 +67,14 @@ public sealed class PlanImpedimentReaderTests
         var impediments = new FakeImpediments();
         using var reader = await ReaderAsync(impediments);
         var told = 0;
-        using var watch = reader.Source.Watch(() => told++);
-        Assert.Null(reader.Source.TitleOf("+delta", [Roof]));
+        using var watch = reader.Watch(() => told++);
+        Assert.Null(reader.TitleOf("+delta", [Roof]));
 
         impediments.Open = [Impediment("Roofer not booked", ImpedimentState.New, HeldBackItemDto.ForTask(Roof))];
         impediments.RaiseChanged();
 
         await WaitUntilAsync(() => told > 0);
-        Assert.Equal("Roofer not booked", reader.Source.TitleOf("+delta", [Roof]));
+        Assert.Equal("Roofer not booked", reader.TitleOf("+delta", [Roof]));
 
         reader.Dispose();
         Assert.Equal(0, impediments.Listeners);
@@ -89,10 +89,10 @@ public sealed class PlanImpedimentReaderTests
         };
         using var reader = await ReaderAsync(impediments);
 
-        impediments.Failure = new Error("goals.unavailable", "down");
+        impediments.Failure = new Error("work.unavailable", "down");
         await reader.RefreshAsync();
 
-        Assert.Equal("Roofer not booked", reader.Source.TitleOf("+delta", [Roof]));
+        Assert.Equal("Roofer not booked", reader.TitleOf("+delta", [Roof]));
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public sealed class PlanImpedimentReaderTests
     {
         using var reader = new PlanImpedimentReader(null);
 
-        Assert.Null(reader.Source.TitleOf("+delta", [Roof]));
+        Assert.Null(reader.TitleOf("+delta", [Roof]));
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)

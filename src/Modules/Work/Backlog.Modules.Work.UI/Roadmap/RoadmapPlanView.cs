@@ -69,6 +69,17 @@ public sealed record RoadmapTimelineModel(
     /// the drawn bars and the hidden ones, so whether show archived is on never changes
     /// what a drag stores.</summary>
     public IEnumerable<RoadmapBar> MeasuredBars => Bars.Concat(HiddenBars);
+
+    /// <summary>The bars a selected bar picks out, by the selected bar's id: a goal's span
+    /// picks out the bars of the plans it holds (<see cref="RoadmapGoalsBand"/>). Empty
+    /// for every bar that picks out nothing.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> PicksOut { get; init; } =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+    /// <summary>What <paramref name="selectedId"/> picks out; none for null or for a bar
+    /// that picks out nothing.</summary>
+    public IReadOnlyList<string> PickedBy(string? selectedId) =>
+        selectedId is not null && PicksOut.TryGetValue(selectedId, out var picked) ? picked : [];
 }
 
 /// <summary>What a person may do to a roadmap item from its bar.</summary>

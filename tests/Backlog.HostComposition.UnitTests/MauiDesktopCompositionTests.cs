@@ -9,7 +9,7 @@ using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Goals.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
@@ -19,8 +19,8 @@ using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Inbox.UI;
+using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.UI.Components.Feedback;
@@ -471,11 +471,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         using var provider = BuildMauiShaped(validateScopes: false);
         var store = provider.GetRequiredService<IterationSettingsStore>();
-        Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication>());
-        Assert.Null(await ((Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication)store).ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>());
+        Assert.Null(await ((Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication)store).ReadAsync(TestContext.Current.CancellationToken));
 
-        provider.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>()
-            .SetLength(Backlog.Modules.Goals.Abstractions.IterationLength.TwoWeeks, new DateOnly(2026, 10, 21));
+        provider.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>()
+            .SetLength(Backlog.Modules.Work.Abstractions.Goals.IterationLength.TwoWeeks, new DateOnly(2026, 10, 21));
 
         Assert.Equal(new IterationChoice("two-weeks", new DateOnly(2026, 10, 19)), store.Choice);
         Assert.Equal(_temp.Combine(IterationSettingsStore.FileName), store.SettingsPath);
@@ -496,12 +496,12 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         }
 
         using var provider = BuildMauiShaped(validateScopes: false);
-        var settings = provider.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>();
-        Assert.Equal(Backlog.Modules.Goals.Abstractions.IterationLength.Week, settings.Length);
+        var settings = provider.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>();
+        Assert.Equal(Backlog.Modules.Work.Abstractions.Goals.IterationLength.Week, settings.Length);
 
         var stamp = new DateTimeOffset(2026, 10, 20, 8, 0, 0, TimeSpan.Zero);
         var change = IterationReplicaDocuments.ToChange(
-            new Backlog.Modules.Goals.Abstractions.DataTransferObjects.IterationSettingsCopyDto(
+            new Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects.IterationSettingsCopyDto(
                 """{"updatedAt":"2026-10-20T08:00:00Z","length":"two-weeks","twoWeekStart":"2026-10-19"}""", stamp));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
@@ -509,7 +509,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
-        Assert.Equal(Backlog.Modules.Goals.Abstractions.IterationLength.TwoWeeks, settings.Length);
+        Assert.Equal(Backlog.Modules.Work.Abstractions.Goals.IterationLength.TwoWeeks, settings.Length);
         Assert.Equal(new DateOnly(2026, 10, 19), settings.TwoWeekStart);
     }
 

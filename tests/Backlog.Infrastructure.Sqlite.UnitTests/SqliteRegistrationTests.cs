@@ -1,10 +1,10 @@
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Events;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Goals;
+using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
 using Microsoft.Extensions.DependencyInjection;

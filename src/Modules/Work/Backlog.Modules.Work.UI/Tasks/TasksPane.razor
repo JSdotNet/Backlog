@@ -2518,23 +2518,13 @@
     [Parameter]
     public RenderFragment<EntryRow>? LinkedWork { get; set; }
 
-    /// <summary>
-    /// The goal control the host cascades (<see cref="GoalControlSlot"/>), drawn in the
-    /// panel for a stored entry. The host's for the reason <see cref="LinkedWork"/> is:
-    /// a goal is Goals', and this pane may not reach it. With none cascaded the
-    /// panel draws no goal line.
-    /// </summary>
-    [CascadingParameter]
-    public GoalControlSlot? GoalSlot { get; set; }
-
-    /// <summary>The panel's goal line for a row: only for one that is stored, since a
-    /// goal holds a task by its id and a row not yet saved has none to hold, and only
-    /// while the host offers goals, so the panel draws no empty line. The pane re-renders
-    /// on every feature change (<c>HandleFeaturesChanged</c>), which is what brings the
-    /// line back when goals are turned on.</summary>
+    /// <summary>The panel's goal line for a row, drawn in process: a goal is Work's own
+    /// (local ADR 0075 §3). Only for a row that is stored, since a goal holds a task by its
+    /// id and a row not yet saved has none to hold, and only while a goal port is
+    /// composed, so the panel draws no empty line.</summary>
     private RenderFragment? GoalFor(EntryRow row) =>
-        GoalSlot is { IsOffered: true } slot && row.IsPersisted && row.Id is { } id
-            ? slot.Render(GoalSubject.ForTask(id))
+        WorkGoalControl.IsOffered(Services) && row.IsPersisted && row.Id is { } id
+            ? WorkGoalControl.For(GoalSubject.ForTask(id))
             : null;
 
     /// <summary>

@@ -4,23 +4,45 @@
 index: root
 type: context
 c4: [backlog.desktop.work]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement]
 ```
 
-Work holds the person's work across projects and repositories: what there is to do,
-and when and in which order it is meant to happen. It is a core context. Tasks and
-Roadmap Planning merged into it under
-[local ADR 0073 §1](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work);
+Work holds the person's work across projects and repositories as the person works it:
+a goal, the plans that reach it, the tasks that carry them out, and what holds them
+back. It is a core context. Tasks and Roadmap Planning merged into it under
+[local ADR 0073 §1](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work),
+and Goals under
+[local ADR 0075 §1](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments);
 its code is `Backlog.Modules.Work`, the task under `Backlog.Modules.Work.Tasks` and the
 plan under `Backlog.Modules.Work.Plans`; its screens are `Backlog.Modules.Work.UI`, the
 Tasks pane and the Roadmap view.
 
-Two aggregates, each the boundary of its own rules:
+Four aggregates, each the boundary of its own rules:
 
 | Aggregate | Holds |
 |---|---|
 | [Task](domain.task.md#task) | One piece of work: a prompt, task, idea or test, with its status, execution priority, steps, schedule and effort. A triaged [Inbox Item](../inbox/domain.md#inbox-item) becomes a task, and a task projects to GitHub and the Copilot CLI. |
 | [Plan](domain.plan.md#plan) | The forward plan: what is intended, when, in which order, and what waits on what, as [Roadmap Items](domain.plan.md#roadmap-item). An item may name the task that executes it, and holds work not yet refined into a task. |
+| [Goal](domain.goal.md#goal) | What the person works towards, its due date, and the plans, tasks, pull requests and sessions attached to it. |
+| [Impediment](domain.impediment.md#impediment) | What holds work back, its state and history, and the tasks, pull requests and plans it holds back. |
+
+**Task and Plan name no goal or impediment:** no field, tag, status or entry-text token
+on either does, and attaching work to a goal changes nothing on it. A goal holds its
+work by identity, a plan by its tag and a task by its id, and reads its state on every
+reading; it keeps no copy. A task's blocked mark raises no impediment.
+
+```mermaid
+flowchart LR
+    Reading["Stand-up Reading, over an Iteration"] --> Goal
+    Reading --> Impediment
+    Goal -->|attaches| Plan
+    Goal -->|attaches| Task
+    Goal -->|attaches| PR[Pull request]
+    Goal -->|attaches| Session
+    Impediment -->|holds back| Plan
+    Impediment -->|holds back| Task
+    Impediment -->|holds back| PR
+```
 
 Inside the boundary as well:
 
@@ -28,7 +50,13 @@ Inside the boundary as well:
   plan states no due date, the [working week](#working-week) it is counted over, and
   the [day overrides](domain.md#day-override) on it;
 - [My Day](domain.md#my-day), one rule over the tasks and the plans a person picked
-  for today (local ADR 0072).
+  for today (local ADR 0072);
+- the [Iteration](domain.md#iteration) a person reads their goals in, and the
+  [stand-up](domain.md#stand-up) that reads goals, finished work, planned work and
+  impediments over it. Goals, impediments and the stand-up are always on (local
+  [ADR 0035 §10](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md#10-the-view-is-goals-always-on));
+  the [weekly review](features.goals.md#the-weekly-review) is behind the
+  [Weekly review](#weekly-review) flag.
 
 *Priority* is split on purpose: a task owns its execution priority, a plan its
 planning priority and sequence, and
@@ -45,7 +73,8 @@ Outside it:
 |---|---|
 | What arrives and how it is triaged | [Inbox](../inbox/domain.md#inbox-item) |
 | The knowledge a task links to | [Brain](../brain/domain.md#knowledge-note) |
-| The goals work is attached to, and what holds it back. Work knows no goals ([ADR 0028](../../arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md), [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md)) | [Goals](../goals/context.md) |
+| A session a goal holds | [Sessions](../sessions/domain.md#agent-session) |
+| A pull request's state | [Repositories](../repositories/domain.md#pull-request-status) |
 | The effort a devbook chapter registers, which a plan totals but never owns | [Devbook](../devbook/domain.md#shared-value-objects) |
 
 The settings screen lists each feature flag below from the feature catalog in `AppFeatures.cs`. A person's choice is kept in `features.json` beside the app's other per-device choices.
@@ -302,6 +331,42 @@ The Working week page's headline says the week in force in one sentence, read fr
 
 `scope: user` fits: the choice is one person's and follows them. With sync on, the week travels as a `workingWeek` key inside the roadmap's synced `planning-pace` document, newest change winning (ADR 0019). A change here writes `working-hours.json` and that key together. A week pulled from another device replaces this file, so `working-hours.json` stays the device's copy and the dashboard keeps reading it. A pace document without the key leaves the file alone, and the device's next change writes the key.
 
+## Weekly review
+
+```meta
+type: feature-flag
+key: weekly-review
+default: off
+related: [".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md"]
+```
+
+Turning it on shows the Weekly review option in the Home shell's header, right after the Inbox's. It gives the [weekly review](features.goals.md#the-weekly-review) the whole screen in place of the main view, as the Inbox does. Pressed again, or Escape, returns to that view.
+
+It ships off and marked `DEV` while the review is new. The key is Work's own; how a switch is listed and kept is [Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement).
+
+## Iteration length
+
+```meta
+type: setting
+key: work.iteration-length
+scope: user
+default: week
+related: [.devbook/domain/work/features.goals.md#choosing-the-iteration, .devbook/domain/work/domain.md#iteration]
+```
+
+How long the window is that a person reads their goals and stand-up in: `day`, `week`, `two-weeks` or `month`. [Iteration](domain.md#iteration) says which days each covers. The choice travels with the person to every device. It also sets the length whose last four iterations a [forecast](domain.goal.md#goal-forecast) reads the done rate from.
+
+## Two-week start
+
+```meta
+type: setting
+key: work.iteration-anchor
+scope: user
+related: [.devbook/domain/work/features.goals.md#choosing-the-iteration, .devbook/domain/work/domain.md#iteration]
+```
+
+The date two-week iterations are counted from; each window starts on it or a whole number of fourteen days from it. It has no value until the person first chooses `two-weeks`, which asks for it and offers the Monday of the current week. Changing it moves every two-week window and changes no goal or impediment.
+
 ## Over MCP
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). Its groups are always listed: Work has no switch.
@@ -309,6 +374,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 - `WorkTools`: `list_entries` and `get_plan_items`.
 - `RoadmapTools`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias.
 - `TrackerTools`: `find_item`, `read_item`, `transition`, `set_blocked`, `comment`, `link_change`, `link_session`, `create_item`, `set_devbook_references` and `list_devbook_references`.
+- `GoalTools` and `ImpedimentTools`: one group for goals and one for impediments, which the channel names the tools of. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0075 §6](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#6-channels-and-skills)).
 
 `TrackerTools` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 

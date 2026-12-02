@@ -308,8 +308,6 @@
           "Backlog.Modules.Events": "[1.0.0, )",
           "Backlog.Modules.Events.Adapters": "[1.0.0, )",
           "Backlog.Modules.Events.UI": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )",
-          "Backlog.Modules.Goals.Adapters": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
@@ -344,8 +342,6 @@
           "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Adapters": "[1.0.0, )",
-          "Backlog.Modules.Goals.Adapters": "[1.0.0, )",
-          "Backlog.Modules.Goals.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Inbox.UI": "[1.0.0, )",
@@ -645,38 +641,6 @@
           "Backlog.UI.Components": "[1.0.0, )"
         }
       },
-      "backlog.modules.goals": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.goals.abstractions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.goals.adapters": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.goals.ui": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Backlog.UI.Components": "[1.0.0, )"
-        }
-      },
       "backlog.modules.inbox": {
         "type": "Project",
         "dependencies": {
@@ -851,7 +815,6 @@
         "dependencies": {
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",

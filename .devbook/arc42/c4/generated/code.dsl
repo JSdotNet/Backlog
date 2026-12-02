@@ -10,11 +10,6 @@ image backlog.desktop.events backlog-desktop-events-code {
     mermaid code/backlog.desktop.events.mmd
 }
 
-image backlog.desktop.goals backlog-desktop-goals-code {
-    title "Goal, Impediment"
-    mermaid code/backlog.desktop.goals.mmd
-}
-
 image backlog.desktop.inbox backlog-desktop-inbox-code {
     title "InboxGroup, InboxItem, InboxList"
     mermaid code/backlog.desktop.inbox.mmd
@@ -26,6 +21,6 @@ image backlog.desktop.notifications backlog-desktop-notifications-code {
 }
 
 image backlog.desktop.work backlog-desktop-work-code {
-    title "RoadmapPlan, TaskItem"
+    title "Goal, Impediment, RoadmapPlan, TaskItem"
     mermaid code/backlog.desktop.work.mmd
 }

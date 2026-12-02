@@ -13,8 +13,8 @@ the edges between blocks, and links here for these.
   app.
 - **[Events](events.md):** knowledge events and their series, the prep and harvest
   tasks they file, and the Talk notes attached from the phone.
-- **[Goals](goals.md):** goals and impediments, the stand-up and the weekly review.
 - **[Inbox](inbox.md):** triage of arriving items: classify, route, promote or discard.
 - **[Notifications](notifications.md):** the notifications raised on any device, read,
   answered and dismissed.
-- **[Work](work.md):** tasks and plans, the Tasks pane and the Roadmap view.
+- **[Work](work.md):** tasks, plans, goals and impediments, the Tasks pane, the Roadmap
+  view, the Goals view, the stand-up and the weekly review.

@@ -16661,6 +16661,72 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
 }
 
 /*
+  Warning: the work is held back or at risk — a goal At risk, a plan an open impediment
+  holds back. Not late, so not the error tone. As with overdue, the fill and the leading
+  edge stay the band's, which say whose work it is: a heavier frame on the other three
+  sides in the strong edge, and a chip after the title on the warning surface the colour
+  scheme gives an alert (.devbook/design/color-scheme.md, alert), whose tooltip names it.
+  The caller says it in words in the detail too.
+*/
+.roadmap-bar--warning .roadmap-bar__body {
+    border-top-width: var(--border-width-2);
+    border-right-width: var(--border-width-2);
+    border-bottom-width: var(--border-width-2);
+    border-top-color: var(--color-border-strong);
+    border-right-color: var(--color-border-strong);
+    border-bottom-color: var(--color-border-strong);
+}
+
+.roadmap-bar__warning {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 var(--spacing-2xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}
+
+/*
+  A warning in words — a goal's At risk standing — on a pill, so it reads apart from the
+  square ⚠ chip an impediment puts on a plan by shape and by its words, not by its title
+  alone. Same warning surface: both want attention without being late.
+*/
+.roadmap-bar__warning--words {
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--border-radius-full);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* A goal's mark: which goal holds the plan, by its place in the Goals band. */
+.roadmap-bar__mark {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.05rem;
+    height: 1.05rem;
+    padding: 0 var(--spacing-2xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+/*
   Done: the work is over. Drawn in the done tone the progress fill already uses — the
   success surface, edged in its ink — with a tick after the title, so a finished bar
   reads as finished whether its tasks filled it or a person completed it by hand. The

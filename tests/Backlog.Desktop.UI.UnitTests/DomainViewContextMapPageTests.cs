@@ -157,13 +157,17 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var read = DomainViewContextMapPage.Read(view, catalog);
 
         Assert.Null(read.Problem);
-        Assert.Equal(14, read.Map.Contexts.Count);
+        // Five core and five supporting contexts, the two generic ones, and the Calendar
+        // composition (local ADR 0075 §7, local ADR 0073 §6).
+        Assert.Equal(13, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
+        // Goals folded into Work (local ADR 0075 §7): no card is Goals'.
+        Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "goals");
         // The Calendar is a composition, not a context (local ADR 0073 §6): its element's
         // Composition tag shows it as one, outside the parts of the product, and its
         // page states no subdomain type.
         Assert.True(read.Map.Contexts.Single(context => context.Slug == "calendar").IsComposition);
-        Assert.Equal(13, read.Map.PartCount);
+        Assert.Equal(12, read.Map.PartCount);
         var kinds = DomainViewContextPage.Kinds(view, catalog);
         Assert.False(kinds.ContainsKey("calendar"));
         Assert.True(kinds["work"].IsCore);
@@ -188,7 +192,9 @@ public sealed class DomainViewContextMapPageTests : IDisposable
             .Where(name => !name.StartsWith('_') && !name.StartsWith('.'))
             .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
-        Assert.Contains("goals", folders);
+        Assert.Contains("work", folders);
+        // Goals' chapters live in Work's folder (local ADR 0075 §7).
+        Assert.DoesNotContain("goals", folders);
 
         await using var harness = CreateHarness(RepositoryRoot.Root.FullName, withWorkspace: true);
         var services = harness.Context.Services;

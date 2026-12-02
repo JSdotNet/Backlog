@@ -429,14 +429,14 @@ The system SHALL carry whether a repository is archived to every paired device w
 
 ```meta
 type: requirements
-related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/goals/requirements.md#pull-request-status]
+related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/work/requirements.goals.md#pull-request-status]
 ```
 
 > The checks and approvals marks of the [pull request status](domain.md#pull-request-status)
 > this context publishes. They moved here from Goals with the status itself (local
 > [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#2-one-published-contract-for-status-and-verdict)).
-> What Goals promises about its own rows is in
-> [its requirements](../goals/requirements.md#pull-request-status).
+> What Work promises about a goal's rows is in
+> [its requirements](../work/requirements.goals.md#pull-request-status).
 
 ### Requirement: A pull request row shows its checks as passed over total
 
@@ -512,7 +512,7 @@ The system SHALL name the checks and approvals marks with the words "checks" and
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientPullRequestFactsTests.A_pending_request_naming_the_viewer_is_a_request_for_their_review, unit:dotnet:Backlog.Modules.Goals.Adapters.UnitTests.FileSystem.RepositoriesGoalPullRequestsTests.An_archived_repositorys_open_pull_request_does_not_ask_for_the_viewers_review, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Your_review_shows_on_an_open_or_draft_pull_request_that_asks_for_it, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_pull_request_asking_for_your_review_ends_on_your_review_after_the_approvals]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientPullRequestFactsTests.A_pending_request_naming_the_viewer_is_a_request_for_their_review, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests.An_archived_repositorys_open_pull_request_does_not_ask_for_the_viewers_review, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Your_review_shows_on_an_open_or_draft_pull_request_that_asks_for_it, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_pull_request_asking_for_your_review_ends_on_your_review_after_the_approvals]
 ```
 
 The system SHALL end an open or draft pull request's marks with "your review" only when a pending review request names the viewer directly, not a team, and its repository is not archived.

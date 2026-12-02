@@ -1,12 +1,12 @@
 ﻿using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Goals.Abstractions;
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.SharedKernel;
 
 // The namespace deliberately does not match the folder, for the reason

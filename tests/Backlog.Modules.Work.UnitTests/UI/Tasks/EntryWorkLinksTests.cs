@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.UI.Components.Integrations;
 using Bunit;
 
@@ -58,7 +58,7 @@ public sealed class EntryWorkLinksTests
 
     /// <summary>The stored projections reach another module as stored: what
     /// <see cref="EntryLinks.PullRequests"/> cannot draw stays in, and only a pull request's
-    /// exact target type counts, as <c>GoalsTaskSource</c> reads it.</summary>
+    /// exact target type counts, as <c>GoalTasks</c> reads it.</summary>
     [Fact]
     public void Pull_request_projections_are_read_as_stored_once_each()
     {

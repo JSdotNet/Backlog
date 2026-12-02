@@ -1,11 +1,10 @@
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.PullRequests;
+using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
-using Backlog.Modules.Work.UI.Tasks;
+using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
@@ -18,8 +17,8 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.Events.Adapters;
-using Backlog.Modules.Goals.Adapters;
-using Backlog.Modules.Goals.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.Goals;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Modules.Work.Adapters;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
@@ -29,7 +28,7 @@ using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
@@ -60,20 +59,20 @@ using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.UI;
-using Backlog.Modules.Goals.Extensions;
-using Backlog.Modules.Goals.UI;
-using Backlog.Modules.Goals.UI.Goals;
-using Backlog.Modules.Goals.UI.WeeklyReview;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Repositories.Extensions;
-using Backlog.Modules.Work.Plans.Extensions;
-using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Goals.Extensions;
+using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.Modules.Work.UI.Goals.WeeklyReview;
+using Backlog.Modules.Work.UI.Roadmap;
+using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Mcp;
@@ -315,7 +314,8 @@ public static partial class DesktopCompositionRegistration
         // source's port when first asked, so the modules above are enough.
         services.AddCalendarAdapters();
 
-        // The tasks goals name, read through Tasks' published ITaskItems.
+        // The pull requests goals count, read through Repositories' contract; the tasks
+        // goals name are Work's own and read in process (local ADR 0075 §3).
         services.AddGoalsAdapters();
 
         // The reader's routing rules, which Settings writes and Classification reads.
@@ -657,11 +657,10 @@ public static partial class DesktopCompositionRegistration
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<SessionAlertPublisher>>(),
             sp.GetService<INotificationReplication>));
-        // "Attach to goal" on tasks, plans and pull requests, cascaded to every screen.
+        // "Attach to goal" on the screens outside Work — the pull requests pane and the
+        // shared plan shelf and work links. Work's own screens draw it in process, and
+        // the plan rail reads impediments in process too (local ADR 0075 §3).
         services.AddGoalControls();
-        // The impediment a Blocked plan waits on, named on the Tasks pane's rail and
-        // folded plan lines, cascaded the same way.
-        services.AddPlanImpediments();
         // The band under every route reads the backlog's save state through the
         // library's interface, and the toast tray in MainLayout reads the channel a
         // screen puts a message in; concrete type and interface resolve the same one.
@@ -694,9 +693,9 @@ public static partial class DesktopCompositionRegistration
         // store behind the screens' port and the replication port the sync client takes
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
-        services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>(sp =>
-            new Backlog.Modules.Goals.Adapters.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
-        services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication>(sp =>
+        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(sp =>
+            new Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
+        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
         // Show archived (local ADR 0029, §3): whether the archived repositories are
         // offered in the scope, the Board and the pickers, kept per device in the same file.

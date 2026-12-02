@@ -1,7 +1,7 @@
 using System.Globalization;
 
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.UI.Components.Goals;
 using Backlog.UI.Components.PhoneStandup;
 
@@ -9,7 +9,7 @@ namespace Backlog.Mobile.UI.Components.Goals;
 
 /// <summary>
 /// What the phone's Stand-up, goal and impediment pages share
-/// (<c>.devbook/domain/goals/features.md#goals-on-the-phone</c>): the Goals module's
+/// (<c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>): Work's goal
 /// words mapped onto the component library's, the pull request statuses a desktop last
 /// sent looked up by key, and the few lines the pages print. It decides nothing about the
 /// work — the counts and the windows are the module's rules, read by

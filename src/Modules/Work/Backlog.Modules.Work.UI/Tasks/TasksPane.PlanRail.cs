@@ -1,7 +1,7 @@
+using Backlog.Modules.Work.UI.Goals;
 using Backlog.UI.Components.Badges;
-using Backlog.UI.Components.Goals;
-
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -58,33 +58,30 @@ public partial class TasksPane
             : State.TagFilters;
 
     /// <summary>
-    /// What names the open impediment holding a Blocked plan back, as the host cascades it
-    /// (local ADR 0035 §5): an impediment is Goals', and this pane may not reach it
-    /// (§6). With none cascaded a Blocked plan reads plain Blocked.
+    /// What names the open impediment holding a Blocked plan back (local ADR 0035 §5), read
+    /// in process: an impediment is Work's own (local ADR 0075 §3). With no reader composed
+    /// a Blocked plan reads plain Blocked.
     /// </summary>
-    [CascadingParameter]
-    public PlanImpedimentSource? PlanImpediments { get; set; }
-
-    private PlanImpedimentSource? _watchedPlanImpediments;
+    private PlanImpedimentReader? _planImpediments;
+    private bool _planImpedimentsResolved;
     private IDisposable? _planImpedimentsWatch;
 
-    /// <summary>Watches the cascaded source, so the rail and the folded lines draw again
-    /// when an impediment is raised, linked or resolved; a different source replaces the
-    /// subscription, the same one keeps it.</summary>
+    /// <summary>Resolves the window's reader once and watches it, so the rail and the
+    /// folded lines draw again when an impediment is raised, linked or resolved.</summary>
     private void FollowPlanImpediments()
     {
-        if (ReferenceEquals(PlanImpediments, _watchedPlanImpediments)) return;
+        if (_planImpedimentsResolved) return;
 
-        _planImpedimentsWatch?.Dispose();
-        _watchedPlanImpediments = PlanImpediments;
-        _planImpedimentsWatch = PlanImpediments?.Watch(HandleSessionRequestsChanged);
+        _planImpedimentsResolved = true;
+        _planImpediments = Services.GetService<PlanImpedimentReader>();
+        _planImpedimentsWatch = _planImpediments?.Watch(HandleSessionRequestsChanged);
     }
 
     private void StopFollowingPlanImpediments()
     {
         _planImpedimentsWatch?.Dispose();
         _planImpedimentsWatch = null;
-        _watchedPlanImpediments = null;
+        _planImpediments = null;
     }
 
     /// <summary>The rail's plans, with their counts and run states — a Blocked one with
@@ -102,7 +99,7 @@ public partial class TasksPane
             PlanImpedimentOf);
 
     private string? PlanImpedimentOf(string plan, IReadOnlyList<EntryRow> open) =>
-        PlanImpediments?.TitleOf(plan, [.. open.Where(row => row.Id is not null).Select(row => row.Id!.Value)]);
+        _planImpediments?.TitleOf(plan, [.. open.Where(row => row.Id is not null).Select(row => row.Id!.Value)]);
 
     /// <summary>Whether an entry reads under Next in its plan's sections — the one
     /// reading the rail's <c>N ready</c>, the expanded plan and its folded note share.</summary>

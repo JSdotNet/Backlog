@@ -2820,3 +2820,112 @@ The system SHALL draw the return of each arrow that doubles back within one row 
 - **When** the roadmap draws the arrows
 - **Then** each return runs along a channel of its own under the row's bar, each lower than the one before
 - **And** none crosses a bar
+
+### Requirement: The roadmap draws a Goals band below its dates
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.md#the-goals-band, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#4-the-roadmap-draws-a-goals-band]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_span_runs_from_the_earliest_plan_start_to_the_due_day_and_says_title_and_done_of_total, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_holding_no_plan_starts_on_its_first_attachment_day_and_at_risk_is_drawn_in_the_warning_colour, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Nothing_is_placed_on_a_goals_row, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_stand_up_read_that_lands_after_the_plan_is_drawn_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.With_no_milestones_the_band_comes_first]
+```
+
+The system SHALL draw below the Dates band, in goal order, one locked span per goal from its plans' earliest start, or its first attachment's day, to its due day, titled with `done/total`, a goal At risk carrying a warning chip that reads "At risk" in words, never the ⚠ an impediment puts on a plan.
+
+#### Scenario: A goal holding two plans
+
+- **Given** a goal due 18 December holding +payments-export from 23 November and +bank-files from 1 December, 7 of its 12 items done
+- **When** the roadmap draws it
+- **Then** its span runs from 23 November to 18 December and reads "Customers get paid faster 7/12"
+- **And** it cannot be dragged
+
+#### Scenario: A goal At risk
+
+- **Given** a goal At risk, due 11 December
+- **When** the roadmap draws it
+- **Then** its span carries a warning chip that reads "At risk"
+- **And** the chip is not the ⚠ a held-back plan carries
+
+#### Scenario: A goal holding no plan
+
+- **Given** a goal holding two tasks, the first attached on 26 November
+- **When** the roadmap draws it
+- **Then** its span starts on 26 November
+
+### Requirement: A goal's landing date is a marker on its row, and no goal draws no band
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.md#the-goals-band, .devbook/domain/work/domain.goal.md#goal-forecast]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_landing_marker_follows_the_due_day_when_late_and_is_absent_without_a_landing_date, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_set_while_the_roadmap_is_open_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_chart_with_nothing_on_it_gets_no_band]
+```
+
+The system SHALL draw a goal's landing date as a marker on its row, none without one, and draw no Goals band while no goal is set.
+
+#### Scenario: A goal landing after its due day
+
+- **Given** a goal due 11 December, expected to land on 23 December
+- **When** the roadmap draws it
+- **Then** a marker on its row on 23 December reads "lands 23 Dec, after its due day"
+
+#### Scenario: A goal with no landing date
+
+- **Given** a goal with open items and none done in the last four iterations
+- **When** the roadmap draws it
+- **Then** its row carries no landing marker
+
+#### Scenario: No goal
+
+- **Given** no goal is set
+- **When** the roadmap draws the plan
+- **Then** no Goals band is drawn and no plan bar carries a goal mark
+
+### Requirement: A goal marks the plans it holds and picks them out
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.md#the-goals-band]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Each_plan_the_goal_holds_by_tag_carries_its_mark_and_selecting_the_span_picks_them_out, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_whose_entry_another_goal_holds_as_a_task_keeps_its_own_goals_mark, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Selecting_a_span_picks_out_the_bars_of_the_plans_it_holds]
+```
+
+The system SHALL draw on each bar of a plan a goal holds by its tag the goal's mark, `◆n` by its place in the band, whatever task of the plan another goal holds, and pick those bars out while the goal's span is selected, opening no editor.
+
+#### Scenario: Selecting a goal
+
+- **Given** the first goal holds +payments-export and +bank-files
+- **When** the person selects its span
+- **Then** both plans' bars carry ◆1 and are picked out
+- **And** no plan editor opens
+
+#### Scenario: Another goal holds one of the plan's entries
+
+- **Given** the first goal holds +bank-files and the second holds one of its tasks
+- **When** the roadmap draws +bank-files
+- **Then** its bar carries ◆1 only
+
+### Requirement: A plan an open impediment holds back carries its warning
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.md#the-goals-band, .devbook/domain/work/domain.impediment.md#impediment]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_an_open_impediment_holds_back_by_its_tag_carries_a_warning_titled_with_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_plan_an_open_impediment_holds_back_through_one_of_its_entries_carries_its_warning, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Without_the_rollup_an_entry_impediment_marks_nothing]
+```
+
+The system SHALL draw a ⚠ warning chip, titled with the first-raised open impediment holding the plan back by its tag or through one of its entries, on that plan's bars, and say "Held back:" with the impediment's title in its detail.
+
+#### Scenario: Held back by its tag
+
+- **Given** the open impediment "Bank sample files missing" holds back +bank-files
+- **When** the roadmap draws +bank-files
+- **Then** its bar carries a warning chip titled "Bank sample files missing"
+
+#### Scenario: Held back through an entry
+
+- **Given** an open impediment holds back one task filed under +bank-files
+- **When** the roadmap draws +bank-files
+- **Then** its bar carries that impediment's warning
+
+#### Scenario: A resolved impediment
+
+- **Given** a resolved impediment held back +payments-export
+- **When** the roadmap draws +payments-export
+- **Then** its bar carries no warning
