@@ -107,8 +107,30 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
         });
 
         var goals = Timeline(band).Groups.Single(group => group.Id == RoadmapGoalsBand.GroupId);
-        Assert.Equal(["Customers get paid faster", "Sync on every device"], goals.RowList.Select(row => row.Title));
+        Assert.Equal(
+            [RoadmapGoalsBand.NameRowId, RoadmapGoalsBand.RowIdOf(PaidId), RoadmapGoalsBand.RowIdOf(SyncId)],
+            goals.RowList.Select(row => row.Id));
+        Assert.Equal(["", "Customers get paid faster", "Sync on every device"], goals.RowList.Select(row => row.Title));
         Assert.NotNull(band.Find($"[data-roadmap-row=\"{RoadmapGoalsBand.RowIdOf(PaidId)}\"]"));
+    }
+
+    [Fact]
+    public async Task The_band_name_has_a_row_of_its_own_so_the_first_goal_title_reads_whole()
+    {
+        await PlanAsync();
+        TwoGoals();
+
+        using var context = GoalsContext();
+        var band = Drawn(context);
+
+        band.WaitForAssertion(() => Assert.Contains(Timeline(band).Groups, group => group.Id == RoadmapGoalsBand.GroupId));
+
+        var name = band.FindAll(".roadmap-timeline__group-name").Single(element => element.TextContent == RoadmapGoalsBand.GroupTitle);
+        Assert.Null(name.ParentElement!.QuerySelector(".roadmap-timeline__lane-name"));
+
+        var first = band.FindAll(".roadmap-timeline__lane-name").First(element => element.TextContent == "Customers get paid faster");
+        Assert.Null(first.ParentElement!.QuerySelector(".roadmap-timeline__group-name"));
+        Assert.True(RoadmapGoalsBand.IsGoalRow(RoadmapGoalsBand.NameRowId));
     }
 
     [Fact]

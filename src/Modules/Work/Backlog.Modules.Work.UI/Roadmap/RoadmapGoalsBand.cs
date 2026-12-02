@@ -63,6 +63,11 @@ public static class RoadmapGoalsBand
 
     private const string RowPrefix = "goals::";
 
+    /// <summary>The band's first row, which carries its name alone and holds nothing — so
+    /// the narrow sidebar gives every goal's row to the goal's title rather than squeezing
+    /// the band's name in front of the first one. A goal row, so nothing is placed on it.</summary>
+    public const string NameRowId = RowPrefix + "(name)";
+
     /// <summary>The span id of the goal <paramref name="goalId"/>.</summary>
     public static string BarIdOf(Guid goalId) => BarPrefix + goalId.ToString("N", CultureInfo.InvariantCulture);
 
@@ -137,7 +142,7 @@ public static class RoadmapGoalsBand
 
         var measured = bars.Concat(hidden).ToList();
         var drawn = bars.Select(bar => bar.Id).ToHashSet(StringComparer.Ordinal);
-        var rows = new List<RoadmapRow>();
+        var rows = new List<RoadmapRow> { new(NameRowId, string.Empty, RoadmapRowKind.Milestones) };
         var spans = new List<RoadmapBar>();
         var landings = new List<RoadmapMilestone>();
         var picks = new Dictionary<string, IReadOnlyList<string>>(view.PicksOut, StringComparer.Ordinal);
