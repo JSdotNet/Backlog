@@ -186,12 +186,17 @@ public sealed class PlanMyDayTests
         await host.State.SetPlanMyDayAsync("+beta", Today);
         var pane = RenderPlans(host);
 
-        pane.WaitForAssertion(() => Assert.Equal("0", pane.Find("[data-testid='plan-rail-myday'] [data-testid='plan-rail-count']").TextContent.Trim()));
+        pane.WaitForAssertion(() => Assert.Equal("0", MyDayChipCount(pane)));
         Assert.True(host.State.IsPlanInMyDay("+beta", Today));
         Assert.False(host.State.IsPlanOpen("+beta"));
     }
 
     // ---- The pane -------------------------------------------------------------------
+
+    /// <summary>The header My Day filter's count: My Day's one control in Plans since it
+    /// left the rail (local ADR 0072 §2).</summary>
+    private static string MyDayChipCount(IRenderedComponent<TasksPane> pane) =>
+        pane.Find("[data-testid='myday-filter-option'] .flat-tab__count").TextContent.Trim();
 
     [Fact]
     public async Task The_expanded_plan_heading_and_its_waves_view_carry_the_sun()
@@ -223,18 +228,18 @@ public sealed class PlanMyDayTests
     }
 
     [Fact]
-    public async Task The_rails_My_Day_item_counts_plans_and_tasks()
+    public async Task The_headers_My_Day_counts_plans_and_tasks()
     {
         var (host, plan) = await HostAsync(
             $"# Book the room\n`task` `!ready` `myday:{Today:yyyy-MM-dd}`\n",
             "# Wire it +alpha\n`prompt` `!ready`\n");
         using var _host = host;
         var pane = RenderPlans(host);
-        pane.WaitForAssertion(() => Assert.Equal("1", pane.Find("[data-testid='plan-rail-myday'] [data-testid='plan-rail-count']").TextContent.Trim()));
+        pane.WaitForAssertion(() => Assert.Equal("1", MyDayChipCount(pane)));
 
         await host.State.SetPlanMyDayAsync("+alpha", Today);
 
-        pane.WaitForAssertion(() => Assert.Equal("2", pane.Find("[data-testid='plan-rail-myday'] [data-testid='plan-rail-count']").TextContent.Trim()));
+        pane.WaitForAssertion(() => Assert.Equal("2", MyDayChipCount(pane)));
     }
 
     [Fact]
@@ -251,7 +256,7 @@ public sealed class PlanMyDayTests
         await host.State.SetPlanMyDayAsync("+alpha", Today);
         var pane = RenderPlans(host);
 
-        pane.Find("[data-testid='plan-rail-myday']").Click();
+        pane.Find("[data-testid='myday-filter-option']").Click();
 
         pane.WaitForAssertion(() =>
         {
@@ -285,7 +290,7 @@ public sealed class PlanMyDayTests
         using var _host = host;
         var pane = RenderPlans(host);
 
-        pane.Find("[data-testid='plan-rail-myday']").Click();
+        pane.Find("[data-testid='myday-filter-option']").Click();
 
         pane.WaitForAssertion(() =>
         {

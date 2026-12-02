@@ -7,13 +7,10 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// The Plans view's main column while a plan is selected on the rail (local ADR 0072 §3;
 /// <c>.devbook/domain/work/features.md#plans-view</c>): the plan read as Now, Next and
-/// Later by <see cref="PlanSections"/>, the other plans folded, then Unplanned.
+/// Later by <see cref="PlanSections"/>, and nothing else.
 /// </summary>
 public partial class TasksPane
 {
-    /// <summary>How many unplanned rows close the column before its "n more".</summary>
-    private const int UnplannedShown = 4;
-
     /// <summary>Raised with a plan's name to open it on the Roadmap; the heading offers
     /// no Roadmap link while the host wired nothing.</summary>
     [Parameter]
@@ -119,19 +116,6 @@ public partial class TasksPane
         }
     }
 
-    /// <summary>How many of a plan's entries read under Next and how many wait, for its
-    /// folded note.</summary>
-    private (int Ready, int Waiting) PlanSectionCounts(string tag)
-    {
-        var sections = State.PlanEntryStatesOf(tag, PlanRunOf(tag)).Select(pair => PlanSections.SectionOf(pair.Row, pair.State)).ToList();
-
-        return (sections.Count(section => section is PlanSection.Next), sections.Count(section => section is PlanSection.Waiting));
-    }
-
-    /// <summary>The open entries in no plan, off the rows the repository scope leaves in view.</summary>
-    private IReadOnlyList<EntryRow> UnplannedRows() =>
-        [.. State.ScopedRows.Where(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row))];
-
     private void TogglePlanLater(PlanSection section) =>
         _planLaterOpen = _planLaterOpen == section ? null : section;
 
@@ -140,15 +124,4 @@ public partial class TasksPane
         row.PreviewEffort is { } points
             ? $"{row.PreviewType.ToString().ToLowerInvariant()} · {points.ToString(CultureInfo.InvariantCulture)} pt"
             : row.PreviewType.ToString().ToLowerInvariant();
-
-    /// <summary>
-    /// Select → new plan. Promote to plan was dropped (local ADR 0020 §7), so this is
-    /// the way the pane already files entries under a plan: the list narrowed to
-    /// Unplanned with selection on, the picked rows then given a plan tag.
-    /// </summary>
-    private void OnSelectForNewPlan()
-    {
-        if (!State.IsRailItemSelected(PlanRailItem.Unplanned)) OnRailItemPressed(PlanRailItem.Unplanned);
-        State.SetSelectionMode(true);
-    }
 }
