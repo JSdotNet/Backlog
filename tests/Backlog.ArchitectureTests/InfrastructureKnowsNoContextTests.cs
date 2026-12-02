@@ -18,11 +18,9 @@ namespace Backlog.ArchitectureTests;
 /// own (the Sqlite adapter's <c>.Abstractions</c> edges were found that way),
 /// and a namespace can come out of a <c>RootNamespace</c> rather than a folder.</para>
 ///
-/// <para>The exception lists are a ratchet. They were seeded with every offender
-/// on the day the rules landed, each row naming the <c>+infra-by-technology</c>
-/// plan entry that removes it. A new offender fails, and so does a row whose
-/// offence is gone: each move deletes its own rows, and
-/// <see cref="CloseTheRatchet"/> leaves every list empty.</para>
+/// <para>The exception lists were a ratchet, seeded with every offender on the
+/// day the rules landed and emptied by the <c>+infra-by-technology</c> moves.
+/// The ratchet is closed: every list is empty, and a new offender fails.</para>
 /// </summary>
 public class InfrastructureKnowsNoContextTests
 {
@@ -50,15 +48,6 @@ public class InfrastructureKnowsNoContextTests
         FileSystemWorkspaceMove, SyncMove, CosmosMove, ProviderFoldersMove, McpMove, CloseTheRatchet
     ];
 
-    private const string GitHubPortReason =
-        "GitHub's settings store, connector and session resolver still answer this context's port; "
-        + ProviderFoldersMove + " moved only the Insights/, Repositories/ and Inbox adapters, so "
-        + CloseTheRatchet + " moves these to the context's .Adapters rather than keep the row.";
-
-    private const string UnplannedReason =
-        "No move in the plan names this project; " + CloseTheRatchet + " moves its port adapter to the consuming "
-        + "context's .Adapters rather than keep the row.";
-
     /// <summary>
     /// Today's infrastructure-to-module references, one row per edge, read as
     /// <c>Project -&gt; Reference</c>. Replaces the cap and its six wide-adapter
@@ -66,25 +55,6 @@ public class InfrastructureKnowsNoContextTests
     /// </summary>
     internal static readonly (string Project, string Reference, string Reason)[] ModuleReferenceExceptions =
     [
-        ("Backlog.Infrastructure.AzureMaps", "Backlog.Modules.Events", UnplannedReason),
-        ("Backlog.Infrastructure.AzureMaps", "Backlog.Modules.Events.Abstractions", UnplannedReason),
-
-        ("Backlog.Infrastructure.BlobStorage", "Backlog.Modules.Sync", UnplannedReason),
-        ("Backlog.Infrastructure.BlobStorage", "Backlog.Modules.Sync.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.NotificationHubs", "Backlog.Modules.Sync", UnplannedReason),
-        ("Backlog.Infrastructure.WebPubSub", "Backlog.Modules.Sync", UnplannedReason),
-        ("Backlog.Infrastructure.WebPubSub", "Backlog.Modules.Sync.Abstractions", UnplannedReason),
-
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", GitHubPortReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", GitHubPortReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sync.Abstractions", GitHubPortReason),
-        ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Work.Abstractions", GitHubPortReason),
-
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work", UnplannedReason),
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Notifications.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Sessions.Abstractions", UnplannedReason),
-
     ];
 
     /// <summary>
@@ -99,19 +69,11 @@ public class InfrastructureKnowsNoContextTests
     [
     ];
 
-    /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind.
-    /// A move that creates an adapters project either keeps to §4 or adds a row here.</summary>
+    /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind:
+    /// none, since Devbook published its database read surface
+    /// (<c>Backlog.Modules.Devbook.Contracts.Database</c>).</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions =
     [
-        ("Backlog.Modules.Work.Adapters", "Backlog.Modules.Devbook.Adapters",
-            "The roadmap rollup reads the devbook database's nodes through Devbook's DevbookDatabase, as it did from "
-            + "FileSystem before " + FileSystemFoldersMove + "; " + CloseTheRatchet + " publishes a Devbook.Abstractions "
-            + "port for them rather than keep the row."),
-        ("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Adapters",
-            "The Brain's database location, refresher watch and note readers still read the Brain's corpus database "
-            + "through Devbook's registry and DevbookDatabase; " + BrainMove + " moved only the corpus profile to "
-            + "Devbook's .Abstractions, so " + CloseTheRatchet + " publishes a corpus-database read surface rather "
-            + "than keep the row."),
     ];
 
     /// <summary>No module references an adapter or a technology today, so nothing

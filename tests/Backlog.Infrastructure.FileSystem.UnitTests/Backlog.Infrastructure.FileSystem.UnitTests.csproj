@@ -15,6 +15,9 @@
          suites were written here and stayed when the adapters moved. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <!-- The devbook refresher the Brain folder watch suite drives, and the Devbook
+         adapters the checkpoint suite reads. -->
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <!-- The iteration store a checkpoint and the stamped-file suite copy. -->
     <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
   </ItemGroup>

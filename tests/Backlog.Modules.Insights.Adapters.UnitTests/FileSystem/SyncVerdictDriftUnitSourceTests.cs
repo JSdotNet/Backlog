@@ -1,6 +1,7 @@
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;
 

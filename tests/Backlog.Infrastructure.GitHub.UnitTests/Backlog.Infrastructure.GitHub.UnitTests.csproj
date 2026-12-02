@@ -23,6 +23,7 @@
     <Compile Include="..\Shared\TestDoubles\RecordingHandler.cs" Link="Shared\TestDoubles\RecordingHandler.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubClient.cs" Link="Shared\TestDoubles\StubGitHubClient.cs" />
     <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubGhCliAccountSource.cs" Link="Shared\TestDoubles\StubGhCliAccountSource.cs" />
   </ItemGroup>
 
 </Project>

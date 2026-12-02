@@ -1,6 +1,7 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Brain.Adapters;
 

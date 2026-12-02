@@ -5,6 +5,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.UI.Components.Devbook;
 
 using Microsoft.AspNetCore.Components;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 

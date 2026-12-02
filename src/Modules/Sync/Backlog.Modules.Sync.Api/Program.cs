@@ -1,7 +1,7 @@
 using System.Diagnostics;
-using Backlog.Infrastructure.BlobStorage.Extensions;
-using Backlog.Infrastructure.NotificationHubs.Extensions;
-using Backlog.Infrastructure.WebPubSub.Extensions;
+using Backlog.Modules.Sync.Api.Adapters.BlobStorage.Extensions;
+using Backlog.Modules.Sync.Api.Adapters.NotificationHubs.Extensions;
+using Backlog.Modules.Sync.Api.Adapters.WebPubSub.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api;
 using Backlog.Modules.Sync.Api.Adapters.Extensions;

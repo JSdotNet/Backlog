@@ -387,7 +387,7 @@ related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
-in `Backlog.Infrastructure.Devbook` and the repo-native Node writer it is held to.
+in `Backlog.Modules.Devbook.Adapters` and the repo-native Node writer it is held to.
 Where the database lives, what it holds, how the writers stay in step and why the
 app builds it are [Devbook Database](../arc42/08-crosscutting-concepts.md#devbook-database).
 

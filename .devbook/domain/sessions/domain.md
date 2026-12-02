@@ -1947,7 +1947,7 @@ the depth changes what each session carries, never which sessions are answered.
 type: term
 aliases: [AgentSessionDetail, AgentSessionQuery.Detail, AgentSessionQuery.TimestampsOnly]
 related: [.devbook/domain/sessions/domain.md#session-log, .devbook/domain/sessions/domain.md#session-limit, .devbook/domain/sessions/domain.md#session-history, .devbook/domain/sessions/domain.md#session-identity, .devbook/domain/sessions/domain.md#session-state, .devbook/domain/sessions/domain.md#activity-window, .devbook/domain/sessions/dependencies.md]
-tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentSessionSourceTests.The_timestamps_depth_keeps_the_shape_it_was_asked_of, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.The_keeper_reads_its_sessions_at_full_depth, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncReadingDepthTests, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.LinkedSessionStatesTests.The_states_are_read_from_the_inventory_at_the_timestamps_depth]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.The_timestamps_depth_keeps_the_shape_it_was_asked_of, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.SessionRecordsTests.The_keeper_reads_its_sessions_at_full_depth, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncReadingDepthTests, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.LinkedSessionStatesTests.The_states_are_read_from_the_inventory_at_the_timestamps_depth]
 ```
 
 How much of each session a reading carries: **full**, which is what a reading is
@@ -1979,7 +1979,7 @@ what state: a task's linked-session badge, or a roadmap entry dated by its sessi
 type: term
 aliases: [human turn, HumanTurn]
 related: [.devbook/domain/sessions/domain.md#session-log, .devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/domain.md#actual-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
-tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentActivitySourceTests.A_prompt_the_person_made_is_a_human_turn_and_its_prompt_source_is_not_what_says_so, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentActivitySourceTests.A_task_notification_or_a_hand_back_is_not_a_human_turn, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentActivitySourceTests.A_scheduled_tasks_opening_prompt_is_not_a_human_turn, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentActivitySourceTests.An_answer_to_the_agents_question_is_a_human_turn_and_no_other_tool_result_is, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Human_turns_are_kept_with_the_record]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_prompt_the_person_made_is_a_human_turn_and_its_prompt_source_is_not_what_says_so, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_task_notification_or_a_hand_back_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.A_scheduled_tasks_opening_prompt_is_not_a_human_turn, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentActivitySourceTests.An_answer_to_the_agents_question_is_a_human_turn_and_no_other_tool_result_is, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Human_turns_are_kept_with_the_record]
 ```
 
 A turn the person made in a session: starting the session, or a follow-up prompt.

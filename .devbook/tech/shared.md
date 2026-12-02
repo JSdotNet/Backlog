@@ -386,8 +386,9 @@ depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#net-runt
 
 The ADO.NET provider the SQLite adapter is written against.
 
-- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Infrastructure.Devbook`
-  and `Backlog.Mobile.UI`, the only three projects that reference it. The contexts'
+- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook.Adapters`,
+  `Backlog.Modules.Devbook.Contracts.Database` and `Backlog.Mobile.UI`, the only four
+  projects that reference it. The contexts'
   `.Adapters` projects that keep tables in `backlog.db` write against it through
   `Backlog.Infrastructure.Sqlite`; everything else reaches a store through a port.
 - **Why** — first-party and dependency-light. Schemas this small want no ORM.
@@ -424,8 +425,9 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
   - the outbound clients in `Backlog.Mobile.UI`;
   - the base every vendor adapter (GitHub, Claude, Azure Foundry) is configured
     through;
-  - the named `capture-feeds` client `Backlog.Infrastructure.Capture` fetches
-    YouTube and website feeds on.
+  - the named `capture-feeds` client, registered by `Backlog.Modules.Capture.Adapters`,
+    that `FeedFetcher` in `Backlog.Infrastructure.Web` fetches YouTube and website
+    feeds on.
 - **Why** — correct socket lifetime handling, and one place to attach handlers.
 
 ## Microsoft.Extensions.Http.Resilience
@@ -442,7 +444,7 @@ Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
 
 - **Used for** — the standard resilience handler `Backlog.Aspire.ServiceDefaults`
   applies to every registered client. The `capture-feeds` client in
-  `Backlog.Infrastructure.Capture` replaces it with its own pipeline: one retry,
+  `Backlog.Modules.Capture.Adapters` replaces it with its own pipeline: one retry,
   a 10-second attempt timeout, and 15 seconds in total.
   `Backlog.Modules.Sync.Adapters` references the package directly, because its three
   replication clients replace the default with a pipeline that never retries a
@@ -466,7 +468,7 @@ related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook
 The resilience pipeline library under the HTTP resilience handlers.
 
 - **Used for** — a direct `Polly.Core` reference in
-  `Backlog.Modules.Sync.Adapters` and `Backlog.Infrastructure.SpecManager`. Both
+  `Backlog.Modules.Sync.Adapters` and `Backlog.Modules.Work.Adapters`. Both
   catch what a resilience pipeline throws when it gives up and name the cause. In
   Sync, `SyncHttp` and `SyncTokenProvider` catch `TimeoutRejectedException` and
   `ExecutionRejectedException`. In SpecManager, the sign-in reads an

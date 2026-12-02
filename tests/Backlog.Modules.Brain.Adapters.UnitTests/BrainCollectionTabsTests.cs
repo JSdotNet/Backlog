@@ -2,6 +2,7 @@ using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 

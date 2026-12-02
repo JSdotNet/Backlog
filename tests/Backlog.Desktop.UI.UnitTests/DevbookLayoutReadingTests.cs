@@ -4,6 +4,7 @@ using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Diagrams.C4;

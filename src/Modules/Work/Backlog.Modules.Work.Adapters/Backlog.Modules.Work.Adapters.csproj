@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks and its stored roadmap plan, the tasks and work_plan tables in backlog.db, and the task store's answer to Notifications' startup probe.
+    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks and its stored roadmap plan, the tasks and work_plan tables in backlog.db, the task store's answer to Notifications' startup probe, the spec-manager connector (SpecManager/), and the GitHub issues connector (GitHub/).
 
     The tables are the context's own (inherited ADR 0014) and keep their names (local
     ADR 0074 §6); the file, the open, the stamp and the change journal they share are
@@ -29,12 +29,15 @@
          written as on the feed. Work answers the port here, mapping a task to and from its
          document (local ADR 0074 §2); the exchange never sees the aggregate. -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
-    <!-- The joins under FileSystem/: the rollup's sessions, devbook chapters and pace file, the linked sessions, pull requests and session queue, over Sessions', Devbook's and Repositories' published surfaces and the workspace's settings stores. The devbook database is read through Devbook's adapter until it publishes a port for it (an AdapterReferenceExceptions row). -->
+    <!-- The joins under FileSystem/: the rollup's sessions, devbook chapters and pace file, the linked sessions, pull requests and session queue, over Sessions', Devbook's and Repositories' published surfaces and the workspace's settings stores. The rollup reads the devbook database's nodes through Devbook's published read surface, Contracts.Database. -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- GitHub/: GitHubConnector answers ITaskConnector (local ADR 0020) from the GitHub
+         client's issue search and the repositories its settings store configures. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -44,6 +47,30 @@
          still live in Backlog.Infrastructure.Mcp.UnitTests, which reads the internals. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SpecManager/: the spec-manager connector (local ADR 0020) — OAuth sign-in with PKCE
+         on a loopback redirect, the REST client behind the named "spec-manager" client, and
+         ITaskConnector over a product's backlog; its questions arrive as notifications
+         (Questions/). Work alone uses it, so it has no technology project of its own
+         (local ADR 0074 §1). -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <!-- The "spec-manager" client's pipeline: SpecManagerHttpRegistration. -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <!-- What the pipeline throws when it gives up — a total timeout, an open
+         circuit. Named so the sign-in can read them as "out of reach". -->
+    <PackageReference Include="Polly.Core" />
+    <!-- DPAPI. A refresh token is a long-lived secret, so on Windows the OS ties
+         its envelope to the signed-in user. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one DPAPI seal every per-user secret is kept under (local ADR 0030).
+         Compiled in from the GitHub technology project, where it is internal, so
+         the copy cannot drift. -->
+    <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="SpecManager\UserDpapi.cs" />
   </ItemGroup>
 
 </Project>

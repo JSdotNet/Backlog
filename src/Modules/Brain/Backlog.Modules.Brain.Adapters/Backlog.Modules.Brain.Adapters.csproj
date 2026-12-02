@@ -10,8 +10,9 @@
     adapters.
 
     The edge runs from here to Devbook and never back: Devbook publishes the hooks
-    (the corpus profile, the personal source) in its Abstractions, this project
-    plugs the Brain into them, and nothing in Devbook names a Brain project.
+    (the corpus profile, the personal source) in its Abstractions and the
+    database's read surface in its Contracts.Database, this project plugs the
+    Brain into them, and nothing in Devbook names a Brain project.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Brain.Adapters</RootNamespace>
@@ -48,12 +49,10 @@
          roadmap item's #brain: refs and its tag reach the owner's notes (local ADR
          0053). -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Devbook's corpus registry, refresher and database reader, for the database
-         location and the readers over the Brain's database. Another module's
-         adapters, which local ADR 0074 §4 forbids: excepted in
-         InfrastructureKnowsNoContextTests until close-infra-ratchet publishes a
-         read surface for a corpus database. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <!-- Devbook's published database read surface: the corpus registry and the
+         reader, for the database location and the readers over the Brain's
+         database, and the refresher port the folder watch asks. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <!-- ShellNavigationStore, which Show hidden reads, and the synced-folder probe
          and the workspace's settings-file conventions the Brain setup reuses. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />

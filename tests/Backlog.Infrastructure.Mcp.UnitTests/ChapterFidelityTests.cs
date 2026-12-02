@@ -2,6 +2,7 @@ using System.Text;
 
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 

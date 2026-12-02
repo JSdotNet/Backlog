@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
+using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
@@ -18,9 +18,10 @@ using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
-using Backlog.Infrastructure.SpecManager;
+using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Sessions;
@@ -35,6 +36,7 @@ using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 // The deployment and API key the harness seeds for the local azure-foundry-test
 // service. The key is a marker, not a credential: it is how a later session
 // recognises a stored configuration as its own seed rather than a person's.
@@ -355,7 +357,7 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Events.Services.HarvestTaskW
 
 // And the spec-manager question source, on the same terms and for the same reason the
 // desktop head resolves it.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.SpecManager.Questions.SpecManagerQuestionSource>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
 
 // And the question relay's escalation timer (local ADR 0041), as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();

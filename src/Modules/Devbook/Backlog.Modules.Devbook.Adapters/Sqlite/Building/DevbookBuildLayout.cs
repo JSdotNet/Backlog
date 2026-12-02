@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 

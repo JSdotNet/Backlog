@@ -34,9 +34,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The chapter reference and writer the note panel edits a note through. -->
+    <!-- The chapter reference the note panel edits a note through. -->
     <Using Include="Backlog.Modules.Devbook.Chapters" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
   </ItemGroup>
 
   <ItemGroup>
@@ -47,9 +46,9 @@
     <!-- The Brain's adapters: AddBrainModule registers them, and the atlas asks
          where the Brain's database is. A screen may take an adapter. -->
     <ProjectReference Include="..\..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
-    <!-- The read side of the devbook database the Brain's atlas reads, and the
-         chapter reference a note is edited through. A screen may take an adapter. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <!-- Devbook's published database read surface: the reader the Brain's atlas
+         reads and the refresher port the Lobes build asks. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <!-- Declared edge (local ADR 0040 §2, ADR 0073 §9; .devbook/domain/context-map.md,
          Customer/Supplier): the Brain conforms to the Devbook pane's mode
          extension point and edits its notes with the pane's editor, through the

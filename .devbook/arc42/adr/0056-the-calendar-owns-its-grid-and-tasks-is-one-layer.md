@@ -137,7 +137,7 @@ Each read carries `Available`, as `CalendarPlansDto` and `CalendarEventsDto` do.
 
 | Host | Answered by |
 | --- | --- |
-| With Tasks | `TasksCalendarTasks`, in `Backlog.Infrastructure.FileSystem/Calendar/`, over `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` |
+| With Tasks | `TasksCalendarTasks`, in `Backlog.Modules.Calendar.Adapters/FileSystem/`, over `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` |
 | Without Tasks | `NoCalendarTasks`, which answers Off and refuses every write |
 
 A write still goes back through the source, which decides whether it is taken (0055
@@ -311,7 +311,7 @@ Look for these in the specification and, once built, in the code:
    for the Calendar.
 3. **The port.** `Backlog.Modules.Calendar.Abstractions` holds `ICalendarTasks`.
    `TasksCalendarTasks` and `NoCalendarTasks` sit in
-   `Backlog.Infrastructure.FileSystem/Calendar/`.
+   `Backlog.Modules.Calendar.Adapters/FileSystem/`.
 4. **No Tasks, still a calendar.** With no `ICalendarTasks` adapter over Tasks, the
    surface draws plans and events, and offers no Show tasks.
 5. **No cycle.** `ModuleBoundaryTests` find no reference from the Calendar to Tasks or

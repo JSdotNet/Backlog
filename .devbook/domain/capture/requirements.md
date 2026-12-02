@@ -245,7 +245,7 @@ related: [.devbook/domain/capture/features.md#event-page-monitor, .devbook/domai
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.An_eventbrite_listing_watched_directly_is_read_from_its_own_structured_data, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Dotnet_friday_is_read_one_hop_away_on_its_eventbrite_listing, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Techorama_nl_is_read_from_the_dates_in_its_image_text, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Dotnet_friday_still_linking_its_passed_listing_is_read_on_to_the_next_date_in_its_text, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_passed_structured_event_on_the_page_is_read_past_to_its_registration_link]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_eventbrite_listing_watched_directly_is_read_from_its_own_structured_data, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_is_read_one_hop_away_on_its_eventbrite_listing, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_is_read_from_the_dates_in_its_image_text, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_still_linking_its_passed_listing_is_read_on_to_the_next_date_in_its_text, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_structured_event_on_the_page_is_read_past_to_its_registration_link]
 ```
 
 The event page monitor SHALL take an edition's dates and place from the first of these steps that gives an edition whose end date is not before today: a schema.org event on the watched page, a schema.org event one registration link away, a date pattern in the page text.
@@ -278,7 +278,7 @@ The event page monitor SHALL take an edition's dates and place from the first of
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_dutch_page_is_read_like_an_english_one, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.PageDatesTests.A_date_in_the_text_is_read, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.PageDatesTests.A_month_is_known_by_its_first_three_letters_in_either_language]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_dutch_page_is_read_like_an_english_one, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_date_in_the_text_is_read, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_month_is_known_by_its_first_three_letters_in_either_language]
 ```
 
 The event page monitor SHALL read a date pattern whose month is written in English or in Dutch, in full or abbreviated.
@@ -293,7 +293,7 @@ The event page monitor SHALL read a date pattern whose month is written in Engli
 
 ```meta
 type: requirement
-tests: unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_page_with_no_date_arrives_with_its_link_only
+tests: unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_page_with_no_date_arrives_with_its_link_only
 ```
 
 The event page monitor SHALL deliver an item with the page's title and link and no dates when no step gives a date.
@@ -308,7 +308,7 @@ The event page monitor SHALL deliver an item with the page's title and link and 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Techorama_be_still_showing_last_springs_edition_gives_no_entry, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Techorama_nl_after_its_edition_gives_no_entry_and_says_why, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Dotnet_friday_after_its_listed_edition_with_no_new_date_says_it_has_passed, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_failed_hop_after_a_passed_event_is_named_beside_it]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_be_still_showing_last_springs_edition_gives_no_entry, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_after_its_edition_gives_no_entry_and_says_why, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_after_its_listed_edition_with_no_new_date_says_it_has_passed, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_failed_hop_after_a_passed_event_is_named_beside_it]
 ```
 
 The event page monitor SHALL deliver no item for an edition whose end date is before today.
@@ -329,7 +329,7 @@ The event page monitor SHALL deliver no item for an edition whose end date is be
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.An_edition_keeps_its_id_across_runs_and_next_years_gets_its_own, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Entries_the_receiving_side_already_holds_are_not_counted_as_new, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.Two_editions_in_the_same_year_and_place_are_told_apart_by_their_own_url, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_passed_edition_still_on_the_page_does_not_move_the_next_ones_id, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.The_edition_that_starts_first_keeps_the_plain_id_wherever_the_page_lists_it, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_later_edition_with_a_url_is_told_apart_from_a_first_one_without, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.An_event_carried_twice_is_one_edition]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_edition_keeps_its_id_across_runs_and_next_years_gets_its_own, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Entries_the_receiving_side_already_holds_are_not_counted_as_new, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Two_editions_in_the_same_year_and_place_are_told_apart_by_their_own_url, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_edition_still_on_the_page_does_not_move_the_next_ones_id, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.The_edition_that_starts_first_keeps_the_plain_id_wherever_the_page_lists_it, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_later_edition_with_a_url_is_told_apart_from_a_first_one_without, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_event_carried_twice_is_one_edition]
 ```
 
 The event page monitor SHALL deliver each edition once, knowing it by its listing id or else by its page URL, year and place, plus its own URL when an earlier upcoming edition shares those.
@@ -362,7 +362,7 @@ The event page monitor SHALL deliver each edition once, knowing it by its listin
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_day_passing_reads_no_page_until_a_run_is_asked_for, integration:dotnet:Backlog.Infrastructure.Capture.UnitTests.CaptureAdapterRegistrationTests.With_the_event_page_source_on_a_day_passes_without_a_read_until_a_run]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_day_passing_reads_no_page_until_a_run_is_asked_for, integration:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.CaptureAdapterRegistrationTests.With_the_event_page_source_on_a_day_passes_without_a_read_until_a_run]
 ```
 
 The event page monitor SHALL read its pages only when the person presses Run capture now.
@@ -377,7 +377,7 @@ The event page monitor SHALL read its pages only when the person presses Run cap
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventPageAdapterTests.A_run_reads_only_the_watched_page_and_its_hop_and_asks_no_ai_model]
+tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_run_reads_only_the_watched_page_and_its_hop_and_asks_no_ai_model]
 ```
 
 The event page monitor SHALL read every page by its fixed rules and send no page to an AI model.
@@ -392,7 +392,7 @@ The event page monitor SHALL read every page by its fixed rules and send no page
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_source_that_is_not_offered_is_not_run_and_its_stored_choice_is_kept, unit:dotnet:Backlog.Infrastructure.Capture.UnitTests.EventsAreaSourceAvailabilityTests.The_event_page_is_offered_only_while_the_events_flag_is_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests.The_event_page_source_is_not_listed_while_it_is_not_offered]
+tests: [unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_source_that_is_not_offered_is_not_run_and_its_stored_choice_is_kept, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventsAreaSourceAvailabilityTests.The_event_page_is_offered_only_while_the_events_flag_is_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests.The_event_page_source_is_not_listed_while_it_is_not_offered]
 ```
 
 The system SHALL neither list nor run the event page source while the `events` flag is off.

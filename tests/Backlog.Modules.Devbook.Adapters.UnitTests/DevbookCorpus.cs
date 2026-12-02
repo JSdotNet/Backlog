@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

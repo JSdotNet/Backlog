@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Infrastructure.GitHub;

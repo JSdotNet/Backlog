@@ -9,6 +9,7 @@ using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 

@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Desktop.WebHarness;

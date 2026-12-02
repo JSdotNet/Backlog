@@ -11,6 +11,7 @@ using Backlog.Tests;
 using Microsoft.Extensions.DependencyInjection;
 
 using ModelContextProtocol.Server;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 

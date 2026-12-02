@@ -43,6 +43,8 @@ public class ModuleSurfaceTests
             // A context's adapters answer its module's ports; they publish nothing
             // of their own (local ADR 0074 §2).
             .Where(name => !name.EndsWith(".Adapters", StringComparison.Ordinal))
+            // A .Contracts.* project is itself a published surface (local ADR 0074 §4).
+            .Where(name => !name.Contains(".Contracts.", StringComparison.Ordinal))
             .ToList();
 
         Assert.NotEmpty(modules);

@@ -4,6 +4,7 @@ using Backlog.SharedKernel;
 
 using Backlog.SharedKernel.Results;
 using ModelContextProtocol;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 

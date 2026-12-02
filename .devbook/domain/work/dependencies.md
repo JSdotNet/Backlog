@@ -108,7 +108,7 @@ meet.
 - **Sessions:** The prompt lands in the gated entry's plan and repository. One prompt
   per notification id means an answer handed over twice files one follow-up.
   **Built**: `ITaskFollowUps`, implemented by the `FileFollowUp` feature and called
-  from `SessionValidationAnswers` in `Backlog.Infrastructure.Sessions`.
+  from `SessionValidationAnswers` in `Backlog.Modules.Sessions.Adapters`.
 - **Calendar:** Neither module references the other, and Work's UI registers nothing for
   the Calendar. No filter, open task or selection crosses: the Calendar reads the tasks
   under the window's repository scope alone. The due date is written through

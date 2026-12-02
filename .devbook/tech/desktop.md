@@ -113,7 +113,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
     file is `%LOCALAPPDATA%\Backlog\device-credential.json`. Each web harness keeps
     its own copy, so the two harnesses register as distinct devices.
   - `DpapiDeviceKeyStore` seals the desktop web harness's software device key.
-  - `DpapiSpecManagerTokenStore` in `Backlog.Infrastructure.SpecManager` seals the
+  - `DpapiSpecManagerTokenStore` in `Backlog.Modules.Work.Adapters/SpecManager` seals the
     spec-manager sign-in tokens.
   - `SecretEnvelope` seals the token and key values in `github.json`,
     `claude.json` and `azure-foundry.json`. The GitHub adapter holds it, and the
@@ -136,8 +136,9 @@ related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-a
 
 The `ModelContextProtocol` packages behind the desktop app's own MCP server.
 
-- **Used for** — `ModelContextProtocol.Core` in `Backlog.Infrastructure.Mcp`
-  defines the tools, and `Backlog.Desktop.UI` references `ModelContextProtocol`.
+- **Used for** — `ModelContextProtocol.Core` is referenced by `Backlog.Infrastructure.Mcp`
+  and, through it, by each context's `.Adapters/Mcp` tool groups that define the
+  tools. `Backlog.Desktop.UI` references `ModelContextProtocol`.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
   the Streamable HTTP endpoint that agents reach as the `backlog` server.
 - **Why** — the server lives inside the running app
@@ -156,7 +157,7 @@ related: [".devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-
 
 Roslyn's C# parser, used for syntax trees and nothing else.
 
-- **Used for** — `CSharpCodeReader` in `Backlog.Infrastructure.Devbook` reads the
+- **Used for** — `CSharpCodeReader` in `Backlog.Modules.Devbook.Adapters` reads the
   Code level of the C4 zoom surface. It parses each `*.cs` under a component's folder with
   `CSharpSyntaxTree.ParseText` and lists the types, their members, and the uses
   between types it can see by name. It reads on demand and caches by the files'

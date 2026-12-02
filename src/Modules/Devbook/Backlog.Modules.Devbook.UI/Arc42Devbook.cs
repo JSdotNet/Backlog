@@ -6,6 +6,7 @@ using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 

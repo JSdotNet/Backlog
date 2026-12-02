@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>

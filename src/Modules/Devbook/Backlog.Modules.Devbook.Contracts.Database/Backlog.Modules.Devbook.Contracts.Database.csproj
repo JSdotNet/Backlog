@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    What Devbook publishes of the generated devbook database (local ADRs 0004 and
+    0015) to another context's adapters and screens (local ADR 0074 §4): the
+    read-only reader DevbookDatabase and its rows, the schema version and keys it
+    reads by, the registry that says where a repository's or a corpus folder's
+    database is (DevbookDatabaseLocation), and IDevbookDatabaseRefresher, the
+    watch and rebuild the Brain asks of the app's refresher. The builder, the
+    refresher itself, search and the folder readers stay in
+    Backlog.Modules.Devbook.Adapters, which builds on these.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Devbook.Contracts.Database</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The reader opens the file read-only over the same provider the builder
+         writes it with. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- The corpus profile a database is built and read under. -->
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one schema text both writers load (local ADR 0015): the Node writer
+         reads this file, DevbookDatabaseSchema here embeds it for the builder. The
+         LogicalName is explicit and kept through each move (local ADR 0074 §6), so
+         DevbookDatabaseSchema's constant does not drift from the file. -->
+    <EmbeddedResource Include="..\..\..\..\tools\devbook\devbook-schema.sql"
+                      LogicalName="Backlog.Infrastructure.Devbook.devbook-schema.sql"
+                      Link="devbook-schema.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The builder stamps file states and shares the search expression the
+         reader's full-text query uses. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters.UnitTests" />
+  </ItemGroup>
+
+</Project>

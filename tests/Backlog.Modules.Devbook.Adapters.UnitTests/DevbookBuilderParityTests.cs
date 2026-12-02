@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

@@ -23,6 +23,8 @@
     <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
     <Compile Include="..\Shared\PathSpellings.cs" Link="Shared\PathSpellings.cs" />
+    <!-- GitHub/: a binding that travelled is proved by the credential it resolves to. -->
+    <Compile Include="..\Shared\TestDoubles\StubGhCliAccountSource.cs" Link="Shared\TestDoubles\StubGhCliAccountSource.cs" />
   </ItemGroup>
 
 </Project>

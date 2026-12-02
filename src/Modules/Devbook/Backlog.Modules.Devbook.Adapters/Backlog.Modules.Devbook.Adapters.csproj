@@ -4,8 +4,10 @@
     The Devbook context's adapters (local ADR 0074 §2), its folders named by technology:
       Sqlite/      Backlog.Modules.Devbook.Adapters.Sqlite - the generated devbook
                    database (local ADRs 0004 and 0015): its builder and Building/
-                   rows, its refresher, its readers, full-text and semantic search,
-                   chapter embeddings, and the reference resolver Work asks
+                   rows, its refresher, its index reader, full-text and semantic
+                   search, chapter embeddings, and the reference resolver Work
+                   asks; the reader, rows, schema and location are published in
+                   Backlog.Modules.Devbook.Contracts.Database
       Roslyn/      Backlog.Modules.Devbook.Adapters.Roslyn - the Code level of the C4
                    zoom navigation (local ADR 0046 §3): a component's C# files parsed
                    into syntax trees, never a compilation
@@ -44,6 +46,10 @@
          repository's database to open, and the two retrieval ports answered here,
          IDevbookSearch and IDevbookVectorSearch. -->
     <ProjectReference Include="..\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <!-- The database's read surface Devbook publishes to other contexts: the
+         reader, its rows, the schema and the location registry the builder and
+         the refresher here write and watch by. -->
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <!-- Work's published surface, for IDevbookReferenceResolver: Work asks what a
          task's Devbook references point at, and this adapter answers from the
          devbook. -->
@@ -56,16 +62,6 @@
     <!-- The file-store primitives and the workspace settings store its workspace stores
          write with (local ADR 0074 §2). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- The one schema text both writers load (local ADR 0015): the Node writer
-         reads this file, the builder here embeds it. The LogicalName is explicit and
-         kept through the move (local ADR 0074 §6), so DevbookDatabaseSchema's
-         constant does not drift from the file. -->
-    <EmbeddedResource Include="..\..\..\..\tools\devbook\devbook-schema.sql"
-                      LogicalName="Backlog.Infrastructure.Devbook.devbook-schema.sql"
-                      Link="devbook-schema.sql" />
   </ItemGroup>
 
   <ItemGroup>

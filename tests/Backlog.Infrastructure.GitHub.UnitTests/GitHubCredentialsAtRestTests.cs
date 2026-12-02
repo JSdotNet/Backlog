@@ -1,7 +1,6 @@
 using System.Runtime.Versioning;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sync.Abstractions.Services;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -181,7 +180,7 @@ public sealed class GitHubCredentialsAtRestTests : IDisposable
 
         var store = Store(clock);
 
-        var accounts = store.ReadReplica(GitHubReplicaDocument.Accounts)!;
+        var accounts = store.ReadReplica(GitHubSharedDocument.Accounts)!;
         Assert.Equal(stamp, accounts.UpdatedAt);
         Assert.DoesNotContain("ghp_legacy_account", accounts.Content, StringComparison.Ordinal);
         Assert.DoesNotContain("dpapi:", accounts.Content, StringComparison.Ordinal);
@@ -191,12 +190,12 @@ public sealed class GitHubCredentialsAtRestTests : IDisposable
         Assert.DoesNotContain("dpapi:", registry, StringComparison.Ordinal);
         Assert.DoesNotContain("token", registry, StringComparison.OrdinalIgnoreCase);
 
-        var registryCopy = store.ReadReplica(GitHubReplicaDocument.Registry)!;
+        var registryCopy = store.ReadReplica(GitHubSharedDocument.Registry)!;
         Assert.DoesNotContain("dpapi:", registryCopy.Content, StringComparison.Ordinal);
 
         // A token pasted later is this machine's alone too.
         Assert.Null(store.SetAccountCredential("JSdotNet", GitHubCredentialKind.PersonalAccessToken, "ghp_pasted_later"));
-        Assert.Equal(stamp, store.ReadReplica(GitHubReplicaDocument.Accounts)!.UpdatedAt);
+        Assert.Equal(stamp, store.ReadReplica(GitHubSharedDocument.Accounts)!.UpdatedAt);
     }
 
     private void WriteLocalFile(string json)

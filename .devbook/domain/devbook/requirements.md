@@ -474,7 +474,7 @@ related: [.devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.DevbookSyncVerdictStoreTests.A_later_run_replaces_the_chapters_it_names_and_leaves_the_rest]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DevbookSyncVerdictStoreTests.A_later_run_replaces_the_chapters_it_names_and_leaves_the_rest]
 ```
 
 The system SHALL show beside a chapter the verdict of the latest sweep that checked it, and keep every other chapter's verdict when a sweep checks only some.
@@ -987,13 +987,13 @@ The system SHALL draw the Code level of a component from the source in the folde
 
 #### Scenario: A component with a code link
 
-- **Given** `building-blocks/devbook.md` names `src/Infrastructure/Backlog.Infrastructure.Devbook` in `code` for the Devbook component
+- **Given** `building-blocks/devbook.md` names `src/Modules/Devbook/Backlog.Modules.Devbook.Adapters` in `code` for the Devbook component
 - **When** the reader zooms into Devbook
 - **Then** the Code view lists that project's types with their members, read from the source as it is now
 
 #### Scenario: The source changed
 
-- **Given** a type was added to `Backlog.Infrastructure.Devbook` since the Code view was last opened
+- **Given** a type was added to `Backlog.Modules.Devbook.Adapters` since the Code view was last opened
 - **When** the reader opens the Code view of Devbook again
 - **Then** the new type is shown
 

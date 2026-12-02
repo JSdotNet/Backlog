@@ -2,7 +2,8 @@
 
   <!--
     The suite of Work's adapters (local ADR 0074 §6): its SQLite stores over a
-    database in a temporary folder, the way the app opens one.
+    database in a temporary folder, the way the app opens one, and the spec-manager
+    connector against recorded responses and a stub server (SpecManager/).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
@@ -15,6 +16,12 @@
   <ItemGroup>
     <!-- FakeTimeProvider, so the store tests move the clock rather than keep one of their own. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <!-- SpecManager/Fixtures: responses recorded in the shape spec-manager answers with,
+       read from disk so a reader can compare them with the contract without reading C#. -->
+  <ItemGroup>
+    <None Update="SpecManager\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

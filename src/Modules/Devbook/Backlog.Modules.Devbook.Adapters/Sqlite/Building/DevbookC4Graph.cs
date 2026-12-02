@@ -4,6 +4,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.C4;
 
 using Backlog.Modules.Devbook.Chapters;
+using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>

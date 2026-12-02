@@ -1,3 +1,5 @@
+using Backlog.Modules.Devbook.Contracts.Database;
+
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 
 /// <summary>

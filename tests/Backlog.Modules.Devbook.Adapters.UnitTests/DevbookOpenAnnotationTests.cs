@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 using Backlog.Modules.Devbook.Chapters;
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
