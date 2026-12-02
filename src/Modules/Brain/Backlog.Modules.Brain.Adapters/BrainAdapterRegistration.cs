@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
@@ -25,7 +25,7 @@ public static class BrainAdapterRegistration
     /// the Brain's port and Devbook's personal-source port, the note writer and the
     /// link writer, the backlink and task-link readers, the folder watch, Show hidden, the
     /// Inbox's To Brain target and journal sink, Events' note-link read and its harvest of Talk notes. Call after the
-    /// <see cref="DevbookDatabaseRefresher"/> is registered, which the watch
+    /// <see cref="IDevbookDatabaseRefresher"/> is registered, which the watch
     /// resolves; each head starts the watch after <c>Build()</c>.
     /// </summary>
     /// <param name="services">The host's services.</param>
@@ -153,7 +153,7 @@ public static class BrainAdapterRegistration
         services.AddSingleton(sp => new BrainFolderWatch(
             sp.GetRequiredService<IBrainSettings>(),
             sp.GetRequiredService<BrainFolderSource>(),
-            sp.GetRequiredService<DevbookDatabaseRefresher>(),
+            sp.GetRequiredService<IDevbookDatabaseRefresher>(),
             sp.GetService<ILogger<BrainFolderWatch>>()));
 
         // To Brain, over the note writer above. Replace rather than TryAdd: the

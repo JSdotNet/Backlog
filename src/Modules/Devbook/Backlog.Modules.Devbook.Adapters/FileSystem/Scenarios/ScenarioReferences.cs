@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 
 using Backlog.SharedKernel.Markdown;
 
-using Backlog.Modules.Devbook.Adapters.Sqlite;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 
 /// <summary>

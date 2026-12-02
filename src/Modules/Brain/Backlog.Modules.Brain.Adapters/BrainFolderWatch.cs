@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 
@@ -48,7 +48,7 @@ public sealed partial class BrainFolderWatch : IDisposable
 
     private readonly IBrainSettings _settings;
     private readonly BrainFolderSource _brain;
-    private readonly DevbookDatabaseRefresher _refresher;
+    private readonly IDevbookDatabaseRefresher _refresher;
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
     private readonly TimeSpan _missingFolderRetry;
@@ -68,7 +68,7 @@ public sealed partial class BrainFolderWatch : IDisposable
     public BrainFolderWatch(
         IBrainSettings settings,
         BrainFolderSource brain,
-        DevbookDatabaseRefresher refresher,
+        IDevbookDatabaseRefresher refresher,
         ILogger<BrainFolderWatch>? logger = null,
         TimeProvider? time = null,
         TimeSpan? missingFolderRetry = null)

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// The file-level facts the writer recorded for one Markdown file, and the drift

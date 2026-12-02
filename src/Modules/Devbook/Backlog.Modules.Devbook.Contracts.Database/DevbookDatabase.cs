@@ -3,13 +3,13 @@ using System.Globalization;
 
 using Microsoft.Data.Sqlite;
 
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// The read side of the generated devbook database local ADR 0004 puts the
 /// derived layer in, which local ADR 0015 keeps in the app's storage.
 ///
-/// <para><b>This never writes.</b> <see cref="DevbookDatabaseBuilder"/> creates
+/// <para><b>This never writes.</b> <c>DevbookDatabaseBuilder</c> creates
 /// the file and fills it; the connection here is opened
 /// <see cref="SqliteOpenMode.ReadOnly"/> rather than the <c>ReadWriteCreate</c>
 /// its sibling <c>SqliteTaskRepository</c> uses, and the difference is not a
@@ -267,7 +267,7 @@ public sealed partial class DevbookDatabase : IDisposable
 
     /// <summary>Every graph node, unprojected — the whole repository in one table,
     /// because a scope is a filter rather than a file. See
-    /// <see cref="DevbookScopeProjection"/> for the scoped reading.</summary>
+    /// <c>DevbookScopeProjection</c> for the scoped reading.</summary>
     public IReadOnlyList<DevbookNodeRow> Nodes() =>
         Query(
             """

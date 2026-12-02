@@ -6,6 +6,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Devbook;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 

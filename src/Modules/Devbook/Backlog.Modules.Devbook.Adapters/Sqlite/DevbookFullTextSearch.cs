@@ -1,6 +1,7 @@
 using System.Text;
 
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 

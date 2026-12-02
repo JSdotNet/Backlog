@@ -11,6 +11,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <!-- DevbookDatabaseBuilder, which builds the Brain databases the readers are
+         tested over. -->
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -22,6 +25,7 @@
     <Using Include="Backlog.Modules.Brain.Abstractions" />
     <Using Include="Backlog.Modules.Devbook.Abstractions" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Contracts.Database" />
     <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
     <Using Include="Backlog.Modules.Devbook.Chapters" />
   </ItemGroup>

@@ -3,7 +3,7 @@ using System.Text;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// Where a repository's devbook database is: in the app's own storage, one per
@@ -31,7 +31,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 ///
 /// <para>Asking for a repository's database is also the moment its database is
 /// wanted, so a configured observer hears about each ask (see
-/// <see cref="DevbookDatabaseRefresher"/>). The ask never waits for it.</para>
+/// <c>DevbookDatabaseRefresher</c>). The ask never waits for it.</para>
 ///
 /// <para>A folder outside every repository — the Brain's, local ADR 0026 — gets
 /// its database the same way, keyed by its absolute path under the same

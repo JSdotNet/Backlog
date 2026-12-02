@@ -4,6 +4,7 @@ using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

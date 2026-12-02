@@ -6,6 +6,7 @@ using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Brain.Adapters;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 
@@ -42,7 +42,7 @@ internal sealed class BrainLobesSource(DevbookAtlasService devbookAtlas, BrainAt
     /// <summary>The app's one refresher, the same that builds the Brain in the
     /// background when it is read (local ADR 0015); a host without one — a test
     /// host — cannot build.</summary>
-    private DevbookDatabaseRefresher? Refresher => services.GetService<DevbookDatabaseRefresher>();
+    private IDevbookDatabaseRefresher? Refresher => services.GetService<IDevbookDatabaseRefresher>();
 
     public bool CanBuildBrainIndex => Brain is { BrainRoot.Length: > 0 } && Refresher is not null;
 

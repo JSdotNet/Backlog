@@ -4,6 +4,7 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Bunit;
 
 using Microsoft.Data.Sqlite;

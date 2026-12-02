@@ -2,7 +2,7 @@ using System.Buffers.Binary;
 
 using Microsoft.Data.Sqlite;
 
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// The retrieval half of the reader: <c>chapter_fts</c> and

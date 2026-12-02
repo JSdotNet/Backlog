@@ -27,6 +27,7 @@
   <ItemGroup>
     <Using Include="Backlog.Modules.Devbook.Chapters" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Contracts.Database" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite.Building" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Roslyn" />
     <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />

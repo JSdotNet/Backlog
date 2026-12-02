@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Microsoft.Data.Sqlite;
 using Backlog.SharedKernel.Devbook;
 

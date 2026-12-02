@@ -12,6 +12,7 @@ using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Adapters.Remarks;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters;
@@ -820,6 +821,8 @@ public static partial class DesktopCompositionRegistration
                 sp.GetService<ILogger<DevbookDatabaseRefresher>>(),
                 sp.GetService<FoundryDevbookEmbedder>);
         });
+        // The same instance under the port another context asks it through.
+        services.AddSingleton<IDevbookDatabaseRefresher>(sp => sp.GetRequiredService<DevbookDatabaseRefresher>());
 
         services.AddSingleton<IDevbookFolderSource>(sp => new DevbookFolderSource(
             sp.GetRequiredService<GitHubSettingsStore>(),

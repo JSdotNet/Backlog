@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// What a reader typed, turned into something FTS5 will accept.

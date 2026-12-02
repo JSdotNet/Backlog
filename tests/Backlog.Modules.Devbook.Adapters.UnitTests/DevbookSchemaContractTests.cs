@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Backlog.SharedKernel.Devbook;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

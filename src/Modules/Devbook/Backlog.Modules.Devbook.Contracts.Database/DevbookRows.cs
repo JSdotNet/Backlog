@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// One row of <c>node</c>: a chapter, a file, or a reference target outside the
@@ -12,7 +12,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// <see langword="null"/> for a node outside the devbook folders.</param>
 /// <param name="OutOfScope">Set by the writer for a node with no folder. It does
 /// not mean what a projected graph means by the word — see
-/// <see cref="DevbookScopeProjection"/>, which decides that per scope.</param>
+/// <c>DevbookScopeProjection</c>, which decides that per scope.</param>
 public sealed record DevbookNodeRow(
     string Id,
     string Type,

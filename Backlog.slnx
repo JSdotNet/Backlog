@@ -66,6 +66,7 @@
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook/Backlog.Modules.Devbook.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions/Backlog.Modules.Devbook.Abstractions.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Backlog.Modules.Devbook.Adapters.csproj" />
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.Database/Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/Backlog.Modules.Devbook.Contracts.UI.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.UI/Backlog.Modules.Devbook.UI.csproj" />
   </Folder>

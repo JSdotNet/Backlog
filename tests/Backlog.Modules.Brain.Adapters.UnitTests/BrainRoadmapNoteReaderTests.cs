@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 

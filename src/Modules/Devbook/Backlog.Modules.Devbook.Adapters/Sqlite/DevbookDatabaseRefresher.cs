@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Backlog.Modules.Devbook.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Backlog.Modules.Devbook.Contracts.Database;
 
 namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 
@@ -40,7 +41,7 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// configured, or one that refused — nothing is called and the database answers
 /// by words alone.</para>
 /// </summary>
-public sealed partial class DevbookDatabaseRefresher : IDisposable
+public sealed partial class DevbookDatabaseRefresher : IDevbookDatabaseRefresher, IDisposable
 {
     /// <summary>The default gap between two checks of one repository.</summary>
     public static readonly TimeSpan DefaultQuietInterval = TimeSpan.FromSeconds(10);

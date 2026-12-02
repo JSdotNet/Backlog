@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 
-using Backlog.Modules.Devbook.Adapters.Sqlite;
 namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 
 /// <summary>

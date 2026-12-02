@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Abstractions;
 
 using Microsoft.Data.Sqlite;
@@ -431,7 +432,7 @@ public sealed class DevbookLobesTests : IDisposable
         using var refresher = new DevbookDatabaseRefresher(() => cache, watchFolder: (_, _) => null);
         using var services = new ServiceCollection()
             .AddSingleton<IBrainFolderSource>(new FixedBrain(brain))
-            .AddSingleton(refresher)
+            .AddSingleton<IDevbookDatabaseRefresher>(refresher)
             .BuildServiceProvider();
         var atlas = new BrainAtlas(new Registered(Array.Empty<string>())) { DatabaseFor = DatabaseFor };
         var source = new BrainLobesSource(new DevbookAtlasService(new Registered(Array.Empty<string>())), atlas,new DevbookScope(null!, null!, null!), services);
@@ -459,7 +460,7 @@ public sealed class DevbookLobesTests : IDisposable
         }
 
         using var refresher = new DevbookDatabaseRefresher(() => _temp.Combine("devbook-cache"), watchFolder: (_, _) => null);
-        using var noBrain = new ServiceCollection().AddSingleton<IBrainFolderSource>(new FixedBrain(null)).AddSingleton(refresher).BuildServiceProvider();
+        using var noBrain = new ServiceCollection().AddSingleton<IBrainFolderSource>(new FixedBrain(null)).AddSingleton<IDevbookDatabaseRefresher>(refresher).BuildServiceProvider();
         var unset = new BrainLobesSource(new DevbookAtlasService(new Registered(Array.Empty<string>())), atlas,new DevbookScope(null!, null!, null!), noBrain);
         Assert.False(unset.CanBuildBrainIndex);
         Assert.Equal(BrainAtlas.NoBrainFolder, await unset.BuildBrainIndexAsync(TestContext.Current.CancellationToken));

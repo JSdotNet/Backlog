@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Devbook.Adapters.Sqlite;
+namespace Backlog.Modules.Devbook.Contracts.Database;
 
 /// <summary>
 /// The devbook database's contract as this side states it: the version it
