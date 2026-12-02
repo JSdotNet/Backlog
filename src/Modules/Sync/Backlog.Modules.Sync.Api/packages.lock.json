@@ -400,35 +400,11 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
-      "backlog.infrastructure.blobstorage": {
-        "type": "Project",
-        "dependencies": {
-          "Aspire.Azure.Storage.Blobs": "[17.0.0, )",
-          "Azure.Storage.Blobs": "[12.30.2, )",
-          "Backlog.Modules.Sync": "[1.0.0, )",
-          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
-        }
-      },
       "backlog.infrastructure.cosmos": {
         "type": "Project",
         "dependencies": {
           "Aspire.Microsoft.Azure.Cosmos": "[17.0.0, )",
           "Microsoft.Azure.Cosmos": "[3.63.2, )",
-          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
-        }
-      },
-      "backlog.infrastructure.notificationhubs": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Sync": "[1.0.0, )",
-          "Microsoft.Azure.NotificationHubs": "[4.2.0, )"
-        }
-      },
-      "backlog.infrastructure.webpubsub": {
-        "type": "Project",
-        "dependencies": {
-          "Aspire.Azure.Messaging.WebPubSub": "[17.0.0, )",
-          "Backlog.Modules.Sync": "[1.0.0, )",
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
         }
       },
@@ -448,8 +424,13 @@
       "backlog.modules.sync.api.adapters": {
         "type": "Project",
         "dependencies": {
+          "Aspire.Azure.Messaging.WebPubSub": "[17.0.0, )",
+          "Aspire.Azure.Storage.Blobs": "[17.0.0, )",
+          "Azure.Storage.Blobs": "[12.30.2, )",
           "Backlog.Infrastructure.Cosmos": "[1.0.0, )",
-          "Backlog.Modules.Sync": "[1.0.0, )"
+          "Backlog.Modules.Sync": "[1.0.0, )",
+          "Microsoft.Azure.NotificationHubs": "[4.2.0, )",
+          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
         }
       },
       "backlog.sharedkernel": {

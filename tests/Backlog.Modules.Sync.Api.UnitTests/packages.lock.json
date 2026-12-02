@@ -896,16 +896,6 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
-      "backlog.infrastructure.blobstorage": {
-        "type": "Project",
-        "dependencies": {
-          "Aspire.Azure.Storage.Blobs": "[17.0.0, )",
-          "Azure.Storage.Blobs": "[12.30.2, )",
-          "Backlog.Modules.Sync": "[1.0.0, )",
-          "Microsoft.Extensions.Logging": "[11.0.0, )",
-          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
-        }
-      },
       "backlog.infrastructure.claude": {
         "type": "Project",
         "dependencies": {
@@ -956,31 +946,12 @@
           "ModelContextProtocol.Core": "[2.4.0, )"
         }
       },
-      "backlog.infrastructure.notificationhubs": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Sync": "[1.0.0, )",
-          "Microsoft.Azure.NotificationHubs": "[4.2.0, )",
-          "Microsoft.Extensions.Caching.Memory": "[11.0.0, )",
-          "Microsoft.Extensions.Hosting": "[11.0.0, )",
-          "Microsoft.Extensions.Logging": "[11.0.0, )"
-        }
-      },
       "backlog.infrastructure.sqlite": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Logging": "[11.0.0, )"
-        }
-      },
-      "backlog.infrastructure.webpubsub": {
-        "type": "Project",
-        "dependencies": {
-          "Aspire.Azure.Messaging.WebPubSub": "[17.0.0, )",
-          "Backlog.Modules.Sync": "[1.0.0, )",
-          "Microsoft.Extensions.Logging": "[11.0.0, )",
-          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
         }
       },
       "backlog.mobile.ui": {
@@ -992,12 +963,6 @@
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "SkiaSharp": "[4.158.0, )"
-        }
-      },
-      "backlog.modules.brain.abstractions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.modules.devbook": {
@@ -1018,7 +983,6 @@
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
@@ -1047,7 +1011,10 @@
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "backlog.modules.goals": {
@@ -1199,9 +1166,6 @@
           "Azure.Security.KeyVault.Secrets": "[4.12.0, )",
           "Backlog.Aspire.ServiceDefaults": "[1.0.0, )",
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
-          "Backlog.Infrastructure.BlobStorage": "[1.0.0, )",
-          "Backlog.Infrastructure.NotificationHubs": "[1.0.0, )",
-          "Backlog.Infrastructure.WebPubSub": "[1.0.0, )",
           "Backlog.Modules.Sync": "[1.0.0, )",
           "Backlog.Modules.Sync.Api.Adapters": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
@@ -1214,8 +1178,16 @@
       "backlog.modules.sync.api.adapters": {
         "type": "Project",
         "dependencies": {
+          "Aspire.Azure.Messaging.WebPubSub": "[17.0.0, )",
+          "Aspire.Azure.Storage.Blobs": "[17.0.0, )",
+          "Azure.Storage.Blobs": "[12.30.2, )",
           "Backlog.Infrastructure.Cosmos": "[1.0.0, )",
-          "Backlog.Modules.Sync": "[1.0.0, )"
+          "Backlog.Modules.Sync": "[1.0.0, )",
+          "Microsoft.Azure.NotificationHubs": "[4.2.0, )",
+          "Microsoft.Extensions.Caching.Memory": "[11.0.0, )",
+          "Microsoft.Extensions.Hosting": "[11.0.0, )",
+          "Microsoft.Extensions.Logging": "[11.0.0, )",
+          "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
         }
       },
       "backlog.modules.work": {
@@ -1244,7 +1216,11 @@
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )"
+          "Backlog.Modules.Work": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "Polly.Core": "[8.9.1, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "backlog.sharedkernel": {

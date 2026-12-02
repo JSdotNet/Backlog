@@ -3,7 +3,7 @@ extern alias DesktopHarness;
 using System.Text.RegularExpressions;
 
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
+using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Infrastructure.Claude;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.FileSystem;

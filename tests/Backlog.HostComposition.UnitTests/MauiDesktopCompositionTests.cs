@@ -13,7 +13,7 @@ using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.SpecManager;
+using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
@@ -769,7 +769,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             PullRequestPins = _ => new PullRequestPinsStore(Path.Combine(appData, "pull-request-pins.json")),
             ClaudeSettings = _ => new ClaudeSettingsStore(Path.Combine(appData, "claude.settings.json")),
             AzureFoundrySettings = _ => new Backlog.Infrastructure.AzureFoundry.AzureFoundrySettingsStore(Path.Combine(appData, "azure-foundry.json")),
-            AzureMapsSettings = _ => new Backlog.Infrastructure.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
+            AzureMapsSettings = _ => new Backlog.Modules.Events.Adapters.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
             FolderEditorLauncher = _ => new VsCodeFolderEditorLauncher(),
             // MsixAppUpdateService is the head's and compiled for Windows only.

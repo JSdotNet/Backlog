@@ -13,7 +13,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
+using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
@@ -24,7 +24,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
-using Backlog.Infrastructure.SpecManager;
+using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Sessions;
@@ -438,7 +438,7 @@ public static partial class MauiProgram
         // And the spec-manager question source, on the same terms: while signed in to
         // spec-manager it holds the notification stream and brings the product's questions
         // in as notifications; a singleton nobody resolves asks nothing.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.SpecManager.Questions.SpecManagerQuestionSource>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Work.Adapters.SpecManager.Questions.SpecManagerQuestionSource>();
 
         // And the question relay's escalation timer (local ADR 0041): it publishes a waiting
         // question still open in its session once the notify delay passes.

@@ -64,14 +64,14 @@
     <!--
       The client-side half of the attachment store (local ADR 0014): it reads the
       `attachments` connection the AppHost hands the sync service and registers
-      the BlobContainerClient that Backlog.Infrastructure.BlobStorage resolves.
+      the BlobContainerClient that Backlog.Modules.Sync.Api.Adapters/BlobStorage resolves.
       Moves with the hosting packages above, like the Cosmos one.
     -->
     <PackageVersion Include="Aspire.Azure.Storage.Blobs" Version="17.0.0" />
 
     <!--
       The client-side half of the realtime nudge (local ADR 0039 §4): it registers the
-      WebPubSubServiceClient that Backlog.Infrastructure.WebPubSub mints client access
+      WebPubSubServiceClient that Backlog.Modules.Sync.Api.Adapters/WebPubSub mints client access
       URLs and publishes "pull now" through, with the managed identity as its
       credential. Moves with the hosting packages above, like the Cosmos one.
     -->
@@ -79,7 +79,7 @@
 
     <!--
       The Android push (local ADR 0039 §4): the Notification Hubs data-plane client that
-      Backlog.Infrastructure.NotificationHubs keeps each phone's FCM v1 installation
+      Backlog.Modules.Sync.Api.Adapters/NotificationHubs keeps each phone's FCM v1 installation
       through and sends the data message with. No Aspire integration exists for it, and
       the hub takes no managed identity, so the client is built from the SAS connection
       strings Bicep puts into the container app's secrets. FCM v1 installations and
@@ -89,7 +89,7 @@
     <!--
       Lifted from the 6.0.1 Microsoft.Azure.NotificationHubs above depends on, which carries
       a high-severity advisory (GHSA-qj66-m88j-hmgj). Referenced directly by
-      Backlog.Infrastructure.NotificationHubs only, because transitive pinning is off.
+      Backlog.Modules.Sync.Api.Adapters/NotificationHubs only, because transitive pinning is off.
     -->
     <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
 

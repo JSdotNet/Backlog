@@ -1,13 +1,13 @@
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
+using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.SpecManager;
+using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Insights.Abstractions.Services;

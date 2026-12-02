@@ -344,7 +344,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
-          "Backlog.Infrastructure.AzureMaps": "[1.0.0, )",
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
@@ -398,17 +397,6 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
-      "backlog.infrastructure.azuremaps": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Events": "[1.0.0, )",
-          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Microsoft.Extensions.Http": "[11.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
-          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
-        }
-      },
       "backlog.infrastructure.claude": {
         "type": "Project",
         "dependencies": {
@@ -447,20 +435,6 @@
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
           "ModelContextProtocol.Core": "[2.4.0, )"
-        }
-      },
-      "backlog.infrastructure.specmanager": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Microsoft.Extensions.Http": "[11.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
-          "Polly.Core": "[8.9.1, )",
-          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "backlog.infrastructure.sqlite": {
@@ -687,7 +661,10 @@
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "backlog.modules.events.ui": {
@@ -958,7 +935,11 @@
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )"
+          "Backlog.Modules.Work": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "Polly.Core": "[8.9.1, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "backlog.modules.work.ui": {

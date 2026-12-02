@@ -55,10 +55,6 @@ public class InfrastructureKnowsNoContextTests
         + ProviderFoldersMove + " moved only the Insights/, Repositories/ and Inbox adapters, so "
         + CloseTheRatchet + " moves these to the context's .Adapters rather than keep the row.";
 
-    private const string UnplannedReason =
-        "No move in the plan names this project; " + CloseTheRatchet + " moves its port adapter to the consuming "
-        + "context's .Adapters rather than keep the row.";
-
     /// <summary>
     /// Today's infrastructure-to-module references, one row per edge, read as
     /// <c>Project -&gt; Reference</c>. Replaces the cap and its six wide-adapter
@@ -66,25 +62,10 @@ public class InfrastructureKnowsNoContextTests
     /// </summary>
     internal static readonly (string Project, string Reference, string Reason)[] ModuleReferenceExceptions =
     [
-        ("Backlog.Infrastructure.AzureMaps", "Backlog.Modules.Events", UnplannedReason),
-        ("Backlog.Infrastructure.AzureMaps", "Backlog.Modules.Events.Abstractions", UnplannedReason),
-
-        ("Backlog.Infrastructure.BlobStorage", "Backlog.Modules.Sync", UnplannedReason),
-        ("Backlog.Infrastructure.BlobStorage", "Backlog.Modules.Sync.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.NotificationHubs", "Backlog.Modules.Sync", UnplannedReason),
-        ("Backlog.Infrastructure.WebPubSub", "Backlog.Modules.Sync", UnplannedReason),
-        ("Backlog.Infrastructure.WebPubSub", "Backlog.Modules.Sync.Abstractions", UnplannedReason),
-
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", GitHubPortReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", GitHubPortReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sync.Abstractions", GitHubPortReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Work.Abstractions", GitHubPortReason),
-
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work", UnplannedReason),
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Work.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Notifications.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Sessions.Abstractions", UnplannedReason),
-
     ];
 
     /// <summary>

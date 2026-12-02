@@ -28,8 +28,6 @@
   </Folder>
   <Folder Name="/src/Infrastructure/">
     <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureFoundry/Backlog.Infrastructure.AzureFoundry.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureMaps/Backlog.Infrastructure.AzureMaps.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.BlobStorage/Backlog.Infrastructure.BlobStorage.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Web/Backlog.Infrastructure.Web.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Claude/Backlog.Infrastructure.Claude.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Copilot/Backlog.Infrastructure.Copilot.csproj" />
@@ -37,10 +35,7 @@
     <Project Path="src/Infrastructure/Backlog.Infrastructure.FileSystem/Backlog.Infrastructure.FileSystem.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.GitHub/Backlog.Infrastructure.GitHub.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Mcp/Backlog.Infrastructure.Mcp.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.NotificationHubs/Backlog.Infrastructure.NotificationHubs.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.SpecManager/Backlog.Infrastructure.SpecManager.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Sqlite/Backlog.Infrastructure.Sqlite.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.WebPubSub/Backlog.Infrastructure.WebPubSub.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Brain/">
@@ -136,8 +131,6 @@
     <Project Path="tests/Backlog.EndToEndTests/Backlog.EndToEndTests.csproj" />
     <Project Path="tests/Backlog.HostComposition.UnitTests/Backlog.HostComposition.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.AzureFoundry.UnitTests/Backlog.Infrastructure.AzureFoundry.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.AzureMaps.UnitTests/Backlog.Infrastructure.AzureMaps.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.BlobStorage.UnitTests/Backlog.Infrastructure.BlobStorage.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Brain.Adapters.UnitTests/Backlog.Modules.Brain.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Web.UnitTests/Backlog.Infrastructure.Web.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Claude.UnitTests/Backlog.Infrastructure.Claude.UnitTests.csproj" />
@@ -146,7 +139,6 @@
     <Project Path="tests/Backlog.Infrastructure.FileSystem.UnitTests/Backlog.Infrastructure.FileSystem.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.GitHub.UnitTests/Backlog.Infrastructure.GitHub.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Mcp.UnitTests/Backlog.Infrastructure.Mcp.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.SpecManager.UnitTests/Backlog.Infrastructure.SpecManager.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Sqlite.UnitTests/Backlog.Infrastructure.Sqlite.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.Adapters.UnitTests/Backlog.Modules.Sync.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Mobile.UI.UnitTests/Backlog.Mobile.UI.UnitTests.csproj" />
