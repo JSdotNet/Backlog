@@ -46,11 +46,11 @@
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- And the Brain's adapters, the concrete types the composition rule checks
          it resolved. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Infrastructure.Brain" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
   </ItemGroup>
 
   <ItemGroup>

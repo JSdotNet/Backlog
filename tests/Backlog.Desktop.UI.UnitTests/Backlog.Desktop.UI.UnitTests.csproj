@@ -52,7 +52,7 @@
          of the Devbook pane and the shell's Brain card still read. -->
     <Using Include="Backlog.Modules.Brain.Abstractions" />
     <!-- And its adapters, which the Brain harness composes for real. -->
-    <Using Include="Backlog.Infrastructure.Brain" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
     <!-- And its screens on the Devbook pane, with the registration that adds them. -->
     <Using Include="Backlog.Modules.Brain.UI" />
     <Using Include="Backlog.Modules.Brain.UI.Extensions" />
@@ -122,7 +122,7 @@
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.UI\Backlog.Modules.Inbox.UI.csproj" />
     <!-- The Events takeover's registration, read by the takeover tests. -->

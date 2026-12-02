@@ -606,7 +606,7 @@ The system SHALL remember the chosen lens on this device, in the app's own setti
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/domain.md#lens-folder]
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_gives_its_notes_its_life_whatever_its_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeTests.A_lens_folder_by_another_name_is_built_and_read_back_with_its_life, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookBuilderParityTests.The_app_matches_the_node_writer_on_a_brain]
 ```
 
 The system SHALL give every note in a folder `CONVENTIONS.md` lists under `## Lens` that folder's life, whatever the folder is called and in any case, unless the note's own `life` field names one, and SHALL record that life in the Brain's database the same way from either builder.
@@ -773,7 +773,7 @@ The system SHALL draw on a task row a teal ◆ n note badge counting the notes i
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Create_task_files_a_draft_in_the_brain_scope_pointing_at_the_note_and_lists_it, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Create_task_from_a_selected_line_takes_the_line_as_its_title, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Create_task_on_a_note_naming_repositories_files_one_task_in_each, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_takes_the_selected_line_and_says_the_note_lists_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_with_nothing_selected_asks_for_the_note_itself]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Create_task_files_a_draft_in_the_brain_scope_pointing_at_the_note_and_lists_it, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Create_task_from_a_selected_line_takes_the_line_as_its_title, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Create_task_on_a_note_naming_repositories_files_one_task_in_each, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_takes_the_selected_line_and_says_the_note_lists_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_with_nothing_selected_asks_for_the_note_itself]
 ```
 
 The system SHALL make, from a Brain note's **Create task**, a draft task titled by the selected line or the note's title, filed in the Brain scope or in each repository the note's `repos` names, carrying `#brain:<path>` in its Devbook references, and SHALL append its id to the note's `tasks`.
@@ -788,7 +788,7 @@ The system SHALL make, from a Brain note's **Create task**, a draft task titled 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Plan_this_project_drafts_from_the_note_and_its_links_imports_under_a_plan_entry_and_names_the_tag, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Plan_this_project_is_refused_on_a_note_outside_projects, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_is_offered_on_a_project_note_and_asks_for_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_note_outside_projects_offers_no_plan]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Plan_this_project_drafts_from_the_note_and_its_links_imports_under_a_plan_entry_and_names_the_tag, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Plan_this_project_is_refused_on_a_note_outside_projects, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_is_offered_on_a_project_note_and_asks_for_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_note_outside_projects_offers_no_plan]
 ```
 
 The system SHALL offer **Plan this project** on a note under the Brain's projects area only, draft the plan from the note and the Brain notes its `related` names, import it under a `plan` entry whose Knowledge Ref is the note, and append the plan's Roadmap Tag to the note's `roadmap`.
@@ -818,7 +818,7 @@ The system SHALL read the open note again once Create task or Plan this project 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.A_note_whose_meta_block_does_not_parse_keeps_the_task_and_says_the_link_was_not_written, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.A_refused_roadmap_link_keeps_the_plan_and_says_so, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Without_a_brain_or_a_backlog_both_actions_are_unavailable_with_a_reason, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainPickupTests.Without_a_drafter_only_plan_is_unavailable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_is_said_as_a_warning_and_the_work_stays, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Each_action_that_cannot_run_stays_disabled_with_its_reason]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_note_whose_meta_block_does_not_parse_keeps_the_task_and_says_the_link_was_not_written, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_refused_roadmap_link_keeps_the_plan_and_says_so, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Without_a_brain_or_a_backlog_both_actions_are_unavailable_with_a_reason, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Without_a_drafter_only_plan_is_unavailable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_is_said_as_a_warning_and_the_work_stays, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Each_action_that_cannot_run_stays_disabled_with_its_reason]
 ```
 
 The system SHALL keep a task or plan made from a note whose top `meta` block it cannot parse, and say the link was not written and why; and SHALL show each pickup disabled with its reason while no Brain folder, or for a plan no drafter, is set.
@@ -1600,7 +1600,7 @@ The system SHALL show, for a Brain whose `CONVENTIONS.md` declares no areas, the
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainNoteLinkWriterTests.A_link_written_beside_a_review_date_never_touches_it]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_link_written_beside_a_review_date_never_touches_it]
 ```
 
 The system SHALL read a note's optional `review` date and SHALL never add, change or remove it, through capture, To Brain or the link writer.
@@ -1615,7 +1615,7 @@ The system SHALL read a note's optional `review` date and SHALL never add, chang
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainReviewDateReaderTests.The_notes_whose_review_date_has_come_arrive_oldest_first, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainReviewDateReaderTests.An_unreadable_date_is_a_warning_and_the_rest_still_answer, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainReviewDateReaderTests.A_later_day_brings_the_future_review_in_and_a_headings_review_never, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.The_notes_whose_review_date_has_come_arrive_oldest_first, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.An_unreadable_date_is_a_warning_and_the_rest_still_answer, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.A_later_day_brings_the_future_review_in_and_a_headings_review_never, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
 ```
 
 The system SHALL keep the `review` value of a note's top `meta` block in the Brain's database as written, and SHALL answer the notes whose date is on or before a given day, oldest first, to the app and through `list_brain_reviews`. A value that is not a `YYYY-MM-DD` date SHALL be a warning beside that answer, never an error.
@@ -1678,7 +1678,7 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Lens`
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#life-lens]
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCorpusProfileTests.A_lens_folders_merged_note_keeps_its_top_folder_as_its_para]
 ```
 
 The system SHALL record as a lens folder's note's `para` the lens folder it lives in, including a note the pane merges into an area's tab, unless the note's own `para` field names another area.
@@ -1693,7 +1693,7 @@ The system SHALL record as a lens folder's note's `para` the lens folder it live
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
 ```
 
 The system SHALL show, after a divider following the area tabs, one tab per collection `CONVENTIONS.md` declares, or the default four for a Brain on the PARA set, listing every note whose `meta` block names the collection's `type` and every note in the top folder named after it, and SHALL leave a note with only YAML front matter out.
@@ -1768,7 +1768,7 @@ The system SHALL, when the Journal tab is left open past midnight on today, show
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#journal]
-tests: [unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainInboxTests.Journal_retried_after_a_failed_stamp_adds_the_entry_once, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainInboxTests.Journal_starts_todays_day_appends_the_note_and_moves_the_original]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.Journal_retried_after_a_failed_stamp_adds_the_entry_once, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.Journal_starts_todays_day_appends_the_note_and_moves_the_original]
 ```
 
 The system SHALL, when the clarify queue's Journal outcome is retried after its entry was appended and setting the note aside failed, find the entry in today's file and set the note aside without appending it again. A retry on a later day finds no entry in that day's file and appends one there.
@@ -1858,7 +1858,7 @@ related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_is_the_shelf_with_read_first_in_series_order, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_is_the_shelf_with_read_first_in_series_order, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
 ```
 
 The system SHALL show the Books tab as a shelf with no chapter tree: Read and Wishlist with their counts from `status`, and a table of title with the note's first line, series and index, author and, on Read, the rating as stars, sorted by series then `series-index` with standalone books last.
@@ -1905,7 +1905,7 @@ The system SHALL filter the shelf by a search over title, author and series, by 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
 ```
 
 The system SHALL write a rating, given only on a read book, a note and Mark as read into the selected book's `meta` block or body and nowhere else, leaving every other line as it was, and Mark as read SHALL set `status: read` and add the current month to `read`.
@@ -1921,7 +1921,7 @@ The system SHALL write a rating, given only on a read book, a note and Mark as r
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, unit:dotnet:Backlog.Infrastructure.Brain.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance]
 ```
 
 The system SHALL write Add book's title, author, series, index and Read or Wishlist as a new note `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields without one, and SHALL never overwrite a file.

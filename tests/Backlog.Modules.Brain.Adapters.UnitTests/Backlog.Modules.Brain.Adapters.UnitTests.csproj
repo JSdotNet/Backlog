@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Brain adapters' own suite: the corpus profile Devbook's builder reads the
+    Brain under, the Brain's side of the corpus registry, the readers over the
+    Brain's database, and the pickup composed over the real folder source and link
+    writer. The older adapter suites stayed where they were written
+    (Infrastructure.FileSystem.UnitTests, Modules.Devbook.Adapters.UnitTests), so
+    their devbook test ids still resolve.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider, the suite's one fixed clock (SharedTestDoubleTests). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Modules.Brain.Abstractions" />
+    <Using Include="Backlog.Modules.Devbook.Abstractions" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+  </ItemGroup>
+
+</Project>

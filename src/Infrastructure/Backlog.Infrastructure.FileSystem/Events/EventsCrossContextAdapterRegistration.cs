@@ -32,12 +32,12 @@ public static class EventsCrossContextAdapterRegistration
         services.TryAddScoped<IEventTaskTarget, EventsTaskTarget>();
 
         // Every note missing, and said why, until a host composes the Brain —
-        // Backlog.Infrastructure.Brain's registration then replaces this with the reader
+        // Backlog.Modules.Brain.Adapters' registration then replaces this with the reader
         // over the Brain's folder and database.
         services.TryAddSingleton<IEventBrainNotes, NoEventBrainNotes>();
 
         // Every Talk note stays in the Inbox on harvest until a host composes the Brain —
-        // Backlog.Infrastructure.Brain's registration then replaces this with the writer that
+        // Backlog.Modules.Brain.Adapters' registration then replaces this with the writer that
         // files it into the Brain's inbox and archives it (local ADR 0073 §8).
         services.TryAddSingleton<IEventTalkNotes, NoEventTalkNotes>();
 
