@@ -53,7 +53,7 @@
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <!-- The Devbook database's refresher and its two retrieval adapters, which
          AddDevbookAdapters composes behind the module's ports. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
     <!-- The Brain's adapters (local ADR 0040): the options name its settings store. -->
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />

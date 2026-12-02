@@ -1,6 +1,5 @@
 using System.Text.Json;
-
-using Backlog.Infrastructure.Devbook.Chapters;
+using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;

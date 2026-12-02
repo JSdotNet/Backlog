@@ -22,7 +22,7 @@ using Backlog.Infrastructure.FileSystem.Logging;
 using Backlog.Infrastructure.FileSystem.Tasks;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.DevPc;
 using Backlog.Infrastructure.SpecManager;
 using Backlog.Infrastructure.Sync;

@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 using Microsoft.Data.Sqlite;

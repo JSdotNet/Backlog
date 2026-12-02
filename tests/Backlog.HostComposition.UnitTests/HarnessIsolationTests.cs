@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.AzureMaps;
 using Backlog.Infrastructure.Claude;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.FileSystem.Goals;
 using Backlog.Infrastructure.GitHub;

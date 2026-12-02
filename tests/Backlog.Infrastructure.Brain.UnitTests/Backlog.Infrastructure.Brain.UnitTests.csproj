@@ -5,7 +5,7 @@
     what moved into it: the corpus profile Devbook's builder reads the Brain under,
     and the Brain's side of the corpus registry. The suites of the adapters that
     moved stayed where they were written (Infrastructure.FileSystem.UnitTests,
-    Infrastructure.Devbook.UnitTests), so their devbook test ids still resolve.
+    Modules.Devbook.Adapters.UnitTests), so their devbook test ids still resolve.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
@@ -18,7 +18,9 @@
 
   <ItemGroup>
     <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Infrastructure.Devbook" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
   </ItemGroup>
 
 </Project>

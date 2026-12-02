@@ -1019,9 +1019,15 @@ public class ModuleBoundaryTests
     /// sits under <c>src/Modules</c> because that is the context it serves, not
     /// because it is a module.</para>
     /// </summary>
+    /// <remarks>A context's <c>.Adapters</c> project is none: it answers its module's
+    /// ports and holds the joins over other modules' published surfaces, and
+    /// <see cref="InfrastructureKnowsNoContextTests"/> holds it to local ADR 0074 §4.</remarks>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
-            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project));
+            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project) && !IsAdapters(project));
+
+    private static bool IsAdapters(FileInfo project) =>
+        project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A composition root: it hosts one context's surface rather than
     /// owning a decision.</summary>

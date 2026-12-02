@@ -1,8 +1,6 @@
 using System.Text.RegularExpressions;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Devbook;
-
 using Microsoft.Data.Sqlite;
 
 using OutlineRow = Backlog.Desktop.UI.UnitTests.DevbookMenuOutlineRow;

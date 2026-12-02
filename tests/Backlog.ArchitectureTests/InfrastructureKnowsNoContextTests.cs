@@ -90,6 +90,7 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Inbox.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Events.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
+        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Devbook.Adapters", "The Brain project leaves — " + BrainMove + "."),
 
         ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
         ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
@@ -101,9 +102,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.DevPc", "Backlog.Modules.DevPc.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
         ("Backlog.Infrastructure.DevPc", "Backlog.Modules.Work.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
 
-        ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Devbook.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
-        ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Work.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
-        ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Notifications.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
 
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
@@ -117,6 +115,8 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.DevPc.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Repositories.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Abstractions", FileSystemReason),
+        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook", FileSystemReason),
+        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Adapters", FileSystemReason),
 
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", ProviderReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", ProviderReason),
@@ -180,7 +180,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Capture", "The project becomes Backlog.Infrastructure.Web — " + CaptureMove + "."),
         ("Backlog.Infrastructure.DevPc", "The project leaves — " + DevPcMove + "."),
-        ("Backlog.Infrastructure.Devbook", "The project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Sessions", "The project leaves — " + SessionsMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 

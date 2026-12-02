@@ -1,5 +1,4 @@
-using Backlog.Infrastructure.Devbook;
-
+using Backlog.Modules.Devbook.Adapters.Sqlite;
 namespace Backlog.Infrastructure.Brain;
 
 /// <summary>
