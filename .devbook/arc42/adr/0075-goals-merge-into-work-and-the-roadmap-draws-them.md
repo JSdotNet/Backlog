@@ -205,7 +205,7 @@ Work as the owner and the `work.*` error codes in the same change, as does any o
 ```meta
 ```
 
-The map is the contexts' components in `.devbook/arc42/workspace.dsl` and the strategic
+The map is the contexts' components in the C4 workspace, `workspace.dsl` under `.devbook/arc42/`, and the strategic
 rules in [chapter 8](../08-crosscutting-concepts.md#strategic-rules). Goals leaves it:
 the `backlog.desktop.goals` component folds into `backlog.desktop.work`, and the
 landscape reads five core contexts — Capture, Inbox, Work, Brain, Devbook — and five

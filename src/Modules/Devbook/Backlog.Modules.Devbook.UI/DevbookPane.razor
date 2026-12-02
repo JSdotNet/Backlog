@@ -2690,9 +2690,11 @@
         }
     }
 
+    // Domain opens on the synthesised Context map row: the C4 workspace's map after
+    // devbook contract 39, or a legacy context-map.md before it.
     private static DevbookMenuNode? PreferredChapter(DevbookMenuNode root) => root.AreaKey switch
     {
-        "domain" => FindSelectableChapter(root, "context-map.md"),
+        "domain" => FindSelectableChapter(root, DevbookMenu.ContextMapRowPath),
         _ => null
     };
 
