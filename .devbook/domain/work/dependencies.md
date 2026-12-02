@@ -36,7 +36,7 @@ meet.
   and switches auto-merge through the same port (local
   [ADR 0042 §4](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port)).
   The port is shaped like `ILinkedSessionStates`. The adapter is
-  `LinkedPullRequestStates`, under `Infrastructure.FileSystem/Tasks/`.
+  `LinkedPullRequestStates`, under `Work.Adapters/FileSystem/`.
   - Work keeps its own small record: the state, the verdict's label and tone, and
     for a merge the base and default branch.
   - That a pull request merged is Repositories' fact, read through the port's `Kept` from the first frame.

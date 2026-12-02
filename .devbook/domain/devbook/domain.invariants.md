@@ -307,7 +307,7 @@ Enforced at: `DevbookGraphBuilder.ApplyMeta()`, which keeps `roadmap` as a node 
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.KnowledgeGraphTests.AMissingOrUnreadableEffortIsNull_NotZero
+tests: unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.KnowledgeGraphTests.AMissingOrUnreadableEffortIsNull_NotZero
 ```
 
 A chapter's `effort` that is not a whole number of zero or more, a negative one included, reads as no estimate rather than as zero.

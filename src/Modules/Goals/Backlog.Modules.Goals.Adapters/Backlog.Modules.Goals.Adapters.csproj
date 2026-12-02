@@ -21,6 +21,10 @@
     <ProjectReference Include="..\Backlog.Modules.Goals\Backlog.Modules.Goals.csproj" />
     <!-- The shared database file, its open and stamp, and the change journal. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- The joins under FileSystem/: the tasks goals name and the pace, over Work's published surface, and the pull requests, over Repositories'; and the stamped settings file the iteration is kept in. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 
 </Project>

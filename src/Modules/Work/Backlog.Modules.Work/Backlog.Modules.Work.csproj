@@ -17,9 +17,9 @@
       Features/      one vertical slice per use case (command/query + handler)
       Services/      domain services shared by more than one slice
       Extensions/    AddTasksModule() / AddRoadmapModule() composition roots for hosts
-    Ports such as ITaskRepository live here; adapters live in src/Infrastructure.
-    This project may reference the shared kernel and its own Abstractions, and
-    nothing else in the solution. Hosts go the other way: they call the handlers
+    Ports such as ITaskRepository live here; adapters live in Backlog.Modules.Work.Adapters.
+    This project may reference the shared kernel, its own Abstractions and another
+    context's published surface (local ADR 0074 §4), and nothing else in the solution. Hosts go the other way: they call the handlers
     and hold the DTOs, never the aggregates.
   -->
   <PropertyGroup>
@@ -29,6 +29,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0074 §3). -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

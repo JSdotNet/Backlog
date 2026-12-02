@@ -2,12 +2,9 @@
 
   <!--
     Cross-cutting file-system adapter: the settings, feature flags and knowledge
-    folders that genuinely are files on local disk, plus the cross-context joins
-    under Roadmap/, Calendar/, Dashboard/ and Inbox/ that only an adapter seeing both sides
-    may hold. The tasks, the roadmap plan and the inbox all live in
-    Backlog.Infrastructure.Sqlite. Implements ports declared by the modules and by
-    the shared kernel; no module may reference this project except through its
-    own port interfaces.
+    folders that genuinely are files on local disk, and the file-store primitives
+    (StampedJsonFile) the contexts' own .Adapters/FileSystem folders write with. The
+    cross-context joins it used to hold live in those folders now (local ADR 0074 §2).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.FileSystem</RootNamespace>
@@ -27,44 +24,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Work, for the joins with the world outside it under Roadmap/ - a roadmap
-         item's rollup of the entries, knowledge chapters and Brain notes it gathers,
-         the pace file and the actual hours. Where the task and the plan meet is no
-         longer here: both are Work, and the module composes those joins itself
-         (AddWorkJoins, local ADR 0073 §1). Storage is not among them either: the
-         plan itself moved to Backlog.Infrastructure.Sqlite. An adapter referencing a
-         module implementation is the normal direction; the module never sees this
-         project. -->
+    <!-- Work, for the pace file under Workspace/ (PlanningVelocitySettingsStore), and
+         Work's, Inbox's, Insights' and Sessions' published surfaces for the other
+         Workspace/ stores. Every context join this project used to hold now lives in
+         its consumer's .Adapters/FileSystem (local ADR 0074 §2); Workspace/ follows in
+         filesystem-workspace-stores, after which this project references no module. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <!-- The cross-context join under Goals/ - the tasks goals name, read
-         through Tasks' published ITaskItems to answer Goals' IGoalsTaskSource.
-         The published surface only on the Goals side (local ADR 0028). -->
-    <ProjectReference Include="..\..\Modules\Goals\Backlog.Modules.Goals.Abstractions\Backlog.Modules.Goals.Abstractions.csproj" />
-    <!-- The cross-context join under Inbox/ - an inbox item routed to the backlog
-         becomes entries, composed in Tasks' grammar from the Inbox's published
-         request shape. The published surface only: the adapter answers the Inbox's
-         port and asks Tasks through ITaskItems, and needs neither aggregate. -->
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- Events' published surface, for three joins: the Inbox join's To Event route, where
-         an inbox item routed To Event becomes a Spotted knowledge event through
-         IKnowledgeEvents while Events' flag is on; the joins under Events/, where an event's
-         prep task is filed and its task chips read through Tasks' ITaskItems, to answer
-         Events' IEventTaskTarget (local ADR 0050 §3); and the Calendar join below, which
-         answers the Calendar's Events layer over Events' read contract. The published surface only: no
-         adapter sees a knowledge event or its repository, though the implementation is
-         reachable through the Sqlite adapter below. -->
-
-    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
-    <!-- The Calendar's published surface, for the joins under Calendar/ that answer its
-         Plans layer and working-week ports, ICalendarPlans and ICalendarCapacity, over
-         Roadmap's abstractions, and its Events layer port, ICalendarEvents, over Events'
-         read contract (local ADR 0055 §2). The published surface only. -->
-    <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
-    <!-- The cross-context join under Dashboard/ - the Sessions context supplies the
-         assistant-session facts the Dashboard's sessions part reports on. Two
-         published surfaces and no implementation: the adapter is the only thing in
-         the product allowed to see both, which is precisely why the join is here
-         rather than as a reference between the two module UIs. -->
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- The capture-sources settings file under Workspace/ answers Capture's

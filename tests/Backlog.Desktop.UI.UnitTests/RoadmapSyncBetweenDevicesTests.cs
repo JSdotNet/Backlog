@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Adapters;
 using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using System.Net;
@@ -5,7 +6,7 @@ using System.Text;
 using System.Text.Json;
 
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Infrastructure.FileSystem.Roadmap;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
@@ -368,7 +369,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             services.AddTasksModule();
             services.AddRoadmapModule();
             services.AddWorkJoins();
-            services.AddRoadmapCrossContextAdapters();
+            services.AddWorkAdapters();
 
             _provider = services.BuildServiceProvider(new ServiceProviderOptions
             {

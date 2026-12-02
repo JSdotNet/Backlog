@@ -105,7 +105,7 @@ internal static class TasksTestHost
             // Import lays an item out over the work it gathers, read the way the band
             // reads it: the real gathering over the backlog under the same root.
             .AddSingleton<IRoadmapItemRollup>(
-                new Backlog.Infrastructure.FileSystem.Roadmap.RoadmapItemRollupService(EntriesFor(store), () => store.RootDirectory))
+                new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(EntriesFor(store), () => store.RootDirectory))
             .AddRoadmapModule()
             .BuildServiceProvider()
             .GetRequiredService<IRoadmapPlanning>();
@@ -119,7 +119,7 @@ internal static class TasksTestHost
         IRoadmapCompletedWork finished,
         TimeProvider clock) =>
         new ServiceCollection()
-            .AddSingleton<IPlanningVelocitySettings>(new Backlog.Infrastructure.FileSystem.Roadmap.PlanningVelocitySource(paceFile))
+            .AddSingleton<IPlanningVelocitySettings>(new Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySource(paceFile))
             .AddSingleton(finished)
             .AddSingleton(clock)
             .AddRoadmapModule()
@@ -176,7 +176,7 @@ internal static class TasksTestHost
     /// task row reads, through the one cache, on <paramref name="clock"/>.
     /// </summary>
     public static ILinkedPullRequestStates PullRequestStatesOver(GitHubIntegration gitHub, TimeProvider? clock = null, ISettledPullRequestStore? settled = null) =>
-        new Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates(RepositoriesChain.For(gitHub, clock, settled));
+        new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(RepositoriesChain.For(gitHub, clock, settled));
 
     /// <summary>Waits on <see cref="TasksDesktopState.Changed"/> for what a moved
     /// clock set off. The timer fires on the thread that moved it, but the save

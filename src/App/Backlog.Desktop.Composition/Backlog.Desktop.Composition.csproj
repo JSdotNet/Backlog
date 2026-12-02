@@ -75,6 +75,8 @@
          state, the Ask AI sources and the settings pages are registered from
          there. -->
     <ProjectReference Include="..\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
+    <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
   </ItemGroup>
 
 </Project>
