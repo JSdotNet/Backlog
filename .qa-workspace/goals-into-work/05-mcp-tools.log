@@ -1,0 +1,147 @@
+## attach_to_goal planTag +payments-export
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"id\":\"a878824c-3392-46d7-a71d-9529eb41bb06\",\"title\":\"Sync on every device\",\"dueDate\":\"2026-12-08\",\"items\":[{\"kind\":\"plan\",\"planTag\":\"payments-export\",\"attachedOn\":\"2026-12-02\"}]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## attach_to_goal taskId done task 1
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"id\":\"a878824c-3392-46d7-a71d-9529eb41bb06\",\"title\":\"Sync on every device\",\"dueDate\":\"2026-12-08\",\"items\":[{\"kind\":\"plan\",\"planTag\":\"payments-export\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"07bce7d1-e538-4748-8dcb-47e3594fa515\",\"attachedOn\":\"2026-12-02\"}]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## attach_to_goal taskId done task 2
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"id\":\"a878824c-3392-46d7-a71d-9529eb41bb06\",\"title\":\"Sync on every device\",\"dueDate\":\"2026-12-08\",\"items\":[{\"kind\":\"plan\",\"planTag\":\"payments-export\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"07bce7d1-e538-4748-8dcb-47e3594fa515\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"1db079d5-d6c4-48a9-82ae-3ff801f0b982\",\"attachedOn\":\"2026-12-02\"}]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## attach_to_goal REFUSED: +bank-files is held by Customers get paid faster
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "An error occurred invoking 'attach_to_goal': work.item_in_other_goal: Already in Customers get paid faster"
+   }
+  ],
+  "isError": true
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## attach_to_goal REFUSED: unknown goal
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "An error occurred invoking 'attach_to_goal': work.goal_not_found: There is no goal 00000000-0000-0000-0000-000000000001."
+   }
+  ],
+  "isError": true
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## raise_impediment on +payments-export
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"id\":\"2aabc817-666a-4716-981a-6491bcce6a4b\",\"title\":\"Bank API keys not issued\",\"state\":\"new\",\"note\":\"Raised over MCP\",\"history\":[{\"state\":\"new\",\"on\":\"2026-12-02\"}],\"holdsBack\":[],\"pullRequests\":[],\"plans\":[\"payments-export\"]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## list_goals
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"goals\":[{\"id\":\"a119fc97-50af-4bc7-a511-77ff61442e73\",\"title\":\"Customers get paid faster\",\"outcome\":\"Payments reach the bank the same day\",\"dueDate\":\"2026-12-04\",\"items\":[{\"kind\":\"plan\",\"planTag\":\"bank-files\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"212e525c-03fb-46b0-9ed2-00103125b2d7\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"pull-request\",\"repository\":\"JSdotNet/Backlog\",\"number\":2208,\"attachedOn\":\"2026-12-02\"}],\"progress\":{\"done\":0,\"total\":4,\"doing\":1,\"blocked\":0,\"toDo\":3},\"forecast\":{\"standing\":\"at-risk\",\"dueOn\":\"2026-12-04\",\"dueIsIterationEnd\":false}},{\"id\":\"a878824c-3392-46d7-a71d-9529eb41bb06\",\"title\":\"Sync on every device\",\"dueDate\":\"2026-12-08\",\"items\":[{\"kind\":\"plan\",\"planTag\":\"payments-export\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"07bce7d1-e538-4748-8dcb-47e3594fa515\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"1db079d5-d6c4-48a9-82ae-3ff801f0b982\",\"attachedOn\":\"2026-12-02\"}],\"progress\":{\"done\":3,\"total\":4,\"doing\":0,\"blocked\":0,\"toDo\":1},\"forecast\":{\"standing\":\"at-risk\",\"landsOn\":\"2026-12-11\",\"dueOn\":\"2026-12-08\",\"dueIsIterationEnd\":false}}]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## delete_goal Sync on every device
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "An error occurred invoking 'delete_goal'."
+   }
+  ],
+  "isError": true
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## list_goals after deleting every goal
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"goals\":[{\"id\":\"a878824c-3392-46d7-a71d-9529eb41bb06\",\"title\":\"Sync on every device\",\"dueDate\":\"2026-12-08\",\"items\":[{\"kind\":\"plan\",\"planTag\":\"payments-export\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"07bce7d1-e538-4748-8dcb-47e3594fa515\",\"attachedOn\":\"2026-12-02\"},{\"kind\":\"task\",\"taskId\":\"1db079d5-d6c4-48a9-82ae-3ff801f0b982\",\"attachedOn\":\"2026-12-02\"}],\"progress\":{\"done\":3,\"total\":4,\"doing\":0,\"blocked\":0,\"toDo\":1},\"forecast\":{\"standing\":\"at-risk\",\"landsOn\":\"2026-12-11\",\"dueOn\":\"2026-12-08\",\"dueIsIterationEnd\":false}}]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## (first delete_goal call sent goalId instead of id by QA mistake: bare error + FAIL log, see report)
+## delete_goal id
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"id\":\"a878824c-3392-46d7-a71d-9529eb41bb06\"}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
+## list_goals after deleting every goal
+{
+ "result": {
+  "content": [
+   {
+    "type": "text",
+    "text": "{\"goals\":[]}"
+   }
+  ]
+ },
+ "id": 2,
+ "jsonrpc": "2.0"
+}
