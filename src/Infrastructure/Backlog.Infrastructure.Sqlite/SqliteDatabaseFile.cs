@@ -17,6 +17,18 @@ namespace Backlog.Infrastructure.Sqlite;
 /// </summary>
 public static class SqliteDatabaseFile
 {
+    /// <summary>The one database file every store in a workspace root shares.</summary>
+    public const string FileName = "backlog.db";
+
+    /// <summary>The per-user app-data folder a store defaults to when it is given no
+    /// root (<c>%LOCALAPPDATA%Backlog</c>).</summary>
+    public static string DefaultRoot => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "Backlog");
+
+    /// <summary>Where the database for a workspace root lives.</summary>
+    public static string PathFor(string rootDirectory) => Path.Combine(rootDirectory, FileName);
+
     /// <summary>Copies the database at <paramref name="sourcePath"/> to a new
     /// file at <paramref name="destinationPath"/>. The destination must not
     /// exist yet: whether an existing backlog may be replaced is the caller's

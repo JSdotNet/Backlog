@@ -1,7 +1,11 @@
 using System.Net.Http.Json;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Goals;
+using Backlog.Modules.Goals.Adapters.Sqlite;
 using Backlog.Infrastructure.Sync;
 using Backlog.Modules.Goals;
 using Backlog.Modules.Goals.Abstractions;
@@ -14,6 +18,7 @@ using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
@@ -92,7 +97,7 @@ internal sealed class PairedDesktops : IDisposable
             var services = new ServiceCollection();
             services.AddSingleton(clock);
             services.AddSingleton<IGoalsTaskSource, NoTasks>();
-            services.AddSqlite(_ => root);
+            services.AddSqlite(_ => root).AddWorkSqlite(_ => root).AddGoalsSqlite(_ => root).AddInboxSqlite(_ => root).AddNotificationsSqlite(_ => root).AddEventsSqlite(_ => root).AddSessionsSqlite(_ => root);
             services.AddGoalsModule();
 
             _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });

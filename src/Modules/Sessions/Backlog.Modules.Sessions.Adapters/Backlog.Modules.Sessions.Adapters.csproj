@@ -14,8 +14,8 @@
     Backlog.Modules.Sessions', composed here and never decided here. The module sees
     none of this project, so the edge runs from here to the module and never back.
 
-    The Sessions SQLite repositories still sit in Backlog.Infrastructure.Sqlite; plan
-    entry sqlite-by-technology moves them here.
+    Its SQLite stores, under Sqlite/, keep the context's tables in the shared backlog.db
+    (local ADR 0074 §6); the file, its open and its stamp are Backlog.Infrastructure.Sqlite's.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sessions.Adapters</RootNamespace>
@@ -40,6 +40,7 @@
     <!-- The Claude transcript and Copilot event formats, read into each tool's own model. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- IDevbookSyncVerdicts: finish_run carries a devbook sweep's verdicts, and the
          latest per chapter is the Devbook context's port, kept in a file beside the
          run files this project already writes. -->

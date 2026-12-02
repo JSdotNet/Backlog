@@ -387,8 +387,9 @@ depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#net-runt
 The ADO.NET provider the SQLite adapter is written against.
 
 - **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Infrastructure.Devbook`
-  and `Backlog.Mobile.UI`, the only three projects that reference it; everything
-  else reaches a store through a port.
+  and `Backlog.Mobile.UI`, the only three projects that reference it. The contexts'
+  `.Adapters` projects that keep tables in `backlog.db` write against it through
+  `Backlog.Infrastructure.Sqlite`; everything else reaches a store through a port.
 - **Why** — first-party and dependency-light. Schemas this small want no ORM.
 
 ## Microsoft.Extensions.DependencyInjection

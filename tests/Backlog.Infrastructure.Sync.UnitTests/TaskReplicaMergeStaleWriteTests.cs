@@ -2,6 +2,7 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Tests;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.Sync.UnitTests;
 
@@ -82,7 +83,7 @@ public sealed class TaskReplicaMergeStaleWriteTests : IDisposable
     {
         // Pooled connections hold the file open; let this test's own go before the
         // folder does. Only its own: clearing every pool races the parallel classes.
-        using (var own = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={SqliteTaskRepository.DatabasePathFor(_temp.Path)}"))
+        using (var own = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={SqliteDatabaseFile.PathFor(_temp.Path)}"))
         {
             Microsoft.Data.Sqlite.SqliteConnection.ClearPool(own);
         }

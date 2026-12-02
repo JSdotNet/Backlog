@@ -117,18 +117,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Notifications.Abstractions", UnplannedReason),
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Sessions.Abstractions", UnplannedReason),
 
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Work", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Goals", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Inbox", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Sessions.Abstractions", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Notifications", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Events", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Work.Abstractions", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Goals.Abstractions", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Inbox.Abstractions", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Notifications.Abstractions", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite", "Backlog.Modules.Events.Abstractions", "Each repository and its DDL move to its context's .Adapters/Sqlite — " + SqliteMove + "."),
-
         ("Backlog.Infrastructure.Sync", "Backlog.Modules.Sync.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
         ("Backlog.Infrastructure.Sync", "Backlog.Modules.Work", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
         ("Backlog.Infrastructure.Sync", "Backlog.Modules.Inbox.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
@@ -161,12 +149,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.FileSystem/Goals", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
         ("Backlog.Infrastructure.FileSystem/Inbox", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
         ("Backlog.Infrastructure.FileSystem/Insights", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
-
-        ("Backlog.Infrastructure.Sqlite/Events", "The repository moves to Events' .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite/Goals", "The repository moves to Goals' .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite/Inbox", "The repository moves to the Inbox's .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite/Notifications", "The repository moves to Notifications' .Adapters/Sqlite — " + SqliteMove + "."),
-        ("Backlog.Infrastructure.Sqlite/Sessions", "The repository moves to Sessions' .Adapters/Sqlite — " + SqliteMove + "."),
     ];
 
     /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind.

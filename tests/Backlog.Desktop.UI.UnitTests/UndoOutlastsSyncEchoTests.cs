@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Inbox;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Infrastructure.Sync;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
@@ -22,6 +22,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using TaskChange = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange;
 using TaskPayload = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskPayload;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

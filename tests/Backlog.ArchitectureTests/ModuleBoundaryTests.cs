@@ -605,7 +605,10 @@ public class ModuleBoundaryTests
 
         Assert.Equal([abstractions], reachedFromTheModule, StringComparer.OrdinalIgnoreCase);
 
+        // Events' own adapters answer the module's ports, so they reference it (local ADR
+        // 0074 §2); no other project under src/Modules may.
         var referencingTheModule = modules.Values
+            .Where(project => !Path.GetFileNameWithoutExtension(project.Name).Equals(module + ".Adapters", StringComparison.OrdinalIgnoreCase))
             .Where(project => Repository.ReferencedProjectNames(project).Contains(module, StringComparer.OrdinalIgnoreCase))
             .Select(project => project.Name)
             .ToList();
@@ -738,11 +741,12 @@ public class ModuleBoundaryTests
     /// <c>Calendar/</c> with its port (local ADR 0055 §2); the Calendar scan below holds it
     /// there.
     ///
-    /// <para>A project-reference rule cannot draw this line. FileSystem references
-    /// <c>Backlog.Modules.Events.Abstractions</c> and nothing more of Events, but it also
-    /// references <c>Backlog.Infrastructure.Sqlite</c>, which references the Events
-    /// implementation, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
-    /// inside <c>Events/</c>. So this reads the compiled FileSystem assembly: no type in
+    /// <para>A project-reference rule does not draw this line on its own. FileSystem
+    /// references <c>Backlog.Modules.Events.Abstractions</c> and nothing more of Events
+    /// today, but a reference that brings the implementation in transitively — as
+    /// <c>Backlog.Infrastructure.Sqlite</c> did while it held Events' repositories — makes
+    /// <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile inside
+    /// <c>Events/</c> again. So this reads the compiled FileSystem assembly: no type in
     /// that namespace names a type of the <c>Backlog.Modules.Events</c> assembly in its
     /// base type, interfaces, fields, properties, or method and constructor signatures.
     /// The assembly is read from where its own build put it, as
@@ -780,15 +784,16 @@ public class ModuleBoundaryTests
 
     /// <summary>
     /// The scan above is only as good as its reach: one that read no signature would pass on
-    /// any adapter. The Sqlite repository behind Events is the one place that must name the
-    /// Events implementation, so the same scan over it has to find it.
+    /// any adapter. The SQLite repository behind Events, in Events' own adapters (local ADR
+    /// 0074 §2), is the one place that must name the Events implementation, so the same scan
+    /// over it has to find it.
     /// </summary>
     [Fact]
     public void The_events_surface_scan_finds_the_implementation_where_it_is_named()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Infrastructure.Sqlite",
-            "Backlog.Infrastructure.Sqlite.Events",
+            "Backlog.Modules.Events.Adapters",
+            "Backlog.Modules.Events.Adapters.Sqlite",
             out var scanned);
 
         Assert.Contains("SqliteKnowledgeEventRepository", scanned);
@@ -871,6 +876,7 @@ public class ModuleBoundaryTests
         out List<string> scanned)
     {
         var project = Repository.ProjectsUnder("src", "Infrastructure")
+            .Concat(Repository.ProjectsUnder("src", "Modules"))
             .Single(candidate => Path.GetFileNameWithoutExtension(candidate.Name).Equals(assembly, StringComparison.OrdinalIgnoreCase));
         var testOutput = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         var path = Path.Combine(project.DirectoryName!, "bin", testOutput.Parent!.Name, testOutput.Name, assembly + ".dll");

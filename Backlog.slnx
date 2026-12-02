@@ -82,6 +82,7 @@
   </Folder>
   <Folder Name="/src/Modules/Events/">
     <Project Path="src/Modules/Events/Backlog.Modules.Events.Abstractions/Backlog.Modules.Events.Abstractions.csproj" />
+    <Project Path="src/Modules/Events/Backlog.Modules.Events.Adapters/Backlog.Modules.Events.Adapters.csproj" />
     <Project Path="src/Modules/Events/Backlog.Modules.Events.UI/Backlog.Modules.Events.UI.csproj" />
     <Project Path="src/Modules/Events/Backlog.Modules.Events/Backlog.Modules.Events.csproj" />
   </Folder>
@@ -93,11 +94,13 @@
   </Folder>
   <Folder Name="/src/Modules/Notifications/">
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications.Abstractions/Backlog.Modules.Notifications.Abstractions.csproj" />
+    <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications.Adapters/Backlog.Modules.Notifications.Adapters.csproj" />
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications.UI/Backlog.Modules.Notifications.UI.csproj" />
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications/Backlog.Modules.Notifications.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Goals/">
     <Project Path="src/Modules/Goals/Backlog.Modules.Goals.Abstractions/Backlog.Modules.Goals.Abstractions.csproj" />
+    <Project Path="src/Modules/Goals/Backlog.Modules.Goals.Adapters/Backlog.Modules.Goals.Adapters.csproj" />
     <Project Path="src/Modules/Goals/Backlog.Modules.Goals.UI/Backlog.Modules.Goals.UI.csproj" />
     <Project Path="src/Modules/Goals/Backlog.Modules.Goals/Backlog.Modules.Goals.csproj" />
   </Folder>
@@ -120,6 +123,7 @@
   </Folder>
   <Folder Name="/src/Modules/Work/">
     <Project Path="src/Modules/Work/Backlog.Modules.Work.Abstractions/Backlog.Modules.Work.Abstractions.csproj" />
+    <Project Path="src/Modules/Work/Backlog.Modules.Work.Adapters/Backlog.Modules.Work.Adapters.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work.UI/Backlog.Modules.Work.UI.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work/Backlog.Modules.Work.csproj" />
   </Folder>
@@ -161,6 +165,10 @@
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.Adapters.UnitTests/Backlog.Modules.Repositories.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.Adapters.UnitTests/Backlog.Modules.Sessions.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Work.Adapters.UnitTests/Backlog.Modules.Work.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Notifications.Adapters.UnitTests/Backlog.Modules.Notifications.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Goals.Adapters.UnitTests/Backlog.Modules.Goals.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Events.Adapters.UnitTests/Backlog.Modules.Events.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.UnitTests/Backlog.Modules.Sessions.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.Api.UnitTests/Backlog.Modules.Sync.Api.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.UnitTests/Backlog.Modules.Sync.UnitTests.csproj" />

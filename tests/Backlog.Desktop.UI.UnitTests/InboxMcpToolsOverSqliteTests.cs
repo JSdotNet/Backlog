@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem.Inbox;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Inbox;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;

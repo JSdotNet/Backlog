@@ -181,7 +181,7 @@ graph TB
     end
 
     subgraph "Adapters (Backlog.Infrastructure.*, Backlog.Modules.*.Adapters)"
-      Sqlite["Infrastructure.Sqlite\n(backlog.db: tasks, roadmap,\ngoals_goals, goals_impediments,\ninbox_items, inbox_lists, inbox_groups,\nevents_knowledge_events, events_series)"]
+      Sqlite["Infrastructure.Sqlite\n(backlog.db: the open and stamp,\nbootstrap runner, change journal;\neach context's tables in its .Adapters)"]
       FileSystem["Infrastructure.FileSystem\n(InboxBacklogTarget, InboxEventTarget,\nEventsTaskTarget, EventsCalendarEvents,\nRoadmapCalendarPlans, TasksCalendarTasks,\nbackups)"]
       BrainInfra["Modules.Brain.Adapters\n(EventsBrainNotes)"]
       DevbookInfra["Infrastructure.Devbook\n(devbook database in app storage)"]
@@ -261,7 +261,7 @@ graph TB
 
 Capture sources and background workers run inside the desktop process, so external credentials stay on the machine. `MauiProgram` starts the sync, backup and MCP workers at launch.
 
-**Local task store** is `Backlog.Infrastructure.Sqlite`, which holds the `backlog.db` tables [SQLite](../tech/shared.md#sqlite) lists (local ADR 0003). Its `RootedSqlite*` repositories bind them to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
+**Local task store** is the one `backlog.db` (local ADR 0003). `Backlog.Infrastructure.Sqlite` holds the file, the open and its per-owner stamp (local ADR 0006), the bootstrap runner and the change journal, and references no module (local ADR 0074 §1). The tables [SQLite](../tech/shared.md#sqlite) lists and the repositories over them live in each context's `Backlog.Modules.<Context>.Adapters/Sqlite` — Work, Goals, Inbox, Notifications, Events and Sessions. Each registers its setup as a `SqliteBootstrap`, which the runner sets up in one order when a host starts, and its journalled kinds, through which the shared journal reads and restores a row it does not own. Their `RootedSqlite*` repositories bind the tables to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
 
 **Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
 
@@ -557,7 +557,7 @@ A module never references another module, so each subject context reaches the No
 | --- | --- | --- |
 | Sessions | `Backlog.Infrastructure.Sessions` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
 | Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
-| Tasks | `Backlog.Infrastructure.Sqlite` | the task store, which the sync merge also writes through |
+| Tasks | `Backlog.Modules.Work.Adapters` | the task store, which the sync merge also writes through |
 | Devbook | `Backlog.Infrastructure.Devbook` | a decorator over the remark store |
 | Sync | `Backlog.Infrastructure.Sync` | the answer to the pairing question, and the code's expiry |
 

@@ -1,7 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    The suite of the Inbox's adapters: the Azure Foundry adapters, and its SQLite store
+    over a database in a temporary folder, the way the app opens one (local ADR 0074 §6).
+  -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <!-- The aggregates the store tests build by hand and assert on. -->
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <!-- A store test routes an item to a task and reads it back. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider, so the store tests move the clock rather than keep one of their own. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
   <!-- The shared test doubles this project uses. Linked per project rather than

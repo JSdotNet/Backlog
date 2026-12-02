@@ -2,6 +2,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -661,7 +662,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
 
         // The copy is taken back out, so it cannot refuse a later move as
         // "already holds a backlog".
-        Assert.False(File.Exists(SqliteTaskRepository.DatabasePathFor(target)));
+        Assert.False(File.Exists(SqliteDatabaseFile.PathFor(target)));
     }
 
     /// <summary>
@@ -688,7 +689,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
         Assert.False(move.Moved);
         Assert.Contains("changed while it was being moved", move.Error, StringComparison.Ordinal);
         Assert.Equal(previous, store.RootDirectory);
-        Assert.False(File.Exists(SqliteTaskRepository.DatabasePathFor(target)));
+        Assert.False(File.Exists(SqliteDatabaseFile.PathFor(target)));
 
         var retry = store.TryMoveRoot(target);
 
@@ -711,7 +712,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
         await new SqliteTaskRepository(previous).SaveAsync(new TaskItem("Any", string.Empty, EntryType.Task), TestContext.Current.CancellationToken);
         var target = TempDir();
         Directory.CreateDirectory(target);
-        var journal = SqliteTaskRepository.DatabasePathFor(target) + suffix;
+        var journal = SqliteDatabaseFile.PathFor(target) + suffix;
         File.WriteAllText(journal, "somebody's");
 
         var move = store.TryMoveRoot(target);
@@ -732,7 +733,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
         await repository.SaveAsync(new TaskItem("Before", string.Empty, EntryType.Task), TestContext.Current.CancellationToken);
         var target = TempDir();
         Directory.CreateDirectory(target);
-        var shm = SqliteTaskRepository.DatabasePathFor(target) + "-shm";
+        var shm = SqliteDatabaseFile.PathFor(target) + "-shm";
         File.WriteAllText(shm, "was here first");
         var prepared = store.PrepareMoveRoot(target);
         Assert.Null(prepared.Outcome.Error);
@@ -741,7 +742,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
         var move = store.CommitRoot(prepared);
 
         Assert.False(move.Moved);
-        Assert.False(File.Exists(SqliteTaskRepository.DatabasePathFor(target)));
+        Assert.False(File.Exists(SqliteDatabaseFile.PathFor(target)));
         Assert.True(File.Exists(shm));
     }
 
@@ -766,7 +767,7 @@ public sealed class WorkspaceSettingsStoreTests : IDisposable
 
         Assert.False(move.Moved);
         Assert.Contains("Couldn't move the backlog", move.Error, StringComparison.Ordinal);
-        Assert.False(File.Exists(SqliteTaskRepository.DatabasePathFor(target)));
+        Assert.False(File.Exists(SqliteDatabaseFile.PathFor(target)));
         Assert.True(File.Exists(Path.Combine(target, GitHubSettingsStore.RegistryFolderName)));
     }
 

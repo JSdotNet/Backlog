@@ -771,17 +771,21 @@
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
+          "Backlog.Modules.Events.Adapters": "[1.0.0, )",
           "Backlog.Modules.Events.UI": "[1.0.0, )",
           "Backlog.Modules.Goals": "[1.0.0, )",
+          "Backlog.Modules.Goals.Adapters": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
           "Backlog.Modules.Insights.Adapters": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Adapters": "[1.0.0, )",
           "Backlog.Modules.Repositories": "[1.0.0, )",
           "Backlog.Modules.Repositories.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )"
+          "Backlog.Modules.Work": "[1.0.0, )",
+          "Backlog.Modules.Work.Adapters": "[1.0.0, )"
         }
       },
       "backlog.desktop.ui": {
@@ -947,13 +951,9 @@
       "backlog.infrastructure.sqlite": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Events": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )",
-          "Backlog.Modules.Inbox": "[1.0.0, )",
-          "Backlog.Modules.Notifications": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )",
-          "Microsoft.Data.Sqlite": "[11.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.Data.Sqlite": "[11.0.0, )",
+          "Microsoft.Extensions.Logging": "[11.0.0, )"
         }
       },
       "backlog.infrastructure.sync": {
@@ -1189,6 +1189,13 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.events.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Events": "[1.0.0, )"
+        }
+      },
       "backlog.modules.events.ui": {
         "type": "Project",
         "dependencies": {
@@ -1208,6 +1215,13 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.goals.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Goals": "[1.0.0, )"
         }
       },
       "backlog.modules.goals.ui": {
@@ -1236,6 +1250,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )"
         }
       },
@@ -1295,6 +1311,14 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.notifications.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Notifications": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
       "backlog.modules.notifications.ui": {
         "type": "Project",
         "dependencies": {
@@ -1343,6 +1367,7 @@
         "dependencies": {
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.Copilot": "[1.0.0, )",
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions": "[1.0.0, )",
@@ -1388,6 +1413,14 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.work.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work": "[1.0.0, )"
         }
       },
       "backlog.modules.work.ui": {

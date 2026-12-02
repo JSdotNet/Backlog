@@ -1,0 +1,68 @@
+using Backlog.Infrastructure.Sqlite;
+using Backlog.Modules.Sessions.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Modules.Sessions.Adapters.Sqlite;
+
+/// <summary>The Sessions context's stores in <c>backlog.db</c>: this machine's api
+/// requests, model prices, session requests, waiting questions, schedules and
+/// loops.</summary>
+public static class SessionsSqliteRegistration
+{
+    /// <summary>Where Sessions' tables are set up among the others: last, as its stores
+    /// were the last registered.</summary>
+    public const int BootstrapOrder = 600;
+
+    /// <summary>Registers the Sessions context's stores, each a singleton rooted at
+    /// <paramref name="rootDirectory"/>, and their tables' bootstrap.</summary>
+    public static IServiceCollection AddSessionsSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(rootDirectory);
+
+        services.AddSqliteBootstrap(new SqliteBootstrap(
+            "sessions",
+            BootstrapOrder,
+            [
+                SqliteClaudeApiRequestStore.Schema,
+                SqliteModelPriceStore.Schema,
+                SqliteSessionRequestStore.Schema,
+                SqliteWaitingQuestionStore.Schema,
+                SqliteScheduleRegister.Schema,
+                SqliteLoopRegister.Schema,
+            ]));
+
+        // The Claude Code api_request events the /v1/logs endpoint keeps (local ADR 0024).
+        services.AddSingleton<IClaudeApiRequestStore>(sp =>
+            new RootedSqliteClaudeApiRequestStore(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
+
+        // The rates the person entered in Settings, which price a run Claude Code
+        // reported no cost for.
+        services.AddSingleton<IModelPriceStore>(sp =>
+            new RootedSqliteModelPriceStore(() => rootDirectory(sp)));
+
+        // The session requests a click in the app queues for a dispatcher (local ADR 0038).
+        services.AddSingleton<ISessionRequestStore>(sp =>
+            new RootedSqliteSessionRequestStore(() => rootDirectory(sp)));
+
+        // The questions sessions are waiting on (local ADR 0041).
+        services.AddSingleton<IWaitingQuestionStore>(sp =>
+            new RootedSqliteWaitingQuestionStore(() => rootDirectory(sp)));
+
+        // The schedules and runs their reports describe (local ADR 0051 §1).
+        services.AddSingleton<IScheduleRegister>(sp =>
+            new RootedSqliteScheduleRegister(() => rootDirectory(sp)));
+
+        // The loop sessions' latest check-ins and the command the person set on each
+        // (local ADR 0051 §3).
+        services.AddSingleton<ILoopRegister>(sp =>
+            new RootedSqliteLoopRegister(() => rootDirectory(sp)));
+
+        // And what a screen reads the loops through and sets the person's pause, resume or
+        // stop with: the register read against the session list, where the host composed one.
+        services.AddSingleton(sp =>
+            new LoopSessionMonitor(sp.GetRequiredService<ILoopRegister>(), sp.GetService<IAgentSessionSource>()));
+
+        return services;
+    }
+}
