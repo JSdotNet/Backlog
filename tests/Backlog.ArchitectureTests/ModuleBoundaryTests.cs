@@ -1021,7 +1021,13 @@ public class ModuleBoundaryTests
     /// </summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
-            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project));
+            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project) && !IsAdapters(project));
+
+    /// <summary>A context's adapters: it answers the module's ports over a
+    /// technology, so it is not a domain project. What it may reference is local
+    /// ADR 0074 §4, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
+    private static bool IsAdapters(FileInfo project) =>
+        project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A composition root: it hosts one context's surface rather than
     /// owning a decision.</summary>

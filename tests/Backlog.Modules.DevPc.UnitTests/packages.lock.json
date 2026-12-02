@@ -596,13 +596,6 @@
           "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
       },
-      "backlog.infrastructure.devpc": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
-        }
-      },
       "backlog.infrastructure.filesystem": {
         "type": "Project",
         "dependencies": {
@@ -670,10 +663,25 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.devpc": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.devpc.abstractions": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.devpc.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.DevPc": "[1.0.0, )",
+          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.devpc.ui": {

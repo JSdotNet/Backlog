@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Dev PC Management module - the DevPc bounded context's rules (local ADR 0074 §3):
+    what the tool catalog is and how one is seeded from a machine, which commands a
+    tool is checked and changed with and in what order its sources are refreshed,
+    what goes into an "Update all" and the last-run record it leaves, and what a
+    row's status line says. None of it starts a process or reads a CLI's answer:
+    Backlog.Modules.DevPc.Adapters runs the commands this project names and hands
+    the answers back.
+      DevToolCatalogSeed          the first catalog, built from the hosts' manifests
+      DevToolClaudeDesktopConfig  the Claude Desktop config merge
+      DevToolCommands             the command line each check and change runs
+      DevToolRefresh              what is refreshed before a version column means anything
+      DevToolUpdateAll            which rows an "Update all" runs, and its steps
+      DevToolLastRunRecord        what a kept last run must carry and what it masks
+      DevToolStatus               a row's status line and version columns
+    This project may reference the shared kernel and its own Abstractions, and
+    nothing else in the solution (local ADR 0074 §4).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.DevPc</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The adapter that runs what these rules name, and the suites that check
+         the internal catalog seed directly. -->
+    <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters" />
+    <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.DevPc.UnitTests" />
+  </ItemGroup>
+
+</Project>
