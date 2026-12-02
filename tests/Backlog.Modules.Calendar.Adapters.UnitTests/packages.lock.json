@@ -96,6 +96,11 @@
         "resolved": "2.2.10",
         "contentHash": "zmGsm6b2y3STDa/Of7rdkkfTDV8VuGB8aCqIkLoJIQh5tL78K3zJ8OUyFKnfsaORXmGr9iOKwDkZfUjeXi+CwA=="
       },
+      "Microsoft.Extensions.AI.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.11.0",
+        "contentHash": "h4DX/TdJU4fk1GGaf19n6Kujkj6VXbGeL4UEOsQ8+ZJC5fVApPauokCtvBP684BYbczUYZQNfo1mbmyHG4WVSg=="
+      },
       "Microsoft.Extensions.AmbientMetadata.Application": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -433,12 +438,25 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
+      "backlog.infrastructure.mcp": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "ModelContextProtocol.Core": "[2.4.0, )"
+        }
+      },
       "backlog.infrastructure.sqlite": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Logging": "[11.0.0, )"
+        }
+      },
+      "backlog.modules.brain.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.modules.calendar.abstractions": {
@@ -473,6 +491,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
+          "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
@@ -530,6 +550,7 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
@@ -598,6 +619,15 @@
         "contentHash": "zsse8MOgo0bj2KAEsSkg9WtNAfZbHbTlGeqfhy5PGozomM3zQM0XzumSQzQ0451IWNSJWLqYaSIQEpCi2j1sCA==",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection": "11.0.0"
+        }
+      },
+      "ModelContextProtocol.Core": {
+        "type": "CentralTransitive",
+        "requested": "[2.4.0, )",
+        "resolved": "2.4.0",
+        "contentHash": "q98pZMlcxhsh0LpGXcT2ow7sGNveCPhDlJT3zJ7Cz5nNyPmPkm8P57dUIUpzv1w6qWbdSZcR/Z+RbZtNYjEmXQ==",
+        "dependencies": {
+          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
         }
       },
       "Polly.Core": {

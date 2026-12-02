@@ -156,7 +156,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
 
         var offered = catalog.Surfaces.Select(candidate => candidate.Id).ToList();
 
-        throw RepositoryScope.Failure(Error.NotFound(
+        throw McpFailure.From(Error.NotFound(
             "window.surface_not_available",
             $"The surface '{trimmed}' is not available. Available: {(offered.Count == 0 ? "none" : string.Join(", ", offered))}."));
     }
@@ -165,7 +165,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     {
         Desktop => Desktop,
         Web => Web,
-        _ => throw RepositoryScope.Failure(Error.Validation(
+        _ => throw McpFailure.From(Error.Validation(
             "window.target_unknown",
             $"target must be \"{Desktop}\" or \"{Web}\"; it was '{target}'."))
     };
@@ -185,7 +185,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         var tag = plan?.Trim().TrimStart('+');
         if (!string.IsNullOrWhiteSpace(plan) && string.IsNullOrWhiteSpace(tag))
         {
-            throw RepositoryScope.Failure(Error.Validation(
+            throw McpFailure.From(Error.Validation(
                 "window.plan_empty",
                 $"plan must name a plan tag; '{plan.Trim()}' names none."));
         }
@@ -198,7 +198,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         {
             if (!query.ContainsKey(ChapterKey))
             {
-                throw RepositoryScope.Failure(Error.Validation(
+                throw McpFailure.From(Error.Validation(
                     "window.scope_without_chapter",
                     "scope names where chapter is read, so it is given with chapter or not at all."));
             }
@@ -206,7 +206,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
             var trimmed = scope.Trim();
             if (!IsScope(trimmed))
             {
-                throw RepositoryScope.Failure(Error.Validation(
+                throw McpFailure.From(Error.Validation(
                     "window.scope_invalid",
                     $"scope must be a repository as owner/name, or {BrainScope}; it was '{trimmed}'."));
             }
@@ -224,7 +224,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
         var accepted = surface.QueryKeys ?? [];
         if (!accepted.Contains(key, StringComparer.Ordinal))
         {
-            throw RepositoryScope.Failure(Error.Validation(
+            throw McpFailure.From(Error.Validation(
                 $"window.{key}_not_accepted",
                 $"{surface.Title} does not take {key}. It takes: {(accepted.Count == 0 ? "nothing" : string.Join(", ", accepted))}."));
         }

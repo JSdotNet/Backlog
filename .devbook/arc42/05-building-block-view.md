@@ -264,7 +264,7 @@ Capture sources and background workers run inside the desktop process, so extern
 
 **Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
 
-**MCP server** is `Backlog.Infrastructure.Mcp`, hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
+**MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
 
 ### MCP channel
 
@@ -272,30 +272,35 @@ Capture sources and background workers run inside the desktop process, so extern
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/05-building-block-view.md"]
 ```
 
-The MCP server is a channel, like the desktop shell, and not a context (local ADR 0073 §6). It owns no domain data. Each tool group is one `[McpServerToolType]` class, listed in `BacklogMcpTools.Groups` with the feature key that switches it, and passes a call to one context's Abstractions. Each context chapter's **Over MCP** section names its groups, or says it has none.
+The MCP server is a channel, like the desktop shell, and not a context (local ADR 0073 §6). It owns no domain data. Each tool group is one `[McpServerToolType]` class and passes a call to one context's Abstractions. A context's groups ship from its own `Backlog.Modules.<Context>.Adapters/Mcp`, as its screens ship from its `.UI` (local ADR 0074 §2). Each adapters project declares one `<Context>McpTools` set: its groups with the feature key that switches each, the scope each tool needs and the notice each write raises. `BacklogMcpTools` in `Backlog.Desktop.UI` composes the sets into one `McpToolCatalog`. Both hosts register the server from that catalog. `McpToolNameSetTests` pins the tool names it serves. Each context chapter's **Over MCP** section names its groups, or says it has none.
 
 ```mermaid
 flowchart LR
   Agents["MCP clients\n(agents, IDE extensions)"]
 
-  subgraph Channel["MCP channel — Backlog.Infrastructure.Mcp (loopback only)"]
-    Own["The channel's own\nGrantTools, AccessTools (grants and scopes)\nChangeTools (change journal)"]
-    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · EventTools · NotificationTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+  subgraph Channel["MCP channel (loopback only)"]
+    Own["Backlog.Infrastructure.Mcp\ncatalog, gating, ToolArguments\nGrantTools, AccessTools, WindowTools"]
+    Catalog["Backlog.Desktop.UI\nBacklogMcpTools composes the sets"]
+  end
+
+  subgraph Adapters["Each context's .Adapters/Mcp"]
+    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
     Composed["Two contexts each\nTrackerTools (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
-    Shell["WindowTools (desktop shell)"]
   end
 
   Agents -->|"HTTP on 127.0.0.1 / ::1"| Own
-  Own -->|grant and scope checked| Single & Composed & Shell
-  Single -->|Abstractions| Contexts["Work, Goals, Inbox, Devbook,\nEvents, Notifications, Sessions"]
+  Catalog -->|registers| Single & Composed
+  Own -->|grant and scope checked| Single & Composed
+  Single -->|Abstractions| Contexts["Work, Goals, Inbox, Devbook, Brain,\nEvents, Notifications, Sessions"]
   Composed -->|both contexts' Abstractions| Contexts
-  Own -->|propose_restore| Notif["Notifications.Abstractions"]
 ```
 
-- **The channel's own groups.** `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal through Notifications (local ADR 0071). None of them is a context's.
+- **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADRs 0058, 0059, 0069). `WindowTools` (`open_window`) opens a registered surface (local ADR 0043 §7). None of them is a context's.
+- **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0071).
 - **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Goals' groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
-- **The contexts with no group** are Brain (a `#brain` scope on `DevbookTools`), Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `IRepositoryDirectory` and never registers one.
+- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0040).
+- **The contexts with no group** are Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Infrastructure.FileSystem` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file and its replica store, the roadmap's view choices, and the actual hours.
 

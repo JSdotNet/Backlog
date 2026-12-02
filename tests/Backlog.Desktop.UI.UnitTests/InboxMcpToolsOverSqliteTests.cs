@@ -1,11 +1,12 @@
-using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.Mcp;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.SharedKernel.Results;
 

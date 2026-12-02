@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Mcp;
 using Backlog.SharedKernel;
 
 namespace Backlog.Desktop.UI.Mcp;

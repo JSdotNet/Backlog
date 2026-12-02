@@ -1,7 +1,9 @@
 extern alias DesktopHarness;
 
+using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Adapters.Mcp;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -216,7 +218,7 @@ public class McpServerCompositionTests
     /// defaulted: a name in <see cref="BacklogMcpTools.ToolNames"/> that belongs
     /// to no group would mean the table had been taken apart underneath the
     /// test.</summary>
-    private static BacklogMcpTools.McpToolGroup GroupOf(string toolName)
+    private static McpToolGroup GroupOf(string toolName)
     {
         var group = BacklogMcpTools.Groups.SingleOrDefault(candidate =>
             candidate.ToolNames.Contains(toolName, StringComparer.Ordinal));

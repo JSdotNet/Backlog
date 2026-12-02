@@ -37,4 +37,13 @@
     <InternalsVisibleTo Include="Backlog.Modules.Inbox.Adapters.UnitTests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
+         InboxMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
+         still live in Backlog.Infrastructure.Mcp.UnitTests, which reads the internals. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
 </Project>

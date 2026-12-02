@@ -105,7 +105,7 @@ public sealed class BrainScopeToolsTests : IDisposable
             "#brain", NotePath, review: false, TestContext.Current.CancellationToken));
         Assert.Contains("brain.unavailable", read.Message, StringComparison.Ordinal);
 
-        var capture = await Assert.ThrowsAsync<McpException>(() => tools.CaptureNoteAsync(
+        var capture = await Assert.ThrowsAsync<McpException>(() => new BrainTools().CaptureNoteAsync(
             "An idea", body: null, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("brain.unavailable", capture.Message, StringComparison.Ordinal);
     }
@@ -264,7 +264,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     {
         var tools = Tools(out _, out _);
 
-        var captured = await tools.CaptureNoteAsync(
+        var captured = await Capture().CaptureNoteAsync(
             "Ideas for the sync", "Batch the uploads.", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("_inbox/ideas-for-the-sync.md", captured.Path);
@@ -285,7 +285,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     [Fact]
     public async Task A_second_capture_under_the_same_title_never_overwrites_the_first()
     {
-        var tools = Tools(out _, out _);
+        var tools = Capture();
 
         var first = await tools.CaptureNoteAsync("Same title", "First.", cancellationToken: TestContext.Current.CancellationToken);
         var second = await tools.CaptureNoteAsync("Same title", "Second.", cancellationToken: TestContext.Current.CancellationToken);
@@ -299,7 +299,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     [Fact]
     public async Task A_capture_with_no_title_is_refused_in_the_writers_words()
     {
-        var tools = Tools(out _, out _);
+        var tools = Capture();
 
         var failure = await Assert.ThrowsAsync<McpException>(() => tools.CaptureNoteAsync(
             "   ", "A body.", cancellationToken: TestContext.Current.CancellationToken));
@@ -312,7 +312,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     [Fact]
     public async Task A_capture_with_no_brain_set_is_refused_in_the_sources_words()
     {
-        var tools = Tools(out _, out _, brainFolder: null);
+        var tools = Capture(brainFolder: null);
 
         var failure = await Assert.ThrowsAsync<McpException>(() => tools.CaptureNoteAsync(
             "An idea", body: null, cancellationToken: TestContext.Current.CancellationToken));
@@ -353,7 +353,7 @@ public sealed class BrainScopeToolsTests : IDisposable
 
         // And it names both things the argument can be on these tools.
         Assert.Contains("owner/name", failure.Message, StringComparison.Ordinal);
-        Assert.Contains(BrainMcpScope.Value + " for the Brain", failure.Message, StringComparison.Ordinal);
+        Assert.Contains(PersonalScope.Value + " for the Brain", failure.Message, StringComparison.Ordinal);
         Assert.Empty(store.Resolved);
     }
 
@@ -367,7 +367,7 @@ public sealed class BrainScopeToolsTests : IDisposable
         var error = Assert.IsType<Error>(refused.Value);
         Assert.Equal(RepositoryScope.RequiredCode, error.Code);
         Assert.Equal(RepositoryScope.RequiredMessage, error.Message);
-        Assert.DoesNotContain(BrainMcpScope.Value, error.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(PersonalScope.Value, error.Message, StringComparison.Ordinal);
     }
 
     private DevbookTools Tools(
@@ -391,7 +391,17 @@ public sealed class BrainScopeToolsTests : IDisposable
             new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             store,
             directory,
-            brain,
-            new BrainNoteWriter(brain));
+            brain);
+    }
+
+    /// <summary>The Brain's own tools over the same folder: capture_note ships from the
+    /// Brain's adapters, and the devbook tools read what it wrote under #brain.</summary>
+    private BrainTools Capture() => Capture(BrainRoot);
+
+    private static BrainTools Capture(string? brainFolder)
+    {
+        var brain = new BrainFolderSource(() => brainFolder);
+
+        return new BrainTools(brain, new BrainNoteWriter(brain));
     }
 }

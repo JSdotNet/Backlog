@@ -507,11 +507,11 @@ and each window has its own scopes, so a scoped event would reach neither.
 
 - **A page ignores its own writes.** The Tasks and Events panes mark their own saves
   and skip the notice they cause, so a reload never reads over a field being typed.
-- **Every MCP write tool names its notice.** `McpRefreshMap` in
-  `Backlog.Infrastructure.Mcp` maps each tool not marked read-only to the notice that
-  refreshes its pages, or the reason none does. `BacklogMcpToolsTests` fails for a
-  write tool missing from it.
-- **The exceptions are named in the map.** The session request queue is polled every
+- **Every MCP write tool names its notice.** Each context's tool set, in its
+  `.Adapters/Mcp`, maps each tool not marked read-only to the notice that refreshes its
+  pages, or the reason none does; the channel's catalog gathers them.
+  `BacklogMcpToolsTests` fails for a write tool missing from it.
+- **The exceptions are named in the sets.** The session request queue is polled every
   five seconds. The window tools change no data. The surface run tools do not refresh
   the Sessions pane, which reads its runs on request.
 
