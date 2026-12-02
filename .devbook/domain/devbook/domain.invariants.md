@@ -31,7 +31,7 @@ Enforced at: `DevbookAnnotationStore.Edit()`, `SetResolved()` and `Delete()`, th
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.A_newer_version_from_elsewhere_replaces_the_local_one, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.An_older_version_never_replaces_a_newer_local_one_even_one_already_pushed, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.A_newer_version_from_elsewhere_replaces_the_local_one, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.An_older_version_never_replaces_a_newer_local_one_even_one_already_pushed, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
 ```
 
 When two versions of one remark meet, the newer one replaces the other as a whole document, and an older version never replaces a newer one.
@@ -43,7 +43,7 @@ Enforced at: `AnnotationReplicaMerge.Wins()` and `Apply()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.Deleting_a_written_remark_leaves_a_tombstone_for_the_push, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.A_tombstone_from_elsewhere_deletes_the_local_remark]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.Deleting_a_written_remark_leaves_a_tombstone_for_the_push, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.A_tombstone_from_elsewhere_deletes_the_local_remark]
 ```
 
 Deleting a remark that has a body leaves a tombstone in its place rather than removing it, so the deletion replicates too.
@@ -66,7 +66,7 @@ Enforced at: `DevbookAnnotation.IsDraft`; `DevbookAnnotationStore.ListChangedSin
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_remark_the_service_would_refuse_does_not_hold_back_the_rest, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_remark_longer_than_the_service_stores_does_not_hold_back_the_rest, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_remark_left_out_is_counted_and_named_in_a_warning_that_leaves_out_its_body, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.An_unknown_kind_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.A_branch_past_the_bound_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_remark_the_service_would_refuse_does_not_hold_back_the_rest, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_remark_longer_than_the_service_stores_does_not_hold_back_the_rest, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_remark_left_out_is_counted_and_named_in_a_warning_that_leaves_out_its_body, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.An_unknown_kind_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.A_branch_past_the_bound_is_refused]
 ```
 
 A remark the sync service would refuse is left out of the push, named in a warning without its body, and offered again only after an edit.
@@ -84,7 +84,7 @@ Enforced at: `AnnotationSyncSession.PushAsync()`, through `AnnotationRecordLimit
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_deleted_remark_is_sent_as_a_tombstone_however_long_it_was]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_deleted_remark_is_sent_as_a_tombstone_however_long_it_was]
 ```
 
 A tombstone goes to the sync service with an empty body, however long the remark's body was.
@@ -209,7 +209,7 @@ Enforced at: `DevbookSubjectStateStore.Operate()`, through `Stamp()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_replicated_state_no_later_than_the_one_held_is_not_written, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.A_later_state_from_elsewhere_replaces_the_local_one_whole, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.An_older_state_never_replaces_a_later_local_one, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_replicated_state_no_later_than_the_one_held_is_not_written, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.A_later_state_from_elsewhere_replaces_the_local_one_whole, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.An_older_state_never_replaces_a_later_local_one, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
 ```
 
 When two versions of one subject's state meet, the one stamped later replaces the other as a whole document, and a tie keeps the one held.
@@ -221,7 +221,7 @@ Enforced at: `DevbookSubjectRules.Supersedes()`, which every store's `Apply()` a
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.The_id_is_the_same_on_every_device_for_the_same_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.Another_repository_or_pull_request_is_another_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.An_alias_names_one_repository_whatever_its_case, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.A_record_filed_under_another_id_than_its_subjects_is_not_taken]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.The_id_is_the_same_on_every_device_for_the_same_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.Another_repository_or_pull_request_is_another_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.An_alias_names_one_repository_whatever_its_case, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.A_record_filed_under_another_id_than_its_subjects_is_not_taken]
 ```
 
 On every device a subject's state has the same id, derived from the case-insensitive repository alias and the subject's name. A pulled state filed under any other id is not taken.
@@ -233,7 +233,7 @@ Enforced at: `DevbookSubject.IdFor()`, through `AliasKey()`; `DevbookSubjectRepl
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectSyncSessionTests.A_state_the_service_would_refuse_is_left_out_and_named_without_holding_back_the_rest, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectSyncSessionTests.A_state_the_service_would_refuse_is_left_out_and_named_without_holding_back_the_rest, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason]
 ```
 
 A state the sync service would refuse stays out of the push, named in a warning, until its state is set again.

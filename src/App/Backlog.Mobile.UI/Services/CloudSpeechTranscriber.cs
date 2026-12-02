@@ -1,6 +1,6 @@
 using System.Net;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 
 namespace Backlog.Mobile.UI.Services;
 

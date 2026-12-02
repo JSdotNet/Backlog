@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-using Backlog.Infrastructure.Sync.Notifications;
+using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 

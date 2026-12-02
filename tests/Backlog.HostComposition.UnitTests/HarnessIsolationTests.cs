@@ -10,7 +10,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite.Mcp;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 

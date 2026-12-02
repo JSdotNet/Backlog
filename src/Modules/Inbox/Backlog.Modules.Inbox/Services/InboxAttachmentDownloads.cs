@@ -14,7 +14,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// <para>
 /// <b>Never throws for a file.</b> Its caller is the sync client pulling a page,
 /// and a throw there leaves the cursor where it was and replays the page for
-/// ever (see <c>TaskReplicaMerge</c>). So every way a fetch can go wrong — the
+/// ever (see <c>TaskFeedMerge</c>). So every way a fetch can go wrong — the
 /// service is unreachable, the blob has aged out of the store, the bytes do not
 /// hash to what the capture said, the disk is full — ends as the file's
 /// <see cref="InboxAttachment.LastError"/>, and the item stays in the inbox

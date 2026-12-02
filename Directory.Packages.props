@@ -221,7 +221,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
     <!--
       The exceptions the standard resilience handler ends a call with when it gives
-      up — a total timeout, an open circuit. Backlog.Infrastructure.Sync catches
+      up — a total timeout, an open circuit. Backlog.Modules.Sync.Adapters catches
       them where it catches HttpRequestException, so a sync cycle that waited out
       the pipeline is a failed result with a sentence rather than the catch-all.
       Pinning applies it to every project, so it is at least what

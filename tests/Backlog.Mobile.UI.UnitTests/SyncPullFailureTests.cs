@@ -1,6 +1,6 @@
 using System.Net;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions;
 
 namespace Backlog.Mobile.UI.UnitTests;

@@ -51,7 +51,7 @@ public sealed partial class DeviceOutbox : IDisposable
     /// <summary>The wait after an entry was held for a service newer than this
     /// app: the time until the compatibility check asks the service again, so
     /// the retry meets a fresh verdict rather than the cached one.</summary>
-    public static readonly TimeSpan HeldRetryDelay = Backlog.Infrastructure.Sync.SyncCompatibility.VerdictWindow;
+    public static readonly TimeSpan HeldRetryDelay = Backlog.Modules.Sync.Adapters.SyncCompatibility.VerdictWindow;
 
     private readonly IDeviceStore _store;
     private readonly IReadOnlyDictionary<string, IOutboxKind> _kinds;

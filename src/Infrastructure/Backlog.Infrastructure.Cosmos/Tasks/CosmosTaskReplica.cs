@@ -312,7 +312,7 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
         // Nulls are not written, so "not tombstoned" is a question about whether
         // the property is there at all. "A capture" is the document's kind token,
         // the literal the service writes in CaptureInboxItemCommandHandler and
-        // the desktop reads in TaskReplicaMerge — duplicated as a literal here
+        // the desktop reads in TaskFeedMerge — duplicated as a literal here
         // for the reason that handler gives.
         var query = new QueryDefinition(
             "SELECT * FROM c WHERE c.ownerId = @owner AND NOT IS_DEFINED(c.deletedAt) "

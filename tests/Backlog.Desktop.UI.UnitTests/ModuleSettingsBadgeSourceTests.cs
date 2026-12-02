@@ -1,7 +1,7 @@
 using System.Net;
 
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sessions.Abstractions;

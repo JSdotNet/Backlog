@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
@@ -6,7 +7,7 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
@@ -630,7 +631,7 @@ public sealed class HomeInboxWiringTests
             context.Services.AddSingleton<IDeviceCredentialStore>(credentials);
             context.Services.AddSingleton<ITaskSyncStateStore>(syncState);
             context.Services.AddSingleton(_ => new TaskSyncSession(
-                new TaskSyncClient(http), new TaskReplicaMerge(tasks), tasks, syncState, credentials, TimeProvider.System));
+                new TaskSyncClient(http), new TaskFeedMerge(new TaskReplication(tasks)), new TaskReplication(tasks), syncState, credentials, TimeProvider.System));
             context.Services.AddSingleton(sp => new TaskSyncWorker(
                 sp, featureSettings, credentials, syncState, new FakeTimeProvider()));
         }
@@ -682,7 +683,7 @@ public sealed class HomeInboxWiringTests
                 Content = JsonContent.Create(new
                 {
                     tasks = firstPull
-                        ? new[] { new { change = TaskReplicaMerge.ToChange(task), deviceId = Guid.NewGuid(), serverTimestamp = 100L } }
+                        ? new[] { new { change = TaskReplicaDocuments.ToChange(task), deviceId = Guid.NewGuid(), serverTimestamp = 100L } }
                         : [],
                     since = "cursor-1",
                     hasMore = false

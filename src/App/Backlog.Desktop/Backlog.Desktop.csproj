@@ -69,7 +69,7 @@
       ServiceDefaults, because every one of those is on a path the mobile head
       compiles". Eleven projects reach net11.0-android through
       Backlog.Mobile — ServiceDefaults, Backlog.Mobile.UI, Backlog.UI.Components,
-      Backlog.Infrastructure.Sync, Backlog.SharedKernel, Backlog.Modules.Work
+      Backlog.Modules.Sync.Adapters, Backlog.SharedKernel, Backlog.Modules.Work
       and the Tasks/Sync/Inbox/Devbook/Sessions abstractions — and that head
       cannot take this reference: it fails NETSDK1082, which is exactly how an
       AspNetCore instrumentation package once broke it through ServiceDefaults.
@@ -144,7 +144,7 @@
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <!-- The device half of cloud sync: where this device keeps its registration
          credential, and the client that trades it for a short-lived token. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The read-only MCP tool classes McpServerWorker's listener serves. A leaf
          library with no framework reference of its own, so that the tools are
          testable without a host and the web harness maps the same

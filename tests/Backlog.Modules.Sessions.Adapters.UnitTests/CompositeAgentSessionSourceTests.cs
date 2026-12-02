@@ -1,6 +1,6 @@
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Extensions;
-using Backlog.Infrastructure.Sync.Sessions;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Extensions;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 
