@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 

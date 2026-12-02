@@ -2,8 +2,9 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// <c>AddTaskSyncClient</c> (see <c>SyncClientRegistration</c> in
-/// <c>Backlog.Infrastructure.Sync</c>) registers <c>TaskReplicaMerge</c> and
-/// <c>TaskSyncSession</c>, and both of those need an <c>ITaskRepository</c> — a host
+/// <c>Backlog.Modules.Sync.Adapters</c>) registers <c>TaskFeedMerge</c> and
+/// <c>TaskSyncSession</c>, and both of those need Work's <c>ITaskReplication</c>
+/// (<c>AddWorkSync</c>, local ADR 0074 §2) over an <c>ITaskRepository</c> — a host
 /// that calls it without registering one builds cleanly and only dies later, inside
 /// <c>IServiceProvider</c> validation, the moment something asks for the session
 /// rather than at the call itself.
@@ -22,7 +23,7 @@ namespace Backlog.ArchitectureTests;
 /// This rule is a text scan over source rather than a real host start, which is the
 /// only guard available for those two heads. It is deliberately narrow: it checks
 /// that a composition root naming <c>AddTaskSyncClient</c> also names
-/// <c>ITaskRepository</c> somewhere in the same file, not that the registration it
+/// <c>ITaskRepository</c> and calls <c>AddWorkSync</c> somewhere in the same file, not that the registration it
 /// builds is reachable, well-formed, or ever resolved.
 /// </para>
 /// </summary>
@@ -46,15 +47,17 @@ public class TaskSyncClientRegistrationTests
             // The same reasoning for the interface: the angle brackets rather than a
             // bare "ITaskRepository", because the comment on the other side names the
             // interface too.
-            .Where(file => !file.Text.Contains("<ITaskRepository>", StringComparison.Ordinal))
+            .Where(file => !file.Text.Contains("<ITaskRepository>", StringComparison.Ordinal)
+                || !file.Text.Contains("AddWorkSync(", StringComparison.Ordinal))
             .Select(file => file.RelativePath)
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            "These composition roots call AddTaskSyncClient without registering an ITaskRepository, so "
+            "These composition roots call AddTaskSyncClient without registering an ITaskRepository and "
+            + "Work's AddWorkSync(), so "
             + "the host builds and only dies inside provider validation the moment something asks for "
-            + "TaskReplicaMerge or TaskSyncSession. Register an ITaskRepository before the call, or drop "
+            + "TaskFeedMerge or TaskSyncSession. Register both before the call, or drop "
             + "the call if this head has none to give it:\n" + string.Join('\n', offenders));
     }
 

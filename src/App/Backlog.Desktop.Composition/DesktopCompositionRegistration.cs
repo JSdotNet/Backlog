@@ -33,8 +33,9 @@ using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Extensions;
+using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
@@ -379,11 +380,14 @@ public static partial class DesktopCompositionRegistration
         // Where the sync service is, asked per client rather than fixed here: the URL
         // on the Settings page, then BACKLOG_SYNC_URL, then "https+http://sync",
         // which Aspire service discovery rewrites to this run's sync resource. Task
-        // replication is a second call because it needs the ITaskRepository above.
+        // replication is a second call because it needs the ITaskRepository above, through AddWorkSync.
         services.AddSingleton(_ => new SyncServiceSettingsStore(options.SyncServiceSettingsPath));
         services.AddSingleton<SyncServiceEndpoint>();
         services.AddSyncClient(SyncServiceAddress);
         services.AddTaskSyncClient(SyncServiceAddress);
+        // Work's half of it: the task store above, mapped to and from the feed's documents
+        // behind ITaskReplication (local ADR 0074 §2).
+        services.AddWorkSync();
         // Where the owner signs in to register this desktop as a first device or to
         // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.
@@ -714,7 +718,7 @@ public static partial class DesktopCompositionRegistration
         // the centre's header scope keeps — run off any window, so a linked task is read
         // through its own scope rather than the window's rows. Each port is asked for per
         // push, so one this head did not compose leaves its notifications not known.
-        services.AddSingleton<Backlog.Infrastructure.Sync.Notifications.INotificationRepositorySource>(
+        services.AddSingleton<Backlog.Modules.Sync.Adapters.Notifications.INotificationRepositorySource>(
             PublishedNotificationRepositories.Compose);
 
         // Which registered clone a session's working folder lies inside, read off the
@@ -858,6 +862,11 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<DevbookAnnotationStore>(),
                 sp.GetService<INotifications>,
                 sp.GetService<ILogger<RemarkNotificationStore>>()));
+        // Devbook's rule for a remark another device changed (local ADR 0074 §3): the
+        // annotation exchange hands each copy here, and it is written through the store above
+        // only when it is a later version.
+        services.AddSingleton<IDevbookAnnotationReplication>(sp =>
+            new Backlog.Modules.Devbook.Remarks.DevbookAnnotationReplication(sp.GetRequiredService<IDevbookAnnotationStore>()));
 
         // The workflow state of a repository's devbook subjects — proposals,
         // decision records, debt records — kept out of the chapters under devbook's

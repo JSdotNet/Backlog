@@ -40,7 +40,6 @@
     <Project Path="src/Infrastructure/Backlog.Infrastructure.NotificationHubs/Backlog.Infrastructure.NotificationHubs.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.SpecManager/Backlog.Infrastructure.SpecManager.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Sqlite/Backlog.Infrastructure.Sqlite.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Sync/Backlog.Infrastructure.Sync.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.WebPubSub/Backlog.Infrastructure.WebPubSub.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
@@ -118,6 +117,7 @@
   </Folder>
   <Folder Name="/src/Modules/Sync/">
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Abstractions/Backlog.Modules.Sync.Abstractions.csproj" />
+    <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Adapters/Backlog.Modules.Sync.Adapters.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.UI/Backlog.Modules.Sync.UI.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync/Backlog.Modules.Sync.csproj" />
@@ -147,7 +147,7 @@
     <Project Path="tests/Backlog.Infrastructure.Mcp.UnitTests/Backlog.Infrastructure.Mcp.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.SpecManager.UnitTests/Backlog.Infrastructure.SpecManager.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Sqlite.UnitTests/Backlog.Infrastructure.Sqlite.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Sync.UnitTests/Backlog.Infrastructure.Sync.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Sync.Adapters.UnitTests/Backlog.Modules.Sync.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Mobile.UI.UnitTests/Backlog.Mobile.UI.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Calendar.UnitTests/Backlog.Modules.Calendar.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Capture.Adapters.UnitTests/Backlog.Modules.Capture.Adapters.UnitTests.csproj" />

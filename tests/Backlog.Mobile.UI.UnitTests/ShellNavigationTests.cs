@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.UI.Components.Shell;
 

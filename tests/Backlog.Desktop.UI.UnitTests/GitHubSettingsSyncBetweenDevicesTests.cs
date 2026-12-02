@@ -1,6 +1,7 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Results;
@@ -192,8 +193,8 @@ public sealed class GitHubSettingsSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskReplicaMerge(tasks, github: github),
-                tasks,
+                new TaskFeedMerge(new TaskReplication(tasks), github: github),
+                new TaskReplication(tasks),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 Clock,

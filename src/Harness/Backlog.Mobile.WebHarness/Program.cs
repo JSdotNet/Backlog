@@ -3,8 +3,8 @@ using Backlog.Mobile.UI.Recordings;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.WebHarness;
 using Backlog.Mobile.WebHarness.Components;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Extensions;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Extensions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,7 +28,7 @@ builder.Services.AddSingleton(_ => DeviceCredentialStoreFactory.CreateLocalDevel
 // harness always talks to the sync service of this AppHost run.
 //
 // Pairing and tokens only. Task replication is AddTaskSyncClient, and it is not
-// called here on purpose: it needs an ITaskRepository, and the mobile head has
+// called here on purpose: it needs Work's ITaskReplication over an ITaskRepository, and the mobile head has
 // none - it carries the Inbox, not a local task database. Registering it anyway
 // is not a dormant feature, it is a host that cannot start.
 builder.Services.AddSyncClient(new Uri("https+http://sync"));

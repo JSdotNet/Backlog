@@ -21,9 +21,9 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Annotations;
-using Backlog.Infrastructure.Sync.Sessions;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Annotations;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.WebHarness;
@@ -310,21 +310,21 @@ _ = app.Services.GetRequiredService<SessionSyncWorker>();
 _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 
 // And devbook subject state's loop, the annotations' sibling, on the same terms.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
 // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.KnowledgeEvents.KnowledgeEventSyncWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
 // And the one-time devbook import, on the same terms and for the same reason the
 // desktop head resolves it.
 _ = app.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookImportWorker>();
 
 // And the notification exchange's loop (local ADR 0039), on the same terms.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationSyncWorker>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker>();
 
 // And its realtime nudge (local ADR 0039 §4). Under Aspire the sync service has no Web PubSub,
 // so the listener hears there is no hub and the two-minute poll carries on alone.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationNudgeListener>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
 
 // And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
 // order, in the background. Each store still sets its own up on open, so nothing waits on it.

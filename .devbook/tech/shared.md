@@ -444,7 +444,7 @@ Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
   applies to every registered client. The `capture-feeds` client in
   `Backlog.Infrastructure.Capture` replaces it with its own pipeline: one retry,
   a 10-second attempt timeout, and 15 seconds in total.
-  `Backlog.Infrastructure.Sync` references the package directly, because its three
+  `Backlog.Modules.Sync.Adapters` references the package directly, because its three
   replication clients replace the default with a pipeline that never retries a
   push.
 - **Why** — every external call crosses a network the app does not control, and
@@ -466,7 +466,7 @@ related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook
 The resilience pipeline library under the HTTP resilience handlers.
 
 - **Used for** — a direct `Polly.Core` reference in
-  `Backlog.Infrastructure.Sync` and `Backlog.Infrastructure.SpecManager`. Both
+  `Backlog.Modules.Sync.Adapters` and `Backlog.Infrastructure.SpecManager`. Both
   catch what a resilience pipeline throws when it gives up and name the cause. In
   Sync, `SyncHttp` and `SyncTokenProvider` catch `TimeoutRejectedException` and
   `ExecutionRejectedException`. In SpecManager, the sign-in reads an

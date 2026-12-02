@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel.Results;
 
