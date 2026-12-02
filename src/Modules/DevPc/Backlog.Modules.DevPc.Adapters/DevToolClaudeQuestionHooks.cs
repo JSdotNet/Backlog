@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
 /// The question relay's five hooks (local ADR 0041), installed beside the user-scope

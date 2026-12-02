@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc;
 
 /// <summary>
 /// The commands the automated providers run, spelled once.

@@ -94,9 +94,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Capture", "Backlog.Modules.Inbox.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
         ("Backlog.Infrastructure.Capture", "Backlog.Modules.Events.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
 
-        ("Backlog.Infrastructure.DevPc", "Backlog.Modules.DevPc.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
-        ("Backlog.Infrastructure.DevPc", "Backlog.Modules.Work.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
-
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Devbook.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Work.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Notifications.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
@@ -173,7 +170,6 @@ public class InfrastructureKnowsNoContextTests
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Capture", "The project becomes Backlog.Infrastructure.Web — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.DevPc", "The project leaves — " + DevPcMove + "."),
         ("Backlog.Infrastructure.Devbook", "The project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Sessions", "The project leaves — " + SessionsMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),

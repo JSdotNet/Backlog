@@ -2,7 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc;
 
 /// <summary>
 /// Where each host keeps the manifest that says what it has installed.
@@ -96,7 +96,7 @@ internal sealed record DevToolCatalogSeedResult(
 /// <item>Claude plugins installed only at project scope. Those are one
 /// repository's choice, the same line local ADR 0012 §3 draws for MCP
 /// registrations.</item>
-/// <item>Copilot's own MCP servers. Nothing in this adapter registers an MCP
+/// <item>Copilot's own MCP servers. Nothing in the tools adapter registers an MCP
 /// server with Copilot, so an entry for one would be a row nothing acts on.</item>
 /// <item>Headers, environment values, and URLs or arguments that look like they
 /// carry a credential. They are where tokens live, and the catalog is a file
