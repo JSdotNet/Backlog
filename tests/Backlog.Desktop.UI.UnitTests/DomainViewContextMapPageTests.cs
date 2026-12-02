@@ -455,6 +455,104 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         Assert.Contains("no context-map.md", read.Problem, StringComparison.Ordinal);
     }
 
+    /// <summary>A workspace no context.md names an element of has no map to draw, so
+    /// the Domain area opens on its first context rather than on a page that says so.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_and_no_context_naming_an_element_domain_opens_on_the_first_context()
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, tasksContext: TasksContext, syncContext: SyncContext);
+
+        await AssertOpensOnAsync(harness, "sync/context.md");
+    }
+
+    /// <summary>Only the file's own block puts a context on the map; a section's
+    /// <c>c4</c> is that section's.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_a_sections_element_is_no_map_either()
+    {
+        var sectioned = SyncContext + "\n\n## Feed\n\n```meta\nc4: [backlog.sync]\n```\n";
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, tasksContext: TasksContext, syncContext: sectioned);
+
+        await AssertOpensOnAsync(harness, "sync/context.md");
+    }
+
+    /// <summary>One context is a map of one card, so it is not offered.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_and_one_context_domain_opens_on_that_context()
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, withSync: false);
+
+        await AssertOpensOnAsync(harness, "tasks/context.md");
+    }
+
+    /// <summary>A folder with no chapter in it, a dot-folder and an underscored one
+    /// make no second context.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_a_folder_that_is_no_context_makes_no_map_of_one()
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, withSync: false);
+        var domain = Path.Combine(_temps[^1].Path, ".domain");
+        Directory.CreateDirectory(Path.Combine(domain, "assets"));
+        foreach (var name in (string[])[".notes", "_meta"])
+        {
+            Directory.CreateDirectory(Path.Combine(domain, name));
+            File.WriteAllText(Path.Combine(domain, name, "context.md"), SyncContextC4);
+        }
+
+        var tree = await LoadDomainAsync(harness);
+
+        Assert.Contains(tree.Children, node => node.Path == "tasks/context.md");
+        Assert.DoesNotContain(tree.Children, node => node.Path == "context-map.md");
+    }
+
+    /// <summary>One context of two naming its element is a map: the row stays.</summary>
+    [Fact]
+    public async Task With_context_map_md_removed_one_context_of_two_naming_an_element_keeps_the_row()
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, syncContext: SyncContext);
+
+        var tree = await LoadDomainAsync(harness);
+
+        Assert.Equal("context-map.md", tree.Children[0].Path);
+    }
+
+    /// <summary>A context whose only chapter draws no row of its own, or only a
+    /// split's, is still a card on the map.</summary>
+    [Theory]
+    [InlineData("features.feed.md")]
+    [InlineData("dependencies.md")]
+    public async Task With_context_map_md_removed_a_context_with_no_context_md_counts_as_one(string chapter)
+    {
+        await using var harness = CreateHarness(withWorkspace: true, withContextMap: false, withSync: false);
+        var sync = Path.Combine(_temps[^1].Path, ".domain", "sync");
+        Directory.CreateDirectory(sync);
+        File.WriteAllText(Path.Combine(sync, chapter), "# Sync\n");
+
+        var tree = await LoadDomainAsync(harness);
+
+        Assert.Equal("context-map.md", tree.Children[0].Path);
+    }
+
+    /// <summary>The Domain root of the menu, as <see cref="DevbookMenu"/> answers it.</summary>
+    private static async Task<DevbookMenuNode> LoadDomainAsync(Harness harness)
+    {
+        var tree = await harness.Context.Services.GetRequiredService<DevbookMenu>().LoadAsync(["domain"], harness.RepositoryAlias, TestContext.Current.CancellationToken);
+        return Assert.Single(tree.Roots);
+    }
+
+    /// <summary>Asserts that the pane lands on the context page at
+    /// <paramref name="path"/> with no Context Map row above it.</summary>
+    private static async Task AssertOpensOnAsync(Harness harness, string path)
+    {
+        var domain = await LoadDomainAsync(harness);
+        Assert.DoesNotContain(domain.Children, node => node.Path == "context-map.md");
+
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-context-page']")), Patience);
+        Assert.Equal(path, component.FindComponent<DomainView>().Instance.SelectedPath);
+        Assert.Null(MenuItem(component, "Context Map"));
+    }
+
     /// <summary>One menu row, by the label a reader reads; null while it is not drawn.</summary>
     private static IElement? MenuItem(IRenderedComponent<DevbookPane> component, string label) =>
         component.FindAll(".devbook-menu__item")
@@ -472,18 +570,21 @@ public sealed class DomainViewContextMapPageTests : IDisposable
     /// <param name="withContextMap">Whether context-map.md is still beside the contexts.</param>
     /// <param name="withConcepts">Whether the architecture folder holds chapter 8, with
     /// the published languages and strategic rules migration 039 moved there.</param>
-    private Harness CreateHarness(string? cloneDirectory = null, bool withModel = false, bool withWorkspace = false, bool withContextMap = true, bool withConcepts = false)
+    /// <param name="tasksContext">Tasks' context.md, where not the one <paramref name="withWorkspace"/> picks.</param>
+    /// <param name="syncContext">Sync's context.md, where not the one <paramref name="withWorkspace"/> picks.</param>
+    /// <param name="withSync">Whether there is a Sync context beside Tasks.</param>
+    private Harness CreateHarness(string? cloneDirectory = null, bool withModel = false, bool withWorkspace = false, bool withContextMap = true, bool withConcepts = false, string? tasksContext = null, string? syncContext = null, bool withSync = true)
     {
         var temp = new TemporaryDirectory("backlog-domain-view-context-map-page");
         _temps.Add(temp);
         var root = temp.Path;
         Directory.CreateDirectory(Path.Combine(root, ".domain", "tasks"));
-        Directory.CreateDirectory(Path.Combine(root, ".domain", "sync"));
+        if (withSync) Directory.CreateDirectory(Path.Combine(root, ".domain", "sync"));
 
         if (withContextMap) File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), withModel ? ContextMap + Languages : ContextMap);
-        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), withWorkspace ? TasksContextC4 : TasksContext);
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), tasksContext ?? (withWorkspace ? TasksContextC4 : TasksContext));
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "dependencies.md"), TasksDependencies);
-        File.WriteAllText(Path.Combine(root, ".domain", "sync", "context.md"), withWorkspace ? SyncContextC4 : SyncContext);
+        if (withSync) File.WriteAllText(Path.Combine(root, ".domain", "sync", "context.md"), syncContext ?? (withWorkspace ? SyncContextC4 : SyncContext));
         if (withWorkspace)
         {
             Directory.CreateDirectory(Path.Combine(root, ".arc42"));

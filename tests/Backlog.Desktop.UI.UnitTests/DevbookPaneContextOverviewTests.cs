@@ -84,8 +84,8 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
 
     /// <summary>After devbook contract 39 the domain folder holds no
     /// <c>context-map.md</c>: the map is the C4 workspace's and the menu synthesises
-    /// the Context map row. The pane still opens Domain on that row, not on the
-    /// first context folder.</summary>
+    /// the Context map row when a context names a C4 element. The pane still opens
+    /// Domain on that row, not on the first context folder.</summary>
     [Fact]
     public async Task A_migrated_domain_folder_opens_on_the_Context_map_row()
     {
@@ -112,7 +112,8 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
             .Single(item => string.Equals(item.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal));
 
     /// <param name="migrated">Whether the domain folder is past devbook contract 39:
-    /// no <c>context-map.md</c>, and a C4 workspace in the architecture folder beside it.</param>
+    /// no <c>context-map.md</c>, a C4 workspace in the architecture folder beside it,
+    /// and a context naming an element of it, so there is a map to draw.</param>
     private Harness CreateHarness(bool migrated = false)
     {
         var temp = new TemporaryDirectory("backlog-devbook-pane-context-overview");
@@ -122,7 +123,11 @@ public sealed class DevbookPaneContextOverviewTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".domain", "sessions"));
         Directory.CreateDirectory(Path.Combine(root, ".arc42"));
 
-        if (migrated) File.WriteAllText(Path.Combine(root, ".arc42", C4DevbookStore.WorkspaceFile), "workspace \"Backlog\" {\n    model {\n    }\n}\n");
+        if (migrated)
+        {
+            File.WriteAllText(Path.Combine(root, ".arc42", C4DevbookStore.WorkspaceFile), "workspace \"Backlog\" {\n    model {\n    }\n}\n");
+            File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), "# Tasks\n\n```meta\nstatus: draft\nindex: root\ntype: context\nc4: [backlog.desktop.tasks]\n```\n\nTasks maintains a personal backlog.\n");
+        }
         else File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts and what joins them.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), "# Domain: Tasks\n\n```meta\nstatus: draft\n```\n\nWhat the tasks context is.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "sessions", "domain.md"), "# Domain: Sessions\n\n```meta\nstatus: proposed\n```\n\nWhat the sessions context is.\n");
