@@ -208,14 +208,14 @@ public sealed partial class TaskSyncWorker : IDisposable
     /// notice — a switch flipped here is pushed after the same settle delay — and for the
     /// one-time feed replay that catches an upgraded device up on preferences its cursor
     /// had passed (local ADR 0032). Null on a head that keeps none.</param>
-    /// <param name="goals">Goals' goal replication port, for its local-change notice
+    /// <param name="goals">Work's goal replication port, for its local-change notice
     /// — a goal changed here is pushed after the same settle delay (local ADR 0035) — and
     /// for the one-time feed replay that catches an upgraded device up on goals its cursor
-    /// had passed. Null on a head without Goals.</param>
-    /// <param name="impediments">Goals' impediment replication port, for its
+    /// had passed. Null on a head that keeps no goals.</param>
+    /// <param name="impediments">Work's impediment replication port, for its
     /// local-change notice and its feed replay, on the goals' terms. Null on a head
-    /// without Goals.</param>
-    /// <param name="iteration">Goals' iteration settings replication port, for its
+    /// that keeps none.</param>
+    /// <param name="iteration">Work's iteration settings replication port, for its
     /// local-change notice and its one-time feed replay, on the My Day preferences' terms
     /// (local ADR 0036). Null on a head that keeps none.</param>
     public TaskSyncWorker(
