@@ -12,3 +12,10 @@
 
 backlog.desktop.devbook -> backlog.desktop.notifications "References"
 backlog.desktop.devbook -> backlog.desktop.work "References"
+backlog.desktop.events -> backlog.desktop.work "References"
+backlog.desktop.goals -> backlog.desktop.work "References"
+backlog.desktop.inbox -> backlog.desktop.events "References"
+backlog.desktop.inbox -> backlog.desktop.work "References"
+backlog.desktop.notifications -> backlog.desktop.work "References"
+backlog.desktop.work -> backlog.desktop.devbook "References"
+backlog.desktop.work -> backlog.desktop.notifications "References"
