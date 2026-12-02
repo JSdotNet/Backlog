@@ -1,14 +1,13 @@
-# Model
+# Goal and Impediment
 
 ```meta
 type: model
-related: [.devbook/domain/goals/domain.md#goal, .devbook/domain/goals/domain.md#impediment, .devbook/domain/goals/domain.md#holds-back, .devbook/domain/goals/domain.md#iteration]
+related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.md#iteration]
 ```
 
-> Structural view of the domain model for this bounded context: aggregates,
-> entities, value objects, and their relationships. Keep this in sync with
-> `domain.md` (which describes responsibilities in prose) — this file focuses on
-> structure and relationships.
+> Structure and relationships of the Goal and Impediment aggregates and the
+> Iteration. Keep it in sync with `domain.goal.md`, `domain.impediment.md` and
+> `domain.md`.
 
 ## Model diagram
 
@@ -95,6 +94,7 @@ classDiagram
   links. Neither aggregate refers to the other. An impediment reaches a goal only
   through an item the goal counts: a held-back task or pull request, or an entry of a
   held-back plan.
-- Every arrow out of Goals is a reference by identity, and no target carries a
-  stereotype here: `Task` is Tasks', `RoadmapTag` Work's, `PullRequest` GitHub's and
-  `AgentSession` Sessions'.
+- Every arrow out of the Goal and the Impediment is a reference by identity, and no
+  target carries a stereotype here: `Task` and `RoadmapTag` belong to Work's Task and
+  Plan, `PullRequest` is GitHub's and `AgentSession` Sessions'. Task and Plan name no
+  goal or impediment.

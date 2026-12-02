@@ -4,103 +4,16 @@
 type: invariants
 ```
 
-What each aggregate and domain service on [`domain.md`](domain.md) enforces, one chapter each. A chapter gives each rule, where it is enforced and, once the rule is built, the unit test that proves it.
-
-## Goal
-
-```meta
-type: invariants
-related: [.devbook/domain/goals/domain.md#goal]
-```
-
-> The rules a goal holds itself and its attachments to, including those its [Goal Attachment](domain.md#goal-attachment) enforces.
-
-### Invariant: A goal has a title
-
-```meta
-type: invariant
-tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_goal_without_a_title_is_refused
-```
-
-A goal's title is not blank (`goals.goal_without_title`).
-
-Enforced at: constructor, `Rename()`
-
-### Invariant: An outcome is one line
-
-```meta
-type: invariant
-tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.An_outcome_of_more_than_one_line_is_refused
-```
-
-A goal's outcome holds no line break (`goals.outcome_not_one_line`).
-
-Enforced at: constructor, `ChangeOutcome()`
-
-### Invariant: An item is attached to a goal once
-
-```meta
-type: invariant
-tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Attaching_an_item_again_changes_nothing_and_keeps_its_first_day, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.An_attachment_is_equal_by_kind_and_identity_alone]
-```
-
-A goal holds at most one attachment of the same kind and identity; attaching it again changes nothing.
-
-Enforced at: `Attach()`
-
-### Invariant: A pull request attachment names its repository
-
-```meta
-type: invariant
-tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_pull_request_without_a_repository_or_a_number_is_refused
-```
-
-A pull request attachment carries a repository and a positive number (`goals.pull_request_without_repository`).
-A bare number names a different pull request in every repository.
-
-Enforced at: `Goal Attachment`
-
-### Invariant: A session attachment names its agent and session id
-
-```meta
-type: invariant
-related: [.devbook/domain/sessions/domain.md#session-identity, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
-```
-
-A session attachment carries an agent and a non-blank session id (`goals.session_without_identity`).
-A session id is unique only within the agent that issued it.
-
-Enforced at: `Goal Attachment`
-
-## Goal Assignment
-
-```meta
-type: invariants
-related: [.devbook/domain/goals/domain.md#goal-assignment]
-```
-
-> The rule that spans every goal.
-
-### Invariant: An item belongs to at most one goal
-
-```meta
-type: invariant
-tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Attaching_an_item_another_goal_holds_is_refused_naming_that_goal, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_plan_or_a_pull_request_belongs_to_one_goal_too, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Moving_an_item_takes_it_out_of_the_other_goal, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Attaching_to_the_goal_that_holds_it_already_is_no_conflict, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_task_another_goal_holds_through_its_plan_may_be_attached_directly]
-```
-
-Attaching an item another goal already holds is refused (`goals.item_in_other_goal`), naming that goal, unless the attach asks to move it (`moveFromOtherGoal`): then the item leaves the other goal in the same change.
-An item counted in two goals would move both when it is done.
-
-Enforced at: `Assign()`
+What the Impediment and Stand-up Reading on [`domain.impediment.md`](domain.impediment.md) enforce, one chapter each. A chapter gives each rule, where it is enforced and, once the rule is built, the unit test that proves it.
 
 ## Impediment
 
 ```meta
 type: invariants
-related: [.devbook/domain/goals/domain.md#impediment]
+related: [.devbook/domain/work/domain.impediment.md#impediment]
 ```
 
-> The rules an impediment holds its state and history to, including those its [State Change](domain.md#state-change) enforces.
+> The rules an impediment holds its state and history to, including those its [State Change](domain.impediment.md#state-change) enforces.
 
 ### Invariant: An impediment has a title
 
@@ -174,7 +87,7 @@ Enforced at: `MoveTo()`, `State Change`
 
 ```meta
 type: invariant
-related: [.devbook/domain/goals/domain.md#holds-back]
+related: [.devbook/domain/work/domain.impediment.md#holds-back]
 tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.An_item_is_held_back_once_by_kind_and_identity, unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.A_task_a_pull_request_and_a_plan_never_equal_one_another]
 ```
 
@@ -187,7 +100,7 @@ Enforced at: `HoldBack()`
 
 ```meta
 type: invariant
-related: [.devbook/domain/goals/domain.md#holds-back, .devbook/domain/goals/domain.invariants.md#invariant-a-pull-request-attachment-names-its-repository]
+related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.goal.invariants.md#invariant-a-pull-request-attachment-names-its-repository]
 tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.A_held_back_pull_request_names_its_repository_and_a_positive_number, unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.A_held_back_plan_names_a_non_blank_tag, unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.A_held_back_task_names_its_id_and_a_plan_is_kept_without_its_sigil]
 ```
 
@@ -200,7 +113,7 @@ Enforced at: `Holds Back`
 
 ```meta
 type: invariant
-related: [.devbook/domain/goals/domain.md#holds-back]
+related: [.devbook/domain/work/domain.impediment.md#holds-back]
 tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.Releasing_an_item_it_does_not_hold_back_changes_nothing
 ```
 
@@ -212,7 +125,7 @@ Enforced at: `Release()`
 
 ```meta
 type: invariant
-related: [.devbook/domain/goals/domain.md#holds-back, .devbook/domain/goals/domain.md#state-change]
+related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.impediment.md#state-change]
 tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentInvariantTests.Linking_and_unlinking_leave_the_state_and_history_alone
 ```
 
@@ -225,7 +138,7 @@ Enforced at: `HoldBack()`, `Release()`
 
 ```meta
 type: invariants
-related: [.devbook/domain/goals/domain.md#stand-up-reading, .devbook/domain/goals/domain.md#ready-to-resolve, .devbook/domain/goals/domain.md#settled]
+related: [.devbook/domain/work/domain.impediment.md#stand-up-reading, .devbook/domain/work/domain.md#ready-to-resolve, .devbook/domain/work/domain.md#settled]
 ```
 
 > The rules the reading keeps when it says whether an impediment is [Ready to resolve](domain.md#ready-to-resolve).
@@ -269,7 +182,7 @@ Enforced at: `Stand-up Reading`
 
 ```meta
 type: invariant
-related: [.devbook/domain/goals/domain.md#impediment-state]
+related: [.devbook/domain/work/domain.impediment.md#impediment-state]
 tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.StandUpTests.Ready_to_resolve_follows_the_work_and_reading_it_stores_nothing
 ```
 
@@ -277,64 +190,3 @@ Reading an impediment as Ready to resolve leaves its state, its history and its 
 Only a person resolves an impediment.
 
 Enforced at: `Stand-up Reading`
-
-## Iteration
-
-```meta
-type: invariants
-related: [.devbook/domain/goals/domain.md#shared-value-objects, .devbook/domain/goals/domain.md#iteration]
-```
-
-> The rules every iteration window keeps, whatever its length. The
-> [Iteration](domain.md#iteration) is the one shared value object in this context, so
-> this chapter holds the rules of the `## Shared Value Objects` grouping under its name.
-
-### Invariant: An iteration has one of four lengths
-
-```meta
-type: invariant
-```
-
-An iteration's length is Day, Week, Two weeks or Month (`goals.length_not_allowed`).
-
-Enforced at: `Iteration`
-
-### Invariant: A week runs Monday to Friday
-
-```meta
-type: invariant
-```
-
-A Week window starts on a Monday and ends on the Friday after it.
-
-Enforced at: `Iteration`
-
-### Invariant: Two-week windows keep to their start
-
-```meta
-type: invariant
-```
-
-A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; without a start there is no such window (`goals.two_weeks_without_start`).
-
-Enforced at: `Iteration`
-
-### Invariant: A month is a calendar month
-
-```meta
-type: invariant
-```
-
-A Month window starts on the first day of a calendar month and ends on its last day.
-
-Enforced at: `Iteration`
-
-### Invariant: Last comes just before next
-
-```meta
-type: invariant
-```
-
-The last window is the window of the same length directly before the next window, and no window of that length lies between them.
-
-Enforced at: `Iteration`

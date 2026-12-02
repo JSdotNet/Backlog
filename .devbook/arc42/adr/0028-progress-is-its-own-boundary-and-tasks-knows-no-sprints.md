@@ -2,8 +2,8 @@
 
 ```meta
 date: 2026-10-13
-related: [".devbook/domain/goals/context.md", ".devbook/arc42/05-building-block-view.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md"]
-c4: [backlog.desktop.goals, backlog.desktop.work]
+related: [".devbook/domain/work/context.md", ".devbook/arc42/05-building-block-view.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md"]
+c4: [backlog.desktop.work]
 ```
 
 Sprints get a bounded context of their own, **Progress**. It names a task by its
@@ -28,7 +28,7 @@ drafted it.
 
 > **Amended 2026-11-26: the context is named Goals.** Local
 > [ADR 0073 §4](0073-the-bounded-contexts-are-redrawn.md#4-goals) renames Progress
-> to Goals, and its chapters now live in `.devbook/domain/goals/`. This record
+> to Goals, whose chapters local [ADR 0075](0075-goals-merge-into-work-and-the-roadmap-draws-them.md) folds into Work. This record
 > keeps its title and its wording; read Progress below as Goals.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below

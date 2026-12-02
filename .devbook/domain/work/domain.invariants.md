@@ -4,7 +4,7 @@
 type: invariants
 ```
 
-What each domain service on [`domain.md`](domain.md) enforces. The rules of the two aggregates are on [the Task's](domain.task.invariants.md#task) and [the Plan's](domain.plan.invariants.md#plan) subpages.
+What each domain service and the shared value object on [`domain.md`](domain.md) enforce. The rules of the four aggregates are on [the Task's](domain.task.invariants.md#task), [the Plan's](domain.plan.invariants.md#plan), [the Goal's](domain.goal.invariants.md#goal) and [the Impediment's](domain.impediment.invariants.md#impediment) subpages.
 
 ## Plan Sequencing
 
@@ -253,3 +253,64 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PutPlanOnMyDayTests.A_sh
 Putting a plan on My Day dates every Roadmap Item that carries its tag, because a shared tag is one plan.
 
 Enforced at: `RoadmapPlan.PutPlanOnMyDay()`
+
+## Iteration
+
+```meta
+type: invariants
+related: [.devbook/domain/work/domain.md#shared-value-objects, .devbook/domain/work/domain.md#iteration]
+```
+
+> The rules every iteration window keeps, whatever its length. The
+> [Iteration](domain.md#iteration) is the one shared value object in this context, so
+> this chapter holds the rules of the `## Shared Value Objects` grouping under its name.
+
+### Invariant: An iteration has one of four lengths
+
+```meta
+type: invariant
+```
+
+An iteration's length is Day, Week, Two weeks or Month (`goals.length_not_allowed`).
+
+Enforced at: `Iteration`
+
+### Invariant: A week runs Monday to Friday
+
+```meta
+type: invariant
+```
+
+A Week window starts on a Monday and ends on the Friday after it.
+
+Enforced at: `Iteration`
+
+### Invariant: Two-week windows keep to their start
+
+```meta
+type: invariant
+```
+
+A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; without a start there is no such window (`goals.two_weeks_without_start`).
+
+Enforced at: `Iteration`
+
+### Invariant: A month is a calendar month
+
+```meta
+type: invariant
+```
+
+A Month window starts on the first day of a calendar month and ends on its last day.
+
+Enforced at: `Iteration`
+
+### Invariant: Last comes just before next
+
+```meta
+type: invariant
+```
+
+The last window is the window of the same length directly before the next window, and no window of that length lies between them.
+
+Enforced at: `Iteration`
