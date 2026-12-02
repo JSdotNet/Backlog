@@ -332,17 +332,17 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
 
     /// <summary>Every field at once, which is the one block on these pages that no
     /// folder would actually write: the schema is folder-specific and half of
-    /// these fields are meaningless together. Values are taken from the real
-    /// blocks they belong to — the .devbook/tech/cloud.md chapter, the Backlog Entry term
-    /// in .devbook/domain/tasks/domain.md — rather than invented, so every line here is
-    /// a line this repository contains somewhere.</summary>
+    /// these fields are meaningless together. Values are modelled on the real
+    /// blocks they belong to — the .devbook/tech/cloud.md chapter, the Task term
+    /// in .devbook/domain/work/domain.task.md — so every line here has the shape a
+    /// chapter in this repository writes, even where a value has since moved on.</summary>
     private const string EveryFieldBlock = """
         status: adopted
         type: framework
         version: "10.0"
         depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-language"]
         related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop"]
-        implements: [.devbook/domain/tasks/features.md#feature-roadmap-planning]
+        implements: [.devbook/domain/work/features.md#owning-a-stored-plan]
         feature-flag: [inbox-pane, inbox-filters]
         aliases: [TaskItem, backlog_entry_id, backlog_item_id]
         alternatives: ["Azure Functions", "Controller-based ASP.NET Core"]
@@ -446,7 +446,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
             + "technology chapter uses it to point at the shared runtime it sits on."),
 
         new("implements", "references", ".backlog",
-            "implements: [.devbook/domain/tasks/features.md#feature-roadmap-planning]",
+            "implements: [.devbook/domain/work/features.md#owning-a-stored-plan]",
             "What a backlog item delivers, addressed into .domain. This is the field that ties a work "
             + "item to the feature it exists for."),
 

@@ -7,11 +7,11 @@
            Guidelines="@Rules">
 
     <Story Name="One page"
-           Description="The neighbours come first, then the Overview under a rule. Its header is `context.md`'s own block and the context map's subdomain type, the name and the boundary's lead. The Inside card is the *Inside the boundary:* paragraph; the Outside card reads each *…, which [X] answers* clause as a question with a link to who answers it. Each tile is a kind in its tone and opens its first unit. The proof cards count promises and their scenarios, and guarantees and those still open; each says how many are linked to a test, as the Requirements page and Always true count them, and opens Requirements or the Always true tab. How settled is one bar. A switch's Gates are the features its `related` names. Tasks raises a domain event, so Read it through a question offers Events after Model, opening `model.md#events`, and Model asks only what its one aggregate is made of: “What is a task made of?”. The deployment badge is `context.md`'s own word, Module, and the neighbours' middle card reads the same: Core · module · draft. The badges are information, so they are neutral outlines. Every link here writes what it followed below the page."
+           Description="The neighbours come first, then the Overview under a rule. Its header is `context.md`'s own block and the context map's subdomain type, the name and the boundary's lead. The Inside card is the *Inside the boundary:* paragraph; the Outside card reads each *…, which [X] answers* clause as a question with a link to who answers it. Each tile is a kind in its tone and opens its first unit. The proof cards count promises and their scenarios, and guarantees and those still open; each says how many are linked to a test, as the Requirements page and Always true count them, and opens Requirements or the Always true tab. How settled is one bar. A switch's Gates are the features its `related` names. Work raises a domain event, so Read it through a question offers Events after Model, opening `model.md#events`, and Model asks only what its one aggregate is made of: “What is a task made of?”. The deployment badge is `context.md`'s own word, Module, and the neighbours' middle card reads the same: Core · module · draft. The badges are information, so they are neutral outlines. Every link here writes what it followed below the page."
            Code="@ContextCode"
            Source="@Context"
            SourceLabel="context.md">
-        <DomainContextView ContextName="Tasks" ContextSummary="Core · module · draft" Overview="@Overview" Neighbours="@Neighbours" DocumentPath="@ContextPath"
+        <DomainContextView ContextName="Work" ContextSummary="Core · module · draft" Overview="@Overview" Neighbours="@Neighbours" DocumentPath="@ContextPath"
                            OnNavigate="@(reference => _followed = reference.Raw)"
                            OnOpenAlwaysTrue="@(unit => _followed = $"{unit.Reference} (Always true)")"
                            TestId="story-domain-context-page" />
@@ -21,7 +21,7 @@
     <Story Name="A context that raises no event"
            Description="The same context with a `model.md` and no `domain-event` chapter: Read it through a question offers no Events, and Model asks only what a task is made of: nothing is told to other contexts, so nothing asks it."
            Code="@NoEventsCode">
-        <DomainContextView ContextName="Tasks" Overview="@NoEvents" DocumentPath="@ContextPath" TestId="story-domain-context-page-no-events" />
+        <DomainContextView ContextName="Work" Overview="@NoEvents" DocumentPath="@ContextPath" TestId="story-domain-context-page-no-events" />
     </Story>
 
     <Story Name="A context with little written"
@@ -39,10 +39,10 @@
         new("color-scheme.md#badge-and-chip-tones", "What each status pill's tone means.")
     ];
 
-    private const string ContextPath = ".devbook/domain/tasks/context.md";
+    private const string ContextPath = ".devbook/domain/work/context.md";
 
     private const string Context = """
-        # Tasks
+        # Work
 
         ```meta
         status: draft
@@ -51,17 +51,15 @@
         deployment: module
         ```
 
-        Tasks maintains a personal backlog of prompts, tasks, ideas, and tests across
+        Work maintains a personal backlog of prompts, tasks, ideas, and tests across
         multiple projects and repos. It converts triaged [Inbox Items](../inbox/domain.md#inbox-item)
-        into actionable, prioritized Tasks.
+        into actionable, prioritized tasks.
 
         Inside the boundary: a task's status and execution priority, its steps and
         repeats, and its projection to GitHub.
 
         Outside it: what arrives and how it is triaged, which the
-        [Inbox](../inbox/domain.md#inbox-item) answers; when planned work happens and in
-        which order, which [Roadmap Planning](../roadmap/domain.md#roadmap-item)
-        answers; and the knowledge a task links to, which
+        [Inbox](../inbox/domain.md#inbox-item) answers; and the knowledge a task links to, which
         [Devbook](../devbook/domain.md#knowledge-note) answers.
 
         ## Task backlog
@@ -71,7 +69,7 @@
         type: feature-flag
         key: backlog
         default: on
-        related: [".devbook/domain/tasks/features.md#task-creation"]
+        related: [".devbook/domain/work/features.md#task-creation"]
         ```
 
         Create, edit, filter, reorder, and store tasks. It is always enabled.
@@ -100,7 +98,7 @@
         """;
 
     private const string FeaturesMd = """
-        # Features: Tasks
+        # Features: Work
 
         ## Task creation
 
@@ -113,7 +111,7 @@
         """;
 
     private const string Files = """
-        # Domain: Tasks
+        # Domain: Work
 
         ## Task
 
@@ -193,7 +191,7 @@
         """;
 
     private const string ModelMd = """
-        # Model: Tasks
+        # Model: Work
 
         ```meta
         type: model
@@ -207,24 +205,24 @@
     private static readonly DomainContextOverview Overview =
         DomainContextOverview.Read(Context, ContextPath,
         [
-            new(".devbook/domain/tasks/domain.md", Files),
-            new(".devbook/domain/tasks/model.md", ModelMd),
-            new(".devbook/domain/tasks/features.md", FeaturesMd)
+            new(".devbook/domain/work/domain.md", Files),
+            new(".devbook/domain/work/model.md", ModelMd),
+            new(".devbook/domain/work/features.md", FeaturesMd)
         ]) with { Subdomain = "core" };
 
     /// <summary>The same context with its domain event taken out.</summary>
     private static readonly DomainContextOverview NoEvents =
         DomainContextOverview.Read(Context, ContextPath,
         [
-            new(".devbook/domain/tasks/domain.md", Files.Replace("type: domain-event", "type: value-object", StringComparison.Ordinal)),
-            new(".devbook/domain/tasks/model.md", ModelMd),
-            new(".devbook/domain/tasks/features.md", FeaturesMd)
+            new(".devbook/domain/work/domain.md", Files.Replace("type: domain-event", "type: value-object", StringComparison.Ordinal)),
+            new(".devbook/domain/work/model.md", ModelMd),
+            new(".devbook/domain/work/features.md", FeaturesMd)
         ]) with { Subdomain = "core" };
 
     private string? _followed;
 
     private static readonly DomainNeighbourhood Neighbours =
-        DomainNeighbours.Read(DomainNeighboursPage.Dependencies, ".devbook/domain/tasks/dependencies.md");
+        DomainNeighbours.Read(DomainNeighboursPage.Dependencies, ".devbook/domain/work/dependencies.md");
 
     private static readonly DomainContextOverview Thin = DomainContextOverview.Read("# Monitoring\n\n## Signals\n\nNothing yet.", []);
 
@@ -239,7 +237,7 @@
         """;
 
     private const string NoEventsCode = """
-        <DomainContextView ContextName="Tasks" Overview="@DomainContextOverview.Read(contextMd, contextPath, filesWithNoDomainEvent)" DocumentPath="@contextPath" />
+        <DomainContextView ContextName="Work" Overview="@DomainContextOverview.Read(contextMd, contextPath, filesWithNoDomainEvent)" DocumentPath="@contextPath" />
         """;
 
     private const string ThinCode = """

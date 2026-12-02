@@ -21,7 +21,7 @@
            Source="@Tasks"
            SourceLabel="classDiagram"
            SourceLanguage="mermaid">
-        <DomainModelView Fences="@TaskFences" Identities="@Identities" Chapters="@WithEvents" OpenAnchor="taskprojected" Context="Tasks" AriaLabel="Model of Tasks" TestId="story-domain-model-opened" />
+        <DomainModelView Fences="@TaskFences" Identities="@Identities" Chapters="@WithEvents" OpenAnchor="taskprojected" Context="Work" AriaLabel="Model of Work" TestId="story-domain-model-opened" />
     </Story>
 
     <Story Name="One aggregate"
@@ -173,8 +173,8 @@
     {
         Events =
         [
-            new DomainEventContract("StatusChanged", ".devbook/domain/tasks/domain.md#statuschanged", "draft", "Published when a `Task` changes `Task Status`.", ["Task"], "- `task_id` - task identifier.", "- Monitoring & Dashboard.", null, DomainEventDelivery.Documented),
-            new DomainEventContract("TaskProjected", ".devbook/domain/tasks/domain.md#taskprojected", "draft", "Published when a `Task` begins external execution.", ["Projection"], "- `task_id` - task identifier.", "- GitHub, which opens the issue.", "- Consumers read the target type only.", DomainEventDelivery.Documented)
+            new DomainEventContract("StatusChanged", ".devbook/domain/work/domain.md#statuschanged", "draft", "Published when a `Task` changes `Task Status`.", ["Task"], "- `task_id` - task identifier.", "- Monitoring & Dashboard.", null, DomainEventDelivery.Documented),
+            new DomainEventContract("TaskProjected", ".devbook/domain/work/domain.md#taskprojected", "draft", "Published when a `Task` begins external execution.", ["Projection"], "- `task_id` - task identifier.", "- GitHub, which opens the issue.", "- Consumers read the target type only.", DomainEventDelivery.Documented)
         ],
         Moves = new Dictionary<string, IReadOnlyList<DomainEventMove>> { ["TaskProjected"] = [new DomainEventMove("Ready", "In progress")] }
     };

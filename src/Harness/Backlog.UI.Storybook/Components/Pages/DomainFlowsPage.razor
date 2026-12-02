@@ -19,7 +19,7 @@
            Code="@FiguresCode"
            Source="@TaskLifecycle"
            SourceLanguage="text">
-        <DomainFlowFigures Diagrams="@([TaskDiagram])" Title="Task lifecycle" DocumentPath=".devbook/domain/tasks/domain.md" />
+        <DomainFlowFigures Diagrams="@([TaskDiagram])" Title="Task lifecycle" DocumentPath=".devbook/domain/work/domain.task.md" />
     </Story>
 
     <Story Name="Start, end and self loops"
@@ -67,7 +67,7 @@
            Source="@InChapterFile">
         <DomainChapterFlows Unit="@InChapter.Chapters[0]"
                             DocumentPath="@InChapter.Path"
-                            ModelPath=".devbook/domain/tasks/model.recurring.md"
+                            ModelPath=".devbook/domain/work/model.task.md"
                             OnNavigate="@(reference => _followed = reference.Raw)"
                             @bind-FocusFlow="_focusFlow"
                             TestId="story-domain-flows-focused" />
@@ -190,10 +190,10 @@
         <DomainFlowRow Diagram="@DomainFlows.Parse(mermaidSource)" AriaLabel="Task lifecycle" />
         """;
 
-    private static readonly DomainChapterFile InChapter = DomainUnits.Parse(InChapterFile, ".devbook/domain/tasks/domain.md");
+    private static readonly DomainChapterFile InChapter = DomainUnits.Parse(InChapterFile, ".devbook/domain/work/domain.task.md");
 
     private const string InChapterFile = """
-        # Tasks
+        # Task
 
         ## Task
 

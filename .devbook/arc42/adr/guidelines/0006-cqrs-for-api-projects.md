@@ -32,8 +32,9 @@ A request becomes a command or a query, handled by a dedicated handler.
   `IQueryHandler` once for the whole solution.
 - **No mediator.** There is no MediatR dependency and no dispatch indirection: a
   caller depends on the handler interface it needs, and DI resolves it.
-- `Backlog.Modules.Tasks` organizes its handlers as feature slices under
-  `Features/` — see [0009](0009-feature-slices-module-structure.md).
+- `Backlog.Modules.Work` organizes its handlers as feature slices under
+  `Tasks/Features/` and `Plans/Features/`, one set per aggregate (local ADR 0073 §1) —
+  see [0009](0009-feature-slices-module-structure.md).
 - `Backlog.Modules.Sync` does the same, and it is the case the organization
   actually framed the rule for: ten slices under `Features/`, and every route in
   `Backlog.Modules.Sync.Api` maps its payload onto one of them. The handler takes
