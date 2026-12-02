@@ -7,7 +7,7 @@ namespace Backlog.Modules.Capture.Ports;
 /// One source's monitor: what actually looks at a channel, a page or a mailbox
 /// and says what is there.
 /// <para>
-/// A port declared here and answered in <c>src/Infrastructure</c>, one adapter
+/// A port declared here and answered in <c>Backlog.Modules.Capture.Adapters</c>, one adapter
 /// per <see cref="Kind"/>. An adapter only fetches and normalises: it does not
 /// know what the Inbox already holds, does not decide what is new, and does not
 /// deliver anything. The run does all three, which is what keeps every rule in

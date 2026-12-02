@@ -53,7 +53,7 @@ public sealed record CaptureItem(
 /// <summary>
 /// Where a capture goes once the run has made one.
 /// <para>
-/// A port declared here and answered in <c>src/Infrastructure</c> by an adapter
+/// A port declared here and answered in <c>Backlog.Modules.Capture.Adapters</c> by an adapter
 /// over the Inbox's intake — Capture may not reference Inbox, and the Inbox
 /// does not know Capture exists, so the join between them is an adapter's the
 /// way the Inbox's own backlog target is. The run sees only the outcome.
