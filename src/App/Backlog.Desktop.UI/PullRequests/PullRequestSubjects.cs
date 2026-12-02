@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// Notifications when a pull request a notification can be about ends
 /// (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / pull-request</c>).
 /// <para>
-/// Here rather than in <c>Backlog.Infrastructure.Sessions</c> because this is where the
+/// Here rather than in <c>Backlog.Modules.Sessions.Adapters</c> because this is where the
 /// pull-request contract and the session list meet: the session card reads each linked pull
 /// request by number (<see cref="SessionPullRequestStatuses"/>), and a reading that finds
 /// it merged or closed is the end, which closes every notification about it with

@@ -41,7 +41,6 @@
     <Project Path="src/Infrastructure/Backlog.Infrastructure.GitHub/Backlog.Infrastructure.GitHub.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Mcp/Backlog.Infrastructure.Mcp.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.NotificationHubs/Backlog.Infrastructure.NotificationHubs.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Sessions/Backlog.Infrastructure.Sessions.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.SpecManager/Backlog.Infrastructure.SpecManager.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Sqlite/Backlog.Infrastructure.Sqlite.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Sync/Backlog.Infrastructure.Sync.csproj" />
@@ -102,7 +101,9 @@
   </Folder>
   <Folder Name="/src/Modules/Sessions/">
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Abstractions/Backlog.Modules.Sessions.Abstractions.csproj" />
+    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Adapters/Backlog.Modules.Sessions.Adapters.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.UI/Backlog.Modules.Sessions.UI.csproj" />
+    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions/Backlog.Modules.Sessions.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sync/">
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Abstractions/Backlog.Modules.Sync.Abstractions.csproj" />
@@ -134,7 +135,6 @@
     <Project Path="tests/Backlog.Infrastructure.FileSystem.UnitTests/Backlog.Infrastructure.FileSystem.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.GitHub.UnitTests/Backlog.Infrastructure.GitHub.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Mcp.UnitTests/Backlog.Infrastructure.Mcp.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Sessions.UnitTests/Backlog.Infrastructure.Sessions.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.SpecManager.UnitTests/Backlog.Infrastructure.SpecManager.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Sqlite.UnitTests/Backlog.Infrastructure.Sqlite.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Sync.UnitTests/Backlog.Infrastructure.Sync.UnitTests.csproj" />
@@ -148,6 +148,7 @@
     <Project Path="tests/Backlog.Modules.Notifications.UnitTests/Backlog.Modules.Notifications.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Goals.UnitTests/Backlog.Modules.Goals.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Sessions.Adapters.UnitTests/Backlog.Modules.Sessions.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.UnitTests/Backlog.Modules.Sessions.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.Api.UnitTests/Backlog.Modules.Sync.Api.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.UnitTests/Backlog.Modules.Sync.UnitTests.csproj" />

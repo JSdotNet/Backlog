@@ -57,7 +57,10 @@ public class ModuleBoundaryTests
 
         Assert.NotEmpty(infrastructure);
 
+        // A context's .Adapters project answers its ports over technology, so it is the
+        // one module-side project that may (local ADR 0074 §4).
         var offenders = DomainProjects()
+            .Where(module => !IsAdapters(module))
             .Where(module => Repository.ReferencedProjectNames(module).Any(infrastructure.Contains))
             .Select(module => module.Name)
             .ToList();
@@ -312,6 +315,10 @@ public class ModuleBoundaryTests
             var otherModules = Repository.ReferencedProjectNames(module)
                 .Where(reference => names.Contains(reference, StringComparer.OrdinalIgnoreCase))
                 .Where(reference => !reference.StartsWith(OwningModuleOf(self), StringComparison.OrdinalIgnoreCase))
+                // A module and its adapters may take another context's published surface
+                // (local ADR 0074 §4); its contract never does.
+                .Where(reference => self.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
+                                 || !IsPublishedSurface(reference))
                 .ToList();
 
             Assert.True(
@@ -443,9 +450,13 @@ public class ModuleBoundaryTests
 
         Assert.NotEmpty(infrastructure);
 
+        // The adapters project answers the module's ports over technology, so it is the
+        // one Sessions project that may reach into src/Infrastructure (local ADR 0074 §2).
         var sessions = Repository.ProjectsUnder("src", "Modules", "Sessions")
+            .Where(project => !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
+        Assert.Contains("Backlog.Modules.Sessions", sessions.Keys, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("Backlog.Modules.Sessions.UI", sessions.Keys, StringComparer.OrdinalIgnoreCase);
         Assert.Contains(abstractions, sessions.Keys, StringComparer.OrdinalIgnoreCase);
 
@@ -474,23 +485,28 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// The Sessions module's disk readers are an adapter under <c>src/Infrastructure</c>,
-    /// and its <c>.UI</c> project is a screen and nothing else.
+    /// The Sessions module's disk readers are its <c>.Adapters</c> project, its rules
+    /// are its module, and its <c>.UI</c> project is a screen and nothing else.
     ///
     /// <para>The rules above let a <c>.UI</c> project take an adapter; none of them asks
     /// whether it <em>is</em> one, and for a while this one was — the transcript
     /// readers and the delivery-run stores sat in
-    /// <c>Backlog.Modules.Sessions.UI/Adapters</c>. They are
-    /// <c>Backlog.Infrastructure.Sessions</c> now, composed by the two hosts. This pins
-    /// both halves: the folder is gone and no file in the screen project opens a file or
-    /// starts a process, and the adapter exists, answers the module's published surface,
-    /// is composed by both hosts and is in the solution and its filter.</para>
+    /// <c>Backlog.Modules.Sessions.UI/Adapters</c>. They moved to
+    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0074:
+    /// the rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
+    /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>,
+    /// the rest into <c>Backlog.Modules.Sessions.Adapters</c>, composed by the two hosts.
+    /// This pins it: the folder is gone and no file in the screen project opens a file or
+    /// starts a process; the rules sit in the module; the adapter exists beside the
+    /// module, answers its published surface, is composed by both hosts and is in the
+    /// solution and its filter; and <c>Backlog.Infrastructure.Sessions</c> is gone.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Sessions_UI_is_a_screen_and_Backlog_Infrastructure_Sessions_is_its_adapter()
+    public void Backlog_Modules_Sessions_UI_is_a_screen_and_Backlog_Modules_Sessions_Adapters_is_its_adapter()
     {
-        const string adapter = "Backlog.Infrastructure.Sessions";
-        const string adapterTests = "Backlog.Infrastructure.Sessions.UnitTests";
+        const string module = "Backlog.Modules.Sessions";
+        const string adapter = "Backlog.Modules.Sessions.Adapters";
+        const string adapterTests = "Backlog.Modules.Sessions.Adapters.UnitTests";
 
         var screen = new DirectoryInfo(Path.Combine(
             Repository.Root.FullName, "src", "Modules", "Sessions", "Backlog.Modules.Sessions.UI"));
@@ -514,15 +530,34 @@ public class ModuleBoundaryTests
             offenders.Count == 0,
             "Backlog.Modules.Sessions.UI reads the disk or starts a process: " + string.Join(", ", offenders));
 
-        var infrastructure = Repository.ProjectsUnder("src", "Infrastructure")
+        Assert.DoesNotContain(
+            Repository.ProjectsUnder("src", "Infrastructure"),
+            project => Path.GetFileNameWithoutExtension(project.Name) == "Backlog.Infrastructure.Sessions");
+
+        var sessions = Repository.ProjectsUnder("src", "Modules", "Sessions")
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
-        Assert.True(infrastructure.ContainsKey(adapter), $"{adapter} is not under src/Infrastructure.");
+        Assert.True(sessions.ContainsKey(module), $"{module} is not under src/Modules/Sessions.");
+        Assert.True(sessions.ContainsKey(adapter), $"{adapter} is not under src/Modules/Sessions.");
 
-        var references = Repository.ReferencedProjectNames(infrastructure[adapter]).ToList();
+        // Which question to ask, how a question is relayed and when an alert is raised
+        // are the module's rules (local ADR 0074 §3), never an adapter's.
+        foreach (var rule in new[] { "ValidationQuestions.cs", "SessionAlertPublisher.cs", "QuestionRelayEscalation.cs", "CapacityReader.cs" })
+        {
+            Assert.True(
+                File.Exists(Path.Combine(sessions[module].DirectoryName!, rule)),
+                $"{rule} is a Sessions rule, so it belongs in {module}.");
+            Assert.False(
+                File.Exists(Path.Combine(sessions[adapter].DirectoryName!, rule)),
+                $"{rule} is a Sessions rule, so it does not belong in {adapter}.");
+        }
 
+        var references = Repository.ReferencedProjectNames(sessions[adapter]).ToList();
+
+        Assert.Contains(module, references, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("Backlog.Modules.Sessions.Abstractions", references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("Backlog.Modules.Sessions.UI", references, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(sessions[module]), StringComparer.OrdinalIgnoreCase);
 
         foreach (var host in new[] { ("src", "App", "Backlog.Desktop"), ("src", "Harness", "Backlog.Desktop.WebHarness") })
         {
@@ -535,7 +570,7 @@ public class ModuleBoundaryTests
         var solution = Repository.SolutionProjects();
         var filter = File.ReadAllText(Path.Combine(Repository.Root.FullName, "Backlog.WithoutAppHeads.slnf"));
 
-        foreach (var name in new[] { adapter, adapterTests })
+        foreach (var name in new[] { module, adapter, adapterTests })
         {
             Assert.Contains($"\\{name}.csproj\"", solution, StringComparison.Ordinal);
             Assert.Contains($"\\\\{name}.csproj\"", filter, StringComparison.Ordinal);
@@ -1019,6 +1054,13 @@ public class ModuleBoundaryTests
     /// sits under <c>src/Modules</c> because that is the context it serves, not
     /// because it is a module.</para>
     /// </summary>
+    private static bool IsAdapters(FileInfo project) =>
+        project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsPublishedSurface(string reference) =>
+        reference.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
+        || reference.Contains(".Contracts.", StringComparison.OrdinalIgnoreCase);
+
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project) && !IsHost(project));

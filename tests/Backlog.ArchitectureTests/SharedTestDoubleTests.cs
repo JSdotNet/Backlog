@@ -184,7 +184,9 @@ public partial class SharedTestDoubleTests
             .Where(project => project.Directory!
                 .EnumerateFiles("*.cs", SearchOption.AllDirectories)
                 .Where(file => !Generated(file))
-                .Any(file => Regex.IsMatch(File.ReadAllText(file.FullName), $@"\bnew\s+{name}\b|\b{name}\s*[\(\{{<\[.,;)]")))
+                // Constructed, called, passed, or the type of a field or local that a
+                // target-typed new() initialises, which names the double only there.
+                .Any(file => Regex.IsMatch(File.ReadAllText(file.FullName), $@"\bnew\s+{name}\b|\b{name}\s*[\(\{{<\[.,;)]|\b{name}\s+\w+\s*[=;]")))
             .Select(project => project.Directory!.Name)
             .Order(StringComparer.Ordinal)
             .ToList();

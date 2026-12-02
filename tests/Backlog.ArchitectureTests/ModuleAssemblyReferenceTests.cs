@@ -177,7 +177,11 @@ public class ModuleAssemblyReferenceTests
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project)
-                           && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase));
+                           && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase)
+                           // A context's .Adapters project answers its ports over technology
+                           // by design (local ADR 0074 §2); InfrastructureKnowsNoContextTests
+                           // holds what it may reference.
+                           && !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase));
 
     private static DirectoryInfo BuildOutputOf(FileInfo project) =>
         new(Path.Combine(project.DirectoryName!, "bin", Configuration, TargetFramework));
