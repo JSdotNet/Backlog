@@ -8,6 +8,8 @@
                      Copilot spend, devbook drift issues
       Claude/        Claude spend
       AzureFoundry/  Azure Foundry spend
+      FileSystem/    the workspace's own readers and this device's insight
+                     settings: spend budgets and the weekly usage resets
     InsightsAdaptersRegistration is the one call the composition roots make.
     The provider projects keep only their clients and see no module.
   -->

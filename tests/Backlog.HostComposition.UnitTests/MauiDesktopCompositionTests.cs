@@ -639,6 +639,30 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
+    /// The two ports the head forwards to a registration of another project's
+    /// (local ADR 0074 §2): Sync's GitHub settings replication, answered by
+    /// Repositories' adapters over the one settings store, and the devbook database
+    /// refresher the Brain watches through, which must be the very refresher the
+    /// Devbook panes rebuild with. The sync client takes the replication port as
+    /// optional, so a head that dropped <c>AddGitHubSettingsReplication()</c> would
+    /// build, start and quietly stop carrying the registry between devices; and a
+    /// second refresher would watch the Brain with nobody reading what it built.
+    /// </summary>
+    [Fact]
+    public void The_maui_head_composes_the_github_settings_replication_and_forwards_the_devbook_refresher()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+
+        ForwardedPorts.AssertComposed(provider);
+    }
+
+    /// <summary>
     /// Every service the head's inline Devbook block used to register still resolves,
     /// now that <c>AddDevbookModule</c> registers them through the shared composition —
     /// and this head's choices survive the move: the domain store is one object per

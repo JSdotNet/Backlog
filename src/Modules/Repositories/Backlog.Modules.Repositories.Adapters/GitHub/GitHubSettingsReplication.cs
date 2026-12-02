@@ -3,7 +3,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Replication;
 
-namespace Backlog.Modules.Sync.Adapters.GitHub;
+namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
 /// <summary>
 /// The published <see cref="IGitHubSettingsReplication"/> port over the settings
@@ -18,9 +18,12 @@ namespace Backlog.Modules.Sync.Adapters.GitHub;
 /// file is.
 /// </para>
 /// <para>
-/// Here, in Sync's adapters, because the GitHub technology project references no
-/// module (local ADR 0074 §1). A singleton over the store singleton, so the
-/// subscription below never keeps anything alive past its time.
+/// Here, in Repositories' adapters, because the registry and the accounts are
+/// Repositories' and the GitHub technology project references no module (local
+/// ADR 0074 §1 and §2), the way Work's adapters answer the task replication port.
+/// Not in Sync's adapters, which every head composes: the phone would then carry
+/// the GitHub assembly for a port it never registers. A singleton over the store
+/// singleton, so the subscription below never keeps anything alive past its time.
 /// </para>
 /// </summary>
 internal sealed class GitHubSettingsReplication : IGitHubSettingsReplication

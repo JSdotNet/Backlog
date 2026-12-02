@@ -1,10 +1,10 @@
-using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.SharedKernel;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The named weekly usage resets on disk, on <see cref="WorkingHoursSettingsStoreTests"/>'
+/// The named weekly usage resets on disk, on <c>WorkingHoursSettingsStoreTests</c>'
 /// terms: nothing until somebody says, what survives a restart, what a file written
 /// before there could be more than one reset reads as, and what removing the last one
 /// leaves behind — no file, so a fresh store answers nothing rather than a stale

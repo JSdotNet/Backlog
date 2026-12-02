@@ -1,11 +1,10 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Sync.Adapters.Extensions;
-using Backlog.Modules.Sync.Adapters.GitHub;
+using Backlog.Modules.Repositories.Adapters.GitHub;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests.GitHub;
+namespace Backlog.Modules.Repositories.Adapters.UnitTests.GitHub;
 
 /// <summary>
 /// What a host that composes the GitHub adapter gets for calling

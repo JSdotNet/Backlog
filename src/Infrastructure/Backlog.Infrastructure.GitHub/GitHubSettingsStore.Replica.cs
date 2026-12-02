@@ -53,12 +53,18 @@ public sealed partial class GitHubSettingsStore
     /// taken from another device, and never for a write that changed neither
     /// document. <see cref="Changed"/> is the notice every screen reloads on; this
     /// one is for the sync loop alone.
+    /// <para>
+    /// This member, <see cref="ReadReplica"/> and <see cref="ApplyReplica"/> are
+    /// internal: the replication door in Repositories' adapters is their one caller,
+    /// through <c>InternalsVisibleTo</c>, so no screen or other adapter can write a
+    /// copy past the port.
+    /// </para>
     /// </summary>
-    public event Action? SharedDocumentChanged;
+    internal event Action? SharedDocumentChanged;
 
     /// <summary>The document as this device holds it, or null when it was never
     /// saved here or cannot be read.</summary>
-    public GitHubSharedCopy? ReadReplica(GitHubSharedDocument document) => document switch
+    internal GitHubSharedCopy? ReadReplica(GitHubSharedDocument document) => document switch
     {
         GitHubSharedDocument.Registry => LocalRegistryCopy().Copy,
         GitHubSharedDocument.Accounts => _accountsStamp is { } stamp
@@ -73,7 +79,7 @@ public sealed partial class GitHubSettingsStore
     /// an equal stamp and refused on an older one, neither writing anything; and a
     /// later one taken, at its own stamp.
     /// </summary>
-    public ReplicaOutcome ApplyReplica(GitHubSharedDocument document, GitHubSharedCopy inbound)
+    internal ReplicaOutcome ApplyReplica(GitHubSharedDocument document, GitHubSharedCopy inbound)
     {
         ArgumentNullException.ThrowIfNull(inbound);
 

@@ -37,8 +37,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The builder stamps file states and shares the search expression the
-         reader's full-text query uses. -->
+    <!-- The builder stamps file states and loads the schema text by its resource
+         name. The search expression the reader's full-text query takes is built in
+         Devbook's adapters, its one caller. -->
     <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters" />
     <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters.UnitTests" />
   </ItemGroup>

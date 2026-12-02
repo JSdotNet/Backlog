@@ -205,7 +205,7 @@ public sealed class SettingsTasksMyDayTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(System.IO.Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new UsageResetSettingsStore(System.IO.Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(System.IO.Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(System.IO.Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new AzureFoundrySettingsStore(System.IO.Path.Combine(root, "azure", "azure-foundry.json")));

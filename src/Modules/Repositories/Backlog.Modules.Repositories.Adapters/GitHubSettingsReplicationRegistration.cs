@@ -1,13 +1,15 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Sync.Adapters.GitHub;
+using Backlog.Modules.Repositories.Adapters.GitHub;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Sync.Adapters.Extensions;
+namespace Backlog.Modules.Repositories.Adapters;
 
 /// <summary>The GitHub settings replication port's composition, for a head that
-/// composes the GitHub adapter.</summary>
+/// composes the GitHub adapter. Repositories answers it because the registry and the
+/// accounts it reads by are Repositories' own, the way Work's adapters answer the task
+/// replication port (local ADR 0074 §2).</summary>
 public static class GitHubSettingsReplicationRegistration
 {
     /// <summary>
