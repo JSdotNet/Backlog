@@ -83,17 +83,11 @@ public sealed record PlanSectionsView(
     private int Percent(int count) => (int)Math.Round(count * 100.0 / Total, MidpointRounding.AwayFromZero);
 }
 
-/// <summary>One plan folded to a line under the expanded one.</summary>
-/// <param name="Plan">The plan, as its rail row reads it.</param>
-/// <param name="Note">The line's note: its queue place, its ready and waiting counts, or
-/// that it is blocked.</param>
-public sealed record FoldedPlan(PlanRailPlan Plan, string Note);
-
 /// <summary>
 /// The Plans view's main column (local ADR 0072 §3;
 /// <c>.devbook/domain/work/requirements.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
-/// the selected plan read as Now, Next and Later, the other plans folded to one line
-/// each. Pure, over the plan entry states the Tasks state already derives.
+/// the selected plan read as Now, Next and Later. Pure, over the plan entry states the
+/// Tasks state already derives.
 /// </summary>
 public static partial class PlanSections
 {
@@ -210,50 +204,6 @@ public static partial class PlanSections
         var (last, number) = merged[^1];
 
         return $"{count} — {merged.Count.ToString(CultureInfo.InvariantCulture)} merged into {branch} · last: {last.Number}, PR #{number!.Value.ToString(CultureInfo.InvariantCulture)}";
-    }
-
-    /// <summary>The plans folded under the expanded one, in the rail's order, each with its note.</summary>
-    /// <param name="plans">The rail's plans.</param>
-    /// <param name="selectedTag">The expanded plan's tag, left out.</param>
-    /// <param name="countsOf">How many of a plan's entries read under Next and how many
-    /// wait, by tag.</param>
-    public static IReadOnlyList<FoldedPlan> Folded(
-        IReadOnlyList<PlanRailPlan> plans,
-        string? selectedTag,
-        Func<string, (int Ready, int Waiting)> countsOf)
-    {
-        ArgumentNullException.ThrowIfNull(plans);
-        ArgumentNullException.ThrowIfNull(countsOf);
-
-        return
-        [
-            .. plans
-                .Where(plan => !string.Equals(plan.Tag, selectedTag, StringComparison.OrdinalIgnoreCase))
-                .Select(plan =>
-                {
-                    var (ready, waiting) = countsOf(plan.Tag);
-
-                    return new FoldedPlan(plan, FoldedNote(plan, ready, waiting));
-                })
-        ];
-    }
-
-    /// <summary>A folded plan's note: <c>Queued · 1st up next</c>, <c>Plan session
-    /// running</c>, <c>Blocked</c> — <c>Blocked · &lt;impediment&gt;</c> when an open
-    /// impediment is linked — or its ready and waiting counts — ready as Next
-    /// reads it, so an entry waiting on another is counted waiting, not ready.</summary>
-    public static string FoldedNote(PlanRailPlan plan, int ready, int waiting)
-    {
-        ArgumentNullException.ThrowIfNull(plan);
-
-        return plan.State switch
-        {
-            PlanRunState.Running => "Plan session running",
-            PlanRunState.Queued => plan.QueuePlace > 0 ? $"Queued · {PlanRail.Ordinal(plan.QueuePlace)} up next" : "Queued",
-            PlanRunState.Blocked => waiting > 0 ? $"{plan.StateTitle} · {waiting.ToString(CultureInfo.InvariantCulture)} waiting" : plan.StateTitle,
-            PlanRunState.Draft => "Draft",
-            _ => $"{ready.ToString(CultureInfo.InvariantCulture)} ready · {waiting.ToString(CultureInfo.InvariantCulture)} waiting",
-        };
     }
 
     /// <summary>How a line names an entry: <c>#14</c> off a title numbered

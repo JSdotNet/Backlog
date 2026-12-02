@@ -50,7 +50,7 @@ public partial class TasksPane
     /// <summary>
     /// Puts the state's Flat scope in step with the view. Entering Flat lets go of the
     /// scopes its bar draws no control for — Ready in a plan, Next actions and its area,
-    /// and the rail's plan or Unplanned — so nothing narrows the list out of sight;
+    /// and the rail's plan — so nothing narrows the list out of sight;
     /// leaving it lets go of In the queue.
     /// </summary>
     private void SyncFlatScope()
@@ -136,10 +136,22 @@ public partial class TasksPane
         }
     }
 
+    /// <summary>How many open entries are in no plan, off the rows the repository scope leaves in view.</summary>
+    private int UnplannedOpenCount =>
+        State.ScopedRows.Count(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row));
+
+    /// <summary>
+    /// Select → new plan, on Flat's heading (local ADR 0072 §3). Promote to plan was
+    /// dropped (local ADR 0020 §7), so this is the way the pane already files entries
+    /// under a plan: selection on over Flat's unplanned entries, the picked rows then
+    /// made a plan through the selection's Make a plan.
+    /// </summary>
+    private void OnSelectForNewPlan() => State.SetSelectionMode(true);
+
     /// <summary>The Flat list's heading: how many open entries are in no plan, and the
     /// one way a plan entry joins them.</summary>
     private string FlatHeadingText =>
-        $"Unplanned {State.ScopedRows.Count(row => !row.IsPreviewCompleted && TasksDesktopState.IsUnplanned(row))} · plan entries only from My Day";
+        $"Unplanned {UnplannedOpenCount} · plan entries only from My Day";
 
     /// <summary>The Flat list's footer.</summary>
     private string FlatFooterText =>

@@ -999,31 +999,110 @@ The Tasks list SHALL open on Plans in a window that never chose, and SHALL reope
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanRailTests.The_rail_lists_My_Day_Now_each_plan_and_Unplanned_in_order_with_their_counts, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_Now_and_each_plan_in_order_with_their_counts_and_no_My_Day_or_Unplanned, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
 ```
 
-The Plans view SHALL list on its rail My Day, Now across plans, each plan with a progress line, its done and total entry counts and its run state as text, and Unplanned with its count, in that order.
+The Plans view SHALL list on its rail Now across plans and each plan with a progress line, its done and total entry counts and its run state as text, in that order, and no My Day or Unplanned item.
 
 #### Scenario: Plans in view
 
 - **Given** the plan `+zero-trust-auth` has 8 of 24 entries done and a running plan session, the plan `+gtd-para` is queued second, and 172 open entries carry no plan
 - **When** the person opens the Plans view
-- **Then** the rail lists My Day, Now across plans, `zero-trust-auth` with "8/24" and "Running", `gtd-para` with "Queued 2nd", and Unplanned with 172
+- **Then** the rail lists Now across plans, `zero-trust-auth` with "8/24" and "Running", and `gtd-para` with "Queued 2nd", and no My Day or Unplanned item
 
 ### Requirement: The selected plan reads as Now, Next and Later
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.The_other_plans_fold_to_a_line_each_with_their_note, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanSectionsTests.Unplanned_closes_the_column_and_Select_new_plan_picks_from_it]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_and_the_rail_lists_no_Unplanned]
 ```
 
-The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, followed by every other plan folded to one line and then the unplanned entries.
+The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, and nothing else in the main column.
 
 #### Scenario: A plan mid-run
 
 - **Given** the plan `+zero-trust-auth` has three entries in a session, three ready, ten waiting of which #20 waits on #14 and #17, and eight done
 - **When** the person selects it on the rail
-- **Then** Now lists the three entries in a session with their stages, Next lists the three ready ones, Later reads "10 waiting — next to unlock: #20 when #14 and #17 land" and "8 done" on two lines, and the other plans follow folded to one line each before Unplanned
+- **Then** Now lists the three entries in a session with their stages, Next lists the three ready ones, and Later reads "10 waiting — next to unlock: #20 when #14 and #17 land" and "8 done" on two lines
+
+#### Scenario: The other plans stay on the rail
+
+- **Given** the plans `+zero-trust-auth` and `+gtd-para`, and open entries that carry no plan
+- **When** the person selects `zero-trust-auth` on the rail
+- **Then** the main column holds no line for `gtd-para` and no unplanned entry, `gtd-para` is still listed on the rail, and the rail holds no Unplanned item
+
+### Requirement: Flat starts a plan from the unplanned work
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_new_plan_in_Flat_turns_selection_on_over_the_unplanned_entries]
+```
+
+The Flat view SHALL offer the Select → new plan action that turns a selection of the unplanned entries into a plan, and the plan rail SHALL list plans only.
+
+#### Scenario: Starting a plan from the unplanned work
+
+- **Given** the Flat view
+- **When** the person presses Select → new plan
+- **Then** selection turns on over the unplanned entries, ready to make a new plan of the ones picked
+
+### Requirement: A done entry in a plan shows a settled badge
+
+```meta
+type: requirement
+related: [.devbook/design/color-scheme.md#badge-and-chip-tones]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_done_row_in_a_plan_wears_the_settled_badge_and_an_open_one_the_text]
+```
+
+A task row in a plan SHALL show the state Done as a filled badge in the settled tone, and every other state as coloured text.
+
+#### Scenario: A done and a ready entry
+
+- **Given** the selected plan holds a Done entry and a Ready entry
+- **When** the person opens the done line and looks at both rows
+- **Then** the Done row shows a filled green Done badge, and the Ready row reads "Ready" as coloured text
+
+### Requirement: A task row in a plan shows its latest pull request
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_plan_row_shows_its_latest_pull_request_and_the_rest_as_a_count_beside_the_row_button]
+```
+
+A task row in a plan SHALL show its latest pull request, merged or open, and a +n count of its other pull requests, as the pull request links on a list row do, and a plan's own line SHALL show none.
+
+#### Scenario: An entry with three pull requests
+
+- **Given** a plan entry linked to three pull requests, the latest of them #2158
+- **When** the person views the plan
+- **Then** the entry's row shows #2158 and "+2", and the plan's heading and rail row show no pull request
+
+#### Scenario: An entry with no pull request
+
+- **Given** a plan entry linked to no pull request
+- **When** the person views the plan
+- **Then** the entry's row shows no pull request link
+
+### Requirement: A task row in a plan is checked off like any task
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Ticking_a_plan_row_finishes_it_without_opening_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Unticking_a_finished_plan_row_reopens_it_without_opening_it]
+```
+
+A task row in a plan SHALL carry the check-off box a task without a plan carries, where ticking it finishes the entry, unticking a Done entry reopens it, and pressing it does not open the entry.
+
+#### Scenario: Ticking a plan entry off
+
+- **Given** a Ready entry in the selected plan
+- **When** the person ticks its box
+- **Then** the entry is Done, and the entry is not opened
+
+#### Scenario: Unticking a done plan entry
+
+- **Given** a Done entry in the selected plan, ticked off on a day or moved to Done with no completion date
+- **When** the person unticks its box
+- **Then** the completion date is cleared, a Done status moves back to Ready, and the entry is not opened
 
 ### Requirement: The Flat view lists the unplanned work
 
