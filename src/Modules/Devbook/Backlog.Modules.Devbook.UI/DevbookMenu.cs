@@ -1,3 +1,4 @@
+using Backlog.Infrastructure.Devbook.Chapters;
 using Backlog.Infrastructure.GitHub;
 
 using Backlog.Modules.Devbook.Abstractions;
@@ -290,7 +291,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
         // the outline per area, which is small — but the pane awaits it on the
         // dispatcher, and in the desktop host that is the UI thread, so even a
         // small walk there is a pane that opens a beat late.
-        return await Task.Run(() =>
+        return await Task.Run(async () =>
         {
             if (string.Equals(areaKey, "instructions", StringComparison.OrdinalIgnoreCase))
             {
@@ -302,7 +303,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             // the generated titles are both settled here and handed down the walk.
             var outline = DevbookMenuOutline.Read(fullPath, areaKey);
             var children = EnumerateChildren(tree, fullPath, fullPath, areaKey, outline, cancellationToken, domainUnits: domainUnits);
-            if (domainUnits) children = WithContextMapRow(tree, children, fullPath, areaKey);
+            if (domainUnits) children = await WithContextMapRowAsync(tree, children, fullPath, areaKey, cancellationToken).ConfigureAwait(false);
             return new DevbookMenuNode(areaKey, folder.DisplayName, folder.Key, DevbookMenuNodeKind.Folder, areaKey, children, true);
         }, cancellationToken).ConfigureAwait(false);
     }
@@ -509,19 +510,72 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// The Domain area's Context map row, kept once <c>context-map.md</c> is gone:
     /// devbook contract 39 moves the map into the C4 workspace, and the page that
     /// draws it reads the workspace (<see cref="DomainContextMapSource"/>), so the row
-    /// opens the same page on the same path with no file behind it. Only a folder
-    /// holding a bounded context, with the architecture folder's workspace beside it,
-    /// gets one: a domain folder that never had a map is not opened on an empty one.
+    /// opens the same page on the same path with no file behind it. Only a folder with
+    /// a map to draw gets one: the architecture folder's workspace beside it, two
+    /// bounded contexts or more — one is a map of one card — and one of them naming its
+    /// element in <c>c4</c>.
     /// </summary>
-    private static IReadOnlyList<DevbookMenuNode> WithContextMapRow(IDevbookFileTree tree, IReadOnlyList<DevbookMenuNode> children, string root, string areaKey)
+    private static async Task<IReadOnlyList<DevbookMenuNode>> WithContextMapRowAsync(
+        IDevbookFileTree tree,
+        IReadOnlyList<DevbookMenuNode> children,
+        string root,
+        string areaKey,
+        CancellationToken cancellationToken)
     {
         const string file = "context-map.md";
         if (children.Any(child => string.Equals(child.Path, file, StringComparison.OrdinalIgnoreCase))) return children;
-        if (!children.Any(child => child.Kind == DevbookMenuNodeKind.Folder)) return children;
-        if (!HasWorkspaceBeside(tree, root)) return children;
+        var contexts = children.Where(child => IsBoundedContext(tree, root, child)).ToList();
+        if (contexts.Count < 2 || !HasWorkspaceBeside(tree, root)) return children;
+        if (!await AnyMayNameElementAsync(contexts, root, cancellationToken).ConfigureAwait(false)) return children;
 
         var path = Path.Combine(root, file);
         return [new DevbookMenuNode(Key(root, path), FileLabel(path, areaKey), file, DevbookMenuNodeKind.File, areaKey, [], true), .. children];
+    }
+
+    /// <summary>Whether a row of the Domain root is a bounded context: a folder with a
+    /// chapter in it, whether or not the chapter draws a row. A dot-folder is an
+    /// editor's or a sync client's, and the walk lists no underscored one.</summary>
+    private static bool IsBoundedContext(IDevbookFileTree tree, string root, DevbookMenuNode node)
+    {
+        if (node.Kind != DevbookMenuNodeKind.Folder || node.Path.StartsWith('.')) return false;
+
+        try
+        {
+            // A context with a context.md has that file's path, not the folder's.
+            return tree.EnumerateFiles(Path.Combine(root, node.Path.Split('/')[0]), "*.md").Any();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Whether a context's <c>context.md</c> names an element in its file-level
+    /// <c>c4</c>, read until one does — or may: a file that will not read, as a branch's
+    /// listed but not yet fetched one, rules nothing out. Read from the chapters because
+    /// no listing holds the field, and only once <c>context-map.md</c> is gone.
+    /// </summary>
+    private static async Task<bool> AnyMayNameElementAsync(IEnumerable<DevbookMenuNode> contexts, string root, CancellationToken cancellationToken)
+    {
+        var unread = false;
+
+        // A context's row opens its context.md when it has one.
+        foreach (var context in contexts.Where(context => IsContextMarkdown(context.Path)))
+        {
+            try
+            {
+                var text = await DevbookChapterFileReader.Disk.ReadAllTextAsync(Path.Combine(root, context.Path), cancellationToken).ConfigureAwait(false);
+                var title = DevbookMarkdownParser.ReadHeadings(text).FirstOrDefault(heading => heading.Level == 1);
+                if (title is { Metadata.C4.Count: > 0 }) return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                unread = true;
+            }
+        }
+
+        return unread;
     }
 
     /// <summary>Whether the architecture folder beside a domain folder holds

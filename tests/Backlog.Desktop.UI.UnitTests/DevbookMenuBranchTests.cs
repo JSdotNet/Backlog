@@ -45,6 +45,25 @@ public sealed class DevbookMenuBranchTests : IDisposable
         Assert.Equal(["color-scheme.md"], design.Children.Select(node => node.Path));
     }
 
+    /// <summary>Which contexts name a C4 element is in files a branch has only listed:
+    /// with two contexts and a workspace the Context Map row stays, and with one
+    /// there is no map whatever it names.</summary>
+    [Theory]
+    [InlineData(true, ".domain/inbox/context.md", ".domain/tasks/context.md")]
+    [InlineData(false, ".domain/inbox/context.md")]
+    public async Task A_branch_whose_contexts_are_not_fetched_keeps_the_context_map_row_for_two_or_more(bool kept, params string[] contexts)
+    {
+        var source = new IndexedBranchSource(BranchRoot, [".arc42/workspace.dsl", .. contexts]);
+
+        var tree = await new DevbookMenu(source).LoadAsync(["domain"], "backlog", TestContext.Current.CancellationToken);
+
+        Assert.False(Directory.Exists(BranchRoot));
+        var domain = Assert.Single(tree.Roots);
+        Assert.True(domain.Available);
+        Assert.Equal(kept, domain.Children.Any(node => node.Path == "context-map.md"));
+        Assert.Empty(source.ContentPrepared);
+    }
+
     /// <summary>Listing is what a menu asks for, and only listing: a chapter is
     /// fetched when a panel opens the area, never to draw the rail.</summary>
     [Fact]
