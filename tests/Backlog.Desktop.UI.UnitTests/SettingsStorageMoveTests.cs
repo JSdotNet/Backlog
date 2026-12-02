@@ -11,6 +11,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

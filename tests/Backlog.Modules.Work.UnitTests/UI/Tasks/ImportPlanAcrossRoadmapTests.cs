@@ -4,7 +4,7 @@ using Backlog.Infrastructure.FileSystem.Calendar;
 using Backlog.Infrastructure.FileSystem.Roadmap;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;

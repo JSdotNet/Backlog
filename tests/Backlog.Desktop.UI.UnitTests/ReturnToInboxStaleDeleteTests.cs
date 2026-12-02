@@ -1,8 +1,8 @@
 using Backlog.Infrastructure.FileSystem.Inbox;
 using Backlog.Infrastructure.FileSystem.Roadmap;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Sqlite.Inbox;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;

@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Inbox;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Infrastructure.Sync;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
@@ -19,6 +19,7 @@ using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

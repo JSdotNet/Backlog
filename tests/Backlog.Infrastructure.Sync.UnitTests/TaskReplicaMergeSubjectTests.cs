@@ -3,6 +3,7 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Tests;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.Sync.UnitTests;
 

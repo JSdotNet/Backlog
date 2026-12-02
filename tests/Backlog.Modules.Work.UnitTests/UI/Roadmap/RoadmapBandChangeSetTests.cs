@@ -115,7 +115,7 @@ public sealed class RoadmapBandChangeSetTests : RoadmapBandHarness
     /// from the database the band's store writes.</summary>
     private async Task<IReadOnlyList<JournalRow>> ReadAsync()
     {
-        var path = SqliteTaskRepository.DatabasePathFor(Settings.RootDirectory);
+        var path = SqliteDatabaseFile.PathFor(Settings.RootDirectory);
         if (!File.Exists(path)) return [];
 
         await using var connection = new SqliteConnection($"Data Source={path};Pooling=False");

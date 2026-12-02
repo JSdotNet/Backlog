@@ -1346,7 +1346,7 @@ The system SHALL leave every suggestion alone when a digit is typed into a field
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_dismissed_suggestion_is_recorded_and_does_not_come_back_after_a_reload, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteInboxRepositoryTests.The_suggestions_a_reader_turned_down_come_back_with_the_item]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_dismissed_suggestion_is_recorded_and_does_not_come_back_after_a_reload, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.SqliteInboxRepositoryTests.The_suggestions_a_reader_turned_down_come_back_with_the_item]
 ```
 
 The system SHALL record a suggestion the reader turns down on the item and never offer it for that item again.

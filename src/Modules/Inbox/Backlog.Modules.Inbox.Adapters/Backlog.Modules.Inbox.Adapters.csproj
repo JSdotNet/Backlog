@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Inbox's adapters (local ADR 0074 §2): the SQLite repository behind its items, lists and groups, the inbox_* tables in backlog.db.
+
+    The tables are the context's own (inherited ADR 0014) and keep their names (local
+    ADR 0074 §6); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context. The module sees none of
+    this project, so the edge runs from here to the module and never back.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Inbox.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Inbox.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The module: the aggregates these rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+  </ItemGroup>
+
+</Project>

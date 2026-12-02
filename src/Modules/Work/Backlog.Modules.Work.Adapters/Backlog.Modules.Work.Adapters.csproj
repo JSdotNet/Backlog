@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Work's adapters (local ADR 0074 §2): the SQLite repositories behind its tasks and its stored roadmap plan, the tasks and work_plan tables in backlog.db, and the task store's answer to Notifications' startup probe.
+
+    The tables are the context's own (inherited ADR 0014) and keep their names (local
+    ADR 0074 §6); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context. The module sees none of
+    this project, so the edge runs from here to the module and never back.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Work.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Work.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The module: the aggregates these rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- INotifications and INotificationSubjectProbe: the task store is where a task's end is
+         noticed, so it closes the notifications about that task and answers the startup
+         probe. The published surface only, never the module. -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

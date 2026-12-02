@@ -1,6 +1,6 @@
-using Backlog.Infrastructure.Sqlite.Events;
-using Backlog.Infrastructure.Sqlite.Inbox;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 

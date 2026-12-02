@@ -6,7 +6,7 @@ using System.Net.Http.Json;
 using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Infrastructure.Sqlite.Goals;
+using Backlog.Modules.Goals.Adapters.Sqlite;
 using Backlog.Modules.Goals.DomainModels;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;

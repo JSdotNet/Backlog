@@ -66,11 +66,11 @@ public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, Tim
         }
     }
 
-    private string DatabasePath => SqliteTaskRepository.DatabasePathFor(_currentRootDirectory());
+    private string DatabasePath => SqliteDatabaseFile.PathFor(_currentRootDirectory());
 
     private async Task<JournalRevision> RecordAsync(string kind, string id, string? before, string? after)
     {
-        await using var connection = await SqliteTaskRepository.OpenForJournalAsync(DatabasePath, CancellationToken.None).ConfigureAwait(false);
+        await using var connection = await SqliteJournal.OpenAsync(DatabasePath, CancellationToken.None).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync().ConfigureAwait(false);
 
         var changeSet = ChangeContext.Current;
@@ -151,7 +151,7 @@ public sealed class SqliteDocumentJournal(Func<string> currentRootDirectory, Tim
 
     private async Task WithdrawAsync(JournalRevision revision)
     {
-        await using var connection = await SqliteTaskRepository.OpenForJournalAsync(DatabasePath, CancellationToken.None).ConfigureAwait(false);
+        await using var connection = await SqliteJournal.OpenAsync(DatabasePath, CancellationToken.None).ConfigureAwait(false);
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync().ConfigureAwait(false);
 
         await using (var command = connection.CreateCommand())

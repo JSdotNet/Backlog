@@ -1,13 +1,14 @@
-using Backlog.Infrastructure.Sqlite.Events;
-using Backlog.Infrastructure.Sqlite.Inbox;
-using Backlog.Infrastructure.Sqlite.Goals;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Events;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Goals;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -24,7 +25,7 @@ public sealed class SqliteRegistrationTests
     {
         var root = Path.Combine(Path.GetTempPath(), "backlog-sqlite-registration", Guid.NewGuid().ToString("N"));
         var services = new ServiceCollection();
-        services.AddSqlite(_ => root);
+        services.AddBacklogSqlite(_ => root);
 
         var descriptor = Assert.Single(services, d => d.ServiceType == typeof(ITaskRepository));
         Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
@@ -38,7 +39,7 @@ public sealed class SqliteRegistrationTests
     public void One_roadmap_store_answers_both_of_its_ports()
     {
         var services = new ServiceCollection();
-        services.AddSqlite(_ => Path.GetTempPath());
+        services.AddBacklogSqlite(_ => Path.GetTempPath());
 
         Assert.All(
             services.Where(d => d.ServiceType == typeof(IRoadmapPlanRepository)
@@ -57,7 +58,7 @@ public sealed class SqliteRegistrationTests
     public void One_inbox_store_answers_both_of_its_ports()
     {
         var services = new ServiceCollection();
-        services.AddSqlite(_ => Path.GetTempPath());
+        services.AddBacklogSqlite(_ => Path.GetTempPath());
 
         Assert.All(
             services.Where(d => d.ServiceType == typeof(IInboxItemRepository)
@@ -76,7 +77,7 @@ public sealed class SqliteRegistrationTests
     public void One_goal_store_answers_both_of_its_ports()
     {
         var services = new ServiceCollection();
-        services.AddSqlite(_ => Path.GetTempPath());
+        services.AddBacklogSqlite(_ => Path.GetTempPath());
 
         Assert.All(
             services.Where(d => d.ServiceType == typeof(IGoalRepository)
@@ -95,7 +96,7 @@ public sealed class SqliteRegistrationTests
     public void One_impediment_store_answers_both_of_its_ports()
     {
         var services = new ServiceCollection();
-        services.AddSqlite(_ => Path.GetTempPath());
+        services.AddBacklogSqlite(_ => Path.GetTempPath());
 
         Assert.All(
             services.Where(d => d.ServiceType == typeof(IImpedimentRepository)
@@ -114,7 +115,7 @@ public sealed class SqliteRegistrationTests
     public void The_notification_store_is_one_rooted_singleton()
     {
         var services = new ServiceCollection();
-        services.AddSqlite(_ => Path.GetTempPath());
+        services.AddBacklogSqlite(_ => Path.GetTempPath());
 
         var descriptor = Assert.Single(services, d => d.ServiceType == typeof(Backlog.Modules.Notifications.INotificationRepository));
         Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
@@ -122,7 +123,7 @@ public sealed class SqliteRegistrationTests
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>();
-        Assert.IsType<Backlog.Infrastructure.Sqlite.Notifications.RootedSqliteNotificationRepository>(store);
+        Assert.IsType<Backlog.Modules.Notifications.Adapters.Sqlite.RootedSqliteNotificationRepository>(store);
         Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>());
     }
 
@@ -132,7 +133,7 @@ public sealed class SqliteRegistrationTests
     public void The_knowledge_event_and_event_series_stores_are_each_one_rooted_singleton()
     {
         var services = new ServiceCollection();
-        services.AddSqlite(_ => Path.GetTempPath());
+        services.AddBacklogSqlite(_ => Path.GetTempPath());
 
         Assert.Equal(ServiceLifetime.Singleton, Assert.Single(services, d => d.ServiceType == typeof(IKnowledgeEventRepository)).Lifetime);
         Assert.Equal(ServiceLifetime.Singleton, Assert.Single(services, d => d.ServiceType == typeof(IEventSeriesRepository)).Lifetime);

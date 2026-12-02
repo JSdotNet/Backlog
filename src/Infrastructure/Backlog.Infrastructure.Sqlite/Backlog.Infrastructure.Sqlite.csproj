@@ -1,66 +1,46 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Cross-cutting SQLite adapter: the canonical local store for Work's
-    tasks and stored plan, for Goals' goals
-    and impediments, for the Inbox's items, lists and groups, for Notifications'
-    notifications, and for Events' knowledge events and event series. Implements
-    ports declared by those modules; no module may reference this project except
-    through its own port interfaces.
+    SQLite, the technology (local ADR 0074 §1): the backlog.db file every context's
+    tables share, the way into it (SqliteSchema: the open, WAL, and the stamp that runs
+    an owner's setup once per definition, local ADR 0006), the pool, copying and
+    deleting the file, the bootstrap runner that sets every registered owner's tables up
+    in one order, and the change journal (local ADR 0071) - the change_sets and
+    revisions tables, the triggers' text, the read side and the restore.
 
-    One file, with an owner per table: tasks, work_plan, the goals_*,
-    inbox_* and events_* tables, notifications, and the Sessions context's
-    tables. Inherited ADR 0014 puts persistence in the hands of
-    the module that owns the data, so no adapter here reads, writes, or creates
-    another's table - what they share is a database file, not a schema. The one
-    shared table is the change journal's change_sets (local ADR 0071 §2): one change
-    set can span several owners' tables, so it belongs to none of them, and each
-    journalled write records its change set there through Changes/.
+    It references no module. Each context's tables and the repositories over them live
+    in that context's Backlog.Modules.<Context>.Adapters/Sqlite; an owner registers its
+    setup as a SqliteBootstrap and its journalled document kinds as a
+    SqliteJournalledKind, which is how the shared journal reads and restores a row it
+    does not own. Inherited ADR 0014 puts persistence in the hands of the module that
+    owns the data, so no adapter reads, writes, or creates another's table - what they
+    share is a database file, not a schema. The one shared table set is the change
+    journal's: one change set can span several owners' tables, so it belongs to none.
 
-    It is a separate project from Backlog.Infrastructure.FileSystem on purpose.
-    That project holds the adapters that genuinely are files - the workspace
-    settings, the feature settings, the devbook folder resolver - and a
-    database inside a project called FileSystem would be misfiled.
+    It is a separate project from Backlog.Infrastructure.FileSystem on purpose. That
+    project holds the adapters that genuinely are files, and a database inside a
+    project called FileSystem would be misfiled.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.Sqlite</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <!-- Work's IRoadmapPlanRepository, answered under Roadmap/ by one
-         document row in the same database the tasks use. An adapter referencing a
-         module implementation is the normal direction; the module never sees this
-         project. -->
-    <!-- Goals' IGoalRepository and IImpedimentRepository, answered under Goals/
-         by the goals_goals and goals_impediments tables in the same database.
-         Same direction. -->
-    <ProjectReference Include="..\..\Modules\Goals\Backlog.Modules.Goals\Backlog.Modules.Goals.csproj" />
-    <!-- The Inbox module's two repository ports, answered under Inbox/ by three
-         tables in the same database. Same direction, same reasoning. -->
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <!-- The Sessions context's IClaudeApiRequestStore, answered under Sessions/ by the
-         claude_api_requests table in the same database. The context has no module
-         project, so the port comes from its abstractions; same direction otherwise. -->
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- Notifications' INotificationRepository, answered under Notifications/ by the
-         notifications table in the same database (local ADR 0039 §3). Same direction.
-         Its published INotifications too: the task store is where a task's end is
-         noticed, so it closes the notifications about that task. -->
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
-    <!-- Events' IKnowledgeEventRepository and IEventSeriesRepository, answered under
-         Events/ by the events_knowledge_events and events_series tables in the same
-         database (local ADR 0050 §2). Same direction. -->
-    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
+    <!-- The change journal's ports (IChangeJournal, IChangeRestore,
+         IDocumentRevisionJournal) and the MCP audit log's. -->
+    <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
+    <!-- The registration and the bootstrap worker's log; carries
+         Microsoft.Extensions.DependencyInjection. -->
+    <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The shared open (SqliteSchema) is internal to this project and asserted
-         directly, rather than only through whichever repository calls it. -->
+    <!-- The shared open (SqliteSchema) and the journal's internals are asserted
+         directly, rather than only through whichever repository calls them. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.Sqlite.UnitTests" />
   </ItemGroup>
 

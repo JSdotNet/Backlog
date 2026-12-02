@@ -2,7 +2,7 @@ using System.Reflection;
 
 using Backlog.Modules.Work.Services;
 using Backlog.Infrastructure.FileSystem.Tasks;
-using Backlog.Infrastructure.Sqlite.Sessions;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
