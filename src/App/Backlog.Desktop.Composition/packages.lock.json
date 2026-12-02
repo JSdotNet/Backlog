@@ -417,16 +417,6 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
-      "backlog.infrastructure.capture": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Capture": "[1.0.0, )",
-          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Microsoft.Extensions.Http": "[11.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )"
-        }
-      },
       "backlog.infrastructure.claude": {
         "type": "Project",
         "dependencies": {
@@ -556,6 +546,12 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
+      "backlog.infrastructure.web": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http": "[11.0.0, )"
+        }
+      },
       "backlog.modules.brain.abstractions": {
         "type": "Project",
         "dependencies": {
@@ -607,6 +603,17 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.capture.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Web": "[1.0.0, )",
+          "Backlog.Modules.Capture": "[1.0.0, )",
+          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )"
         }
       },
       "backlog.modules.capture.ui": {

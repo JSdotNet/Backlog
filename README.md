@@ -110,6 +110,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Inbox/Backlog.Modules.Inbox.UI` | Inbox's desktop face — the pane, its side menu of lists and groups, and the per-kind detail view |
 | `src/Modules/Capture/Backlog.Modules.Capture` | Capture module — the capture run over the monitored sources, the `ICaptureSourceAdapter` and `ICaptureDelivery` ports, and the deterministic capture ids that keep a rerun from capturing twice |
 | `src/Modules/Capture/Backlog.Modules.Capture.Abstractions` | The Capture module's published surface — the source settings, the run result and run log DTOs, `ICaptureRunner`, `ICaptureRunLog` and `ICaptureSourceSettings` |
+| `src/Modules/Capture/Backlog.Modules.Capture.Adapters` | Capture's adapters (local ADR 0074 §2) — the YouTube channel, website, event page and import-file sources behind `ICaptureSourceAdapter` over `Backlog.Infrastructure.Web`, the named client's resilience pipeline, the delivery into the Inbox over `IInboxIntake`, and the Events-flag source availability |
 | `src/Modules/Capture/Backlog.Modules.Capture.UI` | Capture's desktop face — the sources panel behind the Inbox's Capture button |
 | `src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions` | Devbook's published surface — `IDevbookFolderSource`, the configured-folder format, and the location a folder resolves to |
 | `src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI` | What the Devbook pane publishes to a mode from another context — the mode extension point, the atlas and Lobes, the scope, and the chapter content, editor and parser |
@@ -150,7 +151,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Infrastructure/Backlog.Infrastructure.AzureFoundry` | Cross-cutting adapter — the Azure Foundry chat client behind the AI assistant |
 | `src/Infrastructure/Backlog.Infrastructure.AzureMaps` | Events adapter — the Azure Maps geocoder an event's address is sent to on save, the Events map's tile source, and the sealed map key (local ADR 0061) |
 | `src/Infrastructure/Backlog.Infrastructure.GitHub` | Cross-cutting adapter — GitHub issue projection, pull request and issue activity with review detail, Copilot seats, and AI-credit billing |
-| `src/Infrastructure/Backlog.Infrastructure.Capture` | Cross-cutting adapter — the YouTube channel and website feed monitors behind `ICaptureSourceAdapter`, fetched through the named `capture-feeds` HTTP client with its own resilience pipeline, delivering new entries straight into the Inbox over `IInboxIntake` |
+| `src/Infrastructure/Backlog.Infrastructure.Web` | Technology project — fetching a page or feed through the named `capture-feeds` HTTP client, and reading what it says: Atom and RSS entries, a page's title, links and dates, its schema.org events, and a YouTube channel page's feed. Each reader returns its own model and knows no context (local ADR 0074) |
 | `src/Infrastructure/Backlog.Infrastructure.Mcp` | Cross-cutting adapter — the read-only MCP tools the desktop app and its harness publish, with no transport under them. See [ADR 0012](.devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md) |
 | `src/Infrastructure/Backlog.Infrastructure.Sync` | Cross-cutting adapter — the client side of sync: device pairing and credentials, and the task, session and annotation sync workers with their local sync state |
 | `src/Infrastructure/Backlog.Infrastructure.Cosmos` | Cross-cutting adapter — the sync service's Cosmos DB replicas behind the Sync module's ports: tasks, session records, annotations, devices and pairing codes. See [ADR 0005](.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) |
@@ -177,6 +178,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Aspire.ServiceDefaults.UnitTests` | Unit tests for the service defaults — how a clone, a worktree and a detached head are told apart |
 | `tests/Backlog.HostComposition.UnitTests` | Unit tests for how the hosts compose — the MCP server, the MCP and telemetry endpoint gates, and the web harness host |
 | `tests/Backlog.Modules.Inbox.UnitTests` | Unit tests for the Inbox module — the item and organizer aggregates, capture and intake, attachments, triage, and routing to the backlog |
+| `tests/Backlog.Modules.Capture.Adapters.UnitTests` | Unit tests for Capture's adapters — the YouTube, website, event page and import-file adapters, their registration, and delivery into the Inbox |
 | `tests/Backlog.Modules.Capture.UnitTests` | Unit tests for the Capture module — the capture run, the capture ids, and the source kinds |
 | `tests/Backlog.Modules.Sync.UnitTests` | Unit tests for the Sync module — device pairing, the attachment store handler, and change precedence in the in-memory replicas |
 | `tests/Backlog.Modules.Sync.Api.UnitTests` | Unit tests for the sync service's endpoints — tasks, sessions, annotations, attachments, captures, device pairing, and authentication |
@@ -199,7 +201,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Infrastructure.AzureFoundry.UnitTests` | Unit tests for the Azure Foundry adapter — the settings store, the chat, embeddings and cost clients, the Inbox plan drafter, the plan fixture of the local test service, and its registrations |
 | `tests/Backlog.Infrastructure.AzureMaps.UnitTests` | Unit tests for the Azure Maps adapter — the geocoder against a fake HTTP handler, the sealed key store, the tile source and the registration's pipeline |
 | `tests/Backlog.Infrastructure.Copilot.UnitTests` | Unit tests for the Copilot CLI launcher — what it starts, and that it releases the process handle |
-| `tests/Backlog.Infrastructure.Capture.UnitTests` | Unit tests for the capture adapters — the feed fetcher and reader, the YouTube, website and import-file adapters, and delivery into the Inbox |
+| `tests/Backlog.Infrastructure.Web.UnitTests` | Unit tests for the web readers — the fetcher, the feed reader, the page HTML, dates and URLs, and the schema.org events |
 | `tests/Backlog.Infrastructure.Mcp.UnitTests` | Unit tests for the MCP tools — each tool group, chapter reading, and tool creation |
 | `tests/Backlog.Infrastructure.Sync.UnitTests` | Unit tests for the sync client — device pairing and credentials, the task, session and annotation sync workers, and replica merging |
 | `tests/Backlog.Infrastructure.Cosmos.UnitTests` | Unit tests for the Cosmos DB adapter — the replica documents, the task replica, and its registration |

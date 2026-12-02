@@ -91,11 +91,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Events.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
 
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Inbox.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Events.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-
         ("Backlog.Infrastructure.Claude", "Backlog.Modules.Insights.Abstractions", ProviderReason),
 
         ("Backlog.Infrastructure.DevPc", "Backlog.Modules.DevPc.Abstractions", "The DevPc project leaves — " + DevPcMove + "."),
@@ -178,7 +173,6 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Capture", "The project becomes Backlog.Infrastructure.Web — " + CaptureMove + "."),
         ("Backlog.Infrastructure.DevPc", "The project leaves — " + DevPcMove + "."),
         ("Backlog.Infrastructure.Devbook", "The project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Sessions", "The project leaves — " + SessionsMove + "."),
@@ -206,8 +200,8 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Sqlite/Sessions", "The repository moves to Sessions' .Adapters/Sqlite — " + SqliteMove + "."),
     ];
 
-    /// <summary>No <c>.Adapters</c> project exists yet, so nothing is excepted.
-    /// The first move creates one; it either keeps to §4 or adds a row here.</summary>
+    /// <summary>Every <c>.Adapters</c> project keeps to §4 today, so nothing is
+    /// excepted. A move that creates one either keeps to §4 or adds a row here.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions = [];
 
     /// <summary>No module references an adapter or a technology today, so nothing
