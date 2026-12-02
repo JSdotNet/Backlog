@@ -7,12 +7,12 @@ using Microsoft.AspNetCore.Components;
 namespace Backlog.Modules.Insights.UI.Parts;
 
 /// <summary>
-/// What every part of the dashboard has in common: it fetches its own figures,
+/// What every part of the Insights view has in common: it fetches its own figures,
 /// carries its own status, and refreshes on its own.
 /// </summary>
 /// <remarks>
 /// <para>
-/// This class is the independence the dashboard promises, in one place. The pane
+/// This class is the independence the Insights view promises, in one place. The pane
 /// awaits nothing and renders all of its parts immediately; each one starts its
 /// fetch here, so a provider that is slow or unconfigured delays and explains
 /// itself alone. A base class rather than seven copies of the same lifecycle,
@@ -56,7 +56,7 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
     /// which parts show the same figures. None for a part that shares no read.</summary>
     protected virtual InsightsSources Sources => InsightsSources.None;
 
-    /// <summary>What the dashboard is looking at. Parts that cannot narrow by
+    /// <summary>What the Insights view is looking at. Parts that cannot narrow by
     /// repository or by machine still receive it — see <see cref="FollowsRepository"/>
     /// and <see cref="FollowsMachine"/>.</summary>
     [Parameter]
@@ -193,7 +193,7 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
         // is a provider's defect to fix where it is (interaction-guidelines.md
         // #scoped-loading, "Frame first"), not proven absent here. Yielding on
         // every first load would also turn some 140 render-then-assert tests across
-        // nine dashboard suites asynchronous, which is a rewrite of its own.
+        // nine Insights suites asynchronous, which is a rewrite of its own.
         var pressed = _fetchedFor is not null;
         _fetchedFor = relevant;
 

@@ -37,7 +37,7 @@ public sealed class InsightsSettingsTests
 
         Assert.Empty(section.Component.FindAll("[data-testid='usage-reset-row']"));
         Assert.Contains(
-            "No reset yet. The dashboard uses the reset it detects from your assistant's records, or calendar weeks.",
+            "No reset yet. The Insights view uses the reset it detects from your assistant's records, or calendar weeks.",
             Squashed(section.Component.Find("[data-testid='usage-reset-empty']").TextContent),
             StringComparison.Ordinal);
         Assert.Empty(section.Component.FindAll("[data-testid='usage-reset-clear-button']"));

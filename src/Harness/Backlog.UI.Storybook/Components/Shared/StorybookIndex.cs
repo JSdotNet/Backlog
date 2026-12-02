@@ -17,7 +17,7 @@ namespace Backlog.UI.Storybook.Components.Shared;
 /// <item><b>Parts.</b> Input and action, Structure and navigation, Feedback,
 /// Content, Devbook — the components that compose into everything
 /// else.</item>
-/// <item><b>Subjects.</b> Goals, Integrations, Task list, Roadmap, Progress, Dashboard — a set of
+/// <item><b>Subjects.</b> Goals, Integrations, Task list, Roadmap, Goals view, Insights — a set of
 /// components that only mean something together, each its own chapter because
 /// each is its own convention.</item>
 /// <item><b>Combined usage.</b> The whole surfaces: a document, a folder, an
@@ -561,7 +561,7 @@ internal static class StorybookIndex
         ]),
 
         // A subject of its own: the notification centre's question card. After
-        // Dashboard and before Settings, and by the rule: it draws the Badge,
+        // Insights and before Settings, and by the rule: it draws the Badge,
         // AppButton, Checkbox, TextArea and Alert the parts groups introduced, and
         // its body is the MarkdownView Content introduced, Mermaid through
         // DiagramView included.
@@ -570,9 +570,9 @@ internal static class StorybookIndex
             new("notification-card", "Notification card", "NotificationCard: one alert or question and where it came from, read in Markdown and answered in place — buttons for a set answer, checkboxes for several, a plain-text box for an open answer, Acknowledge on an alert, and the answer that won or the reason it closed.")
         ]),
 
-        // A subject of its own after Dashboard, and after it by the rule: a settings
-        // card shows a figure in the MetricTile Dashboard introduces, and the frame
-        // is the Dashboard's panel. Read card, then menu, then the frame that holds
+        // A subject of its own after Insights, and after it by the rule: a settings
+        // card shows a figure in the MetricTile Insights introduces, and the frame
+        // is the Insights panel. Read card, then menu, then the frame that holds
         // both - nothing is shown before its parts. Agents comes last: its rows sit
         // inside a SettingsCard, and they draw the Toggle, Badge, buttons and
         // CodeView the parts groups introduced.
@@ -627,7 +627,7 @@ internal static class StorybookIndex
                 "ChangeSetList, ChangeSetRestorePanel and ChangeSetRestoreOutcome: the change journal read back — who changed what and when, filtered by who, each document's text before beside its text now — and a restore confirmed in the row, then what it restored, kept and could not write."),
 
             // Last: the Devbook pane's Technology page is a whole surface made of
-            // chapters from every group above — the metric tiles from Dashboard,
+            // chapters from every group above — the metric tiles from Insights,
             // the table from Content, the status badge and select from Devbook and
             // Selects, the toggles and search from Input and action. Nothing is
             // shown before its parts, so it reads after all of them.

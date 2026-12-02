@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// answered, in the words the Sessions context uses for it
 /// (<c>.devbook/domain/sessions/domain.md#session-request-queue</c>, local ADR 0038 §3).
 /// <para>
-/// Tasks' own copy of the three open states rather than a reference to Sessions, for
+/// Work's own copy of the three open states rather than a reference to Sessions, for
 /// the reason <see cref="LinkedSessionState"/> is one: a screen asks its own module,
 /// and the adapter that sees both contexts translates. Linked and Cancelled have no
 /// member — a request in either is no longer waiting, so the port answers nothing
@@ -47,7 +47,7 @@ public sealed record EntrySessionRequest(
 /// among the Requested ones, and a dispatcher is handed them in that order. Only the
 /// app moves a request; no MCP tool does.
 /// <para>
-/// Tasks' own port for the reason <see cref="IEntrySessionRequests"/> is one; a host that
+/// Work's own port for the reason <see cref="IEntrySessionRequests"/> is one; a host that
 /// composes no queue answers with one that is never offered and refuses every move.
 /// </para>
 /// </summary>
@@ -67,7 +67,7 @@ public interface ISessionQueueOrder
 /// <summary>
 /// Dispatcher contact as the Tasks screens draw it (local ADR 0038 §4): when a dispatcher
 /// last reached this application, and whether it has gone silent — more than two minutes
-/// without contact, counted from the application's start when none ever came. Tasks' own
+/// without contact, counted from the application's start when none ever came. Work's own
 /// copy, for the reason <see cref="EntrySessionRequestState"/> is one.
 /// </summary>
 /// <param name="LastHeardAt">The last contact, now while a dispatcher's call is held

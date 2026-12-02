@@ -3,7 +3,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 /// <summary>
 /// The linked-task sync as a screen reaches it: run it now, without waiting for
 /// the timer. The connector settings page's "Sync now" is the caller; the sync
-/// itself stays in the Tasks module, which no screen references.
+/// itself stays in the Work module, which no screen references.
 /// </summary>
 public interface ILinkedTaskSync
 {

@@ -1,9 +1,9 @@
 @*
-    The Dashboard's page on the settings screen, which the shell draws because the
+    The Insights page on the settings screen, which the shell draws because the
     host registered it (AddInsightsSettings, reached through AddInsightsUi) rather
-    than because the shell knows anything about the dashboard. The weekly usage
-    reset was a group under the working week on the shell's Storage page; only the
-    dashboard reads it, so a change to how it is set touches the Dashboard and not
+    than because the shell knows anything about Insights. The weekly usage
+    reset was a group under the working week on the shell's Storage page; only
+    Insights reads it, so a change to how it is set touches Insights and not
     the desktop shell.
 
     The namespace is the project's root rather than the folder's, on the Inbox's
@@ -28,7 +28,7 @@
 <SettingsHeadline>@Headline</SettingsHeadline>
 
 <div class="setting-columns">
-@* The weeks the dashboard cuts by. The assistant's allowance resets on a fixed
+@* The weeks the Insights view cuts by. The assistant's allowance resets on a fixed
    weekday and time, and a week of sessions read against calendar Mondays is a week
    nobody spends; each row is the person's own reading of the "Resets Mon 2:00 PM" on
    one account's usage screen, in their own clock. A person with two accounts has two
@@ -50,7 +50,7 @@
     </Action>
     <ChildContent>
     <p class="setting__note">
-        The dashboard's weekly columns and hour grids then run from one reset to the
+        The Insights view's weekly columns and hour grids then run from one reset to the
         next instead of from a calendar Monday. With more than one reset, the Sessions
         tab chooses which of them cuts the weeks.
     </p>
@@ -58,7 +58,7 @@
     @if (UsageReset.Resets.Count == 0)
     {
         <p class="setting__note" data-testid="usage-reset-empty">
-            No reset yet. The dashboard uses the reset it detects from your assistant's
+            No reset yet. The Insights view uses the reset it detects from your assistant's
             records, or calendar weeks.
         </p>
     }
@@ -151,7 +151,7 @@
               Description="How much you mean to spend on each assistant in a calendar month, in the currency that provider reports its spend in."
               TestId="spend-budget-settings">
     <p class="setting__note">
-        The dashboard projects each provider's spend to the end of the month and says
+        The Insights view projects each provider's spend to the end of the month and says
         when it will pass its budget. Leave a provider empty and it has no budget.
     </p>
 

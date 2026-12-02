@@ -3,7 +3,7 @@ using Backlog.UI.Components.Metrics;
 namespace Backlog.UI.Storybook.Components.Shared;
 
 /// <summary>
-/// The figures the dashboard stories are drawn from: fourteen days of AI usage
+/// The figures the Insights stories are drawn from: fourteen days of AI usage
 /// for a four-person team.
 /// </summary>
 /// <remarks>

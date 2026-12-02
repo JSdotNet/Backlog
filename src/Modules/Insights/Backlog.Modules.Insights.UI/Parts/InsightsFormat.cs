@@ -12,7 +12,7 @@ namespace Backlog.Modules.Insights.UI.Parts;
 /// itself: it formats measures — a count, a share, an amount of money — and a duration
 /// a person reads is a rounding policy rather than a format. "Nineteen and a bit hours"
 /// is one thing to a reviewer waiting on a pull request and another to a library, and
-/// the choice of where to stop is this dashboard's.
+/// the choice of where to stop is the Insights view's.
 /// </para>
 /// <para>
 /// It was the throughput part's private method until the sessions part needed the same
@@ -81,7 +81,7 @@ public static class InsightsFormat
     /// figure on this surface is: the timestamps come off files written by two agents
     /// and are already carried as instants, and rendering them through whatever
     /// locale the machine has would make one assertion pass on a desk and fail in CI.
-    /// No year, because a dashboard shows at most a quarter and the year would be the
+    /// No year, because the Insights view shows at most a quarter and the year would be the
     /// same on every row.
     /// </para>
     /// An em dash where there is no instant, which is a different statement from a zero.

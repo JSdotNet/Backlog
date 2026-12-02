@@ -10,7 +10,7 @@ namespace Backlog.Modules.Goals.Adapters;
 
 /// <summary>
 /// What Goals asks of the world outside it, answered by adapters that may see both
-/// sides: the tasks goals and the stand-up name, read through Tasks' published
+/// sides: the tasks goals and the stand-up name, read through Work's published
 /// <see cref="ITaskItems"/> (<see cref="IGoalsTaskSource"/>), and the state, merge
 /// day, checks and approvals of the pull requests goals count and tasks link, read through
 /// Repositories' contract (<see cref="IGoalPullRequestReader"/>, local ADR 0042 §5).
@@ -39,8 +39,8 @@ public static class GoalsAdaptersRegistration
                 () => sp.GetService<IPullRequests>(),
                 () => sp.GetService<IRegisteredRepositories>())));
 
-        // The pace the stand-up's points tag compares planned effort with: Roadmap
-        // Planning's global pace, replacing the module's answer of none. Scoped, as the
+        // The pace the stand-up's points tag compares planned effort with: Work's
+        // global pace, replacing the module's answer of none. Scoped, as the
         // roadmap's port is.
         services.Replace(ServiceDescriptor.Scoped<IStandUpPace>(sp =>
             new PlanningVelocityStandUpPace(() => sp.GetService<IPlanningVelocity>())));

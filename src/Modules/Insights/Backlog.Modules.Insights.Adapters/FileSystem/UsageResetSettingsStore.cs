@@ -10,11 +10,11 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// The named weekly usage resets as a small JSON file beside the working week, read once
 /// and written on every change — <see cref="WorkingHoursSettingsStore"/>'s shape, for the
 /// same reason: it is the person's choice, not the workspace's, and it has to be
-/// readable before any dashboard part has asked for it.
+/// readable before any Insights part has asked for it.
 /// </summary>
 /// <remarks>
 /// <para>
-/// The list and the choice of which reset cuts the dashboard's weeks share the one file,
+/// The list and the choice of which reset cuts the Insights view's weeks share the one file,
 /// so removing the chosen reset and moving the choice off it is one write, and one store
 /// raises one <see cref="Changed"/>.
 /// </para>

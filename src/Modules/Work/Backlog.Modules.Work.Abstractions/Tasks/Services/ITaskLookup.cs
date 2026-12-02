@@ -13,7 +13,7 @@ public sealed record TaskIssueReference(string RepositoryFullName, int Number);
 
 /// <summary>
 /// One pull request, open or merged, as the lookup asks about it: what a screen that
-/// lists pull requests knows of one, in Tasks' own words, so Tasks never names
+/// lists pull requests knows of one, in Work's own words, so Work never names
 /// Repositories' types (local ADR 0042 §4).
 /// </summary>
 /// <param name="ClosingIssues">The issues the pull request says it closes.</param>

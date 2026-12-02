@@ -17,7 +17,7 @@ namespace Backlog.Modules.Goals.Adapters.Mcp;
 /// (<c>.devbook/domain/goals/features.md#impediments-for-agents</c>, local ADR 0035 §5).
 /// <para>
 /// <b>A class of its own rather than more methods on <see cref="TrackerTools"/>.</b>
-/// Impediments are Goals', not Tasks', so the tools are constructed from Goals'
+/// Impediments are Goals', not Work's, so the tools are constructed from Goals'
 /// port in a group of their own, gated on the same always-on Tasks key
 /// (<see cref="GoalsMcpTools.Impediments"/>). A task's blocked mark is a Tasks-only mark that
 /// raises no impediment (<c>.devbook/domain/goals/requirements.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>),

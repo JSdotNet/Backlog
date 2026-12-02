@@ -89,7 +89,7 @@ public interface IInboxItems
     /// archived as a duplicate of the task (<c>DuplicateOf</c> names it,
     /// <c>DuplicateOfTask</c> says so). Only an open item. Fails with
     /// <c>inbox.merge.task_not_found</c> for a task the backlog no longer has,
-    /// and with Tasks' <c>comment.not_prose</c> when a line of the item would
+    /// and with Work's <c>comment.not_prose</c> when a line of the item would
     /// become structure on the task; either way nothing is written.</summary>
     Task<Result> MergeIntoTaskAsync(Guid id, Guid taskId, CancellationToken cancellationToken = default);
 
@@ -210,7 +210,7 @@ public interface IInboxItems
     /// one task created already ticked — Done, <c>completed:</c> today — carrying
     /// the item's id as its provenance, as Move to backlog does. One task however
     /// many repositories the item names: its first, or none. An item routes
-    /// exactly once, and a failure on the Tasks side leaves it open.</summary>
+    /// exactly once, and a failure on the Work side leaves it open.</summary>
     Task<Result<InboxRoutedDto>> RouteDoneNowAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>"Add to an existing plan…": routes the item as
@@ -329,7 +329,7 @@ public interface IInboxItems
         CancellationToken cancellationToken = default);
 
     /// <summary>Asks the plan drafter for an import plan about the item, hands
-    /// the plan to Tasks' import, and records the entries it produced as the
+    /// the plan to Work's import, and records the entries it produced as the
     /// item's routing. Fails with <c>inbox.plan.not_configured</c> when
     /// <see cref="PlanDrafterAvailability"/> says so. With
     /// <paramref name="startProjectNote"/> it also starts the plan's project note

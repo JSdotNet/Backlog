@@ -38,7 +38,7 @@ public sealed record RouteBatchToBacklogCommand(
 /// across a selection name theirs. What only the target can judge — whether an
 /// item's text stays one entry in a document, whether its repositories are
 /// ones the workspace knows — it judges per item too, and the items it leaves
-/// out come back named with their own reasons. Only Tasks' refusal of the
+/// out come back named with their own reasons. Only Work's refusal of the
 /// document itself is every sent item's.
 /// </para>
 /// <para>
@@ -176,7 +176,7 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
 
             if (answer.DocumentRefused is { } documentRefused)
             {
-                // Tasks' own refusal of the document, before it wrote anything: every
+                // Work's own refusal of the document, before it wrote anything: every
                 // item that was in it is refused with it, and only those. Wrapped
                 // here and nowhere else, so the person reads first that nothing moved.
                 var refusal = InboxErrors.BatchRefused(documentRefused);

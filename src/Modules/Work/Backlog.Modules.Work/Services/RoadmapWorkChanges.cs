@@ -5,9 +5,9 @@ using Backlog.Modules.Work.Tasks;
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IRoadmapWorkChanges"/> with every local task write,
-/// heard through Tasks' <see cref="ITaskChangeSignal"/>. Plan writes, the plan items
-/// an import lays out included, are Roadmap's own to announce and already are.
+/// Answers the plan side's <see cref="IRoadmapWorkChanges"/> with every local task write,
+/// heard through the task side's <see cref="ITaskChangeSignal"/>. Plan writes, the plan items
+/// an import lays out included, are the plan side's own to announce and already are.
 /// <para>
 /// A write the sync pull applies is suppressed at the task signal, so another
 /// machine's edits are not heard here either; the band still reads them on its next

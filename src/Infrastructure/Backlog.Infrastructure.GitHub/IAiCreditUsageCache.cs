@@ -2,7 +2,7 @@ namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
 /// Keeps one login's AI-credit usage for calendar months that are over on disk,
-/// so a dashboard read asks GitHub only about the month that is still running.
+/// so an Insights read asks GitHub only about the month that is still running.
 /// <para>
 /// A month is stored whole and only once it is settled — see
 /// <see cref="GitHubBillingClient"/> for what settled means — because the report

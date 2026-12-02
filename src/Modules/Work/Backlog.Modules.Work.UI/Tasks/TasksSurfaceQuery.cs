@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The ids the Tasks module's views register in the surface catalog, and the query
+/// The ids the Work module's task views register in the surface catalog, and the query
 /// keys they accept (local ADR 0043 §1, §6). Tasks and Board are two views of one task
 /// list, so the module registers both. The Calendar's id is the Calendar module's.
 /// </summary>

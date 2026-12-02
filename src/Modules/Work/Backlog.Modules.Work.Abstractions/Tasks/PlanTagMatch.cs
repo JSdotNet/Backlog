@@ -17,10 +17,10 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// compare, so it stays a mismatch.
 /// </para>
 /// <para>
-/// In Abstractions because both readers can reach it there: the rollup builder through
-/// the Tasks module it already reads entries from, and the Tasks list directly. The
-/// Roadmap module references no Tasks project, and does not need to — it holds the slug,
-/// not the entries.
+/// In Abstractions because both readers can reach it there: the plan side's rollup
+/// builder, which already takes its entries as Abstractions' <c>TaskDto</c>, and the
+/// Tasks list directly. The
+/// plan side does not need it — it holds the slug, not the entries.
 /// </para>
 /// </summary>
 public static class PlanTagMatch

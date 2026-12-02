@@ -7,7 +7,7 @@ namespace Backlog.Modules.Goals.Abstractions.Services;
 /// (<c>.devbook/domain/goals/dependencies.md</c>, Progress = customer).
 /// <para>
 /// A port the module asks outward through, answered by an adapter that reads
-/// Tasks' published surface only. Goals never sees the task aggregate and
+/// Work's published surface only. Goals never sees the task aggregate and
 /// never writes a task: this is a read, on every reading, and nothing is kept.
 /// </para>
 /// </summary>

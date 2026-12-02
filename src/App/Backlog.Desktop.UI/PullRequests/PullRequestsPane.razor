@@ -9,8 +9,8 @@
    component library's reference record shares one too, and is not used here. *@
 @using PullRequestStatus = Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestStatus
 @using PullRequestReference = Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestReference
-@* Which task a pull request belongs to is Tasks' answer (local ADR 0042, V8), asked
-   in Tasks' own words; the shell hands the question on. *@
+@* Which task a pull request belongs to is Work's answer (local ADR 0042, V8), asked
+   in Work's own words; the shell hands the question on. *@
 @using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion
 @using TaskIssueReference = Backlog.Modules.Work.Abstractions.Tasks.Services.TaskIssueReference
 @using Backlog.SharedKernel
@@ -927,15 +927,15 @@
         _busy.TryGetValue(pull.Reference.Key, out var pressed)
         && (pressed == act || (IsMergeAct(pressed) && IsMergeAct(act)));
 
-    /// <summary>A pull request's key by repository and number — the one Repository
-    /// Management keeps and stacks it under, so a row, a pin, the busy map and the
+    /// <summary>A pull request's key by repository and number — the one
+    /// Repositories keeps and stacks it under, so a row, a pin, the busy map and the
     /// stacks never disagree on a padded or re-cased repository name.</summary>
     private static string Key(string repositoryFullName, int number) => new PullRequestReference(repositoryFullName, number).Key;
 
     private static string Subject(PullRequestStatus pull) => $"{pull.RepositoryFullName}#{pull.Number}";
 
-    /// <summary>The merge act this pull request offers, or null for none: Repository
-    /// Management's one rule (<see cref="PullRequestMerges.For"/>), asked of the pull
+    /// <summary>The merge act this pull request offers, or null for none:
+    /// Repositories' one rule (<see cref="PullRequestMerges.For"/>), asked of the pull
     /// request placed in its stack as it stands now, so one waiting on another is
     /// offered only the withdrawal of an auto-merge GitHub already holds.</summary>
     private PullRequestMergeChoice? OfferedMergeFor(PullRequestStatus pull) =>
@@ -1030,7 +1030,7 @@
     private string LabelFilterSentence =>
         string.Join(" ", LabelFiltered.Select(filter => $"Label filter on {filter.Repository}: {string.Join(" or ", filter.Labels)}."));
 
-    /// <summary>The pull request as Tasks' lookup asks about it, with the session this
+    /// <summary>The pull request as Work's lookup asks about it, with the session this
     /// pane matched it to.</summary>
     private PullRequestTaskQuestion TaskQuestion(PullRequestStatus pull) =>
         TaskQuestion(pull.RepositoryFullName, pull.Number, pull.Title, pull.Url, pull.HeadRefName, pull.ClosingIssues);

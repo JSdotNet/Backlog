@@ -449,7 +449,7 @@ public sealed class InboxDesktopState : IDisposable
 
     /// <summary>Only passed on, never answered here: the signal arrives on a
     /// request thread, and a reload replaces the snapshot the renderer reads, so it
-    /// belongs on the shell's dispatcher — as with Tasks' <c>WrittenElsewhere</c>.</summary>
+    /// belongs on the shell's dispatcher — as with the Tasks pane's <c>WrittenElsewhere</c>.</summary>
     private void OnWrittenElsewhere()
     {
         if (_disposed || !Loaded) return;
@@ -3846,7 +3846,7 @@ public sealed class InboxDesktopState : IDisposable
     /// fold its refusals in; reload; and say what happened.
     /// <para>
     /// An item already at the value is not written, the skip-if-unchanged
-    /// Tasks' bulk edit does: a save per item where nothing moved overstates the
+    /// the Tasks pane's bulk edit does: a save per item where nothing moved overstates the
     /// count. An item refused — here or by its command — is named in the
     /// sentence, so a batch that only partly landed never reads as a success.
     /// </para>
@@ -4249,8 +4249,8 @@ public sealed record InboxKindCount(string Slug, string Label, int Count);
 /// <summary>
 /// What a bulk act across the picked items did: how many it changed, how many
 /// were already at the value and left alone, and which it could not change.
-/// Three answers, as Tasks' <c>BulkEditOutcome</c> gives — the Inbox keeps its
-/// own because its pane may not reach into Tasks'.
+/// Three answers, as Work's <c>BulkEditOutcome</c> gives — the Inbox keeps its
+/// own because its pane may not reach into Work's.
 /// </summary>
 public sealed record InboxBulkOutcome(int Changed, int Unchanged, IReadOnlyList<InboxBulkFailure> Failures)
 {

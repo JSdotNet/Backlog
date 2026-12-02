@@ -24,7 +24,7 @@
     </Story>
 
     <Story Name="Outlook"
-           Description="How a roadmap item's work stands against the window it was planned into, as the dashboard's Tasks section draws it. Seven words on four tones of the shared scale: finished is settled, behind is alert and overdue is fault — the three a reader acts on, filled — on track is live, and the three that cannot be judged at all are quiet. The word is always printed, so the tone is never the only carrier."
+           Description="How a roadmap item's work stands against the window it was planned into, as the Insights view's Tasks section draws it. Seven words on four tones of the shared scale: finished is settled, behind is alert and overdue is fault — the three a reader acts on, filled — on track is live, and the three that cannot be judged at all are quiet. The word is always printed, so the tone is never the only carrier."
            Code="@OutlookCode">
         <div class="sb-row" data-testid="badges-outlook">
             @foreach (var (slug, word) in Outlooks)
@@ -286,7 +286,7 @@ The hash is still the caller's, as it always was here: `TagChip` draws exactly t
     private static readonly string[] FixedTags = ["ui", "markdown", "aspire"];
 
     /// <summary>The outlook family's whole vocabulary, slug and word, in the order the
-    /// dashboard's enum declares them.</summary>
+    /// Insights enum declares them.</summary>
     private static readonly (string Slug, string Word)[] Outlooks =
     [
         ("finished", "Finished"),

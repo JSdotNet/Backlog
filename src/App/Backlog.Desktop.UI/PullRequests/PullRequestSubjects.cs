@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Desktop.UI.PullRequests;
 
 /// <summary>
-/// The Sessions context's pull request activity, as the desktop reads it through Repository
-/// Management's contract (<see cref="IPullRequests"/>, local ADR 0042), telling
+/// The Sessions context's pull request activity, as the desktop reads it through
+/// Repositories' contract (<see cref="IPullRequests"/>, local ADR 0042), telling
 /// Notifications when a pull request a notification can be about ends
 /// (<c>.devbook/domain/notifications/domain.md#subject</c>, <c>sessions / pull-request</c>).
 /// <para>

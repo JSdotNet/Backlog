@@ -15,12 +15,12 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 public sealed record PullRequestFinish(string Repository, int Number, IReadOnlyList<Guid> SettledEntries);
 
 /// <summary>
-/// Which of a merged pull request's entries its finish is settled for — Tasks' own fact
+/// Which of a merged pull request's entries its finish is settled for — Work's own fact
 /// about its own entries (local ADR 0042 §3), so a restart neither moves an entry to
 /// Done twice nor forgets a move still owed.
 /// <para>
-/// Not the merge itself. That a pull request merged, and where, is Repository
-/// Management's settled fact, read through <see cref="ILinkedPullRequestStates.Kept"/>;
+/// Not the merge itself. That a pull request merged, and where, is
+/// Repositories' settled fact, read through <see cref="ILinkedPullRequestStates.Kept"/>;
 /// this keeps only what the task list did about it.
 /// </para>
 /// <para>

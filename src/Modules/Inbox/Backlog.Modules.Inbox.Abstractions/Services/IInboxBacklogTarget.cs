@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Inbox.Abstractions.Services;
 
 /// <summary>
-/// The Tasks context, as the Inbox is allowed to see it: a place that turns a
+/// The Work context, as the Inbox is allowed to see it: a place that turns a
 /// routed item into entries and says which entries it made.
 /// <para>
 /// A port declared here and answered in <c>src/Infrastructure</c>, never a
@@ -46,13 +46,13 @@ public interface IInboxBacklogTarget
         InboxBatchRouteRequestDto request,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Hands a drafted plan to Tasks' import, stamping every entry it
+    /// <summary>Hands a drafted plan to Work's import, stamping every entry it
     /// creates with <paramref name="sourceInboxId"/>. A plan that names a
     /// repository outside <paramref name="allowedRepoIds"/> — the item's own,
     /// compared without regard to case — is refused whole with
-    /// <c>inbox.plan.unknown_repository</c> before Tasks sees it, because Tasks'
+    /// <c>inbox.plan.unknown_repository</c> before Work sees it, because Work's
     /// import registers a repository it does not know and a drafter's guess is
-    /// not a person's decision. Tasks' own import errors
+    /// not a person's decision. Work's own import errors
     /// (<c>import.empty_plan</c>, <c>import.duplicate_item_id</c>) come back
     /// unchanged.
     /// <para>
@@ -93,13 +93,13 @@ public interface IInboxBacklogTarget
     /// <summary>
     /// "Merge into a task": writes the capture onto the task it repeats as one
     /// comment — its title, then its link when it has one, then its notes —
-    /// through Tasks' own comment, the one the <c>backlog</c> MCP server's
+    /// through Work's own comment, the one the <c>backlog</c> MCP server's
     /// <c>comment</c> tool writes through. The task keeps everything it had.
     /// <para>
     /// Refused, with nothing written, when the backlog no longer has the task
     /// (<c>item.not_found</c>) or when a line of the capture would become
     /// structure on the task — a heading, a checklist item or a fence
-    /// (<c>comment.not_prose</c>): Tasks' comment rule refuses those rather than
+    /// (<c>comment.not_prose</c>): Work's comment rule refuses those rather than
     /// rewrite what it was handed, and the merge keeps it.
     /// </para>
     /// </summary>

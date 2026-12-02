@@ -45,7 +45,7 @@ public sealed record GoalsTaskCandidate(
 public sealed record GoalsPullRequestCandidate(string Repository, int Number, string Title, bool InScope, string? Url = null);
 
 /// <summary>
-/// Everything the shell hands the Goals view: its tasks, the plan tags Roadmap Planning
+/// Everything the shell hands the Goals view: its tasks, the plan tags Work's plan
 /// holds, and the open pull requests its reader found — what the attach search matches
 /// and what No goal is read from.
 /// </summary>

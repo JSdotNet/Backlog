@@ -7,7 +7,7 @@ namespace Backlog.UI.Components.Integrations;
 /// it: which connector it came through, what it is called, and how its sync
 /// behaves.
 /// <para>
-/// The library's own shape rather than the Tasks module's <c>ConnectedTarget</c>,
+/// The library's own shape rather than the Work module's <c>ConnectedTarget</c>,
 /// because this library references no module. The host maps one onto the other;
 /// every connector's targets have the same options, so the editor needs nothing
 /// connector-specific beyond the descriptor's name, icon and tone — and, as data the

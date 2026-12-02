@@ -660,8 +660,7 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// outline only where it still tells one row from another.
     ///
     /// <para>The outline knows that <c>dev-pc-management</c> is "Dev PC
-    /// Management" and <c>monitoring</c> is "Monitoring &amp; Dashboard", neither
-    /// of which a title-cased filename can say. It also knows that every document
+    /// Management", which a title-cased filename cannot say. It also knows that every document
     /// inside a bounded context carries the context's own H1, so a rail that took
     /// every title would replace six distinguishable rows with six called
     /// "Inbox". A title is therefore adopted only when no sibling's title and no

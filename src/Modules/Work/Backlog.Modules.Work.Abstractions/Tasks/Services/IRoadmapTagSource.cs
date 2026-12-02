@@ -4,10 +4,9 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// The roadmap item tags a backlog entry may be filed under, offered to the tag
 /// picker alongside the tags the backlog already uses.
 /// <para>
-/// A port on Tasks' own surface rather than a reference to Roadmap
-/// Planning: a screen renders one context and asks that context's module, so the
-/// backlog UI depends on this and an infrastructure adapter that can see both
-/// contexts answers it from the plan
+/// A port on the task side rather than a reference to the plan side: a screen asks
+/// its module's published surface only, so the backlog UI depends on this and an
+/// infrastructure adapter that can see both sides answers it from the plan
 /// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
 /// The same shape <see cref="ITaskStore"/> takes for the same reason.
 /// </para>
@@ -38,7 +37,7 @@ public interface IRoadmapTagSource
     /// <summary>
     /// The plans put on My Day and the day each was picked for, keyed by the bare plan
     /// tag without regard to case (local ADR 0072 §8). The date lives on the plan's
-    /// Roadmap Items in Roadmap Planning; this side reads it by the task rule and never
+    /// Roadmap Items on the plan side; this side reads it by the task rule and never
     /// stores it. A plan whose items disagree answers the latest day. Empty for a host
     /// with no plan — which is what this default answers, so a source that knows no My
     /// Day still composes.

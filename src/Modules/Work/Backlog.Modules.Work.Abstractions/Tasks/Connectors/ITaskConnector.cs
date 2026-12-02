@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 /// Everything that differs between two systems sits behind it: how to fetch, what
 /// an item is called, how its status reads. Everything that is the same for every
 /// system — which task an item becomes, which fields the source owns, how a status
-/// maps — is the sync's, in the Tasks module, which never names a connector. See
+/// maps — is the sync's, in the Work module, which never names a connector. See
 /// <c>.devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md</c>, §3.
 /// </para>
 /// <para>

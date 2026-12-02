@@ -21,7 +21,7 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// <strong>Cheap here, unlike its local counterpart.</strong> The local source
 /// earns its separate port by parsing hundreds of megabytes of transcript; this
 /// one walks a list already in memory. The port is still the right one to answer,
-/// because the Dashboard asks through it and asks for a horizon, and the
+/// because Insights asks through it and asks for a horizon, and the
 /// intervals on the wire were folded by the machine that could afford to — which
 /// is the whole reason they travel.
 /// </para>
@@ -65,7 +65,7 @@ public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
     /// <para>
     /// <strong>The flag is read here and not only by the loop</strong>, exactly as
     /// the session twin reads it: switching sync off has to take the other
-    /// machines' figures off the Dashboard, not merely stop new ones arriving. The
+    /// machines' figures off the Insights view, not merely stop new ones arriving. The
     /// cache is left on disk, so switching it back on shows what was already there.
     /// </para>
     /// <para>

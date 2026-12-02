@@ -17,7 +17,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// <see cref="WorkspaceSettingsStore.OwnedRootFolders"/>), and is what a second
 /// device wants a copy of. It is deliberately not a table in <c>backlog.db</c>:
 /// that file has three owners already and a remark on a repository's chapter is
-/// Devbook's, not Tasks'. And it is deliberately not the devbook database, which
+/// Devbook's, not Work's. And it is deliberately not the devbook database, which
 /// local ADRs 0004 and 0015 make a generated build output rebuilt whole from the
 /// Markdown — a remark kept there would be lost on the next build and could
 /// never leave the machine.

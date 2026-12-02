@@ -9,8 +9,8 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 namespace Backlog.Modules.Goals.Adapters.FileSystem;
 
 /// <summary>
-/// Goals' <see cref="IGoalPullRequestReader"/>, answered through Repository
-/// Management's contract (<see cref="IPullRequests"/>, local ADR 0042 §5): each pull
+/// Goals' <see cref="IGoalPullRequestReader"/>, answered through
+/// Repositories' contract (<see cref="IPullRequests"/>, local ADR 0042 §5): each pull
 /// request's state, merge day, check counts and failing check names, and approvals
 /// against the approvals its base branch requires
 /// (<c>.devbook/domain/goals/dependencies.md</c>,

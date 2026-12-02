@@ -15,7 +15,7 @@ public static class ToolsSurfaceRegistration
     /// <summary>The Tools surface's id: what a route, a tool and a link name.</summary>
     public const string SurfaceId = "tools";
 
-    /// <summary>Tools' place among the takeovers: last, after the Dashboard and the
+    /// <summary>Tools' place among the takeovers: last, after Insights and the
     /// notification centre it sits beside in the header.</summary>
     public const int Order = 70;
 

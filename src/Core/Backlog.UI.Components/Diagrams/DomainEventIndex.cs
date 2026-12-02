@@ -131,7 +131,8 @@ public static partial class DomainEventIndex
     /// </summary>
     /// <param name="context">The context's name as its map writes it.</param>
     /// <param name="slug">The context's folder, so a table that shortens the name —
-    /// <c>(Monitoring = supplier)</c> in <c>monitoring/</c> — is still read as its own.</param>
+    /// <c>(Release = supplier)</c> in <c>release/</c> for a context its map calls Release
+    /// Planning — is still read as its own.</param>
     public static IReadOnlyList<DomainEventSubscription> Listens(string? dependencies, string context, string? slug = null)
     {
         if (string.IsNullOrWhiteSpace(dependencies)) return [];

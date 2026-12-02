@@ -23,7 +23,7 @@ public interface IGoalsViewSource
     Task ReadAsync(bool refresh);
 
     /// <summary>The window's create for a goal's "New task" row: a task titled with the
-    /// text given, its id back or the Tasks module's refusal — the shell's, because
+    /// text given, its id back or the Work module's refusal — the shell's, because
     /// Goals UI may not reach Tasks. Null, the default, offers no goal the row.</summary>
     Func<string, Task<Result<Guid>>>? CreateTask => null;
 }

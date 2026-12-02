@@ -10,7 +10,7 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Inbox.Features.CreatePlan;
 
 /// <summary>Asks the plan drafter for an import plan about an item, hands the
-/// plan to Tasks' import, and records the entries it made as the item's routing.
+/// plan to Work's import, and records the entries it made as the item's routing.
 /// The same terminal outcome as <c>RouteToBacklog</c> reached through a
 /// different door. <paramref name="StartProjectNote"/> also starts the plan's
 /// project note in the Brain (<c>.devbook/domain/inbox/features.md#create-plan-from-an-item</c>).</summary>
@@ -27,7 +27,7 @@ public sealed record CreatePlanCommand(Guid Id, bool StartProjectNote = false);
 /// holds at least one entry heading. Anything less is not a plan, however
 /// fluent, and reporting that here is cheaper and clearer than letting the
 /// import report "nothing parsed". Everything else about whether it imports —
-/// duplicate ids, empty entries — is Tasks' verdict and is passed back as is.
+/// duplicate ids, empty entries — is Work's verdict and is passed back as is.
 /// </para>
 /// <para>
 /// A project note is asked of the Brain only once the draft is a plan, so a

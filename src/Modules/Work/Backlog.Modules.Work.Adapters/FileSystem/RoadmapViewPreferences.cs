@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IRoadmapViewPreferences"/> from the device's
+/// Answers Work's <see cref="IRoadmapViewPreferences"/> from the device's
 /// <see cref="ShellNavigationStore"/>, the file that already remembers how the reader
 /// last had the shell drawn. Per device and never synced, as the Hours switch and the
 /// folded bands are meant to be (local ADR 0019, §4).

@@ -2,11 +2,11 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// The published language of <c>ItemTriaged</c> when the route is Tasks
-/// (<c>.devbook/domain/inbox/domain.md</c>): everything the Tasks context needs to make
+/// (<c>.devbook/domain/inbox/domain.md</c>): everything the Work context needs to make
 /// an entry out of an inbox item, in the Inbox's own words.
 /// <para>
 /// No entry text here. How a title, some tags and a repository become a
-/// metadata line is Tasks' grammar (local ADR 0002), and the adapter that
+/// metadata line is Work's grammar (local ADR 0002), and the adapter that
 /// answers <see cref="Services.IInboxBacklogTarget"/> is the thing allowed to
 /// know it — the module hands over facts and never composes a line of markdown.
 /// </para>

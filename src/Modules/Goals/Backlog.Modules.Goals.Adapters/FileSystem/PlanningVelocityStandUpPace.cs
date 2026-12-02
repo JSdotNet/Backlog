@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 namespace Backlog.Modules.Goals.Adapters.FileSystem;
 
 /// <summary>
-/// Goals' <see cref="IStandUpPace"/>, answered from Roadmap Planning's published
+/// Goals' <see cref="IStandUpPace"/>, answered from Work's published
 /// <see cref="IPlanningVelocity"/>: the global pace, the one every plan filed under no
 /// configured repository is placed at (<c>.devbook/domain/goals/domain.md#pace</c>). It is
 /// resolved per call, as the other adapters here resolve theirs, so a host without the

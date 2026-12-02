@@ -95,7 +95,7 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// <para>
 /// <b>Nor is a roadmap document.</b> A document whose kind token is
 /// <c>work-plan</c> (<c>roadmap-plan</c> before local ADR 0073 §10) or
-/// <c>planning-pace</c> is handed to Roadmap's replication port whole — its text and its stamp — before the local task is read, the way a
+/// <c>planning-pace</c> is handed to Work's plan replication port whole — its text and its stamp — before the local task is read, the way a
 /// capture goes to the intake (local ADR 0018). The port decides by stamp; this
 /// routes by kind and knows nothing else about either document. A head composed
 /// without the port counts both Skipped and writes nothing, which is exactly what
@@ -503,7 +503,7 @@ public sealed partial class TaskFeedMerge(
     }
 
     /// <summary>
-    /// Hands a roadmap document to Roadmap's port and counts what it answered.
+    /// Hands a roadmap document to Work's plan port and counts what it answered.
     /// <para>
     /// Skipped, not held, on a head without the port: the document will not land
     /// until this build can take it, which is what Skipped says — and what an older

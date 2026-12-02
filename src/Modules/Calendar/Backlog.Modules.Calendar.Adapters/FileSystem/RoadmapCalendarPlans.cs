@@ -10,7 +10,7 @@ namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers the Calendar's <see cref="ICalendarPlans"/> (local ADR 0055 §2) from
-/// the Roadmap context's own abstractions: the plan through <see cref="IRoadmapPlanning"/>, its windows as the
+/// the Work context's own abstractions: the plan through <see cref="IRoadmapPlanning"/>, its windows as the
 /// keep-up projection reads them today (<see cref="EffortWindow"/>), what each item
 /// gathered through <see cref="IRoadmapItemRollup"/>, and the shelf through
 /// <see cref="IImportedPlanSource"/>.

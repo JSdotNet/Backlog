@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// answers for the environments that reported theirs; both are implementations of
 /// <see cref="IAgentSessionSource"/>, which is what that port was shaped for.
 /// Merging here rather than in each surface is what makes
-/// <c>SessionsPane</c> and the Dashboard's sessions part show the same list
+/// <c>SessionsPane</c> and the Insights sessions part show the same list
 /// without either of them learning that there is more than one place a session can
 /// come from.
 /// </para>

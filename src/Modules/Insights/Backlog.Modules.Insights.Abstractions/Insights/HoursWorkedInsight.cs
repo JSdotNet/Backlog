@@ -23,7 +23,7 @@ public sealed record HoursWorkedPeriod(
 }
 
 /// <summary>
-/// How long the person worked over the dashboard's window, per day and per calendar week
+/// How long the person worked over the Insights view's window, per day and per calendar week
 /// (Monday first), and how much of it fell outside the hours they meant to work.
 /// </summary>
 /// <param name="Days">One entry per local date of the window, oldest first, through

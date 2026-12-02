@@ -4,14 +4,14 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// The Dashboard's assistant-activity facts, answered out of the Sessions context's own
+/// Insights' assistant-activity facts, answered out of the Sessions context's own
 /// activity port.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A cross-context join, and it lives here for the reason
 /// <see cref="AgentSessionAssistantSessionSource"/> lives here: a screen renders one
-/// context and asks that context's module, so the Dashboard's pane may not reference
+/// context and asks that context's module, so the Insights pane may not reference
 /// Sessions' published surface. Nothing in either module can see this class; each still
 /// asks only its own port.
 /// </para>
@@ -46,7 +46,7 @@ public sealed class AgentActivityAssistantActivitySource(IAgentActivitySource ac
             Subagents = [.. log.Subagents.Select(Map)],
 
             // The refusals, off the sessions they sit on, placed and dated. Only the ones
-            // the assistant dated with a reset are useful to the dashboard — the weekly
+            // the assistant dated with a reset are useful to the Insights view — the weekly
             // reset is what it cuts weeks on and the hour a five-hour refusal marks is
             // named by when it was over — so a refusal without one is left out rather
             // than given an instant nobody wrote down.
@@ -72,8 +72,8 @@ public sealed class AgentActivityAssistantActivitySource(IAgentActivitySource ac
     }
 
     /// <summary>
-    /// One session's activity, in the Dashboard's words. The session's own id crosses
-    /// unchanged: it is the key the Dashboard joins its two lists on, and an id rewritten
+    /// One session's activity, in Insights' words. The session's own id crosses
+    /// unchanged: it is the key Insights joins its two lists on, and an id rewritten
     /// at the seam would be a join that silently matches nothing.
     /// </summary>
     private static AssistantActivitySession Map(AgentSessionActivity session) =>
@@ -85,7 +85,7 @@ public sealed class AgentActivityAssistantActivitySource(IAgentActivitySource ac
             Active: [.. session.Runs.Select(run => new AssistantActivityInterval(run.StartedAt, run.EndedAt))],
             Waiting: [.. session.Waits.Select(wait => new AssistantActivityInterval(wait.StartedAt, wait.EndedAt))]);
 
-    /// <summary>One spawned agent's activity, in the Dashboard's words. The agent id and
+    /// <summary>One spawned agent's activity, in Insights' words. The agent id and
     /// the session id both cross unchanged: the first is what makes two runs two agents,
     /// the second is what lets the surface say how many sessions the peak was spread
     /// over.</summary>

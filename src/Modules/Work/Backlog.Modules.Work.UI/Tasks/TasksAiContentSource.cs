@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Ai;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// Tasks' answer to <see cref="IAiContentSource"/>: the entries in the repository
+/// The task list's answer to <see cref="IAiContentSource"/>: the entries in the repository
 /// scope, as they are written.
 /// </summary>
 /// <remarks>

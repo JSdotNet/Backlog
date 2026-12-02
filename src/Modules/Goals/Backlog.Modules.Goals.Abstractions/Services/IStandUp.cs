@@ -22,7 +22,7 @@ public interface IStandUp
 
 /// <summary>
 /// The person's pace for the stand-up's points tag (<c>.devbook/domain/goals/domain.md#pace</c>):
-/// the story points they get done in a working week, as Roadmap Planning measures it or the
+/// the story points they get done in a working week, as Work measures it or the
 /// person typed it. A port the module asks outward through; the module's own answer is
 /// null, which reads as no capacity figure.
 /// </summary>

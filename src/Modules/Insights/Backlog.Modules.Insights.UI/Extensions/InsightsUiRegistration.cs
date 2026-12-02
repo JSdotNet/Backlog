@@ -6,7 +6,7 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 
 /// <summary>
 /// Wires what the pane itself answers: the Ask AI pair, which reads what one
-/// reader's pane is showing, and the Dashboard's page on the settings screen.
+/// reader's pane is showing, and the Insights page on the settings screen.
 /// <para>
 /// The provider adapters are not here. They live in
 /// <c>Backlog.Modules.Insights.Adapters</c> and are registered there —

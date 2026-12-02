@@ -6,10 +6,10 @@ using TasksRepositoryDirectory = Backlog.Modules.Work.Abstractions.Tasks.Service
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the dashboard's <see cref="ICompletedTaskSource"/> from the Tasks
-/// context's backlog.
+/// ADAPTER — answers the Insights view's <see cref="ICompletedTaskSource"/> from
+/// Work's backlog.
 /// <para>
-/// A task's repositories are stored as <c>owner/name</c> ids and the dashboard's scope
+/// A task's repositories are stored as <c>owner/name</c> ids and the Insights view's scope
 /// holds aliases, so each id is resolved through the registry here — by id or by alias,
 /// so a legacy alias-shaped value still matches its chip. An id the registry does not
 /// know is left out: it matches no chip, and a task naming only such ids is filed

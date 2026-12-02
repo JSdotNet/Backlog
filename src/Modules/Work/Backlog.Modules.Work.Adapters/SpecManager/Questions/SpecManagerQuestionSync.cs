@@ -34,7 +34,7 @@ namespace Backlog.Modules.Work.Adapters.SpecManager.Questions;
 /// in spec-manager ("Answered in spec-manager by Ada: Round half even"); one deleted, or
 /// that no longer reaches the person — reassigned away ("Withdrawn in spec-manager"). An
 /// item finished or archived closes its questions through the linked task's own subject
-/// end, which the Tasks context reports.
+/// end, which the Work context reports.
 /// </para>
 /// <para>
 /// <b>What comes back</b>: a question withdrawn here that reaches the person again —

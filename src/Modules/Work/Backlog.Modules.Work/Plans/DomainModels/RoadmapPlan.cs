@@ -6,7 +6,7 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
 /// <summary>
-/// Aggregate root of the Roadmap Planning bounded context: the single plan for the
+/// The plan aggregate of Work, and its root: the single plan for the
 /// workspace, and the consistency boundary for every item, milestone, and
 /// dependency in it.
 /// <para>
@@ -208,7 +208,7 @@ public sealed class RoadmapPlan : IAggregateRoot
     }
 
     /// <summary>Records the day an item's work was done, for work no task carries. The
-    /// plan cannot see whether tasks carry it — that is Tasks' answer — so it records the
+    /// plan cannot see whether tasks carry it — that is the task side's answer — so it records the
     /// day either way and the readers decide: gathered tasks outrank it.</summary>
     public Result<RoadmapItem> CompleteItem(Guid itemId, DateOnly on)
     {

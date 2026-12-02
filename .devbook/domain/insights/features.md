@@ -572,7 +572,7 @@ related: [.devbook/domain/work/features.md#ai-assistance-over-the-visible-backlo
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPartFrameTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsAiContentSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_opens_the_panel_on_the_dashboard_with_a_question_naming_the_part]
 ```
 
-Ask the assistant about one chart without describing it first. Every part of the dashboard's tabs has an Ask AI control beside its refresh. Pressing it opens the assistant on the Dashboard with a question already begun, such as `About the "Throughput" chart: `, and the person finishes the question.
+Ask the assistant about one chart without describing it first. Every part of Insights' tabs has an Ask AI control beside its refresh. Pressing it opens the assistant on Insights with a question already begun, such as `About the "Throughput" chart: `, and the person finishes the question.
 
 The assistant reads the whole dashboard, whichever part was pressed: one line of figures for every part on every tab, plus the merged pull requests and closed issues behind them. A question about rework can so be answered from the plan or the spend. A part whose figures cannot be read says why on its line, and the assistant reports that instead of treating the part as empty.
 

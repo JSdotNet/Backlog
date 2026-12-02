@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// The per-machine caches the dashboard's GitHub clients keep, registered in one
+/// The per-machine caches the Insights view's GitHub clients keep, registered in one
 /// place both desktop heads reach through their shared composition. The contexts'
 /// own workspace stores register through their adapters' <c>Add&lt;Context&gt;WorkspaceStores</c>
 /// (local ADR 0074 §2).
@@ -26,7 +26,7 @@ public static class WorkspaceCachesRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // The detail cache is what keeps a dashboard read from re-fetching every
+        // The detail cache is what keeps an Insights read from re-fetching every
         // pull request it already read, and the listing cache what keeps it from
         // re-walking the pages that found them. Same folder, so forgetting a
         // repository is one gesture that drops both.

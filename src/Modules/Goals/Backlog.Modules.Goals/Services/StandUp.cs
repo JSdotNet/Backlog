@@ -25,7 +25,7 @@ public sealed class StandUp(
 }
 
 /// <summary>The module's own <see cref="IStandUpPace"/>: no pace known, so the stand-up
-/// shows no capacity figure. A host that carries Roadmap Planning's pace replaces it.</summary>
+/// shows no capacity figure. A host that carries Work's pace replaces it.</summary>
 public sealed class NoStandUpPace : IStandUpPace
 {
     public Task<decimal?> PointsPerWeekAsync(CancellationToken cancellationToken = default) => Task.FromResult<decimal?>(null);

@@ -171,8 +171,8 @@ internal sealed class DevbookMenuOutline
 
         // A row takes its label from the outline only when the row is a
         // directory. That is where the labels the issue is about live — a
-        // bounded context is "Dev PC Management" and "Monitoring & Dashboard"
-        // and a filename cannot say either — and a chapter's H1 is a sentence
+        // bounded context is "Dev PC Management" and a filename cannot say
+        // it — and a chapter's H1 is a sentence
         // rather than a label: were a directory of records ever ordered, adopting
         // its files' titles would draw "ADR 0008: Devbook reads from a cached
         // branch snapshot when there is no clone; only a clone is editable"

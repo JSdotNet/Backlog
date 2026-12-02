@@ -8,7 +8,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Goals.Adapters.FileSystem;
 
 /// <summary>
-/// Goals' <see cref="IGoalsTaskSource"/>, answered from Tasks' published surface
+/// Goals' <see cref="IGoalsTaskSource"/>, answered from Work's published surface
 /// alone: <see cref="ITaskItems"/> for the tasks and <see cref="IRepositoryDirectory"/>
 /// for the aliases their repository ids are known by. It reads and never writes —
 /// Goals never changes a task (local ADR 0035).
