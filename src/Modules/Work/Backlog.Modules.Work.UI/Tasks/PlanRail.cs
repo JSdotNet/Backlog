@@ -8,17 +8,11 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>The kinds of item on the Plans view's rail (local ADR 0072 §2), top to bottom.</summary>
 public enum PlanRailItem
 {
-    /// <summary>Today's My Day.</summary>
-    MyDay,
-
     /// <summary>The entries in a session in any plan.</summary>
     NowAcrossPlans,
 
     /// <summary>One plan.</summary>
-    Plan,
-
-    /// <summary>The entries in no plan.</summary>
-    Unplanned
+    Plan
 }
 
 /// <summary>A plan's run state as its rail row words it (local ADR 0072 §2).</summary>

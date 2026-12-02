@@ -4,15 +4,16 @@
 
     - "C4 views" — every view once, the zoom chain indented under the system it opens:
       a line opens its view in the picture, and is the way back to the picture from a
-      document.
-    - "arc42" — a group headed as "C4 views" is, listing every chapter with its C4 /
-      ADR / TDR badges and the chapters that document the open view marked. The records
-      sit under the chapter that holds them: "Decisions" under 09, the decision log
-      under its All / Accepted / Proposed filter, and "Technical debt" under 11, each a
-      fold with its count.
-    - "Flows" and "Deployment", then "Other views", last.
+      document. "Flows", "Deployment" and "Other views" follow it, so every view comes
+      before any chapter.
+    - "arc42" — a group headed as "C4 views" is, listing the numbered chapters in order,
+      the ones that document the open view marked. A chapter that holds a list carries
+      its count and a chevron on its own line and the list folds under it, with no
+      heading of its own: the building blocks under 05, the decision log under 09, the
+      debt under 11. A list whose chapter the folder does not have takes the chapter's
+      numbered place, under a line that names it.
 
-    Opening a records fold folds it open in place and leaves the picture up; opening a
+    Opening a fold folds it open in place and leaves the picture up; opening a
     record, or the chapter that holds it, folds its records open. There was a version of this that
     swapped the whole column for the decision log or the chapter list, with a "Back
     to the C4 model" line as the only way out: the column stopped saying where the
@@ -21,55 +22,25 @@
 *@
 
 <nav class="arc42-surface-nav" aria-label="Architecture" data-testid="arc42-surface-nav">
-    @foreach (var group in Views.Where(entry => entry.Group == C4ViewIndexGroup.Model).GroupBy(entry => entry.Group))
+    @foreach (var group in ViewGroups)
     {
         @ViewGroup(group.Key, [.. group])
     }
 
-    <section class="arc42-surface-nav__group" aria-labelledby="@Id("chapters")" data-testid="arc42-surface-chapters">
+    <section class="arc42-surface-nav__group arc42-surface-nav__group--chapters" aria-labelledby="@Id("chapters")" data-testid="arc42-surface-chapters">
         <h2 class="arc42-surface-nav__heading" id="@Id("chapters")">arc42</h2>
         <div class="arc42-surface-nav__folded" data-testid="arc42-surface-documents">
-            @if (HasModel && Documenting.Count == 0)
+            @foreach (var chapter in NumberedChapters)
             {
-                <p class="arc42-surface-nav__none" data-testid="arc42-surface-documents-none">No chapter documents this view.</p>
+                @foreach (var owner in MissingOwners.Where(owner => MissingPlace(owner) == chapter.Path))
+                {
+                    @Branch(owner, null)
+                }
+                @Branch(chapter.Number, chapter)
             }
-            @foreach (var chapter in Chapters)
+            @foreach (var owner in MissingOwners.Where(owner => MissingPlace(owner) is null))
             {
-                var open = Same(chapter.Path, OpenPath);
-                var citation = CitationOf(chapter.Path);
-                <AppButton @key="chapter.Path"
-                           BaseClass="arc42-surface-nav__item"
-                           CssClass="@ItemClass(open, citation is null ? null : "arc42-surface-nav__item--documents")"
-                           Variant="ButtonVariant.None"
-                           aria-current="@(open ? "page" : null)"
-                           title="@ChapterTooltip(chapter.Number, chapter.Title, citation)"
-                           data-documents="@(citation is null ? null : "true")"
-                           TestId="arc42-surface-chapter"
-                           OnClick="() => OnOpenDocument.InvokeAsync(citation?.Reference ?? chapter.Path)">
-                    @if (chapter.Number is not null)
-                    {
-                        <span class="arc42-surface-nav__number">@chapter.Number</span>
-                    }
-                    <span class="arc42-surface-nav__label">@chapter.Title</span>
-                    @if (citation is not null)
-                    {
-                        <span class="arc42-surface-nav__mark" aria-hidden="true"></span>
-                        <span class="sr-only">, documents this view</span>
-                    }
-                    @if (chapter.Views > 0)
-                    {
-                        <Badge BaseClass="arc42-surface-nav__badge" Kind="c4" TestId="arc42-surface-chapter-c4">C4 @chapter.Views</Badge>
-                    }
-                    @if (chapter.Decisions > 0)
-                    {
-                        <Badge BaseClass="arc42-surface-nav__badge" Kind="adr" TestId="arc42-surface-chapter-adr">@chapter.Decisions ADR</Badge>
-                    }
-                    @if (chapter.Debt > 0)
-                    {
-                        <Badge BaseClass="arc42-surface-nav__badge" Kind="tdr" TestId="arc42-surface-chapter-tdr">@chapter.Debt TDR</Badge>
-                    }
-                </AppButton>
-                @RecordsUnder(chapter.Number)
+                @Branch(owner, null)
             }
             @* A chapter the views map names that the folder does not have — renamed
                since — is still offered, so the map's mistake shows; opening it
@@ -93,28 +64,8 @@
                     <span class="sr-only">, documents this view</span>
                 </AppButton>
             }
-            @* Decisions or debt the folder has no chapter for still sit in the
-               group, last, so no record is out of reach. *@
-            @if (!Chapters.Any(chapter => chapter.Number == Arc42Surface.DecisionsChapter))
-            {
-                @RecordsUnder(Arc42Surface.DecisionsChapter)
-            }
-            @if (!Chapters.Any(chapter => chapter.Number == Arc42Surface.DebtChapter))
-            {
-                @RecordsUnder(Arc42Surface.DebtChapter)
-            }
         </div>
     </section>
-
-    @foreach (var group in Views.Where(entry => entry.Group is not C4ViewIndexGroup.Model and not C4ViewIndexGroup.Other).GroupBy(entry => entry.Group))
-    {
-        @ViewGroup(group.Key, [.. group])
-    }
-
-    @if (Views.Any(entry => entry.Group == C4ViewIndexGroup.Other))
-    {
-        @ViewGroup(C4ViewIndexGroup.Other, [.. Views.Where(entry => entry.Group == C4ViewIndexGroup.Other)])
-    }
 </nav>
 
 @code {
@@ -147,11 +98,6 @@
     [Parameter]
     public string? OpenPath { get; set; }
 
-    /// <summary>Whether there is a model. Without one the surface is the chapters
-    /// alone: no view groups, and the chapter list open.</summary>
-    [Parameter]
-    public bool HasModel { get; set; } = true;
-
     [Parameter]
     public EventCallback<C4ViewIndexEntry> OnOpenView { get; set; }
 
@@ -182,9 +128,10 @@
 
     // ---- the folds -----------------------------------------------------------------
 
-    /// <summary>The records folds, each under the chapter that holds it.</summary>
+    /// <summary>The folds, each under the chapter that holds what it lists.</summary>
     private enum Fold
     {
+        BuildingBlocks,
         Decisions,
         Debt
     }
@@ -198,8 +145,8 @@
     private void SetOpen(Fold fold, bool open) => _open[fold] = open;
 
     /// <summary>
-    /// The folds follow what is opened, and are the reader's otherwise: a record opened,
-    /// or the chapter that holds it, folds its records open; a fold folded by hand stays
+    /// The folds follow what is opened, and are the reader's otherwise: a record or a
+    /// building block opened, or the chapter that holds it, folds its list open; a fold folded by hand stays
     /// as it was left until the next document.
     /// </summary>
     protected override void OnParametersSet()
@@ -213,17 +160,19 @@
         _seenOpenPath = OpenPath;
     }
 
-    /// <summary>The records fold a document belongs to: a decision record or the
-    /// decisions chapter to Decisions, a debt record or the risks chapter to Technical
-    /// debt; any other chapter to none.</summary>
+    /// <summary>The fold a document belongs to: a building block or the building block
+    /// view to Building blocks, a decision record or the decisions chapter to Decisions,
+    /// a debt record or the risks chapter to Technical debt; any other chapter to none.</summary>
     private static Fold? Owner(string? path)
     {
         if (path is null) return null;
         if (Arc42DevbookCatalog.IsArchitectureDecision(path)) return Fold.Decisions;
         if (Arc42DevbookCatalog.IsDebtRecord(path)) return Fold.Debt;
+        if (Arc42DevbookCatalog.IsBuildingBlock(path)) return Fold.BuildingBlocks;
 
         return C4ElementInspection.NumberOf(path) switch
         {
+            Arc42Surface.BuildingBlocksChapter => Fold.BuildingBlocks,
             Arc42Surface.DecisionsChapter => Fold.Decisions,
             Arc42Surface.DebtChapter => Fold.Debt,
             _ => null
@@ -259,6 +208,15 @@
     };
 
     // ---- the lines -----------------------------------------------------------------
+
+    /// <summary>The views' groups: the model's levels first, "Other views" last.</summary>
+    private IEnumerable<IGrouping<C4ViewIndexGroup, C4ViewIndexEntry>> ViewGroups =>
+        Views.GroupBy(entry => entry.Group).OrderBy(group => group.Key switch
+        {
+            C4ViewIndexGroup.Model => 0,
+            C4ViewIndexGroup.Other => 2,
+            _ => 1
+        });
 
     /// <summary>One group of the views list, under its heading. A line is marked open
     /// only while the picture is up: with a document open, the document's line is.</summary>
@@ -314,73 +272,165 @@
     private Arc42SurfaceCitation? CitationOf(string path) =>
         Documenting.FirstOrDefault(citation => Same(path, citation.Path));
 
-    /// <summary>The records a chapter holds, folded under its line one step in:
-    /// "Decisions" under 09, the decision log under its status filter, and "Technical
-    /// debt" under 11. Any other chapter holds none.</summary>
-    private RenderFragment RecordsUnder(string? number) => number switch
+    /// <summary>A chapter's line: its number, its name, the mark when it documents the
+    /// open view, and how many views it documents.</summary>
+    private RenderFragment ChapterLine(Arc42SurfaceChapter chapter) => @<text>
+        @{
+            var open = Same(chapter.Path, OpenPath);
+            var citation = CitationOf(chapter.Path);
+        }
+        <AppButton @key="chapter.Path"
+                   BaseClass="arc42-surface-nav__item"
+                   CssClass="@ItemClass(open, citation is null ? null : "arc42-surface-nav__item--documents")"
+                   Variant="ButtonVariant.None"
+                   aria-current="@(open ? "page" : null)"
+                   title="@ChapterTooltip(chapter.Number, chapter.Title, citation)"
+                   data-documents="@(citation is null ? null : "true")"
+                   TestId="arc42-surface-chapter"
+                   OnClick="() => OnOpenDocument.InvokeAsync(citation?.Reference ?? chapter.Path)">
+            @if (chapter.Number is not null)
+            {
+                <span class="arc42-surface-nav__number">@chapter.Number</span>
+            }
+            <span class="arc42-surface-nav__label">@chapter.Label</span>
+            @if (citation is not null)
+            {
+                <span class="arc42-surface-nav__mark" aria-hidden="true"></span>
+                <span class="sr-only">, documents this view</span>
+            }
+            @if (chapter.Views > 0)
+            {
+                <Badge BaseClass="arc42-surface-nav__badge" Kind="c4" TestId="arc42-surface-chapter-c4">C4 @chapter.Views</Badge>
+            }
+        </AppButton>
+    </text>;
+
+    // ---- what the chapters hold ----------------------------------------------------
+
+    private static readonly string[] FoldOwners = [Arc42Surface.BuildingBlocksChapter, Arc42Surface.DecisionsChapter, Arc42Surface.DebtChapter];
+
+    private IEnumerable<Arc42SurfaceChapter> NumberedChapters => Chapters.Where(chapter => !chapter.BuildingBlock);
+
+    private IReadOnlyList<Arc42SurfaceChapter> BuildingBlocks => [.. Chapters.Where(chapter => chapter.BuildingBlock)];
+
+    /// <summary>The chapters that hold a fold and that the folder does not have, in
+    /// order: their folds still stand in the list, so nothing is out of reach.</summary>
+    private IEnumerable<string> MissingOwners => FoldOwners.Where(owner => !Chapters.Any(chapter => chapter.Number == owner));
+
+    /// <summary>The line a missing chapter's fold stands before — the first chapter
+    /// numbered past it — or null for after the last.</summary>
+    private string? MissingPlace(string owner) =>
+        NumberedChapters.FirstOrDefault(chapter => NumberOf(chapter.Number) > NumberOf(owner))?.Path;
+
+    private static int? NumberOf(string? number) =>
+        int.TryParse(number, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+
+    /// <summary>One chapter of the list: its line and, where the chapter holds a list —
+    /// 05 the building blocks, 09 the decision log, 11 the debt — a chevron with the
+    /// count at the line's end and the list folded under it. Without a chapter — the
+    /// folder has none by that number — the line is the fold itself, named for the list.
+    /// A chapter whose list is empty is its line alone.</summary>
+    private RenderFragment Branch(string? number, Arc42SurfaceChapter? chapter) => number switch
     {
-        Arc42Surface.DecisionsChapter => DecisionsFold,
-        Arc42Surface.DebtChapter => DebtFold,
-        _ => _ => { }
+        Arc42Surface.BuildingBlocksChapter when BuildingBlocks.Count > 0 =>
+            Branch(chapter, number, Fold.BuildingBlocks, "Building blocks", $"{BuildingBlocks.Count}", BuildingBlocks.Count, "arc42-surface-building-blocks", BuildingBlockList),
+        Arc42Surface.DecisionsChapter when Decisions.Count > 0 =>
+            Branch(chapter, number, Fold.Decisions, "Decisions", DecisionsDetail, Decisions.Count(record => !record.Guideline), "arc42-surface-decisions", DecisionLog),
+        Arc42Surface.DebtChapter when Debt.Count > 0 =>
+            Branch(chapter, number, Fold.Debt, "Technical debt", $"{Debt.Count}", Debt.Count, "arc42-surface-debt", DebtLog),
+        _ => chapter is null ? _ => { } : ChapterLine(chapter)
     };
 
-    private RenderFragment DecisionsFold => @<FoldControl BaseClass="arc42-surface-nav__fold arc42-surface-nav__fold--records"
-                                                          HeadingLevel="3"
-                                                          HeadingCssClass="arc42-surface-nav__fold-heading"
-                                                          Expanded="@IsOpen(Fold.Decisions)"
-                                                          ExpandedChanged="@(expanded => SetOpen(Fold.Decisions, expanded))"
-                                                          TestId="arc42-surface-decisions">
-        <LabelContent>
-            <span class="arc42-surface-nav__fold-title">Decisions</span>
-            <span class="arc42-surface-nav__detail" data-testid="arc42-surface-decisions-count">@DecisionsDetail</span>
-        </LabelContent>
-        <ChildContent>
-            <div class="arc42-surface-nav__folded" data-testid="arc42-surface-decision-log">
-                @if (Decisions.Count > 0)
-                {
-                    @* The status filter: one choice, counted over the local decisions the
-                       trigger counts, and applied to the guidelines below them too. *@
-                    <ButtonGroup Radio="true"
-                                 CssClass="arc42-surface-nav__filter"
-                                 AriaLabel="Status filter"
-                                 TestId="arc42-surface-decision-filter">
-                        @foreach (var choice in StatusChoices)
-                        {
-                            <ToggleButton @key="choice"
-                                          Pressed="@(_status == choice)"
-                                          PressedChanged="@(pressed => ChooseStatus(choice, pressed))"
-                                          BaseClass="btn btn--toggle btn--small"
-                                          TestId="@($"arc42-surface-decision-filter-{choice.ToString().ToLowerInvariant()}")">@choice @Decisions.Count(record => !record.Guideline && Keeps(choice, record))</ToggleButton>
-                        }
-                    </ButtonGroup>
-                }
+    private RenderFragment Branch(Arc42SurfaceChapter? chapter, string number, Fold fold, string name, string detail, int count, string testId, RenderFragment list) => @<text>
+        @{
+            var expanded = IsOpen(fold);
+            var regionId = Id($"fold-{number}");
+        }
+        <div class="arc42-surface-nav__branch">
+            @if (chapter is not null)
+            {
+                @ChapterLine(chapter)
+            }
+            <FoldControl BaseClass="@(chapter is null ? "arc42-surface-nav__fold arc42-surface-nav__fold--orphan" : "arc42-surface-nav__fold")"
+                         ChevronAtEnd="true"
+                         Controls="@regionId"
+                         Expanded="@expanded"
+                         ExpandedChanged="@(open => SetOpen(fold, open))"
+                         AriaLabel="@(chapter is null ? null : $"{name}, {detail}{(Marks(fold) ? ", documents this view" : null)}")"
+                         title="@($"{name} · {detail}")"
+                         TestId="@testId">
+                <LabelContent>
+                    @if (chapter is null)
+                    {
+                        <span class="arc42-surface-nav__number">@number</span>
+                        <span class="arc42-surface-nav__label">@name</span>
+                    }
+                    @* Folded away, the mark of a block that documents the open view stands here. *@
+                    @if (Marks(fold))
+                    {
+                        <span class="arc42-surface-nav__mark" aria-hidden="true" data-testid="@($"{testId}-mark")"></span>
+                        <span class="sr-only">, documents this view</span>
+                    }
+                    <span class="@(fold == Fold.Debt ? "arc42-surface-nav__detail arc42-surface-nav__detail--debt" : "arc42-surface-nav__detail")" data-testid="@($"{testId}-count")">@count</span>
+                </LabelContent>
+            </FoldControl>
+        </div>
+        <div class="arc42-surface-nav__region" id="@regionId" role="group" aria-label="@name" hidden="@(!expanded)">
+            @list
+        </div>
+    </text>;
 
-                @RecordList(Decisions.Where(record => !record.Guideline && Keeps(_status, record)), "ADR")
-                @if (Decisions.Any(record => record.Guideline && Keeps(_status, record)))
-                {
-                    <h4 class="arc42-surface-nav__subheading">Guidelines · @Decisions.Count(record => record.Guideline && Keeps(_status, record))</h4>
-                    @RecordList(Decisions.Where(record => record.Guideline && Keeps(_status, record)), "ADR")
-                }
-            </div>
-        </ChildContent>
-    </FoldControl>;
+    /// <summary>Whether a fold is closed over a building block that documents the open
+    /// view. Records are never cited by a view.</summary>
+    private bool Marks(Fold fold) =>
+        fold == Fold.BuildingBlocks && !IsOpen(fold) && BuildingBlocks.Any(block => CitationOf(block.Path) is not null);
 
-    private RenderFragment DebtFold => @<FoldControl BaseClass="arc42-surface-nav__fold arc42-surface-nav__fold--records"
-                                                     HeadingLevel="3"
-                                                     HeadingCssClass="arc42-surface-nav__fold-heading"
-                                                     Expanded="@IsOpen(Fold.Debt)"
-                                                     ExpandedChanged="@(expanded => SetOpen(Fold.Debt, expanded))"
-                                                     TestId="arc42-surface-debt">
-        <LabelContent>
-            <span class="arc42-surface-nav__fold-title">Technical debt</span>
-            <span class="arc42-surface-nav__detail arc42-surface-nav__detail--debt" data-testid="arc42-surface-debt-count">@Debt.Count</span>
-        </LabelContent>
-        <ChildContent>
-            <div class="arc42-surface-nav__folded" data-testid="arc42-surface-debt-log">
-                @RecordList(Debt, "TDR")
-            </div>
-        </ChildContent>
-    </FoldControl>;
+    private RenderFragment BuildingBlockList => @<div class="arc42-surface-nav__folded" data-testid="arc42-surface-building-block-list">
+        @foreach (var block in BuildingBlocks)
+        {
+            @ChapterLine(block)
+        }
+    </div>;
+
+    private RenderFragment DecisionLog => @<div class="arc42-surface-nav__folded" data-testid="arc42-surface-decision-log">
+        @if (Filters)
+        {
+            @* The status filter: one choice, counted over the local decisions the
+               trigger counts, and applied to the guidelines below them too. *@
+            <ButtonGroup Radio="true"
+                         CssClass="arc42-surface-nav__filter"
+                         AriaLabel="Status filter"
+                         TestId="arc42-surface-decision-filter">
+                @foreach (var choice in StatusChoices)
+                {
+                    <ToggleButton @key="choice"
+                                  Pressed="@(_status == choice)"
+                                  PressedChanged="@(pressed => ChooseStatus(choice, pressed))"
+                                  BaseClass="arc42-surface-nav__filter-choice"
+                                  PressedCssClass="arc42-surface-nav__filter-choice--pressed"
+                                  TestId="@($"arc42-surface-decision-filter-{choice.ToString().ToLowerInvariant()}")">@choice @Decisions.Count(record => !record.Guideline && Keeps(choice, record))</ToggleButton>
+                }
+            </ButtonGroup>
+        }
+
+        @RecordList(Decisions.Where(record => !record.Guideline && Shown(record)), "ADR")
+        @if (Decisions.Any(record => record.Guideline && Shown(record)))
+        {
+            <h3 class="arc42-surface-nav__subheading">Guidelines · @Decisions.Count(record => record.Guideline && Shown(record))</h3>
+            @RecordList(Decisions.Where(record => record.Guideline && Shown(record)), "ADR")
+        }
+    </div>;
+
+    /// <summary>Whether the status filter has anything to tell apart: a log whose every
+    /// decision is accepted, or every one proposed, is drawn without it.</summary>
+    private bool Filters =>
+        StatusChoices.Any(choice => Decisions.Count(record => Keeps(choice, record)) is var kept && kept > 0 && kept < Decisions.Count);
+
+    private bool Shown(Arc42SurfaceRecord record) => !Filters || Keeps(_status, record);
+
+    private RenderFragment DebtLog => @<div class="arc42-surface-nav__folded" data-testid="arc42-surface-debt-log">
+        @RecordList(Debt, "TDR")
+    </div>;
 
     /// <summary>A record per line: its number, small, then its title on one line cut
     /// with an ellipsis — never broken inside a word — and the note on a line of its
