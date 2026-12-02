@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The question relay's hooks in Claude's <c>settings.json</c> (local ADR 0041): merged beside

@@ -2,7 +2,7 @@ using System.Reflection;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The per-PC folder keyed by Dev PCs' Machine rather than the machine's name (local

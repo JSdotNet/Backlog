@@ -1,4 +1,4 @@
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The machine a test's tools adapter manages. Every host supplies Dev PCs' Machine
