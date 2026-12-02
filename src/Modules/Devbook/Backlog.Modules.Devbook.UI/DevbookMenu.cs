@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Devbook.Chapters;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
 using Backlog.Infrastructure.GitHub;
 
 using Backlog.Modules.Devbook.Abstractions;
