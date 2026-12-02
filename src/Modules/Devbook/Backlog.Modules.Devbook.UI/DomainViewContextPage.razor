@@ -184,8 +184,9 @@ else if (_read?.Problem is { } problem)
 
         foreach (var mapped in map.Contexts)
         {
-            // A folder the map names nowhere has no subdomain type of its own.
-            if (mapped.Slug is { } slug && mapped.Named) kinds.TryAdd(slug, mapped);
+            // A folder the map names nowhere has no subdomain type of its own, and
+            // neither has a composition, which is no context (local ADR 0073 §6).
+            if (mapped.Slug is { } slug && mapped.Named && !mapped.IsComposition) kinds.TryAdd(slug, mapped);
         }
         return kinds;
     }

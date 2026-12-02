@@ -271,7 +271,7 @@ public sealed class ContextMapWorkspaceTests
     }
 
     [Fact]
-    public void A_context_whose_element_is_a_composition_is_left_off_the_map_with_its_lines()
+    public void A_context_whose_element_is_a_composition_is_listed_as_one_with_its_lines()
     {
         const string composed = """
             workspace {
@@ -300,9 +300,15 @@ public sealed class ContextMapWorkspaceTests
 
         var map = ContextMaps.FromWorkspace(C4DslReader.Read(composed), elements, sources);
 
-        Assert.Equal(["work", "events"], map.Contexts.Select(c => c.Slug));
-        var line = Assert.Single(map.Lines);
-        Assert.Equal(("events", "work"), (line.From, line.To));
+        // A composition reads contracts and owns no state: it is drawn, with its
+        // lines, but is no context and no part of the product (local ADR 0073 §6).
+        Assert.Equal(["work", "events", "calendar"], map.Contexts.Select(c => c.Slug));
+        var calendar = map.Context("calendar")!;
+        Assert.Equal(("composition", true, true), (calendar.Kind, calendar.IsComposition, calendar.Named));
+        Assert.Equal("Lays layers out on days.", calendar.Why);
+        Assert.Equal(2, map.LinesTouching("calendar"));
+        Assert.Equal(3, map.Lines.Count);
+        Assert.Equal(2, map.PartCount);
     }
 
     [Fact]

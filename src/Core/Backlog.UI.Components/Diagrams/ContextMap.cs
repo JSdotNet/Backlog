@@ -23,6 +23,11 @@ public sealed record ContextMapContext(string Id, string Name, string Kind, stri
     /// <summary>Whether the landscape table calls the context Core.</summary>
     public bool IsCore => string.Equals(Kind, "core", StringComparison.Ordinal);
 
+    /// <summary>Whether the map names the folder a composition rather than a context
+    /// (local ADR 0073 §6): its <see cref="Kind"/> is <c>composition</c>, it is counted
+    /// among neither the core nor the supporting contexts, and it has no subdomain type.</summary>
+    public bool IsComposition => string.Equals(Kind, ContextMaps.CompositionKind, StringComparison.Ordinal);
+
     /// <summary>Whether the map names the context, in its landscape table or its
     /// fence. False for a context folder it names nowhere, whose
     /// <see cref="Kind"/> is then the default rather than anything a chapter says.</summary>
@@ -104,7 +109,8 @@ public sealed record ContextMapElement(string Slug, string ElementId);
 /// table's rows as written, then each node of the fence the table does not list —
 /// with a table, only one a domain folder holds; any other node, the composition
 /// root among them, is no context, and its lines are not read — then each
-/// context folder neither names, as a supporting context with no line.</param>
+/// context folder neither names, as a supporting context with no line. A folder
+/// the map names a composition is listed with <c>composition</c> as its kind.</param>
 /// <param name="Lines">One per pair of contexts, in the order the pair's first edge
 /// is written.</param>
 /// <param name="Languages">The published-languages chapter's body, or the empty string.</param>
@@ -137,6 +143,10 @@ public sealed record ContextMap(
 
     /// <summary>Whether the map names no context at all.</summary>
     public bool IsEmpty => Contexts.Count == 0;
+
+    /// <summary>How many of <see cref="Contexts"/> are parts of the product: every
+    /// one but a composition.</summary>
+    public int PartCount => Contexts.Count(c => !c.IsComposition);
 
     /// <summary>How many lines touch the context <paramref name="id"/>.</summary>
     public int LinesTouching(string id) => Lines.Count(line => line.Touches(id));
@@ -180,6 +190,23 @@ public static partial class ContextMaps
         var mermaid = MermaidFence(Chapter(chapters, "context map") ?? markdown);
         var (nodes, edges) = Graph(mermaid);
 
+        // A part the map names a composition rather than a context (local ADR 0073
+        // §6): a fence node labelled "(composition, not a context)", or a bullet of
+        // the parts that are not contexts reading "**Calendar** — a composition".
+        var labelled = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (!CompositionLabel().IsMatch(nodes[i].Name)) continue;
+            var bare = CompositionLabel().Replace(nodes[i].Name, " ").Trim();
+            nodes[i] = (nodes[i].Id, bare);
+            labelled.Add(nodes[i].Id);
+        }
+        var listed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (Match bullet in CompositionBullet().Matches(markdown.Replace("\r\n", "\n", StringComparison.Ordinal)))
+        {
+            listed.Add(Slugify(DomainUnits.Plain(bullet.Groups["name"].Value)));
+        }
+
         // Reading order: the landscape table's rows as written, then any node the
         // fence declares that the table does not list. Once there is a table, such
         // a node is a context only where a domain folder holds it: the map may draw
@@ -209,6 +236,20 @@ public static partial class ContextMaps
             if (contexts.Any(c => string.Equals(c.Slug, source.Slug, StringComparison.OrdinalIgnoreCase))) continue;
             var name = string.IsNullOrWhiteSpace(source.Name) ? source.Slug : source.Name;
             contexts.Add(new ContextMapContext(UnusedId(Slugify(source.Slug), nodes, contexts), name, "supporting", string.Empty, source.Slug) { Named = false });
+        }
+
+        // A composition is named by the map whether or not its table or fence
+        // lists it: a card whose fence node says so, or a folder the list of parts
+        // that are not contexts calls one. A card with no folder is no listed
+        // composition, so the shell's bullet never turns a fence card into one.
+        for (var i = 0; i < contexts.Count; i++)
+        {
+            var context = contexts[i];
+            var isListed = context.Slug is { } slug && (listed.Contains(Slugify(context.Name)) || listed.Contains(Slugify(slug)));
+            if (labelled.Contains(context.Id) || isListed)
+            {
+                contexts[i] = context with { Kind = CompositionKind, Named = true };
+            }
         }
 
         var rowsBySlug = new Dictionary<string, IReadOnlyList<DomainNeighbourRow>>(StringComparer.OrdinalIgnoreCase);
@@ -271,6 +312,10 @@ public static partial class ContextMaps
         ["PublishedLanguage"] = "Published Language"
     };
 
+    /// <summary>The <see cref="ContextMapContext.Kind"/> of a part the map names a
+    /// composition rather than a context (local ADR 0073 §6).</summary>
+    public const string CompositionKind = "composition";
+
     /// <summary>The subdomain classes an element carries as a tag.</summary>
     private static readonly string[] Classes = ["core", "supporting", "generic"];
 
@@ -284,9 +329,9 @@ public static partial class ContextMaps
     /// DDD pattern — <c>"Customer/Supplier: reads the order total"</c> — which the
     /// line keeps; the rest words the line unless a dependency table already does.
     /// A context with no element is listed, unnamed, with no line. A context whose
-    /// element carries the <c>Composition</c> tag is left out with its lines: a
-    /// composition reads contracts and owns no state, so it is no context (local
-    /// ADR 0073 §6).
+    /// element carries the <c>Composition</c> tag is listed as a composition, with
+    /// its lines: it reads contracts and owns no state, so it is no context and has
+    /// no subdomain type (local ADR 0073 §6).
     /// </summary>
     /// <param name="contextMap">A <c>context-map.md</c> still beside the workspace,
     /// whose title, published languages and strategic rules are kept; its contexts
@@ -320,7 +365,6 @@ public static partial class ContextMaps
                 .Where(e => !byElement.ContainsKey(e.Id))
                 .ToList();
             var element = named.FirstOrDefault();
-            if (element is not null && IsComposition(element)) continue;
             var name = !string.IsNullOrWhiteSpace(source.Name) ? source.Name : element?.Name ?? source.Slug;
             var id = UnusedId(Slugify(source.Slug), [], contexts);
             if (element is null)
@@ -329,7 +373,9 @@ public static partial class ContextMaps
                 continue;
             }
 
-            var kind = element.Tags.Select(t => t.Trim().ToLowerInvariant()).FirstOrDefault(t => Classes.Contains(t));
+            var kind = IsComposition(element)
+                ? CompositionKind
+                : element.Tags.Select(t => t.Trim().ToLowerInvariant()).FirstOrDefault(t => Classes.Contains(t));
             contexts.Add(new ContextMapContext(id, name, kind ?? "supporting", element.Description ?? string.Empty, source.Slug) { Named = kind is not null });
             foreach (var each in named) byElement.TryAdd(each.Id, id);
         }
@@ -842,6 +888,18 @@ public static partial class ContextMaps
 
     [GeneratedRegex(@"^```meta[ \t]*\n[\s\S]*?\n```[ \t]*(?:\n|$)\n*", RegexOptions.Multiline)]
     private static partial Regex MetaFence();
+
+    /// <summary>A fence label's note that its node is a composition:
+    /// <c>Calendar (composition, not a context)</c>. The shell's <c>composition root,
+    /// not a context</c> is not one.</summary>
+    [GeneratedRegex(@"\(\s*composition,\s*not a context\s*\)", RegexOptions.IgnoreCase)]
+    private static partial Regex CompositionLabel();
+
+    /// <summary>A top-level bullet naming a part a composition:
+    /// <c>- **Calendar** — a composition beside the shell.</c> A composition root, or
+    /// "a composition of plans", is not one.</summary>
+    [GeneratedRegex(@"^[-*][ \t]+\*\*(?<name>[^*\n]+)\*\*[ \t]*[—–-]+[ \t]*an?[ \t]+composition\b(?![ \t]+(?:root|of)\b)",RegexOptions.IgnoreCase | RegexOptions.Multiline)]
+    private static partial Regex CompositionBullet();
 
     [GeneratedRegex(@"<br\s*/?>", RegexOptions.IgnoreCase)]
     private static partial Regex BreakTag();

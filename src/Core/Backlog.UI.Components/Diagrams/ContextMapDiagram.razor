@@ -8,7 +8,8 @@
     contexts is amber, any other grey; a relation named and not built (-.-> in the
     fence, "not built" in the workspace) is dashed; a pair that relies on each other
     has a head at both ends.
-    A card says core or supporting and how many lines touch it. Pointing at or
+    A card says core or supporting — or composition, for a part the map names no
+    context (local ADR 0073 §6) — and how many lines touch it. Pointing at or
     focusing a card fades every line that does not touch it, and the card says
     "zoom in" when picking it opens its context. A
     line's tooltip and accessible name are the dependency table's reason, or the
@@ -175,6 +176,7 @@
     {
         var css = "context-map__card";
         if (card.Context.IsCore) css += " context-map__card--core";
+        else if (card.Context.IsComposition) css += " context-map__card--composition";
         if (_active is { } active)
         {
             if (string.Equals(active, card.Context.Id, StringComparison.Ordinal)) css += " context-map__card--active";
