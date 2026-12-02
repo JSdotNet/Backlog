@@ -5,8 +5,9 @@ type: domain
 ```
 
 > One chapter per Domain Service, Domain Event, or Shared Value Objects / Shared
-> Enums grouping, then the Ubiquitous Language. The two aggregates have a page
-> each: [Task](domain.task.md#task) and [Plan](domain.plan.md#plan), each with its
+> Enums grouping, then the Ubiquitous Language. The four aggregates have a page
+> each: [Task](domain.task.md#task), [Plan](domain.plan.md#plan),
+> [Goal](domain.goal.md#goal) and [Impediment](domain.impediment.md#impediment), each with its
 > invariants subpage. A chapter's `type` is `entity`, `value-object` or `enum`
 > beneath its aggregate.
 
@@ -488,6 +489,38 @@ it was picked for. A carried task's slot is therefore not shown. Moving a task t
 tomorrow sets the date to the next day, which
 [drops its agenda time](domain.task.invariants.md#invariant-a-new-my-day-date-drops-the-agenda-time).
 
+## Shared Value Objects
+
+```meta
+type: shared-value-objects
+related: [.devbook/domain/work/domain.invariants.md#iteration]
+```
+
+> Value Objects used by more than one aggregate or service in this bounded context.
+
+### Iteration
+
+```meta
+type: value-object
+aliases: [iteration, window, last, next, Iteration]
+related: [.devbook/domain/work/domain.invariants.md#iteration, .devbook/domain/work/context.md#iteration-length, .devbook/domain/work/context.md#two-week-start]
+```
+
+A viewing window over the calendar that nobody creates or closes, shared by the goals, impediments and stand-up. Its **length** is [one of four](domain.invariants.md#invariant-an-iteration-has-one-of-four-lengths):
+
+| Length | One window |
+|---|---|
+| Day | one working day of the person's [working week](#working-week) |
+| Week | [Monday to Friday](domain.invariants.md#invariant-a-week-runs-monday-to-friday) |
+| Two weeks | fourteen days from the [two-week start](context.md#two-week-start), or [a whole number of fourteen days](domain.invariants.md#invariant-two-week-windows-keep-to-their-start) before or after it |
+| Month | [one calendar month](domain.invariants.md#invariant-a-month-is-a-calendar-month) |
+
+Until a person chooses a two-week start, two-week windows count from the Monday of the current week.
+
+**Next** is the window that holds today, or the first window after today when it falls in none, such as a Saturday in a Monday-to-Friday week. **Last** is [the window just before next](domain.invariants.md#invariant-last-comes-just-before-next). On Saturday 17 October 2026, with Week chosen, last is 12 to 16 October and next is 19 to 23 October.
+
+Equality is by length and first day.
+
 ## Shared Enums
 
 ```meta
@@ -586,7 +619,7 @@ already used on a task. They are suggestions: what the person types stands.
 ```meta
 type: term
 aliases: [waiting_for, waiting, followup, follow-up date]
-related: [.devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#reminder, .devbook/domain/goals/domain.md#impediment, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#reminder, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
 ```
 
 Who a task waits on, and when to chase them. It is free text naming a person or
@@ -595,8 +628,8 @@ line as `waiting:<who>` and `followup:<YYYY-MM-DD>`. A follow-up date that has
 passed reads overdue, as a [Reminder](#reminder) does. A waiting task is out of
 the person's next actions until the waiting-for is cleared, which returns it.
 
-It is not an [Impediment](../goals/domain.md#impediment): an Impediment
-holds back a goal and has its own lifecycle in Goals, and a waiting-for
+It is not an [Impediment](domain.impediment.md#impediment): an Impediment
+holds back a goal and has its own lifecycle, and a waiting-for
 creates none. The Inbox's **Waiting for** decision makes a task with one.
 Decided in local ADR 0054. The task stores it and the Tasks pane's
 [Waiting slice](features.md#waiting-for-someone) lists it. The
@@ -1178,3 +1211,86 @@ A dropped action that was never built. It was to turn one linked task into a
 uses. No linked task calls that port. A linked task reaches the roadmap only
 through its [Source Label](#source-label), which files it under a tag the
 person places from the [shelf](features.md#laying-out-a-plan-whose-tasks-arrived-first).
+
+### Delivered
+
+```meta
+type: term
+aliases: [delivered]
+related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#completed, .devbook/domain/sessions/domain.md#session-state, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#2-the-words]
+```
+
+A task is delivered when its status is Done, or when every pull request it links is merged; either is enough. A task with no linked pull request is delivered only by its status. A pull request is delivered when merged. A plan's entry is a task, delivered the same way. An item was delivered on the day its task was [completed](#completed), or its last pull request merged.
+
+A session is [delivered by its work](requirements.goals.md#requirement-an-attached-session-is-done-by-its-work), never by its [state](../sessions/domain.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
+
+It is the goals' word, so a task's [status](domain.task.md#task-status) *Done* and its
+[Completed](#completed) day stay the status alone (local
+[ADR 0075 §2](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#2-the-words)).
+A goal's `done/total` and the stand-up's Finished block count what is delivered.
+
+### Settled
+
+```meta
+type: term
+aliases: [settled]
+related: [.devbook/domain/work/domain.impediment.md#holds-back, .devbook/domain/work/domain.md#ready-to-resolve, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#roadmap-item-gathering]
+```
+
+A [held-back item](domain.impediment.md#holds-back) is settled when the work it names is over, one way or
+the other:
+
+| Kind | Settled when | Not settled while |
+|---|---|---|
+| Task | its status is `done` or `archived` | it is in any other status, or no task has its id any more |
+| Pull request | it is merged or closed | it is open or a draft, or its state cannot be read |
+| Plan | it gathers at least one entry, and every entry it gathers is `done` or `archived` | one entry is in any other status, or it gathers none |
+
+Settled is not [delivered](#delivered). A closed pull request and an archived task are settled and not delivered, and a task whose pull requests all merged is delivered but settled only once its status says so. The stand-up's Finished block lists what is delivered, never what is settled.
+
+What cannot be read is never settled: a deleted task, a pull request in an archived or unconfigured repository, and any pull request while no GitHub answers. They keep their impediment from reading [Ready to resolve](#ready-to-resolve), until the person unlinks the item or resolves the impediment.
+
+### Ready to resolve
+
+```meta
+type: term
+aliases: [Ready to resolve, ready to resolve, resolvable]
+related: [.devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/domain.impediment.md#stand-up-reading, .devbook/domain/work/domain.impediment.invariants.md#stand-up-reading, .devbook/domain/work/features.goals.md#seeing-an-impediment-ready-to-resolve]
+```
+
+An open [Impediment](domain.impediment.md#impediment) is ready to resolve [when every item it holds back is settled](domain.impediment.invariants.md#invariant-ready-to-resolve-needs-every-held-back-item-settled), and [never while it holds back nothing](domain.impediment.invariants.md#invariant-an-impediment-that-holds-back-nothing-is-never-ready-to-resolve). It is a reading, not a state. [Stand-up Reading](domain.impediment.md#stand-up-reading) decides it on every reading and stores nothing, so it appears when the last item settles and goes when one comes back, such as a task reopened from `done`.
+
+[It moves nothing](domain.impediment.invariants.md#invariant-reading-ready-to-resolve-moves-nothing): the impediment stays among the open impediments until the person resolves it.
+
+### Stand-up
+
+```meta
+type: term
+aliases: [standup, stand-up]
+related: [.devbook/domain/work/features.goals.md#the-stand-up, .devbook/domain/work/domain.impediment.md#stand-up-reading]
+```
+
+The short reading a person gives of their work, in four blocks: goal progress, what was finished in the last iteration, what is planned for the next, and the impediments.
+
+### Planned
+
+```meta
+type: term
+related: [.devbook/domain/work/features.goals.md#the-stand-up, .devbook/domain/work/domain.task.md#readiness]
+```
+
+The work a stand-up expects in the next iteration. Nobody picks it; it is [derived from three sources](requirements.goals.md#requirement-planned-is-derived-from-three-sources), each item listed once:
+
+- the items goals hold that are in progress and not blocked;
+- the items due inside the next window, under No goal when no goal holds them;
+- for each attached plan, its first [ready](domain.task.md#readiness) entry in the
+  plan's order that is not in progress, marked blocked or archived yet.
+
+### Pace
+
+```meta
+type: term
+related: [.devbook/domain/work/context.md#story-points-a-week]
+```
+
+The story points a person gets done in a working week, as the Roadmap measures it or the person typed it ([Story points a week](context.md#story-points-a-week)). A stand-up scales it to the next window: pace times the window's working days, divided by a working week's, rounded to whole points.

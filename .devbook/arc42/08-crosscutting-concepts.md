@@ -6,7 +6,7 @@
 ## Storage and Sync
 
 ```meta
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/08-crosscutting-concepts.md#session-record-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/goals/features.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/08-crosscutting-concepts.md#session-record-sync", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/sessions/domain.md#session-log", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach"]
 ```
 
 - **Local-first, one canonical local store.** The desktop's own store is the single
@@ -901,12 +901,12 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Inbox | `.devbook/domain/inbox/domain.md#itemtriaged` | Work, Brain |
 | Work | `.devbook/domain/work/domain.md#statuschanged`, `.devbook/domain/work/domain.md#taskprojected`, `.devbook/domain/work/domain.md#taskcompleted`, `.devbook/domain/work/domain.md#roadmapitemscheduled` | Insights (not built) |
 | Work | `.devbook/domain/work/domain.md#aiworklogged` | Insights |
-| Work | `.devbook/domain/work/domain.plan.md#roadmap-tag` | Devbook, Goals |
+| Work | `.devbook/domain/work/domain.plan.md#roadmap-tag` | Devbook |
 | Devbook | The devbook convention (local ADR 0016) and the [planning fields](../domain/devbook/domain.md#shared-value-objects) a chapter carries | Brain, Work |
 | Devbook | The devbook database of each registered repository, read through Devbook's reader (local ADR 0015) | Brain, read-only, for the [Lobes atlas](../domain/brain/features.md#lobes-atlas); Repositories, read-only, for [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption) (not built) |
 | Dev PC Management | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.DevPc.Abstractions`, under `.devbook/domain/dev-pc-management/domain.md#machine` (local ADR 0073 §7) | Insights, for its machine filter |
 | Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
-| Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Abstractions` (local ADR 0042) | Work and Goals through adapters, Sessions through the shell |
+| Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Abstractions` (local ADR 0042) | Work through adapters, Sessions through the shell |
 | Work | `ITaskLookup` in `Backlog.Modules.Work.Abstractions` (local ADR 0042 §9), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
 | Notifications | `INotifications`, `INotificationAnswerHandler` and `NotificationDraft` in `Backlog.Modules.Notifications.Abstractions`, under `.devbook/domain/notifications/domain.md#notification` | Sessions, Sync, Devbook, Work |
 | Work | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions` (local ADR 0056 §2) | The Calendar, through an adapter, for its Tasks layer |
@@ -988,8 +988,8 @@ related: [.devbook/arc42/05-building-block-view.md]
   the [merge commands](../domain/repositories/domain.md#merge-command) and the one
   cache. It is the one place an archived repository's pull requests are skipped.
   Every reader goes through its contract:
-  - `Work` and `Goals` through an adapter that answers their own port, so
-    neither references Repositories;
+  - `Work`, for a task and for a goal, through an adapter that answers its own
+    port, so it never references Repositories;
   - the pull requests pane, the session card and a task's side panel through the
     desktop shell, which composes them.
 
@@ -1009,24 +1009,24 @@ related: [.devbook/arc42/05-building-block-view.md]
   `Dev PC Management` owns the Machine and builds it over the same identity (local
   ADR 0073 §7), so an `EnvironmentId` names a Machine's `MachineId`, while Sessions
   holds no Machine.
-- `Goals` reads each thing it names from its owner on every reading. It names
-  them by these identities:
+- `Work`'s goals read each thing they name from its owner on every reading,
+  Work's own task and plan included. A goal names them by these identities:
   - a task by its id;
   - a plan by its [plan tag](../domain/work/domain.plan.md#roadmap-tag);
   - a pull request by its repository and number;
   - a session by its agent and session id.
 
   An impediment holds back tasks, pull requests and plans by the same
-  identities. `Work` knows no goals or impediments. No task
-  field, tag, status or entry-text token names one, and attaching a task to a goal
+  identities. The task and the plan know no goal or impediment: no task or plan
+  field, tag, status or entry-text token names one, and attaching work to a goal
   changes nothing on it. A task's blocked mark is the task's alone and raises no
-  impediment. Work does not call Goals and stores no impediment id
-  (`.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md`, which keeps
-  the boundary of
-  `.devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md`).
+  impediment, and no task stores an impediment id
+  (`.devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md`,
+  which keeps the boundary of
+  `.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md` inside Work).
 
-  Goals publishes no event, so it has no row in the published-language table;
-  its edges are Customer/Supplier reads. The Sessions edge is local ADR 0037's.
+  A goal publishes no event; its edges out of Work are Customer/Supplier reads of
+  Repositories and Sessions. The Sessions edge is local ADR 0037's.
 - `Sync` carries other contexts' documents without interpreting them.
   It stores each one whole under its [Owner](../domain/sync/domain.md#owner), orders
   pushed copies by stamp and tombstone
