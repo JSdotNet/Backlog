@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Adapters\Backlog.Modules.Insights.Adapters.csproj" />
+    <!-- Work's roadmap hours, which the hours worked must add up to. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
   </ItemGroup>
 
   <!-- The shared test doubles this project uses. Linked per project rather than
@@ -16,6 +18,10 @@
     <!-- The GitHub client tests' path-routing transport, which the drift-issue
          source is driven through as well. -->
     <Compile Include="..\Backlog.Infrastructure.GitHub.UnitTests\RoutingTransport.cs" Link="Shared\RoutingTransport.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
   </ItemGroup>
 
 </Project>

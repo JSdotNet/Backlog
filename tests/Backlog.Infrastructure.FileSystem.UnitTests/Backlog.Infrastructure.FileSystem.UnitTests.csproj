@@ -15,6 +15,8 @@
          suites were written here and stayed when the adapters moved. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <!-- The iteration store a checkpoint and the stamped-file suite copy. -->
+    <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Backlog.Modules.Brain.Abstractions" />

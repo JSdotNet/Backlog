@@ -10,12 +10,12 @@ namespace Backlog.Infrastructure.FileSystem;
 /// person's desktops: an <c>updatedAt</c> stamp beside the values, every change stamped
 /// past the one held, and a copy from another device written whole at the stamp it
 /// arrived with, keeping any key this build does not know. The file half that
-/// <see cref="Goals.IterationSettingsStore"/> and <see cref="MyDayPreferencesStore"/>
+/// <c>IterationSettingsStore</c> (Goals' adapters) and <see cref="MyDayPreferencesStore"/>
 /// share; what the values are, and whether a copy reads as them, stays each store's.
 /// </summary>
 // Not on JsonFileStore<T>: a copy travels as the file's raw text with keys no DTO
 // holds, and a refused write throws for the caller to answer rather than reading false.
-internal sealed class StampedJsonFile
+public sealed class StampedJsonFile
 {
     /// <summary>The key the stamp is kept under. Persisted, so never to be renamed.</summary>
     public const string StampKey = "updatedAt";

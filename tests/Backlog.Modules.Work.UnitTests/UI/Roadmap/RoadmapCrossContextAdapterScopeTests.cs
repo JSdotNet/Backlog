@@ -1,6 +1,7 @@
+using Backlog.Modules.Work.Adapters;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Infrastructure.FileSystem.Roadmap;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
@@ -28,7 +29,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// passes.
 /// <para>
 /// This builds the service provider the way a host does — with scope validation on —
-/// exercising the real <see cref="RoadmapCrossContextAdapterRegistration.AddRoadmapCrossContextAdapters"/>
+/// exercising the real <see cref="WorkAdaptersRegistration.AddWorkAdapters"/>
 /// and the real module registrations rather than a re-declared copy. If either
 /// adapter is reintroduced as a singleton over a scoped dependency, either
 /// <c>ValidateOnBuild</c> fails the build (type-based registration) or resolving the
@@ -76,7 +77,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         services.AddTasksModule();
         services.AddRoadmapModule();
         services.AddWorkJoins();
-        services.AddRoadmapCrossContextAdapters();
+        services.AddWorkAdapters();
 
         // ValidateOnBuild turns a captive dependency into a build-time throw for the
         // type-based adapter; ValidateScopes turns it into a resolve-time throw for

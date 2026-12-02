@@ -262,7 +262,7 @@ public class WebHarnessHostTests
 
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IRepositoryDirectory>(harness.Services);
         AssertSingleton<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>(harness.Services);
-        Assert.IsType<Backlog.Infrastructure.FileSystem.DevPc.SessionMachineRegistry>(
+        Assert.IsType<Backlog.Modules.DevPc.Adapters.FileSystem.SessionMachineRegistry>(
             harness.Services.GetRequiredService<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>());
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivitySource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivityBaselineSource>(harness.Services);
@@ -270,7 +270,7 @@ public class WebHarnessHostTests
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.ICopilotSpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IAzureFoundrySpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>(harness.Services);
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Insights.AgentActivityHoursWorkedSource>(
+        Assert.IsType<Backlog.Modules.Insights.Adapters.FileSystem.AgentActivityHoursWorkedSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>());
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IDriftIssueSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IDriftUnitSource>(harness.Services);
@@ -429,11 +429,11 @@ public class WebHarnessHostTests
         Assert.IsType<Backlog.Infrastructure.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Goals.RepositoriesGoalPullRequests>(
+        Assert.IsType<Backlog.Modules.Goals.Adapters.FileSystem.RepositoriesGoalPullRequests>(
             harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IGoalPullRequestReader>());
         // And so does the task row, through Tasks' own port (V5, V10); which entries a
         // merge's finish is settled for stays Tasks' fact, in the folder it always had.
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates>(
+        Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ILinkedPullRequestStates>());
         Assert.IsType<Backlog.Infrastructure.FileSystem.PullRequestFinishMemory>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IPullRequestFinishMemory>());
@@ -526,7 +526,7 @@ public class WebHarnessHostTests
             .GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReader>()
             .GetType().Assembly.GetName().Name);
         var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>();
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.EventsCalendarEvents>(calendarEvents);
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.EventsCalendarEvents>(calendarEvents);
         Assert.False((await calendarEvents.ReadAsync(TestContext.Current.CancellationToken)).Available);
     }
 
@@ -583,7 +583,7 @@ public class WebHarnessHostTests
         Assert.NotSame(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.RoadmapCalendarPlans>(
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.RoadmapCalendarPlans>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>());
         Assert.Same(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
@@ -593,14 +593,14 @@ public class WebHarnessHostTests
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>());
         Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarViewPreferences>(
             services.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.EventsCalendarEvents>(
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.EventsCalendarEvents>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
         Assert.Same(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
         // The Tasks layer's port over Tasks' ITaskItems, and its layer, one of each per
         // window, as ITaskItems is (local ADR 0056 §2).
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Calendar.TasksCalendarTasks>(
+        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>());
         Assert.NotSame(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>(),
@@ -721,12 +721,12 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var store = harness.Services.GetRequiredService<Backlog.Infrastructure.FileSystem.Goals.IterationSettingsStore>();
+        var store = harness.Services.GetRequiredService<Backlog.Modules.Goals.Adapters.FileSystem.IterationSettingsStore>();
 
         Assert.Same(
             store,
             harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.Goals.IterationSettings>(
+        Assert.IsType<Backlog.Modules.Goals.Adapters.FileSystem.IterationSettings>(
             harness.Services.GetRequiredService<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>());
         Assert.StartsWith(HarnessIsolation.Root, Path.GetFullPath(store.SettingsPath), StringComparison.OrdinalIgnoreCase);
     }

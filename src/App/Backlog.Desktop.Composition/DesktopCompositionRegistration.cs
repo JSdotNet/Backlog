@@ -14,14 +14,12 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Adapters.Remarks;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Calendar;
-using Backlog.Infrastructure.FileSystem.DevPc;
-using Backlog.Infrastructure.FileSystem.Insights;
-using Backlog.Infrastructure.FileSystem.Events;
-using Backlog.Infrastructure.FileSystem.Inbox;
-using Backlog.Infrastructure.FileSystem.Goals;
-using Backlog.Infrastructure.FileSystem.Roadmap;
-using Backlog.Infrastructure.FileSystem.Tasks;
+using Backlog.Modules.Calendar.Adapters;
+using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.Events.Adapters;
+using Backlog.Modules.Goals.Adapters;
+using Backlog.Modules.Goals.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions;
@@ -137,7 +135,7 @@ public static partial class DesktopCompositionRegistration
         // allowance resets: kernel ports, because the settings screen writes them and
         // Insights reads them, and neither may reach through the other. How many
         // points the reader gets through in a week, which Roadmap reads through
-        // IPlanningVelocitySettings over this store (AddRoadmapCrossContextAdapters).
+        // IPlanningVelocitySettings over this store (AddWorkAdapters).
         // And which surface the shell was last showing, so it reopens there.
         // The roadmap counts the same week, and its pace document carries it between
         // devices (local ADR 0019): resolving the week resolves the pace store too, so
@@ -273,7 +271,7 @@ public static partial class DesktopCompositionRegistration
         // Events (local ADR 0050): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
         // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
-        // the adapter AddInboxCrossContextAdapters registers, offered while the `events`
+        // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
         // behind the same feature; it has no settings section or Ask AI source yet.
         // Its two map ports over Azure Maps (local ADR 0061 §4), before the module whose own
@@ -295,39 +293,34 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.CaptureTargetLedger);
         services.AddCaptureModule();
 
-        // The two cross-context joins the plan takes part in, answered by adapters
-        // because only an adapter may see both contexts. Scoped, like the module
-        // services they capture.
-        services.AddRoadmapCrossContextAdapters();
+        // Work's adapters: the roadmap's rollup, pace and hours, and the backlog's linked
+        // sessions, pull requests and session queue, each answered over the other
+        // context's published surface. Scoped where they capture a module service.
+        services.AddWorkAdapters();
 
         // The Calendar's Tasks layer over Tasks' published ITaskItems (local ADR 0056 §2), its
         // Plans layer and working week, answered over Roadmap's ports, and its Events layer
         // over Events' read contract, offering nothing while the `events` area is off; after
         // the Roadmap module and its adapters, whose ports these resolve. Each resolves its
         // source's port when first asked, so the modules above are enough.
-        services.AddCalendarCrossContextAdapters();
+        services.AddCalendarAdapters();
 
         // The tasks goals name, read through Tasks' published ITaskItems.
-        services.AddGoalsCrossContextAdapters();
-
-        // The backlog's work badges ask what state a linked agent session is in; the
-        // answer comes from the Sessions record through an adapter, for the same reason.
-        services.AddTasksCrossContextAdapters();
+        services.AddGoalsAdapters();
 
         // The reader's routing rules, which Settings writes and Classification reads.
         services.AddSingleton(options.InboxRoutingRules);
         services.AddInboxModule();
 
-        // The Inbox's backlog target, over Tasks' published port, after
-        // AddTasksModule(); and Capture's feed readers and the delivery into the
-        // Inbox's intake, after AddInboxModule().
-        services.AddInboxCrossContextAdapters();
+        // Capture's feed readers and the delivery into the Inbox's intake, after
+        // AddInboxModule(). The Inbox's own joins — its backlog target over Tasks'
+        // published port among them — come with AddInboxAdapters() below.
         services.AddCaptureAdapters();
 
         // Events' task target over Tasks' published port, Scoped like the port it holds, after
         // AddTasksModule(); and a stand-in for its Brain notes that the Brain's registration
         // further down replaces.
-        services.AddEventsCrossContextAdapters();
+        services.AddEventsAdapters();
 
         // Half of a repository's configuration is workspace data and follows the
         // backlog folder: the root is read per call, and moving the workspace
@@ -412,8 +405,9 @@ public static partial class DesktopCompositionRegistration
         services.AddAzureFoundryDesktopTranscriptionClient();
         // The Inbox's plan drafter, triage advisor (local ADR 0023) and recording
         // transcriber over those clients, the first two as long-lived as the window's
-        // state that reaches them through IInboxItems. A host that wants a stand-in
-        // replaces a registration after the call.
+        // state that reaches them through IInboxItems, and its joins with Tasks and
+        // Events and its workspace files. A host that wants a stand-in replaces a
+        // registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
         // The embedding deployment beside the chat one: the devbook databases'
         // semantic tier (local ADR 0004), embedded by the refresher below and
@@ -683,7 +677,7 @@ public static partial class DesktopCompositionRegistration
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
         services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>(sp =>
-            new Backlog.Infrastructure.FileSystem.Goals.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
+            new Backlog.Modules.Goals.Adapters.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
         services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
         // Show archived (local ADR 0029, §3): whether the archived repositories are
@@ -734,14 +728,13 @@ public static partial class DesktopCompositionRegistration
 
         // When those sessions were producing, read out of the transcripts' bodies.
         // This machine's transcripts only: a replicated record's file never left the
-        // machine it describes. Then the join between Insights' sessions part
-        // and the Sessions context, after both of the ports it sits between.
+        // machine it describes. Insights' sessions part reads it through the join
+        // AddInsightsAdapters() registered, which resolves it when first asked.
         services.AddAgentActivitySource();
-        services.AddInsightsCrossContextAdapters();
 
         // Dev PCs' machines: this device and the machines Sessions' records name, read by
         // the Insights filter and, for this device, by the tools pane (local ADR 0073 §7).
-        services.AddDevPcCrossContextAdapters();
+        services.AddDevPcAdapters();
 
         return services;
     }

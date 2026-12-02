@@ -18,4 +18,9 @@
     <Using Include="Backlog.Modules.DevPc.Abstractions" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+  </ItemGroup>
+
 </Project>

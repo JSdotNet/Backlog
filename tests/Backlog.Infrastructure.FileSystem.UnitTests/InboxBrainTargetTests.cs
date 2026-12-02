@@ -1,5 +1,4 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Inbox;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
@@ -166,7 +165,6 @@ public sealed class InboxBrainTargetTests : IDisposable
 
         Directory.CreateDirectory(Brain);
         Assert.Null(await new InboxBrainTarget(new BrainNoteWriter(brain), brain).UnfiledNotesAsync(Cancellation));
-        Assert.Null(await ((IInboxBrainTarget)new NoBrainTarget()).UnfiledNotesAsync(Cancellation));
     }
 
     /// <summary>The destination the picker named is where the note lands, and the
@@ -266,13 +264,7 @@ public sealed class InboxBrainTargetTests : IDisposable
         var brain = new BrainFolderSource(() => _setting);
 
         Assert.Empty(await new InboxBrainTarget(new BrainNoteWriter(brain), brain).ListDestinationsAsync(Cancellation));
-        Assert.Empty(await ((IInboxBrainTarget)new NoBrainTarget()).ListDestinationsAsync(Cancellation));
     }
-
-    /// <summary>A host composed without a Brain says so up front too.</summary>
-    [Fact]
-    public void A_host_without_a_brain_says_there_is_none_up_front() =>
-        Assert.Equal(InboxErrors.NoBrainHere, new NoBrainTarget().UnavailableReason);
 
     public void Dispose() => _temp.Dispose();
 }

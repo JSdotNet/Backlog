@@ -203,6 +203,19 @@
         "resolved": "1.1.0",
         "contentHash": "J2G1k+u5unBV+aYcwxo94ip16Rkp65pgWFb0R6zwJipzWNMgvqlWeuI7/+R+e8bob66LnSG+llLJ+z8wI94cHg=="
       },
+      "Microsoft.CodeAnalysis.Analyzers": {
+        "type": "Transitive",
+        "resolved": "5.9.0",
+        "contentHash": "jMNOo+uoBGiWbZ6Wx0dqU93r5WD4P5WnIRZdoz67RP5N09OUetHgAbo4L7hihOH1NHdD2TgW5/l+SP4gQukwww=="
+      },
+      "Microsoft.CodeAnalysis.Common": {
+        "type": "Transitive",
+        "resolved": "5.12.0",
+        "contentHash": "0C7o9ys497xp0kZ64sL7C6nY/5WPQlxia28VlezdonBmjxbC6mIovAYs8mBoh/QooxBBZQCo/wMuZnV1kNk9GA==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0"
+        }
+      },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
         "resolved": "18.12.0",
@@ -914,6 +927,38 @@
           "OpenTelemetry.Extensions.Hosting": "[1.21.0, )"
         }
       },
+      "backlog.infrastructure.filesystem": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.Extensions.Logging": "[11.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
+        }
+      },
+      "backlog.infrastructure.github": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
+        }
+      },
       "backlog.infrastructure.notificationhubs": {
         "type": "Project",
         "dependencies": {
@@ -971,7 +1016,38 @@
           "SkiaSharp": "[4.158.0, )"
         }
       },
+      "backlog.modules.capture.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.devbook": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.devbook.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.devbook.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Devbook": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",
+          "Microsoft.Data.Sqlite": "[11.0.0, )"
+        }
+      },
+      "backlog.modules.devpc.abstractions": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
@@ -994,7 +1070,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Events": "[1.0.0, )"
+          "Backlog.Modules.Events": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.goals": {
@@ -1013,14 +1090,18 @@
       "backlog.modules.goals.adapters": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )"
+          "Backlog.Modules.Goals": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.inbox": {
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
@@ -1034,9 +1115,18 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.insights.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.modules.notifications": {
@@ -1058,6 +1148,12 @@
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.repositories.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.modules.sessions": {
@@ -1124,6 +1220,7 @@
       "backlog.modules.work": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
@@ -1137,8 +1234,13 @@
       "backlog.modules.work.adapters": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )"
         }
       },
@@ -1284,6 +1386,16 @@
         "dependencies": {
           "Microsoft.Extensions.Caching.Memory": "6.0.1",
           "Newtonsoft.Json": "13.0.1"
+        }
+      },
+      "Microsoft.CodeAnalysis.CSharp": {
+        "type": "CentralTransitive",
+        "requested": "[5.12.0, )",
+        "resolved": "5.12.0",
+        "contentHash": "6W6vBcpQFjlxog+KUGNM2fFy+XA2StC1PtnkEkechk68vFy3a28tGjEdnoA7NrxhMdr8a+zh/AmiUtBAmdkQPg==",
+        "dependencies": {
+          "Microsoft.CodeAnalysis.Analyzers": "5.9.0",
+          "Microsoft.CodeAnalysis.Common": "[5.12.0]"
         }
       },
       "Microsoft.Data.Sqlite": {

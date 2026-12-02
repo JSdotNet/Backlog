@@ -21,6 +21,8 @@
     <ProjectReference Include="..\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <!-- The shared database file, its open and stamp, and the change journal. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- Tasks' published port, for the prep task an event files and its task chips (FileSystem/EventsTaskTarget, local ADR 0050 §3). -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

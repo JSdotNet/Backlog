@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Brain;
-using Backlog.Infrastructure.FileSystem.Inbox;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Brain.Abstractions;

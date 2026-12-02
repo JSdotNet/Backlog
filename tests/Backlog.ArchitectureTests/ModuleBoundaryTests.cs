@@ -636,7 +636,7 @@ public class ModuleBoundaryTests
     /// nothing there at all — no Tasks, Roadmap or Events project. And no project under
     /// <c>src/Modules</c> outside the Calendar's folder references any of the three: the
     /// sources do not know the Calendar draws them; Tasks, Roadmap and Events are each read
-    /// by an infrastructure adapter over their published port.
+    /// by the Calendar's own adapters over their published port.
     /// </summary>
     [Fact]
     public void Backlog_Modules_Calendar_is_one_trio_that_no_other_module_references()
@@ -735,34 +735,30 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events' cross-context joins are answered in <c>Backlog.Infrastructure.FileSystem</c>,
-    /// under <c>Events/</c>, through Events' <em>published</em> surface and never its
-    /// implementation (local ADR 0050 §3). The Calendar's Events layer moved under
-    /// <c>Calendar/</c> with its port (local ADR 0055 §2); the Calendar scan below holds it
-    /// there.
+    /// Events' cross-context joins are answered in its own <c>Backlog.Modules.Events.Adapters</c>,
+    /// under <c>FileSystem/</c> (local ADR 0074 §2), through Tasks' <em>published</em> surface and
+    /// Events' own ports (local ADR 0050 §3). The Calendar's Events layer is the Calendar's own
+    /// join, in its adapters; the Calendar scan below holds it there.
     ///
-    /// <para>A project-reference rule does not draw this line on its own. FileSystem
-    /// references <c>Backlog.Modules.Events.Abstractions</c> and nothing more of Events
-    /// today, but a reference that brings the implementation in transitively — as
-    /// <c>Backlog.Infrastructure.Sqlite</c> did while it held Events' repositories — makes
-    /// <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile inside
-    /// <c>Events/</c> again. So this reads the compiled FileSystem assembly: no type in
-    /// that namespace names a type of the <c>Backlog.Modules.Events</c> assembly in its
-    /// base type, interfaces, fields, properties, or method and constructor signatures.
-    /// The assembly is read from where its own build put it, as
-    /// <see cref="ModuleAssemblyReferenceTests"/> reads the modules; a missing one fails and
+    /// <para>A project-reference rule does not draw this line on its own: the adapters reference
+    /// the Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
+    /// inside <c>FileSystem/</c>. The joins have no business with either — a task target that
+    /// reached for the repository would be a second writer of an event behind Events' rules. So
+    /// this reads the compiled adapters assembly: no type in that namespace names a type of the
+    /// <c>Backlog.Modules.Events</c> assembly in its base type, interfaces, fields, properties, or
+    /// method and constructor signatures. The assembly is read from where its own build put it,
+    /// as <see cref="ModuleAssemblyReferenceTests"/> reads the modules; a missing one fails and
     /// says to build first.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Infrastructure_FileSystem_answers_events_joins_through_the_events_published_surface()
+    public void Backlog_Modules_Events_Adapters_answers_its_joins_through_the_events_published_surface()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Infrastructure.FileSystem",
-            "Backlog.Infrastructure.FileSystem.Events",
+            "Backlog.Modules.Events.Adapters",
+            "Backlog.Modules.Events.Adapters.FileSystem",
             out var scanned);
 
         Assert.Contains("EventsTaskTarget", scanned);
-        Assert.Contains("EventsCrossContextAdapterRegistration", scanned);
         Assert.DoesNotContain("EventsCalendarEvents", scanned);
 
         // The adapters do answer Events: through its published task target port.
@@ -778,7 +774,7 @@ public class ModuleBoundaryTests
 
         Assert.True(
             offenders.Count == 0,
-            $"Backlog.Infrastructure.FileSystem.Events reads the Events implementation; it reads {EventsAbstractions} only:\n"
+            $"Backlog.Modules.Events.Adapters.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
             + string.Join('\n', offenders));
     }
 
@@ -803,27 +799,25 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in
-    /// <c>Backlog.Infrastructure.FileSystem</c>, under <c>Calendar/</c>, through the
-    /// Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and Tasks
-    /// (local ADR 0055 §2, local ADR 0056 §2) — never their implementations. The same
-    /// compiled-assembly scan as the events joins above, for the same reason: FileSystem
-    /// reaches those implementations for other joins, so a project-reference rule cannot draw
-    /// the line.
+    /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in its
+    /// own <c>Backlog.Modules.Calendar.Adapters</c>, under <c>FileSystem/</c> (local ADR 0074 §2),
+    /// through the Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and
+    /// Tasks (local ADR 0055 §2, local ADR 0056 §2) — never their implementations. The same
+    /// compiled-assembly scan as the events joins above: a reference that brought an
+    /// implementation in transitively would compile without a csproj line of its own.
     /// </summary>
     [Fact]
-    public void Backlog_Infrastructure_FileSystem_answers_the_calendars_plans_through_roadmaps_published_surface()
+    public void Backlog_Modules_Calendar_Adapters_answers_the_calendars_layers_through_published_surfaces()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Infrastructure.FileSystem",
-            "Backlog.Infrastructure.FileSystem.Calendar",
+            "Backlog.Modules.Calendar.Adapters",
+            "Backlog.Modules.Calendar.Adapters.FileSystem",
             out var scanned);
 
         Assert.Contains("RoadmapCalendarPlans", scanned);
         Assert.Contains("RoadmapCalendarCapacity", scanned);
         Assert.Contains("EventsCalendarEvents", scanned);
         Assert.Contains("TasksCalendarTasks", scanned);
-        Assert.Contains("CalendarCrossContextAdapterRegistration", scanned);
 
         // The adapters do answer the Calendar: through its own ports.
         Assert.Contains(reached, entry =>
@@ -855,7 +849,7 @@ public class ModuleBoundaryTests
 
         Assert.True(
             offenders.Count == 0,
-            "Backlog.Infrastructure.FileSystem.Calendar reads Work's or Events' implementation; it reads the "
+            "Backlog.Modules.Calendar.Adapters.FileSystem reads Work's or Events' implementation; it reads the "
             + "Calendar's ports and the published surfaces of Work and Events only:\n"
             + string.Join('\n', offenders));
     }
