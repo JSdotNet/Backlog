@@ -78,10 +78,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.NotificationHubs", "Backlog.Modules.Sync", UnplannedReason),
         ("Backlog.Infrastructure.WebPubSub", "Backlog.Modules.Sync", UnplannedReason),
         ("Backlog.Infrastructure.WebPubSub", "Backlog.Modules.Sync.Abstractions", UnplannedReason),
-        ("Backlog.Infrastructure.Cosmos", "Backlog.Modules.Sync",
-            "The Cosmos replica stores move to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
-        ("Backlog.Infrastructure.Cosmos", "Backlog.Modules.Sync.Abstractions",
-            "The Cosmos replica stores move to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
 
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
@@ -126,8 +122,6 @@ public class InfrastructureKnowsNoContextTests
     /// </summary>
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
-        ("Backlog.Infrastructure.Cosmos/Notifications", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
-        ("Backlog.Infrastructure.Cosmos/Sessions", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
     ];
 
     /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind.

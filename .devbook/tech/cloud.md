@@ -30,7 +30,8 @@ The HTTP surface of the cloud service.
   Webhook intake, push dispatch, and the remote PC registry are to follow.
 - **Why** — the organization's governed .NET stack for services; minimal APIs fit
   a handful of endpoints. The API head sits over the `Backlog.Modules.Sync`
-  module, with stores in `Backlog.Infrastructure.Cosmos` and
+  module, with stores in `Backlog.Modules.Sync.Api.Adapters` (over
+  `Backlog.Infrastructure.Cosmos`) and
   `Backlog.Infrastructure.BlobStorage`.
 
 ## Microsoft.AspNetCore.Authentication.JwtBearer

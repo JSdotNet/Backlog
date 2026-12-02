@@ -920,7 +920,6 @@
         "type": "Project",
         "dependencies": {
           "Aspire.Microsoft.Azure.Cosmos": "[17.0.0, )",
-          "Backlog.Modules.Sync": "[1.0.0, )",
           "Microsoft.Azure.Cosmos": "[3.63.2, )",
           "Microsoft.Extensions.Logging": "[11.0.0, )",
           "Microsoft.Extensions.Options.DataAnnotations": "[11.0.0, )",
@@ -1205,15 +1204,22 @@
           "Backlog.Aspire.ServiceDefaults": "[1.0.0, )",
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
           "Backlog.Infrastructure.BlobStorage": "[1.0.0, )",
-          "Backlog.Infrastructure.Cosmos": "[1.0.0, )",
           "Backlog.Infrastructure.NotificationHubs": "[1.0.0, )",
           "Backlog.Infrastructure.WebPubSub": "[1.0.0, )",
           "Backlog.Modules.Sync": "[1.0.0, )",
+          "Backlog.Modules.Sync.Api.Adapters": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Microsoft.IdentityModel.JsonWebTokens": "[8.23.0, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )",
           "Scalar.AspNetCore": "[3.3.0, )"
+        }
+      },
+      "backlog.modules.sync.api.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Cosmos": "[1.0.0, )",
+          "Backlog.Modules.Sync": "[1.0.0, )"
         }
       },
       "backlog.modules.work": {

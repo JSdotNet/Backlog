@@ -460,7 +460,7 @@ public sealed class AttachmentSyncEndpointTests : IDisposable
     /// delete — the one call the acknowledgement makes.</summary>
     private sealed class ReleaseFailingAttachmentStore : IAttachmentStore
     {
-        private readonly Adapters.InMemoryAttachmentStore _inner = new();
+        private readonly Sync.Adapters.InMemoryAttachmentStore _inner = new();
 
         internal int DeleteAttempts { get; private set; }
 

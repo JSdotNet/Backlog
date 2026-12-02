@@ -226,22 +226,6 @@
           "System.Drawing.Common": "6.0.0"
         }
       },
-      "backlog.modules.sync": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.sync.abstractions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.sharedkernel": {
-        "type": "Project"
-      },
       "Azure.Identity": {
         "type": "CentralTransitive",
         "requested": "[1.21.0, )",
