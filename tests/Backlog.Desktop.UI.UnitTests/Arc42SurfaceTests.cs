@@ -35,9 +35,6 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Equal(["01", "05", "09", "11"], chapters.Select(chapter => chapter.Number));
         Assert.Equal("Building Block View", chapters[1].Title);
         Assert.Equal(1, chapters[1].Views);
-        Assert.Equal(3, chapters[2].Decisions);
-        Assert.Equal(1, chapters[3].Debt);
-        Assert.All(chapters.Where(chapter => chapter.Number is not "09"), chapter => Assert.Equal(0, chapter.Decisions));
     }
 
     [Fact]
@@ -211,8 +208,6 @@ public sealed class Arc42SurfaceTests : IDisposable
         var chapters = Arc42Surface.Chapters(surface, c4);
         Assert.Equal(["01", "05", "09", "11", null], chapters.Select(chapter => chapter.Number));
         Assert.Equal("Api", chapters[^1].Title);
-        Assert.Equal(3, chapters[2].Decisions);
-        Assert.Equal(1, chapters[3].Debt);
 
         Assert.Equal(["0003", "0005", "0006", "0004"], Arc42Surface.Decisions(surface).Select(record => record.Number));
         Assert.Equal("High · planned", Assert.Single(Arc42Surface.Debt(surface)).Note);
@@ -252,7 +247,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Equal("System Context", views[0].GetAttribute("title"));
         Assert.Equal("Container Diagram", views[1].GetAttribute("title"));
 
-        Assert.Equal("3 · 1 proposed", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent);
+        Assert.Equal("Decisions, 3 · 1 proposed", DecisionsLabel(component));
         Assert.Equal("1", component.Find("[data-testid='arc42-surface-debt-count']").TextContent);
     }
 
@@ -268,28 +263,150 @@ public sealed class Arc42SurfaceTests : IDisposable
         component.WaitForAssertion(() =>
         {
             var chapters = component.Find("[data-testid='arc42-surface-chapters']");
-            Assert.Equal("09", LineBefore(chapters, "arc42-surface-decisions"));
-            Assert.Equal("11", LineBefore(chapters, "arc42-surface-debt"));
+            Assert.Equal("09", LineOf(chapters, "arc42-surface-decisions"));
+            Assert.Equal("11", LineOf(chapters, "arc42-surface-debt"));
         });
 
-        static string? LineBefore(AngleSharp.Dom.IElement chapters, string fold) =>
-            chapters.QuerySelector($"[data-testid='{fold}']")!.Closest(".arc42-surface-nav__fold")!.PreviousElementSibling!
+        static string? LineOf(AngleSharp.Dom.IElement chapters, string fold) =>
+            chapters.QuerySelector($"[data-testid='{fold}']")!.Closest(".arc42-surface-nav__branch")!
                 .QuerySelector(".arc42-surface-nav__number")?.TextContent.Trim();
     }
 
-    /// <summary>The arc42 group counts the lines it lists: a building block's file,
-    /// which has no number, is a line and so is counted.</summary>
+    /// <summary>The building blocks are no chapters: they fold under 05, closed, without
+    /// the "Building Block:" their titles open with — a file name that opens with a number
+    /// included — and opening one folds the list open.</summary>
     [Fact]
-    public async Task The_arc42_group_counts_every_line_it_lists()
+    public async Task The_building_blocks_fold_under_the_building_block_view()
     {
         await using var harness = CreateHarness(extra: new Dictionary<string, string>
         {
-            ["building-blocks/devbook.md"] = "# Devbook\n\nThe devbook building block.\n"
+            ["building-blocks/api.md"] = "# Building Block: Api\n\nThe api.\n",
+            ["building-blocks/09-devbook.md"] = "# Devbook\n\nThe devbook building block.\n"
         });
         var component = harness.Render(null);
         Settle(component);
 
-        component.WaitForAssertion(() => Assert.Equal(5, component.FindAll("[data-testid='arc42-surface-chapter']").Count));
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal(["01", "05", "09", "11"], Slots(component));
+            Assert.Equal("2", component.Find("[data-testid='arc42-surface-building-blocks-count']").TextContent);
+            Assert.Equal(["Devbook", "Api"], component.FindAll($"{BuildingBlocks} .arc42-surface-nav__label").Select(label => label.TextContent));
+        });
+        Assert.Equal("false", Expanded(component, "arc42-surface-building-blocks"));
+        Assert.Equal("Building Block: Api", component.FindAll($"{BuildingBlocks} [data-testid='arc42-surface-chapter']")[1].GetAttribute("title"));
+        Assert.Contains(
+            "05",
+            component.Find("[data-testid='arc42-surface-building-blocks']").Closest(".arc42-surface-nav__branch")!.TextContent,
+            StringComparison.Ordinal);
+
+        await component.FindAll($"{BuildingBlocks} [data-testid='arc42-surface-chapter']")[1].ClickAsync(new());
+
+        component.WaitForAssertion(() =>
+        {
+            Assert.Equal("Api", OpenLine(component));
+            Assert.Equal("true", Expanded(component, "arc42-surface-building-blocks"));
+            Assert.Equal("false", Expanded(component, "arc42-surface-decisions"));
+        });
+    }
+
+    /// <summary>No building blocks, no fold for them.</summary>
+    [Fact]
+    public async Task Without_building_blocks_nothing_folds_under_05()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render(null);
+        Settle(component);
+
+        Assert.Empty(component.FindAll("[data-testid='arc42-surface-building-blocks']"));
+    }
+
+    /// <summary>A fold whose chapter the folder does not have stands in the chapter's
+    /// numbered place, not under whichever line happens to be last.</summary>
+    [Fact]
+    public async Task A_fold_whose_chapter_is_missing_takes_its_numbered_place()
+    {
+        await using var harness = CreateHarness(
+            extra: new Dictionary<string, string>
+            {
+                ["12-glossary.md"] = "# 12. Glossary\n\nThe terms.\n",
+                ["building-blocks/api.md"] = "# Building Block: Api\n\nThe api.\n"
+            },
+            without: ["05-building-block-view.md", "09-architecture-decisions.md", "11-risks-and-technical-debt.md"]);
+        var component = harness.Render(null);
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal(["01", "05", "09", "11", "12"], Slots(component)));
+        Assert.Equal(3, component.FindAll(".arc42-surface-nav__fold--orphan").Count);
+    }
+
+    /// <summary>A block that documents the open view is marked on its closed fold, so the
+    /// mark is not folded away with it.</summary>
+    [Fact]
+    public async Task A_folded_building_block_that_documents_the_view_marks_its_fold()
+    {
+        await using var harness = CreateHarness(
+            references: """{ "views": { "context-backlog": [".arc42/building-blocks/api.md"] } }""",
+            extra: new Dictionary<string, string> { ["building-blocks/api.md"] = "# Building Block: Api\n\nThe api.\n" });
+        var component = harness.Render(null);
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='arc42-surface-building-blocks-mark']")));
+
+        await component.Find("[data-testid='arc42-surface-building-blocks']").ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='arc42-surface-building-blocks-mark']")));
+        Assert.Single(component.FindAll(Documenting));
+    }
+
+    /// <summary>A log with one status to show has nothing to filter.</summary>
+    [Fact]
+    public async Task A_log_whose_every_decision_is_accepted_has_no_status_filter()
+    {
+        await using var harness = CreateHarness(without: ["adr/0006-schema.md"]);
+        var component = harness.Render(null);
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal(3, component.FindAll(DecisionRecords).Count));
+        Assert.Empty(component.FindAll("[data-testid='arc42-surface-decision-filter']"));
+    }
+
+    /// <summary>The chapter's line is the list's heading: no second one names it.</summary>
+    [Fact]
+    public async Task A_chapter_that_holds_a_list_is_its_only_heading()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render(null);
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal("3", component.Find("[data-testid='arc42-surface-decisions']").TextContent.Trim()));
+        Assert.Empty(component.FindAll("[data-testid='arc42-surface-chapters'] h3:not(.arc42-surface-nav__subheading)"));
+    }
+
+    /// <summary>Every view group comes before the chapters.</summary>
+    [Fact]
+    public async Task The_flows_and_deployments_come_before_the_chapters()
+    {
+        await using var harness = CreateHarness(workspace: Workspace.Replace(
+            "views {",
+            """
+            views {
+                    dynamic backlog "sync-flow" "Sync" { backlog.desktop -> backlog.cloud "Syncs" }
+            """,
+            StringComparison.Ordinal));
+        var component = harness.Render(null);
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal(["C4 views", "Flows", "arc42"], NavGroups(component)));
+    }
+
+    [Fact]
+    public async Task A_chapter_line_is_one_line_with_its_number_and_title_as_the_tooltip()
+    {
+        await using var harness = CreateHarness();
+        var component = harness.Render(null);
+        Settle(component);
+
+        component.WaitForAssertion(() => Assert.Equal(4, component.FindAll("[data-testid='arc42-surface-chapter']").Count));
 
         // Each line is one line: the full number and title are its tooltip.
         Assert.Contains(component.FindAll("[data-testid='arc42-surface-chapter']"), line => line.GetAttribute("title") == "09 Architecture Decisions");
@@ -302,7 +419,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         var component = harness.Render(null);
         Settle(component);
 
-        Assert.Single(component.FindAll("[data-testid='arc42-surface-documents-none']"));
+        Assert.Empty(component.FindAll(Documenting));
 
         await component.FindAll("[data-testid='arc42-surface-view']").Single(view => view.GetAttribute("data-view") == "containers-backlog").ClickAsync(new());
 
@@ -353,7 +470,6 @@ public sealed class Arc42SurfaceTests : IDisposable
         Assert.Single(component.FindAll("[data-testid='c4-zoom-bar']"));
         Assert.Empty(component.FindAll("[data-testid='c4-zoom-frame']"));
         Assert.Empty(component.FindAll("[data-testid='c4-zoom-step'][aria-current]"));
-        Assert.Equal("ADR", component.Find("[data-testid='arc42-surface-chapter-adr']").TextContent.Split(' ')[^1]);
 
         // No "Back to the C4 model": a view line is the way back to the picture.
         Assert.Empty(component.FindAll("[data-testid='arc42-surface-back']"));
@@ -556,10 +672,10 @@ public sealed class Arc42SurfaceTests : IDisposable
         var component = harness.Render(ChapterPath);
         Settle(component);
 
-        var input = component.Find("[data-testid='arc42-surface-find'] input");
-        await input.InputAsync(new ChangeEventArgs { Value = "Mobile" });
-        var option = component.FindAll("[role='option']").First(candidate => candidate.TextContent.Contains("Mobile App", StringComparison.Ordinal));
-        await option.ClickAsync(new());
+        // Found and typed into in one dispatch: the surface is still settling, and a
+        // render between the two would leave the handler stale.
+        await component.InvokeAsync(() => component.Find("[data-testid='arc42-surface-find'] input").InputAsync(new ChangeEventArgs { Value = "Mobile" }));
+        await component.InvokeAsync(() => component.FindAll("[role='option']").First(candidate => candidate.TextContent.Contains("Mobile App", StringComparison.Ordinal)).ClickAsync(new()));
 
         component.WaitForAssertion(() =>
         {
@@ -567,9 +683,8 @@ public sealed class Arc42SurfaceTests : IDisposable
             Assert.Equal("backlog.mobile", component.FindComponent<C4ZoomExplorer>().Instance.SelectedElementId);
         });
 
-        input = component.Find("[data-testid='arc42-surface-find'] input");
-        await input.InputAsync(new ChangeEventArgs { Value = "offline" });
-        await component.FindAll("[role='option']").Single().ClickAsync(new());
+        await component.InvokeAsync(() => component.Find("[data-testid='arc42-surface-find'] input").InputAsync(new ChangeEventArgs { Value = "offline" }));
+        await component.InvokeAsync(() => component.FindAll("[role='option']").Single().ClickAsync(new()));
 
         component.WaitForAssertion(() =>
         {
@@ -668,7 +783,7 @@ public sealed class Arc42SurfaceTests : IDisposable
         Settle(component);
 
         // 0006's file says proposed; 0003's stored state says so too.
-        component.WaitForAssertion(() => Assert.Equal("3 · 2 proposed", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim()));
+        component.WaitForAssertion(() => Assert.Equal("Decisions, 3 · 2 proposed", DecisionsLabel(component)));
 
         await component.Find("[data-testid='arc42-surface-debt']").ClickAsync(new());
         component.WaitForAssertion(() =>
@@ -733,7 +848,7 @@ public sealed class Arc42SurfaceTests : IDisposable
             // Debt on the selected element is drawn as its card: the severity, and the rung.
             Assert.Equal("Severity High", component.Find("[data-testid='c4-inspector-debt-severity']").TextContent.Trim());
             Assert.Equal("Planned", component.Find("[data-testid='c4-inspector-debt-lifecycle'] [aria-current='step']").TextContent.Trim());
-            Assert.Equal("3 · 1 proposed", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim());
+            Assert.Equal("Decisions, 3 · 1 proposed", DecisionsLabel(component));
         });
 
         Assert.False(subjects.SetState(harness.RepositoryAlias, DevbookSubject.Debt(DebtPath), "resolved", "test").IsRefused);
@@ -744,7 +859,7 @@ public sealed class Arc42SurfaceTests : IDisposable
             // Debt on the selected element is drawn as its card: the severity, and the rung.
             Assert.Equal("Severity High", component.Find("[data-testid='c4-inspector-debt-severity']").TextContent.Trim());
             Assert.Equal("Resolved", component.Find("[data-testid='c4-inspector-debt-lifecycle'] [aria-current='step']").TextContent.Trim());
-            Assert.Equal("3 · 2 proposed", component.Find("[data-testid='arc42-surface-decisions-count']").TextContent.Trim());
+            Assert.Equal("Decisions, 3 · 2 proposed", DecisionsLabel(component));
         });
     }
 
@@ -777,6 +892,17 @@ public sealed class Arc42SurfaceTests : IDisposable
 
     private const string DecisionRecords = "[data-testid='arc42-surface-decision-log'] [data-testid='arc42-surface-record']";
 
+    private const string BuildingBlocks = "[data-testid='arc42-surface-building-block-list']";
+
+    /// <summary>The numbers down the chapter list: the chapters, and a fold standing in
+    /// for a chapter the folder does not have.</summary>
+    private static string[] Slots(IRenderedComponent<Arc42DevbookPanel> component) =>
+    [
+        .. component.FindAll("[data-testid='arc42-surface-documents'] .arc42-surface-nav__number")
+            .Where(number => number.Closest(".arc42-surface-nav__region") is null)
+            .Select(number => number.TextContent.Trim())
+    ];
+
     private const string DebtRecords = "[data-testid='arc42-surface-debt-log'] [data-testid='arc42-surface-record']";
 
     /// <summary>The chapter lines marked as documenting the view the zoom is at.</summary>
@@ -785,8 +911,11 @@ public sealed class Arc42SurfaceTests : IDisposable
     private static string[] NavGroups(IRenderedComponent<Arc42DevbookPanel> component) =>
     [
         .. component.FindAll("[data-testid='arc42-surface-nav'] > .arc42-surface-nav__group h2")
-            .Select(heading => heading.QuerySelector(".arc42-surface-nav__fold-title")?.TextContent.Trim() ?? heading.TextContent.Trim())
+            .Select(heading => heading.TextContent.Trim())
     ];
+
+    private static string? DecisionsLabel(IRenderedComponent<Arc42DevbookPanel> component) =>
+        component.Find("[data-testid='arc42-surface-decisions']").GetAttribute("aria-label");
 
     private static string? Expanded(IRenderedComponent<Arc42DevbookPanel> component, string testId) =>
         component.Find($"[data-testid='{testId}']").GetAttribute("aria-expanded");
@@ -847,9 +976,10 @@ public sealed class Arc42SurfaceTests : IDisposable
 
     /// <param name="extra">More files of the folder, by their path under it.</param>
     /// <param name="records">False leaves out the numbered ADRs and the guideline.</param>
+    /// <param name="without">Files of the folder to leave out, by their path under it.</param>
     /// <param name="folder">Where the folder sits in the repository: the conventional
     /// <c>.arc42</c>, or a path Settings points arc42 at, as the person types it.</param>
-    private Harness CreateHarness(string references = References, bool embed = false, IDevbookSubjectStateStore? subjects = null, bool? status = null, IReadOnlyDictionary<string, string>? extra = null, bool records = true, string folder = ".arc42")
+    private Harness CreateHarness(string references = References, bool embed = false, IDevbookSubjectStateStore? subjects = null, bool? status = null, IReadOnlyDictionary<string, string>? extra = null, bool records = true, string folder = ".arc42", string workspace = Workspace, IReadOnlyList<string>? without = null)
     {
         var temp = new TemporaryDirectory("backlog-arc42-surface-tests");
         _temps.Add(temp);
@@ -868,7 +998,7 @@ public sealed class Arc42SurfaceTests : IDisposable
             File.WriteAllText(file, text);
         }
 
-        Write(C4DevbookStore.WorkspaceFile, Workspace);
+        Write(C4DevbookStore.WorkspaceFile, workspace);
         Write($"{C4DevbookStore.ReferenceDirectory}/{C4DevbookStore.ReferenceFile}", references);
         Write("01-introduction.md", "# 01. Introduction and Goals\n\nGoals.\n");
         Write("05-building-block-view.md",
@@ -889,6 +1019,8 @@ public sealed class Arc42SurfaceTests : IDisposable
         foreach (var (relative, text) in extra ?? new Dictionary<string, string>()) Write(relative, text);
         Write("tdr/0001-debt.md",
             "# TDR 0001: The mobile app has no offline queue\n\n```meta\nstatus: planned\nseverity: high\nc4: [backlog.mobile]\n```\n\nThe debt.\n");
+
+        foreach (var relative in without ?? []) File.Delete(Path.Combine(arc42, relative));
 
         var settings = new WorkspaceSettingsStore(Path.Combine(root, "store"));
         var features = new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json"));
