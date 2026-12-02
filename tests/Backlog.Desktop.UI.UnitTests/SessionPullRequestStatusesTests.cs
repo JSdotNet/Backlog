@@ -119,7 +119,7 @@ public sealed class SessionPullRequestStatusesTests
         var pull = Pull() with { BaseRefName = baseRef, DefaultBranch = "main", MergeReady = true };
         var contract = new InMemoryPullRequests().Holds(parent, pull);
         if (!listed) contract.Unlisted.Add("acme/app");
-        var row = new Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates(contract);
+        var row = new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(contract);
 
         var card = await SessionPullRequestStatuses.ReadAsync(contract, Reference("PR #42", url: null, repository: "acme/app"));
         var read = await row.StatesOfAsync([new LinkedPullRequestKey("acme/app", 42)], cancellationToken: TestContext.Current.CancellationToken);

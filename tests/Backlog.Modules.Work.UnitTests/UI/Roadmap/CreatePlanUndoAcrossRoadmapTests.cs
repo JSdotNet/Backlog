@@ -1,6 +1,8 @@
+using Backlog.Modules.Inbox.Adapters;
+using Backlog.Modules.Work.Adapters;
 using Backlog.Modules.Work.Extensions;
-using Backlog.Infrastructure.FileSystem.Inbox;
-using Backlog.Infrastructure.FileSystem.Roadmap;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
@@ -16,6 +18,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Modules.Work.UI.UnitTests;
 
@@ -61,8 +64,12 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
         services.AddTasksModule();
         services.AddRoadmapModule();
         services.AddWorkJoins();
-        services.AddRoadmapCrossContextAdapters();
-        services.AddInboxCrossContextAdapters();
+        services.AddWorkAdapters();
+        services.AddInboxAdapters(ServiceLifetime.Scoped);
+        // The Foundry adapters AddInboxAdapters brings need clients this test composes none of.
+        services.RemoveAll<IInboxPlanDrafter>();
+        services.RemoveAll<IInboxTriageAdvisor>();
+        services.RemoveAll<IInboxRecordingTranscriber>();
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

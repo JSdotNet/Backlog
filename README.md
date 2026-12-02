@@ -142,6 +142,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Events/Backlog.Modules.Events.UI` | Events' screens — empty until the Events pane lands |
 | `src/Modules/Events/Backlog.Modules.Events.Adapters` | The Events module's adapters (local ADR 0074 §2) — the SQLite stores behind `IKnowledgeEventRepository` and `IEventSeriesRepository`, the `events_knowledge_events` and `events_series` tables in `backlog.db`, and how the change journal restores a knowledge event |
 | `src/Modules/Calendar/Backlog.Modules.Calendar` | Calendar module (local ADR 0055) — it owns no data; `AddCalendarModule()` and the Plans and Events layers' read policies, `CalendarPlansLayer` and `CalendarEventsLayer` |
+| `src/Modules/Calendar/Backlog.Modules.Calendar.Adapters` | The Calendar's adapters (local ADR 0074 §2) — `FileSystem/` answers its layer ports over Work's and Events' published surfaces: `TasksCalendarTasks`, `RoadmapCalendarPlans`, `RoadmapCalendarCapacity`, `EventsCalendarEvents`; `AddCalendarAdapters()` |
 | `src/Modules/Calendar/Backlog.Modules.Calendar.Abstractions` | The Calendar's published surface — the layer ports it owns (`ICalendarPlans`, `ICalendarCapacity`, `ICalendarEvents`, `ICalendarPlansLayer`, `ICalendarEventsLayer`) and the shapes they answer in |
 | `src/Modules/Calendar/Backlog.Modules.Calendar.UI` | The Calendar view (`CalendarSurface`), which hosts the Tasks part and hands it the Plans layer, the Events layer, the hours worked a day and its range, and its view choices — range, Show plans and Show events (`ICalendarViewPreferences`) |
 | `src/Modules/Sessions/Backlog.Modules.Sessions` | Sessions module (local ADR 0074 §3) — the context's rules: the Personal Validation question and its answers, the question relay and its escalation, the session alerts, and the capacity reading |
@@ -157,7 +158,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Insights/Backlog.Modules.Insights.Adapters` | The Insights module's adapters (local ADR 0074) — the GitHub, Claude and Azure Foundry sources behind its ports, registered through `AddInsightsAdapters` |
 | `src/Modules/Insights/Backlog.Modules.Insights.UI` | The Insights face — the full-screen surface and its seven independent parts |
 | `src/Infrastructure/Backlog.Infrastructure.Sqlite` | SQLite, the technology (local ADR 0074 §1) — the one `backlog.db` every context's tables share, the open and the per-owner schema stamp ([ADR 0006](.devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md)), the bootstrap runner over every owner's registered setup, and the change journal and its restore. It references no module: each context's tables and repositories live in its own `.Adapters/Sqlite`. See [ADR 0003](.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md) |
-| `src/Infrastructure/Backlog.Infrastructure.FileSystem` | Cross-cutting adapter — the JSON on local disk: the workspace settings and feature flags behind `ITaskStore`, `IDevbookFolderSource` and `IAppFeatureSettings`, all per-device and deliberately unsynced. Also the roadmap plan's two cross-context joins and Goals' read of a sprint's tasks, which are lookups rather than storage |
+| `src/Infrastructure/Backlog.Infrastructure.FileSystem` | Cross-cutting adapter — the JSON on local disk: the workspace settings and feature flags behind `ITaskStore`, `IDevbookFolderSource` and `IAppFeatureSettings`, all per-device and deliberately unsynced. The contexts' joins it used to hold now live in each context's `.Adapters/FileSystem` (local ADR 0074 §2) |
 | `src/Infrastructure/Backlog.Infrastructure.Claude` | Cross-cutting adapter — Claude usage and spend from the Anthropic organization APIs, and the Claude transcript readers that return Claude's own model |
 | `src/Infrastructure/Backlog.Infrastructure.Copilot` | Cross-cutting adapter — starting the GitHub Copilot CLI from a Backlog workflow, and reading a Copilot session's event stream |
 | `src/Infrastructure/Backlog.Infrastructure.AzureFoundry` | Cross-cutting adapter — the Azure Foundry chat client behind the AI assistant |
@@ -202,6 +203,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Modules.Repositories.Adapters.UnitTests` | Unit tests for the Repositories adapters — the GitHub pull-request source and status mapping, and the environments file store |
 | `tests/Backlog.Modules.Notifications.UnitTests` | Unit tests for the Notifications module — one or more per notification and reply invariant, answer delivery and replay, and the startup subject probes |
 | `tests/Backlog.Modules.Events.UnitTests` | Unit tests for the Events module — one or more per knowledge event, value object and event series invariant, the restore from storage, and `AddEventsModule` |
+| `tests/Backlog.Modules.Calendar.Adapters.UnitTests` | Unit tests for the Calendar adapters — each layer's join over its source's published surface and `AddCalendarAdapters` |
 | `tests/Backlog.Modules.Calendar.UnitTests` | Unit tests for the Calendar module — when the Plans and Events layers read, what a failed read leaves, the shelf start, and `AddCalendarModule` |
 | `tests/Backlog.Modules.DevPc.UnitTests` | Unit tests for the Dev PC Management module — the tools pane and its tabs, overview, run states and rail layout, the Ask AI source, the tool output parsers, the catalog and command specs, and MCP endpoint expansion |
 | `tests/Backlog.Modules.Sessions.Adapters.UnitTests` | Unit tests for the Sessions adapters — the session and activity sources, delivery-run reading, the delivery surface lifecycle, and the validation question through it |
@@ -257,8 +259,9 @@ Abstractions, Insights references its own Abstractions plus the two adapters
 it reads providers through and no sibling context at all, and no context
 references another. Where two contexts have to meet — the Inbox routing an item
 into the backlog — the join is a port in the supplier's Abstractions
-(`IInboxBacklogTarget`) answered by an adapter in `Backlog.Infrastructure.FileSystem`
-that may see both, never a project reference between them.
+(`IInboxBacklogTarget`) answered by the declaring context's own adapter in
+`Backlog.Modules.Inbox.Adapters`, over the supplier's published surface only, never a
+project reference between the modules (local ADR 0074 §2).
 `DesktopDomainBoundaryTests` covers what the graph alone cannot.
 
 There used to be a `Backlog.Desktop.Workspace` project underneath the contexts

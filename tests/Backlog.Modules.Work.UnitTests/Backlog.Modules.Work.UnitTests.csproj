@@ -21,6 +21,11 @@
          host composes it. -->
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
+    <!-- The other contexts' adapters the cross-context UI suites compose, and the session queue's store SessionRequestCompletion is held to. -->
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -77,6 +82,10 @@
        says why. Linked per project because only the bUnit projects reference bUnit. -->
   <ItemGroup>
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
   </ItemGroup>
 
 </Project>

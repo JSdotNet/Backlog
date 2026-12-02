@@ -960,7 +960,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         pane.WaitForAssertion(() => Assert.Equal(
             label ?? "Open",
             Row(pane, "JSdotNet/Backlog#9").QuerySelector("[data-testid='pull-request-verdict']")!.TextContent.Trim()));
-        var row = (await new Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates(contract)
+        var row = (await new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(contract)
             .StatesOfAsync([new Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestKey("JSdotNet/Backlog", 9)], cancellationToken: TestContext.Current.CancellationToken))
             .States.Single().Value;
         var card = await SessionPullRequestStatuses.ReadAsync(
@@ -998,7 +998,7 @@ public sealed class PullRequestsPaneTests : IDisposable
             Assert.Contains("could not be read", banner.TextContent, StringComparison.Ordinal);
             Assert.Equal(["Cancel auto-merge"], banner.QuerySelectorAll("button").Select(button => button.TextContent.Trim()));
         });
-        var row = (await new Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates(context.Services.GetRequiredService<IPullRequests>())
+        var row = (await new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(context.Services.GetRequiredService<IPullRequests>())
             .StatesOfAsync([new Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestKey("JSdotNet/Backlog", 9)], cancellationToken: TestContext.Current.CancellationToken))
             .States.Single().Value;
         Assert.Equal(Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestMerge.CancelAutoMerge, row.MergeOffer);

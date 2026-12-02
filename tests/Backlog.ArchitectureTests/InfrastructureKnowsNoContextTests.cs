@@ -85,10 +85,7 @@ public class InfrastructureKnowsNoContextTests
 
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Goals.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Inbox.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Events.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Calendar.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Insights.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Sessions.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Capture.Abstractions", FileSystemReason),
@@ -142,19 +139,16 @@ public class InfrastructureKnowsNoContextTests
 
         ("Backlog.Infrastructure.Cosmos/Notifications", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
         ("Backlog.Infrastructure.Cosmos/Sessions", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
-
-        ("Backlog.Infrastructure.FileSystem/Calendar", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
-        ("Backlog.Infrastructure.FileSystem/DevPc", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
-        ("Backlog.Infrastructure.FileSystem/Events", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
-        ("Backlog.Infrastructure.FileSystem/Goals", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
-        ("Backlog.Infrastructure.FileSystem/Inbox", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
-        ("Backlog.Infrastructure.FileSystem/Insights", "The folder moves to its consumer's .Adapters/FileSystem — " + FileSystemFoldersMove + "."),
     ];
 
     /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind.
     /// A move that creates an adapters project either keeps to §4 or adds a row here.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions =
     [
+        ("Backlog.Modules.Work.Adapters", "Backlog.Modules.Devbook.Adapters",
+            "The roadmap rollup reads the devbook database's nodes through Devbook's DevbookDatabase, as it did from "
+            + "FileSystem before " + FileSystemFoldersMove + "; " + CloseTheRatchet + " publishes a Devbook.Abstractions "
+            + "port for them rather than keep the row."),
         ("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Adapters",
             "The Brain's database location, refresher watch and note readers still read the Brain's corpus database "
             + "through Devbook's registry and DevbookDatabase; " + BrainMove + " moved only the corpus profile to "

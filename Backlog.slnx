@@ -52,6 +52,7 @@
   </Folder>
   <Folder Name="/src/Modules/Calendar/">
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar.Abstractions/Backlog.Modules.Calendar.Abstractions.csproj" />
+    <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar.Adapters/Backlog.Modules.Calendar.Adapters.csproj" />
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar.UI/Backlog.Modules.Calendar.UI.csproj" />
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar/Backlog.Modules.Calendar.csproj" />
   </Folder>
@@ -169,6 +170,7 @@
     <Project Path="tests/Backlog.Modules.Notifications.Adapters.UnitTests/Backlog.Modules.Notifications.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Goals.Adapters.UnitTests/Backlog.Modules.Goals.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Events.Adapters.UnitTests/Backlog.Modules.Events.Adapters.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Calendar.Adapters.UnitTests/Backlog.Modules.Calendar.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.UnitTests/Backlog.Modules.Sessions.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.Api.UnitTests/Backlog.Modules.Sync.Api.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.UnitTests/Backlog.Modules.Sync.UnitTests.csproj" />

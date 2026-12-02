@@ -274,7 +274,14 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Events": "[1.0.0, )"
+          "Backlog.Modules.Events": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.work.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.sharedkernel": {

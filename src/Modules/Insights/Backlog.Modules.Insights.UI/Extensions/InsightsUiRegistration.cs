@@ -10,12 +10,10 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// <para>
 /// The provider adapters are not here. They live in
 /// <c>Backlog.Modules.Insights.Adapters</c> and are registered there —
-/// <c>AddInsightsAdapters()</c> — so this project hosts without any provider client. One port is not in any of
-/// those either. <c>IAssistantSessionSource</c> is a cross-context join, and only
-/// an infrastructure adapter may see both this context and the Sessions one, so a
-/// host registers it with <c>AddInsightsCrossContextAdapters()</c> instead. The
-/// machine filter reads Dev PCs' <c>IMachineRegistry</c>, which
-/// <c>AddDevPcCrossContextAdapters()</c> registers (local ADR 0073 §7).
+/// <c>AddInsightsAdapters()</c> — so this project hosts without any provider client,
+/// together with the joins with Sessions, Devbook and Work, such as
+/// <c>IAssistantSessionSource</c>. The machine filter reads Dev PCs'
+/// <c>IMachineRegistry</c>, which <c>AddDevPcAdapters()</c> registers (local ADR 0073 §7).
 /// </para>
 /// </summary>
 /// <remarks>

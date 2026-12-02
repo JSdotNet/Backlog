@@ -28,7 +28,8 @@ public class DevPcAdapterTests
     /// <summary>The only projects the adapter may see: the rules it applies, the
     /// port it answers, the task store whose root the per-PC config resolves
     /// from, and nothing that renders a screen or hosts one.</summary>
-    private static readonly string[] AllowedAdapterReferences = [Module, Abstractions, "Backlog.Modules.Work.Abstractions"];
+    private static readonly string[] AllowedAdapterReferences =
+        [Module, Abstractions, "Backlog.Modules.Work.Abstractions", "Backlog.Modules.Sessions.Abstractions"];
 
     /// <summary>The only projects the module may see (local ADR 0074 §4).</summary>
     private static readonly string[] AllowedModuleReferences = [Abstractions, "Backlog.SharedKernel"];

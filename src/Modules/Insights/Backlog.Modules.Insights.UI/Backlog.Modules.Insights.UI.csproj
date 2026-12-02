@@ -3,16 +3,13 @@
   <!--
     The Insights context's UI: the full-screen surface, its eight parts and the Ask
     AI source over what the pane shows. The machine filter reads Dev PCs' machine
-    registry, whose adapter lives in infrastructure.
+    registry, whose adapter lives in Backlog.Modules.DevPc.Adapters.
 
-    The provider adapters are not here. Each lives in the infrastructure project it
-    maps from - Backlog.Infrastructure.GitHub, .Claude and .AzureFoundry - and
-    answers its port in the Abstractions project, which is the only part of this
-    context those projects see. They used to live here; a screen project that owned
-    them could not be hosted without every provider client, and HTTP-backed mapping
-    is not a screen's job. The assistant-session facts are a cross-context join, so
-    the adapter answering that port is in Backlog.Infrastructure.FileSystem, which
-    is the only place allowed to see the Sessions context as well as this one.
+    The provider adapters are not here. They live in Backlog.Modules.Insights.Adapters,
+    one folder per technology, beside the joins that answer the assistant-session facts
+    over the Sessions context (local ADR 0074 §2). They used to live here; a screen
+    project that owned them could not be hosted without every provider client, and
+    HTTP-backed mapping is not a screen's job.
 
     No infrastructure reference at all, then, and one sibling module's surface:
     Dev PCs' Abstractions, for the Machine the filter offers.
@@ -45,7 +42,7 @@
     <ProjectReference Include="..\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <!-- Dev PCs' published surface, for the Machine alone: Dev PCs owns it and
          Insights reads it (Customer/Supplier, local ADR 0073 §7; .devbook/domain/context-map.md).
-         The registry's adapter is in Backlog.Infrastructure.FileSystem. -->
+         The registry's adapter is in Backlog.Modules.DevPc.Adapters. -->
     <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
   </ItemGroup>
 

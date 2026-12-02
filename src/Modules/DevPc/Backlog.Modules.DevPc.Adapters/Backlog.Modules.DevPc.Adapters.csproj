@@ -31,6 +31,8 @@
     <!-- ITaskStore, for its RootDirectory: the storage root the per-PC config is
          resolved from. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Sessions' published record, for the machines its sessions name (FileSystem/SessionMachineRegistry). -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

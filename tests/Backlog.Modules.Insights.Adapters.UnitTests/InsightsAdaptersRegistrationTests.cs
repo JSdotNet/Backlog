@@ -5,6 +5,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Insights.Adapters.AzureFoundry;
 using Backlog.Modules.Insights.Adapters.Claude;
+using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.GitHub;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,7 +13,8 @@ namespace Backlog.Modules.Insights.Adapters.UnitTests;
 
 /// <summary>
 /// What a host gets for calling <c>AddInsightsAdapters()</c>: every Insights port a
-/// provider answers, each a singleton, and one call to get them (local ADR 0074 §2).
+/// provider answers, each a singleton, the joins with Sessions, Devbook and Work, and one
+/// call to get them (local ADR 0074 §2).
 /// </summary>
 public sealed class InsightsAdaptersRegistrationTests
 {
@@ -29,7 +31,23 @@ public sealed class InsightsAdaptersRegistrationTests
         AssertSingleton<IDriftIssueSource, GitHubDriftIssueSource>(services);
         AssertSingleton<IClaudeSpendSource, ClaudeSpendSource>(services);
         AssertSingleton<IAzureFoundrySpendSource, AzureFoundrySpendSource>(services);
-        Assert.Equal(7, services.Count);
+        Assert.Equal(13, services.Count);
+    }
+
+    [Fact]
+    public void The_joins_with_sessions_devbook_and_work_are_answered_here_too()
+    {
+        var services = new ServiceCollection();
+        services.AddInsightsAdapters();
+
+        AssertSingleton<IAssistantSessionSource, AgentSessionAssistantSessionSource>(services);
+        AssertSingleton<IAssistantActivitySource, AgentActivityAssistantActivitySource>(services);
+        AssertLifetime<IHoursWorkedSource>(services, ServiceLifetime.Singleton);
+        AssertLifetime<IDriftUnitSource>(services, ServiceLifetime.Singleton);
+
+        // Scoped: each reads a Work port that is scoped, and a singleton over it would be captive.
+        AssertLifetime<ICompletedTaskSource>(services, ServiceLifetime.Scoped);
+        AssertLifetime<IPlanProgressSource>(services, ServiceLifetime.Scoped);
     }
 
     [Fact]
@@ -63,4 +81,7 @@ public sealed class InsightsAdaptersRegistrationTests
         Assert.Equal(typeof(TAdapter), descriptor.ImplementationType);
         Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
     }
+
+    private static void AssertLifetime<TPort>(IServiceCollection services, ServiceLifetime lifetime) =>
+        Assert.Equal(lifetime, Assert.Single(services, d => d.ServiceType == typeof(TPort)).Lifetime);
 }

@@ -596,7 +596,7 @@ related: [.devbook/domain/events/features.md#prep-tasks]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_prep_task_files_the_title_alone_and_lists_it_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_prep_task_is_filed_with_its_title_alone_and_listed_by_id_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_refused_filing_links_nothing, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.Filing_appends_after_the_backlog_with_no_repository_and_answers_the_id]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.Add_prep_task_files_the_title_alone_and_lists_it_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_prep_task_is_filed_with_its_title_alone_and_listed_by_id_with_its_status, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_refused_filing_links_nothing, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Filing_appends_after_the_backlog_with_no_repository_and_answers_the_id]
 ```
 
 The system SHALL file a prep task created from an event with no repository, and link it to the event by its id.
@@ -611,7 +611,7 @@ The system SHALL file a prep task created from an event with no repository, and 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.A_prep_task_parses_back_to_its_title_alone, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.Nothing_a_title_holds_becomes_structure]
+tests: [integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.A_prep_task_parses_back_to_its_title_alone, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Nothing_a_title_holds_becomes_structure]
 ```
 
 The system SHALL leave every task linked to an event without a field, tag or link that names the event.
@@ -647,7 +647,7 @@ The system SHALL let the person link an existing task to an event by its id, lea
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_task_this_backlog_no_longer_holds_reads_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_task_changing_underneath_reads_the_open_events_chips_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_linked_task_this_backlog_no_longer_holds_reads_as_not_in_this_backlog, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.A_lookup_answers_the_held_tasks_with_their_status_in_words]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_task_this_backlog_no_longer_holds_reads_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_task_changing_underneath_reads_the_open_events_chips_again, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_linked_task_this_backlog_no_longer_holds_reads_as_not_in_this_backlog, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.A_lookup_answers_the_held_tasks_with_their_status_in_words]
 ```
 
 The system SHALL list each task linked to an event with its title and status, and a task this backlog does not hold as not in this backlog.
@@ -714,7 +714,7 @@ The system SHALL file at most one harvest task per event, however many of the pe
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.Marking_the_event_harvested_completes_its_open_harvest_task, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.A_finished_harvest_task_is_left_as_it_is, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.Completing_an_open_task_marks_it_done_where_it_stands, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.Completing_an_open_task_ticks_it_off_today_with_its_steps, integration:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsTaskTargetTests.Completing_a_finished_task_leaves_it_as_it_is]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.Marking_the_event_harvested_completes_its_open_harvest_task, integration:dotnet:Backlog.Modules.Events.UnitTests.HarvestTaskPolicyTests.A_finished_harvest_task_is_left_as_it_is, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Completing_an_open_task_marks_it_done_where_it_stands, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Completing_an_open_task_ticks_it_off_today_with_its_steps, integration:dotnet:Backlog.Modules.Events.Adapters.UnitTests.FileSystem.EventsTaskTargetTests.Completing_a_finished_task_leaves_it_as_it_is]
 ```
 
 The system SHALL complete an event's harvest task when the event is marked Harvested, if the task is still open.
@@ -825,7 +825,7 @@ The system SHALL draw each Considering, Going, Attended and Harvested event with
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.Early_bird_is_a_diamond_on_its_day_naming_the_event_and_hidden_while_the_box_is_unticked, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsCalendarEventsTests.An_event_with_no_start_draws_no_bar_but_keeps_its_key_dates, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridEventsTests.Early_bird_is_a_diamond_on_its_day_naming_the_event_and_hidden_while_the_box_is_unticked, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.An_event_with_no_start_draws_no_bar_but_keeps_its_key_dates, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_events_and_their_key_dates_are_drawn_from_the_port_once_the_box_is_ticked]
 ```
 
 The system SHALL mark each key date of an event the layer draws on that date.
@@ -855,7 +855,7 @@ The system SHALL change no knowledge event from the Calendar.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.With_the_events_area_off_there_is_no_box_and_nothing_drawn_whatever_was_ticked, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.No_show_events_box_is_offered_before_the_events_read_lands, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_returning_calendar_offers_no_show_events_box_before_its_own_read_lands, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests.With_the_events_area_off_the_layer_offers_no_events, unit:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.EventsCalendarEventsTests.With_the_events_area_off_nothing_is_read_and_no_events_are_offered]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.With_the_events_area_off_there_is_no_box_and_nothing_drawn_whatever_was_ticked, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.No_show_events_box_is_offered_before_the_events_read_lands, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.A_returning_calendar_offers_no_show_events_box_before_its_own_read_lands, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarEventsLayerTests.With_the_events_area_off_the_layer_offers_no_events, unit:dotnet:Backlog.HostComposition.UnitTests.WebHarnessHostTests.The_desktop_harness_composes_the_events_pane_behind_its_switch_which_is_off, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.EventsCalendarEventsTests.With_the_events_area_off_nothing_is_read_and_no_events_are_offered]
 ```
 
 The system SHALL offer no Show events choice on the Calendar while the `events` flag is off.

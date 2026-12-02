@@ -928,10 +928,10 @@ related: [.devbook/arc42/05-building-block-view.md]
   plan also holds work with no task yet, so the plan is stored rather than projected.
 - `Inbox` publishes `ItemTriaged` and `Work` conforms to it, in-process
   rather than by an asynchronous event. The payload is a DTO in the Inbox's
-  Abstractions, handed over the `IInboxBacklogTarget` port. An infrastructure
-  adapter answers that port over Work's `ITaskItems`. Neither module
-  references the other, and the adapter is the only place an inbox item becomes
-  entry text.
+  Abstractions, handed over the `IInboxBacklogTarget` port. The Inbox's own
+  adapter answers that port over Work's `ITaskItems`, and the Inbox module's
+  `InboxEntryText` is the only place an inbox item becomes entry text, written in
+  Work's published grammar. Neither module references the other's implementation.
 - A capture reaches the Inbox in one of two ways:
   - **From another device**, as a `capture`-kind document on the sync replica
     (`.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`).

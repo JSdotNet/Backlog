@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-using Backlog.Infrastructure.FileSystem.Goals;
+using Backlog.Modules.Goals.Adapters.FileSystem;
 using Backlog.Infrastructure.Sync;
 using Backlog.Modules.Goals.Abstractions;
 using Backlog.Modules.Sync.Abstractions.Services;

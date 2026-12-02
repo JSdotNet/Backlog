@@ -182,7 +182,7 @@ graph TB
 
     subgraph "Adapters (Backlog.Infrastructure.*, Backlog.Modules.*.Adapters)"
       Sqlite["Infrastructure.Sqlite\n(backlog.db: the open and stamp,\nbootstrap runner, change journal;\neach context's tables in its .Adapters)"]
-      FileSystem["Infrastructure.FileSystem\n(InboxBacklogTarget, InboxEventTarget,\nEventsTaskTarget, EventsCalendarEvents,\nRoadmapCalendarPlans, TasksCalendarTasks,\nbackups)"]
+      FileSystem["Infrastructure.FileSystem\n(workspace stores, backups;\neach context's joins in its\n.Adapters/FileSystem)"]
       BrainInfra["Modules.Brain.Adapters\n(EventsBrainNotes)"]
       DevbookInfra["Infrastructure.Devbook\n(devbook database in app storage)"]
       SyncClient["Infrastructure.Sync\n(Sync Client, optional)"]
@@ -216,7 +216,7 @@ graph TB
   CalendarUI -->|Abstractions| Calendar
   GoalsUI -->|Abstractions| Goals
   Goals --> Sqlite
-  FileSystem -->|"IGoalsTaskSource, IGoalPullRequestReader"| Goals
+  Goals -->|"IGoalsTaskSource, IGoalPullRequestReader\n(Goals.Adapters)"| Work
   Shell -->|IPullRequests| RepoMgmt
 
   WorkUI --> Copilot & GitHubInfra
@@ -226,8 +226,7 @@ graph TB
 
   Work --> Sqlite
   Inbox --> Sqlite
-  Inbox -->|IInboxBacklogTarget| FileSystem
-  FileSystem -->|ITaskItems| Work
+  Inbox -->|"IInboxBacklogTarget (Inbox.Adapters)\nover ITaskItems"| Work
   Inbox -->|IInboxPlanDrafter, IInboxTriageAdvisor| Foundry
   Claude -->|Insights.Abstractions| Insights
   GitHubInfra -->|IPullRequestSource, IRegisteredRepositories| RepoMgmt
@@ -302,23 +301,23 @@ flowchart LR
 
 Module UI projects reference adapters directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references `Backlog.Infrastructure.Devbook` (local ADR 0015). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0042 §8).
 
-**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. `Backlog.Infrastructure.GitHub` answers its source ports. `Backlog.Infrastructure.FileSystem` keeps its settled pull requests and translates its contract for Tasks (`ILinkedPullRequestStates`) and Goals (`IGoalPullRequestReader`). Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
+**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. `Backlog.Infrastructure.GitHub` answers its source ports. `Backlog.Infrastructure.FileSystem` keeps its settled pull requests. Tasks and Goals translate its contract in their own adapters: `ILinkedPullRequestStates` in `Backlog.Modules.Work.Adapters`, `IGoalPullRequestReader` in `Backlog.Modules.Goals.Adapters`. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
-**Goals** is `Backlog.Modules.Goals`, with its `.Abstractions` and `.UI` (local ADRs 0035, 0073 §4): goals, impediments and the stand-up. Its stores are the `goals_goals` and `goals_impediments` tables in `backlog.db`; a file from before the rename has its `progress_goals` and `progress_impediments` rows copied over on first open (local ADR 0073 §10). Its `.UI` draws the Goals view and the weekly review. It reads tasks through `GoalsTaskSource` and pull requests through `RepositoriesGoalPullRequests`, both in `Backlog.Infrastructure.FileSystem/Goals/`, and never sees Tasks.
+**Goals** is `Backlog.Modules.Goals`, with its `.Abstractions` and `.UI` (local ADRs 0035, 0073 §4): goals, impediments and the stand-up. Its stores are the `goals_goals` and `goals_impediments` tables in `backlog.db`; a file from before the rename has its `progress_goals` and `progress_impediments` rows copied over on first open (local ADR 0073 §10). Its `.UI` draws the Goals view and the weekly review. It reads tasks through `GoalsTaskSource` and pull requests through `RepositoriesGoalPullRequests`, both in `Backlog.Modules.Goals.Adapters/FileSystem/`, and never sees Tasks' implementation.
 
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0050). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 
-- `EventsTaskTarget`, in `Backlog.Infrastructure.FileSystem/Events/`, answers `IEventTaskTarget` over Tasks' `ITaskItems`. It is the one place a prep or harvest task becomes entry text.
+- `EventsTaskTarget`, in `Backlog.Modules.Events.Adapters/FileSystem/`, answers `IEventTaskTarget` over Tasks' `ITaskItems`. It is the one place a prep or harvest task becomes entry text.
 - `EventsBrainNotes`, in `Backlog.Modules.Brain.Adapters`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
-- `InboxEventTarget`, in `Backlog.Infrastructure.FileSystem/Inbox/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
+- `InboxEventTarget`, in `Backlog.Modules.Inbox.Adapters/FileSystem/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
 
 The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskReplicaMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
 
-**Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0055). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0056). Adapters in `Backlog.Infrastructure.FileSystem/Calendar/` answer its ports:
+**Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0055). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0056). Its own `Backlog.Modules.Calendar.Adapters`, under `FileSystem/`, answers its ports (local ADR 0074 §2):
 
 - `TasksCalendarTasks` answers `ICalendarTasks` over Tasks' `ITaskItems`, `ITaskStore` and `ITaskChangeSignal`. In a host with no Tasks module, `NoCalendarTasks` answers it, and the Calendar draws plans and events alone.
 
-- `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlans` and `ICalendarCapacity` over Work's plan ports. They stay adapters: their other end is the Calendar, not Work.
+- `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlans` and `ICalendarCapacity` over Work's plan ports. They are the Calendar's adapters: their other end is the Calendar, not Work.
 - `EventsCalendarEvents` answers `ICalendarEvents` over Events' `IKnowledgeEventReader`. With the `events` area off it reads nothing, and the Calendar offers no events.
 
 **Devbook database** is `Backlog.Infrastructure.Devbook`: the C# builder that indexes a repository's devbook folders and the read-only reader over the result. It indexes:
@@ -412,7 +411,7 @@ A followed reference's `#anchor` reaches a scenarios file as a `DevbookFocus`, p
 - create plan;
 - the list and group organiser.
 
-The Inbox reaches Tasks only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Infrastructure.FileSystem` answers it over Tasks' `ITaskItems` and is the one place an inbox item becomes entry text. A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Tasks' `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0009).
+The Inbox reaches Tasks only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Tasks' `ITaskItems`. What the entry text says is the Inbox module's `InboxEntryText`, written in Tasks' published grammar (local ADR 0074 §3). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Tasks' `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0009).
 
 Two AI ports reach `Backlog.Infrastructure.AzureFoundry` over the one configured deployment. `IInboxPlanDrafter` serves the plan drafter. `IInboxTriageAdvisor` serves the AI triage of local ADR 0023: the cards over an item in triage, and the triage pass. If either is unregistered, the Inbox reads the feature as unavailable. The desktop web harness swaps in a deterministic advisor, so triage surfaces can be driven without Azure.
 
@@ -529,7 +528,7 @@ related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/
 - **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` asks `get_answer` again every 15 seconds and keeps the ids it was given in a file per session beside it.
 - **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre` with a 28800-second timeout; `PostToolUse` (`post`), `Stop`, `UserPromptSubmit` and `SessionEnd` time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
 - **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
-- **The machines.** `SessionMachineRegistry`, in `Backlog.Infrastructure.FileSystem/DevPc/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
+- **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
 
 #### Sync and Notifications adapters
 
