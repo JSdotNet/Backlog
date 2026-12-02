@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Backlog.Modules.Devbook.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

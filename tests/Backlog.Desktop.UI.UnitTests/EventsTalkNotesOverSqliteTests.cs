@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.FileSystem.Inbox;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;

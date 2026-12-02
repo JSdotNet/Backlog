@@ -755,7 +755,6 @@
           "Backlog.Desktop.UI": "[1.0.0, )",
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
           "Backlog.Infrastructure.AzureMaps": "[1.0.0, )",
-          "Backlog.Infrastructure.Brain": "[1.0.0, )",
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.Copilot": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
@@ -763,6 +762,7 @@
           "Backlog.Infrastructure.SpecManager": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Infrastructure.Sync": "[1.0.0, )",
+          "Backlog.Modules.Brain.Adapters": "[1.0.0, )",
           "Backlog.Modules.Brain.UI": "[1.0.0, )",
           "Backlog.Modules.Calendar": "[1.0.0, )",
           "Backlog.Modules.Calendar.UI": "[1.0.0, )",
@@ -793,13 +793,13 @@
         "dependencies": {
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
           "Backlog.Infrastructure.AzureMaps": "[1.0.0, )",
-          "Backlog.Infrastructure.Brain": "[1.0.0, )",
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sync": "[1.0.0, )",
           "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Brain.Adapters": "[1.0.0, )",
           "Backlog.Modules.Calendar.UI": "[1.0.0, )",
           "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Capture.UI": "[1.0.0, )",
@@ -836,12 +836,12 @@
           "Backlog.Desktop.Composition": "[1.0.0, )",
           "Backlog.Desktop.UI": "[1.0.0, )",
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
-          "Backlog.Infrastructure.Brain": "[1.0.0, )",
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Infrastructure.Sync": "[1.0.0, )",
+          "Backlog.Modules.Brain.Adapters": "[1.0.0, )",
           "Backlog.Modules.Capture": "[1.0.0, )",
           "Backlog.Modules.Capture.Adapters": "[1.0.0, )",
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
@@ -872,19 +872,6 @@
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
-        }
-      },
-      "backlog.infrastructure.brain": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
-          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.infrastructure.claude": {
@@ -1013,17 +1000,41 @@
           "Backlog.Mobile.UI": "[1.0.0, )"
         }
       },
+      "backlog.modules.brain": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.brain.abstractions": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.brain.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Modules.Brain": "[1.0.0, )",
+          "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.brain.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Infrastructure.Brain": "[1.0.0, )",
           "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Brain.Adapters": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Adapters": "[1.0.0, )",
           "Backlog.Modules.Devbook.Contracts.UI": "[1.0.0, )",

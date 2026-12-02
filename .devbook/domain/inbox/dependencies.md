@@ -34,7 +34,7 @@ Both routes are in-process ports the Inbox declares, not async events; their nam
 
 - **Events:** An event holds its Talk notes by Inbox note id until it is harvested;
   then each open one is written into the Brain and archived here. The Inbox knows no
-  event. `EventsTalkNotes` in `Backlog.Infrastructure.Brain` answers Events'
+  event. `EventsTalkNotes` in `Backlog.Modules.Brain.Adapters` answers Events'
   `IEventTalkNotes` over `IInboxItems`.
 - **Capture:** From another device, `ItemCaptured` arrives as a replica capture document through Sync. On the desktop, a source monitor (YouTube channel, website) delivers it in-process through the `IInboxIntake` port, with no replica document. The per-entry id is the same on both paths.
 

@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel;
 

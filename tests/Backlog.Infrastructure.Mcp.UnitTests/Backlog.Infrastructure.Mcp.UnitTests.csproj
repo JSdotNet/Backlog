@@ -26,12 +26,12 @@
          because capture_note's promises - the inbox area, never overwriting, the
          refusal in the writer's own words - are the writer's, and a double would
          make them true of the double. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Infrastructure.Brain" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
   </ItemGroup>
   <!-- The shared test doubles this project uses. -->
   <ItemGroup>

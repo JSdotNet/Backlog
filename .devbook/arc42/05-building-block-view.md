@@ -180,10 +180,10 @@ graph TB
       McpWorker["McpServerWorker"]
     end
 
-    subgraph "Adapters (Backlog.Infrastructure.*)"
+    subgraph "Adapters (Backlog.Infrastructure.*, Backlog.Modules.*.Adapters)"
       Sqlite["Infrastructure.Sqlite\n(backlog.db: the open and stamp,\nbootstrap runner, change journal;\neach context's tables in its .Adapters)"]
       FileSystem["Infrastructure.FileSystem\n(InboxBacklogTarget, InboxEventTarget,\nEventsTaskTarget, EventsCalendarEvents,\nRoadmapCalendarPlans, TasksCalendarTasks,\nbackups)"]
-      BrainInfra["Infrastructure.Brain\n(EventsBrainNotes)"]
+      BrainInfra["Modules.Brain.Adapters\n(EventsBrainNotes)"]
       DevbookInfra["Infrastructure.Devbook\n(devbook database in app storage)"]
       SyncClient["Infrastructure.Sync\n(Sync Client, optional)"]
       Mcp["Infrastructure.Mcp\n(MCP server, loopback only)"]
@@ -309,7 +309,7 @@ Module UI projects reference adapters directly where a pane needs one: Work.UI a
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0050). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 
 - `EventsTaskTarget`, in `Backlog.Infrastructure.FileSystem/Events/`, answers `IEventTaskTarget` over Tasks' `ITaskItems`. It is the one place a prep or harvest task becomes entry text.
-- `EventsBrainNotes`, in `Backlog.Infrastructure.Brain`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
+- `EventsBrainNotes`, in `Backlog.Modules.Brain.Adapters`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
 - `InboxEventTarget`, in `Backlog.Infrastructure.FileSystem/Inbox/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
 
 The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskReplicaMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
@@ -570,8 +570,8 @@ A module never references another module, so each subject context reaches the No
 related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/inbox/domain.md#itemtriaged", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md", ".devbook/domain/work/domain.md#device"]
 ```
 
-- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Infrastructure.Brain`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
-- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. The `IInboxBrainTarget` adapter writes through Devbook's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses. Work's lists reach the Inbox through `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`; adapters in `Backlog.Infrastructure.FileSystem` answer both.
+- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Modules.Brain.Adapters`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, writes through the Brain's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses, which `Backlog.Modules.Brain.Adapters` answers. Work's lists reach the Inbox through `IBacklogTagSource`, the tags in use, over `ITaskItems`, and `IBacklogPlanSource`, the open plans, over the roadmap's `IRoadmapPlanning` and `IRoadmapItemRollup`; adapters in `Backlog.Infrastructure.FileSystem` answer both.
 - **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter:
 
 | Port | Adapter | Over |

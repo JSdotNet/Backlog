@@ -14,7 +14,7 @@
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- The Brain's corpus profile, database location and readers (local ADR
          0040), which the Brain database suites here build and read through. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,7 +36,7 @@
     <Using Include="Backlog.Modules.Devbook.Adapters.Remarks" />
     <Using Include="Backlog.Modules.Devbook.Remarks" />
     <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Infrastructure.Brain" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
   </ItemGroup>
 
   <ItemGroup>
