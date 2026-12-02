@@ -96,6 +96,25 @@ transport or parsing. Inside it:
 A technology one context alone uses gets no project of its own: its code sits in that
 context's adapters until a second context needs it. Roslyn for the devbook is one case.
 
+A workspace store in `Backlog.Infrastructure.FileSystem` follows the same line. One whose
+contract a single context alone reads moves to that context's adapters, as
+`UsageResetSettingsStore` moved to `Backlog.Modules.Insights.Adapters/FileSystem/`. One that
+answers no module port stays, even when its name mentions a context:
+
+| Store | Why it stays |
+| --- | --- |
+| `ShowArchivedRepositories` | Answers the kernel's `IShowArchivedRepositories`, which Work's and the Inbox's screens and the shell's navigation store read |
+| `WorkingHoursSettingsStore` | Answers the kernel's `IWorkingHoursSettings`, which Work, Goals and Insights read |
+| `PullRequestDetailCache`, `ActivityListingCache`, `AiCreditUsageCache` | Answer the GitHub clients' own cache contracts, declared in `Backlog.Infrastructure.GitHub` |
+| `RepositoryAliasMapping`, `StoredPresence` | Parts of the shared workspace settings file `WorkspaceSettingsStore` keeps |
+
+The file names on disk stay either way (§6).
+
+An `InternalsVisibleTo` that names a module's adapters is not a reference, and the rule
+allows it when the technology keeps a member for one door. `Backlog.Infrastructure.GitHub`
+grants one to `Backlog.Modules.Repositories.Adapters`, so the replica half of the settings
+store has one caller, the door to Sync's replication port.
+
 ### 2. Each context owns its adapters
 
 ```meta
@@ -111,6 +130,9 @@ Each module that binds a port to a technology gets one
 - **Its cross-context joins.** A join that answers this module's port over another
   module's published surface lives here and references that module's `.Abstractions`
   only. The context that declared the port owns the join; the supplier never does.
+  A replication port is the exception: Sync declares it, and the context that owns the
+  replicated data answers it, as Work's adapters answer the task replication port and
+  Repositories' the GitHub settings replication port.
 - **Its MCP tool group** (an inbound adapter). The module ships its tools the way it
   ships its screens (ADR 0067), and the channel composes them (ADR 0073 §6).
   `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope enforcement.
@@ -280,4 +302,5 @@ registered module bootstrap when the database is opened, in today's table order.
 | --- | --- | --- |
 | 2026-11-27 | Proposed: infrastructure named and organised by technology and referencing no module; one `.Adapters` project per context; leaked rules into their module; a ratcheting architecture test; no stored value renamed. | The person, on `+boundary-redesign`: infrastructure should not know the boundary. |
 | 2026-12-02 | Accepted. Every exception list in `InfrastructureKnowsNoContextTests` is empty. The single-context AzureMaps, BlobStorage, NotificationHubs, WebPubSub and SpecManager projects folded into their context's `.Adapters` (§1). GitHub answers no module port. Devbook publishes its database reader as `Backlog.Modules.Devbook.Contracts.Database`. ADR 0064 §1, inherited ADRs 0005 and 0014, chapter 5 and `CLAUDE.md` now follow this record. | Plan `infra-by-technology`, entry `close-infra-ratchet`: the last move. |
+| 2026-12-02 | §1 says which workspace stores stay in `Backlog.Infrastructure.FileSystem` and why, and that an `InternalsVisibleTo` naming a module's adapters is not a reference; `UsageResetSettingsStore` moved to Insights' adapters. §2 names the replication port as the exception to the join rule: Sync's GitHub settings replication port is answered in Repositories' adapters, so Sync's adapters and the phone no longer carry the GitHub assembly. | Plan `infra-by-technology`, entry `ratchet-loose-ends`: the ratchet cannot see a store whose name is not a whole context segment. |
 | 2026-12-02 | §2: a context's MCP tool group is a static set the channel composes, not part of the adapters' registration extension. §6: each context's tool tests and the Brain's rule tests moved to the test project of the code they cover; `Backlog.Modules.Brain.UnitTests` added. | Plan `infra-by-technology`, entry `mirror-moved-tests`: the tool groups had been composed statically since `mcp-tool-groups`. |

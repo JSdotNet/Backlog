@@ -836,7 +836,8 @@
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.sessions": {
@@ -889,7 +890,6 @@
       "backlog.modules.sync.adapters": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",

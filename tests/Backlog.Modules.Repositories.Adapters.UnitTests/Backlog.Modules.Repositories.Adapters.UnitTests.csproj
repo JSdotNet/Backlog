@@ -14,6 +14,8 @@
        interface only compiles in a project that references it. -->
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
+    <!-- GitHub/: a binding that travelled is proved by the credential it resolves to. -->
+    <Compile Include="..\Shared\TestDoubles\StubGhCliAccountSource.cs" Link="Shared\TestDoubles\StubGhCliAccountSource.cs" />
   </ItemGroup>
 
 </Project>

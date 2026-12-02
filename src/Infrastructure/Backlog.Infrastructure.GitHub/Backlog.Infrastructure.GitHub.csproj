@@ -18,8 +18,9 @@
     <!-- The kernel alone (local ADR 0074 §1): a repository's devbook folders
          (DevbookFolderSetting) and the replica outcome are the kernel's. The ports
          this project's clients and settings store answer — Work's ITaskConnector,
-         Sessions' ISessionRepositoryResolver, Sync's IGitHubSettingsReplication — are
-         bound in each context's .Adapters project, under GitHub/. -->
+         Sessions' ISessionRepositoryResolver, Sync's IGitHubSettingsReplication (in
+         Repositories', which owns the registry) — are bound in a context's .Adapters
+         project, under GitHub/. -->
     <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>
 
@@ -35,6 +36,12 @@
          answers with are both worth testing directly. -->
     <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.GitHub.UnitTests" />
+    <!-- The settings store's replica half (ReadReplica, ApplyReplica,
+         SharedDocumentChanged and their document and copy) is internal: the one
+         caller is GitHubSettingsReplication, the door Sync's port goes through, in
+         Repositories' adapters. An assembly name, not a reference, so this project
+         still references no module (local ADR 0074 §1 records the exception). -->
+    <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters" />
   </ItemGroup>
 
 </Project>

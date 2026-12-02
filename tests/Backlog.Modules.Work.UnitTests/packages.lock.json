@@ -794,7 +794,8 @@
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )"
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.sessions": {

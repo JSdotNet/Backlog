@@ -136,6 +136,33 @@ public class WebHarnessHostTests
     }
 
     /// <summary>
+    /// The desktop harness forwards the same two ports the MAUI head does: Sync's
+    /// GitHub settings replication over Repositories' adapters, and the devbook
+    /// database refresher as the one the Devbook panes use. See
+    /// <see cref="ForwardedPorts"/>.
+    /// </summary>
+    [Fact]
+    public void The_desktop_harness_composes_the_github_settings_replication_and_forwards_the_devbook_refresher()
+    {
+        using var harness = new Harness<DesktopHarness::Program>();
+
+        ForwardedPorts.AssertComposed(harness.Services);
+    }
+
+    /// <summary>
+    /// The phone's harness composes Sync's client but neither GitHub nor the
+    /// repository registry, so it has no answer to the GitHub settings replication
+    /// port: the sync session skips both documents, as on the phone itself.
+    /// </summary>
+    [Fact]
+    public void The_mobile_harness_answers_no_github_settings_replication()
+    {
+        using var harness = new Harness<MobileHarness::Program>();
+
+        Assert.Null(harness.Services.GetService<Backlog.Modules.Sync.Abstractions.Services.IGitHubSettingsReplication>());
+    }
+
+    /// <summary>
     /// Every service the harness's inline Devbook block used to register still resolves,
     /// with scopes validated, now that <c>AddDevbookModule</c> registers them through the
     /// shared composition — and the two choices that were this harness's own survive the

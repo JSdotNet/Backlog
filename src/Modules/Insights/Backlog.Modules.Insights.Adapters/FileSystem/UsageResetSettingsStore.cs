@@ -1,9 +1,10 @@
 using System.Globalization;
 using System.Text.Json;
+using Backlog.Infrastructure.FileSystem;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Storage;
 
-namespace Backlog.Infrastructure.FileSystem;
+namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
 /// The named weekly usage resets as a small JSON file beside the working week, read once
