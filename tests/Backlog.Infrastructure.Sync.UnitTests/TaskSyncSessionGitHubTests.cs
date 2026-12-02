@@ -47,7 +47,7 @@ public sealed class TaskSyncSessionGitHubTests
         var summary = Assert.IsType<Ok<TaskSyncSummary>>(result.Value).Value;
         Assert.Equal(3, summary.Pushed);
         Assert.Equal(3, fixture.Bodies.Count);
-        Assert.Equal("roadmap-plan", Assert.Single(Pushed(fixture.Bodies[0])).Task.Type);
+        Assert.Equal("work-plan", Assert.Single(Pushed(fixture.Bodies[0])).Task.Type);
 
         var registry = Assert.Single(Pushed(fixture.Bodies[1]));
         Assert.Equal(GitHubReplicaDocuments.RegistryId, registry.Id);
