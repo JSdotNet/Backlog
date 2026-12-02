@@ -1054,14 +1054,15 @@ The cloud service is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md
 
 "Cloud Service" names where this container runs; the code is `src/Modules/Sync/Backlog.Modules.Sync.Api`, the `sync` resource in the Aspire app model. The Sync Service and Notification Service components below are built, their Azure resources first provisioned on 2026-11-04. No push reaches a phone until the hub has its FCM credential (local ADR 0039). The webhook receiver and PC registry are not built.
 
-The sync service is seven projects:
+The sync service is eight projects:
 
 ```mermaid
 flowchart LR
   Api["Backlog.Modules.Sync.Api\n(HTTP, JWT bearer, owner-scope filter)"]
   Module["Backlog.Modules.Sync\n(device identity; ports and\nin-memory adapters)"]
   Abs["Backlog.Modules.Sync.Abstractions\n(contracts, error codes)"]
-  Cosmos["Backlog.Infrastructure.Cosmos\n(replica ports, device registry)"]
+  Stores["Backlog.Modules.Sync.Api.Adapters\n(replica ports, device registry)"]
+  Cosmos["Backlog.Infrastructure.Cosmos\n(client, containers)"]
   Blob["Backlog.Infrastructure.BlobStorage\n(IAttachmentStore)"]
   WebPubSub["Backlog.Infrastructure.WebPubSub\n(INotificationNudgeChannel)"]
   Hubs["Backlog.Infrastructure.NotificationHubs\n(INotificationPushChannel)"]
@@ -1069,7 +1070,8 @@ flowchart LR
   Api --> Module
   Api --> Abs
   Module --> Abs
-  Cosmos -->|implements ports| Module
+  Stores -->|implements ports| Module
+  Stores --> Cosmos
   Blob -->|implements port| Module
   WebPubSub -->|implements port| Module
   Hubs -->|implements port| Module
@@ -1092,11 +1094,12 @@ Each adapter project is the only one that references its Azure SDK; the Azure re
   Its `Adapters` hold an in-memory stand-in for each store, for endpoint tests and runs with no Cosmos. They also hold no-op channels (`NoNotificationNudgeChannel`, `NoNotificationPushChannel`) for runs with no hub, Aspire included.
 - `Backlog.Modules.Sync.Api` wires the module to HTTP, JWT-bearer authentication,
   and the owner-scoping filter.
-- `Backlog.Infrastructure.Cosmos` implements the replica ports against the
+- `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0074 §2). Under `Cosmos/` it implements the replica ports against the
   `tasks`, `sessions`, `annotations`, `devbookSubjects`, `knowledgeEvents`,
   `notifications` and `notificationReplies` containers (local ADRs 0005, 0011,
   0039, 0044 and 0050). It
-  serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). It is the only project referencing the Cosmos SDK.
+  serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). `AddCosmosReplicas` registers them all.
+- `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0074 §1). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
 - `Backlog.Infrastructure.BlobStorage` implements `IAttachmentStore` against the
   `attachments` blob container (local ADR 0014). It is the only project that
   references the Storage SDK.

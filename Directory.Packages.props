@@ -153,7 +153,7 @@
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="11.0.0" />
     <!--
-      A HostApplicationBuilder in a test. Backlog.Infrastructure.Cosmos's
+      A HostApplicationBuilder in a test. Backlog.Modules.Sync.Api.Adapters's
       registration extension takes an IHostApplicationBuilder and decides what to
       do by its environment, and the only honest way to assert that is to hand it
       a real builder rather than a stand-in that implements the interface.

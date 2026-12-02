@@ -1,5 +1,3 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Ports;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,7 +7,8 @@ namespace Backlog.Infrastructure.Cosmos.UnitTests;
 
 /// <summary>
 /// The gate every adapter waits on before its first operation: through as soon
-/// as the account answers, the coded 503 within the budget when it does not,
+/// as the account answers, the caller's own failure within the budget when it
+/// does not,
 /// and never a failure remembered past the next caller. The endpoint-level case
 /// — an account that accepts the connection and never replies — is
 /// <c>UnreachableReplicaEndpointTests</c> in the sync service's tests.
@@ -18,6 +17,10 @@ public class CosmosAccountGateTests
 {
     private const string Message = "The store is not available yet.";
 
+    /// <summary>The caller's failure, which the gate throws as it is made.</summary>
+    private static readonly Func<Exception?, Exception> Unavailable =
+        cause => new StoreUnavailable(Message, cause);
+
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
@@ -25,7 +28,7 @@ public class CosmosAccountGateTests
     {
         var account = new ScriptedAccount(_ => Task.FromResult<AccountProperties>(null!));
 
-        await Gate(account).WaitUntilReachable(Message, Cancellation);
+        await Gate(account).WaitUntilReachable(Unavailable, Cancellation);
 
         Assert.Equal(1, account.Reads);
     }
@@ -39,23 +42,23 @@ public class CosmosAccountGateTests
         var account = new ScriptedAccount(_ => Task.FromResult<AccountProperties>(null!));
         var gate = Gate(account);
 
-        await gate.WaitUntilReachable(Message, Cancellation);
-        await gate.WaitUntilReachable(Message, Cancellation);
+        await gate.WaitUntilReachable(Unavailable, Cancellation);
+        await gate.WaitUntilReachable(Unavailable, Cancellation);
 
         Assert.Equal(1, account.Reads);
     }
 
     [Fact]
-    public async Task An_account_that_never_answers_is_the_coded_503_once_the_budget_passes()
+    public async Task An_account_that_never_answers_is_the_callers_failure_once_the_budget_passes()
     {
         var never = new TaskCompletionSource<AccountProperties>();
         var gate = Gate(new ScriptedAccount(_ => never.Task));
 
-        var refusal = await Assert.ThrowsAsync<SyncReplicaException>(
-            () => gate.WaitUntilReachable(Message, Cancellation).AsTask());
+        var refusal = await Assert.ThrowsAsync<StoreUnavailable>(
+            () => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
 
-        Assert.Equal(SyncErrorCodes.ReplicaUnavailable, refusal.Code);
         Assert.Equal(Message, refusal.Message);
+        Assert.IsType<TimeoutException>(refusal.InnerException);
     }
 
     /// <summary>The second caller shares the read already in flight rather than
@@ -68,8 +71,8 @@ public class CosmosAccountGateTests
         var account = new ScriptedAccount(_ => never.Task);
         var gate = Gate(account);
 
-        await Assert.ThrowsAsync<SyncReplicaException>(() => gate.WaitUntilReachable(Message, Cancellation).AsTask());
-        await Assert.ThrowsAsync<SyncReplicaException>(() => gate.WaitUntilReachable(Message, Cancellation).AsTask());
+        await Assert.ThrowsAsync<StoreUnavailable>(() => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
+        await Assert.ThrowsAsync<StoreUnavailable>(() => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
 
         Assert.Equal(1, account.Reads);
     }
@@ -85,8 +88,8 @@ public class CosmosAccountGateTests
             : Task.FromResult<AccountProperties>(null!));
         var gate = Gate(account);
 
-        await Assert.ThrowsAsync<SyncReplicaException>(() => gate.WaitUntilReachable(Message, Cancellation).AsTask());
-        await gate.WaitUntilReachable(Message, Cancellation);
+        await Assert.ThrowsAsync<StoreUnavailable>(() => gate.WaitUntilReachable(Unavailable, Cancellation).AsTask());
+        await gate.WaitUntilReachable(Unavailable, Cancellation);
 
         Assert.Equal(2, account.Reads);
     }
@@ -111,4 +114,6 @@ public class CosmosAccountGateTests
 
         public override Task<AccountProperties> ReadAccountAsync() => read(Interlocked.Increment(ref _reads));
     }
+
+    private sealed class StoreUnavailable(string message, Exception? cause) : Exception(message, cause);
 }

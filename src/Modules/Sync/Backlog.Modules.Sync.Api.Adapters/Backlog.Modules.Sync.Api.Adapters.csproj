@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Sync's adapters on the service (local ADR 0074 §2): the Cosmos replica stores
+    the sync service reads and writes (.devbook/arc42/adr/0005), one folder per
+    container under Cosmos/. They answer the ports Backlog.Modules.Sync declares —
+    the task, session, annotation, devbook-subject, knowledge-event and
+    notification replicas, the device registry, the pairing-code store, the
+    connector credential stores and the assertion replay cache — and
+    Extensions/AddCosmosReplicas is the one registration the service calls.
+
+    Sync is the one context with two deployables, so it has two adapters projects:
+    Backlog.Modules.Sync.Adapters is the client on the desktop and the phone, and
+    this one is the service's. The Cosmos client, its options and container names,
+    the readiness gate and the container handle stay in Backlog.Infrastructure.Cosmos,
+    which knows the technology and no context; the two Cosmos packages come
+    through it and are referenced nowhere else.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Sync.Api.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Cosmos\Backlog.Infrastructure.Cosmos.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Sync.Api.Adapters.UnitTests" />
+  </ItemGroup>
+
+</Project>

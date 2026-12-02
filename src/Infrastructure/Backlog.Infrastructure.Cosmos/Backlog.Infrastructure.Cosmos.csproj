@@ -1,25 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Cross-cutting Cosmos DB adapter: the two replicas the sync service reads and
-    writes (.devbook/arc42/adr/0005) - tasks and session records, one container each. It
-    implements ITaskReplica and ISessionReplica, ports declared by
-    Backlog.Modules.Sync; the module never sees this project, which is the same
-    direction Backlog.Infrastructure.Sqlite runs in.
+    Cosmos DB, the technology (local ADR 0074 §1): the account's one client and
+    its registration, the options that name the database and every container,
+    the readiness gate, the lazy container handle, the JSON contract the
+    documents are written with and the bounded per-document batch writer. It
+    knows no context and implements no port: the stores that answer the sync
+    service's ports over it are Sync's own, in Backlog.Modules.Sync.Api.Adapters.
 
     The two Cosmos packages are referenced here and nowhere else in the solution.
     The Aspire package is the wiring - it reads the connection string the AppHost
-    supplies and registers the client - and the SDK package is what the adapter is
-    written against. Keeping both in one project means the host takes a dependency
-    on a port implementation rather than on a database driver.
+    supplies and registers the client - and the SDK package is what the stores
+    are written against.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.Cosmos</RootNamespace>
   </PropertyGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
-  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Aspire.Microsoft.Azure.Cosmos" />

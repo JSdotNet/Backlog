@@ -72,7 +72,7 @@ primary-path result.
   this is not an adapter that was missed, it is a dependency the mechanism does
   not cover. Its resilience is the SDK's own options, stated in the one place the
   client is built (`Backlog.Infrastructure.Cosmos`,
-  `Extensions/CosmosReplicaRegistration.cs`): a 10-second `RequestTimeout`,
+  `Extensions/CosmosClientRegistration.cs`): a 10-second `RequestTimeout`,
   nine retries on rate-limited requests within ten seconds in total, and
   Gateway connection mode. Nine is the SDK's own default. A push writes eight
   documents of one owner at once, all on one logical partition, so a large

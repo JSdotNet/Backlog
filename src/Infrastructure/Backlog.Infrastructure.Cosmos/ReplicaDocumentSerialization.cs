@@ -40,7 +40,7 @@ namespace Backlog.Infrastructure.Cosmos;
 /// absent rather than present-and-null.
 /// </para>
 /// </summary>
-internal static class ReplicaDocumentSerialization
+public static class ReplicaDocumentSerialization
 {
     public static readonly JsonSerializerOptions Options = new()
     {

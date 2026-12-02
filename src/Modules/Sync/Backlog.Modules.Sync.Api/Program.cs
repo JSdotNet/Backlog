@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using Backlog.Infrastructure.BlobStorage.Extensions;
-using Backlog.Infrastructure.Cosmos.Extensions;
 using Backlog.Infrastructure.NotificationHubs.Extensions;
 using Backlog.Infrastructure.WebPubSub.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api;
+using Backlog.Modules.Sync.Api.Adapters.Extensions;
 using Backlog.Modules.Sync.Api.Endpoints;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
