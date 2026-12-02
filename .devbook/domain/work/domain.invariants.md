@@ -223,7 +223,7 @@ related: [.devbook/domain/work/domain.md#my-day]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.MyDayTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.MyDayTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not]
 ```
 
 Whether a task or a plan is in today's My Day is answered by the same rule over its date, today, the day it was finished and the Clear My Day overnight setting.

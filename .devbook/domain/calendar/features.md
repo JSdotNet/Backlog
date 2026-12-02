@@ -88,7 +88,7 @@ it starts a shelf plan through the roadmap, and sets due dates and hours through
 ```meta
 type: sub-feature
 related: [.devbook/domain/calendar/requirements.md#planned-hours, .devbook/domain/work/domain.md#planned-hours, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/work/features.md#tasks-on-the-calendar, .devbook/domain/work/features.md, .devbook/design/interaction-guidelines.md#combobox]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksPanePlannedHoursTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Hours_added_changed_and_removed_on_a_day_go_through_the_port, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Hours_added_changed_and_removed_on_a_day_go_through_the_port, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests]
 ```
 
 The person can set [Planned Hours](../work/domain.md#planned-hours) aside for a task

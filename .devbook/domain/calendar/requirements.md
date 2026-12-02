@@ -152,7 +152,7 @@ The system SHALL show the Tasks view with a task selected and open when the pers
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Without_tasks_the_calendar_draws_the_plans_and_events_and_offers_no_show_tasks, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.Without_tasks_the_calendar_reads_off_and_every_write_is_refused, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.AddCalendarCrossContextAdapters_without_the_tasks_module_offers_the_calendar_no_tasks, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarTasksLayerTests.AddCalendarModule_without_a_port_resolves_a_tasks_layer_that_offers_no_tasks]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Without_tasks_the_calendar_draws_the_plans_and_events_and_offers_no_show_tasks, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.Without_tasks_the_calendar_reads_off_and_every_write_is_refused, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.AddCalendarAdapters_without_the_tasks_module_offers_the_calendar_no_tasks, unit:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarTasksLayerTests.AddCalendarModule_without_a_port_resolves_a_tasks_layer_that_offers_no_tasks]
 ```
 
 The system SHALL draw the Plans and Events layers under their own choices, and offer no Show tasks, in a host with no Tasks module.
@@ -338,7 +338,7 @@ The system SHALL ask only for the figure when a task is dragged onto a day with 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Hours_that_are_no_number_to_plan_are_said_and_not_reported, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_that_is_no_number_of_hours_is_said_and_not_reported, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_refused_figure_goes_back_to_the_stored_one_and_the_refusal_still_shows, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests.A_figure_that_is_no_number_of_hours_reads_as_none, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksPanePlannedHoursTests.A_refused_figure_is_said_and_nothing_is_written, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.A_refused_figure_comes_back_in_words, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Hours_that_are_no_number_to_plan_are_said_and_not_reported, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_that_is_no_number_of_hours_is_said_and_not_reported, unit:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_refused_figure_goes_back_to_the_stored_one_and_the_refusal_still_shows, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests.A_figure_that_is_no_number_of_hours_reads_as_none, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_refused_figure_is_said_and_nothing_is_written, unit:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.A_refused_figure_comes_back_in_words, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written]
 ```
 
 The system SHALL refuse a figure that is not a number, is none, or is more than a whole day, with a sentence that says why, and write nothing.

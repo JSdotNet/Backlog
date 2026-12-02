@@ -335,7 +335,7 @@ Enforced at: `DeliveryRun.Scheduled`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.Two_surfaces_reports_of_one_run_are_one_run, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.Two_files_from_one_surface_are_two_runs, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.A_different_skill_is_a_different_run, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.A_different_worktree_is_a_different_run_and_letter_case_is_not_a_difference, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.Different_folders_pair_only_on_a_shared_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.Starts_further_apart_than_the_window_are_two_runs, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.An_undated_start_never_pairs, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.Session_ids_must_agree_and_none_on_either_side_is_agreement, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.A_partner_that_never_arrived_does_not_take_the_next_runs_file, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.One_run_reported_to_two_surfaces_is_read_as_one]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Two_surfaces_reports_of_one_run_are_one_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Two_files_from_one_surface_are_two_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_different_skill_is_a_different_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_different_worktree_is_a_different_run_and_letter_case_is_not_a_difference, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Different_folders_pair_only_on_a_shared_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Starts_further_apart_than_the_window_are_two_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.An_undated_start_never_pairs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Session_ids_must_agree_and_none_on_either_side_is_agreement, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_partner_that_never_arrived_does_not_take_the_next_runs_file, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.One_run_reported_to_two_surfaces_is_read_as_one]
 ```
 
 Two dashboards' files are one delivery run when they name one skill, start within five minutes, and agree on the session: one worktree key with compatible session ids, or two folders naming one session id.
@@ -347,7 +347,7 @@ Enforced at: `DeliveryRunMerging.Merge()`, which the reader applies before anyth
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.The_dashboard_is_the_record_and_the_backlog_fills_only_its_gaps, unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.The_orch_dashboard_outranks_the_backlog_and_a_dashboard_nobody_listed_ranks_last]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.The_dashboard_is_the_record_and_the_backlog_fills_only_its_gaps, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.The_orch_dashboard_outranks_the_backlog_and_a_dashboard_nobody_listed_ranks_last]
 ```
 
 A merged run's id, status word, stages and measured figures come from the first reporter among `delivery-surface-dashboard`, `orch-dashboard` and `backlog`; the others only fill its blanks and add references it did not name.
@@ -359,7 +359,7 @@ Enforced at: `DeliveryRunMerging.Merge()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DeliveryRunMergingTests.A_dashboard_copy_filed_under_the_main_checkout_folds_into_the_worktrees_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_the_dashboard_filed_under_the_main_checkout_is_still_this_worktrees_and_answers_to_its_own_id]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_dashboard_copy_filed_under_the_main_checkout_folds_into_the_worktrees_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_the_dashboard_filed_under_the_main_checkout_is_still_this_worktrees_and_answers_to_its_own_id]
 ```
 
 A merged run keeps the folder of its `backlog` file, whichever file is its record.
@@ -371,7 +371,7 @@ Enforced at: `DeliveryRunMerging.Merge()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_run_only_row_speaks_with_the_runs_own_facts, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.Scheduled_runs_with_no_session_are_one_row_per_schedule_and_repository]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_run_only_row_speaks_with_the_runs_own_facts, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.Scheduled_runs_with_no_session_are_one_row_per_schedule_and_repository]
 ```
 
 A row with no session is titled by the schedule that fired its runs or else its run's worktree, dated by the run, and placed on the environment that read the run file.
@@ -382,7 +382,7 @@ Enforced at: `SessionRow` (`Title`, `StartedAt`, `LastActivityAt`, `EnvironmentI
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_run_only_row_speaks_with_the_runs_own_facts, unit:dotnet:Backlog.Desktop.UI.UnitTests.AgentSessionViewTests.The_live_view_never_keeps_a_finished_session]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_run_only_row_speaks_with_the_runs_own_facts, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionViewTests.The_live_view_never_keeps_a_finished_session]
 ```
 
 A row with no session reads Finished, so the live view never keeps one.
@@ -668,7 +668,7 @@ related: [.devbook/domain/sessions/domain.md#run-attachment]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_run_naming_its_session_joins_that_session, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_scheduled_run_whose_session_the_list_holds_joins_that_session]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_run_naming_its_session_joins_that_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_scheduled_run_whose_session_the_list_holds_joins_that_session]
 ```
 
 A run that names the sessions that drove it joins the first of them the list holds, and is never attached by its worktree, even when the list holds none of them.
@@ -680,7 +680,7 @@ Enforced at: `SessionRows.Of()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_run_joins_the_session_in_its_worktree_whose_window_it_overlaps, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_run_in_another_worktree_is_not_the_sessions_whatever_the_window_says, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_session_in_the_worktree_that_ended_before_the_run_began_does_not_claim_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_folder_in_another_letter_case_is_the_same_worktree, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_session_started_in_a_subfolder_still_claims_its_worktrees_runs, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.A_session_without_a_folder_is_matched_on_the_key_its_record_carried, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.Of_two_overlapping_sessions_the_one_that_started_with_the_run_wins]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_run_joins_the_session_in_its_worktree_whose_window_it_overlaps, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_run_in_another_worktree_is_not_the_sessions_whatever_the_window_says, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_session_in_the_worktree_that_ended_before_the_run_began_does_not_claim_it, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_folder_in_another_letter_case_is_the_same_worktree, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_session_started_in_a_subfolder_still_claims_its_worktrees_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.A_session_without_a_folder_is_matched_on_the_key_its_record_carried, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.Of_two_overlapping_sessions_the_one_that_started_with_the_run_wins]
 ```
 
 A run naming no session joins one only when its worktree key matches, ignoring case, a key derived from the session's folder or one above it, and the session's activity window overlaps the run's.
@@ -692,7 +692,7 @@ Enforced at: `SessionRows.Of()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.Sessions_keep_their_order_and_stray_runs_follow_most_recent_first, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRowsTests.Scheduled_runs_with_no_session_are_one_row_per_schedule_and_repository]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.Sessions_keep_their_order_and_stray_runs_follow_most_recent_first, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRowsTests.Scheduled_runs_with_no_session_are_one_row_per_schedule_and_repository]
 ```
 
 A run that joins no session becomes a row of its own, or joins its schedule's row, and is never left out of the list.
