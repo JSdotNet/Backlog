@@ -2,6 +2,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.UI;
 using Backlog.SharedKernel.Ai;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 

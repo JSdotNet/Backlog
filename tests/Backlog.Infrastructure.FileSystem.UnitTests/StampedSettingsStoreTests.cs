@@ -1,13 +1,14 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 

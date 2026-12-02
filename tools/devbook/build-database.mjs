@@ -15,7 +15,7 @@
 // differs.
 //
 // Local ADR 0015 moved the database the app reads out of every repository and
-// made the desktop app its writer: `Backlog.Infrastructure.Devbook` builds it
+// made the desktop app its writer: `Backlog.Modules.Devbook.Adapters` builds it
 // into the app's storage, one per repository path. This script stays for two
 // jobs and writes nothing into a repository for either. CI runs `--check`
 // against the real corpus as a blocking step. And `--out` produces the

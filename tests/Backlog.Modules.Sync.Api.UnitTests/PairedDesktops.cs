@@ -1,19 +1,25 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using System.Net.Http.Json;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Goals;
-using Backlog.Infrastructure.Sync;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
+using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
@@ -91,7 +97,7 @@ internal sealed class PairedDesktops : IDisposable
 
             var services = new ServiceCollection();
             services.AddSingleton(clock);
-            services.AddSqlite(_ => root);
+            services.AddSqlite(_ => root).AddWorkSqlite(_ => root).AddGoalsSqlite(_ => root).AddInboxSqlite(_ => root).AddNotificationsSqlite(_ => root).AddEventsSqlite(_ => root).AddSessionsSqlite(_ => root);
             services.AddGoalsModule();
 
             _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
@@ -103,8 +109,8 @@ internal sealed class PairedDesktops : IDisposable
 
             _session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskReplicaMerge(_tasks, goals: goals, impediments: impediments),
-                _tasks,
+                new TaskFeedMerge(new TaskReplication(_tasks), goals: goals, impediments: impediments),
+                new TaskReplication(_tasks),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync-state.json")),
                 new InMemoryDeviceCredentialStore(credential),
                 TimeProvider.System,

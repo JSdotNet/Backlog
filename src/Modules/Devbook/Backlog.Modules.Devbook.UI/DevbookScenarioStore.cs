@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-
-using Backlog.Infrastructure.Devbook.Scenarios;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.UI.Components.Devbook;
 
 using Microsoft.AspNetCore.Components;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 

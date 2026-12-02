@@ -36,10 +36,10 @@ namespace Backlog.Infrastructure.Cosmos;
 /// after it.
 /// </para>
 /// </summary>
-internal static class ReplicaWrites
+public static class ReplicaWrites
 {
     /// <summary>How many documents of one batch are written at once.</summary>
-    internal const int Concurrency = 8;
+    public const int Concurrency = 8;
 
     /// <summary>
     /// Writes every item, documents side by side and each document's own items
@@ -51,7 +51,7 @@ internal static class ReplicaWrites
     /// <param name="write">One item's write; true when the replica took it.</param>
     /// <param name="cancellationToken">The caller's; cancelling it surfaces as
     /// <see cref="OperationCanceledException"/>.</param>
-    internal static async Task<int> WriteAllAsync<T>(
+    public static async Task<int> WriteAllAsync<T>(
         IReadOnlyList<T> items,
         Func<T, string> key,
         Func<T, CancellationToken, Task<bool>> write,

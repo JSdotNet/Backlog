@@ -1,11 +1,11 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Goals;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.UI.Goals;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
@@ -164,6 +164,6 @@ public sealed class GoalsHostChangeSetTests : IDisposable
     /// <summary>The journal's revisions with the change set each belongs to, straight from
     /// the database the stores write.</summary>
     private Task<IReadOnlyList<JournalRow>> ReadAsync() =>
-        JournalRows.ReadAsync(SqliteTaskRepository.DatabasePathFor(_temp.Path), Ct);
+        JournalRows.ReadAsync(SqliteDatabaseFile.PathFor(_temp.Path), Ct);
 
 }

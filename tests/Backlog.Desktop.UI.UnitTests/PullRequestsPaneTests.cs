@@ -1,9 +1,9 @@
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.GitHub.Repositories;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel.Results;
@@ -884,7 +884,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         var pull = Pull("JSdotNet/Backlog", 1, draft: draft, behind: behind, mergeReady: !draft && !behind && !failing)
             with { Checks = failing ? GitHubCheckState.Failing : GitHubCheckState.Passing };
         var verdict = Backlog.Modules.Repositories.Abstractions.PullRequestVerdict.Of(
-            Backlog.Infrastructure.GitHub.Repositories.GitHubPullRequestStatuses.Map(pull))!;
+            Backlog.Modules.Repositories.Adapters.GitHub.GitHubPullRequestStatuses.Map(pull))!;
         using var context = Context(new StubClient().Lists("JSdotNet/Backlog", pull));
 
         var pane = context.Render<PullRequestsPane>();
@@ -960,7 +960,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         pane.WaitForAssertion(() => Assert.Equal(
             label ?? "Open",
             Row(pane, "JSdotNet/Backlog#9").QuerySelector("[data-testid='pull-request-verdict']")!.TextContent.Trim()));
-        var row = (await new Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates(contract)
+        var row = (await new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(contract)
             .StatesOfAsync([new Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestKey("JSdotNet/Backlog", 9)], cancellationToken: TestContext.Current.CancellationToken))
             .States.Single().Value;
         var card = await SessionPullRequestStatuses.ReadAsync(
@@ -998,7 +998,7 @@ public sealed class PullRequestsPaneTests : IDisposable
             Assert.Contains("could not be read", banner.TextContent, StringComparison.Ordinal);
             Assert.Equal(["Cancel auto-merge"], banner.QuerySelectorAll("button").Select(button => button.TextContent.Trim()));
         });
-        var row = (await new Backlog.Infrastructure.FileSystem.Tasks.LinkedPullRequestStates(context.Services.GetRequiredService<IPullRequests>())
+        var row = (await new Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates(context.Services.GetRequiredService<IPullRequests>())
             .StatesOfAsync([new Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestKey("JSdotNet/Backlog", 9)], cancellationToken: TestContext.Current.CancellationToken))
             .States.Single().Value;
         Assert.Equal(Backlog.Modules.Work.Abstractions.Tasks.Services.LinkedPullRequestMerge.CancelAutoMerge, row.MergeOffer);
@@ -2812,7 +2812,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         // behind it, so what each test says GitHub holds is still what the pane draws.
         context.Services.AddSingleton(settings);
         context.Services.AddRepositoriesModule();
-        context.Services.AddRepositoriesGitHubAdapters();
+        context.Services.AddRepositoriesAdapters();
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource(sessions ?? []));
         if (toasts) TasksTestHost.AddToastChannel(context.Services);
         if (pins is not null) context.Services.AddSingleton(pins);

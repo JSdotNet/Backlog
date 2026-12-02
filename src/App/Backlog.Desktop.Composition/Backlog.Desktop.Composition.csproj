@@ -25,9 +25,12 @@
          its Add*Module() means seeing both sides of it. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
+    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture\Backlog.Modules.Capture.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
+    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Adapters\Backlog.Modules.Insights.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <!-- The Calendar (local ADR 0055): AddCalendarModule registers its Tasks, Plans and
@@ -45,28 +48,32 @@
          its own grid (local ADR 0056). -->
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.UI\Backlog.Modules.Calendar.UI.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
-    <!-- The Events map's geocoder and tile source (local ADR 0061 §4): AddAzureMaps registers them. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.AzureMaps\Backlog.Infrastructure.AzureMaps.csproj" />
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Capture\Backlog.Infrastructure.Capture.csproj" />
+    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <!-- The Devbook database's refresher and its two retrieval adapters, which
          AddDevbookAdapters composes behind the module's ports. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
     <!-- The Brain's adapters (local ADR 0040): the options name its settings store. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sessions\Backlog.Infrastructure.Sessions.csproj" />
-    <!-- The spec-manager connector for linked tasks, and the token store each head
-         hands in through the options. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.SpecManager\Backlog.Infrastructure.SpecManager.csproj" />
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- Also the Events map's geocoder and tile source (local ADR 0061 §4), under
+         AzureMaps/: AddAzureMaps registers them. -->
+    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
+    <!-- Also the spec-manager connector for linked tasks under SpecManager/, and the
+         token store each head hands in through the options. -->
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The shell and, through it, every context's screen project: the window's
          state, the Ask AI sources and the settings pages are registered from
          there. -->
     <ProjectReference Include="..\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
+    <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
   </ItemGroup>
 
 </Project>

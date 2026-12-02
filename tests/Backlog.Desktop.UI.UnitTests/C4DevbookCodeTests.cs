@@ -1,9 +1,11 @@
-using Backlog.Infrastructure.Devbook.Code;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.Roslyn;
 using Backlog.Infrastructure.GitHub;
 using Backlog.UI.Components.Diagrams.C4;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

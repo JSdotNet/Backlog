@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Infrastructure.FileSystem.Work;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Goals;

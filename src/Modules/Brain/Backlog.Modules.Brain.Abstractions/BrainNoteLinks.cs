@@ -49,7 +49,7 @@ public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, strin
 /// the person repairs the block first (local ADR 0052 §4).</item>
 /// </list>
 /// <para>The top block is found the way the devbook parse finds a file's block
-/// (<c>DevbookMarkdown.Parse</c> in <c>Backlog.Infrastructure.Devbook</c>): the
+/// (<c>DevbookMarkdown.Parse</c> in <c>Backlog.Modules.Devbook</c>): the
 /// block after the first level-1 heading outside a fence, past blank lines, with
 /// JavaScript's whitespace. This project references nothing, so the rules are
 /// spelt out here, as <see cref="BrainNoteText"/> spells its own.</para>

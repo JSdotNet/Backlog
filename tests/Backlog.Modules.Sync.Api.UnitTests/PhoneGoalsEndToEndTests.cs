@@ -1,9 +1,15 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using System.Net.Http.Json;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sync;
-using Backlog.Mobile.UI.Goals;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
+using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
@@ -15,6 +21,7 @@ using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
@@ -340,7 +347,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
             var services = new ServiceCollection();
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<IGoalPullRequestReader, OneOpenPullRequest>();
-            services.AddSqlite(_ => root);
+            services.AddSqlite(_ => root).AddWorkSqlite(_ => root).AddGoalsSqlite(_ => root).AddInboxSqlite(_ => root).AddNotificationsSqlite(_ => root).AddEventsSqlite(_ => root).AddSessionsSqlite(_ => root);
             services.AddGoalsModule();
             services.AddSingleton<PhoneRequestRetirements>();
 
@@ -383,13 +390,13 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
 
             return new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskReplicaMerge(
-                    _tasks,
+                new TaskFeedMerge(
+                    new TaskReplication(_tasks),
                     goals: goals,
                     impediments: impediments,
                     impedimentEdits: _provider.GetRequiredService<IImpedimentEditIntake>(),
                     retirements: retirements),
-                _tasks,
+                new TaskReplication(_tasks),
                 new FileTaskSyncStateStore(statePath),
                 new InMemoryDeviceCredentialStore(_credential),
                 TimeProvider.System,

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The suite of Events's adapters (local ADR 0074 §6): its SQLite stores over a
+    database in a temporary folder, the way the app opens one, and the Azure Maps
+    geocoder, key store and tile source against a fake HTTP handler (AzureMaps/), and its
+    MCP tool group (Mcp/).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <!-- The aggregates the tests build by hand and assert on. -->
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider, so the store tests move the clock rather than keep one of their own. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <!-- The shared test doubles AzureMaps/ uses. Linked per project rather than
+       from tests/Directory.Build.props: a double that implements a product
+       interface only compiles in a project that references it. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\RecordingHandler.cs" Link="Shared\TestDoubles\RecordingHandler.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
+  </ItemGroup>
+
+</Project>

@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 
-using Backlog.Infrastructure.AzureMaps;
+using Backlog.Modules.Events.Adapters.AzureMaps;
 using Backlog.Modules.Events.Abstractions;
 
 // The component's published namespace, not the folder's: see the note at the top

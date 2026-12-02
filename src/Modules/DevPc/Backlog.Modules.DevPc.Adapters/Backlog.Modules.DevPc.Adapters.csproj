@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Dev PC Management's adapters (local ADR 0074 §2): the one IDevToolService both
+    hosts compose.
+
+    The desktop head composes it with its MCP endpoint source, and it shells out
+    to the copilot, claude, dotnet, winget and code CLIs and asks the VS Code
+    gallery for published versions. The web harness composes it in its
+    catalog-only configuration (DevToolService.CatalogOnly), which reads the
+    catalog JSON, starts no process and answers the sample rows a browser
+    session needs to reach every shape of the tools pane.
+
+    What it runs, in what order, and what a row then says are the module's
+    rules, in Backlog.Modules.DevPc; this project starts the processes, reads
+    their answers and the files the hosts keep, and writes the last-run record
+    and Claude's settings.
+  -->
+  <!-- The exhaustive-switch settings its switches over DevToolKind and
+       DevToolProvider rely on are set once in the root Directory.Build.props;
+       BuildPolicyTests keeps them from being restated here. -->
+
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.DevPc.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The rules it applies, and the port and catalog language it answers. -->
+    <ProjectReference Include="..\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <!-- ITaskStore, for its RootDirectory: the storage root the per-PC config is
+         resolved from. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Sessions' published record, for the machines its sessions name (FileSystem/SessionMachineRegistry). -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters.UnitTests" />
+  </ItemGroup>
+
+</Project>

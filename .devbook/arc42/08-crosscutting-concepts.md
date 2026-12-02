@@ -507,11 +507,11 @@ and each window has its own scopes, so a scoped event would reach neither.
 
 - **A page ignores its own writes.** The Tasks and Events panes mark their own saves
   and skip the notice they cause, so a reload never reads over a field being typed.
-- **Every MCP write tool names its notice.** `McpRefreshMap` in
-  `Backlog.Infrastructure.Mcp` maps each tool not marked read-only to the notice that
-  refreshes its pages, or the reason none does. `BacklogMcpToolsTests` fails for a
-  write tool missing from it.
-- **The exceptions are named in the map.** The session request queue is polled every
+- **Every MCP write tool names its notice.** Each context's tool set, in its
+  `.Adapters/Mcp`, maps each tool not marked read-only to the notice that refreshes its
+  pages, or the reason none does; the channel's catalog gathers them.
+  `BacklogMcpToolsTests` fails for a write tool missing from it.
+- **The exceptions are named in the sets.** The session request queue is polled every
   five seconds. The window tools change no data. The surface run tools do not refresh
   the Sessions pane, which reads its runs on request.
 
@@ -911,7 +911,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Notifications | `INotifications`, `INotificationAnswerHandler` and `NotificationDraft` in `Backlog.Modules.Notifications.Abstractions`, under `.devbook/domain/notifications/domain.md#notification` | Sessions, Sync, Devbook, Work |
 | Work | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Abstractions` (local ADR 0056 §2) | The Calendar, through an adapter, for its Tasks layer |
 | Events | The events read contract: `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions`, which answers the decided events and their key dates, under `.devbook/domain/events/domain.md#knowledge-event` (local ADR 0050) | The Calendar, through an adapter, for its Events layer |
-| Events | `IKnowledgeEventReplication` and `IEventAttachmentRequests` in `Backlog.Modules.Events.Abstractions`, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0050) | Sync, through `Backlog.Infrastructure.Sync` |
+| Events | `IKnowledgeEventReplication` and `IEventAttachmentRequests` in `Backlog.Modules.Events.Abstractions`, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0050) | Sync, through `Backlog.Modules.Sync.Adapters` |
 | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Abstractions` (`SyncRoutes`, `DataTransferObjects`), under `.devbook/domain/sync/domain.md#change-precedence` | Work, Sessions, Devbook, Inbox, Events |
 
 ## Strategic rules
@@ -928,10 +928,10 @@ related: [.devbook/arc42/05-building-block-view.md]
   plan also holds work with no task yet, so the plan is stored rather than projected.
 - `Inbox` publishes `ItemTriaged` and `Work` conforms to it, in-process
   rather than by an asynchronous event. The payload is a DTO in the Inbox's
-  Abstractions, handed over the `IInboxBacklogTarget` port. An infrastructure
-  adapter answers that port over Work's `ITaskItems`. Neither module
-  references the other, and the adapter is the only place an inbox item becomes
-  entry text.
+  Abstractions, handed over the `IInboxBacklogTarget` port. The Inbox's own
+  adapter answers that port over Work's `ITaskItems`, and the Inbox module's
+  `InboxEntryText` is the only place an inbox item becomes entry text, written in
+  Work's published grammar. Neither module references the other's implementation.
 - A capture reaches the Inbox in one of two ways:
   - **From another device**, as a `capture`-kind document on the sync replica
     (`.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`).
@@ -1036,7 +1036,7 @@ related: [.devbook/arc42/05-building-block-view.md]
   document.
 
   A context that wants its documents on every device conforms to the
-  replica protocol through an adapter in `Backlog.Infrastructure.Sync`. It never
+  replica protocol through an adapter in `Backlog.Modules.Sync.Adapters`. It never
   reaches into another context's documents on the replica.
 - `Notifications` is downstream of `Sync` and upstream of every context that
   publishes (local ADR 0039). It conforms to the replica protocol for its

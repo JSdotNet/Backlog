@@ -2,12 +2,15 @@ using System.Text.RegularExpressions;
 
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Devbook;
-
+using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
 using Bunit;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
-using Backlog.Infrastructure.WebPubSub;
-using Backlog.Infrastructure.WebPubSub.Extensions;
+using Backlog.Modules.Sync.Api.Adapters.WebPubSub;
+using Backlog.Modules.Sync.Api.Adapters.WebPubSub.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;

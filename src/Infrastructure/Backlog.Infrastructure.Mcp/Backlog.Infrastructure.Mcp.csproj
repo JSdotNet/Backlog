@@ -1,31 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The MCP tools local ADR 0012 decided, with no transport under them. What only a
-    host can do - open_window's windows and link tokens - is a port here,
-    ISurfaceWindowHost, that each host answers.
+    The MCP channel's technology half (local ADR 0012), with no transport under it:
+    the tool group, tool set and catalog shapes every module's tools are declared in,
+    the feature and scope gating the hosts install, the argument check, the failure
+    crossing, and the channel's own tools - the agent grants and the requests for them,
+    and open_window (local ADR 0073 §6). What only a host can do - open_window's
+    windows and link tokens - is a port here, ISurfaceWindowHost, that each host answers.
 
-    The tool classes and their payloads live here rather than in Backlog.Desktop,
-    which is where §2 of that record puts them, for the reason §2 actually cares
-    about: the framework reference must never reach the net11.0-android head. A
-    leaf library nothing mobile references satisfies that and gains one thing the
-    desktop project cannot - the tools become testable without a host, and the
-    harness and the desktop head map the same implementation instead of one of
-    them owning it.
+    It knows no context (local ADR 0074 §1): each context's tool group ships from that
+    context's Backlog.Modules.<Context>.Adapters/Mcp, and the channel composes them into
+    one McpToolCatalog (§2).
 
-    So the rule this project lives by is the one its name does not say:
+    The rule this project lives by is the one its name does not say:
     NO <FrameworkReference> OF ANY KIND, ever. ModelContextProtocol.Core is the
     transport-neutral half of the SDK - the attributes, McpServerTool and
     McpException - and ModelContextProtocol.AspNetCore, which is the half that
     pulls Microsoft.AspNetCore.App in, is referenced by the two hosts and never
-    from here.
+    from here, nor from any adapters project that ships a tool group.
 
     Reference directions, all of them inward:
-      - a module's .Abstractions, never a module implementation and never a
-        module's .UI, which is the direction ModuleBoundaryTests already draws
-        for every other adapter under src/Infrastructure;
       - src/Core, which is what everything may see;
-      - nothing under src/App, src/Harness or src/Aspire.
+      - no module project of any kind, and nothing under src/App, src/Harness or src/Aspire.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.Mcp</RootNamespace>
@@ -40,44 +36,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- ITaskItems and IRepositoryDirectory: the backlog a session reads, and
-         the one place an `owner/name` becomes a repository this product knows. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- IRoadmapPlanning and RoadmapFeatures: the plan a session reads beside
-         the entries, and the key its own group is gated on. -->
-    <!-- IDevbookFolderSource and IDevbookAnnotationStore: where a chapter is,
-         and the private reading notes against it (local ADR 0011). -->
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <!-- IBrainNoteWriter and BrainConventions: the capture tool writes a note
-         through the Brain's own port, and #brain resolves the Brain's folder key
-         (local ADR 0040; tool groups per context, ADR 0012 §7). -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- IAgentSessionSource, for the sessions running on this machine, and
-         IQuestionRelay, the question relay ask, get_answer and close reach
-         for a session's own question (local ADR 0041). -->
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- INotifications and INotificationStatuses: what notify and ask publish, and
-         what get_answer and close read (local ADR 0039). -->
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- IEventsPane and EventsFeatures: add_knowledge_event adds an event through the Events
-         pane's own port, so it meets the aggregate's rules and its one save, and its group
-         answers to the events key (local ADR 0050 §6, §7). -->
-    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
-    <!-- Result and Error, and IAppFeatureSettings for the exposure predicate the
-         host's list-tools filter reads. Arrives transitively through every
-         abstractions project above; named anyway, because this project uses it
-         directly and a reference nobody states is a reference somebody removes.
-         Also MarkdownPreview.ParseDocument and MetadataReader, which are what
-         decides what block 7 of a chapter is: the same parser the panes render
-         with, because a second parser is a second answer to that question. -->
+    <!-- Result and Error, IAppFeatureSettings for the exposure predicate the host's
+         list-tools filter reads, McpScopes, and the surface catalog open_window reads. -->
     <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The chapter reading, the repository mapping and the raw-source cutting
-         and splicing are all internal and all worth testing directly rather than
-         only through a tool method's JSON. -->
+    <!-- The argument preparation and the grant answers are internal and worth testing
+         directly rather than only through a tool method's JSON. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 

@@ -1,5 +1,6 @@
-using Backlog.Infrastructure.Devbook.Scenarios;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

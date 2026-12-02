@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Ports;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -36,7 +34,7 @@ namespace Backlog.Infrastructure.Cosmos;
 /// come up yet", which is the question of the first minutes of a run.
 /// </para>
 /// </summary>
-internal sealed partial class CosmosAccountGate(
+public sealed partial class CosmosAccountGate(
     IServiceProvider services,
     IOptions<CosmosOptions> options,
     ILogger<CosmosAccountGate> log)
@@ -45,11 +43,15 @@ internal sealed partial class CosmosAccountGate(
     private Task<bool>? _probe;
     private volatile bool _reached;
 
-    /// <summary>Returns once the account has answered, or throws the coded
-    /// unavailable failure — in <paramref name="unavailableMessage"/>, the
-    /// adapter's own words — once the budget has passed without it.</summary>
-    public async ValueTask WaitUntilReachable(string unavailableMessage, CancellationToken cancellationToken)
+    /// <summary>Returns once the account has answered, or throws the failure
+    /// <paramref name="unavailable"/> makes — the adapter's own, in its own
+    /// words — once the budget has passed without it. The failure is the
+    /// caller's because what a missing store means is the caller's: this project
+    /// knows the account, not the port the adapter answers.</summary>
+    public async ValueTask WaitUntilReachable(Func<Exception?, Exception> unavailable, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(unavailable);
+
         if (_reached)
         {
             return;
@@ -65,12 +67,12 @@ internal sealed partial class CosmosAccountGate(
         }
         catch (TimeoutException budget)
         {
-            throw new SyncReplicaException(SyncErrorCodes.ReplicaUnavailable, unavailableMessage, budget);
+            throw unavailable(budget);
         }
 
         if (!reached)
         {
-            throw new SyncReplicaException(SyncErrorCodes.ReplicaUnavailable, unavailableMessage);
+            throw unavailable(null);
         }
     }
 

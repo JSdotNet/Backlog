@@ -2,6 +2,7 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Microsoft.Data.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 

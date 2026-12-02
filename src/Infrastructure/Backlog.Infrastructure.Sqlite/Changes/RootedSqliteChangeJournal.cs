@@ -3,11 +3,14 @@ using Backlog.SharedKernel.Changes;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// An <see cref="IChangeJournal"/> that follows a folder somebody can move, the way
-/// <see cref="RootedSqliteTaskRepository"/> does: the root is read per call, so the
-/// journal read is always the one beside the tasks the app is writing.
+/// An <see cref="IChangeJournal"/> that follows a folder somebody can move, the way the
+/// stores beside it do: the root is read per call, so the journal read is always the one
+/// beside the documents the app is writing. The kinds are asked per call too, so the order
+/// the hosts register them in does not matter.
 /// </summary>
-public sealed class RootedSqliteChangeJournal(Func<string> currentRootDirectory) : IChangeJournal
+public sealed class RootedSqliteChangeJournal(
+    Func<string> currentRootDirectory,
+    Func<IEnumerable<SqliteJournalledKind>>? kinds = null) : IChangeJournal
 {
     private readonly Func<string> _currentRootDirectory =
         currentRootDirectory ?? throw new ArgumentNullException(nameof(currentRootDirectory));
@@ -28,5 +31,5 @@ public sealed class RootedSqliteChangeJournal(Func<string> currentRootDirectory)
         Current.ReadAsync(changeSetId, cancellationToken);
 
     private SqliteChangeJournal Current =>
-        new(SqliteTaskRepository.DatabasePathFor(_currentRootDirectory()));
+        new(SqliteDatabaseFile.PathFor(_currentRootDirectory()), kinds?.Invoke());
 }

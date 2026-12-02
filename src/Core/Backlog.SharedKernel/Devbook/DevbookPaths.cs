@@ -17,6 +17,11 @@ public static class DevbookPaths
     /// <summary>The folder every section lives under in the devbook layout.</summary>
     public const string DevbookRoot = ".devbook";
 
+    /// <summary>The folder of rendered diagram artifacts another repository may still
+    /// keep beside a chapter (local ADR 0057 §4): generated, never authored. Here so
+    /// that a technology project skipping it needs no module.</summary>
+    public const string RenderedArtifactsDirectory = "_archify";
+
     private const string DevbookPrefix = DevbookRoot + "/";
 
     /// <summary>The folder names the devbook layout recognises under

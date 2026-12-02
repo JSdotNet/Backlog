@@ -682,7 +682,7 @@ The system SHALL put the four blocks on the clipboard on the desktop as plain te
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#reading-the-stand-up-as-an-agent]
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
+tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
 ```
 
 The system SHALL let an agent read the goals and the stand-up through MCP, by the person's own iteration length or a named one, and refuse any other length.
@@ -839,7 +839,7 @@ The system SHALL let a person, on the desktop stand-up, link a task, a pull requ
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#impediments-for-agents]
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
+tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
 ```
 
 The system SHALL let an agent, through MCP, raise an impediment holding back tasks, pull requests and plans, and link or unlink a task, a pull request or a plan on an existing one.

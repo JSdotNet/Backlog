@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
-
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;

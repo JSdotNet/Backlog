@@ -520,6 +520,14 @@ public sealed record GitHubSearchedIssue(
 /// repository.</summary>
 public sealed record GitHubIssueSearchRead(IReadOnlyList<GitHubSearchedIssue> Issues, bool Truncated);
 
+/// <summary>GitHub issues as a source of linked items.</summary>
+public static class GitHubIssueSource
+{
+    /// <summary>The source id every item read from GitHub issues carries. Stored on
+    /// each item linked to one, so it never changes.</summary>
+    public const string Id = "github";
+}
+
 /// <summary>A compressed screenshot captured by the app for a feedback report.</summary>
 public sealed record GitHubFeedbackScreenshot(
     string DataUrl,

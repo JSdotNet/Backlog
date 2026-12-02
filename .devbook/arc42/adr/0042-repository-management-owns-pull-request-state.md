@@ -94,9 +94,9 @@ requires.
 
 | Edge | Built as |
 | --- | --- |
-| GitHub to Repository Management | `GitHubPullRequestSource` in `Backlog.Infrastructure.GitHub/RepositoryManagement/`, registered by `AddRepositoryManagementGitHubAdapters` |
-| Repository Management to Tasks | `LinkedPullRequestStates` in `Backlog.Infrastructure.FileSystem/Tasks/`, answering `ILinkedPullRequestStates` |
-| Repository Management to Progress | `RepositoryManagementGoalPullRequests` in `Backlog.Infrastructure.FileSystem/Progress/`, answering `IGoalPullRequestReader` |
+| GitHub to Repository Management | `GitHubPullRequestSource` in `Backlog.Modules.Repositories.Adapters/GitHub/`, registered by `AddRepositoriesAdapters` |
+| Repository Management to Tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work.Adapters/FileSystem/`, answering `ILinkedPullRequestStates` |
+| Repository Management to Progress | `RepositoriesGoalPullRequests` in `Backlog.Modules.Goals.Adapters/FileSystem/`, answering `IGoalPullRequestReader` |
 | Repository Management to the shell | `PullRequestsPane.razor` and `SessionPullRequestStatuses`, reading `IPullRequests` |
 | Tasks to the shell | `ShellTaskReferences` and `WorkInProgressReader`, asking `ITaskLookup` |
 
@@ -213,7 +213,7 @@ Tasks gains a port in `Backlog.Modules.Tasks.Abstractions`, `ILinkedPullRequestS
 shaped like `ILinkedSessionStates`. Tasks keeps its own small record of what it
 needs: the state, the verdict's label and tone, and for a merge the base and default
 branch. The same port carries the merge and auto-merge commands the task row offers.
-An adapter under `src/Infrastructure/Backlog.Infrastructure.FileSystem/Tasks/`,
+An adapter under `src/Modules/Work/Backlog.Modules.Work.Adapters/FileSystem/`,
 beside `LinkedSessionStates.cs`, translates from Repository Management's contract.
 
 The row's badge, the merge offer and the prompt entry's auto-Done read through this
@@ -228,7 +228,7 @@ as it did before it had one.
 ```
 
 Progress keeps `IGoalPullRequestReader`. Its adapter,
-`Infrastructure.FileSystem/Progress/RepositoryManagementGoalPullRequests.cs`, calls no
+`Backlog.Modules.Goals.Adapters/FileSystem/RepositoriesGoalPullRequests.cs`, calls no
 `GitHubIntegration` member and reads Repository Management's contract instead. That amends
 ADR 0035 §7's edge from GitHub to Progress: GitHub now reaches Progress through this
 context. The goal rows, the stand-up and the `stand-up-context` document of ADR 0035

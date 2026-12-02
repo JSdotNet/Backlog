@@ -213,8 +213,9 @@ overrides it ([section 9](#9-the-open-questions-are-settings-per-connected-targe
 
 A connector is registered with `AddTaskConnector<T>()`. The Tasks module never
 names GitHub or spec-manager, and `ModuleBoundaryTests` hold that. The GitHub
-connector lives in `Backlog.Infrastructure.GitHub`, beside the client it uses.
-The spec-manager connector gets its own project, `Backlog.Infrastructure.SpecManager`.
+connector lives in `Backlog.Modules.Work.Adapters/GitHub/`, over the client in
+`Backlog.Infrastructure.GitHub`, and the spec-manager connector in
+`Backlog.Modules.Work.Adapters/SpecManager/` (local ADR 0074 §1).
 
 ### 4. The source owns three fields; Backlog owns the rest
 

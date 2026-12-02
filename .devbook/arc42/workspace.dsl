@@ -140,7 +140,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.work -> backlog.desktop.repositories "Customer/Supplier: repo registry lookup by id and by alias, and linked pull-request status and verdict through an adapter, ILinkedPullRequestStates"
         backlog.desktop.work -> backlog.desktop.repositories "Customer/Supplier: a goal's repo registry lookup by alias, and goal pull-request status through an adapter, IGoalPullRequestReader"
         backlog.desktop.repositories -> backlog.desktop.persistence "Remembers merged pull requests"
-        backlog.desktop.brain -> backlog.desktop.devbook "Customer/Supplier: is indexed and read by the devbook builder, opens in its pane through Devbook.Contracts.UI, and reads every registered devbook read-only"
+        backlog.desktop.brain -> backlog.desktop.devbook "Customer/Supplier: is indexed by the devbook builder and read through Devbook.Contracts.Database, opens in its pane through Devbook.Contracts.UI, and reads every registered devbook read-only"
         backlog.desktop.brain -> backlog.desktop.devbook "One-way reference: its repo: links run one way into a repository chapter"
         backlog.desktop.events -> backlog.desktop.persistence "Reads and writes knowledge events and series"
         backlog.desktop.events -> backlog.desktop.work "Customer/Supplier: files and completes prep and harvest tasks under the Brain scope by id through an adapter, IEventTaskTarget; Work never shows the event"

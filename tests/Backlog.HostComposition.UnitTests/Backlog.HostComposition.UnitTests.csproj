@@ -22,6 +22,8 @@
   -->
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Harness\Backlog.Desktop.WebHarness\Backlog.Desktop.WebHarness.csproj" Aliases="DesktopHarness" />
     <ProjectReference Include="..\..\src\Harness\Backlog.Mobile.WebHarness\Backlog.Mobile.WebHarness.csproj" Aliases="MobileHarness" />
     <!-- The MCP group table, so the composition rule constructs whatever tool
@@ -39,18 +41,18 @@
          in - DPAPI, the full tools service, the Devbook block - are named for the
          same reason as the two references above. -->
     <ProjectReference Include="..\..\src\App\Backlog.Desktop.Composition\Backlog.Desktop.Composition.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The Brain's ports (local ADR 0040), which the composition rule resolves. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- And the Brain's adapters, the concrete types the composition rule checks
          it resolved. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Infrastructure.Brain" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
   </ItemGroup>
 
   <ItemGroup>

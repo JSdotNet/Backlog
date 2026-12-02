@@ -128,6 +128,28 @@ internal static class Repository
             text += "\n" + File.ReadAllText(sqlite);
         }
 
+        // Each context's stores in backlog.db are registered by its own adapter (local ADR
+        // 0074 §2), beside AddSqlite. Work's goal stores register under Goals/ in Work's
+        // adapters (local ADR 0075 §3).
+        foreach (var (registered, module, folder) in new[]
+        {
+            ("Work", "Work", "Sqlite"),
+            ("Goals", "Work", Path.Combine("Goals", "Sqlite")),
+            ("Inbox", "Inbox", "Sqlite"),
+            ("Notifications", "Notifications", "Sqlite"),
+            ("Events", "Events", "Sqlite"),
+            ("Sessions", "Sessions", "Sqlite"),
+        })
+        {
+            var registration = Path.Combine(
+                Root.FullName, "src", "Modules", module, $"Backlog.Modules.{module}.Adapters", folder, $"{registered}SqliteRegistration.cs");
+
+            if (text.Contains($".Add{registered}Sqlite(", StringComparison.Ordinal) && File.Exists(registration))
+            {
+                text += "\n" + File.ReadAllText(registration);
+            }
+        }
+
         return text;
     }
 

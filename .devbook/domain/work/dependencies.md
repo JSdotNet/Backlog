@@ -39,7 +39,7 @@ the impediment reach each other inside the context, so no row names any of them;
   and switches auto-merge through the same port (local
   [ADR 0042 §4](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port)).
   The port is shaped like `ILinkedSessionStates`. The adapter is
-  `LinkedPullRequestStates`, under `Infrastructure.FileSystem/Tasks/`.
+  `LinkedPullRequestStates`, under `Work.Adapters/FileSystem/`.
   - Work keeps its own small record: the state, the verdict's label and tone, and
     for a merge the base and default branch.
   - That a pull request merged is Repositories' fact, read through the port's `Kept` from the first frame.
@@ -94,8 +94,10 @@ the impediment reach each other inside the context, so no row names any of them;
 - **Devbook:** A plan resolves the chapters an item references directly
   (`knowledge_refs`) and those whose `roadmap` list names its tag. It reads their
   registered effort on the read path, and never writes a chapter or owns an effort value.
-- **Sync:** The feed moves through the sync service, and `TaskReplicaMerge` lives in
-  `Backlog.Infrastructure.Sync`. Sync stores the document without reading it. What a
+- **Sync:** The feed moves through the sync service. Work answers Sync's
+  `ITaskReplication` in `Backlog.Modules.Work.Adapters/Sync`, and `TaskReplicaMerge` in
+  `Backlog.Modules.Work` decides whether a pulled copy replaces the local task. Sync
+  stores the document without reading it. What a
   task is, and how a pulled copy merges into the local store, stay with Work
   ([Multi-device sync](features.md#multi-device-sync)).
 
@@ -127,7 +129,7 @@ the impediment reach each other inside the context, so no row names any of them;
 - **Sessions:** The prompt lands in the gated entry's plan and repository. One prompt
   per notification id means an answer handed over twice files one follow-up.
   **Built**: `ITaskFollowUps`, implemented by the `FileFollowUp` feature and called
-  from `SessionValidationAnswers` in `Backlog.Infrastructure.Sessions`.
+  from `SessionValidationAnswers` in `Backlog.Modules.Sessions.Adapters`.
 - **Calendar:** Neither module references the other, and Work's UI registers nothing for
   the Calendar. No filter, open task or selection crosses: the Calendar reads the tasks
   under the window's repository scope alone. The due date is written through

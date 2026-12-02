@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
@@ -870,7 +870,7 @@ public sealed class RoadmapBandPaceTests : RoadmapBandHarness
     {
         await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = SqliteTaskRepository.DatabasePathFor(Settings.RootDirectory),
+            DataSource = SqliteDatabaseFile.PathFor(Settings.RootDirectory),
             Mode = SqliteOpenMode.ReadOnly,
             Pooling = false
         }.ToString());

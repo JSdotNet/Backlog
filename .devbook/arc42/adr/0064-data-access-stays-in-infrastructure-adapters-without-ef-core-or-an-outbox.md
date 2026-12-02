@@ -1,4 +1,4 @@
-# ADR 0064: Data access stays in infrastructure adapters, on raw SQLite and the Cosmos SDK, with no EF Core and no event outbox
+# ADR 0064: Data access stays in adapters per module, on raw SQLite and the Cosmos SDK, with no EF Core and no event outbox
 
 ```meta
 date: 2026-11-25
@@ -7,10 +7,12 @@ c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.cloudDb]
 ```
 
-Backlog keeps its data access in `Backlog.Infrastructure.Sqlite` and
-`Backlog.Infrastructure.Cosmos`. They use `Microsoft.Data.Sqlite` and the Cosmos SDK
-directly. There are no `{Module}.Data.{Provider}` projects, no EF Core, no
-migration-runner resource, and no integration events through a transactional outbox.
+Backlog keeps each module's data access in that module's own
+`Backlog.Modules.<Context>.Adapters` project, written over `Microsoft.Data.Sqlite` and
+the Cosmos SDK directly through the context-free `Backlog.Infrastructure.Sqlite` and
+`Backlog.Infrastructure.Cosmos`. There are no `{Module}.Data.{Provider}` projects, no
+EF Core, no migration-runner resource, and no integration events through a
+transactional outbox.
 
 ## Status
 
@@ -62,10 +64,15 @@ Backlog is mostly a client app:
 
 **Keep.**
 
-1. **Data access stays in the infrastructure adapters.** `Backlog.Infrastructure.Sqlite`
-   and `Backlog.Infrastructure.Cosmos` implement the store interfaces that the modules
-   declare. No `{Module}.Data.{Provider}` project is created. The architecture tests
-   still keep module code out of the adapters' internals.
+1. **Data access is in adapters per module, over raw SQLite and the Cosmos SDK.** Each
+   module's `Backlog.Modules.<Context>.Adapters` project implements the store
+   interfaces that module declares, in a `Sqlite/` or `Cosmos/` folder, with its own
+   mappings and bootstrap DDL. `Backlog.Infrastructure.Sqlite` and
+   `Backlog.Infrastructure.Cosmos` keep only what knows no context: the connection, the
+   bootstrap runner, the change journal, the Cosmos client and container handle (local
+   ADR 0074 §1 and §2). One `.Adapters` project stands for every provider a module
+   uses, so no `{Module}.Data.{Provider}` project is created. The architecture tests
+   keep the module out of its adapters and the technology projects out of every module.
 2. **No EF Core.** SQLite is read and written with `Microsoft.Data.Sqlite` and
    hand-written SQL. Cosmos is read and written with `Microsoft.Azure.Cosmos`.
 3. **No migration-runner resource.** The desktop and the phone bootstrap their own file
@@ -114,3 +121,4 @@ the rest are a gap for their own change, not a deliberate difference.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-11-25 | Proposed: keep raw SQLite and the Cosmos SDK in the infrastructure adapters, self-bootstrapping files and no inter-module outbox. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0003 and 0006 differences as L and XL with no local decision. |
+| 2026-12-02 | §1 amended: data access is in adapters per module over raw SQLite and the Cosmos SDK; the two infrastructure projects keep only what knows no context. | Local ADR 0074, accepted when plan `infra-by-technology` emptied its ratchet. |

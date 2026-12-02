@@ -1,0 +1,79 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Sessions context's adapters (local ADR 0074 §2): the readers of the Claude and
+    Copilot session files in the signed-in profile, the delivery-run stores and their
+    telemetry, the delivery surface's writing half, the joins that answer
+    Notifications' subject probe, and the composites the hosts' registrations stand
+    behind them.
+
+    The transcript formats themselves are technology and live in
+    Backlog.Infrastructure.Claude and Backlog.Infrastructure.Copilot, which return the
+    tool's own model; the folds here map that model onto the module's published
+    surface. The rules — which question to ask, when an alert is raised or ended — are
+    Backlog.Modules.Sessions', composed here and never decided here. The module sees
+    none of this project, so the edge runs from here to the module and never back.
+
+    Its SQLite stores, under Sqlite/, keep the context's tables in the shared backlog.db
+    (local ADR 0074 §6); the file, its open and its stamp are Backlog.Infrastructure.Sqlite's.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Sessions.Adapters</RootNamespace>
+  </PropertyGroup>
+
+
+  <ItemGroup>
+    <!-- What a session file says and what a row shows is where a timestamp, a
+         repository or a liveness state gets lost, so the readers are worth testing
+         directly rather than only through the pane. The Sessions module suite renders
+         the pane over them, and the desktop UI suite drives them through the shell. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Sessions.Adapters.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.Sessions.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- IDeviceIdentitySource: which machine this installation is. The local readers
+         stamp what they find with it rather than with a hostname, because a name is
+         not an identity. -->
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- The Claude transcript and Copilot event formats, read into each tool's own model. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- IDevbookSyncVerdicts: finish_run carries a devbook sweep's verdicts, and the
+         latest per chapter is the Devbook context's port, kept in a file beside the
+         run files this project already writes. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <!-- INotifications and INotificationSubjectProbe: Sessions owns the session and run
+         subjects, so its adapter tells Notifications when one ends and answers the
+         startup probe about them (.devbook/domain/notifications/context.md). The
+         published surface only, never the module. -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <!-- The module: the rules this project composes. -->
+    <ProjectReference Include="..\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
+    <!-- The module's published surface: the ports these answer and the DTOs they
+         answer with. -->
+    <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <!-- ITaskFollowUps: the validation answers hand a follow-up to Tasks. The published
+         surface only, never the module. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- The GitHub settings store the session repository resolver (GitHub/) reads the
+         registered clones off (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
+         SessionsMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
+         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
+  </ItemGroup>
+
+</Project>

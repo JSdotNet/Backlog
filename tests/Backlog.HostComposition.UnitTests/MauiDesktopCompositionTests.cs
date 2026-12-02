@@ -1,31 +1,36 @@
 using System.Runtime.Versioning;
 using Backlog.Aspire.ServiceDefaults;
 using Backlog.Desktop.Composition;
+using Backlog.Modules.Work.Plans;
+using Backlog.UI.Components.AppUpdate;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
-using Backlog.Infrastructure.DevPc;
+using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Insights;
-using Backlog.Infrastructure.FileSystem.Roadmap;
-using Backlog.Infrastructure.FileSystem.Work;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Inbox.UI;
+using Backlog.Modules.Sessions.Adapters.GitHub;
+using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.UI.Components.AppUpdate;
 using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -80,7 +85,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker>());
         Assert.Contains(
             provider.GetServices<Backlog.Modules.Work.Abstractions.Tasks.Connectors.ITaskConnector>(),
-            connector => connector is Backlog.Infrastructure.GitHub.GitHubConnector);
+            connector => connector is Backlog.Modules.Work.Adapters.GitHub.GitHubConnector);
     }
 
     /// <summary>
@@ -111,17 +116,17 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Type[] rootResolved =
         [
             typeof(TaskSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Sessions.SessionSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Annotations.AnnotationSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.KnowledgeEvents.KnowledgeEventSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Notifications.NotificationSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Notifications.NotificationNudgeListener),
+            typeof(Backlog.Modules.Sync.Adapters.Sessions.SessionSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.Annotations.AnnotationSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),
             typeof(BackupWorker),
             typeof(Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker),
             typeof(Backlog.Modules.Notifications.Services.NotificationsStartup),
             typeof(RepositoryAliasFollower),
-            typeof(Backlog.Infrastructure.Devbook.DevbookDatabaseRefresher),
+            typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
             typeof(Backlog.Modules.Notifications.Abstractions.INotificationCentre),
@@ -160,7 +165,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         using var provider = BuildMauiShaped(validateScopes: true);
 
-        var session = provider.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationSyncSession>();
+        var session = provider.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncSession>();
 
         Assert.Same(provider.GetRequiredService<Backlog.SharedKernel.IPairedDevices>(), session.PairedDevices);
         Assert.Same(provider.GetRequiredService<Backlog.SharedKernel.Mcp.IMcpAuditLog>(), session.AuditLog);
@@ -406,7 +411,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
                 null, null, null, null, null, null, null, null, null, null, null,
                 [], [], [], [], [], []));
 
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync(
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
             [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
@@ -441,7 +446,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             new Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.MyDayPreferencesCopyDto(
                 """{"updatedAt":"2026-10-15T08:00:00Z","clearsOvernight":false}""", stamp));
 
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync(
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
             [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
@@ -499,7 +504,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             new Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects.IterationSettingsCopyDto(
                 """{"updatedAt":"2026-10-20T08:00:00Z","length":"two-weeks","twoWeekStart":"2026-10-19"}""", stamp));
 
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync(
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
             [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
@@ -535,16 +540,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         var features = provider.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>();
         Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, false));
-        var held = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync([record], ct);
+        var held = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         // Kept in the head's per-installation folder, so a restart before the area is on again
         // still applies it.
-        var store = provider.GetRequiredService<Backlog.Infrastructure.Sync.KnowledgeEvents.IHeldAttachmentRequestStore>();
+        var store = provider.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.IHeldAttachmentRequestStore>();
         Assert.Equal(change.Id, Assert.Single(store.ReadAll()).Id);
         Assert.True(File.Exists(_temp.Combine("held-attachment-requests.json")));
 
         Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, true));
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync([record], ct);
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         Assert.Equal(0, held.Applied);
         Assert.Equal(1, merged.Applied);
@@ -579,7 +584,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<Backlog.Infrastructure.Mcp.EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.Adapters.Mcp.EventTools>(request.ServiceProvider);
         var added = await tools.AddAsync("Techorama Belgium 2027", series: "Techorama", start: "2027-05-18", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));
@@ -631,6 +636,30 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.IsType<AgentActivityHoursWorkedSource>(hours);
         Assert.Same(hours, scope.ServiceProvider.GetRequiredService<IHoursWorkedSource>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<IHoursWorkedInsights>());
+    }
+
+    /// <summary>
+    /// The two ports the head forwards to a registration of another project's
+    /// (local ADR 0074 §2): Sync's GitHub settings replication, answered by
+    /// Repositories' adapters over the one settings store, and the devbook database
+    /// refresher the Brain watches through, which must be the very refresher the
+    /// Devbook panes rebuild with. The sync client takes the replication port as
+    /// optional, so a head that dropped <c>AddGitHubSettingsReplication()</c> would
+    /// build, start and quietly stop carrying the registry between devices; and a
+    /// second refresher would watch the Brain with nobody reading what it built.
+    /// </summary>
+    [Fact]
+    public void The_maui_head_composes_the_github_settings_replication_and_forwards_the_devbook_refresher()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+
+        ForwardedPorts.AssertComposed(provider);
     }
 
     /// <summary>
@@ -765,7 +794,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             PullRequestPins = _ => new PullRequestPinsStore(Path.Combine(appData, "pull-request-pins.json")),
             ClaudeSettings = _ => new ClaudeSettingsStore(Path.Combine(appData, "claude.settings.json")),
             AzureFoundrySettings = _ => new Backlog.Infrastructure.AzureFoundry.AzureFoundrySettingsStore(Path.Combine(appData, "azure-foundry.json")),
-            AzureMapsSettings = _ => new Backlog.Infrastructure.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
+            AzureMapsSettings = _ => new Backlog.Modules.Events.Adapters.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
             FolderEditorLauncher = _ => new VsCodeFolderEditorLauncher(),
             // MsixAppUpdateService is the head's and compiled for Windows only.

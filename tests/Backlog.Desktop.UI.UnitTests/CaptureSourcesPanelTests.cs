@@ -10,6 +10,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Forms;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -7,6 +7,7 @@ using Backlog.UI.Components.Devbook;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

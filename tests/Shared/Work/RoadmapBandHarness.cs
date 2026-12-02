@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-using Backlog.Infrastructure.FileSystem.Roadmap;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Modules.Work.Services;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.UI.Roadmap;
@@ -204,7 +204,7 @@ public abstract class RoadmapBandHarness : IDisposable
     {
         await using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = SqliteTaskRepository.DatabasePathFor(Settings.RootDirectory),
+            DataSource = SqliteDatabaseFile.PathFor(Settings.RootDirectory),
             Mode = SqliteOpenMode.ReadWrite,
             // A string of the test's own is a pool of its own, which the release in
             // Dispose would not find; unpooled, the handle closes with the connection.

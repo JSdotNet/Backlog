@@ -4,7 +4,7 @@ namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// The screen's half of <see cref="DevbookSyncReading"/>. The reading moved into
-/// Backlog.Infrastructure.Devbook beside the heading helpers it is built on (issue
+/// Backlog.Modules.Devbook beside the heading helpers it is built on (issue
 /// #738), and the one member that built a UI type stayed here, so the adapter names
 /// no component library type and the panels' <c>sync.Scope(...)</c> calls read as
 /// they did.

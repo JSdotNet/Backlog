@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Tests;
 
@@ -28,7 +29,7 @@ internal static class TestDatabases
         if (!Directory.Exists(folder)) return;
 
         foreach (var database in Directory.EnumerateFiles(
-                     folder, SqliteTaskRepository.DatabaseFileName, SearchOption.AllDirectories))
+                     folder, SqliteDatabaseFile.FileName, SearchOption.AllDirectories))
         {
             SqliteDatabaseFile.ReleasePool(database);
         }

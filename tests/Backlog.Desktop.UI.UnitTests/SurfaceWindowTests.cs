@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.Shell;
-using Backlog.Infrastructure.Sessions;
+using Backlog.Modules.Sessions.Adapters;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;

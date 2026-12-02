@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Devbook module - the Devbook context's own language and rules (local ADR 0074 §3):
+      Chapters/  Backlog.Modules.Devbook.Chapters - the chapter format: the Markdown
+                 parser, the heading and block helpers, the chapter reference, the
+                 sync reading and its import, and the write guard that says which
+                 folder a store may edit
+      Remarks/   Backlog.Modules.Devbook.Remarks - when a remark raises an alert and
+                 when the alerts about it end; the decorator that carries the rule to
+                 Notifications is a cross-context join, so it sits in the adapters
+    The devbook.db builder, its readers, the Roslyn code index, fingerprints and
+    scenarios answer this context's ports over a technology, so they live in
+    Backlog.Modules.Devbook.Adapters, which references this project and never the
+    other way round. This project references its own Abstractions and the shared
+    kernel, and no technology project.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Devbook</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.UnitTests" />
+    <!-- The parser, heading helpers and sync reading are internal; the builder,
+         chapter writers and fingerprints that read and write chapters through them
+         sit in the adapters. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.UI" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Contracts.UI" />
+    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
+  </ItemGroup>
+
+</Project>

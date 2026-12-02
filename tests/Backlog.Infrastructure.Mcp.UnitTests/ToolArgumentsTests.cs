@@ -164,10 +164,10 @@ public class ToolArgumentsTests
     [Fact]
     public void Only_the_delivery_surface_tools_are_prepared()
     {
-        Assert.All(BacklogMcpTools.Surface.ToolNames, name => Assert.True(ToolArguments.Applies(name)));
+        Assert.All(BacklogMcpTools.Surface.ToolNames, name => Assert.True(BacklogMcpTools.Catalog.PreparesArguments(name)));
         Assert.All(
             BacklogMcpTools.ToolNames.Except(BacklogMcpTools.Surface.ToolNames),
-            name => Assert.False(ToolArguments.Applies(name)));
+            name => Assert.False(BacklogMcpTools.Catalog.PreparesArguments(name)));
     }
 
     private static Tool Tool(string name)

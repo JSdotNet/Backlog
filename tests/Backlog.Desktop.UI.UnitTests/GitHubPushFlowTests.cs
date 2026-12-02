@@ -1,13 +1,15 @@
+using Backlog.Modules.Work.Adapters;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Tasks;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Repositories.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -1645,7 +1647,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     {
         var harness = Build("JSdotNet/Backlog");
         var port = new ServiceCollection()
-            .AddTasksCrossContextAdapters()
+            .AddWorkAdapters()
             .BuildServiceProvider()
             .GetRequiredService<ILinkedPullRequestStates>();
         var state = TasksTestHost.StateFor(harness.Store, harness.Integration, toasts: harness.Toasts, pullRequestStates: port);

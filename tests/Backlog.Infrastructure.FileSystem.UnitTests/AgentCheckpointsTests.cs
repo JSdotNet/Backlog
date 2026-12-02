@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.FileSystem.Work;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Abstractions.Tasks;
@@ -8,6 +8,9 @@ using Backlog.Tests;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
@@ -51,7 +54,7 @@ public sealed class AgentCheckpointsTests : IDisposable
         Assert.True(Checkpoints().TakeIfDue());
 
         var folder = _temp.Combine(AgentCheckpoints.FolderName, "20261124T090000Z");
-        var database = Path.Combine(folder, Path.GetFileName(SqliteTaskRepository.DatabasePathFor(_temp.Path)));
+        var database = Path.Combine(folder, Path.GetFileName(SqliteDatabaseFile.PathFor(_temp.Path)));
         Assert.True(File.Exists(database));
         Assert.False(SqliteDatabaseFile.IsEmpty(database));
         Assert.True(File.Exists(Path.Combine(folder, DevbookSubjectStateStore.FolderName, "repo.json")));

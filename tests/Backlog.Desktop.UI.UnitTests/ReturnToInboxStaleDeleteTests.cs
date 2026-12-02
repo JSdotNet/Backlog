@@ -1,8 +1,10 @@
-using Backlog.Infrastructure.FileSystem.Inbox;
-using Backlog.Infrastructure.FileSystem.Roadmap;
+using Backlog.Modules.Inbox.Adapters;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.Sqlite.Inbox;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
@@ -18,6 +20,7 @@ using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -138,11 +141,15 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
             services.AddSingleton(new GitHubSettingsStore(_temp.Combine("github", "github.json")));
             services.AddSingleton(new PlanningVelocitySettingsStore(_temp.Combine("velocity", "planning-velocity.json")));
             services.AddRoadmapModule();
-            services.AddRoadmapCrossContextAdapters();
+            services.AddWorkAdapters();
             services.AddWorkJoins();
         }
 
-        services.AddInboxCrossContextAdapters();
+        services.AddInboxAdapters(ServiceLifetime.Scoped);
+        // The Foundry adapters AddInboxAdapters brings need clients this test composes none of.
+        services.RemoveAll<IInboxPlanDrafter>();
+        services.RemoveAll<IInboxTriageAdvisor>();
+        services.RemoveAll<IInboxRecordingTranscriber>();
 
         return services.BuildServiceProvider();
     }

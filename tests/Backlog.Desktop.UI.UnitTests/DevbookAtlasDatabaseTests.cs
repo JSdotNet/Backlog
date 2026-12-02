@@ -1,8 +1,7 @@
 using System.Text.RegularExpressions;
-
-using Backlog.Infrastructure.Devbook;
-
+using Backlog.Modules.Devbook.Contracts.Database;
 using Microsoft.Data.Sqlite;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -3,66 +3,96 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// The Dashboard's provider adapters live beside the provider they wrap, not in the
-/// pane that shows what they read.
+/// The Insights module's provider adapters live in its own adapters project, one
+/// folder per technology, and nowhere else (local ADR 0074 §2).
 /// <para>
-/// They used to sit in <c>Backlog.Modules.Insights.UI/Adapters</c>, which made the
-/// pane unhostable without all three provider clients and put HTTP-backed code in a
-/// screen project. Each one now lives in the infrastructure project it maps from and
-/// answers its port in <c>Backlog.Modules.Insights.Abstractions</c>, the direction
-/// <see cref="ModuleBoundaryTests"/> already allows. What this stops is the drift
-/// back: an adapter added to the UI project because the folder is still there.
+/// They started in <c>Backlog.Modules.Insights.UI/Adapters</c>, which made the pane
+/// unhostable without all three provider clients and put HTTP-backed code in a screen
+/// project. They then moved into the infrastructure project each one maps from, which
+/// made GitHub, Claude and Azure Foundry each see the Insights context. Now they sit in
+/// <c>Backlog.Modules.Insights.Adapters</c> under <c>GitHub/</c>, <c>Claude/</c> and
+/// <c>AzureFoundry/</c>, over clients that see no module. What this stops is the drift
+/// back either way: an adapter added to the UI project because the folder is still
+/// there, or to a provider project because its client is next door.
 /// </para>
 /// </summary>
 public sealed class InsightsAdapterPlacementTests
 {
+    private const string InsightsAdapters = "Backlog.Modules.Insights.Adapters";
     private const string InsightsUi = "Backlog.Modules.Insights.UI";
     private const string InsightsAbstractions = "Backlog.Modules.Insights.Abstractions";
 
+    private static readonly string[] Providers =
+    [
+        "Backlog.Infrastructure.GitHub",
+        "Backlog.Infrastructure.Claude",
+        "Backlog.Infrastructure.AzureFoundry",
+    ];
+
     public static TheoryData<string, string, string> ProviderAdapters => new()
     {
-        { "GitHubActivitySource", "IActivitySource", "Backlog.Infrastructure.GitHub" },
-        { "GitHubActivityBaselineSource", "IActivityBaselineSource", "Backlog.Infrastructure.GitHub" },
-        { "CopilotSpendSource", "ICopilotSpendSource", "Backlog.Infrastructure.GitHub" },
-        { "SettingsRepositoryDirectory", "IRepositoryDirectory", "Backlog.Infrastructure.GitHub" },
-        { "GitHubDriftIssueSource", "IDriftIssueSource", "Backlog.Infrastructure.GitHub" },
-        { "ClaudeSpendSource", "IClaudeSpendSource", "Backlog.Infrastructure.Claude" },
-        { "AzureFoundrySpendSource", "IAzureFoundrySpendSource", "Backlog.Infrastructure.AzureFoundry" },
+        { "GitHubActivitySource", "IActivitySource", "GitHub" },
+        { "GitHubActivityBaselineSource", "IActivityBaselineSource", "GitHub" },
+        { "CopilotSpendSource", "ICopilotSpendSource", "GitHub" },
+        { "SettingsRepositoryDirectory", "IRepositoryDirectory", "GitHub" },
+        { "GitHubDriftIssueSource", "IDriftIssueSource", "GitHub" },
+        { "ClaudeSpendSource", "IClaudeSpendSource", "Claude" },
+        { "AzureFoundrySpendSource", "IAzureFoundrySpendSource", "AzureFoundry" },
     };
+
+    public static TheoryData<string> ProviderProjects => [.. Providers];
 
     [Theory]
     [MemberData(nameof(ProviderAdapters))]
-    public void A_provider_adapter_lives_in_the_infrastructure_it_wraps(string adapter, string port, string infrastructure)
+    public void A_provider_adapter_lives_in_the_insights_adapters_folder_of_its_technology(
+        string adapter, string port, string technology)
     {
         var declaration = Declaration(adapter, port);
 
-        var inUi = SourceFiles(ProjectFolder("src", "Modules", "Insights", InsightsUi))
+        var elsewhere = SourceFiles(ProjectFolder("src", "Modules", "Insights", InsightsUi))
+            .Concat(Providers.SelectMany(provider => SourceFiles(ProjectFolder("src", "Infrastructure", provider))))
             .Where(file => declaration.IsMatch(File.ReadAllText(file.FullName)))
             .Select(file => file.FullName)
             .ToList();
 
-        Assert.True(inUi.Count == 0, $"{adapter} is still declared in {InsightsUi}: " + string.Join(", ", inUi));
+        Assert.True(elsewhere.Count == 0, $"{adapter} is still declared outside {InsightsAdapters}: " + string.Join(", ", elsewhere));
 
-        var inInfrastructure = SourceFiles(ProjectFolder("src", "Infrastructure", infrastructure))
+        var home = SourceFiles(ProjectFolder("src", "Modules", "Insights", InsightsAdapters, technology))
             .Where(file => declaration.IsMatch(File.ReadAllText(file.FullName)))
             .ToList();
 
         Assert.True(
-            inInfrastructure.Count == 1,
-            $"Expected {adapter} answering {port} declared once in {infrastructure}, found {inInfrastructure.Count}.");
+            home.Count == 1,
+            $"Expected {adapter} answering {port} declared once in {InsightsAdapters}/{technology}, found {home.Count}.");
+    }
+
+    [Fact]
+    public void The_adapters_project_sees_the_insights_published_surface_and_the_providers_only()
+    {
+        var references = Repository.ReferencedProjectNames(Project("src", "Modules", "Insights", InsightsAdapters)).ToList();
+
+        Assert.Contains(InsightsAbstractions, references, StringComparer.OrdinalIgnoreCase);
+        foreach (var provider in Providers)
+        {
+            Assert.Contains(provider, references, StringComparer.OrdinalIgnoreCase);
+        }
+
+        Assert.DoesNotContain("Backlog.Modules.Insights", references, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(InsightsUi, references, StringComparer.OrdinalIgnoreCase);
     }
 
     [Theory]
-    [InlineData("Backlog.Infrastructure.GitHub")]
-    [InlineData("Backlog.Infrastructure.Claude")]
-    [InlineData("Backlog.Infrastructure.AzureFoundry")]
-    public void An_adapter_project_sees_the_dashboards_published_surface_only(string infrastructure)
+    [MemberData(nameof(ProviderProjects))]
+    public void A_provider_project_keeps_its_client_and_sees_no_insights_project(string provider)
     {
-        var references = Repository.ReferencedProjectNames(Project("src", "Infrastructure", infrastructure)).ToList();
+        var references = Repository.ReferencedProjectNames(Project("src", "Infrastructure", provider)).ToList();
 
-        Assert.Contains(InsightsAbstractions, references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Backlog.Modules.Insights", references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain(InsightsUi, references, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(
+            references,
+            reference => reference.StartsWith("Backlog.Modules.Insights", StringComparison.OrdinalIgnoreCase));
+        Assert.False(
+            ProjectFolder("src", "Infrastructure", provider, "Insights").Exists,
+            $"{provider} still has an Insights/ folder.");
     }
 
     [Fact]
@@ -70,25 +100,26 @@ public sealed class InsightsAdapterPlacementTests
     {
         var references = Repository.ReferencedProjectNames(Project("src", "Modules", "Insights", InsightsUi)).ToList();
 
-        Assert.DoesNotContain("Backlog.Infrastructure.GitHub", references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Backlog.Infrastructure.Claude", references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Backlog.Infrastructure.AzureFoundry", references, StringComparer.OrdinalIgnoreCase);
+        foreach (var provider in Providers)
+        {
+            Assert.DoesNotContain(provider, references, StringComparer.OrdinalIgnoreCase);
+        }
     }
 
     [Fact]
-    public void Nothing_calls_the_ui_projects_adapter_registration_any_more()
+    public void AddInsightsAdapters_is_declared_once_in_the_adapters_project()
     {
         var registration = new FileInfo(Path.Combine(
             ProjectFolder("src", "Modules", "Insights", InsightsUi).FullName, "Extensions", "InsightsAdapterRegistration.cs"));
 
         Assert.False(registration.Exists, $"{registration.FullName} still exists.");
 
-        var callers = SourceFiles(new DirectoryInfo(Path.Combine(Repository.Root.FullName, "src")))
-            .Where(file => File.ReadAllText(file.FullName).Contains("AddInsightsAdapters(", StringComparison.Ordinal))
-            .Select(file => file.FullName)
+        var declared = SourceFiles(new DirectoryInfo(Path.Combine(Repository.Root.FullName, "src")))
+            .Where(file => Regex.IsMatch(File.ReadAllText(file.FullName), @"\bIServiceCollection\s+AddInsightsAdapters\s*\("))
+            .Select(file => Path.GetRelativePath(Repository.Root.FullName, file.FullName).Replace('\\', '/'))
             .ToList();
 
-        Assert.True(callers.Count == 0, "AddInsightsAdapters() is still called: " + string.Join(", ", callers));
+        Assert.Equal([$"src/Modules/Insights/{InsightsAdapters}/InsightsAdaptersRegistration.cs"], declared);
     }
 
     private static Regex Declaration(string adapter, string port) =>

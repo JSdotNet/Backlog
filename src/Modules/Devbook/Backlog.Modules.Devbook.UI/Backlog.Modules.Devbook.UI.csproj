@@ -41,13 +41,14 @@
          Chapters/ folder (issue #738) and took its namespace with them. The
          editor, the panels and the stores that stayed here all reach for them,
          so the namespace is imported once, for the .cs and .razor files alike. -->
-    <Using Include="Backlog.Infrastructure.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
     <!-- The instruction-source readers followed them into the adapter's
          Instructions/ folder, for the same reason and with the same reach. -->
-    <Using Include="Backlog.Infrastructure.Devbook.Instructions" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Instructions" />
     <!-- And the design/ai document provider into its Documents/ folder; the sync
          reader and writer it uses went into Chapters/ beside the status writer. -->
-    <Using Include="Backlog.Infrastructure.Devbook.Documents" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
     <!-- The chapter model the viewer draws moved into the kernel (local ADR 0073 §9). -->
     <Using Include="Backlog.SharedKernel.Devbook" />
   </ItemGroup>
@@ -67,7 +68,7 @@
          screen may take an adapter - ModuleBoundaryTests says so in as many words -
          and this is the adapter behind the outline, the atlas, the technology stats
          and the diagram artifact lookup, all of which used to be a JSON file each. -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Devbook\Backlog.Infrastructure.Devbook.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>

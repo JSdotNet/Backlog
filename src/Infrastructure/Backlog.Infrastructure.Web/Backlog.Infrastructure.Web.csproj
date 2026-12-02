@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The web as a technology (local ADR 0074 §1): fetching a document over HTTP and
+    reading what it says, each reader returning its own model and knowing no
+    bounded context:
+      Feeds/      FeedFetcher, the one capped, timed HTTP path through the named
+                  client WebHttpClients.Feeds; FeedReader, Atom 1.0 and RSS 2.0
+                  into FeedEntry
+      Html/       HtmlAttributes, a tag's attributes as a bag; EventPageHtml, a
+                  page's title, registration link and text; PageDates, the dates
+                  written in a page's text
+      SchemaOrg/  SchemaOrgEvents, the schema.org events in a page's JSON-LD,
+                  dated in SchemaDate
+      YouTube/    YouTubeChannelPages, a channel page and its spellings read for
+                  the channel's Atom feed
+    The named client itself — its timeout, resilience pipeline and handler — is
+    registered by whoever fetches through it (inherited ADR 0015); today that is
+    Backlog.Modules.Capture.Adapters. This project references no module.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Infrastructure.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- IHttpClientFactory, which the fetcher takes its named client from. -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The readers' parsing helpers are internal, and worth testing directly. -->
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Web.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -6,45 +6,56 @@ using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.AzureMaps;
-using Backlog.Infrastructure.Brain;
-using Backlog.Infrastructure.Capture.Extensions;
+using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
-using Backlog.Infrastructure.Devbook;
+using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Contracts.Database;
+using Backlog.Modules.Devbook.Adapters.Remarks;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Calendar;
-using Backlog.Infrastructure.FileSystem.DevPc;
-using Backlog.Infrastructure.FileSystem.Events;
-using Backlog.Infrastructure.FileSystem.Inbox;
-using Backlog.Infrastructure.FileSystem.Insights;
-using Backlog.Infrastructure.FileSystem.Roadmap;
-using Backlog.Infrastructure.FileSystem.Tasks;
-using Backlog.Infrastructure.FileSystem.Work;
+using Backlog.Modules.Calendar.Adapters;
+using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.Events.Adapters;
+using Backlog.Modules.Work.Adapters.Goals;
+using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Adapters;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.GitHub.Repositories;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Infrastructure.Sessions;
-using Backlog.Infrastructure.SpecManager;
+using Backlog.Modules.Sessions;
+using Backlog.Modules.Sessions.Adapters;
+using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Extensions;
-using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Brain.UI.Extensions;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
+using Backlog.Modules.Capture.Adapters.Extensions;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.DevPc.UI;
+using Backlog.Modules.Inbox.Adapters;
+using Backlog.Modules.Insights.Adapters;
+using Backlog.Modules.Insights.Extensions;
+using Backlog.Modules.Repositories.Adapters;
+using Backlog.Modules.Work.Extensions;
+using Backlog.Modules.Insights.UI.Extensions;
+using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.UI.Extensions;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Insights.Extensions;
-using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.UI;
@@ -55,7 +66,6 @@ using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
@@ -71,6 +81,13 @@ using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Repositories.Adapters.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Sessions.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.GitHub;
 
 namespace Backlog.Desktop.Composition;
 
@@ -127,7 +144,7 @@ public static partial class DesktopCompositionRegistration
         // allowance resets: kernel ports, because the settings screen writes them and
         // Insights reads them, and neither may reach through the other. How many
         // points the reader gets through in a week, which Roadmap reads through
-        // IPlanningVelocitySettings over this store (AddRoadmapCrossContextAdapters).
+        // IPlanningVelocitySettings over this store (AddWorkAdapters).
         // And which surface the shell was last showing, so it reopens there.
         // The roadmap counts the same week, and its pace document carries it between
         // devices (local ADR 0019): resolving the week resolves the pace store too, so
@@ -164,7 +181,16 @@ public static partial class DesktopCompositionRegistration
         // them: the task, roadmap and inbox stores in backlog.db, following the
         // storage folder rather than pinned to wherever it was at startup, because
         // somebody can move their backlog while the app is open.
-        services.AddSqlite(sp => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory);
+        // Each context's adapter registers its own stores and their tables; AddSqlite the
+        // file they share, its change journal and the runner over their bootstraps.
+        Func<IServiceProvider, string> databaseRoot = sp => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory;
+        services.AddSqlite(databaseRoot)
+            .AddWorkSqlite(databaseRoot)
+            .AddGoalsSqlite(databaseRoot)
+            .AddInboxSqlite(databaseRoot)
+            .AddNotificationsSqlite(databaseRoot)
+            .AddEventsSqlite(databaseRoot)
+            .AddSessionsSqlite(databaseRoot);
         services.AddTasksModule();
 
         // Linked tasks (local ADR 0020): the head decides where the connected
@@ -254,7 +280,7 @@ public static partial class DesktopCompositionRegistration
         // Events (local ADR 0050): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
         // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
-        // the adapter AddInboxCrossContextAdapters registers, offered while the `events`
+        // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
         // behind the same feature; it has no settings section or Ask AI source yet.
         // Its two map ports over Azure Maps (local ADR 0061 §4), before the module whose own
@@ -276,39 +302,35 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.CaptureTargetLedger);
         services.AddCaptureModule();
 
-        // The two cross-context joins the plan takes part in, answered by adapters
-        // because only an adapter may see both contexts. Scoped, like the module
-        // services they capture.
-        services.AddRoadmapCrossContextAdapters();
+        // Work's adapters: the roadmap's rollup, pace and hours, and the backlog's linked
+        // sessions, pull requests and session queue, each answered over the other
+        // context's published surface. Scoped where they capture a module service.
+        services.AddWorkAdapters();
 
         // The Calendar's Tasks layer over Tasks' published ITaskItems (local ADR 0056 §2), its
         // Plans layer and working week, answered over Roadmap's ports, and its Events layer
         // over Events' read contract, offering nothing while the `events` area is off; after
         // the Roadmap module and its adapters, whose ports these resolve. Each resolves its
         // source's port when first asked, so the modules above are enough.
-        services.AddCalendarCrossContextAdapters();
+        services.AddCalendarAdapters();
 
-        // The tasks goals name, read through Tasks' published ITaskItems.
-        services.AddGoalsCrossContextAdapters();
-
-        // The backlog's work badges ask what state a linked agent session is in; the
-        // answer comes from the Sessions record through an adapter, for the same reason.
-        services.AddTasksCrossContextAdapters();
+        // The pull requests goals count, read through Repositories' contract; the tasks
+        // goals name are Work's own and read in process (local ADR 0075 §3).
+        services.AddGoalsAdapters();
 
         // The reader's routing rules, which Settings writes and Classification reads.
         services.AddSingleton(options.InboxRoutingRules);
         services.AddInboxModule();
 
-        // The Inbox's backlog target, over Tasks' published port, after
-        // AddTasksModule(); and Capture's feed readers and the delivery into the
-        // Inbox's intake, after AddInboxModule().
-        services.AddInboxCrossContextAdapters();
+        // Capture's feed readers and the delivery into the Inbox's intake, after
+        // AddInboxModule(). The Inbox's own joins — its backlog target over Tasks'
+        // published port among them — come with AddInboxAdapters() below.
         services.AddCaptureAdapters();
 
         // Events' task target over Tasks' published port, Scoped like the port it holds, after
         // AddTasksModule(); and a stand-in for its Brain notes that the Brain's registration
         // further down replaces.
-        services.AddEventsCrossContextAdapters();
+        services.AddEventsAdapters();
 
         // Half of a repository's configuration is workspace data and follows the
         // backlog folder: the root is read per call, and moving the workspace
@@ -322,9 +344,14 @@ public static partial class DesktopCompositionRegistration
             return store;
         });
         services.AddGitHub();
-        services.AddRepositoriesGitHubAdapters();
+        services.AddGitHubSettingsReplication();
+        services.AddRepositoriesAdapters();
         services.AddSingleton(options.PullRequestPins);
         services.AddWorkspaceCaches();
+        services.AddWorkWorkspaceStores();
+        services.AddRepositoriesWorkspaceStores();
+        services.AddInsightsWorkspaceStores();
+        services.AddSessionsWorkspaceStores();
         services.AddSingleton(options.FeatureSettings);
 
         // The device half of cloud sync and this device's replication progress, per
@@ -367,11 +394,14 @@ public static partial class DesktopCompositionRegistration
         // Where the sync service is, asked per client rather than fixed here: the URL
         // on the Settings page, then BACKLOG_SYNC_URL, then "https+http://sync",
         // which Aspire service discovery rewrites to this run's sync resource. Task
-        // replication is a second call because it needs the ITaskRepository above.
+        // replication is a second call because it needs the ITaskRepository above, through AddWorkSync.
         services.AddSingleton(_ => new SyncServiceSettingsStore(options.SyncServiceSettingsPath));
         services.AddSingleton<SyncServiceEndpoint>();
         services.AddSyncClient(SyncServiceAddress);
         services.AddTaskSyncClient(SyncServiceAddress);
+        // Work's half of it: the task store above, mapped to and from the feed's documents
+        // behind ITaskReplication (local ADR 0074 §2).
+        services.AddWorkSync();
         // Where the owner signs in to register this desktop as a first device or to
         // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.
@@ -387,19 +417,16 @@ public static partial class DesktopCompositionRegistration
         // AzureFoundryRegistration. The cost client is each head's: the harness
         // points it at its local stand-in.
         services.AddAzureFoundryChatClient();
-        // The Inbox's plan drafter over the same chat client, as long-lived as the
-        // window's state that reaches it through IInboxItems.
-        services.Add(new ServiceDescriptor(typeof(IInboxPlanDrafter), typeof(AzureFoundryInboxPlanDrafter), options.WindowStateLifetime));
-        // The Inbox's triage advisor (local ADR 0023) over the same deployment and
-        // settings, for the drafter's reasons and with its lifetime. A host that
-        // wants a stand-in replaces this registration after the call.
-        services.Add(new ServiceDescriptor(typeof(IInboxTriageAdvisor), typeof(AzureFoundryInboxTriageAdvisor), options.WindowStateLifetime));
         // A meeting recording on a note, transcribed and summarized once it has come down
         // (local ADR 0049): the transcription deployment with the desktop's own key and
-        // settings, and the summary over the chat client above. A singleton, because the
-        // Inbox's background worker resolves it from the root provider.
+        // settings, and the summary over the chat client above.
         services.AddAzureFoundryDesktopTranscriptionClient();
-        services.AddSingleton<IInboxRecordingTranscriber, AzureFoundryInboxRecordingTranscriber>();
+        // The Inbox's plan drafter, triage advisor (local ADR 0023) and recording
+        // transcriber over those clients, the first two as long-lived as the window's
+        // state that reaches them through IInboxItems, and its joins with Tasks and
+        // Events and its workspace files. A host that wants a stand-in replaces a
+        // registration after the call.
+        services.AddInboxAdapters(options.WindowStateLifetime);
         // The embedding deployment beside the chat one: the devbook databases'
         // semantic tier (local ADR 0004), embedded by the refresher below and
         // asked by the search panel, both through FoundryDevbookEmbedder.
@@ -418,9 +445,7 @@ public static partial class DesktopCompositionRegistration
         // which providers are behind them. Every part reports itself unavailable
         // with a reason until the credential it needs exists.
         services.AddInsightsModule();
-        services.AddGitHubInsightsAdapters();
-        services.AddClaudeInsightsAdapters();
-        services.AddAzureFoundryInsightsAdapters();
+        services.AddInsightsAdapters();
         services.AddInsightsUi();
 
         // Tasks' own adapter: an imported plan resolves a `repo:` name against the
@@ -579,7 +604,7 @@ public static partial class DesktopCompositionRegistration
         // Its question relay timings (local ADR 0041), kept in the workspace settings file
         // beside the rest of this desktop's settings.
         services.AddSingleton<INotificationTimingSettings>(sp =>
-            new WorkspaceNotificationTimingSettings(sp.GetRequiredService<WorkspaceSettingsStore>()));
+            new WorkspaceNotificationTimingSettings(sp.GetRequiredService<WorkspacePresenceSettings>()));
         // The last prompt per Claude session, which the hook telemetry route feeds and the
         // head's presence reads (local ADR 0041). Read on this desktop only.
         services.AddSingleton(_ => new SessionPrompts());
@@ -593,7 +618,7 @@ public static partial class DesktopCompositionRegistration
         // is resolved by the head at startup, like SpecManagerQuestionSource.
         services.AddSingleton(sp =>
         {
-            var settings = sp.GetRequiredService<WorkspaceSettingsStore>();
+            var settings = sp.GetRequiredService<WorkspacePresenceSettings>();
             return new QuestionRelay(
                 sp.GetRequiredService<IWaitingQuestionStore>(),
                 sp.GetService<IPresence>(),
@@ -669,7 +694,7 @@ public static partial class DesktopCompositionRegistration
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
         services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(sp =>
-            new Backlog.Infrastructure.FileSystem.Work.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
+            new Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
         services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
         // Show archived (local ADR 0029, §3): whether the archived repositories are
@@ -706,7 +731,7 @@ public static partial class DesktopCompositionRegistration
         // the centre's header scope keeps — run off any window, so a linked task is read
         // through its own scope rather than the window's rows. Each port is asked for per
         // push, so one this head did not compose leaves its notifications not known.
-        services.AddSingleton<Backlog.Infrastructure.Sync.Notifications.INotificationRepositorySource>(
+        services.AddSingleton<Backlog.Modules.Sync.Adapters.Notifications.INotificationRepositorySource>(
             PublishedNotificationRepositories.Compose);
 
         // Which registered clone a session's working folder lies inside, read off the
@@ -720,14 +745,13 @@ public static partial class DesktopCompositionRegistration
 
         // When those sessions were producing, read out of the transcripts' bodies.
         // This machine's transcripts only: a replicated record's file never left the
-        // machine it describes. Then the join between Insights' sessions part
-        // and the Sessions context, after both of the ports it sits between.
+        // machine it describes. Insights' sessions part reads it through the join
+        // AddInsightsAdapters() registered, which resolves it when first asked.
         services.AddAgentActivitySource();
-        services.AddInsightsCrossContextAdapters();
 
         // Dev PCs' machines: this device and the machines Sessions' records name, read by
         // the Insights filter and, for this device, by the tools pane (local ADR 0073 §7).
-        services.AddDevPcCrossContextAdapters();
+        services.AddDevPcAdapters();
 
         return services;
     }
@@ -796,6 +820,8 @@ public static partial class DesktopCompositionRegistration
                 sp.GetService<ILogger<DevbookDatabaseRefresher>>(),
                 sp.GetService<FoundryDevbookEmbedder>);
         });
+        // The same instance under the port another context asks it through.
+        services.AddSingleton<IDevbookDatabaseRefresher>(sp => sp.GetRequiredService<DevbookDatabaseRefresher>());
 
         services.AddSingleton<IDevbookFolderSource>(sp => new DevbookFolderSource(
             sp.GetRequiredService<GitHubSettingsStore>(),
@@ -851,6 +877,11 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<DevbookAnnotationStore>(),
                 sp.GetService<INotifications>,
                 sp.GetService<ILogger<RemarkNotificationStore>>()));
+        // Devbook's rule for a remark another device changed (local ADR 0074 §3): the
+        // annotation exchange hands each copy here, and it is written through the store above
+        // only when it is a later version.
+        services.AddSingleton<IDevbookAnnotationReplication>(sp =>
+            new Backlog.Modules.Devbook.Remarks.DevbookAnnotationReplication(sp.GetRequiredService<IDevbookAnnotationStore>()));
 
         // The workflow state of a repository's devbook subjects — proposals,
         // decision records, debt records — kept out of the chapters under devbook's

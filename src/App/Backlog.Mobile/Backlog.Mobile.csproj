@@ -80,7 +80,7 @@
         <!-- The device half of cloud sync. This head registers its own credential
              store over MAUI SecureStorage (Services/SecureStorageDeviceCredentialStore);
              DPAPI is Windows and Android has its own. -->
-        <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+        <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
         <!-- Notifications as a viewer (local ADR 0039): the phone shows notifications and
              replies, and never publishes or changes one. -->
         <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />

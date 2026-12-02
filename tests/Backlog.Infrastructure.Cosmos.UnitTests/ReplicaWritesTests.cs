@@ -1,6 +1,3 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Ports;
-
 namespace Backlog.Infrastructure.Cosmos.UnitTests;
 
 /// <summary>
@@ -122,12 +119,12 @@ public sealed class ReplicaWritesTests
     [Fact]
     public async Task Of_two_failures_the_one_earlier_in_the_batch_is_reported_even_when_it_lands_second()
     {
-        var tooLarge = new SyncReplicaException(SyncErrorCodes.TaskTooLarge, "too large");
-        var busy = new SyncReplicaException(SyncErrorCodes.ReplicaBusy, "busy");
+        var tooLarge = new InvalidOperationException("too large");
+        var busy = new InvalidOperationException("busy");
         var busyThrown = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var items = Enumerable.Range(0, 5).ToArray();
 
-        var thrown = await Assert.ThrowsAsync<SyncReplicaException>(() => ReplicaWrites.WriteAllAsync(
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(() => ReplicaWrites.WriteAllAsync(
             items,
             item => $"task-{item}",
             async (item, _) =>
@@ -160,7 +157,7 @@ public sealed class ReplicaWritesTests
     public async Task A_later_failure_stops_an_earlier_write_still_waiting_and_is_what_is_reported()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var busy = new SyncReplicaException(SyncErrorCodes.ReplicaBusy, "busy");
+        var busy = new InvalidOperationException("busy");
         var firstWaiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var items = Enumerable.Range(0, 5).ToArray();
 
@@ -184,7 +181,7 @@ public sealed class ReplicaWritesTests
             },
             cancellationToken);
 
-        var thrown = await Assert.ThrowsAsync<SyncReplicaException>(
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => writing.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken));
 
         Assert.Same(busy, thrown);
@@ -200,7 +197,7 @@ public sealed class ReplicaWritesTests
     public async Task Nothing_starts_after_a_write_fails_and_the_writes_beside_it_are_stopped()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var busy = new SyncReplicaException(SyncErrorCodes.ReplicaBusy, "busy");
+        var busy = new InvalidOperationException("busy");
         var allSlotsBusy = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var started = 0;
         var items = Enumerable.Range(0, 20).ToArray();
@@ -226,7 +223,7 @@ public sealed class ReplicaWritesTests
             },
             cancellationToken);
 
-        var thrown = await Assert.ThrowsAsync<SyncReplicaException>(
+        var thrown = await Assert.ThrowsAsync<InvalidOperationException>(
             () => writing.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken));
 
         Assert.Same(busy, thrown);

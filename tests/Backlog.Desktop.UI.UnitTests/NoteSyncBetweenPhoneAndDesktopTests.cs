@@ -1,6 +1,7 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Inbox;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
@@ -19,6 +20,7 @@ using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -272,8 +274,8 @@ public sealed class NoteSyncBetweenPhoneAndDesktopTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskReplicaMerge(tasks, _provider.GetRequiredService<IInboxIntake>(), notes: notes),
-                tasks,
+                new TaskFeedMerge(new TaskReplication(tasks), _provider.GetRequiredService<IInboxIntake>(), notes: notes),
+                new TaskReplication(tasks),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 clock,

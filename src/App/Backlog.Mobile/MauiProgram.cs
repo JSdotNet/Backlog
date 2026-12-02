@@ -4,8 +4,8 @@ using Backlog.Mobile.UI.Notifications;
 using Backlog.Mobile.UI.Recordings;
 using Backlog.Mobile.UI.Services;
 using Backlog.UI.Components.AppUpdate;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Extensions;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Notifications.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -58,7 +58,7 @@ public static partial class MauiProgram
 		builder.Services.AddSingleton<IDeviceKeyStore, AndroidKeystoreDeviceKeyStore>();
 
 		// Pairing and tokens only. Task replication is AddTaskSyncClient, and it is
-		// not called here on purpose: it needs an ITaskRepository, and this head has
+		// not called here on purpose: it needs Work's ITaskReplication over an ITaskRepository, and this head has
 		// none - the phone carries the Inbox, not a local task database. Registering
 		// it anyway is not a dormant feature, it is a head that cannot start.
 		builder.Services.AddSyncClient(syncBaseAddress);

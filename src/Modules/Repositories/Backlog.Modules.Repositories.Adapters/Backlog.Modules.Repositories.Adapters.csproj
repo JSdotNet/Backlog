@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Repositories module's outbound adapters (local ADR 0074 §2, local ADR
+    0042), in a folder named for the technology:
+      GitHub/  the pull-request source and its status mapping, the registered
+               repositories and the named environments, all over the GitHub
+               client and its settings store; and GitHubSettingsReplication,
+               the answer to Sync's GitHub settings replication port (local ADR
+               0021) over that store, since the registry and the accounts are
+               this context's
+    RepositoriesAdaptersRegistration is the one call the composition roots make;
+    a host that syncs adds AddGitHubSettingsReplication() beside it.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Repositories.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <!-- Sync's published surface, for IGitHubSettingsReplication and its document and
+         copy: the owner of the data answers Sync's replication port, as Work's
+         adapters answer ITaskReplication (local ADR 0074 §2 and §4). Here rather than
+         in Sync's adapters so the phone, which composes Sync's adapters and never this
+         port, does not carry the GitHub technology assembly. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters.UnitTests" />
+  </ItemGroup>
+
+</Project>
