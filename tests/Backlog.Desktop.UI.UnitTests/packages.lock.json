@@ -745,7 +745,6 @@
           "Backlog.Infrastructure.Devbook": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
-          "Backlog.Infrastructure.Sessions": "[1.0.0, )",
           "Backlog.Infrastructure.SpecManager": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Infrastructure.Sync": "[1.0.0, )",
@@ -761,6 +760,7 @@
           "Backlog.Modules.Insights": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Repositories": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )"
         }
       },
@@ -817,7 +817,6 @@
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sessions": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Infrastructure.Sync": "[1.0.0, )",
           "Backlog.Modules.Capture": "[1.0.0, )",
@@ -825,6 +824,7 @@
           "Backlog.Modules.DevPc.Adapters": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )"
         }
@@ -947,16 +947,6 @@
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "ModelContextProtocol.Core": "[2.4.0, )"
-        }
-      },
-      "backlog.infrastructure.sessions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.infrastructure.specmanager": {
@@ -1261,9 +1251,31 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.sessions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.sessions.abstractions": {
         "type": "Project",
         "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.sessions.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Claude": "[1.0.0, )",
+          "Backlog.Infrastructure.Copilot": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },

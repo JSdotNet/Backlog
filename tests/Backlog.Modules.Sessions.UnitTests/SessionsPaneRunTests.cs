@@ -1,5 +1,5 @@
 using Backlog.Modules.Sessions.UI;
-using Backlog.Infrastructure.Sessions;
+using Backlog.Modules.Sessions.Adapters;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

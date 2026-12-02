@@ -433,15 +433,15 @@ public static partial class MauiProgram
 
         // And the question relay's escalation timer (local ADR 0041): it publishes a waiting
         // question still open in its session once the notify delay passes.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.QuestionRelayEscalation>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
         // And the schedule and loop alerts' sweep (local ADR 0051 §5): it raises an alert when a
         // schedule or a loop session needs the person and closes it once the cause clears.
-        app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.SessionAlertPublisher>().Start();
+        app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
         // And the run subject watch: an open Personal Validation question closes once its run's
         // pull request merged or closed, or its sessions are all archived, while the app runs.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.

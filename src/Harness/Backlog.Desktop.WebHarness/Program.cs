@@ -350,13 +350,13 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Events.Services.HarvestTaskW
 _ = app.Services.GetRequiredService<Backlog.Infrastructure.SpecManager.Questions.SpecManagerQuestionSource>();
 
 // And the question relay's escalation timer (local ADR 0041), as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.QuestionRelayEscalation>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscalation>();
 
 // And the schedule and loop alerts' sweep (local ADR 0051 §5), as the desktop head starts it.
-app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.SessionAlertPublisher>().Start();
+app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
 // And the run subject watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Infrastructure.Sessions.RunSubjectWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.
