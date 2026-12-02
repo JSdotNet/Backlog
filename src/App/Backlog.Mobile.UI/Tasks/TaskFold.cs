@@ -30,8 +30,8 @@ public static class TaskFold
 
     /// <summary>The kind token the plan document carried before Tasks and Roadmap
     /// Planning merged into Work (local ADR 0073 §10). Read like
-    /// <see cref="RoadmapPlanType"/>: desktops keep writing it until no paired phone runs a
-    /// build without this read, and the replica keeps what they sent.</summary>
+    /// <see cref="RoadmapPlanType"/>: desktops wrote it until every paired phone carried
+    /// this read, and the replica keeps that copy until the plan is next edited.</summary>
     public const string LegacyRoadmapPlanType = "roadmap-plan";
 
     /// <summary>Whether <paramref name="type"/> names the plan document, under its
