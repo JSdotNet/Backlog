@@ -93,7 +93,8 @@
         @* The mark that ties the bar to something drawn elsewhere — a goal holding
            the work — and the warning chip naming what holds it back. Both hidden:
            the caller says them in the detail, and the chip's title carries the words
-           for a pointer. *@
+           for a pointer. A warning in words — a standing such as At risk — reads them
+           on a pill, so it never looks like the ⚠ an impediment puts on a plan. *@
         @if (Bar.Mark is { } mark)
         {
             <span class="roadmap-bar__mark" aria-hidden="true" title="@mark.Title" data-testid="@Suffix("mark")">@mark.Text</span>
@@ -101,7 +102,14 @@
 
         @if (!string.IsNullOrWhiteSpace(Bar.Warning))
         {
-            <span class="roadmap-bar__warning" aria-hidden="true" title="@Bar.Warning" data-testid="@Suffix("warning")">⚠&#xFE0E;</span>
+            if (Bar.WarningInWords)
+            {
+                <span class="roadmap-bar__warning roadmap-bar__warning--words" aria-hidden="true" title="@Bar.Warning" data-testid="@Suffix("warning")">@Bar.Warning</span>
+            }
+            else
+            {
+                <span class="roadmap-bar__warning" aria-hidden="true" title="@Bar.Warning" data-testid="@Suffix("warning")">⚠&#xFE0E;</span>
+            }
         }
 
         @* The done tick, where the overdue marker would be — a bar is never both. Hidden

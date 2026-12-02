@@ -16695,6 +16695,17 @@ body.is-resizing-pane .split-pane--vertical > .split-pane__separator > .pane-res
     color: var(--color-text-primary);
 }
 
+/*
+  A warning in words — a goal's At risk standing — on a pill, so it reads apart from the
+  square ⚠ chip an impediment puts on a plan by shape and by its words, not by its title
+  alone. Same warning surface: both want attention without being late.
+*/
+.roadmap-bar__warning--words {
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--border-radius-full);
+    font-weight: var(--font-weight-semibold);
+}
+
 /* A goal's mark: which goal holds the plan, by its place in the Goals band. */
 .roadmap-bar__mark {
     position: relative;

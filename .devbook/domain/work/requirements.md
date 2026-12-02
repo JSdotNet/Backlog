@@ -2829,7 +2829,7 @@ related: [.devbook/domain/work/features.md#the-goals-band, .devbook/arc42/adr/00
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_span_runs_from_the_earliest_plan_start_to_the_due_day_and_says_title_and_done_of_total, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_goal_holding_no_plan_starts_on_its_first_attachment_day_and_at_risk_is_drawn_in_the_warning_colour, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.Nothing_is_placed_on_a_goals_row, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_stand_up_read_that_lands_after_the_plan_is_drawn_draws_the_band, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.With_no_milestones_the_band_comes_first]
 ```
 
-The system SHALL draw below the Dates band, in goal order, one locked span per goal from its plans' earliest start, or its first attachment's day, to its due day, titled with `done/total` and its standing.
+The system SHALL draw below the Dates band, in goal order, one locked span per goal from its plans' earliest start, or its first attachment's day, to its due day, titled with `done/total`, a goal At risk carrying a warning chip that reads "At risk" in words, never the ⚠ an impediment puts on a plan.
 
 #### Scenario: A goal holding two plans
 
@@ -2842,7 +2842,8 @@ The system SHALL draw below the Dates band, in goal order, one locked span per g
 
 - **Given** a goal At risk, due 11 December
 - **When** the roadmap draws it
-- **Then** its span says At risk and carries a warning chip
+- **Then** its span carries a warning chip that reads "At risk"
+- **And** the chip is not the ⚠ a held-back plan carries
 
 #### Scenario: A goal holding no plan
 
@@ -2909,7 +2910,7 @@ related: [.devbook/domain/work/features.md#the-goals-band, .devbook/domain/work/
 tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.A_plan_an_open_impediment_holds_back_by_its_tag_carries_a_warning_titled_with_it, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.A_plan_an_open_impediment_holds_back_through_one_of_its_entries_carries_its_warning, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapGoalsBandTests.Without_the_rollup_an_entry_impediment_marks_nothing]
 ```
 
-The system SHALL draw a warning chip, titled with the first-raised open impediment holding the plan back by its tag or through one of its entries, on that plan's bars, and say "Held back:" with the impediment's title in its detail.
+The system SHALL draw a ⚠ warning chip, titled with the first-raised open impediment holding the plan back by its tag or through one of its entries, on that plan's bars, and say "Held back:" with the impediment's title in its detail.
 
 #### Scenario: Held back by its tag
 

@@ -35,8 +35,8 @@ public sealed record RoadmapGoalsReading(
 /// holds — or, holding no plan on the Roadmap, the day its first item was attached — to its
 /// due day as Goal Forecast works it out. It is locked: a due day changes in the goal's
 /// editor, never on the timeline.</item>
-/// <item>The span says the title and <c>done/total</c>; <b>At risk</b> is said on it and
-/// drawn in the warning colour.</item>
+/// <item>The span says the title and <c>done/total</c>; <b>At risk</b> is a chip on it that
+/// reads the words, in the warning colour, so it never reads as an impediment's ⚠.</item>
 /// <item>The <b>landing date</b> is a marker on the goal's row; none without one.</item>
 /// <item>Each bar of a plan a goal holds by its tag carries the goal's mark,
 /// <c>◆n</c> by the goal's place in the band; a plan's entry another goal holds as a task
@@ -167,12 +167,13 @@ public static class RoadmapGoalsBand
             spans.Add(new RoadmapBar(
                 barId,
                 rowId,
-                atRisk ? $"{goal.Title} {count} At risk" : $"{goal.Title} {count}",
+                $"{goal.Title} {count}",
                 start,
                 due,
                 Detail: string.Join('\n', DetailOf(goal, count, late)),
                 Locked: true,
                 Warning: atRisk ? "At risk" : null,
+                WarningInWords: true,
                 Mark: new RoadmapBarMark($"◆{(place + 1).ToString(CultureInfo.InvariantCulture)}", $"Goal {(place + 1).ToString(CultureInfo.InvariantCulture)}")));
 
             if (goal.LandsOn is { } landing)
