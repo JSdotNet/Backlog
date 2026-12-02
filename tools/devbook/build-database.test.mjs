@@ -762,30 +762,46 @@ test('the repository root is where this file thinks it is', () => {
 });
 
 // Devbook contract 39 adds the C4 `image` view: a component's code, drawn from a
-// generated Mermaid file. Devbook 1.38.0's `c4-graph.mjs` gives its view node
-// `kind: "image"` and the file as `source`; the generator this repository has
-// installed predates it, so the release's node is added to the installed
-// generator's graph here, and the writer must keep its source as an attribute —
+// generated Mermaid file. The installed generator's `c4-graph.mjs` gives its view
+// node `kind: "image"` and the file as `source`, read here from a workspace
+// written into the fixture, and the writer must keep that source as an attribute —
 // the one the C# builder writes (DevbookBuilderParityTests'
-// The_app_writes_an_image_view_with_its_generated_source).
+// The_app_matches_the_node_writer_on_an_image_view_with_its_generated_source).
+const IMAGE_VIEW = {
+    '.devbook/arc42/workspace.dsl': [
+        'workspace "Image" {',
+        '    !identifiers hierarchical',
+        '    model {',
+        '        shop = softwareSystem "Shop" "Sells things." {',
+        '            api = container "API" "Takes orders." {',
+        '                orders = component "Orders" "Order handling."',
+        '            }',
+        '        }',
+        '    }',
+        '    views {',
+        '        image shop.api.orders orders-code {',
+        '            title "Orders code"',
+        '            mermaid c4/generated/code/orders.mmd',
+        '        }',
+        '    }',
+        '}',
+        '',
+    ].join('\n'),
+    '.devbook/arc42/c4/generated/code/orders.mmd': 'classDiagram\n    class Order\n',
+    '.devbook/arc42/building-blocks/orders.md':
+        `# Orders\n\n${meta({ c4: '[shop.api.orders]' })}\n\n## Structure\n\n![Orders code](c4:orders-code)\n`,
+};
+
 test('a C4 image view keeps its generated source as a node attribute', async () => {
     const root = await writeFixture();
     const target = join(root, '_meta', 'devbook.db');
     try {
-        const installed = await fixtureGenerator(root);
-        const generator = {
-            ...installed,
-            buildGraph: async (...args) => {
-                const graph = await installed.buildGraph(...args);
-                graph.nodes.push({
-                    id: 'c4-view:orders-code', label: 'Orders code', type: 'view', folder: 'arc42',
-                    path: '.devbook/arc42/workspace.dsl', line: 12, kind: 'image', key: 'orders-code',
-                    scope: 'shop.api.orders', source: '.devbook/arc42/c4/generated/code/orders.mmd',
-                });
-                return graph;
-            },
-        };
-        await buildDatabase(root, target, generator);
+        for (const [relPath, content] of Object.entries(IMAGE_VIEW)) {
+            const file = join(root, ...relPath.split('/'));
+            await mkdir(dirname(file), { recursive: true });
+            await writeFile(file, content, 'utf8');
+        }
+        await buildDatabase(root, target, await fixtureGenerator(root));
 
         const db = new DatabaseSync(target, { readOnly: true });
         try {
