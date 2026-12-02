@@ -279,6 +279,9 @@ public sealed class DevbookPaneBrainInboxQueueTests
         });
         Assert.Single(component.FindAll("[data-testid='brain-inbox-tab-count']"));
 
+        // The count comes from the list; the outcomes render once the picked note
+        // has loaded, which can land later.
+        component.WaitForAssertion(() => Assert.NotNull(component.Find("[data-testid='brain-inbox-outcome-trash']")));
         component.Find("[data-testid='brain-inbox-outcome-trash']").Click();
 
         component.WaitForAssertion(() => Assert.Equal("1", component.Find("[data-testid='brain-inbox-tab-count']").TextContent.Trim()));

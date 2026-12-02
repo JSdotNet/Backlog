@@ -3,6 +3,7 @@ using Backlog.Modules.DevPc.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using static Backlog.Modules.DevPc.UnitTests.ToolsPaneTests;
+using Backlog.Modules.DevPc.Adapters.FileSystem;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 

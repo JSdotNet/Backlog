@@ -72,7 +72,7 @@ Import token, cost and session usage from the AI vendors the person works throug
 type: sub-feature
 feature-flag: .devbook/domain/insights/context.md#ai-usage-metrics
 related: [.devbook/domain/insights/features.md#ai-vendor-usage-import]
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.UsageReadLogStoreTests, unit:dotnet:Backlog.Infrastructure.Claude.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.CopilotSpendSourceReadTests, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.AzureFoundrySpendSourceReadTests]
+tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageReadLogStoreTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.CopilotSpendSourceReadTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.AzureFoundrySpendSourceReadTests]
 ```
 
 Backlog records when each usage source was last read, so the AI providers settings can say how fresh each figure is. Each Claude organization is one source, the GitHub AI-credit report is another, and Azure Foundry's Cost Management scope is a third.
@@ -218,7 +218,7 @@ Beside the chart, the hour grid shows one calendar week, Monday to Sunday, from 
 ```meta
 type: sub-feature
 related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .devbook/domain/sessions/domain.md#session-history]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.SessionMachineRegistryTests]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
 ```
 
 The pane's header names the tab on show as an eyebrow, such as "Dashboard · Tasks", and leads with one sentence about that tab. The sentence is a fixed template filled from the figures the tab reads, never written by a model:
@@ -482,7 +482,7 @@ It is presentation only, like the hour grids: no other dashboard figure changes 
 ```meta
 type: sub-feature
 related: [.devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter, .devbook/domain/devbook/domain.md#sync-verdict, .devbook/ai/05-unattended-runs.md]
-tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.DriftInsightsTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubDriftIssueSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientLabelledIssuesTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsDriftPartTests]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.DriftInsightsTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.GitHubDriftIssueSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientLabelledIssuesTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsDriftPartTests]
 ```
 
 Show how far each repository's devbook has drifted from its code, without opening a chapter. This part is the Devbook tab, framed as "Last verdict per unit", with a subtitle counting what it holds: "42 units verified · 5 drift issues open · 1 sync failed".
@@ -519,7 +519,7 @@ The issues are read from each repository's list of open issues labelled `devbook
 ```meta
 type: sub-feature
 related: [.devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/features.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch]
-tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapPlanProgressSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.An_item_in_two_repositories_says_the_pace_of_each_part_it_was_projected_at, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_finished_bar_ends_where_its_work_landed_not_at_its_planned_end, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsTasksTabTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewBoardTests.The_points_tile_counts_overdue_items_as_behind_as_their_chips_do]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.An_item_in_two_repositories_says_the_pace_of_each_part_it_was_projected_at, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_finished_bar_ends_where_its_work_landed_not_at_its_planned_end, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsTasksTabTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewBoardTests.The_points_tile_counts_overdue_items_as_behind_as_their_chips_do]
 ```
 
 See, without opening the roadmap, which plans will land inside the window they were given. The Tasks tab draws the roadmap as a week-by-week timeline of the plans whose window overlaps the weeks the selector picks. It also draws every plan whose window is still sized by its effort. The Overview's roadmap chart sets the same plans against their pace, and a plan that is behind pace is listed under [What needs you](#what-needs-you).

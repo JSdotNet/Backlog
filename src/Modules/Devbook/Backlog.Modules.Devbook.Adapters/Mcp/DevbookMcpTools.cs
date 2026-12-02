@@ -1,0 +1,72 @@
+using Backlog.Infrastructure.Mcp;
+using Backlog.SharedKernel.Mcp;
+
+namespace Backlog.Modules.Devbook.Adapters.Mcp;
+
+/// <summary>
+/// The Devbook's MCP tool groups — reading chapters and their notes, the subjects' workflow
+/// state, and the sync directions — with the scope each tool requires and the notice each
+/// write raises. The Devbook's inbound surface, shipped from its adapters (local ADR 0074
+/// §2); the channel composes it into the catalog. Always listed: the Devbook is not
+/// switchable. The Brain is a scope of these tools (<c>#brain</c>), read through the personal
+/// source; the Brain's own two tools ship from the Brain's adapters.
+/// </summary>
+public static class DevbookMcpTools
+{
+    /// <summary>The notice a reading-note write raises.</summary>
+    public const string AnnotationChanges = "IDevbookAnnotationStore.Changed, a singleton raised on every write: the Devbook panels' notes";
+
+    /// <summary>The notice a subject-state write raises.</summary>
+    public const string SubjectStateChanges = "IDevbookSubjectStateStore.Changed, a singleton raised on every write: the Devbook panels' subject state";
+
+    /// <summary>
+    /// The devbook tools. Always listed: the Devbook is not switchable. The one write is in
+    /// this group rather than a group of its own because §7's rule is one check per area, not
+    /// one per verb: somebody who has switched the devbook off has switched off the notes it
+    /// would resolve just as much as the chapters it would read.
+    /// </summary>
+    public static McpToolGroup Devbook { get; } = new(
+        FeatureKey: null,
+        typeof(DevbookTools),
+        [
+            DevbookTools.ListKnowledgeContexts,
+            DevbookTools.ReadKnowledgeChapter,
+            DevbookTools.ListAnnotations,
+            DevbookTools.ResolveAnnotation,
+        ]);
+
+    /// <summary>The subjects' workflow state and the notes the app keeps against a chapter.</summary>
+    public static McpToolGroup Decisions => DecisionTools.Group;
+
+    /// <summary>The per-unit sync directions.</summary>
+    public static McpToolGroup SyncDirections => SyncDirectionTools.Group;
+
+    /// <summary>The Devbook's groups, scopes and notices. No tool requires
+    /// <c>devbook:decide</c>: approving and accepting are not served over MCP at all (local
+    /// ADR 0058 §7).</summary>
+    public static McpToolSet Tools { get; } = new(
+        [Devbook, DecisionTools.Group, SyncDirectionTools.Group],
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [DevbookTools.ListKnowledgeContexts] = McpScopes.DevbookRead,
+            [DevbookTools.ReadKnowledgeChapter] = McpScopes.DevbookRead,
+            [DevbookTools.ListAnnotations] = McpScopes.DevbookRead,
+            [DecisionTools.GetState] = McpScopes.DevbookRead,
+            [DecisionTools.ListNotes] = McpScopes.DevbookRead,
+            [SyncDirectionTools.ListSyncDirections] = McpScopes.DevbookRead,
+
+            // devbook_set_state is a write because over MCP it sets draft and nothing else (§7).
+            [DevbookTools.ResolveAnnotation] = McpScopes.DevbookWrite,
+            [DecisionTools.PostNote] = McpScopes.DevbookWrite,
+            [DecisionTools.ResolveNote] = McpScopes.DevbookWrite,
+            [DecisionTools.SetState] = McpScopes.DevbookWrite,
+        },
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [DevbookTools.ResolveAnnotation] = AnnotationChanges,
+
+            [DecisionTools.SetState] = SubjectStateChanges,
+            [DecisionTools.PostNote] = AnnotationChanges,
+            [DecisionTools.ResolveNote] = AnnotationChanges,
+        });
+}

@@ -31,7 +31,7 @@ key: usage-reset.json
 scope: user
 default: unset
 related: [.devbook/domain/insights/features.md#personal-productivity-dashboard]
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
+tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
 ```
 
 When the assistant's weekly usage allowance starts again: a day of the week and a time, recurring every seven days.

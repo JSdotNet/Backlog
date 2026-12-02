@@ -31,12 +31,12 @@ public sealed class FileLoggerProviderTests : IDisposable
     public void A_line_carries_when_where_and_what_and_the_exception_underneath()
     {
         using var provider = new FileLoggerProvider(_root, _clock);
-        var log = provider.CreateLogger("Backlog.Infrastructure.Sync.TaskSyncWorker");
+        var log = provider.CreateLogger("Backlog.Modules.Sync.Adapters.TaskSyncWorker");
 
         log.LogError(new InvalidOperationException("No endpoints found for service 'sync'."), "A task sync cycle threw.");
 
         var text = File.ReadAllText(Path.Combine(_root, "backlog-20260917.log"));
-        Assert.StartsWith("2026-09-17 10:47:12.123 +02:00 [ERR] Backlog.Infrastructure.Sync.TaskSyncWorker: A task sync cycle threw.", text, StringComparison.Ordinal);
+        Assert.StartsWith("2026-09-17 10:47:12.123 +02:00 [ERR] Backlog.Modules.Sync.Adapters.TaskSyncWorker: A task sync cycle threw.", text, StringComparison.Ordinal);
         Assert.Contains("System.InvalidOperationException: No endpoints found for service 'sync'.", text, StringComparison.Ordinal);
     }
 
@@ -93,7 +93,7 @@ public sealed class FileLoggerProviderTests : IDisposable
         using var host = services.BuildServiceProvider();
         var loggers = host.GetRequiredService<ILoggerFactory>();
 
-        loggers.CreateLogger("Backlog.Infrastructure.Sync.TaskSyncWorker").LogInformation("kept");
+        loggers.CreateLogger("Backlog.Modules.Sync.Adapters.TaskSyncWorker").LogInformation("kept");
         loggers.CreateLogger("System.Net.Http.HttpClient.sync.LogicalHandler").LogInformation("dropped");
         loggers.CreateLogger("System.Net.Http.HttpClient.sync.LogicalHandler").LogWarning("kept too");
         loggers.CreateLogger("Backlog.Test").LogDebug("dropped too");

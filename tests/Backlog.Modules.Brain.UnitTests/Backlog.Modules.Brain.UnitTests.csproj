@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Brain module's own suite (local ADR 0074 §6): the Brain context's rules in
+    Backlog.Modules.Brain - BrainPickup, a note made into backlog work and the link
+    written back, and InboxBrainTarget, the Inbox's To Brain routing.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- BrainFolderSource, BrainNoteLinkWriter and BrainNoteWriter, the real Brain the
+         rules are composed over: where a note lands, which line the link is written on
+         and the words a refusal carries are those classes' answers, and a double would
+         make them true of the double. -->
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Modules.Brain.Abstractions" />
+    <Using Include="Backlog.Modules.Brain.Adapters" />
+  </ItemGroup>
+
+</Project>

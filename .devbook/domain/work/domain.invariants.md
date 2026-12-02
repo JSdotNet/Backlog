@@ -62,7 +62,7 @@ Enforced at: `RoadmapItemRollupDto.UnestimatedCount`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.TheSameThingReachedBothWays_isCountedOnce_andWearsBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.Keys_compareCaseInsensitively_soOneThingIsNotTwo, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.AnEntryBothLinkedAndTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.AChapterBothReferencedAndRoadmapTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderBrainTests.GatheringByTag_ReachesEveryNoteNamingTheTag_CaseInsensitively_OnceEach]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.TheSameThingReachedBothWays_isCountedOnce_andWearsBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.Keys_compareCaseInsensitively_soOneThingIsNotTwo, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntryBothLinkedAndTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AChapterBothReferencedAndRoadmapTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderBrainTests.GatheringByTag_ReachesEveryNoteNamingTheTag_CaseInsensitively_OnceEach]
 ```
 
 A task, chapter or Brain note an item reaches both by name and by tag appears once in what it gathers, marked as reached both ways.
@@ -74,7 +74,7 @@ Enforced at: `RoadmapRollup.Merge()`, keyed without regard to case; `RoadmapItem
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.AnEntryWearingThePlanSigil_AndOneWearingTheBareSlug_BothRollUp, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.APersonTagSpellingTheSlug_DoesNotRollUp]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntryWearingThePlanSigil_AndOneWearingTheBareSlug_BothRollUp, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.APersonTagSpellingTheSlug_DoesNotRollUp]
 ```
 
 A task tagged `+slug` and a task tagged with the bare `slug` are both gathered by the item whose tag is `slug`, and a task tagged `@slug` is not.
@@ -86,7 +86,7 @@ Enforced at: `RoadmapItemRollupBuilder.CarriesPlanTag()`, which lifts only a lea
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.SomethingThatRegisteredNoProgress_IsNotDone, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.AKnowledgeChapter_RegistersNoProgress]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.SomethingThatRegisteredNoProgress_IsNotDone, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AKnowledgeChapter_RegistersNoProgress]
 ```
 
 A gathered thing that registered no progress, as a devbook chapter does, carries none and never reads as done.
@@ -98,7 +98,7 @@ Enforced at: `RoadmapGatheredLink.IsDone`, true only for `RoadmapProgress.Done`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.ADependencyOnSomethingTheItemDidNotGather_IsNotCarried, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.ADependencyOnSomethingAbsent_OrdersNothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupWaveTests.AWaitOnSomethingNotGathered_CountsAsNothing]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.ADependencyOnSomethingTheItemDidNotGather_IsNotCarried, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.ADependencyOnSomethingAbsent_OrdersNothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupWaveTests.AWaitOnSomethingNotGathered_CountsAsNothing]
 ```
 
 A gathered thing carries as its dependencies only the other things this same item gathered.
@@ -122,7 +122,7 @@ Enforced at: `RoadmapItemRollupDto.DoneEffort` and `RoadmapItemRollupDto.DoneCou
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.AnEntrysOwnDates_WinOverItsSessions
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntrysOwnDates_WinOverItsSessions
 ```
 
 A gathered entry's start and end come from the dates the task recorded on it, and a linked AI session supplies only a date the entry lacks.
@@ -133,7 +133,7 @@ Enforced at: `RoadmapItemRollupBuilder.Dates()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.AnUndatedEntry_WithLinkedSessions_StartsWithTheFirstSession, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.NeedsSessionDates_OnlyForAnEntryWithSessionsAndAMissingDate]
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnUndatedEntry_WithLinkedSessions_StartsWithTheFirstSession, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.NeedsSessionDates_OnlyForAnEntryWithSessionsAndAMissingDate]
 ```
 
 A linked session dates the end of an entry only when the entry's work is over.
@@ -180,7 +180,7 @@ Enforced at: `RoadmapRollup.InDependencyOrder()`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.BuildPlan_AgreesWithBuild_ForTheSameItem
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.BuildPlan_AgreesWithBuild_ForTheSameItem
 ```
 
 Gathering every item of a plan in one pass answers each item exactly as gathering that item alone does.
@@ -191,7 +191,7 @@ Enforced at: `RoadmapItemRollupBuilder.BuildPlan()`, which builds each item thro
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.RoadmapItemRollupBuilderTests.BuildPlan_AnswersEveryItem_IncludingTheOnesThatGatheredNothing
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.BuildPlan_AnswersEveryItem_IncludingTheOnesThatGatheredNothing
 ```
 
 A plan-wide gathering holds an answer for every item of the plan, and an item that gathered nothing answers empty.
@@ -223,7 +223,7 @@ related: [.devbook/domain/work/domain.md#my-day]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.MyDayTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, unit:dotnet:Backlog.Desktop.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.MyDayTests, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not]
 ```
 
 Whether a task or a plan is in today's My Day is answered by the same rule over its date, today, the day it was finished and the Clear My Day overnight setting.

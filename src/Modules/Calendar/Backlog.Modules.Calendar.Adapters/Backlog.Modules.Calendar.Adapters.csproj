@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Calendar's adapters (local ADR 0074 §2). The Calendar owns no data (local ADR
+    0055 §6): every layer it draws is answered here, over a source's published surface.
+      FileSystem/  the Plans layer and working week over Roadmap's ports, the Tasks layer
+                   over Tasks' ITaskItems (local ADR 0056 §2), and the Events layer over
+                   Events' read contract (local ADR 0055 §2)
+    CalendarAdaptersRegistration is the one call the composition roots make. The
+    sources never see the Calendar, and the Calendar's module sees none of this project.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Calendar.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Calendar.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The ports these adapters answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
+    <!-- The published surfaces the layers are read through. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

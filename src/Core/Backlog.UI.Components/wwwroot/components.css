@@ -29206,6 +29206,13 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     border-color: var(--color-domain-core-line);
 }
 
+/* A composition (local ADR 0073 §6): drawn on the map, but no part of the product.
+   Not dashed: a dashed line already means named and not built. */
+.context-map__card--composition {
+    background: transparent;
+    color: var(--color-text-secondary);
+}
+
 .context-map__card:hover:not([aria-disabled="true"]),
 .context-map__card--active {
     background: var(--color-background-raised);
@@ -29392,6 +29399,11 @@ button.c4-code__record:focus-visible .c4-code__record-title {
 
 .context-map-list__card--core {
     border-top: 3px solid var(--color-domain-core-line);
+}
+
+.context-map-list__card--composition {
+    background: transparent;
+    color: var(--color-text-secondary);
 }
 
 .context-map-list__card:hover:not([aria-disabled="true"]) {

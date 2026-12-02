@@ -19,7 +19,7 @@ related: [.devbook/domain/devbook/domain.md#remark]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.Editing_and_resolving_stamp_the_remark_for_the_next_push, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.An_edit_of_a_remark_that_arrived_from_a_faster_clock_still_lands_after_it, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.A_deletion_of_a_remark_that_arrived_from_a_faster_clock_still_lands_after_it]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.Editing_and_resolving_stamp_the_remark_for_the_next_push, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.An_edit_of_a_remark_that_arrived_from_a_faster_clock_still_lands_after_it, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_deletion_of_a_remark_that_arrived_from_a_faster_clock_still_lands_after_it]
 ```
 
 Editing, resolving or deleting a remark stamps it later than the copy it changed, even when that copy arrived from a device whose clock runs ahead.
@@ -31,7 +31,7 @@ Enforced at: `DevbookAnnotationStore.Edit()`, `SetResolved()` and `Delete()`, th
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.A_newer_version_from_elsewhere_replaces_the_local_one, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.An_older_version_never_replaces_a_newer_local_one_even_one_already_pushed, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.A_newer_version_from_elsewhere_replaces_the_local_one, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.An_older_version_never_replaces_a_newer_local_one_even_one_already_pushed, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
 ```
 
 When two versions of one remark meet, the newer one replaces the other as a whole document, and an older version never replaces a newer one.
@@ -43,7 +43,7 @@ Enforced at: `AnnotationReplicaMerge.Wins()` and `Apply()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.Deleting_a_written_remark_leaves_a_tombstone_for_the_push, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationReplicaMergeTests.A_tombstone_from_elsewhere_deletes_the_local_remark]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.Deleting_a_written_remark_leaves_a_tombstone_for_the_push, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationReplicaMergeTests.A_tombstone_from_elsewhere_deletes_the_local_remark]
 ```
 
 Deleting a remark that has a body leaves a tombstone in its place rather than removing it, so the deletion replicates too.
@@ -54,7 +54,7 @@ Enforced at: `DevbookAnnotationStore.Delete()`, which sets `DeletedAt`; `Annotat
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.A_fresh_remark_is_a_draft_on_the_block_it_was_asked_for, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.A_push_selects_what_changed_after_the_watermark_and_never_a_draft, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.Deleting_a_draft_removes_it_outright]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_fresh_remark_is_a_draft_on_the_block_it_was_asked_for, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.A_push_selects_what_changed_after_the_watermark_and_never_a_draft, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.Deleting_a_draft_removes_it_outright]
 ```
 
 A live remark with an empty body is a draft: it stays on this device and is never replicated, and deleting it leaves no tombstone.
@@ -66,7 +66,7 @@ Enforced at: `DevbookAnnotation.IsDraft`; `DevbookAnnotationStore.ListChangedSin
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_remark_the_service_would_refuse_does_not_hold_back_the_rest, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_remark_longer_than_the_service_stores_does_not_hold_back_the_rest, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_remark_left_out_is_counted_and_named_in_a_warning_that_leaves_out_its_body, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.An_unknown_kind_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.A_branch_past_the_bound_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_remark_the_service_would_refuse_does_not_hold_back_the_rest, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_remark_longer_than_the_service_stores_does_not_hold_back_the_rest, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_remark_left_out_is_counted_and_named_in_a_warning_that_leaves_out_its_body, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.An_unknown_kind_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.AnnotationRecordLimitsTests.A_branch_past_the_bound_is_refused]
 ```
 
 A remark the sync service would refuse is left out of the push, named in a warning without its body, and offered again only after an edit.
@@ -84,7 +84,7 @@ Enforced at: `AnnotationSyncSession.PushAsync()`, through `AnnotationRecordLimit
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.AnnotationSyncSessionTests.A_deleted_remark_is_sent_as_a_tombstone_however_long_it_was]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.AnnotationSyncSessionTests.A_deleted_remark_is_sent_as_a_tombstone_however_long_it_was]
 ```
 
 A tombstone goes to the sync service with an empty body, however long the remark's body was.
@@ -96,7 +96,7 @@ Enforced at: `AnnotationReplicaMerge.ToChange()`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.Each_repository_gets_its_own_file_under_the_storage_folder
+tests: unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.Each_repository_gets_its_own_file_under_the_storage_folder
 ```
 
 A remark is never written into a repository's devbook folders, so a reader can remark on a branch snapshot nobody can write to.
@@ -107,7 +107,7 @@ Enforced at: `DevbookAnnotationStore`, which writes only under its own storage f
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.An_import_never_overwrites_a_remark_the_store_holds, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.An_import_never_brings_back_a_remark_the_person_deleted, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionDevbookAnnotationStoreTests.An_import_writes_only_what_is_absent_and_raises_changed_once]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.An_import_never_overwrites_a_remark_the_store_holds, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.An_import_never_brings_back_a_remark_the_person_deleted, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionDevbookAnnotationStoreTests.An_import_writes_only_what_is_absent_and_raises_changed_once]
 ```
 
 Importing a repository's open review notes writes only remarks the store holds no document for, so a held remark, a tombstone included, stays as it is.
@@ -119,7 +119,7 @@ Enforced at: `DevbookAnnotationStore.ImportIfAbsent()`, which checks and writes 
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookAnnotationStoreTests.An_imported_remark_stamped_in_the_past_is_not_pushed_as_a_new_change
+tests: unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookAnnotationStoreTests.An_imported_remark_stamped_in_the_past_is_not_pushed_as_a_new_change
 ```
 
 An imported remark is never stamped with the store's clock. It carries its review note's date or, when the note states none, the time of the commit that added the chapter. Every device imports under the same id, and a remark stamped in the past is not pushed as a new change.
@@ -139,7 +139,7 @@ related: [.devbook/domain/devbook/domain.md#subject-state]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.A_refused_operation_leaves_the_file_as_it_was_and_says_nothing, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.A_refusal_on_a_subject_with_no_state_creates_no_file, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.DecisionToolsTests.Accepting_with_no_approval_is_refused_not_approved_and_writes_nothing]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_refused_operation_leaves_the_file_as_it_was_and_says_nothing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_refusal_on_a_subject_with_no_state_creates_no_file, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.Accepting_with_no_approval_is_refused_not_approved_and_writes_nothing]
 ```
 
 An operation the rules refuse leaves the subject's state as it was, and the store neither writes nor announces anything.
@@ -197,7 +197,7 @@ Enforced at: `DevbookSubjectRules.SetState()` and `Approve()`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.A_state_set_on_a_copy_from_a_faster_clock_still_lands_after_it
+tests: unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_state_set_on_a_copy_from_a_faster_clock_still_lands_after_it
 ```
 
 Setting a state, approving or accepting stamps the subject's state later than the copy it changed, even when that copy arrived from a device whose clock runs ahead.
@@ -209,7 +209,7 @@ Enforced at: `DevbookSubjectStateStore.Operate()`, through `Stamp()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.A_replicated_state_no_later_than_the_one_held_is_not_written, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.A_later_state_from_elsewhere_replaces_the_local_one_whole, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.An_older_state_never_replaces_a_later_local_one, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.A_replicated_state_no_later_than_the_one_held_is_not_written, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.A_later_state_from_elsewhere_replaces_the_local_one_whole, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.An_older_state_never_replaces_a_later_local_one, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.The_replica_stamp_decides_first_then_the_device_stamp_then_the_device_id]
 ```
 
 When two versions of one subject's state meet, the one stamped later replaces the other as a whole document, and a tie keeps the one held.
@@ -221,7 +221,7 @@ Enforced at: `DevbookSubjectRules.Supersedes()`, which every store's `Apply()` a
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.The_id_is_the_same_on_every_device_for_the_same_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.Another_repository_or_pull_request_is_another_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.An_alias_names_one_repository_whatever_its_case, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectReplicaMergeTests.A_record_filed_under_another_id_than_its_subjects_is_not_taken]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.The_id_is_the_same_on_every_device_for_the_same_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.Another_repository_or_pull_request_is_another_subject, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookSubjectTests.An_alias_names_one_repository_whatever_its_case, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectReplicaMergeTests.A_record_filed_under_another_id_than_its_subjects_is_not_taken]
 ```
 
 On every device a subject's state has the same id, derived from the case-insensitive repository alias and the subject's name. A pulled state filed under any other id is not taken.
@@ -233,7 +233,7 @@ Enforced at: `DevbookSubject.IdFor()`, through `AliasKey()`; `DevbookSubjectRepl
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.DevbookSubjectSyncSessionTests.A_state_the_service_would_refuse_is_left_out_and_named_without_holding_back_the_rest, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.DevbookSubjectSyncSessionTests.A_state_the_service_would_refuse_is_left_out_and_named_without_holding_back_the_rest, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason]
 ```
 
 A state the sync service would refuse stays out of the push, named in a warning, until its state is set again.
@@ -250,7 +250,7 @@ Enforced at: `DevbookSubjectSyncSession.PushAsync()`, through `DevbookSubjectRec
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.Each_repository_keeps_its_own_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookReadOnlyBranchTests.A_debt_records_state_is_set_on_a_branch_and_no_file_changes]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.Each_repository_keeps_its_own_file, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookReadOnlyBranchTests.A_debt_records_state_is_set_on_a_branch_and_no_file_changes]
 ```
 
 A subject's state is never written into a repository's devbook folders or into the devbook database.
@@ -262,7 +262,7 @@ Enforced at: `DevbookSubjectStateStore`, which writes only under its own storage
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.An_import_never_overwrites_a_state_the_store_holds, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionDevbookSubjectStateStoreTests.An_import_writes_only_what_is_absent_and_raises_changed_once]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.An_import_never_overwrites_a_state_the_store_holds, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionDevbookSubjectStateStoreTests.An_import_writes_only_what_is_absent_and_raises_changed_once]
 ```
 
 Importing a repository's default-branch states writes only the states the store holds no document for, so a state already held stays as it is.
@@ -274,7 +274,7 @@ Enforced at: `DevbookSubjectStateStore.ImportIfAbsent()`, which checks and write
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.DevbookSubjectStateStoreTests.An_imported_state_stamped_in_the_past_is_not_pushed_as_a_new_change
+tests: unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookSubjectStateStoreTests.An_imported_state_stamped_in_the_past_is_not_pushed_as_a_new_change
 ```
 
 An imported state is never stamped with the store's clock. It carries the time the repository authored it or, with no record, the time of the commit that added its file.
@@ -307,7 +307,7 @@ Enforced at: `DevbookGraphBuilder.ApplyMeta()`, which keeps `roadmap` as a node 
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.KnowledgeGraphTests.AMissingOrUnreadableEffortIsNull_NotZero
+tests: unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.KnowledgeGraphTests.AMissingOrUnreadableEffortIsNull_NotZero
 ```
 
 A chapter's `effort` that is not a whole number of zero or more, a negative one included, reads as no estimate rather than as zero.

@@ -18,14 +18,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The Dashboard's published surface. ClaudeSpendSource answers its Claude
-         spend port, which is the adapter conforming to a module's language rather
-         than a module reaching for an adapter — the direction ModuleBoundaryTests
-         allows, and the abstractions see nothing back. -->
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
     <!-- The settings people type and the JSON Anthropic answers with are both
          worth testing directly. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.Claude.UnitTests" />

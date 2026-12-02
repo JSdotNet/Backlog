@@ -2,13 +2,14 @@ using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Replication;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -88,6 +89,7 @@ public sealed class SettingsAccountsTests
     /// <summary>Answers the screen's first read at once and holds every later
     /// one until <see cref="Release"/>, so a test can look at the screen while
     /// <c>gh</c> is still thinking.</summary>
+    // Differs from StubGhCliAccountSource: every list after the first waits on a gate.
     private sealed class GatedCliAccounts(IReadOnlyList<GhCliAccount> accounts) : IGhCliAccountSource
     {
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -263,7 +265,7 @@ public sealed class SettingsAccountsTests
     /// panel reloads and lists the binding as unsatisfied — it never reads as the
     /// default.</summary>
     [Fact]
-    public async Task A_binding_pulled_before_its_account_is_listed_as_unsatisfied()
+    public void A_binding_pulled_before_its_account_is_listed_as_unsatisfied()
     {
         using var settings = RenderSettings();
         OpenAccountsTab(settings.Component);
@@ -275,13 +277,11 @@ public sealed class SettingsAccountsTests
         Assert.Null(other.SetAccounts([new GitHubAccount("j-schepers_innobv")]));
         Assert.Null(other.SetRepositories(GitHubSettings.ParseText("spec = innovadis-dev/spec-manager").Repositories));
         Assert.Null(other.SetRepositoryAccount("spec", "j-schepers_innobv"));
-        var registry = await new GitHubSettingsReplication(other).ReadAsync(
-            GitHubReplicaDocument.Registry, TestContext.Current.CancellationToken);
+        var registry = other.ReadReplica(GitHubSharedDocument.Registry);
 
-        var outcome = await new GitHubSettingsReplication(settings.GitHub).ApplyAsync(
-            GitHubReplicaDocument.Registry,
-            registry! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) },
-            TestContext.Current.CancellationToken);
+        var outcome = settings.GitHub.ApplyReplica(
+            GitHubSharedDocument.Registry,
+            registry! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) });
         Assert.Equal(ReplicaOutcome.Taken, outcome);
 
         settings.Component.WaitForAssertion(() =>
@@ -817,7 +817,7 @@ public sealed class SettingsAccountsTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new AzureFoundrySettingsStore(Path.Combine(root, "azure", "azure-foundry.json")));
@@ -839,6 +839,7 @@ public sealed class SettingsAccountsTests
     /// <summary>The <c>gh</c> CLI without the subprocess. It answers with whatever
     /// the test says the machine is signed in to, and never with a token: a
     /// gh-sourced token is fetched per call and is not this panel's business.</summary>
+    // Differs from StubGhCliAccountSource: the accounts are fixed when it is made and no token is ever answered.
     private sealed class StubCliAccounts(IReadOnlyList<GhCliAccount> accounts) : IGhCliAccountSource
     {
         public Task<IReadOnlyList<GhCliAccount>> ListAsync(CancellationToken cancellationToken = default) =>

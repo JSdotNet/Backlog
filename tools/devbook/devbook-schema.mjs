@@ -4,7 +4,7 @@
 // The DDL itself lives in `devbook-schema.sql` beside this file, and this module
 // only reads it. Local ADR 0015 made the desktop app the writer that matters, so
 // the schema now has two writers — this repository's Node tooling and the C#
-// builder in `Backlog.Infrastructure.Devbook` — and one text both of them load:
+// builder in `Backlog.Modules.Devbook.Adapters` — and one text both of them load:
 // the C# assembly embeds the same `.sql` file. ADR 0004's named risk, a schema
 // written in one language and read in another drifting silently, is answered by
 // there being nothing to restate.

@@ -16,7 +16,7 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// record it under an unknown writer.
 /// </para>
 /// </summary>
-internal sealed class ChangeSetTransaction : IAsyncDisposable
+public sealed class ChangeSetTransaction : IAsyncDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly bool _journalled;

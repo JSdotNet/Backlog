@@ -27,7 +27,7 @@ public sealed class GrantTools(McpCallContext call, IAgentGrants? grants = null)
     internal const string RevokeAgent = "revoke_agent";
 
     /// <summary>The group the granting tools are served in: behind no key.</summary>
-    public static BacklogMcpTools.McpToolGroup Group { get; } = new(
+    public static McpToolGroup Group { get; } = new(
         FeatureKey: null,
         typeof(GrantTools),
         [ListAgentRequests, GrantAgent, EditAgentScopes, RevokeAgent]);
@@ -145,7 +145,7 @@ public sealed class GrantTools(McpCallContext call, IAgentGrants? grants = null)
     private static string[] Clean(string[] scopes) => [.. scopes.Select(scope => scope?.Trim() ?? string.Empty)];
 
     private static Exception Refusal(string code, string message) =>
-        RepositoryScope.Failure(Error.Validation("agents." + code.Replace('-', '_'), message));
+        McpFailure.From(Error.Validation("agents." + code.Replace('-', '_'), message));
 }
 
 /// <summary>What <c>list_agent_requests</c> answers.</summary>

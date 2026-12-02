@@ -49,7 +49,7 @@ public static class PackagedAppData
         if (!Directory.Exists(redirectedAppData)) return AppDataAdoption.NothingToAdopt;
 
         var settings = Path.Combine(appData, SettingsFileName);
-        var database = SqliteTaskRepository.DatabasePathFor(appData);
+        var database = SqliteDatabaseFile.PathFor(appData);
 
         // The settings file is the marker adoption writes last, and a database
         // with entries in it is a backlog somebody is using. An empty database
@@ -71,7 +71,7 @@ public static class PackagedAppData
             // reading when the root moved.
             if (RootIsDefault(Path.Combine(redirectedAppData, SettingsFileName), redirectedAppData, appData))
             {
-                var redirectedDatabase = SqliteTaskRepository.DatabasePathFor(redirectedAppData);
+                var redirectedDatabase = SqliteDatabaseFile.PathFor(redirectedAppData);
                 if (File.Exists(redirectedDatabase))
                 {
                     // The empty file from the failed start is taken out of the

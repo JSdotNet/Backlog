@@ -21,6 +21,8 @@ namespace Backlog.ArchitectureTests;
 public sealed partial class DevbookModuleRegistrationTests
 {
     private const string DevbookUi = "src/Modules/Devbook/Backlog.Modules.Devbook.UI";
+    private const string DevbookModule = "src/Modules/Devbook/Backlog.Modules.Devbook";
+    private const string DevbookAdapters = "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters";
 
     private static readonly string[] Heads =
     [
@@ -129,118 +131,88 @@ public sealed partial class DevbookModuleRegistrationTests
     }
 
     /// <summary>
-    /// The first slice of the file IO out of the Devbook UI project: the reader of the
-    /// generated outline and the parse cache it remembers answers in now sit with the
-    /// rest of the database's read side.
+    /// Where each piece the Devbook UI project gave up lives now (issue #738, then
+    /// local ADR 0074 §3). The chapter format is Devbook's language, so its parser,
+    /// heading helpers, chapter reference, sync reading and write guard sit in the
+    /// module's <c>Chapters/</c>, with the remark alert rules in <c>Remarks/</c>. What reads
+    /// or writes a technology sits in the adapters, in a folder named for it: the
+    /// database and its builder in <c>Sqlite/</c>, the code index in <c>Roslyn/</c>,
+    /// and the chapter readers and writers, the document provider, the instruction
+    /// readers, fingerprints, scenarios and the parse cache in <c>FileSystem/</c>. The
+    /// decorator that carries the remark rules to Notifications is a cross-context join, in
+    /// the adapters' <c>Remarks/</c>.
     /// <para>
-    /// That the screen project does no <em>new</em> file IO is not asserted here any
-    /// more. The ratchet this test kept — the Devbook files still allowed to — is
-    /// <see cref="ModuleUiIoTests.AllowedUiIo"/> now, which holds every module's UI
-    /// project to the same rule, so there is one list to shrink rather than two to
-    /// keep in step (issue #741).
+    /// That the screen project does no <em>new</em> file IO is
+    /// <see cref="ModuleUiIoTests.AllowedUiIo"/>'s to hold, for every module's UI
+    /// project (issue #741).
     /// </para>
     /// </summary>
+    [Theory]
+    [InlineData(DevbookModule, "Chapters/DevbookMarkdown.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookChapterRef.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookHeadingDocument.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookChapterHeadings.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookMarkdownBlocks.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookSyncReading.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookSyncMarkdownImport.cs")]
+    [InlineData(DevbookModule, "Chapters/DevbookWriteGuard.cs")]
+    [InlineData(DevbookModule, "Remarks/RemarkAlertRules.cs")]
+    [InlineData(DevbookAdapters, "Remarks/RemarkNotificationStore.cs")]
+    [InlineData(DevbookAdapters, "Remarks/RemarkSubjectProbe.cs")]
+    [InlineData(DevbookAdapters, "Sqlite/DevbookDatabaseBuilder.cs")]
+    [InlineData(DevbookAdapters, "Sqlite/DevbookDatabaseRefresher.cs")]
+    [InlineData(DevbookAdapters, "Sqlite/DevbookIndexReader.cs")]
+    [InlineData(DevbookAdapters, "Roslyn/CSharpCodeReader.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/DevbookFileCache.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterResolver.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterWriter.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookMarkdownRatingWriter.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Documents/DocumentDevbook.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Documents/DocumentDevbookFolder.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionSourceDiscovery.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionFileWalk.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionPathTree.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Instructions/UserContextSources.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Fingerprints/DevbookFingerprint.cs")]
+    [InlineData(DevbookAdapters, "FileSystem/Scenarios/ScenarioPage.cs")]
+    public void Each_piece_the_devbook_ui_gave_up_lives_in_the_module_or_its_adapters(string project, string relativePath)
+    {
+        var name = relativePath.Split('/')[^1];
+
+        Assert.False(
+            File.Exists(Path.Combine([Repository.Root.FullName, .. DevbookUi.Split('/'), name])),
+            $"{name} is back in the Devbook UI project; it belongs in {project}/{relativePath}.");
+        Assert.True(
+            File.Exists(Path.Combine([Repository.Root.FullName, .. project.Split('/'), .. relativePath.Split('/')])),
+            $"{name} is not in {project}/{relativePath}.");
+    }
+
+    /// <summary>
+    /// The project this all used to live in is gone (local ADR 0074 §3): nothing
+    /// under <c>src/Infrastructure</c> is named for the Devbook context.
+    /// </summary>
     [Fact]
-    public void The_devbook_index_reader_and_its_cache_live_in_the_adapter()
+    public void The_devbook_infrastructure_project_is_gone()
     {
-        var adapter = Path.Combine(Repository.Root.FullName, "src", "Infrastructure", "Backlog.Infrastructure.Devbook");
-
-        foreach (var moved in new[] { "DevbookIndexReader.cs", "DevbookFileCache.cs" })
-        {
-            Assert.False(
-                File.Exists(Path.Combine([Repository.Root.FullName, .. DevbookUi.Split('/'), moved])),
-                $"{moved} is back in the Devbook UI project; it belongs in Backlog.Infrastructure.Devbook.");
-            Assert.True(File.Exists(Path.Combine(adapter, moved)), $"{moved} is not in Backlog.Infrastructure.Devbook.");
-        }
-    }
-
-    /// <summary>
-    /// The second slice: a chapter's way on and off the disk. The resolver that finds
-    /// its file, the reader the panels load it through, the writer the editor saves it
-    /// with, the heading helpers every fence write finds its heading with, the rating
-    /// writer the tech/ and ai/ stores set a rating with, and the reference the
-    /// resolver and the writer take. None of them renders anything, so they sit in the
-    /// adapter's <c>Chapters/</c> folder, and the four that open a file left
-    /// <see cref="ModuleUiIoTests.AllowedUiIo"/> with them.
-    /// </summary>
-    [Theory]
-    [InlineData("DevbookChapterRef.cs")]
-    [InlineData("DevbookChapterResolver.cs")]
-    [InlineData("DevbookChapterFileReader.cs")]
-    [InlineData("DevbookChapterWriter.cs")]
-    [InlineData("DevbookHeadingDocument.cs")]
-    [InlineData("DevbookMarkdownRatingWriter.cs")]
-    public void The_devbook_chapter_readers_and_writers_live_in_the_adapter(string moved)
-    {
-        var chapters = Path.Combine(
-            Repository.Root.FullName, "src", "Infrastructure", "Backlog.Infrastructure.Devbook", "Chapters");
+        var old = Path.Combine(Repository.Root.FullName, "src", "Infrastructure", "Backlog.Infrastructure.Devbook");
 
         Assert.False(
-            File.Exists(Path.Combine([Repository.Root.FullName, .. DevbookUi.Split('/'), moved])),
-            $"{moved} is back in the Devbook UI project; it belongs in Backlog.Infrastructure.Devbook.");
-        Assert.True(File.Exists(Path.Combine(chapters, moved)), $"{moved} is not in Backlog.Infrastructure.Devbook/Chapters.");
+            Directory.Exists(old) && Directory.EnumerateFiles(old, "*.cs*", SearchOption.TopDirectoryOnly).Any(),
+            "Backlog.Infrastructure.Devbook is back; the module and its adapters are its home (local ADR 0074 §3).");
     }
 
     /// <summary>
-    /// The third slice: the instructions area's readers. Discovery and the folder walk
-    /// it prunes by, the path tree the comparison's picker is drawn from, and the probe
-    /// of what each host loads from the home directory all read the disk and render
-    /// nothing, so they sit in the adapter's <c>Instructions/</c> folder. The screen
-    /// keeps what it draws: the repository view, the mapping to the picker's tree
-    /// nodes, and the totals the comparison sums.
-    /// </summary>
-    [Theory]
-    [InlineData("InstructionSourceDiscovery.cs")]
-    [InlineData("InstructionFileWalk.cs")]
-    [InlineData("InstructionPathTree.cs")]
-    [InlineData("UserContextSources.cs")]
-    public void The_instruction_source_readers_live_in_the_adapter(string moved)
-    {
-        var instructions = Path.Combine(
-            Repository.Root.FullName, "src", "Infrastructure", "Backlog.Infrastructure.Devbook", "Instructions");
-
-        Assert.False(
-            File.Exists(Path.Combine([Repository.Root.FullName, .. DevbookUi.Split('/'), moved])),
-            $"{moved} is back in the Devbook UI project; it belongs in Backlog.Infrastructure.Devbook.");
-        Assert.True(File.Exists(Path.Combine(instructions, moved)), $"{moved} is not in Backlog.Infrastructure.Devbook/Instructions.");
-    }
-
-    /// <summary>
-    /// The fourth slice: the document-shaped folders, <c>design/</c> and <c>ai/</c>.
-    /// Their provider and parser, and the folder descriptor they are built on, sit in
-    /// the adapter's <c>Documents/</c> folder; the <c>sync</c> reading the provider
-    /// hands a pane went with them into <c>Chapters/</c>, beside the heading helpers
-    /// it is built on, and so did the guard every store's write checks the folder
-    /// with first. The screen keeps the one member that built a UI type,
-    /// <c>DevbookSyncReading.Scope</c>, as an extension of its own. The reading's
-    /// writer is gone: a direction is Backlog's map's now, and nothing writes
-    /// <c>sync</c> into a file.
-    /// </summary>
-    [Theory]
-    [InlineData("Documents", "DocumentDevbook.cs")]
-    [InlineData("Documents", "DocumentDevbookFolder.cs")]
-    [InlineData("Chapters", "DevbookSyncReading.cs")]
-    [InlineData("Chapters", "DevbookWriteGuard.cs")]
-    public void The_document_folder_provider_and_the_sync_reader_live_in_the_adapter(string folder, string moved)
-    {
-        var destination = Path.Combine(
-            Repository.Root.FullName, "src", "Infrastructure", "Backlog.Infrastructure.Devbook", folder);
-
-        Assert.False(
-            File.Exists(Path.Combine([Repository.Root.FullName, .. DevbookUi.Split('/'), moved])),
-            $"{moved} is back in the Devbook UI project; it belongs in Backlog.Infrastructure.Devbook.");
-        Assert.True(File.Exists(Path.Combine(destination, moved)), $"{moved} is not in Backlog.Infrastructure.Devbook/{folder}.");
-    }
-
-    /// <summary>
-    /// What the slices moved must not drag the screen in after it: no file in the
-    /// adapter imports the component library or ASP.NET Core, which is why the
+    /// What moved must not drag the screen in after it: neither the module nor its
+    /// adapters imports the component library or ASP.NET Core, which is why the
     /// sync reading's <c>Scope</c> stayed behind as a UI-side extension.
     /// </summary>
-    [Fact]
-    public void The_devbook_adapter_names_no_ui_namespace()
+    [Theory]
+    [InlineData(DevbookModule)]
+    [InlineData(DevbookAdapters)]
+    public void The_devbook_module_and_adapters_name_no_ui_namespace(string project)
     {
-        var offenders = SourceFiles("src/Infrastructure/Backlog.Infrastructure.Devbook", "*.cs")
+        var offenders = SourceFiles(project, "*.cs")
             .Where(file => file.Text.Contains("Backlog.UI.Components", StringComparison.Ordinal)
                 || file.Text.Contains("Microsoft.AspNetCore", StringComparison.Ordinal))
             .Select(file => file.RelativePath)
@@ -248,7 +220,7 @@ public sealed partial class DevbookModuleRegistrationTests
 
         Assert.True(
             offenders.Count == 0,
-            "Backlog.Infrastructure.Devbook names a UI namespace; keep that code in the Devbook UI project:\n"
+            $"{project} names a UI namespace; keep that code in the Devbook UI project:\n"
             + string.Join('\n', offenders));
     }
 

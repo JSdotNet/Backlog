@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Brain adapters' own suite: the corpus profile Devbook's builder reads the
+    Brain under, the Brain's side of the corpus registry, the readers over the
+    Brain's database, and the Brain's review tool (Mcp/). The devbook tools' Brain scope
+    and capture_note are tested with the devbook tools, in
+    Modules.Devbook.Adapters.UnitTests, which Devbook's internals open to. The older adapter suites stayed where they were written
+    (Infrastructure.FileSystem.UnitTests, Modules.Devbook.Adapters.UnitTests), so
+    their devbook test ids still resolve. The pickup's rules are the module's, tested
+    in Backlog.Modules.Brain.UnitTests.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <!-- DevbookDatabaseBuilder, which builds the Brain databases the readers are
+         tested over. -->
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider, the suite's one fixed clock (SharedTestDoubleTests). -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Modules.Brain.Abstractions" />
+    <Using Include="Backlog.Modules.Devbook.Abstractions" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Contracts.Database" />
+    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
+    <Using Include="Backlog.Modules.Devbook.Chapters" />
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
+  </ItemGroup>
+
+</Project>

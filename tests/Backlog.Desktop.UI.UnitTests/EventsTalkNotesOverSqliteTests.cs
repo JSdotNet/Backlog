@@ -1,7 +1,7 @@
-using Backlog.Infrastructure.Brain;
-using Backlog.Infrastructure.FileSystem.Inbox;
+using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Inbox;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Inbox;

@@ -254,7 +254,7 @@ public sealed class DeviceOutboxTests
             Assert.False(entry.Refused);
             Assert.False(entry.IsParked);
         });
-        Assert.Equal(Backlog.Infrastructure.Sync.SyncCompatibility.UpdateRequiredMessage, outbox.Entries[0].LastError);
+        Assert.Equal(Backlog.Modules.Sync.Adapters.SyncCompatibility.UpdateRequiredMessage, outbox.Entries[0].LastError);
     }
 
     /// <summary>A service rolled back to a version this app matches gets what was
@@ -272,7 +272,7 @@ public sealed class DeviceOutboxTests
         await EnqueueCaptureAsync(outbox, "Book the room");
 
         deployed = "0.1.0";
-        clock.Advance(Backlog.Infrastructure.Sync.SyncCompatibility.VerdictWindow);
+        clock.Advance(Backlog.Modules.Sync.Adapters.SyncCompatibility.VerdictWindow);
         await outbox.WhenIdleAsync();
 
         Assert.Empty(outbox.Entries);
@@ -284,9 +284,9 @@ public sealed class DeviceOutboxTests
     /// <paramref name="serviceVersion"/>, for an app at 0.1.63.</summary>
     private static HttpClient OutdatedPipeline(FakeTimeProvider clock, ScriptedInboxService service, Func<string> serviceVersion)
     {
-        var compatibility = new Backlog.Infrastructure.Sync.SyncCompatibility(new Backlog.Infrastructure.Sync.SyncAppVersion("0.1.63"), clock);
+        var compatibility = new Backlog.Modules.Sync.Adapters.SyncCompatibility(new Backlog.Modules.Sync.Adapters.SyncAppVersion("0.1.63"), clock);
 
-        return new HttpClient(new Backlog.Infrastructure.Sync.SyncCompatibilityHandler(compatibility)
+        return new HttpClient(new Backlog.Modules.Sync.Adapters.SyncCompatibilityHandler(compatibility)
         {
             InnerHandler = new VersionedServiceHandler(service, serviceVersion)
         })

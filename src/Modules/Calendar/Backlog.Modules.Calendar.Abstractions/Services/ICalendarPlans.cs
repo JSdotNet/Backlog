@@ -10,7 +10,7 @@ namespace Backlog.Modules.Calendar.Abstractions.Services;
 /// <para>
 /// A port on the Calendar's own surface rather than a reference to Roadmap Planning, the
 /// shape <c>IRoadmapPlanIntake</c> takes: this module asks its own port, and an
-/// infrastructure adapter that may see both contexts answers it through Roadmap's own
+/// adapter in Backlog.Modules.Calendar.Adapters that may see both contexts answers it through Roadmap's own
 /// abstractions — never its storage. The windows are the ones the roadmap draws, and a
 /// window started here is placed by the roadmap's own import placement, so nothing in the
 /// Calendar sizes a window. Whether the plans are shown is the Calendar's own view

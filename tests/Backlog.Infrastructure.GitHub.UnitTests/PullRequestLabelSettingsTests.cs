@@ -1,6 +1,5 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Infrastructure.GitHub.UnitTests;
@@ -132,29 +131,28 @@ public sealed class PullRequestLabelSettingsTests : IDisposable
     }
 
     [Fact]
-    public async Task Changing_the_filter_gives_the_registry_document_a_new_version()
+    public void Changing_the_filter_gives_the_registry_document_a_new_version()
     {
         var store = Configured();
-        var replication = new GitHubSettingsReplication(store);
-        var before = (await replication.ReadAsync(GitHubReplicaDocument.Registry, TestContext.Current.CancellationToken))!.UpdatedAt;
+        var before = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
         Assert.Null(store.SetPullRequestLabels("backlog", ["frontend"]));
 
-        var after = (await replication.ReadAsync(GitHubReplicaDocument.Registry, TestContext.Current.CancellationToken))!.UpdatedAt;
+        var after = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
         Assert.True(after > before);
     }
 
     [Fact]
-    public async Task The_filter_travels_to_a_paired_device_in_the_registry_document()
+    public void The_filter_travels_to_a_paired_device_in_the_registry_document()
     {
         var a = Configured("a");
         var b = Store("b");
         Assert.Null(a.SetPullRequestLabels("backlog", ["frontend"]));
 
-        var copy = await new GitHubSettingsReplication(a).ReadAsync(GitHubReplicaDocument.Registry, TestContext.Current.CancellationToken);
+        var copy = a.ReadReplica(GitHubSharedDocument.Registry);
         Assert.NotNull(copy);
 
-        var outcome = await new GitHubSettingsReplication(b).ApplyAsync(GitHubReplicaDocument.Registry, copy, TestContext.Current.CancellationToken);
+        var outcome = b.ApplyReplica(GitHubSharedDocument.Registry, copy);
 
         Assert.Equal(ReplicaOutcome.Taken, outcome);
         Assert.Equal(["frontend"], b.Current.Find("backlog")!.PullRequestLabels);

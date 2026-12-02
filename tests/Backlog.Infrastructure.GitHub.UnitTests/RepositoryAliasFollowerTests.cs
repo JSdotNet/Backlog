@@ -1,8 +1,6 @@
 using System.Text.Json;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -473,7 +471,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
 
     // --- Helpers ---------------------------------------------------------------------
 
-    private sealed record DeviceUnderTest(GitHubSettingsStore Store, IGitHubSettingsReplication Replication, FakeTimeProvider Clock);
+    private sealed record DeviceUnderTest(GitHubSettingsStore Store, FakeTimeProvider Clock);
 
     /// <summary>One device; asking for the same name again is that device after a
     /// restart.</summary>
@@ -485,7 +483,7 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
             () => _temp.Combine(name, "workspace"),
             clock);
 
-        return new DeviceUnderTest(store, new GitHubSettingsReplication(store), clock);
+        return new DeviceUnderTest(store, clock);
     }
 
     private async Task<RepositoryAliasFollower> StartedAsync(DeviceUnderTest device, params FakeAliasKeyedStore[] stores)
@@ -507,13 +505,16 @@ public sealed class RepositoryAliasFollowerTests : IDisposable
     /// <summary>The key the follower keeps a local store's cursor under.</summary>
     private static string KeyOf<T>() => typeof(T).FullName!;
 
-    private static async Task Carry(DeviceUnderTest from, DeviceUnderTest to)
+    /// <summary>The registry carried from one device to the other the way the sync
+    /// client carries it: read off one store, serialized, and offered to the other.</summary>
+    private static Task Carry(DeviceUnderTest from, DeviceUnderTest to)
     {
-        var copy = await from.Replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation);
+        var copy = from.Store.ReadReplica(GitHubSharedDocument.Registry);
         Assert.NotNull(copy);
 
-        var travelled = JsonSerializer.Deserialize<GitHubReplicaCopyDto>(JsonSerializer.Serialize(copy))!;
-        await to.Replication.ApplyAsync(GitHubReplicaDocument.Registry, travelled, Cancellation);
+        var travelled = JsonSerializer.Deserialize<GitHubSharedCopy>(JsonSerializer.Serialize(copy))!;
+        to.Store.ApplyReplica(GitHubSharedDocument.Registry, travelled);
+        return Task.CompletedTask;
     }
 
     private void WriteRegistry(string device, string json)

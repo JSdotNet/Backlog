@@ -39,8 +39,8 @@ The badge's read:
   and reads it for every linked session id (`:1294-1305`).
 - `LinkedSessionStates` answers it at timestamps depth, through
   `AgentSessionQuery.Newest.TimestampsOnly()`
-  (`src/Infrastructure/Backlog.Infrastructure.FileSystem/Tasks/LinkedSessionStates.cs:31,45`).
-  `TasksCrossContextAdapterRegistration.cs:34` registers it.
+  (`src/Modules/Work/Backlog.Modules.Work.Adapters/FileSystem/LinkedSessionStates.cs:31,45`).
+  `WorkAdaptersRegistration.cs:118` registers it.
 
 The side panel's read:
 
@@ -70,7 +70,7 @@ that ADR left it so, naming it as a follow-up.
 | Component | Role |
 | --- | --- |
 | `Backlog.Modules.Work.Abstractions` | Publishes `ILinkedSessionStates`. |
-| `Backlog.Infrastructure.FileSystem/Tasks/LinkedSessionStates.cs` | Answers the port from the session record. |
+| `Backlog.Modules.Work.Adapters/FileSystem/LinkedSessionStates.cs` | Answers the port from the session record. |
 | `Backlog.Modules.Work.UI/Tasks/TasksDesktopState.cs` | Reads the port for the task row's badge. |
 | `Backlog.Desktop.UI/ShellGoals/` | `WorkInProgressReader`, `LinkedWorkSection.razor` and `WorkLinksProjection` read and draw the side panel. |
 

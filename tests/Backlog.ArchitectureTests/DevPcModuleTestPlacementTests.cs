@@ -10,9 +10,9 @@ namespace Backlog.ArchitectureTests;
 /// the shell, the other module screens and their composition, so a change to the
 /// tools pane rebuilt and reran the whole of that suite. The files that test only
 /// <c>Backlog.Modules.DevPc.Abstractions</c> and <c>Backlog.Modules.DevPc.UI</c>
-/// (with the adapter in <c>Backlog.Infrastructure.DevPc</c> behind the pane) live in
+/// (with the adapter in <c>Backlog.Modules.DevPc.Adapters</c> behind the pane) live in
 /// a test project of their own now. The adapter's own tests are
-/// <c>Backlog.Infrastructure.DevPc.UnitTests</c> (<see cref="DevPcAdapterTests"/>),
+/// <c>Backlog.Modules.DevPc.Adapters.UnitTests</c> (<see cref="DevPcAdapterTests"/>),
 /// and the Dev PC tests that need the desktop shell or the harness composition stay
 /// where they were.</para>
 /// </summary>
@@ -125,7 +125,7 @@ public class DevPcModuleTestPlacementTests
         }
 
         var referenced = Repository.ReferencedProjectNames(project);
-        foreach (var covered in new[] { "Backlog.Modules.DevPc.Abstractions", "Backlog.Modules.DevPc.UI", "Backlog.Infrastructure.DevPc" })
+        foreach (var covered in new[] { "Backlog.Modules.DevPc.Abstractions", "Backlog.Modules.DevPc.UI", "Backlog.Modules.DevPc.Adapters" })
         {
             Assert.Contains(covered, referenced, StringComparer.OrdinalIgnoreCase);
         }

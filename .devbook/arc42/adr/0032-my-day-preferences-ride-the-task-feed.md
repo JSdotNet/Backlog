@@ -153,8 +153,8 @@ sync see one value.
 ```meta
 ```
 
-**Pull.** `TaskReplicaMerge`
-(`src/Infrastructure/Backlog.Infrastructure.Sync/TaskReplicaMerge.cs`) hands each
+**Pull.** `TaskFeedMerge`
+(`src/Modules/Sync/Backlog.Modules.Sync.Adapters/TaskFeedMerge.cs`) hands each
 `my-day-preferences` document to the port before it reads a local task. Without
 the port, the document counts as Skipped. The port applies ADR 0018's stamp rules:
 

@@ -58,7 +58,7 @@ reaches this ground. No typed options class exists and nothing calls
   but it is a choice: the Key Vault the template provisions is not consulted,
   and `docs/deployment/sync.md#the-device-token-signing-key` records why.
 - **The desktop heads bind one section too.** `SpecManagerOptions` binds
-  `SpecManager` (`BaseUrl`), owned by `Backlog.Infrastructure.SpecManager`: both
+  `SpecManager` (`BaseUrl`), owned by `Backlog.Modules.Work.Adapters/SpecManager`: both
   desktop heads hand their configuration to the shared desktop composition, which
   binds it and validates it on start, so `SpecManager__BaseUrl` points a harness at
   a local spec-manager. The MAUI head has no generic host to run the start
@@ -71,7 +71,7 @@ reaches this ground. No typed options class exists and nothing calls
 - **The installed desktop app is the one host that takes another host's
   address from outside service discovery.** `https+http://sync` resolves only
   under an AppHost run, and the shipped MSIX is never launched that way, so
-  `Backlog.Infrastructure.Sync/SyncServiceEndpoint.cs` resolves the sync
+  `Backlog.Modules.Sync.Adapters/SyncServiceEndpoint.cs` resolves the sync
   address per client: the URL entered on Settings → Devices (kept per machine
   in `%LocalAppData%\Backlog\sync-service.json`), then `BACKLOG_SYNC_URL` —
   the variable the mobile head already honoured when run standalone — then the

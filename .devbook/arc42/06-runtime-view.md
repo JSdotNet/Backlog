@@ -604,7 +604,7 @@ sequenceDiagram
     participant Phone as Phone (note page)
     participant Outbox as SQLite Outbox
     participant Sync as Sync Service
-    participant Merge as Desktop task sync<br/>(TaskReplicaMerge)
+    participant Merge as Desktop task sync<br/>(TaskFeedMerge)
     participant Events as Events<br/>(IEventAttachmentRequests)
     participant Worker as KnowledgeEventSyncWorker
 

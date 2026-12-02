@@ -1,5 +1,5 @@
-using Backlog.Infrastructure.Devbook.Chapters;
-using Backlog.Infrastructure.Devbook.Fingerprints;
+using Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints;
+using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
 
 namespace Backlog.Desktop.UI.Devbook;

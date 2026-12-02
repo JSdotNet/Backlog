@@ -14,7 +14,7 @@
     project.
 
     The readers that answer the port are not here: they are
-    Backlog.Infrastructure.Sessions, composed by the hosts, and this project is a
+    Backlog.Modules.Sessions.Adapters, composed by the hosts, and this project is a
     screen and nothing else — it opens no file and starts no process.
   -->
   <PropertyGroup>

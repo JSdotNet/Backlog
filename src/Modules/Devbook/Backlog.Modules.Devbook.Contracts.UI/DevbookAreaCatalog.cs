@@ -1,5 +1,6 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Infrastructure.GitHub;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
 

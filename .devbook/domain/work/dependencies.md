@@ -36,7 +36,7 @@ meet.
   and switches auto-merge through the same port (local
   [ADR 0042 §4](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#4-tasks-reads-pull-requests-through-its-own-port)).
   The port is shaped like `ILinkedSessionStates`. The adapter is
-  `LinkedPullRequestStates`, under `Infrastructure.FileSystem/Tasks/`.
+  `LinkedPullRequestStates`, under `Work.Adapters/FileSystem/`.
   - Work keeps its own small record: the state, the verdict's label and tone, and
     for a merge the base and default branch.
   - That a pull request merged is Repositories' fact, read through the port's `Kept` from the first frame.
@@ -72,8 +72,10 @@ meet.
 - **Devbook:** A plan resolves the chapters an item references directly
   (`knowledge_refs`) and those whose `roadmap` list names its tag. It reads their
   registered effort on the read path, and never writes a chapter or owns an effort value.
-- **Sync:** The feed moves through the sync service, and `TaskReplicaMerge` lives in
-  `Backlog.Infrastructure.Sync`. Sync stores the document without reading it. What a
+- **Sync:** The feed moves through the sync service. Work answers Sync's
+  `ITaskReplication` in `Backlog.Modules.Work.Adapters/Sync`, and `TaskReplicaMerge` in
+  `Backlog.Modules.Work` decides whether a pulled copy replaces the local task. Sync
+  stores the document without reading it. What a
   task is, and how a pulled copy merges into the local store, stay with Work
   ([Multi-device sync](features.md#multi-device-sync)).
 

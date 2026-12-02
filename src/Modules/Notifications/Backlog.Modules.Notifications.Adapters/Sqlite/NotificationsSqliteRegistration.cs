@@ -1,0 +1,28 @@
+using Backlog.Infrastructure.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Modules.Notifications.Adapters.Sqlite;
+
+/// <summary>Notifications' store in <c>backlog.db</c> (local ADR 0039 §3).</summary>
+public static class NotificationsSqliteRegistration
+{
+    /// <summary>Where Notifications' table is set up among the others: after the
+    /// Inbox's.</summary>
+    public const int BootstrapOrder = 400;
+
+    /// <summary>Registers the notifications this desktop owns — one row per notification,
+    /// its accepted answer kept there until its handler takes it — rooted at
+    /// <paramref name="rootDirectory"/>, and its table's bootstrap.</summary>
+    public static IServiceCollection AddNotificationsSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(rootDirectory);
+
+        services.AddSqliteBootstrap(new SqliteBootstrap("notifications", BootstrapOrder, [SqliteNotificationRepository.Schema]));
+
+        services.AddSingleton<INotificationRepository>(sp =>
+            new RootedSqliteNotificationRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
+
+        return services;
+    }
+}

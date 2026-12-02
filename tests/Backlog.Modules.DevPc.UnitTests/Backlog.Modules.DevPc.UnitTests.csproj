@@ -12,10 +12,11 @@
          .tools catalog format under its abstractions' namespace, which almost
          every file here speaks. -->
     <Using Include="Backlog.Modules.DevPc.Abstractions" />
-    <!-- And its adapter's namespace: DevToolService in its catalog-only
-         configuration, the Claude desktop config and the command lines the
-         application tests check. -->
-    <Using Include="Backlog.Infrastructure.DevPc" />
+    <!-- And the module's and its adapter's namespaces: the Claude desktop
+         config and the command lines the application tests check, and
+         DevToolService in its catalog-only configuration. -->
+    <Using Include="Backlog.Modules.DevPc" />
+    <Using Include="Backlog.Modules.DevPc.Adapters" />
   </ItemGroup>
 
   <ItemGroup>
@@ -23,8 +24,11 @@
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <!-- The tools adapter, for the pane and Ask AI tests that read a real catalog
          through it and the application tests over its command lines; the
-         adapter's own tests are Backlog.Infrastructure.DevPc.UnitTests. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
+         adapter's own tests are Backlog.Modules.DevPc.Adapters.UnitTests. -->
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <!-- The workspace task store a tools test builds its pane over. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <!-- The workspace settings and task stores the catalog-only configuration
          resolves the per-PC config from, and the store the tools view
          preferences persist the open tab in. -->

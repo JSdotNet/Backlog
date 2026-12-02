@@ -1,6 +1,4 @@
 using System.Diagnostics;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Ports;
 using Microsoft.Azure.Cosmos;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -47,29 +45,32 @@ namespace Backlog.Infrastructure.Cosmos;
 /// adapter pays this; the client itself is a singleton all of them resolve.
 /// </para>
 /// </summary>
-internal sealed class CosmosContainerHandle
+public sealed class CosmosContainerHandle
 {
     private readonly IServiceProvider _services;
     private readonly Lazy<Container> _container;
-    private readonly string _unavailableMessage;
+    private readonly Func<Exception?, Exception> _unavailable;
 
     /// <param name="services">Where the <see cref="CosmosClient"/> singleton is
     /// resolved from, on first use rather than now.</param>
     /// <param name="databaseName">The database, from <see cref="CosmosOptions"/>.</param>
     /// <param name="containerName">The container, from <see cref="CosmosOptions"/>.</param>
-    /// <param name="unavailableMessage">What a caller is told when the container
-    /// cannot be resolved — safe to show a person, and naming which store it
-    /// was so the message on a 503 says something.</param>
+    /// <param name="unavailable">The failure a caller is told when the container
+    /// cannot be resolved or the account has not answered, given the cause when
+    /// there is one. The adapter's own: it names which store it was, in words
+    /// safe to show a person, and is coded the way the port it answers says a
+    /// missing store is.</param>
     public CosmosContainerHandle(
         IServiceProvider services,
         string databaseName,
         string containerName,
-        string unavailableMessage)
+        Func<Exception?, Exception> unavailable)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(unavailable);
 
         _services = services;
-        _unavailableMessage = unavailableMessage;
+        _unavailable = unavailable;
         _container = new Lazy<Container>(() =>
         {
             var ambient = Activity.Current;
@@ -90,8 +91,8 @@ internal sealed class CosmosContainerHandle
         }, LazyThreadSafetyMode.PublicationOnly);
     }
 
-    /// <summary>The container, once the account has answered — or the coded
-    /// 503 within the readiness budget when it has not. Every operation goes
+    /// <summary>The container, once the account has answered — or the adapter's
+    /// unavailable failure within the readiness budget when it has not. Every operation goes
     /// through this rather than <see cref="Container()"/>: resolving a container
     /// does no IO, so on its own it never notices an account that is not there,
     /// and the operation that does notice waits a minute to say so. See
@@ -99,7 +100,7 @@ internal sealed class CosmosContainerHandle
     public async ValueTask<Container> ContainerAsync(CancellationToken cancellationToken)
     {
         await _services.GetRequiredService<CosmosAccountGate>()
-            .WaitUntilReachable(_unavailableMessage, cancellationToken)
+            .WaitUntilReachable(_unavailable, cancellationToken)
             .ConfigureAwait(false);
 
         return Container();
@@ -107,17 +108,17 @@ internal sealed class CosmosContainerHandle
 
     /// <summary>The container, resolved once. A failure to build it is the
     /// store not being reachable, which is the ordinary state of the first
-    /// minutes of a local run, so it goes out as the coded 503 rather than as
-    /// whatever the SDK threw.</summary>
+    /// minutes of a local run, so it goes out as the adapter's unavailable
+    /// failure rather than as whatever the SDK threw.</summary>
     public Container Container()
     {
         try
         {
             return _container.Value;
         }
-        catch (Exception failure) when (failure is not SyncReplicaException)
+        catch (Exception failure)
         {
-            throw new SyncReplicaException(SyncErrorCodes.ReplicaUnavailable, _unavailableMessage, failure);
+            throw _unavailable(failure);
         }
     }
 }

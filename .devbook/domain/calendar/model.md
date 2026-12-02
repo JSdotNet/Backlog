@@ -135,7 +135,7 @@ classDiagram
   Work, which decides whether to take it and where the window ends. The
   Events layer writes nothing.
 - The ports live in `Backlog.Modules.Calendar.Abstractions` and belong to the Calendar.
-  Adapters under `Infrastructure.FileSystem/Calendar/` answer them: `TasksCalendarTasks`
+  Adapters under `Backlog.Modules.Calendar.Adapters/FileSystem/` answer them: `TasksCalendarTasks`
   over Tasks' published contract, or `NoCalendarTasks` in a host without Tasks;
   `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` over Work; and
   `EventsCalendarEvents` over Events' read contract, or `NoCalendarEvents` in a host

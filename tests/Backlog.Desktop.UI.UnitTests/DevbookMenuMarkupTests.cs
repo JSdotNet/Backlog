@@ -76,14 +76,14 @@ public sealed class DevbookMenuTreeViewTests
     {
         using var context = new BunitContext();
         var root = BuildDomainTree();
-        var file = Backlog.Infrastructure.Devbook.Scenarios.ScenarioPageParser.ParseFile(
+        var file = Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioPageParser.ParseFile(
             "# Specs\n\n## Done\n\n```meta\ntype: scenario\n```\n\n### Done\n- **Then** it is done\n\n" +
             "## Undone\n\n```meta\ntype: scenario\n```\n\n### Undone\n- **Then** it is undone\n",
             ".devbook/domain/intake/specs/spec.md");
         var catalog = new DevbookScenarioCatalog(
         [
-            new DevbookScenario(file.Scenarios[0], "intake/specs/spec.md", "00000000", null, Backlog.Infrastructure.Devbook.Scenarios.ScenarioState.Passed, "unused"),
-            new DevbookScenario(file.Scenarios[1], "intake/specs/spec.md", "00000000", null, Backlog.Infrastructure.Devbook.Scenarios.ScenarioState.NeverRun, "unused")
+            new DevbookScenario(file.Scenarios[0], "intake/specs/spec.md", "00000000", null, Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioState.Passed, "unused"),
+            new DevbookScenario(file.Scenarios[1], "intake/specs/spec.md", "00000000", null, Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios.ScenarioState.NeverRun, "unused")
         ]);
 
         var component = context.Render<DevbookMenuTreeView>(parameters => parameters

@@ -1,6 +1,7 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Inbox;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
@@ -22,6 +23,7 @@ using Microsoft.Extensions.Time.Testing;
 
 using TaskChange = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange;
 using TaskPayload = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskPayload;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -293,8 +295,8 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskReplicaMerge(tasks, _provider.GetRequiredService<IInboxIntake>(), notes: notes),
-                tasks,
+                new TaskFeedMerge(new TaskReplication(tasks), _provider.GetRequiredService<IInboxIntake>(), notes: notes),
+                new TaskReplication(tasks),
                 _state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 clock,

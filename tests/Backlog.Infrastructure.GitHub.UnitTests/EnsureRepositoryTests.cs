@@ -1,8 +1,7 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Sync.Abstractions.Services;
 
 using Microsoft.Extensions.Time.Testing;
+using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
@@ -26,8 +25,6 @@ public sealed class EnsureRepositoryTests : IDisposable
     private static readonly DateTimeOffset Morning = new(2026, 10, 7, 9, 0, 0, TimeSpan.Zero);
 
     private readonly TemporaryDirectory _temp = new("ensure-repository-tests");
-
-    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     private string WorkspaceRoot => _temp.Combine("workspace");
 
@@ -120,23 +117,22 @@ public sealed class EnsureRepositoryTests : IDisposable
     /// of the shared registry: nothing is sent to the paired devices for it.
     /// </summary>
     [Fact]
-    public async Task Moving_the_clone_directory_does_not_restamp_the_shared_registry()
+    public void Moving_the_clone_directory_does_not_restamp_the_shared_registry()
     {
         var clock = new FakeTimeProvider(Morning);
         var store = Store(clock);
-        var replication = new GitHubSettingsReplication(store);
         Assert.Null(store.EnsureRepository(Seed(Clone("old"))));
-        var stamped = (await replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt;
+        var stamped = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
         clock.Advance(TimeSpan.FromHours(1));
         var shared = 0;
-        replication.Changed += () => shared++;
+        store.SharedDocumentChanged += () => shared++;
 
         Assert.Null(store.EnsureRepository(Seed(Clone("new"))));
 
         Assert.Equal(Clone("new"), store.Current.Find("JSdotNet/Backlog")!.CloneDirectory);
         Assert.Equal(0, shared);
-        Assert.Equal(stamped, (await replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt);
+        Assert.Equal(stamped, store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt);
     }
 
     /// <summary>
@@ -175,23 +171,21 @@ public sealed class EnsureRepositoryTests : IDisposable
     /// <see cref="GitHubSettingsStore.Changed"/>, which every open screen reloads on.
     /// </summary>
     [Fact]
-    public async Task An_unchanged_ensure_does_not_restamp_the_registry_or_announce_a_change()
+    public void An_unchanged_ensure_does_not_restamp_the_registry_or_announce_a_change()
     {
         var clock = new FakeTimeProvider(Morning);
         var store = Store(clock);
-        var replication = new GitHubSettingsReplication(store);
         Assert.Null(store.EnsureRepository(Seed()));
-        var stamped = (await replication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt;
+        var stamped = store.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt;
 
         clock.Advance(TimeSpan.FromHours(1));
         var restarted = Store(clock);
-        var restartedReplication = new GitHubSettingsReplication(restarted);
         var announced = 0;
         restarted.Changed += () => announced++;
 
         Assert.Null(restarted.EnsureRepository(Seed()));
 
         Assert.Equal(0, announced);
-        Assert.Equal(stamped, (await restartedReplication.ReadAsync(GitHubReplicaDocument.Registry, Cancellation))!.UpdatedAt);
+        Assert.Equal(stamped, restarted.ReadReplica(GitHubSharedDocument.Registry)!.UpdatedAt);
     }
 }

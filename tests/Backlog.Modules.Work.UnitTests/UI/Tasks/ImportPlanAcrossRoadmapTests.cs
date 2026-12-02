@@ -1,10 +1,12 @@
+using Backlog.Modules.Calendar.Adapters;
+using Backlog.Modules.Work.Adapters;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Infrastructure.FileSystem.Calendar;
-using Backlog.Infrastructure.FileSystem.Roadmap;
+using Backlog.Modules.Calendar.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
@@ -59,8 +61,8 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         services.AddTasksModule();
         services.AddRoadmapModule();
         services.AddWorkJoins();
-        services.AddRoadmapCrossContextAdapters();
-        services.AddCalendarCrossContextAdapters();
+        services.AddWorkAdapters();
+        services.AddCalendarAdapters();
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }

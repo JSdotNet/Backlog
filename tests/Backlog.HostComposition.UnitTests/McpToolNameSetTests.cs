@@ -1,0 +1,90 @@
+using Backlog.Desktop.UI.Mcp;
+
+namespace Backlog.HostComposition.UnitTests;
+
+/// <summary>
+/// The MCP tool names the channel serves, pinned.
+/// <para>
+/// Each context's tool group moved out of <c>Backlog.Infrastructure.Mcp</c> into that
+/// context's <c>.Adapters/Mcp</c>, and the channel now composes them (local ADR 0074 §2). A
+/// tool name is a wire contract with every skill, hook and flow that calls it, and a stored
+/// value the ADR's §6 keeps unchanged — so a group left out of the composition, or a name
+/// spelled differently on the way, would be a tool that silently stops answering. This list
+/// is the set the server published before the move, written out rather than read off the
+/// catalog: a test that compared the catalog with itself would assert nothing.
+/// </para>
+/// </summary>
+public class McpToolNameSetTests
+{
+    private static readonly string[] Pinned =
+    [
+        // Work: the backlog, the tracker and the planned work.
+        "list_entries", "get_plan_items",
+        "find_item", "read_item", "transition", "set_blocked", "comment", "link_change", "link_session",
+        "create_item", "set_devbook_references", "list_devbook_references",
+        "get_planned_work", "get_roadmap",
+
+        // Notifications: the change journal's two, and notify, ask and their answers.
+        "list_change_sets", "propose_restore",
+        "notify", "ask", "get_answer", "close",
+
+        // Devbook: chapters and notes, the Brain's capture and reviews, the decision
+        // operations and the sync directions.
+        "list_knowledge_contexts", "read_knowledge_chapter", "list_annotations", "resolve_annotation",
+        "capture_note", "list_brain_reviews",
+        "devbook_get_state", "devbook_set_state", "devbook_list_notes", "devbook_post_note", "devbook_resolve_note",
+        "list_sync_directions",
+
+        // Sessions: the inventory, the delivery surface, usage, schedules, the queue and the
+        // check-in.
+        "list_sessions",
+        "open_dashboard", "start_run", "record_prompt", "set_run_context", "update_stage", "finish_run",
+        "list_runs", "get_run",
+        "list_run_usage",
+        "report_schedule_run",
+        "claim_session_request", "mark_session_request", "list_session_requests",
+        "claim_delivery", "mark_delivery", "list_deliveries",
+        "check_in",
+
+        // Goals: impediments and goals.
+        "raise_impediment", "set_impediment_state", "link_to_impediment", "unlink_from_impediment",
+        "list_goals", "read_iterations", "create_goal", "update_goal", "attach_to_goal", "detach_from_goal",
+        "delete_goal",
+
+        // Inbox and Events.
+        "list_inbox_items", "read_inbox_item", "archive_inbox_item", "capture_to_inbox",
+        "add_knowledge_event",
+
+        // The channel's own: the surface windows and the agent grants.
+        "open_window",
+        "request_access", "list_agent_requests", "grant_agent", "edit_agent_scopes", "revoke_agent",
+    ];
+
+    [Fact]
+    public void The_channel_serves_exactly_the_pinned_tool_names()
+    {
+        Assert.Equal(
+            Pinned.Order(StringComparer.Ordinal),
+            BacklogMcpTools.ToolNames.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void No_tool_name_is_published_twice()
+    {
+        Assert.Equal(
+            BacklogMcpTools.ToolNames.Count,
+            BacklogMcpTools.ToolNames.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+    }
+
+    /// <summary>The scope table names every pinned tool but <c>request_access</c>, which no
+    /// scope serves (local ADR 0058 §5): a tool dropped from its module's scopes would reach
+    /// no grant.</summary>
+    [Fact]
+    public void Every_pinned_tool_but_the_requester_has_a_scope()
+    {
+        Assert.All(
+            Pinned.Where(name => !McpToolScopes.RequesterTools.Contains(name)),
+            name => Assert.NotNull(McpToolScopes.ScopeOf(name)));
+        Assert.Equal(["request_access"], McpToolScopes.RequesterTools);
+    }
+}

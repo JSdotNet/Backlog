@@ -58,7 +58,7 @@ folder deliberately **excludes `_archify/`**:
 
 - `DevbookFolderSource.PrepareContentAsync` fetches
   `Subtree(<folder>)` with `Exclude("_archify")`
-  (`src/Infrastructure/Backlog.Infrastructure.FileSystem/Workspace/DevbookFolderSource.cs`,
+  (`src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/FileSystem/DevbookFolderSource.cs`,
   `RenderedArtifactsFolder`).
 - The reason given beside the constant is sound: rendered artifacts are hundreds
   of kilobytes each, were the bulk of the old archive, and were the reason it was
@@ -85,7 +85,7 @@ branch-sourced diagram, which is also why it was not caught.
 | Component | Role |
 |---|---|
 | `Backlog.Modules.Devbook.UI` — `ArchifyDiagramArtifacts` | Answers `IDiagramArtifactSource`; reads disk directly, unaware of the source kind. |
-| `Backlog.Infrastructure.FileSystem` — `DevbookFolderSource` | Owns the lazy snapshot and the `_archify` exclusion. |
+| `Backlog.Modules.Devbook.Adapters` — `DevbookFolderSource` | Owns the lazy snapshot and the `_archify` exclusion. |
 | `Backlog.UI.Components` — `DiagramView` | Renders the artifact or the mermaid fallback; has no "fetching" state for artifacts. |
 | `IDevbookFolderSource.PrepareContentAsync` | The port that can fetch explicit relative paths on demand — the mechanism the fix needs, already present. |
 

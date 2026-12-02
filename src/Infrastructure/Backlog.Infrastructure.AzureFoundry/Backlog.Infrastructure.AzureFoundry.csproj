@@ -3,9 +3,8 @@
   <!--
     Cross-cutting Azure Foundry adapter. Keeps model endpoint settings,
     API-key storage, and chat-completion HTTP details out of UI and modules.
-    It also answers the Inbox's plan-drafter port, which is why it sees that
-    module's published surface: an adapter looking at an abstractions project
-    is the ordinary direction, and the abstractions see nothing back.
+    It sees no module (local ADR 0074 §1): the adapters that answer the Inbox's
+    and the Insights' ports over these clients live in those modules' .Adapters.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.AzureFoundry</RootNamespace>
@@ -21,10 +20,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- The Dashboard's published surface, for the same reason: the spend adapter
-         under Dashboard/ answers its Azure Foundry spend port from the cost client. -->
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>
