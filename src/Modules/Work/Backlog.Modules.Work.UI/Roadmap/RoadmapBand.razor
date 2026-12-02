@@ -107,6 +107,7 @@
                                  CollapsedGroups="@ViewPreferences.CollapsedGroups"
                                  OnCollapsedChanged="ViewPreferences.SetCollapsedGroups"
                                  SelectedId="@_selectedId"
+                                 Highlighted="@_view.PickedBy(_selectedId)"
                                  OnBarSelected="Select"
                                  OnBarAction="ActOnBarAsync"
                                  BusyActionId="@_acting"
@@ -484,11 +485,26 @@
         _planSessions.Changed += OnPlanSessionsChanged;
         _ = _planSessions.RefreshAsync();
 
+        // The Goals band (local ADR 0075 §4), read in process from Work's own goals,
+        // stand-up and impediments. Each resolved optionally: a host that composes none
+        // draws no band and marks no bar.
+        _standUp = Services.GetService(typeof(IStandUp)) as IStandUp;
+        _goals = Services.GetService(typeof(IGoals)) as IGoals;
+        _impediments = Services.GetService(typeof(IImpediments)) as IImpediments;
+        _iterations = Services.GetService(typeof(IIterationSettings)) as IIterationSettings;
+        if (_goals is not null) _goals.Changed += OnGoalsChanged;
+        if (_impediments is not null) _impediments.Changed += OnGoalsChanged;
+        if (_iterations is not null) _iterations.Changed += OnGoalsChanged;
+
         // Opening the roadmap is one of the two moments the keep-up projection stores
         // what it moved; the plan is read after it, so the bars are the stored windows.
         await KeepUpWithWorkAsync();
         await Load();
         _loaded = true;
+
+        // A goals reading that landed after Load drew the chart but before it counted
+        // as loaded was kept and not drawn: draw it now.
+        _view = Drawn();
         SelectPendingPlan();
     }
 
@@ -615,18 +631,88 @@
     /// Completed switch, with each item's bar action and the waiting mark of each plan
     /// with a session request open.</summary>
     private RoadmapTimelineModel Drawn() =>
-        RoadmapPlanView.WithSessionWaits(
-            RoadmapPlanView.WithActions(
-                RoadmapPlanView.From(
-                    _plan,
-                    Configured(),
-                    _rollups,
-                    _forecast,
-                    showArchived: _showArchived?.Shown ?? false,
-                    hideFinished: !_completedShown),
-                OnOpenTasks.HasDelegate),
+        RoadmapGoalsBand.With(
+            RoadmapPlanView.WithSessionWaits(
+                RoadmapPlanView.WithActions(
+                    RoadmapPlanView.From(
+                        _plan,
+                        Configured(),
+                        _rollups,
+                        _forecast,
+                        showArchived: _showArchived?.Shown ?? false,
+                        hideFinished: !_completedShown),
+                    OnOpenTasks.HasDelegate),
+                _plan.Items,
+                _planSessions.OpenFor),
             _plan.Items,
-            _planSessions.OpenFor);
+            _rollups,
+            _goalsReading);
+
+    // --- The Goals band (local ADR 0075 §4) ---------------------------------
+
+    private IStandUp? _standUp;
+    private IGoals? _goals;
+    private IImpediments? _impediments;
+    private IIterationSettings? _iterations;
+
+    /// <summary>What the Goals band was last drawn from; empty until read, and for good
+    /// where the host composes no stand-up.</summary>
+    private RoadmapGoalsReading _goalsReading = RoadmapGoalsReading.Empty;
+
+    /// <summary>How many readings were started, so one overtaken by a later one is dropped.</summary>
+    private int _goalsReadings;
+
+    /// <summary>
+    /// Reads the band afresh: the Stand-up Reading's goals — the reading the Goals view
+    /// draws — what each goal holds, and the open impediments. A failed or refused read
+    /// keeps the last reading, logged and not shown: the plan on screen is right without
+    /// the band.
+    /// </summary>
+    private async Task ReadGoalsAsync()
+    {
+        if (_standUp is null) return;
+
+        var reading = ++_goalsReadings;
+
+        try
+        {
+            if (await _standUp.ReadAsync() is not Ok<StandUpDto>(var standUp)) return;
+
+            // A refused list keeps what the last reading held, so a goal never redraws as
+            // holding nothing because one read failed.
+            IReadOnlyList<GoalDto> goals = _goals is null
+                ? []
+                : await _goals.ListAsync() is Ok<IReadOnlyList<GoalSummaryDto>>(var listed)
+                    ? [.. listed.Select(summary => summary.Goal)]
+                    : _goalsReading.Attachments;
+            IReadOnlyList<ImpedimentDto> impediments = _impediments is null
+                ? []
+                : await _impediments.ListAsync() is Ok<IReadOnlyList<ImpedimentDto>>(var open)
+                    ? open
+                    : _goalsReading.Impediments;
+
+            if (reading != _goalsReadings) return;
+            _goalsReading = new RoadmapGoalsReading(standUp.Goals, goals, impediments);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            LogGoalsNotRead(Log, exception);
+        }
+    }
+
+    /// <summary>A goal, an impediment or the iteration changed: the band is read again.</summary>
+    private void OnGoalsChanged() => _ = InvokeAsync(RefreshGoalsAsync);
+
+    /// <summary>Reads the band again and, once the chart is on screen, draws it from that
+    /// reading and the plan as it was last read.</summary>
+    private async Task RefreshGoalsAsync()
+    {
+        await ReadGoalsAsync();
+        if (!_loaded) return;
+
+        _view = Drawn();
+        StateHasChanged();
+    }
 
     public void Dispose()
     {
@@ -637,6 +723,9 @@
         if (_showArchived is not null) _showArchived.Changed -= OnShowArchivedChanged;
         _planSessions.Changed -= OnPlanSessionsChanged;
         _planSessions.Dispose();
+        if (_goals is not null) _goals.Changed -= OnGoalsChanged;
+        if (_impediments is not null) _impediments.Changed -= OnGoalsChanged;
+        if (_iterations is not null) _iterations.Changed -= OnGoalsChanged;
     }
 
     // --- Queue a plan session (local ADR 0038) -----------------------------
@@ -715,6 +804,11 @@
         // Each item's action on the bar that ends it: Open in Tasks where tasks carry it
         // and the shell can show them, Complete where nothing does.
         (_rollups, _forecast) = (rollups, forecast);
+
+        // The goals are read with the plan, so a task written moves their counts too —
+        // not awaited: the stand-up asks GitHub about pull requests, and the plan is
+        // drawn without waiting for that. A reading that lands at once is drawn with it.
+        _ = RefreshGoalsAsync();
         _view = Drawn();
 
         _imported = await ImportedPlans.ListAsync();
@@ -873,6 +967,10 @@
     {
         _selectedId = barId;
 
+        // A goal's span or landing marker opens no editor: a due day is changed in the
+        // goal's own editor. Selecting the span picks out its plans.
+        if (RoadmapGoalsBand.IsGoal(barId)) return;
+
         var id = RoadmapPlanView.NodeIdOf(barId);
         if (id is null) return;
 
@@ -920,6 +1018,9 @@
     /// </summary>
     private void PlaceHere(RoadmapSlot slot)
     {
+        // The Goals band is read-only (local ADR 0075 §4): nothing is placed on a goal's row.
+        if (RoadmapGoalsBand.IsGoalRow(slot.RowId)) return;
+
         if (slot.Kind == RoadmapRowKind.Milestones)
         {
             AddADate();
