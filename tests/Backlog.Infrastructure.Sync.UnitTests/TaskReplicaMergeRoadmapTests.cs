@@ -148,7 +148,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         Assert.NotEqual(plan.Id, pace.Id);
         Assert.Equal(Morning, plan.UpdatedAt);
         Assert.Null(plan.DeletedAt);
-        Assert.Equal("roadmap-plan", plan.Task.Type);
+        Assert.Equal("work-plan", plan.Task.Type);
         Assert.Equal("planning-pace", pace.Task.Type);
         Assert.Equal(PlanJson, plan.Task.ContentMd);
         Assert.Equal("Roadmap plan", plan.Task.Title);
@@ -182,11 +182,11 @@ public sealed class TaskReplicaMergeRoadmapTests
     }
 
     [Fact]
-    public void Both_plan_kinds_read_as_the_plan_and_the_old_one_is_still_written()
+    public void Both_plan_kinds_read_as_the_plan_and_the_new_one_is_written()
     {
-        // Two steps (local ADR 0073 §10): read both from this build, write the new one only
-        // once no paired device runs a build without that read.
-        Assert.Equal("roadmap-plan", RoadmapReplicaDocuments.TypeOf(RoadmapReplicaDocument.Plan));
+        // The second of two steps (local ADR 0073 §10): every paired device reads both, so
+        // the new token is written and the old one is still read from a replica that kept it.
+        Assert.Equal("work-plan", RoadmapReplicaDocuments.TypeOf(RoadmapReplicaDocument.Plan));
         Assert.Equal(RoadmapReplicaDocument.Plan, RoadmapReplicaDocuments.KindOf("work-plan"));
         Assert.Equal(RoadmapReplicaDocument.Plan, RoadmapReplicaDocuments.KindOf("roadmap-plan"));
         Assert.Equal(RoadmapReplicaDocument.Pace, RoadmapReplicaDocuments.KindOf("planning-pace"));

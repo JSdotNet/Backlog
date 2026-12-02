@@ -93,8 +93,9 @@ public sealed record ContextMapElement(string Slug, string ElementId);
 /// <summary>
 /// The context map as the Domain view's Context map page reads it (local ADR 0047):
 /// from the C4 workspace (<see cref="ContextMaps.FromWorkspace"/>, devbook contract
-/// 39), each line keeping the DDD pattern its relationship names; or from a
-/// <c>context-map.md</c> (<see cref="ContextMaps.Read"/>): the contexts of its Mermaid
+/// 39), each line keeping the DDD pattern its relationship names; or, when a
+/// repository still below contract 39 keeps one, from its <c>context-map.md</c>
+/// (<see cref="ContextMaps.Read"/>): the contexts of its Mermaid
 /// fence, classified by the Subdomain landscape table, the lines between them, and the
 /// published-languages and strategic-rules chapters as written, with no pattern name
 /// from an edge label kept.
@@ -162,8 +163,8 @@ public sealed record ContextMap(
 }
 
 /// <summary>Reads <see cref="ContextMap"/> out of the C4 workspace
-/// (<see cref="FromWorkspace"/>), or out of a <c>context-map.md</c> from before
-/// devbook contract 39 (<see cref="Read"/>).</summary>
+/// (<see cref="FromWorkspace"/>), or out of the <c>context-map.md</c> a repository
+/// still below devbook contract 39 keeps (<see cref="Read"/>).</summary>
 public static partial class ContextMaps
 {
     /// <summary>The map <paramref name="markdown"/> writes. <paramref name="sources"/>
