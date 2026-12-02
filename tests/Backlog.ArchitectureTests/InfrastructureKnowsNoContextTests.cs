@@ -83,13 +83,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Cosmos", "Backlog.Modules.Sync.Abstractions",
             "The Cosmos replica stores move to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
 
-        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Brain.Abstractions", "The Brain project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Devbook.Abstractions", "The Brain project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Inbox.Abstractions", "The Brain project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Events.Abstractions", "The Brain project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Brain", "Backlog.Modules.Devbook.Adapters", "The Brain project leaves — " + BrainMove + "."),
-
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
         ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Inbox.Abstractions", FileSystemReason),
@@ -134,7 +127,7 @@ public class InfrastructureKnowsNoContextTests
 
     /// <summary>
     /// Today's context names inside infrastructure. A row is a whole project
-    /// (<c>Backlog.Infrastructure.Brain</c>), which covers every folder and
+    /// (<c>Backlog.Infrastructure.Sync</c>), which covers every folder and
     /// namespace in it; a project's topmost context folder
     /// (<c>Backlog.Infrastructure.Sqlite/Events</c>), which covers the folders and
     /// namespaces under it; or a namespace no folder explains
@@ -142,21 +135,25 @@ public class InfrastructureKnowsNoContextTests
     /// </summary>
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
-        ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 
         ("Backlog.Infrastructure.Cosmos/Notifications", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
         ("Backlog.Infrastructure.Cosmos/Sessions", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
     ];
 
-    /// <summary>The <c>.Adapters</c> edges §4 does not allow yet. A move that creates one
-    /// either keeps to §4 or adds a row here.</summary>
+    /// <summary>The <c>.Adapters</c> references §4 forbids that a move left behind.
+    /// A move that creates an adapters project either keeps to §4 or adds a row here.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions =
     [
         ("Backlog.Modules.Work.Adapters", "Backlog.Modules.Devbook.Adapters",
             "The roadmap rollup reads the devbook database's nodes through Devbook's DevbookDatabase, as it did from "
             + "FileSystem before " + FileSystemFoldersMove + "; " + CloseTheRatchet + " publishes a Devbook.Abstractions "
             + "port for them rather than keep the row."),
+        ("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Adapters",
+            "The Brain's database location, refresher watch and note readers still read the Brain's corpus database "
+            + "through Devbook's registry and DevbookDatabase; " + BrainMove + " moved only the corpus profile to "
+            + "Devbook's .Abstractions, so " + CloseTheRatchet + " publishes a corpus-database read surface rather "
+            + "than keep the row."),
     ];
 
     /// <summary>No module references an adapter or a technology today, so nothing

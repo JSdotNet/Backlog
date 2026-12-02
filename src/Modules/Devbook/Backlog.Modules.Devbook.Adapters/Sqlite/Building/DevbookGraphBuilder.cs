@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
+using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Markdown;
 
 using Backlog.Modules.Devbook.Chapters;

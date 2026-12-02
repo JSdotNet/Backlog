@@ -547,9 +547,9 @@ public class WebHarnessHostTests
         Assert.Equal(
             "EventsTaskTarget",
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventTaskTarget>().GetType().Name);
-        Assert.IsType<Backlog.Infrastructure.Brain.EventsBrainNotes>(
+        Assert.IsType<Backlog.Modules.Brain.Adapters.EventsBrainNotes>(
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventBrainNotes>());
-        Assert.IsType<Backlog.Infrastructure.Brain.EventsTalkNotes>(
+        Assert.IsType<Backlog.Modules.Brain.Adapters.EventsTalkNotes>(
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventTalkNotes>());
     }
 

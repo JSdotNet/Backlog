@@ -119,7 +119,7 @@ The system SHALL remove an event the person confirms removing, unless it holds a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_note_that_is_there_opens_in_the_devbook_and_a_moved_one_reads_missing, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_note_that_moved_shows_as_missing_with_the_title_it_had, integration:dotnet:Backlog.Infrastructure.Brain.UnitTests.EventsBrainNotesTests.A_note_that_moved_is_left_out_though_the_database_still_names_it]
+tests: [integration:dotnet:Backlog.Modules.Events.UnitTests.EventsScreenTests.A_linked_note_that_is_there_opens_in_the_devbook_and_a_moved_one_reads_missing, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneLinkTests.A_note_that_moved_shows_as_missing_with_the_title_it_had, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.EventsBrainNotesTests.A_note_that_moved_is_left_out_though_the_database_still_names_it]
 ```
 
 The system SHALL show a linked Brain note that is no longer at its path as missing.

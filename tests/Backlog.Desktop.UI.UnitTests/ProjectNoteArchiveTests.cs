@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.Adapters.FileSystem;
 using Backlog.Modules.Work.Abstractions.Plans;
