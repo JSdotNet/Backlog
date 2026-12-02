@@ -745,7 +745,6 @@
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.SpecManager": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Infrastructure.Sync": "[1.0.0, )",
           "Backlog.Modules.Brain.UI": "[1.0.0, )",
           "Backlog.Modules.Calendar": "[1.0.0, )",
           "Backlog.Modules.Calendar.UI": "[1.0.0, )",
@@ -767,6 +766,7 @@
           "Backlog.Modules.Repositories": "[1.0.0, )",
           "Backlog.Modules.Repositories.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
           "Backlog.Modules.Work.Adapters": "[1.0.0, )"
         }
@@ -781,7 +781,6 @@
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sync": "[1.0.0, )",
           "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Calendar.UI": "[1.0.0, )",
           "Backlog.Modules.Capture.Abstractions": "[1.0.0, )",
@@ -802,6 +801,7 @@
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.UI": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sync.UI": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.UI": "[1.0.0, )",
@@ -824,7 +824,6 @@
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Infrastructure.Sync": "[1.0.0, )",
           "Backlog.Modules.Capture": "[1.0.0, )",
           "Backlog.Modules.Capture.Adapters": "[1.0.0, )",
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
@@ -832,6 +831,7 @@
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )",
           "ModelContextProtocol.AspNetCore": "[2.4.0, )"
         }
@@ -952,25 +952,6 @@
           "Microsoft.Extensions.Logging": "[11.0.0, )"
         }
       },
-      "backlog.infrastructure.sync": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "Microsoft.Extensions.Http": "[11.0.0, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
-          "Polly.Core": "[8.9.1, )",
-          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
-        }
-      },
       "backlog.infrastructure.web": {
         "type": "Project",
         "dependencies": {
@@ -980,7 +961,7 @@
       "backlog.mobile.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Infrastructure.Sync": "[1.0.0, )",
+          "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
@@ -1355,12 +1336,30 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.sync.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",
+          "Polly.Core": "[8.9.1, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
+        }
+      },
       "backlog.modules.sync.ui": {
         "type": "Project",
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.Sync": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
@@ -1384,6 +1383,7 @@
         "dependencies": {
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )"
         }
       },

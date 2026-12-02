@@ -2,7 +2,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// <c>AddSessionSyncClient</c> (see <c>SyncClientRegistration</c> in
-/// <c>Backlog.Infrastructure.Sync</c>) has two preconditions a host can satisfy
+/// <c>Backlog.Modules.Sync.Adapters</c>) has two preconditions a host can satisfy
 /// only by writing another line, and getting either wrong is invisible until the
 /// app is running.
 ///

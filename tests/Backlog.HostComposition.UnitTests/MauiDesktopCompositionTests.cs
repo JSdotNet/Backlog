@@ -13,7 +13,7 @@ using Backlog.Infrastructure.FileSystem.Insights;
 using Backlog.Infrastructure.FileSystem.Roadmap;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
@@ -111,12 +111,12 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Type[] rootResolved =
         [
             typeof(TaskSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Sessions.SessionSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Annotations.AnnotationSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.KnowledgeEvents.KnowledgeEventSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Notifications.NotificationSyncWorker),
-            typeof(Backlog.Infrastructure.Sync.Notifications.NotificationNudgeListener),
+            typeof(Backlog.Modules.Sync.Adapters.Sessions.SessionSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.Annotations.AnnotationSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),
             typeof(BackupWorker),
             typeof(Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker),
             typeof(Backlog.Modules.Notifications.Services.NotificationsStartup),
@@ -160,7 +160,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         using var provider = BuildMauiShaped(validateScopes: true);
 
-        var session = provider.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationSyncSession>();
+        var session = provider.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncSession>();
 
         Assert.Same(provider.GetRequiredService<Backlog.SharedKernel.IPairedDevices>(), session.PairedDevices);
         Assert.Same(provider.GetRequiredService<Backlog.SharedKernel.Mcp.IMcpAuditLog>(), session.AuditLog);
@@ -406,7 +406,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
                 null, null, null, null, null, null, null, null, null, null, null,
                 [], [], [], [], [], []));
 
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync(
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
             [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
@@ -441,7 +441,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             new Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.MyDayPreferencesCopyDto(
                 """{"updatedAt":"2026-10-15T08:00:00Z","clearsOvernight":false}""", stamp));
 
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync(
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
             [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
@@ -499,7 +499,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             new Backlog.Modules.Goals.Abstractions.DataTransferObjects.IterationSettingsCopyDto(
                 """{"updatedAt":"2026-10-20T08:00:00Z","length":"two-weeks","twoWeekStart":"2026-10-19"}""", stamp));
 
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync(
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
             [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
@@ -535,16 +535,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         var features = provider.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>();
         Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, false));
-        var held = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync([record], ct);
+        var held = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         // Kept in the head's per-installation folder, so a restart before the area is on again
         // still applies it.
-        var store = provider.GetRequiredService<Backlog.Infrastructure.Sync.KnowledgeEvents.IHeldAttachmentRequestStore>();
+        var store = provider.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.IHeldAttachmentRequestStore>();
         Assert.Equal(change.Id, Assert.Single(store.ReadAll()).Id);
         Assert.True(File.Exists(_temp.Combine("held-attachment-requests.json")));
 
         Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, true));
-        var merged = await provider.GetRequiredService<TaskReplicaMerge>().ApplyAsync([record], ct);
+        var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         Assert.Equal(0, held.Applied);
         Assert.Equal(1, merged.Applied);

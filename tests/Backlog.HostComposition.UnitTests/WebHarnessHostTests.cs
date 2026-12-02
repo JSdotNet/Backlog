@@ -54,7 +54,7 @@ public class WebHarnessHostTests
 
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Infrastructure.Sync.TaskSyncSession>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ public class WebHarnessHostTests
 
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Infrastructure.Sync.TaskSyncWorker>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncWorker>());
     }
 
     /// <summary>
@@ -94,7 +94,7 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Infrastructure.Sync.TaskSyncSession>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxIntake>());
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxCaptureOutbox>());
     }
@@ -350,7 +350,7 @@ public class WebHarnessHostTests
             harness.Services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookAnnotationStore>());
         Assert.IsType<Backlog.Desktop.UI.PullRequests.PullRequestSubjects>(
             harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionPullRequestStates>());
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Infrastructure.Sync.PairingSubjects>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.PairingSubjects>());
     }
 
     /// <summary>
@@ -630,13 +630,13 @@ public class WebHarnessHostTests
 
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Infrastructure.Sync.DevicePairingClient>());
-        Assert.Null(scope.ServiceProvider.GetService<Backlog.Infrastructure.Sync.TaskSyncSession>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Sync.Adapters.DevicePairingClient>());
+        Assert.Null(scope.ServiceProvider.GetService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
 
         // And no loop either, which is the same statement: the worker comes with
         // the session, and a phone with no local task database has nothing for
         // either of them to replicate.
-        Assert.Null(scope.ServiceProvider.GetService<Backlog.Infrastructure.Sync.TaskSyncWorker>());
+        Assert.Null(scope.ServiceProvider.GetService<Backlog.Modules.Sync.Adapters.TaskSyncWorker>());
     }
 
     /// <summary>
@@ -656,7 +656,7 @@ public class WebHarnessHostTests
         var data = HandlerChain(handlers.CreateHandler(nameof(Backlog.Mobile.UI.Services.CloudSyncClient)));
 
         Assert.DoesNotContain(upload, handler => handler is Microsoft.Extensions.Http.Resilience.ResilienceHandler);
-        Assert.Contains(upload, handler => handler is Backlog.Infrastructure.Sync.SyncAuthenticationHandler);
+        Assert.Contains(upload, handler => handler is Backlog.Modules.Sync.Adapters.SyncAuthenticationHandler);
         Assert.Contains(data, handler => handler is Microsoft.Extensions.Http.Resilience.ResilienceHandler);
     }
 

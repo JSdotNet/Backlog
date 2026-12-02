@@ -241,12 +241,12 @@ Enforced at: `ReceiveCapture`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.TaskReplicaMergeCaptureTests.A_captures_person_tag_arrives_as_its_person_and_its_body_as_its_body
+tests: unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeCaptureTests.A_captures_person_tag_arrives_as_its_person_and_its_body_as_its_body
 ```
 
 On the replica, the capture's person travels as the one `@name` tag on its document; the sync service refuses any other tag that reads as a person.
 
-Enforced at: `InboxEndpoints.OutOfBounds`, `TaskReplicaMerge.ToCapture`
+Enforced at: `InboxEndpoints.OutOfBounds`, `TaskFeedMerge.ToCapture`
 
 ### Invariant: A resent capture is the same capture
 

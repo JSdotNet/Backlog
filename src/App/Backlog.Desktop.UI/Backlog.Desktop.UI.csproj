@@ -135,7 +135,7 @@
          is running, and what it last did - the same arrangement the shell already
          has with the GitHub, Claude and Azure Foundry adapters. The Devices page
          that drives them went to Backlog.Modules.Sync.UI. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The read-only MCP tool classes and the table saying which feature key
          each group answers to. Referenced for the registration under Extensions/
          that both MCP hosts call; no screen in this project reads a tool. The

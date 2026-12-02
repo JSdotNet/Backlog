@@ -18,7 +18,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <strong>It lives beside the local readers and takes nothing but this module's
 /// own abstractions.</strong> That is the whole of what merging two catalogs
 /// needs, and it is the reason this half of the composition is here while the
-/// replicated source is in <c>Backlog.Infrastructure.Sync</c>: producing a session
+/// replicated source is in <c>Backlog.Modules.Sync.Adapters</c>: producing a session
 /// from a wire record needs the Sync context's published surface, and
 /// <c>ModuleBoundaryTests</c> forbids a module UI consuming another module's
 /// abstractions. Splitting it this way leaves each half where its dependencies

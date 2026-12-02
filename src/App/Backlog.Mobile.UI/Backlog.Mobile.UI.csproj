@@ -25,7 +25,7 @@
     <!-- The shell asks whether this device is paired before it shows any tab,
          and pairs it when it is not. Both hosts register the
          credential store behind that port; the screen only asks. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
+    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
   </ItemGroup>
 
 </Project>

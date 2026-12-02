@@ -106,7 +106,7 @@ related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sy
 The .NET wrapper over the Windows Data Protection API (DPAPI).
 
 - **Used for** — every credential the app stores, under `CurrentUser` scope:
-  - `DpapiDeviceCredentialStore` in `Backlog.Infrastructure.Sync` seals the
+  - `DpapiDeviceCredentialStore` in `Backlog.Modules.Sync.Adapters` seals the
     device's registration. It holds a registration credential only for a device
     without a [Device key](../domain/sync/domain.md#device-key), and the desktop
     head's key lives in CNG instead (local ADR 0058 §2). On the desktop head the

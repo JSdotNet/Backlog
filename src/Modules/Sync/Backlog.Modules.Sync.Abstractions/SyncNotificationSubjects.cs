@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Abstractions;
 /// when the code is issued — never by the code, which is a secret for its ten minutes.
 /// Plain strings, because this project may not see the Notifications context's
 /// abstractions (<c>ModuleBoundaryTests</c>); <c>PairingSubjects</c> in
-/// <c>Backlog.Infrastructure.Sync</c> builds the subject from these.
+/// <c>Backlog.Modules.Sync.Adapters</c> builds the subject from these.
 /// </para>
 /// </summary>
 public static class SyncNotificationSubjects

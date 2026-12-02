@@ -53,7 +53,7 @@ Enforced at: `ClaudeTranscripts.Newest()`, `CompositeAgentSessionSource.GetSessi
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.ReplicatedAgentSessionSourceTests.State_is_derived_from_the_timestamp_and_goes_stale_on_its_own, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentSessionSourceTests.A_live_file_that_has_gone_quiet_is_stalled]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.ReplicatedAgentSessionSourceTests.State_is_derived_from_the_timestamp_and_goes_stale_on_its_own, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.AgentSessionSourceTests.A_live_file_that_has_gone_quiet_is_stalled]
 ```
 
 A session's `Session State` is worked out from the evidence on every reading, and is never stored or sent.
@@ -133,7 +133,7 @@ Enforced at: `AgentSessionCatalog`, whose rows `AgentSessionViews.Of()` narrows 
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_agents_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.Activity_is_matched_on_the_agent_and_the_id_together]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_agents_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Activity_is_matched_on_the_agent_and_the_id_together]
 ```
 
 A session is identified by its agent and its session id together, never by the session id alone.
@@ -145,7 +145,7 @@ Enforced at: `SessionRecordKey.For()` (`{machine}:{agent}:{session}`), which `In
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.An_appended_record_is_stamped_with_the_scopes_machine, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_machines_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Re_appending_a_session_replaces_that_machines_record, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.The_pushed_body_names_no_machine_id, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.A_replicated_session_is_never_pushed]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.An_appended_record_is_stamped_with_the_scopes_machine, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_machines_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Re_appending_a_session_replaces_that_machines_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_names_no_machine_id, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_replicated_session_is_never_pushed]
 ```
 
 A session record is written only by the environment that gathered it, and a record that arrived through sync is never pushed again.
@@ -157,7 +157,7 @@ Enforced at: `SessionRecordKey.For()`, which leads the key with the machine id; 
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.The_pushed_body_carries_exactly_the_whitelisted_fields, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.The_pushed_body_carries_no_working_folder, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.A_session_with_human_turns_travels_with_their_instants_only]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_carries_exactly_the_whitelisted_fields, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_carries_no_working_folder, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_session_with_human_turns_travels_with_their_instants_only]
 ```
 
 A replicated session record carries exactly the fields in [the published list](domain.md#session-log) and nothing else, so no prompt, tool output or file content ever leaves the machine.
@@ -169,7 +169,7 @@ Enforced at: the `SessionRecord` wire contract, which only `SessionRecordMapping
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
 ```
 
 A session's archived flag, scheduled task and sidebar title never leave the machine, are never kept on its session record, and are never carried by a Recorded or Replicated answer.
@@ -302,7 +302,7 @@ Enforced at: `ClaudeDesktopSessionReader` (an absent `isArchived` reads null), `
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.SessionSyncSessionTests.A_session_with_human_turns_travels_with_their_instants_only
+tests: unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_session_with_human_turns_travels_with_their_instants_only
 ```
 
 A session keeps only the instant of each human turn, never what the person typed.
@@ -1020,7 +1020,7 @@ Enforced at: `WaitingQuestions.Close()`, `QuestionRelay.CloseAsync()` (each noti
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.An_answer_from_a_paired_device_reaches_the_hook_and_records_its_device, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.An_answer_from_a_paired_device_nobody_polls_for_becomes_the_managers_delivery, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.An_answer_from_a_device_not_paired_now_is_dropped_and_audited, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.A_device_that_cannot_be_checked_throws_so_the_answer_is_replayed, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.RosterPairedDevicesTests.A_device_listed_once_and_then_gone_is_revoked, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.RosterPairedDevicesTests.A_device_never_listed_is_unknown, unit:dotnet:Backlog.Infrastructure.Sync.UnitTests.NotificationSyncTests.A_reply_from_a_device_not_paired_now_is_rejected_and_the_question_can_be_answered_again]
+tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.An_answer_from_a_paired_device_reaches_the_hook_and_records_its_device, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.An_answer_from_a_paired_device_nobody_polls_for_becomes_the_managers_delivery, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.An_answer_from_a_device_not_paired_now_is_dropped_and_audited, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayDeviceTests.A_device_that_cannot_be_checked_throws_so_the_answer_is_replayed, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.RosterPairedDevicesTests.A_device_listed_once_and_then_gone_is_revoked, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.RosterPairedDevicesTests.A_device_never_listed_is_unknown, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_from_a_device_not_paired_now_is_rejected_and_the_question_can_be_answered_again]
 ```
 
 The owner's notification exchange rejects a reply from a device not paired now before it is accepted, so the question's notification stays answerable ([A reply comes from a device paired now](../notifications/domain.invariants.md#invariant-a-reply-comes-from-a-device-paired-now)). The relay's check below is defence in depth.

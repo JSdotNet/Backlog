@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using System.Net;
 using System.Text;
@@ -8,7 +9,7 @@ using Backlog.Infrastructure.FileSystem.Roadmap;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
@@ -381,8 +382,8 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskReplicaMerge(tasks, roadmap: roadmap),
-                tasks,
+                new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap),
+                new TaskReplication(tasks),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 new FakeTimeProvider(DateTimeOffset.UtcNow),

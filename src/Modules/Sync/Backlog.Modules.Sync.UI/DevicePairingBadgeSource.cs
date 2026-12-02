@@ -1,4 +1,4 @@
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Sync.UI;

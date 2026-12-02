@@ -26,7 +26,7 @@ public sealed partial class DesktopSyncAppDataIsolationTests
     public void No_sync_path_is_composed_under_a_literal_Backlog_folder()
     {
         var files = new[] { Path.Combine(Repository.Root.FullName, "src", "App", "Backlog.Desktop", "MauiProgram.cs") }
-            .Concat(SourceUnder("src", "Infrastructure", "Backlog.Infrastructure.Sync"))
+            .Concat(SourceUnder("src", "Modules", "Sync", "Backlog.Modules.Sync.Adapters"))
             // The shared composition both desktop heads call, which is where the
             // sync stores are registered from the paths the head hands it.
             .Concat(SourceUnder("src", "App", "Backlog.Desktop.Composition"))

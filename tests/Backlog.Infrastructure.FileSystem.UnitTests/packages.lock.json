@@ -614,6 +614,7 @@
         "dependencies": {
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work": "[1.0.0, )"
         }
       },

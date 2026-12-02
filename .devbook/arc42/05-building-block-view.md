@@ -185,7 +185,7 @@ graph TB
       FileSystem["Infrastructure.FileSystem\n(InboxBacklogTarget, InboxEventTarget,\nEventsTaskTarget, EventsCalendarEvents,\nRoadmapCalendarPlans, TasksCalendarTasks,\nbackups)"]
       BrainInfra["Infrastructure.Brain\n(EventsBrainNotes)"]
       DevbookInfra["Infrastructure.Devbook\n(devbook database in app storage)"]
-      SyncClient["Infrastructure.Sync\n(Sync Client, optional)"]
+      SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
       Mcp["Infrastructure.Mcp\n(MCP server, loopback only)"]
       CaptureInfra["Infrastructure.Capture\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
       Foundry["Infrastructure.AzureFoundry\n(IInboxPlanDrafter, IInboxTriageAdvisor,\nAsk AI)"]
@@ -312,7 +312,7 @@ Module UI projects reference adapters directly where a pane needs one: Work.UI a
 - `EventsBrainNotes`, in `Backlog.Infrastructure.Brain`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
 - `InboxEventTarget`, in `Backlog.Infrastructure.FileSystem/Inbox/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
 
-The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskReplicaMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
+The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskFeedMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
 
 **Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0055). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0056). Adapters in `Backlog.Infrastructure.FileSystem/Calendar/` answer its ports:
 
@@ -453,7 +453,7 @@ Insights pins one line per insight across every tab, worded as its part words it
 
 An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard part's title to the shell, which opens the panel on Insights. The part travels in the question and never in the body, because which part was pressed is screen state. What the question begins with, and when a part offers the control, are [Asking AI about a part](../domain/insights/requirements.md#asking-ai-about-a-part).
 
-**Sync Client** is `Backlog.Infrastructure.Sync`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
+**Sync Client** is `Backlog.Modules.Sync.Adapters`, shared by the desktop head and both web harnesses. The harnesses register it separately, so they pair as two distinct devices. Its parts:
 
 - `IDeviceKeyStore` holds the device key, a P-256 key whose private half cannot be exported (local ADR 0058 §2). On Windows, `CngDeviceKeyStore` keeps it in the TPM's Platform Crypto Provider, or in the Software Key Storage Provider where there is no usable TPM. On the phone, `AndroidKeystoreDeviceKeyStore` tries StrongBox first. The development harnesses use `DpapiDeviceKeyStore`, a software key under DPAPI, and tests use an in-memory store. Each reports whether its key is in hardware or software.
 - `IDeviceCredentialStore` holds what the device is: its owner, device id and name, and, only for a device not yet on a key, its registration credential. `DpapiDeviceCredentialStore` serves Windows, `SecureValueDeviceCredentialStore` Android over MAUI `SecureStorage` (Keystore-wrapped `EncryptedSharedPreferences`) so a force-stop does not un-pair the phone, and an in-memory store tests.
@@ -463,7 +463,9 @@ An area may also open the panel itself: `InsightsPane.OnAskAi` hands a dashboard
 
 The GitHub, Claude and Azure Foundry settings stores seal their keys with the same DPAPI scope, one value at a time (local ADR 0030).
 
-On the desktop the Sync Client also carries the capture path. `TaskReplicaMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
+On the desktop the Sync Client routes the task feed. `TaskFeedMerge` reduces a pulled page to one document per id and routes each by its kind. A task goes to Work through `ITaskReplication`: `TaskReplication` in `Backlog.Modules.Work.Adapters/Sync` maps the document, and `TaskReplicaMerge` in `Backlog.Modules.Work` decides whether it replaces the local task (local ADR 0074 §3). A remark goes to Devbook's `IDevbookAnnotationReplication` on the same terms.
+
+The Sync Client also carries the capture path. `TaskFeedMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
 
 `InboxCaptureDelivery` in `Backlog.Infrastructure.Capture` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
 
@@ -522,7 +524,7 @@ what the rule means and links here for the name the code gives it.
 related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md"]
 ```
 
-- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Infrastructure.Sessions`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Infrastructure.Sync`, so the Sessions pane and the dashboard read the same list.
+- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Infrastructure.Sessions`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
 - **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
 - **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
 - **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
@@ -559,7 +561,7 @@ A module never references another module, so each subject context reaches the No
 | Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
 | Tasks | `Backlog.Modules.Work.Adapters` | the task store, which the sync merge also writes through |
 | Devbook | `Backlog.Infrastructure.Devbook` | a decorator over the remark store |
-| Sync | `Backlog.Infrastructure.Sync` | the answer to the pairing question, and the code's expiry |
+| Sync | `Backlog.Modules.Sync.Adapters` | the answer to the pairing question, and the code's expiry |
 
 - **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.
 - **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `INotificationCentre`. `AnswerAsync` passes an answer to `INotificationReplies.AcceptReplyAsync` as a reply from this device, and `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.

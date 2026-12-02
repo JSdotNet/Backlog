@@ -1,6 +1,6 @@
 using System.Net;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Events;
 using Backlog.Mobile.UI.Outbox;
 

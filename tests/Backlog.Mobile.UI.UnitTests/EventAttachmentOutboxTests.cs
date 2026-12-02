@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Events;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;

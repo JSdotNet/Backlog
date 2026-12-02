@@ -8,7 +8,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.FileSystem.Goals;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.DevPc.Abstractions;

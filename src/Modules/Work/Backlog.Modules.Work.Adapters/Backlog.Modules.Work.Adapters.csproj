@@ -25,6 +25,10 @@
          noticed, so it closes the notifications about that task and answers the startup
          probe. The published surface only, never the module. -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <!-- Sync/: the task exchange's port, ITaskReplication, and the wire records a task is
+         written as on the feed. Work answers the port here, mapping a task to and from its
+         document (local ADR 0074 §2); the exchange never sees the aggregate. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

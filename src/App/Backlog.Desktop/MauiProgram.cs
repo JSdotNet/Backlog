@@ -25,9 +25,9 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.SpecManager;
-using Backlog.Infrastructure.Sync;
-using Backlog.Infrastructure.Sync.Annotations;
-using Backlog.Infrastructure.Sync.Sessions;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Adapters.Annotations;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -388,10 +388,10 @@ public static partial class MauiProgram
         app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
 
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.DevbookSubjects.DevbookSubjectSyncWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
         // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.KnowledgeEvents.KnowledgeEventSyncWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
         // And the one-time devbook import, on the same terms: it reads each repository's
         // default branch once into the two stores above, and a worker nobody resolves
@@ -399,11 +399,11 @@ public static partial class MauiProgram
         _ = app.Services.GetRequiredService<Backlog.Desktop.UI.Devbook.DevbookImportWorker>();
 
         // And the notification exchange's loop (local ADR 0039), on the same terms.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationSyncWorker>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker>();
 
         // And its realtime nudge (local ADR 0039 §4): the Web PubSub socket that has the loop
         // above run at once when a reply lands, with the two-minute poll as its fallback.
-        _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sync.Notifications.NotificationNudgeListener>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
 
         // And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
         // order, in the background. Each store still sets its own up on open, so nothing waits on it.

@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 
-using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Goals.Abstractions;
 using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions;
@@ -80,7 +80,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
             $$"""{"version":1,"id":"{{raised.Id}}","title":"Bank sample files still missing","history":[{"state":"New","on":"2026-10-17"}],"holdsBack":["{{task}}"]}""",
             DateTimeOffset.UtcNow.AddHours(1));
         var pushed = await a.Http.PostAsJsonAsync(
-            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Infrastructure.Sync.ImpedimentReplicaDocuments.ToChange(version1)]), Cancellation);
+            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Modules.Sync.Adapters.ImpedimentReplicaDocuments.ToChange(version1)]), Cancellation);
         pushed.EnsureSuccessStatusCode();
 
         Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);

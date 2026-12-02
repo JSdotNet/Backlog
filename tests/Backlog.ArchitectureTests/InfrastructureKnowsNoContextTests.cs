@@ -124,15 +124,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Notifications.Abstractions", UnplannedReason),
         ("Backlog.Infrastructure.SpecManager", "Backlog.Modules.Sessions.Abstractions", UnplannedReason),
 
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Sync.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Work", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Inbox.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Work.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Goals.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Devbook.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Notifications.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Sessions.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
-        ("Backlog.Infrastructure.Sync", "Backlog.Modules.Events.Abstractions", "Infrastructure.Sync becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
     ];
 
     /// <summary>
@@ -146,7 +137,6 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 
         ("Backlog.Infrastructure.Cosmos/Notifications", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
         ("Backlog.Infrastructure.Cosmos/Sessions", "The replica store moves to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
