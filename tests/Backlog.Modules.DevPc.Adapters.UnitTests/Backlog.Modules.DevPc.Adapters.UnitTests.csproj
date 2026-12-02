@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The tools adapter's own suite, and the rules and catalog language it
+    applies: the command lines, the refresh ordering and the catalog seed live
+    in the module, the catalog merge in the contract it answers, so all three
+    are referenced and their namespaces are imported once here.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Modules.DevPc" />
+    <Using Include="Backlog.Modules.DevPc.Adapters" />
+    <Using Include="Backlog.Modules.DevPc.Abstractions" />
+  </ItemGroup>
+
+</Project>

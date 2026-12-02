@@ -9,7 +9,7 @@ namespace Backlog.ArchitectureTests;
 /// <para>A source scan for the reason <see cref="ProcessLaunchTests"/> is one: the
 /// rules are about how the service's own members are written, which no call
 /// through its public surface can observe. The file used to live in the MAUI head
-/// and now lives in <c>Backlog.Infrastructure.DevPc</c>. The decisions
+/// and now lives in <c>Backlog.Modules.DevPc.Adapters</c>. The decisions
 /// themselves were pushed into <c>Backlog.Modules.DevPc.Abstractions</c> so that
 /// one set of unit tests covers both services — what is left here is that this
 /// service actually goes through them.</para>
@@ -23,7 +23,7 @@ namespace Backlog.ArchitectureTests;
 /// </summary>
 public class DevToolMcpMechanismTests
 {
-    private const string ServiceFile = "src/Infrastructure/Backlog.Infrastructure.DevPc/DevToolService.cs";
+    private const string ServiceFile = "src/Modules/DevPc/Backlog.Modules.DevPc.Adapters/DevToolService.cs";
 
     /// <summary>The argument lists that ask <c>dotnet</c> about one package.
     ///
@@ -236,7 +236,7 @@ public class DevToolMcpMechanismTests
     /// list.</para>
     ///
     /// <para>A source scan for the same reason as the rules above it: the file
-    /// is the adapter in <c>Backlog.Infrastructure.DevPc</c> and the decision it
+    /// is the adapter in <c>Backlog.Modules.DevPc.Adapters</c> and the decision it
     /// has to defer to is <c>DevToolCommands</c> beside it, where a unit test already covers
     /// what the vector is.</para>
     /// </remarks>

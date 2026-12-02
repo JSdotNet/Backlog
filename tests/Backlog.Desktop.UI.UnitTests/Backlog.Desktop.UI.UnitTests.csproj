@@ -34,9 +34,10 @@
          folder in Backlog.Desktop.UI to keep a namespace from, so its types say
          Backlog.Modules.DevPc.Abstractions. -->
     <Using Include="Backlog.Modules.DevPc.Abstractions" />
-    <!-- And its adapter's namespace: DevToolService, and the command lines and
-         refresh ordering that moved out of the abstractions with it. -->
-    <Using Include="Backlog.Infrastructure.DevPc" />
+    <!-- And its module's and adapter's namespaces: the command lines and refresh
+         ordering, and DevToolService. -->
+    <Using Include="Backlog.Modules.DevPc" />
+    <Using Include="Backlog.Modules.DevPc.Adapters" />
     <!-- Sessions publishes the session port, the DTOs behind it, the stale
          threshold and the grouping. Same shape as Dev PC Management above: a context
          that never had a folder in Backlog.Desktop.UI, so its types say
@@ -112,7 +113,7 @@
          rather than only through Playwright. Also the command lines and refresh
          ordering the MCP tests check. The module's own tests, the tools pane's
          among them, are Backlog.Modules.DevPc.UnitTests. -->
-    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />

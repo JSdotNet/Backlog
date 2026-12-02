@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>One command <see cref="DevToolService"/> starts, as the runner is
 /// handed it.</summary>

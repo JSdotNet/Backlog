@@ -1,4 +1,4 @@
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The last tool run, kept per machine beside the per-PC tool choices so the

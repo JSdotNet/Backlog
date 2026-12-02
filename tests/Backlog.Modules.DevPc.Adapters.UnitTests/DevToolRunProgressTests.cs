@@ -1,4 +1,4 @@
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The live state of an Update all: which rows it takes, the queue item each starts

@@ -19,7 +19,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Devbook;
-using Backlog.Infrastructure.DevPc;
+using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.SpecManager;
 using Backlog.Infrastructure.Sync;
 using Backlog.Infrastructure.Sync.Annotations;
