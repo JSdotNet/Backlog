@@ -91,11 +91,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Events.Abstractions", "The Brain project leaves — " + BrainMove + "."),
         ("Backlog.Infrastructure.Brain", "Backlog.Modules.Work.Abstractions", "The Brain project leaves — " + BrainMove + "."),
 
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Capture.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Inbox.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-        ("Backlog.Infrastructure.Capture", "Backlog.Modules.Events.Abstractions", "Capture becomes Infrastructure.Web and Capture's adapters — " + CaptureMove + "."),
-
         ("Backlog.Infrastructure.Claude", "Backlog.Modules.Insights.Abstractions", ProviderReason),
 
         ("Backlog.Infrastructure.Devbook", "Backlog.Modules.Devbook.Abstractions", "The Devbook project leaves — " + DevbookMove + "."),
@@ -170,7 +165,6 @@ public class InfrastructureKnowsNoContextTests
     internal static readonly (string Name, string Reason)[] ContextNameExceptions =
     [
         ("Backlog.Infrastructure.Brain", "The project leaves — " + BrainMove + "."),
-        ("Backlog.Infrastructure.Capture", "The project becomes Backlog.Infrastructure.Web — " + CaptureMove + "."),
         ("Backlog.Infrastructure.Devbook", "The project leaves — " + DevbookMove + "."),
         ("Backlog.Infrastructure.Sync", "The project becomes Backlog.Modules.Sync.Adapters — " + SyncMove + "."),
 

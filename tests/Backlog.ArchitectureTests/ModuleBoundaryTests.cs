@@ -687,7 +687,7 @@ public class ModuleBoundaryTests
 
     /// <summary>
     /// The join between Capture and the Inbox runs through
-    /// <c>Backlog.Infrastructure.Capture</c> and nowhere else: it answers
+    /// <c>Backlog.Modules.Capture.Adapters</c> and nowhere else: it answers
     /// Capture's ports — declared in the module implementation, next to the
     /// handler that owns the rules — and hands what they produce to the Inbox
     /// through the Inbox's <em>published</em> intake, never its implementation.
@@ -698,26 +698,37 @@ public class ModuleBoundaryTests
     /// delivery is a translation between two contexts, and a translation that
     /// reached into the Inbox's aggregate would be a second place the Inbox's
     /// rules could be bypassed. The build would not catch that reference; this
-    /// does.</para>
+    /// does. The feeds and pages it reads are <c>Backlog.Infrastructure.Web</c>'s,
+    /// which knows no context (local ADR 0074), and
+    /// <c>Backlog.Infrastructure.Capture</c> is gone.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Infrastructure_Capture_answers_captures_ports_through_the_inboxes_published_surface()
+    public void Backlog_Modules_Capture_Adapters_answers_captures_ports_through_the_inboxes_published_surface()
     {
-        const string adapter = "Backlog.Infrastructure.Capture";
+        const string adapter = "Backlog.Modules.Capture.Adapters";
         const string captureModule = "Backlog.Modules.Capture";
         const string inboxAbstractions = "Backlog.Modules.Inbox.Abstractions";
         const string inboxModule = "Backlog.Modules.Inbox";
+        const string web = "Backlog.Infrastructure.Web";
 
-        var projects = Repository.ProjectsUnder("src", "Infrastructure")
+        var infrastructure = Repository.ProjectsUnder("src", "Infrastructure")
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
-        Assert.True(projects.ContainsKey(adapter), $"{adapter} is not under src/Infrastructure any more.");
+        Assert.False(infrastructure.ContainsKey("Backlog.Infrastructure.Capture"), "Backlog.Infrastructure.Capture is back under src/Infrastructure.");
+        Assert.True(infrastructure.ContainsKey(web), $"{web} is not under src/Infrastructure.");
 
-        var references = Repository.ReferencedProjectNames(projects[adapter]).ToList();
+        var capture = Repository.ProjectsUnder("src", "Modules", "Capture")
+            .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
+
+        Assert.True(capture.ContainsKey(adapter), $"{adapter} is not under src/Modules/Capture.");
+
+        var references = Repository.ReferencedProjectNames(capture[adapter]).ToList();
 
         Assert.Contains(captureModule, references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(web, references, StringComparer.OrdinalIgnoreCase);
         Assert.Contains(inboxAbstractions, references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain(inboxModule, references, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(capture[captureModule]), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>

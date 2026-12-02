@@ -50,7 +50,7 @@ public sealed partial class ModuleUiIoTests
 
         // Capture: the import row writes the picked manifest to a temp folder for
         // the run to read and deletes it afterwards. The run's port should take
-        // the text instead, answered in Backlog.Infrastructure.Capture. No issue
+        // the text instead, answered in Backlog.Modules.Capture.Adapters. No issue
         // is filed for it yet; #741 seeded the entry and its pull request names
         // the follow-up.
         "src/Modules/Capture/Backlog.Modules.Capture.UI/CaptureSourcesPanel.razor"

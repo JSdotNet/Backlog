@@ -18,7 +18,7 @@ namespace Backlog.Modules.Capture.Extensions;
 /// <c>IRoadmapPlanRepository</c>. <see cref="ICaptureSourceSettings"/>,
 /// <see cref="ICaptureRunLog"/> and <see cref="ICaptureTargetLedger"/> — today
 /// three JSON files beside the app's other per-user choices. The <c>ICaptureSourceAdapter</c>s — the feed readers
-/// under <c>Backlog.Infrastructure.Capture</c>, one per kind, and a kind
+/// in <c>Backlog.Modules.Capture.Adapters</c>, one per kind, and a kind
 /// without one is reported per source rather than needed. And
 /// <c>ICaptureDelivery</c> — the Inbox's intake, behind an adapter in the same
 /// project because Capture may not see the Inbox. A host that composes an
