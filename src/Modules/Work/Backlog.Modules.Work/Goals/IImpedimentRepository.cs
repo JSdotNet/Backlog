@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Goals;
 /// <para>
 /// An internal port, deliberately not registered by <c>AddGoalsModule()</c>: which
 /// adapter implements it is the host's decision — today one row per impediment in the
-/// same SQLite database the tasks live in (<c>goals_impediments</c>).
+/// same SQLite database the tasks live in (<c>work_impediment</c>).
 /// </para>
 /// </summary>
 public interface IImpedimentRepository

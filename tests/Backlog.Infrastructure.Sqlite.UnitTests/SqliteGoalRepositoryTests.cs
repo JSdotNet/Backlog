@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The stored goals: one row per goal in <c>goals_goals</c>, the whole goal as one
+/// The stored goals: one row per goal in <c>work_goal</c>, the whole goal as one
 /// document, which is also the <c>goal</c> document that travels. What goes in comes back
 /// out unchanged, a deleted goal leaves a tombstone that travels, and a row that will not
 /// parse is skipped rather than failing the read.
@@ -219,7 +219,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     {
         await _repository.SaveAsync(Goal(), Cancellation);
 
-        var document = await ScalarAsync("SELECT document FROM goals_goals;");
+        var document = await ScalarAsync("SELECT document FROM work_goal;");
 
         Assert.Contains("\"dueDate\":\"2026-10-31\"", document, StringComparison.Ordinal);
         Assert.Contains("\"kind\":\"Plan\"", document, StringComparison.Ordinal);
@@ -238,7 +238,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
         await _repository.SaveAsync(goal, Cancellation);
 
-        Assert.DoesNotContain("dueDate", await ScalarAsync("SELECT document FROM goals_goals;"), StringComparison.Ordinal);
+        Assert.DoesNotContain("dueDate", await ScalarAsync("SELECT document FROM work_goal;"), StringComparison.Ordinal);
         Assert.Null((await _repository.GetAsync(goal.Id, Cancellation))!.DueDate);
     }
 
@@ -260,7 +260,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     {
         var good = Goal();
         await _repository.SaveAsync(good, Cancellation);
-        await ExecuteAsync("INSERT INTO goals_goals (id, document, created_at, updated_at) VALUES ('broken', '{not json', '2026-10-01', '2026-10-01');");
+        await ExecuteAsync("INSERT INTO work_goal (id, document, created_at, updated_at) VALUES ('broken', '{not json', '2026-10-01', '2026-10-01');");
 
         var all = await _repository.ListAsync(Cancellation);
 
@@ -387,14 +387,14 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
         await _repository.ListAsync(Cancellation);
 
-        Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'goals_goals';"));
-        Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM schema_stamps WHERE owner = 'goals_goals';"));
+        Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'work_goal';"));
+        Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM schema_stamps WHERE owner = 'work_goal';"));
         Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM progress_series;"));
     }
 
     /// <summary>A file a build before the rename wrote keeps its goals in
     /// <c>progress_goals</c> (local ADR 0073 §10): the first open copies them into
-    /// <c>goals_goals</c> as they were, and the old table stays in the file unread.</summary>
+    /// <c>work_goal</c> as they were, and the old table stays in the file unread.</summary>
     [Fact]
     public async Task Goals_a_build_before_the_rename_kept_in_progress_goals_are_carried_over()
     {
@@ -420,6 +420,74 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM progress_goals;"));
     }
 
+    /// <summary>A file a build before Goals merged into Work wrote keeps its goals in
+    /// <c>goals_goals</c>, stamped under that owner (local ADR 0075 §5): the first open
+    /// copies every one into <c>work_goal</c> as it was, and the old table stays in the file
+    /// unread.</summary>
+    [Fact]
+    public async Task Goals_a_build_before_the_merge_kept_in_goals_goals_are_all_carried_over()
+    {
+        var goals = new[] { Goal("Customers get paid faster"), Goal("The phone reads the stand-up") };
+        var source = new SqliteGoalRepository(_other);
+        var inserts = new System.Text.StringBuilder();
+        foreach (var goal in goals)
+        {
+            await source.SaveAsync(goal, Cancellation);
+            var stored = await source.ReadAsync(goal.Id, Cancellation);
+            inserts.Append(System.Globalization.CultureInfo.InvariantCulture, $"INSERT INTO goals_goals VALUES ('{goal.Id:D}', '{stored!.Content.Replace("'", "''", StringComparison.Ordinal)}', '2026-11-12T00:00:00.0000000+00:00', '2026-11-12T00:00:00.0000000+00:00');\n");
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(_repository.DatabasePath)!);
+        await ExecuteAsync("""
+            CREATE TABLE goals_goals (id TEXT PRIMARY KEY NOT NULL, document TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE schema_stamps (owner TEXT PRIMARY KEY NOT NULL, fingerprint TEXT NOT NULL);
+            INSERT INTO schema_stamps VALUES ('goals_goals', 'a build before the merge');
+            INSERT INTO schema_stamps VALUES ('journal:goals_goals', 'a build before the merge');
+            """);
+        await ExecuteAsync(inserts.ToString());
+
+        var carried = await _repository.ListAsync(Cancellation);
+
+        Assert.Equal(goals.Select(goal => goal.Id).Order(), carried.Select(goal => goal.Id).Order());
+        Assert.Equal(goals.Select(goal => goal.Title).Order(), carried.Select(goal => goal.Title).Order());
+        Assert.Equal(2, await CountRowsAsync());
+        Assert.Equal("2", await ScalarAsync("SELECT COUNT(*) FROM goals_goals;"));
+        Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM schema_stamps WHERE owner = 'work_goal';"));
+        Assert.Equal("1", await ScalarAsync("SELECT COUNT(*) FROM schema_stamps WHERE owner = 'journal:work_goal';"));
+    }
+
+    /// <summary>A file holding both old names keeps a goal's <c>goals_goals</c> row, the
+    /// newer of the two, over its <c>progress_goals</c> one (local ADR 0075 §5), and
+    /// still carries a goal only the older table holds.</summary>
+    [Fact]
+    public async Task A_goal_in_both_old_tables_comes_over_as_goals_goals_held_it()
+    {
+        var shared = Goal("As goals_goals held it");
+        var older = Goal("Only in progress_goals");
+        var source = new SqliteGoalRepository(_other);
+        await source.SaveAsync(shared, Cancellation);
+        await source.SaveAsync(older, Cancellation);
+        var newer = (await source.ReadAsync(shared.Id, Cancellation))!.Content;
+        var olderRow = (await source.ReadAsync(older.Id, Cancellation))!.Content;
+        shared.Rename("As progress_goals held it");
+        await source.SaveAsync(shared, Cancellation);
+        var stale = (await source.ReadAsync(shared.Id, Cancellation))!.Content;
+
+        static string Quote(string text) => text.Replace("'", "''", StringComparison.Ordinal);
+        Directory.CreateDirectory(Path.GetDirectoryName(_repository.DatabasePath)!);
+        await ExecuteAsync($"""
+            CREATE TABLE progress_goals (id TEXT PRIMARY KEY NOT NULL, document TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            CREATE TABLE goals_goals (id TEXT PRIMARY KEY NOT NULL, document TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            INSERT INTO progress_goals VALUES ('{shared.Id:D}', '{Quote(stale)}', '2026-10-12T00:00:00.0000000+00:00', '2026-10-12T00:00:00.0000000+00:00');
+            INSERT INTO progress_goals VALUES ('{older.Id:D}', '{Quote(olderRow)}', '2026-10-12T00:00:00.0000000+00:00', '2026-10-12T00:00:00.0000000+00:00');
+            INSERT INTO goals_goals VALUES ('{shared.Id:D}', '{Quote(newer)}', '2026-11-12T00:00:00.0000000+00:00', '2026-11-12T00:00:00.0000000+00:00');
+            """);
+
+        Assert.Equal("As goals_goals held it", (await _repository.GetAsync(shared.Id, Cancellation))?.Title);
+        Assert.Equal("Only in progress_goals", (await _repository.GetAsync(older.Id, Cancellation))?.Title);
+        Assert.Equal(2, await CountRowsAsync());
+    }
+
     [Fact]
     public async Task The_rooted_repository_follows_its_folder()
     {
@@ -435,7 +503,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     private async Task<long> CountRowsAsync() =>
-        long.Parse(await ScalarAsync("SELECT COUNT(*) FROM goals_goals;"), System.Globalization.CultureInfo.InvariantCulture);
+        long.Parse(await ScalarAsync("SELECT COUNT(*) FROM work_goal;"), System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task<string> ScalarAsync(string sql)
     {

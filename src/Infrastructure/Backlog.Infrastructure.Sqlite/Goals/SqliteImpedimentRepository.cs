@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure.Sqlite.Goals;
 
 /// <summary>
 /// Local-first <see cref="IImpedimentRepository"/>: one row per impediment in
-/// <c>goals_impediments</c>, in the same SQLite database the tasks live in, each row the
+/// <c>work_impediment</c>, in the same SQLite database the tasks live in, each row the
 /// whole impediment as one JSON document — <see cref="SqliteGoalRepository"/>'s pattern.
 /// <para>
 /// The row is also the travelling <c>impediment</c> document
@@ -49,7 +49,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT document FROM goals_impediments ORDER BY created_at, id;";
+        command.CommandText = "SELECT document FROM work_impediment ORDER BY created_at, id;";
 
         var all = new List<Impediment>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -66,7 +66,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT document FROM goals_impediments WHERE id = $id;";
+        command.CommandText = "SELECT document FROM work_impediment WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string document
@@ -93,7 +93,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT id, document, updated_at FROM goals_impediments ORDER BY created_at, id;";
+        command.CommandText = "SELECT id, document, updated_at FROM work_impediment ORDER BY created_at, id;";
 
         var all = new List<ImpedimentReplicaCopyDto>();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -110,7 +110,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
 
-        command.CommandText = "SELECT id, document, updated_at FROM goals_impediments WHERE id = $id;";
+        command.CommandText = "SELECT id, document, updated_at FROM work_impediment WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -143,7 +143,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
     private static async Task<string?> StoredDocumentAsync(SqliteConnection connection, Guid id, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT document FROM goals_impediments WHERE id = $id;";
+        command.CommandText = "SELECT document FROM work_impediment WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
@@ -162,7 +162,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         command.Transaction = journal.Transaction;
         command.CommandText =
             """
-            INSERT INTO goals_impediments (id, document, created_at, updated_at)
+            INSERT INTO work_impediment (id, document, created_at, updated_at)
             VALUES ($id, $document, $created_at, $updated_at)
             ON CONFLICT(id) DO UPDATE SET
                 document = excluded.document,
@@ -185,7 +185,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         var stamp = _clock.GetUtcNow();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT updated_at FROM goals_impediments WHERE id = $id;";
+        command.CommandText = "SELECT updated_at FROM work_impediment WHERE id = $id;";
         command.Parameters.AddWithValue("$id", Key(id));
 
         if (await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string stored)
@@ -241,25 +241,30 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
     /// <summary>The triggers that write an <c>impediment</c> revision for every write of
     /// an impediment row (local ADR 0071 §2).</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
-        owner: "journal:goals_impediments",
-        ddl: SqliteJournal.Triggers("goals_impediments", "impediment", ["id", "document", "created_at", "updated_at"]));
+        owner: "journal:work_impediment",
+        ddl: SqliteJournal.Triggers("work_impediment", "impediment", ["id", "document", "created_at", "updated_at"]));
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped
     /// for (local ADR 0003, ADR 0006), under its own stamp. An existing <c>backlog.db</c>
-    /// gains the table and loses nothing. The table was <c>progress_impediments</c> before
-    /// the context was renamed Goals (local ADR 0073 §10): a file that still has it has its
-    /// rows copied over, and the old table stays behind unread.
+    /// gains the table and loses nothing. The table was <c>goals_impediments</c> before Goals
+    /// merged into Work (local ADR 0075 §5), and <c>progress_impediments</c> before that
+    /// (local ADR 0073 §10): a file that still has either has its rows copied over, the
+    /// newer name first so its rows win, and the old tables stay behind unread.
     /// </summary>
     internal static readonly SqliteSchemaDefinition Schema = new(
-        owner: "goals_impediments",
+        owner: "work_impediment",
         ddl: """
-            CREATE TABLE IF NOT EXISTS goals_impediments (
+            CREATE TABLE IF NOT EXISTS work_impediment (
                 id         TEXT PRIMARY KEY NOT NULL,
                 document   TEXT NOT NULL,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL
             );
             """,
-        renamedTables: [new SqliteRenamedTable("progress_impediments", "goals_impediments", ["id", "document", "created_at", "updated_at"])]);
+        renamedTables:
+        [
+            new SqliteRenamedTable("goals_impediments", "work_impediment", ["id", "document", "created_at", "updated_at"]),
+            new SqliteRenamedTable("progress_impediments", "work_impediment", ["id", "document", "created_at", "updated_at"]),
+        ]);
 }
