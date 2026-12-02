@@ -11,15 +11,18 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Inbox.Adapters;
 
 /// <summary>
-/// Wires the adapters that answer the Inbox's ports from Azure Foundry (local ADR
-/// 0074 §2): the plan drafter, the triage advisor (local ADR 0023) and the recording
-/// transcriber (local ADR 0049).
+/// Wires the adapters that answer the Inbox's ports (local ADR 0074 §2): from Azure
+/// Foundry the plan drafter, the triage advisor (local ADR 0023) and the recording
+/// transcriber (local ADR 0049); under <c>FileSystem/</c> the joins that route an item to
+/// the backlog or an event over Work's and Events' published surfaces, the To Brain
+/// stand-in, and where an item's files and transcriptions are kept.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A host calls this after registering the Foundry clients the adapters hold —
 /// <c>AddAzureFoundryChatClient()</c> and a transcription client — and
-/// <c>AzureFoundrySettingsStore</c>. A host that wants a stand-in for one of them
+/// <c>AzureFoundrySettingsStore</c>, and composes <c>WorkspaceSettingsStore</c>, which the
+/// file stores read the inbox folder from. A host that wants a stand-in for one of them
 /// replaces its registration after this call.
 /// </para>
 /// <para>
