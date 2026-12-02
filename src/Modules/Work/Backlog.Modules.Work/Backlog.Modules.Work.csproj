@@ -24,6 +24,9 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Work</RootNamespace>
+    <!-- The Work component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Tasks and plans (local ADR 0073 §1): entries, sub-items and the entry text language, the Tasks pane, and the Roadmap view over planned work.</Description>
   </PropertyGroup>
 
   <ItemGroup>
