@@ -1,4 +1,8 @@
+using System.Net.Http.Json;
+
 using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.SharedKernel.Results;
 
@@ -6,7 +10,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// Two paired desktops sharing their goals through this service, end to end — each the
-/// real Goals module over real <c>work_goal</c> rows in its own <c>backlog.db</c>,
+/// real Work goals over real <c>work_goal</c> rows in its own <c>backlog.db</c>,
 /// the real merge and session, and the real sync API between them
 /// (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
 /// </summary>
@@ -52,6 +56,44 @@ public sealed class GoalSyncBetweenDevicesTests : IDisposable
             there.Attachments.Select(attachment => attachment.Item));
         Assert.Equal(await a.GoalCopyAsync(goal.Id), await b.GoalCopyAsync(goal.Id));
         Assert.True(heard > 0);
+    }
+
+    /// <summary>ADR 0075 §5: a desktop still on a build from before goals moved into Work
+    /// writes its goal in the shape that build knew — version 1, no <c>createdAt</c>, no
+    /// <c>rank</c>, under the kind <c>goal</c>. A desktop on this build applies it through
+    /// Work's replication port and reads it back unchanged: the same text at the same stamp,
+    /// never a task, and its own sync sends no rewritten copy back to the feed.</summary>
+    [Fact]
+    public async Task A_goal_an_older_desktop_wrote_applies_and_reads_back_unchanged()
+    {
+        var (a, b) = await _desktops.PairAsync();
+        var id = Guid.NewGuid();
+        var task = Guid.NewGuid();
+        var older = new GoalReplicaCopyDto(
+            id,
+            "Customers get paid faster",
+            $$"""{"version":1,"id":"{{id}}","title":"Customers get paid faster","outcome":"Invoices settle in a day","dueDate":"2026-10-31","attachments":[{"kind":"Plan","plan":"bank-integration","attachedOn":"2026-10-12"},{"kind":"Task","taskId":"{{task}}","attachedOn":"2026-10-12"}]}""",
+            PairedDesktops.Morning);
+        var pushed = await a.Http.PostAsJsonAsync(
+            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([GoalReplicaDocuments.ToChange(older)]), Cancellation);
+        pushed.EnsureSuccessStatusCode();
+
+        var pulled = Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value).Value;
+
+        Assert.Equal(1, pulled.Applied);
+        var there = await b.Goals(goals => goals.GetAsync(id, Cancellation));
+        Assert.Equal("Customers get paid faster", there.Title);
+        Assert.Equal("Invoices settle in a day", there.Outcome);
+        Assert.Equal(Due, there.DueDate);
+        Assert.Equal([GoalItemDto.ForPlan("bank-integration"), GoalItemDto.ForTask(task)], there.Attachments.Select(attachment => attachment.Item));
+        Assert.Equal(older, await b.GoalCopyAsync(id));
+        Assert.False(await b.HoldsTaskAsync(id));
+
+        Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);
+        var onTheFeed = Assert.Single((await a.Http.PullTasks()).Tasks, record => record.Change.Id == id).Change;
+        Assert.Equal("goal", onTheFeed.Task.Type);
+        Assert.Equal(older.Content, onTheFeed.Task.ContentMd);
+        Assert.Equal(older.UpdatedAt, onTheFeed.UpdatedAt);
     }
 
     /// <summary>Both edit one goal before either syncs; once both have synced both hold

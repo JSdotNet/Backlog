@@ -48,7 +48,7 @@ public static class StandUpContextReplicaDocuments
 /// How an impediment edit the phone asks for is written on the task feed: one document per
 /// edit, under an id of its own, with the kind token <c>impediment-edit</c> and the
 /// <see cref="ImpedimentEditDto"/> as its text (local ADR 0035 §8). A command, not the
-/// impediment: a desktop applies it through Goals' impediment features and then retires
+/// impediment: a desktop applies it through Work's impediment features and then retires
 /// it with a tombstone, so no device that pulls the feed later applies it again.
 /// <para>
 /// The kind token is a literal the phone duplicates, for the reason

@@ -3,8 +3,10 @@ using System.Text.Json.Nodes;
 
 using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Infrastructure.Sync;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
@@ -71,6 +73,39 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
         Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday19), (b.Settings.Length, b.Settings.TwoWeekStart));
         Assert.Equal(1, heard);
         Assert.Equal(new IterationChoice("two-weeks", Monday19), new IterationSettingsStore(b.SettingsPath).Choice);
+    }
+
+    /// <summary>ADR 0075 §5: a desktop still on a build from before the iteration moved into
+    /// Work writes its settings in the shape that build knew, under the kind
+    /// <c>iteration-settings</c> and the constant id. A desktop on this build applies them
+    /// through Work's replication port, reads two weeks from that Monday, and reads the copy
+    /// back unchanged — the same keys and values at the same stamp — while the feed keeps
+    /// the older desktop's text as it was written.</summary>
+    [Fact]
+    public async Task Settings_an_older_desktop_wrote_apply_and_read_back_unchanged()
+    {
+        using var b = Device("b");
+        var stamp = new DateTimeOffset(2026, 10, 5, 9, 30, 0, TimeSpan.Zero);
+        var older = new IterationSettingsCopyDto(
+            """{"updatedAt":"2026-10-05T09:30:00.0000000+00:00","length":"two-weeks","twoWeekStart":"2026-10-19"}""",
+            stamp);
+        using (var olderDesktop = new HttpClient(_replica.For(Guid.NewGuid())) { BaseAddress = new Uri("https://sync.test") })
+        {
+            var pushed = await new TaskSyncClient(olderDesktop).PushAsync([IterationReplicaDocuments.ToChange(older)], TestContext.Current.CancellationToken);
+            Assert.Equal(1, Assert.IsType<Ok<PushTasksResponse>>(pushed.Value).Value.Accepted);
+        }
+
+        Assert.IsNotType<Error>((await b.SyncAsync()).Value);
+
+        Assert.Equal((IterationLength.TwoWeeks, (DateOnly?)Monday19), (b.Settings.Length, b.Settings.TwoWeekStart));
+        // The store keeps its file indented, so the copy reads back key for key, not byte for byte.
+        var readBack = await b.Store.ReadAsync(TestContext.Current.CancellationToken);
+        Assert.NotNull(readBack);
+        Assert.Equal(stamp, readBack.UpdatedAt);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(older.Content), JsonNode.Parse(readBack.Content)), readBack.Content);
+        var onTheFeed = _replica.Held(IterationReplicaDocuments.SettingsId)!;
+        Assert.Equal(older.Content, onTheFeed.Task.ContentMd);
+        Assert.Equal(stamp, onTheFeed.UpdatedAt);
     }
 
     /// <summary>Verification 3: both desktops change the setting before either syncs; the

@@ -16,8 +16,8 @@ namespace Backlog.Infrastructure.Mcp;
 /// (<c>.devbook/domain/work/features.goals.md#impediments-for-agents</c>, local ADR 0035 §5).
 /// <para>
 /// <b>A class of its own rather than more methods on <see cref="TrackerTools"/>.</b>
-/// Impediments are Goals', not Tasks', so the tools are constructed from Goals'
-/// port in a group of their own, gated on the same always-on Tasks key
+/// Impediments are Work's, kept beside its goals rather than on a task, so the tools are constructed from Work's
+/// impediment port in a group of their own, gated on the same always-on Tasks key
 /// (<see cref="BacklogMcpTools.Impediments"/>). A task's blocked mark is a Tasks-only mark that
 /// raises no impediment (<c>.devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>),
 /// so a session that finds something outside the backlog in the way raises the impediment itself.
@@ -27,7 +27,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// <see cref="IImpediments"/> is scoped.
 /// </para>
 /// </summary>
-/// <param name="impediments">Goals' impediment port. Every call here goes through it.</param>
+/// <param name="impediments">Work's impediment port. Every call here goes through it.</param>
 /// <param name="repositories">The repository registry a pull request's repository is
 /// resolved through, never registered in (see <see cref="ItemSelector"/>).</param>
 [McpServerToolType]

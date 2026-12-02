@@ -8,7 +8,7 @@ argument-hint: "[weekly] [blocked=2] [failing=1]"
 
 Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
 
-A goal **holds** a plan (and each entry with its `+tag`), a task (and its linked pull requests) or a pull request. Backlog's store is the
+Goals and impediments are Work's (local ADR 0075): a refusal names a `work.*` code. A goal **holds** a plan (and each entry with its `+tag`), a task (and its linked pull requests) or a pull request. Backlog's store is the
 only state: a tick over unchanged work changes nothing. Arguments [defaults]: `weekly` (a week, worded for a stakeholder), `blocked` [2]
 worked days, `failing` [1] day of failed checks. **Attended** is a run the person started in chat; a `/loop` tick is not.
 

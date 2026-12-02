@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
 /// Two paired desktops sharing their impediments through this service, end to end — the
-/// twin of <see cref="GoalSyncBetweenDevicesTests"/>: each the real Goals module over
+/// twin of <see cref="GoalSyncBetweenDevicesTests"/>: each Work's real impediments over
 /// real <c>work_impediment</c> rows in its own <c>backlog.db</c>, the real merge and
 /// session, and the real sync API between them
 /// (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
@@ -58,6 +58,45 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
         Assert.Equal(raised.History, there.History);
         Assert.Equal(await a.ImpedimentCopyAsync(raised.Id), await b.ImpedimentCopyAsync(raised.Id));
         Assert.True(heard > 0);
+    }
+
+    /// <summary>ADR 0075 §5: a desktop still on a build from before impediments moved into
+    /// Work writes one — version 2, holding back a task, a pull request and a plan, under the
+    /// kind <c>impediment</c>. A desktop on this build applies it through Work's replication
+    /// port and reads it back unchanged: the same text at the same stamp, never a task, and
+    /// its own sync sends no rewritten copy back to the feed.</summary>
+    [Fact]
+    public async Task An_impediment_an_older_desktop_wrote_applies_and_reads_back_unchanged()
+    {
+        var (a, b) = await _desktops.PairAsync();
+        var id = Guid.NewGuid();
+        var task = Guid.NewGuid();
+        var older = new ImpedimentReplicaCopyDto(
+            id,
+            "Bank sample files missing",
+            $$"""{"version":2,"id":"{{id}}","title":"Bank sample files missing","reportedTo":"bank support","note":"Asked the bank on Friday","history":[{"state":"New","on":"2026-10-14"},{"state":"Reported","on":"2026-10-15","with":"bank support"}],"holdsBack":["{{task}}"],"heldBack":[{"kind":"Task","taskId":"{{task}}"},{"kind":"PullRequest","repository":"acme/payments","number":412},{"kind":"Plan","plan":"goals-standup"}]}""",
+            PairedDesktops.Morning);
+        var pushed = await a.Http.PostAsJsonAsync(
+            SyncRoutes.Absolute(SyncRoutes.Tasks), new PushTasksRequest([Backlog.Infrastructure.Sync.ImpedimentReplicaDocuments.ToChange(older)]), Cancellation);
+        pushed.EnsureSuccessStatusCode();
+
+        var pulled = Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value).Value;
+
+        Assert.Equal(1, pulled.Applied);
+        var there = await b.Impediments(impediments => impediments.GetAsync(id, Cancellation));
+        Assert.Equal("Bank sample files missing", there.Title);
+        Assert.Equal(ImpedimentState.Reported, there.State);
+        Assert.Equal("bank support", there.ReportedTo);
+        Assert.Equal("Asked the bank on Friday", there.Note);
+        Assert.Equal([HeldBackItemDto.ForTask(task), PullRequest, Plan], there.HoldsBack);
+        Assert.Equal(older, await b.ImpedimentCopyAsync(id));
+        Assert.False(await b.HoldsTaskAsync(id));
+
+        Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);
+        var onTheFeed = Assert.Single((await a.Http.PullTasks()).Tasks, record => record.Change.Id == id).Change;
+        Assert.Equal("impediment", onTheFeed.Task.Type);
+        Assert.Equal(older.Content, onTheFeed.Task.ContentMd);
+        Assert.Equal(older.UpdatedAt, onTheFeed.UpdatedAt);
     }
 
     /// <summary>Mixed versions (local ADR 0035 §9, Verification 11): a desktop still on
