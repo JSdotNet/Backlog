@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Infrastructure.Sync.UnitTests;
 
-/// <summary>Goals' edit intake, answering whatever the test said and keeping what it was offered.</summary>
+/// <summary>Work's goal edit intake, answering whatever the test said and keeping what it was offered.</summary>
 internal sealed class RecordingImpedimentEdits : IImpedimentEditIntake
 {
     public List<ImpedimentEditDto> Offered { get; } = [];
@@ -25,7 +25,7 @@ internal sealed class RecordingImpedimentEdits : IImpedimentEditIntake
     }
 }
 
-/// <summary>Goals' edit intake, noting how many impediment copies the merge had already
+/// <summary>Work's goal edit intake, noting how many impediment copies the merge had already
 /// handed over each time it is offered an edit.</summary>
 internal sealed class OrderedImpedimentEdits(RecordingImpedimentReplication impediments) : IImpedimentEditIntake
 {
@@ -40,7 +40,7 @@ internal sealed class OrderedImpedimentEdits(RecordingImpedimentReplication impe
     }
 }
 
-/// <summary>Goals' stand-up context, as the test set it.</summary>
+/// <summary>Work's stand-up context, as the test set it.</summary>
 internal sealed class FixedStandUpContext : IStandUpContextSource
 {
     public StandUpContextCopyDto? Copy { get; set; }

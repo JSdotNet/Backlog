@@ -15,8 +15,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Work.Goals.Extensions;
 
 /// <summary>
-/// The module's composition root. A host calls this once and gets every use case the
-/// Goals context offers through <see cref="IGoals"/>, <see cref="IImpediments"/> and
+/// The composition root of Work's goals and impediments. A host calls this once and gets
+/// every use case they offer through <see cref="IGoals"/>, <see cref="IImpediments"/> and
 /// <see cref="IStandUp"/>; it never registers a handler itself, and never sees a goal.
 /// <para>
 /// <see cref="IGoalRepository"/> and <see cref="IImpedimentRepository"/> are

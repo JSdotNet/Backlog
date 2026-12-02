@@ -13,7 +13,7 @@ namespace Backlog.Infrastructure.Mcp.UnitTests;
 /// <summary>
 /// The goal tools: <c>list_goals</c>, <c>create_goal</c>, <c>update_goal</c>,
 /// <c>attach_to_goal</c>, <c>detach_from_goal</c> and <c>delete_goal</c>. Each hands its
-/// arguments to Goals' <see cref="IGoals"/> port, answers the goal as a session reads it,
+/// arguments to Work's <see cref="IGoals"/> port, answers the goal as a session reads it,
 /// and turns a refusal into the failure a client sees with its code unaltered.
 /// </summary>
 public sealed class GoalToolsTests
@@ -539,7 +539,7 @@ public sealed class GoalToolsTests
 }
 
 /// <summary>
-/// Goals' goal port over a list, holding the rules the tools rely on it for: a title,
+/// Work's goal port over a list, holding the rules the tools rely on it for: a title,
 /// a one-line outcome, an item in at most one goal unless moved, and detaching what
 /// is not held changing nothing. It records the last edit and attach it was asked for.
 /// </summary>
@@ -666,7 +666,7 @@ internal sealed class FakeGoals : IGoals
 }
 
 /// <summary>
-/// Goals' iteration reading, answering <see cref="Answer"/> over two fourteen-day windows
+/// Work's iteration reading, answering <see cref="Answer"/> over two fourteen-day windows
 /// either side of the day it reads for, in the length it reads with: the person's
 /// <see cref="Setting"/> as of <see cref="HostToday"/> when no length is named, else the
 /// length and the day the caller gives. <see cref="Refusal"/> makes every read fail with it.

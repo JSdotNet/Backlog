@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.Mcp.UnitTests;
 /// <summary>
 /// The impediment tools (<c>.devbook/domain/work/features.goals.md#impediments-for-agents</c>):
 /// <c>raise_impediment</c>, <c>set_impediment_state</c>, <c>link_to_impediment</c> and
-/// <c>unlink_from_impediment</c>. Each hands its arguments to Goals'
+/// <c>unlink_from_impediment</c>. Each hands its arguments to Work's
 /// <see cref="IImpediments"/> port, answers the impediment with its state as a wire token,
 /// and turns a refusal into the failure a client sees.
 /// </summary>
@@ -202,7 +202,7 @@ public sealed class ImpedimentToolsTests
     }
 }
 
-/// <summary>Goals' impediment port, recording what a tool asked of it.</summary>
+/// <summary>Work's impediment port, recording what a tool asked of it.</summary>
 internal sealed class FakeImpediments : IImpediments
 {
     public event Action? Changed { add { } remove { } }

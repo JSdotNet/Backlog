@@ -9,7 +9,7 @@ using Backlog.Tests;
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
 /// <summary>
-/// Goals' pull request reader, answered through Repositories' contract
+/// Work's goal pull request reader, answered through Repositories' contract
 /// (<see cref="RepositoriesGoalPullRequests"/>, local ADR 0042 §5, V6): state,
 /// merge day, the check counts and failing check names, and the approvals against what
 /// the base branch requires (<c>.devbook/domain/work/features.goals.md#pull-request-status</c>).
@@ -130,7 +130,7 @@ public sealed class RepositoriesGoalPullRequestsTests
         Assert.Empty(unconfigured.Calls);
     }
 
-    /// <summary>A reading that throws is Goals' unknown, not a failed reading: what
+    /// <summary>A reading that throws is the goals' unknown, not a failed reading: what
     /// was not read is asked again next time.</summary>
     [Fact]
     public async Task A_read_that_throws_reads_unknown()

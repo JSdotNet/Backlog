@@ -684,7 +684,7 @@ public sealed class GoalsHostTests : IDisposable
         Assert.Empty(host.FindAll("[data-testid='goals-board-error']"));
     }
 
-    // ---- Doubles at the Goals module's boundary ------------------------------------
+    // ---- Doubles at the boundary of Work's goals ------------------------------------
 
     private static string PaidField(string part) => $"[data-testid='goals-board-goal-{PaidId}-{part}'] input";
 

@@ -48,7 +48,7 @@ public sealed class PullRequestStateBoundaryTests
     ];
 
     /// <summary>
-    /// Goals' pull-request reader asks the contract, not the GitHub adapter (local
+    /// Work's goal pull-request reader asks the contract, not the GitHub adapter (local
     /// ADR 0042 §5, V6): no adapter in <c>Infrastructure.FileSystem/Work</c> that
     /// answers goal pull requests names <c>GitHubIntegration</c> or the GitHub adapter's
     /// namespace.

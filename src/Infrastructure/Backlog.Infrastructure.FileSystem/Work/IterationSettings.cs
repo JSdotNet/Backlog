@@ -5,7 +5,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Infrastructure.FileSystem.Work;
 
 /// <summary>
-/// Answers Goals' <see cref="IIterationSettings"/> from the person's
+/// Answers Work's <see cref="IIterationSettings"/> from the person's
 /// <see cref="IterationSettingsStore"/> — the file that travels between their desktops
 /// (local ADR 0036) — with the length as the setting's own values —
 /// <c>day</c>, <c>week</c>, <c>two-weeks</c> and <c>month</c>

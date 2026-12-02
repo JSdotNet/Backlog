@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Infrastructure.Sync.UnitTests;
 
-/// <summary>Goals' impediment replication port, holding what the test set and
+/// <summary>Work's impediment replication port, holding what the test set and
 /// answering whatever the test said — the shape of <see cref="RecordingGoalReplication"/>.</summary>
 internal sealed class RecordingImpedimentReplication : IImpedimentReplication
 {
@@ -36,7 +36,7 @@ internal sealed class RecordingImpedimentReplication : IImpedimentReplication
 }
 
 /// <summary>
-/// An <c>impediment</c> document is not a task (local ADR 0035 §9): it goes to Goals'
+/// An <c>impediment</c> document is not a task (local ADR 0035 §9): it goes to Work's
 /// impediment port whole on the pull, and leaves the machine whole on the push with a mark
 /// per impediment
 /// (<c>.devbook/domain/work/requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each</c>).

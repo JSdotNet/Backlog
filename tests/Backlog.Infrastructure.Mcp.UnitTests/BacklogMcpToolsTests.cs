@@ -91,13 +91,13 @@ public class BacklogMcpToolsTests
                 // A scheduled run's report (local ADR 0051).
                 "report_schedule_run",
 
-                // Goals' impediments: raise, move, link and unlink what they hold back (local ADR 0035).
+                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0035).
                 "raise_impediment",
                 "set_impediment_state",
                 "link_to_impediment",
                 "unlink_from_impediment",
 
-                // Goals' goals: read them and their iterations, set, edit, attach, detach,
+                // Work's goals: read them and their iterations, set, edit, attach, detach,
                 // delete (local ADR 0035).
                 "list_goals",
                 "read_iterations",

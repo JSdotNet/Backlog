@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Infrastructure.Sync.UnitTests;
 
-/// <summary>Goals' goal replication port, holding the goals the test set and answering
+/// <summary>Work's goal replication port, holding the goals the test set and answering
 /// whatever the test said.</summary>
 internal sealed class RecordingGoalReplication : IGoalReplication
 {

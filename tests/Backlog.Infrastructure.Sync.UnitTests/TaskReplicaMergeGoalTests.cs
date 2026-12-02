@@ -5,7 +5,7 @@ using Backlog.SharedKernel.Replication;
 namespace Backlog.Infrastructure.Sync.UnitTests;
 
 /// <summary>
-/// A <c>goal</c> document is not a task (local ADR 0035 §9). It goes to Goals' goal
+/// A <c>goal</c> document is not a task (local ADR 0035 §9). It goes to Work's goal
 /// replication port whole — its id, its text and its stamp — never to the task store, and
 /// how it is counted follows what the port said.
 /// </summary>

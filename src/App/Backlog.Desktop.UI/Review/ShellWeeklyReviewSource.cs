@@ -19,7 +19,7 @@ namespace Backlog.Desktop.UI.Review;
 /// The window's answer to the weekly review's <see cref="IWeeklyReviewSource"/>
 /// (<c>.devbook/domain/work/features.goals.md#the-weekly-review</c>): the window's Inbox
 /// and task list, the Brain's notes, links and review dates, the roadmap's finished
-/// project notes and the goals, read in Goals' words; and each line's action,
+/// project notes and the goals, read in Work's words; and each line's action,
 /// carried out in this window.
 /// <para>
 /// Every source but the task list is optional, so a host that composes no Brain, no
