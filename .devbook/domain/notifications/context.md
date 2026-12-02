@@ -67,13 +67,13 @@ answer handler for their source:
 
 | Context | Publishes | About | Answer handler |
 | --- | --- | --- | --- |
-| Sessions | "*run* · Approve or revise", when a run's Personal Validation stage first reports a handoff | the run | `SessionValidationAnswers` |
+| Sessions | "*run* · Approve or revise", when a run's Personal Validation stage first reports a handoff | the run | The Personal Validation answer handler ([Sync and Notifications adapters](../../arc42/05-building-block-view.md#sync-and-notifications-adapters)) |
 | Sync | "Pair *device name*?": Allow or Refuse, `answerOn: owner`, when a device redeems this desktop's code | the pairing | `PairingAnswers` revokes the device on Refuse once Windows Hello confirms, then ends the pairing |
 | Devbook | An info alert "Remark left on *chapter*", when a remark left on another device syncs in | the remark | none |
 
 - **Sessions.** The question carries the gate's handoff as its body and offers
   Approve, Approve + follow-up (with text) or Revise (with text).
-  `SessionValidationAnswers` records the decision on the run file. Approve and
+  The Personal Validation answer handler records the decision on the run file. Approve and
   Approve + follow-up count as an approval, Revise as a rejection in the person's
   words, and a Reject an earlier build's question offered as a rejection with none. For Approve + follow-up it asks Tasks
   to file the follow-up entry first.

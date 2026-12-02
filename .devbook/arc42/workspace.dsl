@@ -46,16 +46,12 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         !element backlog.desktop {
             shell = component "Shell" "Hosts the panes, the settings screen and the Ask AI panel, and decides which areas are offered." "Blazor"
-            work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0073 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up." "Class Library, Razor Class Library" "Core"
-            inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." "Class Library, Razor Class Library" "Core"
             capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
-            events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." "Class Library, Razor Class Library" "Supporting"
             calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library" "Composition"
             brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
             insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library" "Supporting"
             devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
             sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
-            notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." "Class Library, Razor Class Library" "Generic"
             repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
             sync = component "Sync Client" "Device pairing and the push and pull loops against the cloud service." "Class Library, Razor Class Library" "Generic"
             mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0073 §6)." "ASP.NET Core, Kestrel"

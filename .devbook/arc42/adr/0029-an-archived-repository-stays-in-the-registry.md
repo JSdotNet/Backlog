@@ -119,9 +119,8 @@ repository list with no active repository either: Remove, retyping the list and
 a merge into an archived repository are refused the same way, with "One
 repository must stay active." Removing every repository stays allowed, because
 an empty list has nothing to default to. The default repository is the
-first entry that is not archived. That entry is also the fallback while
-[Additional repositories](../../domain/repositories/context.md#additional-repositories)
-is off.
+first entry that is not archived. Additional repositories have no switch to fall
+back from, per [Feature Enablement](../08-crosscutting-concepts.md#feature-enablement).
 
 At Archive, Backlog offers to move the repository's open tasks to another
 repository or to drop them. Dropping sets each open task's status to `archived`,

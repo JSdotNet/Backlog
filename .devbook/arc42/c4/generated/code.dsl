@@ -4,3 +4,23 @@ image backlog.desktop.devbook backlog-desktop-devbook-code {
     title "DevbookAnnotation, DevbookSubjectState"
     mermaid code/backlog.desktop.devbook.mmd
 }
+
+image backlog.desktop.events backlog-desktop-events-code {
+    title "AttachmentRequest, EventSeries, KnowledgeEvent"
+    mermaid code/backlog.desktop.events.mmd
+}
+
+image backlog.desktop.inbox backlog-desktop-inbox-code {
+    title "InboxGroup, InboxItem, InboxList"
+    mermaid code/backlog.desktop.inbox.mmd
+}
+
+image backlog.desktop.notifications backlog-desktop-notifications-code {
+    title "Notification"
+    mermaid code/backlog.desktop.notifications.mmd
+}
+
+image backlog.desktop.work backlog-desktop-work-code {
+    title "Goal, Impediment, RoadmapPlan, TaskItem"
+    mermaid code/backlog.desktop.work.mmd
+}

@@ -3,4 +3,17 @@
 
 !element backlog.desktop {
     devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." ".NET"
+    events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." ".NET" "Supporting"
+    inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." ".NET" "Core"
+    notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." ".NET" "Generic"
+    work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0073 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up." ".NET" "Core"
 }
+
+backlog.desktop.devbook -> backlog.desktop.notifications "References"
+backlog.desktop.devbook -> backlog.desktop.work "References"
+backlog.desktop.events -> backlog.desktop.work "References"
+backlog.desktop.inbox -> backlog.desktop.events "References"
+backlog.desktop.inbox -> backlog.desktop.work "References"
+backlog.desktop.notifications -> backlog.desktop.work "References"
+backlog.desktop.work -> backlog.desktop.devbook "References"
+backlog.desktop.work -> backlog.desktop.notifications "References"
