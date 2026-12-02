@@ -183,9 +183,9 @@ Everything else on this pane is a reading being passed down: each chapter's stat
 The remarks themselves take four callbacks: `OnAddComment` for the affordance on a block, `OnEditComment` and `OnResolveComment` for an existing remark's own buttons, and `OnDeleteComment` for taking one away outright. Press the affordance and the new remark opens straight into its own textarea — the host answers with an empty body, and an empty body is what tells the view this is a fresh draft rather than something to read. Cancel on that draft calls `OnDeleteComment` too, so an abandoned remark does not linger as a blank note in the margin."
            Code="@ChapterCode">
         <div class="sb-tall" data-testid="file-view-devbook">
-            <FileView Name="Domain: Tasks"
+            <FileView Name="Domain: Work"
                       Kind="Domain model narrative"
-                      Path=".devbook/domain/tasks/domain.md"
+                      Path=".devbook/domain/work/domain.md"
                       Body="@_domain"
                       Fill="true"
                       TestId="file-view-domain"
@@ -228,9 +228,9 @@ The remarks themselves take four callbacks: `OnAddComment` for the affordance on
 The rest of this pane is what the Devbook panes ask for. `RenderDevbookMetadataFields` off keeps the status — the one part of a `meta` block with a reading behind it — and drops the rows under it, which are the fence again with the fence taken off. A `.devbook/domain/…md` written in the prose becomes the same reference the record draws, through the same `OnDevbookNavigate` — press one and this story reports it."
            Code="@ReadingCode">
         <div class="sb-tall" data-testid="file-view-reading">
-            <FileView Name="Domain: Tasks"
+            <FileView Name="Domain: Work"
                       Kind="Domain model narrative"
-                      Path=".devbook/domain/tasks/domain.md"
+                      Path=".devbook/domain/work/domain.md"
                       Body="@FileFixtures.ReadingChapter"
                       Fill="true"
                       TestId="file-view-reading-example"
@@ -498,8 +498,8 @@ Tab through this one and then the arbitration story above. A supplied body gives
         @* One component. The file decides what the body shows — a status where a
            `meta` fence is, a diagram where a diagram fence is — and the header
            decides which of the three modes it is in. *@
-        <FileView Name="Domain: Tasks"
-                  Path=".devbook/domain/tasks/domain.md"
+        <FileView Name="Domain: Work"
+                  Path=".devbook/domain/work/domain.md"
                   Body="@markdown"
                   Fill="true"
                   AllowCopy="true"
@@ -528,8 +528,8 @@ Tab through this one and then the arbitration story above. A supplied body gives
         @* A reading surface: the status is kept and the bookkeeping under it is
            not, the diagram carries no fold, and a chapter named in the prose goes
            through the same navigation the metadata references already use. *@
-        <FileView Name="Domain: Tasks"
-                  Path=".devbook/domain/tasks/domain.md"
+        <FileView Name="Domain: Work"
+                  Path=".devbook/domain/work/domain.md"
                   Body="@markdown"
                   Fill="true"
                   AllowCopy="true"

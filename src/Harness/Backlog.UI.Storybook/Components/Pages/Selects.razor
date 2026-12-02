@@ -356,7 +356,7 @@ It is outlined rather than filled, and that is the component's own answer rather
     /// picker.</summary>
     private static readonly IReadOnlyList<SelectorOption> Pages =
     [
-        .. Enumerable.Range(1, 200).Select(i => new SelectorOption($".devbook/domain/tasks/page-{i}.md", $"Page {i}", $"page-{i}.md", "domain"))
+        .. Enumerable.Range(1, 200).Select(i => new SelectorOption($".devbook/domain/work/page-{i}.md", $"Page {i}", $"page-{i}.md", "domain"))
     ];
 
     private static string Show(string? value) => string.IsNullOrEmpty(value) ? "(none)" : value;

@@ -31,8 +31,8 @@ public sealed record UsageEvent(DateTimeOffset Timestamp, string Action) : IValu
 /// <para>
 /// A path whose first folder is a devbook area — <c>arc42</c>, <c>domain</c>,
 /// <c>tech</c>, <c>design</c> or <c>ai</c> — is taken to be under the devbook
-/// root: <c>domain/tasks/features.md</c> is stored as
-/// <c>.devbook/domain/tasks/features.md</c>. The task panel names a page by its
+/// root: <c>domain/work/features.md</c> is stored as
+/// <c>.devbook/domain/work/features.md</c>. The task panel names a page by its
 /// path without that root, so it is the form a reader types back, and a plan or an
 /// MCP client writes it too; stored bare it read as a reference outside the
 /// devbook. The rule lives here because every writer comes through here. It cannot

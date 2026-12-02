@@ -437,9 +437,9 @@ The circle goes the same way. Nothing listening for the tick and nothing ticked,
 
     private IReadOnlyList<string> _devbookReferences =
     [
-        ".devbook/domain/tasks/domain.md#task",
-        ".devbook/domain/tasks/domain.md",
-        ".devbook/domain/tasks/domain.md#renamed",
+        ".devbook/domain/work/domain.task.md#task",
+        ".devbook/domain/work/domain.md",
+        ".devbook/domain/work/domain.task.md#renamed",
         "docs/handbook.md"
     ];
 
@@ -453,19 +453,19 @@ The circle goes the same way. Nothing listening for the tick and nothing ticked,
 
     private static readonly Dictionary<string, DevbookAnswer> DevbookKnown = new(StringComparer.Ordinal)
     {
-        [".devbook/domain/tasks/domain.md#task"] = new("Task", "active", null),
-        [".devbook/domain/tasks/domain.md"] = new("Tasks domain", null, null),
-        [".devbook/domain/tasks/domain.md#renamed"] = new(null, null, "No heading with this anchor on the page any more."),
+        [".devbook/domain/work/domain.task.md#task"] = new("Task", "active", null),
+        [".devbook/domain/work/domain.md"] = new("Work domain", null, null),
+        [".devbook/domain/work/domain.task.md#renamed"] = new(null, null, "No heading with this anchor on the page any more."),
         ["docs/handbook.md"] = new(null, null, "Not in a devbook folder of this repository.", Openable: false),
-        [".devbook/domain/tasks/domain.md#readiness"] = new("Readiness", "draft", null),
+        [".devbook/domain/work/domain.task.md#readiness"] = new("Readiness", "draft", null),
         [".devbook/arc42/09-architecture-decisions.md"] = new("Architecture decisions", null, null)
     };
 
     private static readonly IReadOnlyList<SelectorOption> DevbookTargets =
     [
-        new(".devbook/domain/tasks/domain.md", "Tasks domain", "domain.md", "domain"),
-        new(".devbook/domain/tasks/domain.md#task", "Task", "Tasks domain", "domain"),
-        new(".devbook/domain/tasks/domain.md#readiness", "Readiness", "Tasks domain", "domain"),
+        new(".devbook/domain/work/domain.md", "Work domain", "domain.md", "domain"),
+        new(".devbook/domain/work/domain.task.md#task", "Task", "Task", "domain"),
+        new(".devbook/domain/work/domain.task.md#readiness", "Readiness", "Task", "domain"),
         new(".devbook/arc42/09-architecture-decisions.md", "Architecture decisions", "09-architecture-decisions.md", "arc42")
     ];
 
