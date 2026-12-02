@@ -133,7 +133,7 @@ Enforced at: `AgentSessionCatalog`, whose rows `AgentSessionViews.Of()` narrows 
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_agents_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Activity_is_matched_on_the_agent_and_the_id_together]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_agents_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Activity_is_matched_on_the_agent_and_the_id_together]
 ```
 
 A session is identified by its agent and its session id together, never by the session id alone.
@@ -169,7 +169,7 @@ Enforced at: the `SessionRecord` wire contract, which only `SessionRecordMapping
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
+tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
 ```
 
 A session's archived flag, scheduled task and sidebar title never leave the machine, are never kept on its session record, and are never carried by a Recorded or Replicated answer.
@@ -231,7 +231,7 @@ Enforced at: `SessionTitles.SameTag()`, `SessionPlans.On()`, `AgentSessionGroups
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.A_reading_that_knows_less_takes_nothing_from_the_record, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.Activity_is_kept_before_the_reading_and_hits_are_a_union, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.Human_turns_are_a_union, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.A_reading_without_activity_keeps_the_records, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.A_second_reading_amends_the_record, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.AgentSessionRecordStoreTests.An_unreadable_record_is_never_overwritten]
+tests: [unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.A_reading_that_knows_less_takes_nothing_from_the_record, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.Activity_is_kept_before_the_reading_and_hits_are_a_union, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.Human_turns_are_a_union, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.SessionRecordsTests.A_reading_without_activity_keeps_the_records, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_second_reading_amends_the_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.An_unreadable_record_is_never_overwritten]
 ```
 
 A reading amends a session record and takes nothing from it: a value it lacks keeps the recorded one, activity before its first instant stays, and limit hits and human turns are a union.

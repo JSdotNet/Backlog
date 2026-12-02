@@ -10,6 +10,8 @@ using Backlog.UI.Components.Selects;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -47,6 +47,9 @@
     <!-- The events key, and nothing else of Events: the event page source is
          offered only while that area is on. The published surface only. -->
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 
   <ItemGroup>

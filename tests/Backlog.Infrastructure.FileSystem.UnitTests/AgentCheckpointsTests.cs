@@ -9,6 +9,8 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 

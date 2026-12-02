@@ -17,6 +17,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Desktop.Composition;
 

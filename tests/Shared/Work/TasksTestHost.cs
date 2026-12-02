@@ -13,6 +13,7 @@ using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Tests;
 

@@ -27,6 +27,8 @@
          adapter's own tests are Backlog.Modules.DevPc.Adapters.UnitTests. -->
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <!-- The workspace task store a tools test builds its pane over. -->
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <!-- The workspace settings and task stores the catalog-only configuration
          resolves the per-PC config from, and the store the tools view
          preferences persist the open tab in. -->

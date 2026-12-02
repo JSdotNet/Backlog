@@ -58,6 +58,9 @@
     <!-- ITaskFollowUps: the validation answers hand a follow-up to Tasks. The published
          surface only, never the module. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 
 </Project>

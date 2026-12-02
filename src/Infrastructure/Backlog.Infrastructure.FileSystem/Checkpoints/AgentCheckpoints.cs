@@ -70,11 +70,14 @@ public sealed partial class AgentCheckpoints
     /// <summary>The name a checkpoint is written under until it is whole.</summary>
     private const string PartialPrefix = ".partial-";
 
-    /// <summary>The stores copied beside the database, by their folder under the root.</summary>
-    private static readonly string[] CopiedFolders =
+    /// <summary>The stores copied beside the database, by their folder under the root:
+    /// Devbook's subject states and remarks. Stored names, written here as the literals
+    /// the Devbook adapters keep (local ADR 0074 §6), so this project sees no context;
+    /// the Devbook adapters' tests pin the two to their stores' folder names.</summary>
+    public static IReadOnlyList<string> CopiedFolders { get; } =
     [
-        DevbookSubjectStateStore.FolderName,
-        DevbookAnnotationStore.FolderName,
+        "devbook-subjects",
+        "devbook-annotations",
     ];
 
     /// <summary>The files under the root copied beside the database, by their path under it.</summary>

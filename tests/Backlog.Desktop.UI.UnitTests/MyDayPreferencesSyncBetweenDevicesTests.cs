@@ -9,6 +9,7 @@ using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

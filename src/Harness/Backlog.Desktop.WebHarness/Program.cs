@@ -31,6 +31,10 @@ using Backlog.Desktop.WebHarness.Components;
 using Backlog.Aspire.ServiceDefaults;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 // The deployment and API key the harness seeds for the local azure-foundry-test
 // service. The key is a marker, not a credential: it is how a later session
 // recognises a stored configuration as its own seed rather than a person's.

@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -381,14 +383,14 @@ public class WebHarnessHostTests
                 "WorkspaceSettingsStore"
             ],
             stores.Select(store => store.GetType().Name).Order(StringComparer.Ordinal));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.PlanningVelocitySettingsStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookSubjectStateStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookAnnotationStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySettingsStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookSubjectStateStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookAnnotationStore>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.ShellNavigationStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookImportLedger>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookImportLedger>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.WorkspaceSettingsStore>()));
         Assert.Same(
-            services.GetRequiredService<Backlog.Infrastructure.FileSystem.DevbookImportLedger>(),
+            services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookImportLedger>(),
             services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookImportLedger>());
     }
 
@@ -426,7 +428,7 @@ public class WebHarnessHostTests
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequestSource>());
         Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubRegisteredRepositories>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IRegisteredRepositories>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.SettledPullRequestStore>(
+        Assert.IsType<Backlog.Modules.Repositories.Adapters.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
         Assert.IsType<Backlog.Modules.Goals.Adapters.FileSystem.RepositoriesGoalPullRequests>(
@@ -435,7 +437,7 @@ public class WebHarnessHostTests
         // merge's finish is settled for stays Tasks' fact, in the folder it always had.
         Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ILinkedPullRequestStates>());
-        Assert.IsType<Backlog.Infrastructure.FileSystem.PullRequestFinishMemory>(
+        Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.PullRequestFinishMemory>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IPullRequestFinishMemory>());
     }
 

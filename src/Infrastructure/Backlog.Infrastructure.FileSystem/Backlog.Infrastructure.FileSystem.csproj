@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Cross-cutting file-system adapter: the settings, feature flags and knowledge
-    folders that genuinely are files on local disk, and the file-store primitives
-    (StampedJsonFile) the contexts' own .Adapters/FileSystem folders write with. The
-    cross-context joins it used to hold live in those folders now (local ADR 0074 §2).
+    Cross-cutting file-system technology: the workspace settings, window, device and
+    feature-flag files that genuinely are files on local disk, the editors, backup,
+    checkpoints and logging, and the file-store primitives (StampedJsonFile, CachePaths)
+    the contexts' own .Adapters/FileSystem folders write with. It references no module
+    (local ADR 0074 §1); each context's workspace stores live in its adapters (§2).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.FileSystem</RootNamespace>
@@ -24,42 +25,12 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Work, for the pace file under Workspace/ (PlanningVelocitySettingsStore), and
-         Work's, Inbox's, Insights' and Sessions' published surfaces for the other
-         Workspace/ stores. Every context join this project used to hold now lives in
-         its consumer's .Adapters/FileSystem (local ADR 0074 §2); Workspace/ follows in
-         filesystem-workspace-stores, after which this project references no module. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- The capture-sources settings file under Workspace/ answers Capture's
-         ICaptureSourceSettings port. The published surface only: the store
-         writes the vocabulary and the DTOs, and never sees a run. -->
-    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
-    <!-- For the name of the tools catalog folder under the root, which the
-         workspace store carries along when the root moves. The published
-         surface only, and only that one constant. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
-    <!-- The settled-fact store under Workspace/ answers Repositories'
-         ISettledPullRequestStore: merged pull requests remembered across a restart,
-         in app storage (local ADR 0042). The published surface only. -->
-    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <!-- Technology only (local ADR 0074 §1): the shared kernel, the GitHub adapter for
+         the repository registry and the caches its clients keep, and Sqlite for where
+         the task database lives. The contexts' workspace stores live in their own
+         .Adapters/FileSystem folders and write with the primitives here. -->
     <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <!-- The workspace adapters under Workspace/ answer two module ports over one
-         settings file: Tasks' ITaskStore and Devbook's
-         IDevbookFolderSource. Answering them needs the GitHub repository
-         settings as well as the local root, and holding that join is exactly
-         what an adapter is for — it is what keeps either context from having to
-         see the other. -->
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
-    <!-- For where the task database lives: the settings store shows the path on
-         the settings screen, and the Sqlite adapter owns the file name. -->
-    <!-- The read side of the generated devbook database. The roadmap rollup is
-         a join only an adapter may make, and the knowledge half of it is now a
-         few indexed rows rather than a 947 KB document parse. -->
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
   </ItemGroup>
 

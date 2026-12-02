@@ -5,6 +5,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 

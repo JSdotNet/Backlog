@@ -16,7 +16,7 @@ public sealed record IterationChoice(string Length, DateOnly? TwoWeekStart);
 /// <summary>
 /// The person's iteration settings — the length and the two-week start, together — as a
 /// small JSON file beside <c>my-day-preferences.json</c> (local ADR 0036, §3), in
-/// <see cref="MyDayPreferencesStore"/>'s shape:
+/// <c>MyDayPreferencesStore</c>'s shape:
 /// <code>{ "updatedAt": "2026-10-20T08:00:00.0000000+00:00", "length": "two-weeks", "twoWeekStart": "2026-10-19" }</code>
 /// <para>
 /// A file that is not there, or cannot be read, is no choice, which
@@ -36,7 +36,7 @@ public sealed record IterationChoice(string Length, DateOnly? TwoWeekStart);
 /// converge because, at the floor alone, an equal stamp carrying another choice is taken.
 /// </para>
 /// <para>
-/// Two events, for the reason <see cref="MyDayPreferencesStore"/> keeps two: the sync
+/// Two events, for the reason <c>MyDayPreferencesStore</c> keeps two: the sync
 /// hears a person's change through the port's <c>Changed</c>, and
 /// <see cref="IterationSettings"/> hears a taken copy through <see cref="Replaced"/> — so
 /// the Goals view redraws under a pull, and a pull never starts a push.

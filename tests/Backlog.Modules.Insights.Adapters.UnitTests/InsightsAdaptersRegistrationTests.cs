@@ -53,7 +53,11 @@ public sealed class InsightsAdaptersRegistrationTests
     [Fact]
     public void The_project_has_one_registration_entry_point()
     {
-        Assert.Equal(["AddInsightsAdapters"], RegistrationEntryPoints(typeof(InsightsAdaptersRegistration).Assembly));
+        // The provider adapters, and apart from them the usage read log in the workspace
+        // folder (moved from FileSystem's workspace caches, local ADR 0074 §2).
+        Assert.Equal(
+            ["AddInsightsAdapters", "AddInsightsWorkspaceStores"],
+            RegistrationEntryPoints(typeof(InsightsAdaptersRegistration).Assembly).Order(StringComparer.Ordinal));
     }
 
     [Theory]

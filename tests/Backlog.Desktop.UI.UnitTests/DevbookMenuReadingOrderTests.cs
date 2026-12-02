@@ -4,6 +4,7 @@ using Backlog.Infrastructure.GitHub;
 using Microsoft.Data.Sqlite;
 
 using OutlineRow = Backlog.Desktop.UI.UnitTests.DevbookMenuOutlineRow;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

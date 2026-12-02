@@ -432,8 +432,9 @@ public class ModuleBoundaryTests
     /// <para>The port — <c>IAgentActivityCache</c> — is declared in
     /// <c>Backlog.Modules.Sessions.Abstractions</c> because it is phrased in terms of
     /// <c>AgentActivityRun</c>, which lives there. The half that decides where bytes
-    /// land on disk is in <c>Backlog.Infrastructure.FileSystem</c>, because that is
-    /// where the workspace root is known. The build already catches the cycle, so
+    /// land on disk is the Sessions adapters' <c>FileSystem/</c> folder, over the
+    /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0074
+    /// §2). The build already catches the cycle, so
     /// what this stops is the fix somebody reaches for next: moving the port into
     /// infrastructure, or giving the Sessions module a reference to the file-system
     /// adapter, to make one call site legal.</para>
@@ -468,17 +469,17 @@ public class ModuleBoundaryTests
             "The Sessions module declares the cache port; the file-system adapter implements it, never the "
             + "other way round: " + string.Join(", ", offenders));
 
-        // And the edge this rule is about still runs the other way. Without this the
-        // rule would keep passing after somebody inverted the dependency and moved the
-        // port, green for exactly the wrong reason.
-        var fileSystem = Repository.ProjectsUnder("src", "Infrastructure")
+        // And the edge this rule is about still runs the other way: the adapters that
+        // answer the port reach the file system and the port's abstractions. Without
+        // this the rule would keep passing after somebody inverted the dependency and
+        // moved the port, green for exactly the wrong reason.
+        var adapters = Repository.ProjectsUnder("src", "Modules", "Sessions")
             .Single(project => Path.GetFileNameWithoutExtension(project.Name)
-                == "Backlog.Infrastructure.FileSystem");
+                == "Backlog.Modules.Sessions.Adapters");
+        var adapterReferences = Repository.ReferencedProjectNames(adapters).ToList();
 
-        Assert.Contains(
-            abstractions,
-            Repository.ReferencedProjectNames(fileSystem),
-            StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(abstractions, adapterReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Backlog.Infrastructure.FileSystem", adapterReferences, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
