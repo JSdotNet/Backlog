@@ -266,10 +266,10 @@ public partial class SharedTestDoubleTests
     /// </summary>
     [Theory]
     [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/ActivityListingCacheTests.cs")]
-    [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/AgentActivityCacheTests.cs")]
+    [InlineData("tests/Backlog.Modules.Sessions.Adapters.UnitTests/FileSystem/AgentActivityCacheTests.cs")]
     [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/AiCreditUsageCacheTests.cs")]
     [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/PullRequestDetailCacheTests.cs")]
-    [InlineData("tests/Backlog.Infrastructure.FileSystem.UnitTests/TranscriptFactsCacheTests.cs")]
+    [InlineData("tests/Backlog.Modules.Sessions.Adapters.UnitTests/FileSystem/TranscriptFactsCacheTests.cs")]
     [InlineData("tests/Backlog.Infrastructure.Claude.UnitTests/ClaudeCodeUsageCacheTests.cs")]
     public void Forgetting_nothing_states_that_it_does_not_throw(string path)
     {

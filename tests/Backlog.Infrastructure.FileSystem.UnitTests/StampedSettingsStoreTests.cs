@@ -8,6 +8,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.Time.Testing;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 

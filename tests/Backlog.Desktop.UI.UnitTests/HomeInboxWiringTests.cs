@@ -20,6 +20,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

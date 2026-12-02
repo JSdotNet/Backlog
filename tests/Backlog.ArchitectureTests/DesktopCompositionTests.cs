@@ -79,6 +79,10 @@ public sealed partial class DesktopCompositionTests
         "AddClaude",
         "AddCopilot",
         "AddWorkspaceCaches",
+        "AddWorkWorkspaceStores",
+        "AddRepositoriesWorkspaceStores",
+        "AddInsightsWorkspaceStores",
+        "AddSessionsWorkspaceStores",
         "AddSpecManager"
     ];
 

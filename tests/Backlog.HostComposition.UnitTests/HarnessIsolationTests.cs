@@ -15,6 +15,7 @@ using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 

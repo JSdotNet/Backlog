@@ -32,6 +32,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Sessions.Adapters.FileSystem;
 
 namespace Backlog.Desktop;
 
@@ -294,7 +299,7 @@ public static partial class MauiProgram
         builder.Services.TryAddSingleton<IMachineLoad, WindowsMachineLoad>();
         builder.Services.TryAddSingleton<IPresence>(sp =>
         {
-            var settings = sp.GetRequiredService<WorkspaceSettingsStore>();
+            var settings = sp.GetRequiredService<WorkspacePresenceSettings>();
             return new Presence(
                 sp.GetRequiredService<IInputActivity>(),
                 sp.GetRequiredService<SessionPrompts>(),

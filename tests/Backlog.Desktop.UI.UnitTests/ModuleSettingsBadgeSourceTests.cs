@@ -15,6 +15,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
 using static Backlog.Desktop.UI.UnitTests.LinkedTaskPaneTests;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

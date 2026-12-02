@@ -27,6 +27,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Inbox.Adapters.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 

@@ -55,10 +55,6 @@ public class InfrastructureKnowsNoContextTests
         + ProviderFoldersMove + " moved only the Insights/, Repositories/ and Inbox adapters, so "
         + CloseTheRatchet + " moves these to the context's .Adapters rather than keep the row.";
 
-    private const string FileSystemReason =
-        "FileSystem's context folders move to their consumers' .Adapters (" + FileSystemFoldersMove + ") and its "
-        + "Workspace/ stores to their owners' .Adapters; after " + FileSystemWorkspaceMove + " FileSystem references no module.";
-
     private const string UnplannedReason =
         "No move in the plan names this project; " + CloseTheRatchet + " moves its port adapter to the consuming "
         + "context's .Adapters rather than keep the row.";
@@ -82,18 +78,6 @@ public class InfrastructureKnowsNoContextTests
             "The Cosmos replica stores move to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
         ("Backlog.Infrastructure.Cosmos", "Backlog.Modules.Sync.Abstractions",
             "The Cosmos replica stores move to Backlog.Modules.Sync.Api.Adapters — " + CosmosMove + "."),
-
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Work.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Inbox.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Insights.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Sessions.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Capture.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.DevPc.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Repositories.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Abstractions", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook", FileSystemReason),
-        ("Backlog.Infrastructure.FileSystem", "Backlog.Modules.Devbook.Adapters", FileSystemReason),
 
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Devbook.Abstractions", GitHubPortReason),
         ("Backlog.Infrastructure.GitHub", "Backlog.Modules.Sessions.Abstractions", GitHubPortReason),

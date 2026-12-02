@@ -3,6 +3,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Backlog.Infrastructure.GitHub;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

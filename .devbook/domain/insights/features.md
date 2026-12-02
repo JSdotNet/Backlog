@@ -72,7 +72,7 @@ Import token, cost and session usage from the AI vendors the person works throug
 type: sub-feature
 feature-flag: .devbook/domain/insights/context.md#ai-usage-metrics
 related: [.devbook/domain/insights/features.md#ai-vendor-usage-import]
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.UsageReadLogStoreTests, unit:dotnet:Backlog.Infrastructure.Claude.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.CopilotSpendSourceReadTests, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.AzureFoundrySpendSourceReadTests]
+tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageReadLogStoreTests, unit:dotnet:Backlog.Infrastructure.Claude.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.CopilotSpendSourceReadTests, unit:dotnet:Backlog.Infrastructure.AzureFoundry.UnitTests.AzureFoundrySpendSourceReadTests]
 ```
 
 Backlog records when each usage source was last read, so the AI providers settings can say how fresh each figure is. Each Claude organization is one source, the GitHub AI-credit report is another, and Azure Foundry's Cost Management scope is a third.

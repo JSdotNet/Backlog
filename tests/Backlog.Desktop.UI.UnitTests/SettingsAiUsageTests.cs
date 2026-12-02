@@ -8,6 +8,8 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

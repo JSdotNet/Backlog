@@ -79,6 +79,12 @@ using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Repositories.Adapters.FileSystem;
+using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Sessions.Adapters.FileSystem;
+using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Desktop.Composition;
 
@@ -337,6 +343,10 @@ public static partial class DesktopCompositionRegistration
         services.AddRepositoriesAdapters();
         services.AddSingleton(options.PullRequestPins);
         services.AddWorkspaceCaches();
+        services.AddWorkWorkspaceStores();
+        services.AddRepositoriesWorkspaceStores();
+        services.AddInsightsWorkspaceStores();
+        services.AddSessionsWorkspaceStores();
         services.AddSingleton(options.FeatureSettings);
 
         // The device half of cloud sync and this device's replication progress, per
@@ -586,7 +596,7 @@ public static partial class DesktopCompositionRegistration
         // Its question relay timings (local ADR 0041), kept in the workspace settings file
         // beside the rest of this desktop's settings.
         services.AddSingleton<INotificationTimingSettings>(sp =>
-            new WorkspaceNotificationTimingSettings(sp.GetRequiredService<WorkspaceSettingsStore>()));
+            new WorkspaceNotificationTimingSettings(sp.GetRequiredService<WorkspacePresenceSettings>()));
         // The last prompt per Claude session, which the hook telemetry route feeds and the
         // head's presence reads (local ADR 0041). Read on this desktop only.
         services.AddSingleton(_ => new SessionPrompts());
@@ -600,7 +610,7 @@ public static partial class DesktopCompositionRegistration
         // is resolved by the head at startup, like SpecManagerQuestionSource.
         services.AddSingleton(sp =>
         {
-            var settings = sp.GetRequiredService<WorkspaceSettingsStore>();
+            var settings = sp.GetRequiredService<WorkspacePresenceSettings>();
             return new QuestionRelay(
                 sp.GetRequiredService<IWaitingQuestionStore>(),
                 sp.GetService<IPresence>(),

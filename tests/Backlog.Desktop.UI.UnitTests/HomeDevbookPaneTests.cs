@@ -5,6 +5,8 @@ using Bunit;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.GitHub;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
