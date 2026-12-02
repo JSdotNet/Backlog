@@ -23,7 +23,6 @@ using Backlog.Infrastructure.FileSystem.Goals;
 using Backlog.Infrastructure.FileSystem.Roadmap;
 using Backlog.Infrastructure.FileSystem.Tasks;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.GitHub.Repositories;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions;
 using Backlog.Modules.Sessions.Adapters;
@@ -37,7 +36,10 @@ using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Capture.Adapters.Extensions;
 using Backlog.Modules.Capture.Extensions;
+using Backlog.Modules.Inbox.Adapters;
+using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
+using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
@@ -46,7 +48,6 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Abstractions;
@@ -325,7 +326,7 @@ public static partial class DesktopCompositionRegistration
             return store;
         });
         services.AddGitHub();
-        services.AddRepositoriesGitHubAdapters();
+        services.AddRepositoriesAdapters();
         services.AddSingleton(options.PullRequestPins);
         services.AddWorkspaceCaches();
         services.AddSingleton(options.FeatureSettings);
@@ -390,19 +391,15 @@ public static partial class DesktopCompositionRegistration
         // AzureFoundryRegistration. The cost client is each head's: the harness
         // points it at its local stand-in.
         services.AddAzureFoundryChatClient();
-        // The Inbox's plan drafter over the same chat client, as long-lived as the
-        // window's state that reaches it through IInboxItems.
-        services.Add(new ServiceDescriptor(typeof(IInboxPlanDrafter), typeof(AzureFoundryInboxPlanDrafter), options.WindowStateLifetime));
-        // The Inbox's triage advisor (local ADR 0023) over the same deployment and
-        // settings, for the drafter's reasons and with its lifetime. A host that
-        // wants a stand-in replaces this registration after the call.
-        services.Add(new ServiceDescriptor(typeof(IInboxTriageAdvisor), typeof(AzureFoundryInboxTriageAdvisor), options.WindowStateLifetime));
         // A meeting recording on a note, transcribed and summarized once it has come down
         // (local ADR 0049): the transcription deployment with the desktop's own key and
-        // settings, and the summary over the chat client above. A singleton, because the
-        // Inbox's background worker resolves it from the root provider.
+        // settings, and the summary over the chat client above.
         services.AddAzureFoundryDesktopTranscriptionClient();
-        services.AddSingleton<IInboxRecordingTranscriber, AzureFoundryInboxRecordingTranscriber>();
+        // The Inbox's plan drafter, triage advisor (local ADR 0023) and recording
+        // transcriber over those clients, the first two as long-lived as the window's
+        // state that reaches them through IInboxItems. A host that wants a stand-in
+        // replaces a registration after the call.
+        services.AddInboxAdapters(options.WindowStateLifetime);
         // The embedding deployment beside the chat one: the devbook databases'
         // semantic tier (local ADR 0004), embedded by the refresher below and
         // asked by the search panel, both through FoundryDevbookEmbedder.
@@ -421,9 +418,7 @@ public static partial class DesktopCompositionRegistration
         // which providers are behind them. Every part reports itself unavailable
         // with a reason until the credential it needs exists.
         services.AddInsightsModule();
-        services.AddGitHubInsightsAdapters();
-        services.AddClaudeInsightsAdapters();
-        services.AddAzureFoundryInsightsAdapters();
+        services.AddInsightsAdapters();
         services.AddInsightsUi();
 
         // Tasks' own adapter: an imported plan resolves a `repo:` name against the

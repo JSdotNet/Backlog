@@ -72,8 +72,8 @@ public interface IAzureFoundryConnectionProbe
 /// member of <see cref="IAzureFoundryChatClient"/>, for the reason
 /// <see cref="IAzureFoundryConnectionProbe"/> is: the doubles of that one would
 /// all have to grow a member none of them wants. What the messages say, and
-/// what the answer means, is <see cref="AzureFoundryTriagePrompt"/>'s and
-/// <see cref="AzureFoundryInboxTriageAdvisor"/>'s.
+/// what the answer means, is the Inbox adapters' <c>AzureFoundryTriagePrompt</c>'s
+/// and <c>AzureFoundryInboxTriageAdvisor</c>'s.
 /// </summary>
 public interface IAzureFoundryTriageClient
 {
@@ -124,9 +124,9 @@ public sealed class AzureFoundryChatClient(HttpClient httpClient, AzureFoundrySe
     private const string SystemPrompt = "You answer questions about the supplied Backlog content. Use only the supplied content. If the content does not contain the answer, say you do not know from the content.";
 
     /// <summary>The sentence a plan request fails with when nothing is
-    /// configured. Shared with <see cref="AzureFoundryInboxPlanDrafter"/>, which
+    /// configured. Shared with the Inbox's <c>AzureFoundryInboxPlanDrafter</c>, which
     /// shows it as the disabled control's reason, so the two cannot disagree.</summary>
-    internal const string PlanNotConfiguredMessage = "Configure Azure Foundry in Settings to create plans.";
+    public const string PlanNotConfiguredMessage = "Configure Azure Foundry in Settings to create plans.";
 
     /// <summary>The sentence a triage request fails with when nothing is
     /// configured. The pane never shows it — without Foundry no AI triage
@@ -137,11 +137,11 @@ public sealed class AzureFoundryChatClient(HttpClient httpClient, AzureFoundrySe
     /// time — the pipeline's timeout and HttpClient's own read the same to the
     /// person asking. Shared with the Inbox's drafter, which keeps a catch of
     /// its own for a client that is not this one.</summary>
-    internal const string TimedOutMessage = "Azure Foundry did not answer before the request timed out.";
+    public const string TimedOutMessage = "Azure Foundry did not answer before the request timed out.";
 
     /// <summary>The sentence for an endpoint that could not be reached at all,
     /// with the transport's own words after it: refused, unresolved, reset.</summary>
-    internal static string CouldNotReachMessage(string detail) => $"Could not reach Azure Foundry: {detail}";
+    public static string CouldNotReachMessage(string detail) => $"Could not reach Azure Foundry: {detail}";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
