@@ -7,7 +7,7 @@ using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.Extensions.Logging;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
 /// Dev PC Management's adapter: the one <see cref="IDevToolService"/> both hosts
@@ -793,7 +793,7 @@ public sealed partial class DevToolService : IDevToolService
                     installed,
                     installedVersion,
                     available,
-                    DescribeStatus(enabled, installed, DevToolInfo.VersionDiffers(installedVersion, available), string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
+                    DevToolStatus.Describe(enabled, installed, DevToolInfo.VersionDiffers(installedVersion, available), string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
                 {
                     // Both sides are the source repository at its default branch,
                     // which is what "copilot plugin install" and "plugin update"
@@ -869,7 +869,7 @@ public sealed partial class DevToolService : IDevToolService
                     available,
                     state is { Enabled: false }
                         ? "Installed but switched off in Claude"
-                        : DescribeStatus(enabled, state is not null, DevToolInfo.VersionDiffers(installedVersion, available), "Claude plugin"))
+                        : DevToolStatus.Describe(enabled, state is not null, DevToolInfo.VersionDiffers(installedVersion, available), "Claude plugin"))
                 {
                     InstalledAuthority = DevToolVersionAuthority.ClaudeMarketplace,
                     AvailableAuthority = DevToolVersionAuthority.ClaudeMarketplace
@@ -887,9 +887,9 @@ public sealed partial class DevToolService : IDevToolService
             // be a claim. Reporting it as present is what keeps the row from
             // offering an Install that has no CLI to run.
             states.Count == 0 || states.All(state => state.Installed),
-            Summarize(states, state => state.InstalledVersion),
-            Summarize(states, state => state.AvailableVersion),
-            AggregateStatus(enabled, states, notes, string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
+            DevToolStatus.Summarize(states, state => state.InstalledVersion),
+            DevToolStatus.Summarize(states, state => state.AvailableVersion),
+            DevToolStatus.Aggregate(enabled, states, notes, string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
         {
             Hosts = hosts,
             HostStates = states,
@@ -1031,7 +1031,7 @@ public sealed partial class DevToolService : IDevToolService
                 installedVersion,
                 availableVersion,
                 declared.Installable
-                    ? DescribeStatus(enabled, toolInstalled, DevToolInfo.VersionDiffers(installedVersion, availableVersion), "mcp-server")
+                    ? DevToolStatus.Describe(enabled, toolInstalled, DevToolInfo.VersionDiffers(installedVersion, availableVersion), "mcp-server")
                     : MechanismStatus(declared))
         };
         var notes = new List<string>();
@@ -1161,7 +1161,7 @@ public sealed partial class DevToolService : IDevToolService
             states.All(state => state.Installed),
             installedVersion,
             availableVersion,
-            AggregateStatus(enabled, states, notes, "mcp-server"))
+            DevToolStatus.Aggregate(enabled, states, notes, "mcp-server"))
         {
             Hosts = hosts,
             HostStates = states,
@@ -1329,84 +1329,9 @@ public sealed partial class DevToolService : IDevToolService
 
         var catalog = await ListAsync(ct).ConfigureAwait(false);
 
-        // "Update all" is several runs stitched together, so its log is too: the
-        // scan that decided what was out of date, then each tool's own commands
-        // in the order they ran. Keeping only the last tool's would hide the
-        // failure that mattered behind whichever one happened to go last.
-        var commands = new List<DevToolCommand>(catalog.Commands);
-
-        // A marketplace Claude has never been told about is included even though it
-        // has no version to be behind. It is the one gap that fails a whole block
-        // of rows for a single reason — every Claude plugin id resolves against a
-        // marketplace — and an "Update all" that skipped it would leave the
-        // operator pressing Update on plugin after plugin that cannot resolve.
-        // An application is included when it is genuinely behind *or* absent,
-        // which is one more case than the other kinds get. "Update all" for a
-        // software inventory is read as "make this machine match the catalog", and
-        // an app the catalog asks for and the machine does not have is the most
-        // obvious thing that sweep should fix.
-        //
-        // Installable is what keeps it honest: a checklist row, a detect-only
-        // package and a manual acknowledgement are all permanently "not
-        // installed", and each of them would otherwise be attempted — and reported
-        // as a failure — on every sweep forever.
-        var candidates = catalog.Tools.Where(DevToolRunQueueItem.InUpdateAll).ToArray();
-        if (candidates.Length == 0)
-        {
-            return DevToolActionResult.Ok("No enabled tools have updates available.", commands);
-        }
-
-        var updated = 0;
-        var failures = new List<string>();
-
-        // One step per tool, timed on its own, for the record of the last run:
-        // which tool failed and how long each took is what that record is for,
-        // and the aggregate message below says neither.
-        var steps = new List<DevToolRunStep>(candidates.Length);
-
-        // The live queue the pane draws while this runs: every step up front, then
-        // a fresh snapshot as each one starts and finishes. Snapshots rather than
-        // the lists themselves, because the reader is on another thread and these
-        // go on changing under it.
-        var queue = candidates.Select(DevToolRunQueueItem.Queue).ToArray();
-        void Report() => progress?.Report(new DevToolRunProgress([.. queue], [.. commands]));
-        Report();
-
-        for (var index = 0; index < candidates.Length; index++)
-        {
-            var tool = candidates[index];
-            queue[index] = queue[index] with { State = DevToolRunStepState.Running };
-            Report();
-
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            var result = await ApplyAsync(tool.Key, null, ct).ConfigureAwait(false);
-            steps.Add(DevToolRunStep.For(tool, result.Succeeded, clock.Elapsed));
-            commands.AddRange(result.Commands);
-
-            queue[index] = queue[index] with
-            {
-                State = result.Succeeded ? DevToolRunStepState.Done : DevToolRunStepState.Failed,
-                Duration = clock.Elapsed,
-                Error = result.Succeeded ? null : result.Message
-            };
-            Report();
-
-            if (result.Succeeded)
-            {
-                updated++;
-            }
-            else
-            {
-                failures.Add($"{tool.Name}: {result.Message}");
-            }
-        }
-
-        if (failures.Count > 0)
-        {
-            return DevToolActionResult.Failed($"Updated {updated} tool(s); {failures.Count} failed. {string.Join(" ", failures)}", commands) with { Steps = steps };
-        }
-
-        return DevToolActionResult.Ok($"Updated {updated} tool(s).", commands) with { Steps = steps };
+        // Which rows run, in what order, and what the run leaves behind are the
+        // module's rule; this class only applies each one.
+        return await DevToolUpdateAll.RunAsync(catalog, (key, token) => ApplyAsync(key, null, token), progress, ct).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -3087,7 +3012,7 @@ public sealed partial class DevToolService : IDevToolService
             availableVersion,
             !application.DetectOnly,
             notes,
-            DescribeStatus(application.Enabled, installed, DevToolInfo.VersionDiffers(installedVersion, availableVersion), "application"));
+            DevToolStatus.Describe(application.Enabled, installed, DevToolInfo.VersionDiffers(installedVersion, availableVersion), "application"));
     }
 
     private static DevToolInfo DescribeExtensionApplication(DevToolApplication application, ApplicationInventory inventory)
@@ -3123,7 +3048,7 @@ public sealed partial class DevToolService : IDevToolService
             availableVersion,
             !application.DetectOnly,
             notes,
-            DescribeStatus(application.Enabled, installed, DevToolInfo.VersionDiffers(installedVersion ?? DevToolOutput.NotInstalled, availableVersion), "extension"));
+            DevToolStatus.Describe(application.Enabled, installed, DevToolInfo.VersionDiffers(installedVersion ?? DevToolOutput.NotInstalled, availableVersion), "extension"));
     }
 
     /// <summary>
@@ -3162,7 +3087,7 @@ public sealed partial class DevToolService : IDevToolService
 
         var headline = checklist
             ? probe.Detected ? "Checklist item: done" : "Checklist item: not done yet"
-            : DescribeStatus(application.Enabled, probe.Detected, DevToolInfo.VersionDiffers(probe.InstalledVersion, probe.AvailableVersion), "application");
+            : DevToolStatus.Describe(application.Enabled, probe.Detected, DevToolInfo.VersionDiffers(probe.InstalledVersion, probe.AvailableVersion), "application");
 
         return ApplicationRow(
             application,
@@ -3875,7 +3800,7 @@ public sealed partial class DevToolService : IDevToolService
                     Installed: false,
                     DevToolOutput.NotInstalled,
                     DevToolOutput.Unknown,
-                    DescribeStatus(enabled, installed: false, updateAvailable: false, label))
+                    DevToolStatus.Describe(enabled, installed: false, updateAvailable: false, label))
                 {
                     InstalledAuthority = DevToolVersionAuthority.RepositoryMirror,
                     AvailableAuthority = DevToolVersionAuthority.RepositoryMirror
@@ -3907,7 +3832,7 @@ public sealed partial class DevToolService : IDevToolService
                 installed,
                 installedVersion,
                 availableVersion,
-                DescribeStatus(enabled, installed, DevToolInfo.VersionDiffers(installedVersion, availableVersion), label))
+                DevToolStatus.Describe(enabled, installed, DevToolInfo.VersionDiffers(installedVersion, availableVersion), label))
             {
                 InstalledAuthority = DevToolVersionAuthority.RepositoryMirror,
                 AvailableAuthority = DevToolVersionAuthority.RepositoryMirror
@@ -4110,76 +4035,6 @@ public sealed partial class DevToolService : IDevToolService
     private static string[] ClaudeServerArgs(JsonNode claude) =>
         [.. DevToolConfiguration.ReadStrings(claude, "args").Where(value => !string.IsNullOrWhiteSpace(value))];
 
-    private static string DescribeStatus(bool enabled, bool installed, bool updateAvailable, string kind)
-    {
-        if (!enabled)
-        {
-            return "Disabled in config";
-        }
-
-        if (!installed)
-        {
-            return "Not installed";
-        }
-
-        return updateAvailable ? "Update available" : $"Enabled {kind}";
-    }
-
-    /// <summary>
-    /// One row's status line, from what every host it could inspect answered plus
-    /// whatever it could not inspect at all.
-    ///
-    /// <para>The notes are the half that matters most and the half a boolean cannot
-    /// hold: "the Claude CLI is not on this machine" and "no marketplace is
-    /// configured" are both reasons a row is quieter than it looks, and a row that
-    /// simply read "Enabled plugin" while silently doing half its job is what this
-    /// exists to prevent.</para>
-    /// </summary>
-    private static string AggregateStatus(bool enabled, IReadOnlyList<DevToolHostState> states, IReadOnlyList<string> notes, string kind)
-    {
-        var headline = states.Count == 0
-            ? enabled ? "Nothing could be checked" : "Disabled in config"
-            : DescribeStatus(
-                enabled,
-                states.All(state => state.Installed),
-                states.Any(state => state.ReportsUpdate),
-                kind);
-
-        return notes.Count == 0 ? headline : $"{headline} · {string.Join(" · ", notes)}";
-    }
-
-    /// <summary>
-    /// Several hosts' versions as one column.
-    ///
-    /// <para>The hosts agree most of the time, and when they do the column reads
-    /// exactly as it did when there was only one of them. When they disagree, that
-    /// disagreement <em>is</em> the answer — a plugin at 1.2.0 in Copilot and
-    /// absent from Claude is not summarised by either number alone — so both are
-    /// named rather than one being picked.</para>
-    /// </summary>
-    private static string Summarize(IReadOnlyList<DevToolHostState> states, Func<DevToolHostState, string> select)
-    {
-        if (states.Count == 0)
-        {
-            return DevToolOutput.Unknown;
-        }
-
-        var values = states.Select(select).ToArray();
-
-        return values.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1
-            ? values[0]
-            : string.Join(" · ", states.Select(state => $"{HostLabel(state.Host)} {select(state)}"));
-    }
-
-    private static string HostLabel(DevToolHosts hosts) => hosts switch
-    {
-        DevToolHosts.Copilot => "copilot",
-        DevToolHosts.Claude => "claude",
-        DevToolHosts.ClaudeDesktop => "claude desktop",
-        DevToolHosts.Default => "shared",
-        _ => "none"
-    };
-
     /// <summary>
     /// Which Copilot CLI this machine has, or nothing when it has neither.
     ///
@@ -4238,7 +4093,6 @@ public sealed partial class DevToolService : IDevToolService
             .Select(directory => Path.Combine(directory.FullName, "claude.exe"))
             .FirstOrDefault(File.Exists);
     }
-
 
     /// <summary>A command the catalog declared, run the way it declared it — the
     /// shell wrapper and the reader both come from the spec, so a caller never has

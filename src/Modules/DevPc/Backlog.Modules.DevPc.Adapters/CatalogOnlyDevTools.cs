@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc.Adapters;
 
 /// <summary>
 /// What <see cref="DevToolService.CatalogOnly"/> answers with: the tools port

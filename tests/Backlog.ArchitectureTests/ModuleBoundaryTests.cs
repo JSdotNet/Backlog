@@ -57,10 +57,7 @@ public class ModuleBoundaryTests
 
         Assert.NotEmpty(infrastructure);
 
-        // A context's .Adapters project answers its ports over technology, so it is the
-        // one module-side project that may (local ADR 0074 §4).
         var offenders = DomainProjects()
-            .Where(module => !IsAdapters(module))
             .Where(module => Repository.ReferencedProjectNames(module).Any(infrastructure.Contains))
             .Select(module => module.Name)
             .ToList();
@@ -315,10 +312,6 @@ public class ModuleBoundaryTests
             var otherModules = Repository.ReferencedProjectNames(module)
                 .Where(reference => names.Contains(reference, StringComparer.OrdinalIgnoreCase))
                 .Where(reference => !reference.StartsWith(OwningModuleOf(self), StringComparison.OrdinalIgnoreCase))
-                // A module and its adapters may take another context's published surface
-                // (local ADR 0074 §4); its contract never does.
-                .Where(reference => self.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
-                                 || !IsPublishedSurface(reference))
                 .ToList();
 
             Assert.True(
@@ -1037,16 +1030,15 @@ public class ModuleBoundaryTests
     /// sits under <c>src/Modules</c> because that is the context it serves, not
     /// because it is a module.</para>
     /// </summary>
-    private static bool IsAdapters(FileInfo project) =>
-        project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsPublishedSurface(string reference) =>
-        reference.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
-        || reference.Contains(".Contracts.", StringComparison.OrdinalIgnoreCase);
-
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
-            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project));
+            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project) && !IsAdapters(project));
+
+    /// <summary>A context's adapters: it answers the module's ports over a
+    /// technology, so it is not a domain project. What it may reference is local
+    /// ADR 0074 §4, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
+    private static bool IsAdapters(FileInfo project) =>
+        project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A composition root: it hosts one context's surface rather than
     /// owning a decision.</summary>

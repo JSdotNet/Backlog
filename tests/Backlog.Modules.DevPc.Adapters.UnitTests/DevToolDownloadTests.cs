@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The catalog's optional <c>download</c> page: read off an application or an MCP

@@ -1,6 +1,6 @@
 using System.Reflection;
 
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The catalog-only configuration answers every port member, and the adapter

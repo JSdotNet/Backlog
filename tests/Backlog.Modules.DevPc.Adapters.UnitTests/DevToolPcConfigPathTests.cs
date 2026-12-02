@@ -1,7 +1,7 @@
 using System.Reflection;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Infrastructure.DevPc.UnitTests;
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// Both hosts name the per-PC choices file on the catalog they hand the pane,

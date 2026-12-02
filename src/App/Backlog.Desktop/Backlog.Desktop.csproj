@@ -125,7 +125,7 @@
     <!-- And its adapter, DevToolService, which answers that port against the
          Copilot, Claude, dotnet and winget CLIs. The head composes it with its
          MCP endpoint source. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.DevPc\Backlog.Infrastructure.DevPc.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <!-- The Brain's published surface (local ADR 0040): this head answers its
          folder picker port with the Windows folder dialog. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />

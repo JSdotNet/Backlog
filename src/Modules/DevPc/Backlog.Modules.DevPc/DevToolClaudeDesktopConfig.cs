@@ -1,7 +1,7 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Infrastructure.DevPc;
+namespace Backlog.Modules.DevPc;
 
 /// <summary>
 /// The Claude desktop app's own MCP server list, which is a file and not a CLI.

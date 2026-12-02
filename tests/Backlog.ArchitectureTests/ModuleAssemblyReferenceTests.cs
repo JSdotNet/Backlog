@@ -172,15 +172,13 @@ public class ModuleAssemblyReferenceTests
     }
 
     /// <summary>The projects that own a decision: everything under
-    /// <c>src/Modules</c> but the <c>.UI</c> screens and the <c>.Api</c> host — the
-    /// same set <see cref="ModuleBoundaryTests"/> holds to its csproj rule.</summary>
+    /// <c>src/Modules</c> but the <c>.UI</c> screens, the <c>.Api</c> host and the
+    /// <c>.Adapters</c> (local ADR 0074 §2) — the same set
+    /// <see cref="ModuleBoundaryTests"/> holds to its csproj rule.</summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project)
                            && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase)
-                           // A context's .Adapters project answers its ports over technology
-                           // by design (local ADR 0074 §2); InfrastructureKnowsNoContextTests
-                           // holds what it may reference.
                            && !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase));
 
     private static DirectoryInfo BuildOutputOf(FileInfo project) =>

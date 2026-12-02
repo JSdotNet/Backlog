@@ -40,7 +40,8 @@ public class ModuleSurfaceTests
             .Select(project => Path.GetFileNameWithoutExtension(project.Name))
             .Where(name => !name.EndsWith(".Abstractions", StringComparison.Ordinal))
             .Where(name => !name.EndsWith(".Api", StringComparison.Ordinal))
-            // A context's adapters publish nothing: they answer its module's surface.
+            // A context's adapters answer its module's ports; they publish nothing
+            // of their own (local ADR 0074 §2).
             .Where(name => !name.EndsWith(".Adapters", StringComparison.Ordinal))
             .ToList();
 

@@ -200,17 +200,25 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
-      "backlog.infrastructure.devpc": {
+      "backlog.modules.devpc": {
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
       "backlog.modules.devpc.abstractions": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.devpc.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.DevPc": "[1.0.0, )",
+          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.work.abstractions": {

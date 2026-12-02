@@ -6,7 +6,7 @@ using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
-using Backlog.Infrastructure.DevPc;
+using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.FileSystem.Goals;
 using Backlog.Infrastructure.FileSystem.Insights;
