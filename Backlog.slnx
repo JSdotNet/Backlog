@@ -30,7 +30,6 @@
     <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureFoundry/Backlog.Infrastructure.AzureFoundry.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.AzureMaps/Backlog.Infrastructure.AzureMaps.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.BlobStorage/Backlog.Infrastructure.BlobStorage.csproj" />
-    <Project Path="src/Infrastructure/Backlog.Infrastructure.Brain/Backlog.Infrastructure.Brain.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Web/Backlog.Infrastructure.Web.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Claude/Backlog.Infrastructure.Claude.csproj" />
     <Project Path="src/Infrastructure/Backlog.Infrastructure.Copilot/Backlog.Infrastructure.Copilot.csproj" />
@@ -45,7 +44,9 @@
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Brain/">
+    <Project Path="src/Modules/Brain/Backlog.Modules.Brain/Backlog.Modules.Brain.csproj" />
     <Project Path="src/Modules/Brain/Backlog.Modules.Brain.Abstractions/Backlog.Modules.Brain.Abstractions.csproj" />
+    <Project Path="src/Modules/Brain/Backlog.Modules.Brain.Adapters/Backlog.Modules.Brain.Adapters.csproj" />
     <Project Path="src/Modules/Brain/Backlog.Modules.Brain.UI/Backlog.Modules.Brain.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Calendar/">
@@ -135,7 +136,7 @@
     <Project Path="tests/Backlog.Infrastructure.AzureFoundry.UnitTests/Backlog.Infrastructure.AzureFoundry.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.AzureMaps.UnitTests/Backlog.Infrastructure.AzureMaps.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.BlobStorage.UnitTests/Backlog.Infrastructure.BlobStorage.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Infrastructure.Brain.UnitTests/Backlog.Infrastructure.Brain.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Modules.Brain.Adapters.UnitTests/Backlog.Modules.Brain.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Web.UnitTests/Backlog.Infrastructure.Web.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Claude.UnitTests/Backlog.Infrastructure.Claude.UnitTests.csproj" />
     <Project Path="tests/Backlog.Infrastructure.Copilot.UnitTests/Backlog.Infrastructure.Copilot.UnitTests.csproj" />

@@ -47,7 +47,7 @@ public static class InboxCrossContextAdapterRegistration
         services.AddScoped<IBacklogPlanSource, InboxBacklogPlanSource>();
 
         // To Brain: refused in words, and nothing written, until a host composes
-        // the Brain — Backlog.Infrastructure.Brain's registration then replaces
+        // the Brain — Backlog.Modules.Brain.Adapters' registration then replaces
         // this with the target over the Brain's note writer (local ADR 0040).
         services.TryAddScoped<IInboxBrainTarget, NoBrainTarget>();
 

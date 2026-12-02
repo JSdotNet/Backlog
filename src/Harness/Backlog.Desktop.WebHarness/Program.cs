@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.AzureMaps;
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.FileSystem.Goals;

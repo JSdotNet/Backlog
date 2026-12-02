@@ -90,7 +90,7 @@
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <!-- The Brain's adapters (local ADR 0040): the Storage page's Brain card runs
          the folder setup, which is file-system work the ports do not carry. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Brain\Backlog.Infrastructure.Brain.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <!-- Capture's published surface: the runner the Inbox's Capture button is
          answered with; the sources panel on the Inbox pane is Capture.UI's. The

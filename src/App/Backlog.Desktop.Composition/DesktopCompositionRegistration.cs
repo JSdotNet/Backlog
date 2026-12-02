@@ -8,7 +8,7 @@ using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Infrastructure.AzureMaps;
-using Backlog.Infrastructure.Brain;
+using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
