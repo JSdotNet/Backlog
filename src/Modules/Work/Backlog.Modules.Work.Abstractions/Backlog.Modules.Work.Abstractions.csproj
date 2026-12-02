@@ -15,6 +15,11 @@
                Services/             IRoadmapPlanning, the one port a host calls, and the
                                      ports the plan asks outward through
                RoadmapFeatures       the feature key the shell gates the band on
+      Goals/   Backlog.Modules.Work.Abstractions.Goals (local ADR 0075 §3)
+               DataTransferObjects/  what a caller receives instead of a goal or an impediment
+               Services/             IGoals, IImpediments and IStandUp, the ports a host
+                                     calls, and IGoalPullRequestReader, the one port the
+                                     goals ask outward through
     The aggregates, their repository ports, and the use-case handlers stay in the
     implementation project. Nothing here may reference it, or anything else in
     the solution beyond the shared kernel.

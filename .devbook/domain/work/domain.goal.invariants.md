@@ -19,7 +19,7 @@ related: [.devbook/domain/work/domain.goal.md#goal]
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_goal_without_a_title_is_refused
+tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_goal_without_a_title_is_refused
 ```
 
 A goal's title is not blank (`goals.goal_without_title`).
@@ -30,7 +30,7 @@ Enforced at: constructor, `Rename()`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.An_outcome_of_more_than_one_line_is_refused
+tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.An_outcome_of_more_than_one_line_is_refused
 ```
 
 A goal's outcome holds no line break (`goals.outcome_not_one_line`).
@@ -41,7 +41,7 @@ Enforced at: constructor, `ChangeOutcome()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Attaching_an_item_again_changes_nothing_and_keeps_its_first_day, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.An_attachment_is_equal_by_kind_and_identity_alone]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.Attaching_an_item_again_changes_nothing_and_keeps_its_first_day, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.An_attachment_is_equal_by_kind_and_identity_alone]
 ```
 
 A goal holds at most one attachment of the same kind and identity; attaching it again changes nothing.
@@ -52,7 +52,7 @@ Enforced at: `Attach()`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_pull_request_without_a_repository_or_a_number_is_refused
+tests: unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_pull_request_without_a_repository_or_a_number_is_refused
 ```
 
 A pull request attachment carries a repository and a positive number (`goals.pull_request_without_repository`).
@@ -85,7 +85,7 @@ related: [.devbook/domain/work/domain.goal.md#goal-assignment]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Attaching_an_item_another_goal_holds_is_refused_naming_that_goal, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_plan_or_a_pull_request_belongs_to_one_goal_too, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Moving_an_item_takes_it_out_of_the_other_goal, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.Attaching_to_the_goal_that_holds_it_already_is_no_conflict, unit:dotnet:Backlog.Modules.Goals.UnitTests.GoalInvariantTests.A_task_another_goal_holds_through_its_plan_may_be_attached_directly]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.Attaching_an_item_another_goal_holds_is_refused_naming_that_goal, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_plan_or_a_pull_request_belongs_to_one_goal_too, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.Moving_an_item_takes_it_out_of_the_other_goal, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.Attaching_to_the_goal_that_holds_it_already_is_no_conflict, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_task_another_goal_holds_through_its_plan_may_be_attached_directly]
 ```
 
 Attaching an item another goal already holds is refused (`goals.item_in_other_goal`), naming that goal, unless the attach asks to move it (`moveFromOtherGoal`): then the item leaves the other goal in the same change.

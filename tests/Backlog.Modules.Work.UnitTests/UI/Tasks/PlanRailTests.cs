@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.UI.Components.Goals;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.Modules.Work.UI.Tasks;
 
 using Bunit;
 
@@ -453,15 +453,16 @@ public sealed class PlanRailTests
         var (host, _) = await HostAsync();
         using var _host = host;
         var asked = new List<(string Plan, IReadOnlyCollection<Guid> Entries)>();
-        var source = new PlanImpedimentSource((plan, entries) =>
+        var source = new PlanImpedimentReader((plan, entries) =>
         {
             asked.Add((plan, entries));
             return plan == "delta" ? "Roofer not booked" : null;
         });
 
+        host.Context.Services.AddSingleton(source);
+
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans)
-            .AddCascadingValue(source));
+            .Add(p => p.ListGrouping, TaskListGrouping.Plans));
 
         pane.WaitForAssertion(() =>
         {
@@ -484,11 +485,12 @@ public sealed class PlanRailTests
     {
         var (host, _) = await HostAsync();
         using var _host = host;
-        var source = new PlanImpedimentSource((_, _) => null);
+        var source = new PlanImpedimentReader((_, _) => null);
+
+        host.Context.Services.AddSingleton(source);
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans)
-            .AddCascadingValue(source));
+            .Add(p => p.ListGrouping, TaskListGrouping.Plans));
 
         pane.WaitForAssertion(() =>
         {
@@ -507,7 +509,7 @@ public sealed class PlanRailTests
         using var _host = host;
         string? title = null;
         Action? changed = null;
-        var source = new PlanImpedimentSource(
+        var source = new PlanImpedimentReader(
             (_, _) => title,
             watch: callback =>
             {
@@ -515,9 +517,10 @@ public sealed class PlanRailTests
                 return new Released(() => changed = null);
             });
 
+        host.Context.Services.AddSingleton(source);
+
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans)
-            .AddCascadingValue(source));
+            .Add(p => p.ListGrouping, TaskListGrouping.Plans));
         string? Tooltip() => pane.Find("[data-testid='plan-rail-plan'][data-plan='delta'] [data-testid='plan-rail-state']").GetAttribute("title");
 
         pane.WaitForAssertion(() => Assert.Equal("Blocked", Tooltip()));

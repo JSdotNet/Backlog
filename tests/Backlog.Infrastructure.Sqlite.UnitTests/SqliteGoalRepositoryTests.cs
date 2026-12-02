@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.Sqlite.Goals;
-using Backlog.Modules.Goals;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.DomainModels;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals;
+using Backlog.Modules.Work.Goals.DomainModels;
 
 using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
@@ -38,7 +38,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
     private static Goal Goal(string title = "Customers get paid faster", DateTimeOffset? createdAt = null)
     {
-        return Modules.Goals.DomainModels.Goal.Restore(
+        return Modules.Work.Goals.DomainModels.Goal.Restore(
             Guid.NewGuid(),
             title,
             "Invoices settle in a day",
@@ -108,7 +108,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     private static Goal Placed(string title, DateTimeOffset createdAt, long? rank) =>
-        Modules.Goals.DomainModels.Goal.Restore(Guid.NewGuid(), title, null, null, [], createdAt, rank);
+        Modules.Work.Goals.DomainModels.Goal.Restore(Guid.NewGuid(), title, null, null, [], createdAt, rank);
 
     private static readonly DateTimeOffset Eight = new(2026, 10, 17, 8, 0, 0, TimeSpan.Zero);
 
@@ -129,7 +129,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.DoesNotContain("rank", (await _repository.ReadAsync(unplaced.Id, Cancellation))!.Content, StringComparison.Ordinal);
 
         // And the phone, which reads the same document, reads the same rank.
-        Assert.Equal(1234, Modules.Goals.Abstractions.GoalsDocuments.ReadGoal(placedContent, placed.Id)!.Rank);
+        Assert.Equal(1234, Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(placedContent, placed.Id)!.Rank);
     }
 
     /// <summary>Goals list in the person's order: by rank where placed, by when they were set
@@ -152,7 +152,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_date_is_keyed_alike_by_the_list_and_by_a_move()
     {
-        var undated = Modules.Goals.DomainModels.Goal.Restore(Guid.NewGuid(), "U", null, null, []);
+        var undated = Modules.Work.Goals.DomainModels.Goal.Restore(Guid.NewGuid(), "U", null, null, []);
         await _repository.SaveAsync(undated, Cancellation);
         var a = Placed("A", DateTimeOffset.UtcNow.AddHours(1), null);
         var b = Placed("B", DateTimeOffset.UtcNow.AddHours(2), null);
@@ -163,12 +163,12 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.Equal(["U", "A", "B"], listed.Select(goal => goal.Title));
         Assert.NotNull(listed[0].CreatedAt);
 
-        var moved = Modules.Goals.Services.GoalOrdering.MoveTo(listed, listed[2], 1);
+        var moved = Modules.Work.Goals.Services.GoalOrdering.MoveTo(listed, listed[2], 1);
 
         Assert.Single(moved);
         Assert.Equal(
             ["U", "B", "A"],
-            Modules.Goals.Abstractions.GoalOrder.Sort(listed, goal => goal.Rank, goal => goal.CreatedAt, goal => goal.Id).Select(goal => goal.Title));
+            Modules.Work.Abstractions.Goals.GoalOrder.Sort(listed, goal => goal.Rank, goal => goal.CreatedAt, goal => goal.Id).Select(goal => goal.Title));
     }
 
     /// <summary>A pulled copy carrying a rank reorders the goals here as it did there.</summary>
@@ -183,7 +183,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var there = new SqliteGoalRepository(_other);
         // Moved to the top there: the same goal, now ranked before the first.
         await there.SaveAsync(
-            Modules.Goals.DomainModels.Goal.Restore(second.Id, "Second", null, null, [], second.CreatedAt, Eight.UtcTicks - 1),
+            Modules.Work.Goals.DomainModels.Goal.Restore(second.Id, "Second", null, null, [], second.CreatedAt, Eight.UtcTicks - 1),
             Cancellation);
         var copy = (await there.ReadAsync(second.Id, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) };
 
@@ -465,20 +465,20 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         await _repository.SaveAsync(goal, Cancellation);
 
         var stored = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        var read = Modules.Goals.Abstractions.GoalsDocuments.ReadGoal(stored.Content, goal.Id);
+        var read = Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(stored.Content, goal.Id);
 
         Assert.NotNull(read);
         Assert.False(read.Deleted);
         Assert.Equal(goal.CreatedAt, read.CreatedAt);
-        Assert.Equal(Modules.Goals.Services.GoalMapper.ToDto(goal).Title, read.Goal.Title);
+        Assert.Equal(Modules.Work.Goals.Services.GoalMapper.ToDto(goal).Title, read.Goal.Title);
         Assert.Equal(
-            Modules.Goals.Services.GoalMapper.ToDto(goal).Attachments,
+            Modules.Work.Goals.Services.GoalMapper.ToDto(goal).Attachments,
             read.Goal.Attachments);
 
         await _repository.DeleteAsync(goal.Id, Cancellation);
 
         var tombstone = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        Assert.True(Modules.Goals.Abstractions.GoalsDocuments.ReadGoal(tombstone.Content, goal.Id)!.Deleted);
+        Assert.True(Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(tombstone.Content, goal.Id)!.Deleted);
     }
 
     public void Dispose()

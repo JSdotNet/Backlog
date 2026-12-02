@@ -1,9 +1,9 @@
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Infrastructure.Sqlite.Goals;
 using Backlog.Infrastructure.Sqlite.Roadmap;
-using Backlog.Modules.Goals.DomainModels;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.Modules.Work.Plans.DomainModels;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;

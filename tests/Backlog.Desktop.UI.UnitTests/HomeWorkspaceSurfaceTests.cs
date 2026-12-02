@@ -1,26 +1,26 @@
 ﻿using AngleSharp.Dom;
+using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Desktop.UI.PullRequests;
+using Backlog.Infrastructure.AzureFoundry;
+using Backlog.Infrastructure.Copilot;
+using Backlog.Infrastructure.Devbook;
+using Backlog.Infrastructure.FileSystem;
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Infrastructure.AzureFoundry;
-using Backlog.Infrastructure.Copilot;
-using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Infrastructure.Devbook;
-using Backlog.Desktop.UI.Devbook.Extensions;
+using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Insights.Abstractions.Insights;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Insights.UI;
-using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.UI;
+using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
-using Backlog.Desktop.UI.PullRequests;
-using Backlog.Modules.Work.UI.Tasks;
+using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.Modules.Work.UI.Tasks;
 using ITaskLookupCandidates = Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates;
 using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion;
 using Backlog.SharedKernel.Ai;
@@ -2030,7 +2030,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// The weekly review is offered only behind its own flag, which is off until asked
-    /// for (.devbook/domain/goals/features.md#the-weekly-review).
+    /// for (.devbook/domain/work/features.goals.md#the-weekly-review).
     /// </summary>
     [Fact]
     public void The_weekly_review_option_is_absent_while_its_flag_is_off()
@@ -2919,11 +2919,11 @@ public sealed class HomeWorkspaceSurfaceTests
             seed: InProgressEntryText,
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
-                services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IGoals>(new GoalsHostTests.FakeGoals());
-                services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
-                services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
-                services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
+                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
+                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IGoals>(new GoalsHostTests.FakeGoals());
+                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
+                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
+                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
             });
         var component = Render(harness);
 
@@ -2989,7 +2989,7 @@ public sealed class HomeWorkspaceSurfaceTests
             features => features.SetEnabled(AppFeatures.AiAssistant, true),
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Goals.Abstractions.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
+                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
                 services.AddGoalsAiContentSource();
             });
         var component = Render(harness);

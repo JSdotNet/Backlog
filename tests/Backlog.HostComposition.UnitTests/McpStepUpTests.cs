@@ -7,7 +7,7 @@ using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Infrastructure.Sqlite.Goals;
-using Backlog.Modules.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.SharedKernel.Results;

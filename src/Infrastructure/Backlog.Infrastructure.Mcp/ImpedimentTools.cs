@@ -1,8 +1,8 @@
 using System.ComponentModel;
 
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 using ModelContextProtocol.Server;
@@ -13,13 +13,13 @@ namespace Backlog.Infrastructure.Mcp;
 /// The impediment operations a session performs beside <c>set_blocked</c>: raise an
 /// impediment holding back tasks, pull requests and plans, move one along its states, and
 /// link or unlink what it holds back
-/// (<c>.devbook/domain/goals/features.md#impediments-for-agents</c>, local ADR 0035 §5).
+/// (<c>.devbook/domain/work/features.goals.md#impediments-for-agents</c>, local ADR 0035 §5).
 /// <para>
 /// <b>A class of its own rather than more methods on <see cref="TrackerTools"/>.</b>
 /// Impediments are Goals', not Tasks', so the tools are constructed from Goals'
 /// port in a group of their own, gated on the same always-on Tasks key
 /// (<see cref="BacklogMcpTools.Impediments"/>). A task's blocked mark is a Tasks-only mark that
-/// raises no impediment (<c>.devbook/domain/goals/requirements.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>),
+/// raises no impediment (<c>.devbook/domain/work/requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment</c>),
 /// so a session that finds something outside the backlog in the way raises the impediment itself.
 /// </para>
 /// <para>

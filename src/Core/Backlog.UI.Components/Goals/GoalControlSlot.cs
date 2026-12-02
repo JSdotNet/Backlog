@@ -7,9 +7,10 @@ namespace Backlog.UI.Components.Goals;
 /// piece of work.
 /// <para>
 /// A cascading value rather than a parameter, because the places that offer "Attach to
-/// goal" are spread across the library and across contexts that may not reference
-/// Goals — the task panel in Tasks, the plan shelf and the item editor in Roadmap, the
-/// work cards and the pull requests pane. Each asks only for a
+/// goal" outside Work's own screens are spread across the library and the shell — the
+/// plan shelf, the work links and the pull requests pane. Work's own screens, the task
+/// panel and the Roadmap item editor among them, draw the control in process instead
+/// (local ADR 0075 §3). Each asks only for a
 /// <see cref="GoalControlSlot"/> and draws <see cref="Render"/> for its
 /// <see cref="GoalSubject"/>; the host that composes Goals cascades one whose fragment
 /// reads and writes goals. With no slot cascaded — Goals not composed, a storybook

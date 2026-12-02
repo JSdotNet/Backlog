@@ -2394,9 +2394,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// Saves a new task titled <paramref name="title"/> and answers with its id — the Goals
-    /// view's "New task" row, which the shell hands this to because Goals UI may not
-    /// reach Tasks (ADR 0035 §6, local ADR 0028). The Goals view attaches it to the goal
-    /// itself: nothing about a goal is written into the task.
+    /// view's "New task" row, which the shell hands this to because it holds the task
+    /// state (local ADR 0035 §6; the two share Work since local ADR 0075). The Goals
+    /// view attaches it to the goal itself: nothing about a goal is written into the task.
     /// <para>
     /// It starts as <see cref="NewRow"/> starts an entry — <c>`task`</c> <c>`*medium`</c>
     /// <c>`!draft`</c>, filed in the anchored repository so it stays in the scope it was

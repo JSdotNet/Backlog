@@ -31,6 +31,8 @@
     <!-- The published port is built as the host builds it, from the module's own
          registration, so the stale-write mapping is proved where callers meet it. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <!-- AddGoalsModule() is resolved through a real container once. -->
+    <PackageReference Include="Microsoft.Extensions.Logging" />
   </ItemGroup>
 
   <ItemGroup>

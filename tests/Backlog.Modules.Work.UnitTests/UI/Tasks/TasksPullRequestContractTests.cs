@@ -1,14 +1,14 @@
-using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Infrastructure.FileSystem.Goals;
 using Backlog.Infrastructure.FileSystem.Tasks;
+using Backlog.Infrastructure.FileSystem.Work;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 
@@ -72,7 +72,7 @@ public sealed class TasksPullRequestContractTests : IDisposable
         Assert.Equal(EntryStatus.Done, world.Row(row).Status);
         Assert.Empty(listed.PullRequests);
         Assert.Equal(PullRequestState.Merged, Assert.Single(pinned.PullRequests).State);
-        Assert.Equal(Backlog.Modules.Goals.Abstractions.LinkedPullRequestState.Merged, Assert.Single(goals).State);
+        Assert.Equal(Backlog.Modules.Work.Abstractions.Goals.LinkedPullRequestState.Merged, Assert.Single(goals).State);
         Assert.Equal(sent, world.Sent());
     }
 

@@ -180,7 +180,7 @@ Without a length, the agent reads by the person's own [Iteration length](context
 ```meta
 type: feature
 related: [.devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/domain.impediment.md#impediment-state, .devbook/domain/work/requirements.goals.md#tracking-an-impediment, .devbook/design/color-scheme.md]
-tests: [unit:dotnet:Backlog.Modules.Goals.UnitTests.ImpedimentMovesTests]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.ImpedimentMovesTests]
 ```
 
 ```mermaid

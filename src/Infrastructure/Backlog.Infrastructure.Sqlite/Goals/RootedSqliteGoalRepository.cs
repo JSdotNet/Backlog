@@ -1,6 +1,6 @@
-using Backlog.Modules.Goals;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.DomainModels;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals;
+using Backlog.Modules.Work.Goals.DomainModels;
 
 namespace Backlog.Infrastructure.Sqlite.Goals;
 

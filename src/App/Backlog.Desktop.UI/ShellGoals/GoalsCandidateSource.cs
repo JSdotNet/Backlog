@@ -1,9 +1,9 @@
 using System.Globalization;
-using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.UI.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Goals;
 
@@ -11,13 +11,13 @@ namespace Backlog.Desktop.UI.ShellGoals;
 
 /// <summary>
 /// The shell's work as the Goals view reads it
-/// (<c>.devbook/domain/goals/features.md#the-goals-view</c>): every saved task with its
+/// (<c>.devbook/domain/work/features.goals.md#the-goals-view</c>): every saved task with its
 /// status, plan tags, linked pull requests and whether the header's repository scope holds
 /// it; the plan tags Roadmap Planning holds; and the open pull requests the shell's reader
 /// found, with the same scope question; and the repositories a bare pull request number in
 /// the attach search is read in. The shell builds these because it holds the task
-/// list, and Goals UI may not reach Tasks (ADR 0035 §6, local ADR 0028). Read on every
-/// asking, never kept.
+/// list (local ADR 0035 §6; the Goals view and the Tasks pane share Work since local
+/// ADR 0075). Read on every asking, never kept.
 /// </summary>
 internal static class GoalsCandidateSource
 {

@@ -1,6 +1,6 @@
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.UI.Goals;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.UI.Goals;
 using Backlog.UI.Components.Goals;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -8,7 +8,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>
 /// The stand-up reading, the goals' attachments, their pull requests' status and the
 /// shell's candidates, turned into the board the Goals view draws
-/// (<c>.devbook/domain/goals/features.md#the-goals-view</c>): the library takes plain
+/// (<c>.devbook/domain/work/features.goals.md#the-goals-view</c>): the library takes plain
 /// values, so every Goals word is translated here and nowhere else.
 /// </summary>
 public sealed class GoalsMapperTests
