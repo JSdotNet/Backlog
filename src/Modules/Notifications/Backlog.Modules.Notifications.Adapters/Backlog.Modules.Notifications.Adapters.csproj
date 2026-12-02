@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Notifications' adapters (local ADR 0074 §2): the SQLite repository behind the notifications this desktop owns (local ADR 0039 §3), the notifications table in backlog.db.
+
+    The tables are the context's own (inherited ADR 0014) and keep their names (local
+    ADR 0074 §6); the file, the open, the stamp and the change journal they share are
+    Backlog.Infrastructure.Sqlite's, which knows no context. The module sees none of
+    this project, so the edge runs from here to the module and never back.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Notifications.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Notifications.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The module: the aggregates these rows are read into and the ports they answer. -->
+    <ProjectReference Include="..\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- TaskNotificationSubjects: a notification about a task names its subject in Work's published words. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+  </ItemGroup>
+
+</Project>

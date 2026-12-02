@@ -170,7 +170,7 @@ public sealed partial class AgentCheckpoints
                 staging = Path.Combine(directory, PartialPrefix + stamp);
                 System.IO.Directory.CreateDirectory(staging);
 
-                var database = SqliteTaskRepository.DatabasePathFor(root);
+                var database = SqliteDatabaseFile.PathFor(root);
                 if (File.Exists(database)) _copyDatabase(database, Path.Combine(staging, Path.GetFileName(database)));
 
                 foreach (var name in CopiedFolders)

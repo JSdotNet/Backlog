@@ -513,7 +513,7 @@ related: [.devbook/domain/sessions/domain.md#claude-api-request-log]
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteClaudeApiRequestStoreTests.The_same_request_twice_is_stored_once_and_the_first_copy_wins
+tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteClaudeApiRequestStoreTests.The_same_request_twice_is_stored_once_and_the_first_copy_wins
 ```
 
 A request is identified by its `request_id`, and the first copy to arrive is the one kept.
@@ -557,7 +557,7 @@ Enforced at: `ClaudeApiRequest`, which has no field for them
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteClaudeApiRequestStoreTests.An_unknown_figure_is_kept_unknown_rather_than_zero
+tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteClaudeApiRequestStoreTests.An_unknown_figure_is_kept_unknown_rather_than_zero
 ```
 
 A figure the event did not carry is stored as absent, never as zero.
@@ -855,7 +855,7 @@ Enforced at: `ISessionRequestStore.RequestAsync()`, which no MCP tool calls (ADR
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Claimed_or_Started_request_also_blocks_a_duplicate, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_does_not_block_a_new_one, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_second_ask_for_an_entry_with_an_open_request_returns_the_open_one_and_stores_nothing]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Claimed_or_Started_request_also_blocks_a_duplicate, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_does_not_block_a_new_one, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_second_ask_for_an_entry_with_an_open_request_returns_the_open_one_and_stores_nothing]
 ```
 
 A second ask for an entry or plan with a request in Requested, Claimed or Started answers that request and queues nothing; once it is Linked or Cancelled, a new ask queues a new one.
@@ -867,7 +867,7 @@ Enforced at: `SessionRequests.OpenDuplicateOf()`, applied by `SqliteSessionReque
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_second_claim_on_a_held_request_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_Linked_or_Cancelled_request_cannot_be_claimed, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.Two_dispatchers_claiming_at_once_get_one_claim_between_them, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_refused_for_its_state_says_so_whether_or_not_the_queue_is_paused]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_second_claim_on_a_held_request_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_Linked_or_Cancelled_request_cannot_be_claimed, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.Two_dispatchers_claiming_at_once_get_one_claim_between_them, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_refused_for_its_state_says_so_whether_or_not_the_queue_is_paused]
 ```
 
 A claim succeeds only on a request in Requested while the queue runs, and moves it to Claimed in the same write; a claim on any other state is refused for that state, paused or not, and a claim on a Requested request while the queue is paused is refused for the pause.
@@ -879,7 +879,7 @@ Enforced at: `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.Cl
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Requested_request_moves_and_a_refused_move_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_reads_as_Requested_and_moves, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_move_of_a_claimed_request_is_refused_and_changes_nothing, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_move_and_a_claim_at_once_never_leave_the_claimed_request_moved]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Requested_request_moves_and_a_refused_move_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_reads_as_Requested_and_moves, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_move_of_a_claimed_request_is_refused_and_changes_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_move_and_a_claim_at_once_never_leave_the_claimed_request_moved]
 ```
 
 A move succeeds only on a request that reads Requested, a lapsed claim included, and places it among the Requested requests alone; a move of a Claimed, Started, Linked or Cancelled request is refused and changes no order.
@@ -891,7 +891,7 @@ Enforced at: `SessionRequests.Move()`, applied by `SqliteSessionRequestStore.Mov
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_cannot_be_claimed_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_cannot_be_claimed_again_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_can_be_claimed_once_the_queue_runs_again, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_paused_queue_hands_out_no_next_request_and_resuming_hands_out_the_oldest_again, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_claim_on_a_paused_queue_is_refused_and_the_request_stays_Requested, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_pause_between_two_claims_refuses_the_second, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_pause_does_not_revoke_a_claim_already_held, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_lapsed_holder_still_reports_late_on_a_paused_queue_but_nobody_reclaims, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_paused_queue_still_takes_a_new_request_and_a_cancel, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_pause_and_a_resume_are_written_and_survive_a_new_store, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_database_written_before_the_pause_existed_reads_as_running]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_cannot_be_claimed_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_cannot_be_claimed_again_while_the_queue_is_paused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_can_be_claimed_once_the_queue_runs_again, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_paused_queue_hands_out_no_next_request_and_resuming_hands_out_the_oldest_again, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_claim_on_a_paused_queue_is_refused_and_the_request_stays_Requested, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_pause_between_two_claims_refuses_the_second, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_pause_does_not_revoke_a_claim_already_held, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_lapsed_holder_still_reports_late_on_a_paused_queue_but_nobody_reclaims, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_paused_queue_still_takes_a_new_request_and_a_cancel, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_pause_and_a_resume_are_written_and_survive_a_new_store, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_database_written_before_the_pause_existed_reads_as_running]
 ```
 
 While the queue is paused, the next request reads as none and every claim on a Requested request, a lapsed one included, is refused with "The session queue is paused." and leaves it Requested; a pause changes no request's state, revokes no held claim, and refuses no request, cancel, report or release.
@@ -904,7 +904,7 @@ Enforced at: `SessionRequests.Claim()`, applied by `SqliteSessionRequestStore.Cl
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_reads_as_Claimed_until_its_lease_ends_and_as_Requested_from_then, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_can_be_claimed_by_the_next_dispatcher, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_lapsed_claim_reads_as_Requested_and_is_handed_out_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_still_reports_its_session_while_nobody_else_claimed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_cannot_report_after_another_dispatcher_claimed]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_claim_reads_as_Claimed_until_its_lease_ends_and_as_Requested_from_then, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_claim_can_be_claimed_by_the_next_dispatcher, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_lapsed_claim_reads_as_Requested_and_is_handed_out_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_still_reports_its_session_while_nobody_else_claimed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_lapsed_holder_cannot_report_after_another_dispatcher_claimed]
 ```
 
 A claim holds the request for two minutes; a request still Claimed when its lease ends reads as Requested to every other dispatcher, and the next one may claim it.
@@ -918,7 +918,7 @@ Enforced at: `SessionRequest.StateAt()`, which every read of `SqliteSessionReque
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_never_expires, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.A_Requested_request_is_still_waiting_a_year_on]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Requested_request_never_expires, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_Requested_request_is_still_waiting_a_year_on]
 ```
 
 A Requested request stays Requested however long no dispatcher runs; only the person's cancel ends it unanswered.
@@ -929,7 +929,7 @@ Enforced at: `SessionRequests` and `SqliteSessionRequestStore`, which have no ex
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_cannot_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_late_link_session_on_a_cancelled_Started_request_links_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Started_request_can_be_Linked, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteSessionRequestStoreTests.Cancel_is_written_and_a_Cancelled_request_is_never_handed_out]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Linked_or_Cancelled_request_cannot_be_cancelled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_late_link_session_on_a_cancelled_Started_request_links_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.Only_a_Started_request_can_be_Linked, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.Cancel_is_written_and_a_Cancelled_request_is_never_handed_out]
 ```
 
 A Linked or Cancelled request changes no further: it cannot be claimed, reported, linked again or cancelled.
@@ -986,7 +986,7 @@ Enforced at: `WaitingQuestions.Notify()`, `Postpone()` (InSession only); nothing
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Registering_the_same_session_and_tool_use_finds_the_first_question, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayTests.Registering_the_same_session_and_tool_use_twice_returns_the_existing_question, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteWaitingQuestionStoreTests.Registering_the_same_session_and_tool_use_twice_returns_the_first]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Registering_the_same_session_and_tool_use_finds_the_first_question, unit:dotnet:Backlog.Infrastructure.Sessions.UnitTests.QuestionRelayTests.Registering_the_same_session_and_tool_use_twice_returns_the_existing_question, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteWaitingQuestionStoreTests.Registering_the_same_session_and_tool_use_twice_returns_the_first]
 ```
 
 A second `ask` for the same session and tool use answers the question already registered and publishes nothing new.

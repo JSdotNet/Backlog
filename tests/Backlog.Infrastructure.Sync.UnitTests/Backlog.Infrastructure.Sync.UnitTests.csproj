@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sync\Backlog.Infrastructure.Sync.csproj" />
     <!-- The task store every head registers, for TaskReplicaMergeSubjectTests: a task
          ended on another device closes its notifications because the merge writes

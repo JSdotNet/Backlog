@@ -625,13 +625,9 @@
       "backlog.infrastructure.sqlite": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Events": "[1.0.0, )",
-          "Backlog.Modules.Goals": "[1.0.0, )",
-          "Backlog.Modules.Inbox": "[1.0.0, )",
-          "Backlog.Modules.Notifications": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work": "[1.0.0, )",
-          "Microsoft.Data.Sqlite": "[11.0.0, )"
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Microsoft.Data.Sqlite": "[11.0.0, )",
+          "Microsoft.Extensions.Logging": "[11.0.0, )"
         }
       },
       "backlog.modules.calendar.abstractions": {
@@ -701,36 +697,15 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
         }
       },
-      "backlog.modules.events": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
       "backlog.modules.events.abstractions": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
-      "backlog.modules.goals": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Goals.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
       "backlog.modules.goals.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.inbox": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
@@ -743,13 +718,6 @@
       "backlog.modules.insights.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )"
-        }
-      },
-      "backlog.modules.notifications": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },

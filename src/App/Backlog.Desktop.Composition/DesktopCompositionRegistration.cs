@@ -29,6 +29,12 @@ using Backlog.Modules.Sessions.Adapters;
 using Backlog.Infrastructure.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Infrastructure.Sync;
 using Backlog.Infrastructure.Sync.Extensions;
 using Backlog.Modules.Calendar.Abstractions.Services;
@@ -168,7 +174,16 @@ public static partial class DesktopCompositionRegistration
         // them: the task, roadmap and inbox stores in backlog.db, following the
         // storage folder rather than pinned to wherever it was at startup, because
         // somebody can move their backlog while the app is open.
-        services.AddSqlite(sp => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory);
+        // Each context's adapter registers its own stores and their tables; AddSqlite the
+        // file they share, its change journal and the runner over their bootstraps.
+        Func<IServiceProvider, string> databaseRoot = sp => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory;
+        services.AddSqlite(databaseRoot)
+            .AddWorkSqlite(databaseRoot)
+            .AddGoalsSqlite(databaseRoot)
+            .AddInboxSqlite(databaseRoot)
+            .AddNotificationsSqlite(databaseRoot)
+            .AddEventsSqlite(databaseRoot)
+            .AddSessionsSqlite(databaseRoot);
         services.AddTasksModule();
 
         // Linked tasks (local ADR 0020): the head decides where the connected

@@ -11,7 +11,7 @@ namespace Backlog.Infrastructure.Sqlite;
 /// file, the way into it, and the stamp that says a file has had an owner's
 /// setup already.
 /// </summary>
-internal static class SqliteSchema
+public static class SqliteSchema
 {
     /// <summary>One row per owner: the fingerprint of the setup that last ran
     /// against this file. Not <c>PRAGMA user_version</c>, which is one number per
@@ -31,7 +31,7 @@ internal static class SqliteSchema
     /// the file underneath a running app — a new or replaced file has no stamp,
     /// reads as never set up, and gets the setup again.
     /// </para></summary>
-    internal static async Task<SqliteConnection> OpenAsync(
+    public static async Task<SqliteConnection> OpenAsync(
         string databasePath,
         SqliteSchemaDefinition schema,
         CancellationToken cancellationToken)
@@ -64,7 +64,7 @@ internal static class SqliteSchema
     /// connection another owner opened — a shared table, such as the change journal's,
     /// that the opener writes beside its own. One indexed read when the stamp is
     /// current. Call it outside any transaction: the setup's statements carry none.</summary>
-    internal static async Task EnsureSetUpAsync(
+    public static async Task EnsureSetUpAsync(
         SqliteConnection connection,
         SqliteSchemaDefinition schema,
         CancellationToken cancellationToken)
@@ -84,7 +84,7 @@ internal static class SqliteSchema
     /// <paramref name="databasePath"/> with. Microsoft.Data.Sqlite keys its
     /// pools by the exact string, so whoever clears this database's pool has to
     /// ask with this one — see <see cref="SqliteDatabaseFile.ReleasePool"/>.</summary>
-    internal static string ConnectionString(string databasePath) =>
+    public static string ConnectionString(string databasePath) =>
         new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,
@@ -92,7 +92,7 @@ internal static class SqliteSchema
         }.ToString();
 
     /// <summary>Runs one batch of idempotent DDL against an open connection.</summary>
-    internal static async Task EnsureAsync(SqliteConnection connection, string ddl, CancellationToken cancellationToken)
+    public static async Task EnsureAsync(SqliteConnection connection, string ddl, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = ddl;
@@ -236,13 +236,13 @@ internal static class SqliteSchema
 /// nullable or defaulted (local ADR 0006). Every part is a compile-time constant
 /// from the owning repository and never anything a caller supplies, which is
 /// what makes composing the DDL by string safe.</summary>
-internal sealed record SqliteColumn(string Table, string Name, string Definition);
+public sealed record SqliteColumn(string Table, string Name, string Definition);
 
 /// <summary>A table renamed after files already held it (local ADR 0073 §10): the setup
 /// copies <paramref name="Columns"/> of every row of <paramref name="From"/> into
 /// <paramref name="To"/>, which the owner's DDL creates. Every part is a compile-time
 /// constant from the owning repository, as <see cref="SqliteColumn"/>'s are.</summary>
-internal sealed record SqliteRenamedTable(string From, string To, IReadOnlyList<string> Columns);
+public sealed record SqliteRenamedTable(string From, string To, IReadOnlyList<string> Columns);
 
 /// <summary>
 /// One repository's setup, written as data so the stamp can be derived from it.
@@ -254,7 +254,7 @@ internal sealed record SqliteRenamedTable(string From, string To, IReadOnlyList<
 /// start from a new file; it fails only on the files people already have.
 /// </para>
 /// </summary>
-internal sealed class SqliteSchemaDefinition
+public sealed class SqliteSchemaDefinition
 {
     /// <param name="owner">The stamp's key — one per repository sharing the file.</param>
     /// <param name="ddl">The <c>IF NOT EXISTS</c> tables and indexes, run first.</param>

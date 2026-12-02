@@ -490,7 +490,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>The database file the tasks are kept in — shown on the settings
     /// page so it can be found in a file manager, and so it is obvious what to
     /// copy when somebody wants a backup.</summary>
-    public string DatabasePath => SqliteTaskRepository.DatabasePathFor(RootDirectory);
+    public string DatabasePath => SqliteDatabaseFile.PathFor(RootDirectory);
 
     public string InboxDirectory => Path.Combine(RootDirectory, InboxFolderName);
 
@@ -599,8 +599,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
         if (IsCurrentRoot(source, full)) return PreparedRoot.Done(source, RootMove.Pointed);
 
-        var sourceDatabase = SqliteTaskRepository.DatabasePathFor(source);
-        var targetDatabase = SqliteTaskRepository.DatabasePathFor(full);
+        var sourceDatabase = SqliteDatabaseFile.PathFor(source);
+        var targetDatabase = SqliteDatabaseFile.PathFor(full);
 
         // Nothing written yet means nothing to carry: the move is a plain
         // repoint, and whatever the folder holds is what the app reads next.
@@ -891,7 +891,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// </summary>
     private static SourceMarker MarkSource(string root)
     {
-        var database = SqliteTaskRepository.DatabasePathFor(root);
+        var database = SqliteDatabaseFile.PathFor(root);
         IEnumerable<string> files = [database, database + "-wal"];
         foreach (var name in OwnedRootFolders)
         {

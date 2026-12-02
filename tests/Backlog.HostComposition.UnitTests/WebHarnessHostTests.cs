@@ -4,6 +4,7 @@ extern alias MobileHarness;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Events.Adapters.Sqlite;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -495,9 +496,9 @@ public class WebHarnessHostTests
 
         using var harness = new Harness<DesktopHarness::Program>();
 
-        Assert.IsType<Backlog.Infrastructure.Sqlite.Events.RootedSqliteKnowledgeEventRepository>(
+        Assert.IsType<Backlog.Modules.Events.Adapters.Sqlite.RootedSqliteKnowledgeEventRepository>(
             harness.Services.GetRequiredService<Backlog.Modules.Events.IKnowledgeEventRepository>());
-        Assert.IsType<Backlog.Infrastructure.Sqlite.Events.RootedSqliteEventSeriesRepository>(
+        Assert.IsType<Backlog.Modules.Events.Adapters.Sqlite.RootedSqliteEventSeriesRepository>(
             harness.Services.GetRequiredService<Backlog.Modules.Events.IEventSeriesRepository>());
 
         using var scope = harness.Services.CreateScope();

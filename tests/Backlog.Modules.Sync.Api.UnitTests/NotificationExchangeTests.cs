@@ -1,6 +1,6 @@
 using System.Net.Http.Json;
 
-using Backlog.Infrastructure.Sqlite.Notifications;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Infrastructure.Sync;
 using Backlog.Infrastructure.Sync.Notifications;
 using Backlog.Modules.Notifications;

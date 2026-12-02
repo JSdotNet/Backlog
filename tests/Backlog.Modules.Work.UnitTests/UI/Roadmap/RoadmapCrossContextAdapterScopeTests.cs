@@ -3,7 +3,7 @@ using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.FileSystem.Roadmap;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;

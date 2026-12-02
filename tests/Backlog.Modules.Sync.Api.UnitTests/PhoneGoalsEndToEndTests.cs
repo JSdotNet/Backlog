@@ -1,4 +1,9 @@
 using System.Net.Http.Json;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Goals.Adapters.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sync;
@@ -15,6 +20,7 @@ using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
@@ -265,7 +271,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
             services.AddSingleton(TimeProvider.System);
             services.AddSingleton<IGoalsTaskSource, NoTasks>();
             services.AddSingleton<IGoalPullRequestReader, OneOpenPullRequest>();
-            services.AddSqlite(_ => root);
+            services.AddSqlite(_ => root).AddWorkSqlite(_ => root).AddGoalsSqlite(_ => root).AddInboxSqlite(_ => root).AddNotificationsSqlite(_ => root).AddEventsSqlite(_ => root).AddSessionsSqlite(_ => root);
             services.AddGoalsModule();
             services.AddSingleton<PhoneRequestRetirements>();
 

@@ -3,6 +3,7 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Changes;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 
@@ -36,8 +37,8 @@ public sealed class DevbookStoreJournalTests : IDisposable
         _remarks = new DevbookAnnotationStore(_temp.Path, journal: journal);
 
         var tasks = new SqliteTaskRepository(_temp.Path);
-        _restore = new SqliteChangeRestore(_temp.Path, tasks, stores: [_subjects, _remarks]);
-        _journal = new SqliteChangeJournal(tasks.DatabasePath);
+        _restore = new SqliteChangeRestore(_temp.Path, [new TaskJournalledKind(tasks)], stores: [_subjects, _remarks]);
+        _journal = new SqliteChangeJournal(tasks.DatabasePath, [new TaskJournalledKind(tasks)]);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;

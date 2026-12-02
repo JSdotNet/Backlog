@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Infrastructure.Sqlite.Goals;
-using Backlog.Infrastructure.Sqlite.Roadmap;
+using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Goals.DomainModels;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Tasks;
@@ -30,8 +30,8 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     public SqliteChangeRestoreTests()
     {
         _tasks = new SqliteTaskRepository(_temp.Path);
-        _restore = new SqliteChangeRestore(_temp.Path, _tasks);
-        _journal = new SqliteChangeJournal(_tasks.DatabasePath);
+        _restore = new SqliteChangeRestore(_temp.Path, JournalledKinds.All(_tasks));
+        _journal = new SqliteChangeJournal(_tasks.DatabasePath, JournalledKinds.All(_tasks));
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -219,11 +219,11 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         });
         Assert.Equal(2, (await plans.LoadAsync(Token)).Items.Count);
         // The person's revision and the agent's, both as an older build stored them.
-        Assert.Equal(2, await RelabelRevisionsAsync(SqliteRoadmapPlanRepository.JournalKind, SqliteRoadmapPlanRepository.LegacyJournalKind));
+        Assert.Equal(2, await RelabelRevisionsAsync(PlanKind, LegacyPlanKind));
 
         var plan = Assert.IsType<RestorePlan>(await _restore.PlanAsync(agent.Id, Token));
         var step = Assert.Single(plan.Steps);
-        Assert.Equal(SqliteRoadmapPlanRepository.LegacyJournalKind, step.Key.Kind);
+        Assert.Equal(LegacyPlanKind, step.Key.Kind);
         Assert.Equal(RestoreAction.Revert, step.Action);
 
         var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
@@ -454,7 +454,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
             held.Rename("Raced (agent)");
             await _tasks.SaveAsync(held, Token);
         });
-        var restore = new SqliteChangeRestore(_temp.Path, new StaleOnSave(_tasks));
+        var restore = new SqliteChangeRestore(_temp.Path, JournalledKinds.All(new StaleOnSave(_tasks)));
 
         var outcome = await restore.RestoreAsync(agent.Id, NoOverrides, Token);
 
@@ -500,11 +500,17 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         }
     }
 
+    /// <summary>What the roadmap plan is journalled under, and what a build before
+    /// Tasks and Roadmap Planning merged into Work called it (local ADR 0073 §10).</summary>
+    private const string PlanKind = "work-plan";
+
+    private const string LegacyPlanKind = "roadmap-plan";
+
     /// <summary>Rewrites every revision journalled under <paramref name="kind"/> to
     /// <paramref name="olderKind"/>, as an older build stored it; answers how many.</summary>
     private async Task<int> RelabelRevisionsAsync(string kind, string olderKind)
     {
-        await using var connection = await SqliteTaskRepository.OpenForJournalAsync(_tasks.DatabasePath, Token);
+        await using var connection = await SqliteJournal.OpenAsync(_tasks.DatabasePath, Token);
         await using var command = connection.CreateCommand();
         command.CommandText = "UPDATE revisions SET document_kind = $older WHERE document_kind = $kind;";
         command.Parameters.AddWithValue("$older", olderKind);
@@ -517,8 +523,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
 
     private async Task<TaskItem> StoredAsync(Guid id)
     {
-        await using var connection = await SqliteTaskRepository.OpenForJournalAsync(_tasks.DatabasePath, Token);
-        return await SqliteTaskRepository.ReadCurrentAsync(connection, id.ToString(), Token)
+        return await _tasks.GetIncludingDeletedAsync(id, Token)
             ?? throw new InvalidOperationException($"Task {id} has no row.");
     }
 

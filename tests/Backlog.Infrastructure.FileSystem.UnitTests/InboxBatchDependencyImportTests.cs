@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
+using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 

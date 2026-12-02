@@ -21,9 +21,9 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// touch only moves the revision's <c>after_updated_at</c> on.
 /// </para>
 /// </summary>
-internal static class SqliteJournal
+public static class SqliteJournal
 {
-    internal static readonly SqliteSchemaDefinition Schema = new(
+    public static readonly SqliteSchemaDefinition Schema = new(
         owner: "journal",
         ddl: """
             CREATE TABLE IF NOT EXISTS revisions (
@@ -58,17 +58,35 @@ internal static class SqliteJournal
 
     /// <summary>Sets up the journal's tables, and the change sets they point at, on a
     /// connection a journalled table's owner opened. Outside any transaction.</summary>
-    internal static async Task EnsureAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    public static async Task EnsureAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
         await SqliteChangeSets.EnsureAsync(connection, cancellationToken).ConfigureAwait(false);
         await SqliteSchema.EnsureSetUpAsync(connection, Schema, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Opens <paramref name="databasePath"/> with the journal's own tables set up and
+    /// no owner's: what the journal's read side and a restore open.</summary>
+    public static async Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken)
+    {
+        var connection = await SqliteSchema.OpenAsync(databasePath, SqliteChangeSets.Schema, cancellationToken).ConfigureAwait(false);
+
+        try
+        {
+            await SqliteSchema.EnsureSetUpAsync(connection, Schema, cancellationToken).ConfigureAwait(false);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     /// <summary>Opens <paramref name="databasePath"/> set up for
     /// <paramref name="schema"/>, then the journal's tables and
     /// <paramref name="triggers"/> — after the table, because the triggers name its
     /// columns. How a journalled table's repository opens its connection.</summary>
-    internal static async Task<SqliteConnection> OpenJournalledAsync(
+    public static async Task<SqliteConnection> OpenJournalledAsync(
         string databasePath,
         SqliteSchemaDefinition schema,
         SqliteSchemaDefinition triggers,
@@ -146,7 +164,7 @@ internal static class SqliteJournal
     /// <param name="documentKind">What <c>revisions.document_kind</c> calls its rows.</param>
     /// <param name="columns">Every column of the table, the before-image's keys.</param>
     /// <param name="journalDeletes">Whether a delete is journalled too.</param>
-    internal static string Triggers(string table, string documentKind, IReadOnlyList<string> columns, bool journalDeletes = false)
+    public static string Triggers(string table, string documentKind, IReadOnlyList<string> columns, bool journalDeletes = false)
     {
         var before = new StringBuilder("json_object(");
         for (var i = 0; i < columns.Count; i++)
