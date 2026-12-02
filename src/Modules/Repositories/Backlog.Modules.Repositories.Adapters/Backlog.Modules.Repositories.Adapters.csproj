@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Repositories module's outbound adapters (local ADR 0074 §2, local ADR
+    0042), in a folder named for the technology:
+      GitHub/  the pull-request source and its status mapping, the registered
+               repositories and the named environments, all over the GitHub
+               client and its settings store
+    RepositoriesAdaptersRegistration is the one call the composition roots make.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Repositories.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters.UnitTests" />
+  </ItemGroup>
+
+</Project>

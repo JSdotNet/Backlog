@@ -26,10 +26,6 @@
          store answers it (SettingsSessionRepositoryResolver) with the clone
          directory each registered repository carries. -->
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <!-- The Dashboard's published surface, in the same direction again: the
-         adapters under Dashboard/ answer its repository-directory, activity,
-         baseline and Copilot-spend ports from the clients beside them. -->
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <!-- The Sync module's published surface, in the same direction: the settings
          store answers IGitHubSettingsReplication (local ADR 0021), which is how the
          repository registry and the account identities ride the task feed without
@@ -40,10 +36,6 @@
          search beside it, and reads the entries' issue projections for its loop
          guard. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Repositories' published surface, in the same direction again
-         (local ADR 0042): Repositories/ maps this adapter's pull request
-         records to the module's status and back. -->
-    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

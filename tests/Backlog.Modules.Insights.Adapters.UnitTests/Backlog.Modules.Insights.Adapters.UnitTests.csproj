@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- FakeTimeProvider: the clock these tests stop at one instant. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Adapters\Backlog.Modules.Insights.Adapters.csproj" />
+  </ItemGroup>
+
+  <!-- The shared test doubles this project uses. Linked per project rather than
+       from tests/Directory.Build.props: a double that implements a product
+       interface only compiles in a project that references it. -->
+  <ItemGroup>
+    <!-- The GitHub client tests' path-routing transport, which the drift-issue
+         source is driven through as well. -->
+    <Compile Include="..\Backlog.Infrastructure.GitHub.UnitTests\RoutingTransport.cs" Link="Shared\RoutingTransport.cs" />
+  </ItemGroup>
+
+</Project>

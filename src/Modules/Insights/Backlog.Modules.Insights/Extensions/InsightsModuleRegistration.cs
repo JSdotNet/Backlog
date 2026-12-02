@@ -13,8 +13,7 @@ namespace Backlog.Modules.Insights.Extensions;
 /// The ports are deliberately not registered here. They are the module's contract
 /// with the outside, and which adapter answers each one is the host's decision —
 /// today the GitHub, Anthropic and Azure Foundry clients and the device identity,
-/// wired by each provider's own infrastructure call — <c>AddGitHubInsightsAdapters()</c>,
-/// <c>AddClaudeInsightsAdapters()</c>, <c>AddAzureFoundryInsightsAdapters()</c> — and
+/// wired by <c>AddInsightsAdapters()</c> in <c>Backlog.Modules.Insights.Adapters</c> — and
 /// <c>AddInsightsUi()</c> in the UI project, and by
 /// <c>AddInsightsCrossContextAdapters()</c> in infrastructure for the join that has
 /// to see two contexts, and a fake in a test. Registering them here would make the

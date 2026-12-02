@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.GitHub.Repositories;
 using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -28,7 +28,7 @@ internal static class RepositoriesChain
         if (clock is not null) services.AddSingleton(clock);
         if (settled is not null) services.AddSingleton(settled);
         services.AddRepositoriesModule();
-        services.AddRepositoriesGitHubAdapters();
+        services.AddRepositoriesAdapters();
 
         return services.BuildServiceProvider().GetRequiredService<IPullRequests>();
     }

@@ -1,9 +1,9 @@
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Infrastructure.GitHub.Repositories;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel.Results;
@@ -884,7 +884,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         var pull = Pull("JSdotNet/Backlog", 1, draft: draft, behind: behind, mergeReady: !draft && !behind && !failing)
             with { Checks = failing ? GitHubCheckState.Failing : GitHubCheckState.Passing };
         var verdict = Backlog.Modules.Repositories.Abstractions.PullRequestVerdict.Of(
-            Backlog.Infrastructure.GitHub.Repositories.GitHubPullRequestStatuses.Map(pull))!;
+            Backlog.Modules.Repositories.Adapters.GitHub.GitHubPullRequestStatuses.Map(pull))!;
         using var context = Context(new StubClient().Lists("JSdotNet/Backlog", pull));
 
         var pane = context.Render<PullRequestsPane>();
@@ -2812,7 +2812,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         // behind it, so what each test says GitHub holds is still what the pane draws.
         context.Services.AddSingleton(settings);
         context.Services.AddRepositoriesModule();
-        context.Services.AddRepositoriesGitHubAdapters();
+        context.Services.AddRepositoriesAdapters();
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource(sessions ?? []));
         if (toasts) TasksTestHost.AddToastChannel(context.Services);
         if (pins is not null) context.Services.AddSingleton(pins);

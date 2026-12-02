@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Inbox module's outbound adapters (local ADR 0074 §2), in a folder named
+    for the technology:
+      AzureFoundry/  the plan drafter, the triage advisor and its prompt, and
+                     the recording transcriber, over the Foundry clients
+    InboxAdaptersRegistration is the one call the composition roots make.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Inbox.Adapters</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Inbox.Adapters.UnitTests" />
+  </ItemGroup>
+
+</Project>
