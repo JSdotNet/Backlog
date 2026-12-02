@@ -74,8 +74,9 @@
     <!-- Its MCP tool group (Mcp/), an inbound adapter: capture_note and list_brain_reviews,
          their payloads and BrainMcpTools, the set the channel composes into its catalog
          (local ADR 0074 §2). The Brain's other MCP reach is the #brain scope of the devbook
-         tools, read through the personal source this project answers. The tool tests still
-         live in Backlog.Infrastructure.Mcp.UnitTests, which reads the internals. -->
+         tools, read through the personal source this project answers. The tool tests
+         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>

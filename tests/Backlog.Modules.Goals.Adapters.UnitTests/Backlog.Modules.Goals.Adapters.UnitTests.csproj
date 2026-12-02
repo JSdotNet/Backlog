@@ -2,7 +2,8 @@
 
   <!--
     The suite of Goals's adapters (local ADR 0074 §6): its SQLite stores over a
-    database in a temporary folder, the way the app opens one.
+    database in a temporary folder, the way the app opens one, and its MCP tool groups -
+    the goals and the impediments (Mcp/).
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
@@ -17,6 +18,16 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\InMemoryPullRequests.cs" Link="Shared\TestDoubles\InMemoryPullRequests.cs" />
+  </ItemGroup>
+
+  <!-- The MCP tool doubles the context tool test projects share. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Goals.Adapters.Mcp" />
   </ItemGroup>
 
 </Project>

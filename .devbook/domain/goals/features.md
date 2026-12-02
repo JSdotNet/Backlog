@@ -93,7 +93,7 @@ An item another goal holds is not attached silently. The picker opens on the goa
 ```meta
 type: sub-feature
 related: [.devbook/domain/goals/domain.md#goal, .devbook/domain/goals/domain.md#goal-attachment, .devbook/domain/goals/features.md#setting-a-goal, .devbook/domain/goals/requirements.md#attaching-work-to-a-goal, .devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md]
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.GoalToolsTests]
+tests: [unit:dotnet:Backlog.Modules.Goals.Adapters.UnitTests.Mcp.GoalToolsTests]
 ```
 
 Let an agent keep the goals its work is for. Behind the always-on Tasks key, beside the [impediment tools](#impediments-for-agents), an agent works with goals through MCP tools:

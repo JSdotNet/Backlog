@@ -114,6 +114,10 @@ Each module that binds a port to a technology gets one
 - **Its MCP tool group** (an inbound adapter). The module ships its tools the way it
   ships its screens (ADR 0067), and the channel composes them (ADR 0073 §6).
   `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope enforcement.
+  The group is a static `McpToolSet` (`<Context>McpTools.Tools`), not a registration:
+  the channel lists every set once, in `Backlog.Desktop.UI`'s `BacklogMcpTools`, and both
+  hosts gate on that one catalog. The registration extension below adds no tool, so the
+  desktop listener and the web harness cannot list different tools.
 - **Its persisted mappings and its bootstrap DDL.** Each module's tables are then
   declared in the module that owns them, which inherited ADR 0014 already requires.
 - **One registration extension** the composition roots call (inherited ADR 0005).
@@ -276,3 +280,4 @@ registered module bootstrap when the database is opened, in today's table order.
 | --- | --- | --- |
 | 2026-11-27 | Proposed: infrastructure named and organised by technology and referencing no module; one `.Adapters` project per context; leaked rules into their module; a ratcheting architecture test; no stored value renamed. | The person, on `+boundary-redesign`: infrastructure should not know the boundary. |
 | 2026-12-02 | Accepted. Every exception list in `InfrastructureKnowsNoContextTests` is empty. The single-context AzureMaps, BlobStorage, NotificationHubs, WebPubSub and SpecManager projects folded into their context's `.Adapters` (§1). GitHub answers no module port. Devbook publishes its database reader as `Backlog.Modules.Devbook.Contracts.Database`. ADR 0064 §1, inherited ADRs 0005 and 0014, chapter 5 and `CLAUDE.md` now follow this record. | Plan `infra-by-technology`, entry `close-infra-ratchet`: the last move. |
+| 2026-12-02 | §2: a context's MCP tool group is a static set the channel composes, not part of the adapters' registration extension. §6: each context's tool tests and the Brain's rule tests moved to the test project of the code they cover; `Backlog.Modules.Brain.UnitTests` added. | Plan `infra-by-technology`, entry `mirror-moved-tests`: the tool groups had been composed statically since `mcp-tool-groups`. |

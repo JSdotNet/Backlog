@@ -452,7 +452,7 @@ related: [.devbook/domain/devbook/features.md#review-notes-in-a-chapter]
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#review-note]
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.DevbookToolsTests.An_ordinary_read_leaves_out_only_the_meta_and_annotation_fences, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.PrivateFenceTests.An_annotation_fence_quoting_a_code_sample_is_cut_whole]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsTests.An_ordinary_read_leaves_out_only_the_meta_and_annotation_fences, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.PrivateFenceTests.An_annotation_fence_quoting_a_code_sample_is_cut_whole]
 ```
 
 The system SHALL leave a chapter's review notes out of everything it hands on as the chapter's content: an assistant's ordinary read, the text it searches, and an excerpt.

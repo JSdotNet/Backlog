@@ -542,7 +542,7 @@ The system SHALL place a new request after every request already Requested.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionRequestToolsTests.The_requested_list_follows_the_order_the_person_set]
+tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_requested_list_follows_the_order_the_person_set]
 ```
 
 The system SHALL answer `list_session_requests` with the Requested requests in the person's queue order.
@@ -605,7 +605,7 @@ The system SHALL warn in the session queue while a request is Requested and no d
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSessionRequestTests.A_running_queue_offers_Pause_and_pausing_it_says_so_on_the_panel_and_the_trigger, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSessionRequestTests.Resuming_a_paused_queue_takes_the_callout_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSessionRequestTests.A_paused_queue_with_a_silent_dispatcher_shows_both_the_pause_and_the_warning, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_hands_out_no_request_and_answers_no_content_when_the_hold_ends, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_still_hands_out_a_due_delivery, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_held_call_hands_out_the_waiting_request_once_the_queue_is_resumed, integration:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionRequestToolsTests.A_claim_on_a_paused_queue_is_refused_naming_the_pause_and_leaves_the_request_Requested, integration:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionRequestToolsTests.The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim, integration:dotnet:Backlog.Infrastructure.Mcp.UnitTests.SessionRequestToolsTests.The_list_says_whether_the_queue_is_paused]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSessionRequestTests.A_running_queue_offers_Pause_and_pausing_it_says_so_on_the_panel_and_the_trigger, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSessionRequestTests.Resuming_a_paused_queue_takes_the_callout_away, unit:dotnet:Backlog.Desktop.UI.UnitTests.TasksSessionRequestTests.A_paused_queue_with_a_silent_dispatcher_shows_both_the_pause_and_the_warning, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_hands_out_no_request_and_answers_no_content_when_the_hold_ends, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_still_hands_out_a_due_delivery, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_held_call_hands_out_the_waiting_request_once_the_queue_is_resumed, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.A_claim_on_a_paused_queue_is_refused_naming_the_pause_and_leaves_the_request_Requested, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_list_says_whether_the_queue_is_paused]
 ```
 
 The system SHALL hand out no request on the wait route and refuse every claim while the person has paused the session queue, and SHALL keep handing out answer deliveries, accepting a held claim's report and release, and taking new requests and cancels.

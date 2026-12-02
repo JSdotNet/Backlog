@@ -496,7 +496,7 @@ The system SHALL draw the `meta` block under a Brain note's title as a Propertie
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_left_on_a_note_is_stored_under_the_brain_alias_by_the_notes_path, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_resolved_elsewhere_is_drawn_resolved_without_reopening_the_note, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_repository_remark_on_the_same_path_is_not_the_notes, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_left_on_a_note_is_stored_under_the_brain_alias_by_the_notes_path, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_resolved_elsewhere_is_drawn_resolved_without_reopening_the_note, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_repository_remark_on_the_same_path_is_not_the_notes, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain]
 ```
 
 The system SHALL let the reader leave a remark on a block of a Brain note and store it under the Brain's scope by the note's path from the Brain's root.
@@ -773,7 +773,7 @@ The system SHALL draw on a task row a teal ◆ n note badge counting the notes i
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Create_task_files_a_draft_in_the_brain_scope_pointing_at_the_note_and_lists_it, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Create_task_from_a_selected_line_takes_the_line_as_its_title, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Create_task_on_a_note_naming_repositories_files_one_task_in_each, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_takes_the_selected_line_and_says_the_note_lists_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_with_nothing_selected_asks_for_the_note_itself]
+tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Create_task_files_a_draft_in_the_brain_scope_pointing_at_the_note_and_lists_it, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Create_task_from_a_selected_line_takes_the_line_as_its_title, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Create_task_on_a_note_naming_repositories_files_one_task_in_each, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_takes_the_selected_line_and_says_the_note_lists_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Create_task_with_nothing_selected_asks_for_the_note_itself]
 ```
 
 The system SHALL make, from a Brain note's **Create task**, a draft task titled by the selected line or the note's title, filed in the Brain scope or in each repository the note's `repos` names, carrying `#brain:<path>` in its Devbook references, and SHALL append its id to the note's `tasks`.
@@ -788,7 +788,7 @@ The system SHALL make, from a Brain note's **Create task**, a draft task titled 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Plan_this_project_drafts_from_the_note_and_its_links_imports_under_a_plan_entry_and_names_the_tag, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Plan_this_project_is_refused_on_a_note_outside_projects, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_is_offered_on_a_project_note_and_asks_for_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_note_outside_projects_offers_no_plan]
+tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Plan_this_project_drafts_from_the_note_and_its_links_imports_under_a_plan_entry_and_names_the_tag, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_plan_naming_a_repository_the_note_does_not_is_refused_before_import, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_naming_a_repository_the_workspace_does_not_have_makes_nothing, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Plan_this_project_is_refused_on_a_note_outside_projects, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Plan_this_project_is_offered_on_a_project_note_and_asks_for_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_note_outside_projects_offers_no_plan]
 ```
 
 The system SHALL offer **Plan this project** on a note under the Brain's projects area only, draft the plan from the note and the Brain notes its `related` names, import it under a `plan` entry whose Knowledge Ref is the note, and append the plan's Roadmap Tag to the note's `roadmap`.
@@ -818,7 +818,7 @@ The system SHALL read the open note again once Create task or Plan this project 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_note_whose_meta_block_does_not_parse_keeps_the_task_and_says_the_link_was_not_written, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.A_refused_roadmap_link_keeps_the_plan_and_says_so, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Without_a_brain_or_a_backlog_both_actions_are_unavailable_with_a_reason, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPickupTests.Without_a_drafter_only_plan_is_unavailable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_is_said_as_a_warning_and_the_work_stays, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Each_action_that_cannot_run_stays_disabled_with_its_reason]
+tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_note_whose_meta_block_does_not_parse_keeps_the_task_and_says_the_link_was_not_written, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.A_refused_roadmap_link_keeps_the_plan_and_says_so, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Without_a_brain_or_a_backlog_both_actions_are_unavailable_with_a_reason, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPickupTests.Without_a_drafter_only_plan_is_unavailable, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.A_link_the_note_refused_is_said_as_a_warning_and_the_work_stays, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainPickupTests.Each_action_that_cannot_run_stays_disabled_with_its_reason]
 ```
 
 The system SHALL keep a task or plan made from a note whose top `meta` block it cannot parse, and say the link was not written and why; and SHALL show each pickup disabled with its reason while no Brain folder, or for a plan no drafter, is set.
@@ -1497,7 +1497,7 @@ The system SHALL write a capture's title and body as a new note with a `meta` bl
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Typed_structure_is_written_as_text, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBrainTargetTests.A_typed_fence_in_an_inbox_note_stays_text, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Typed_structure_is_written_as_text, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_typed_fence_in_an_inbox_note_stays_text, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
 ```
 
 The system SHALL write a capture's text so that no heading, fence or `meta` block typed into it becomes the note's structure.
@@ -1512,7 +1512,7 @@ The system SHALL write a capture's text so that no heading, fence or `meta` bloc
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.InboxBrainTargetTests.An_inbox_note_becomes_a_brain_note_with_its_title_and_body, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBrainTests.An_inbox_note_keeps_its_title_and_body_and_stays_on_the_phone]
+tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.An_inbox_note_becomes_a_brain_note_with_its_title_and_body, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBrainTests.An_inbox_note_keeps_its_title_and_body_and_stays_on_the_phone]
 ```
 
 The system SHALL write an Inbox item routed **To Brain** as a note in the Brain's inbox area, keeping its title and body, and put no `note` document for it on the task feed.
@@ -1536,7 +1536,7 @@ related: [.devbook/domain/brain/features.md#mcp-brain-scope]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.Reading_a_brain_note_answers_its_text, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.The_brain_scope_lists_the_brain_as_its_one_context, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.A_brain_remark_is_resolved_under_the_brain_scope, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Reading_a_brain_note_answers_its_text, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.The_brain_scope_lists_the_brain_as_its_one_context, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_is_resolved_under_the_brain_scope, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
 ```
 
 The system SHALL answer the tools that list knowledge contexts, read a chapter, and list and resolve remarks for the Brain's reserved scope as they do for a repository alias.
@@ -1551,7 +1551,7 @@ The system SHALL answer the tools that list knowledge contexts, read a chapter, 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainScopeToolsTests.A_second_capture_under_the_same_title_never_overwrites_the_first]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_second_capture_under_the_same_title_never_overwrites_the_first]
 ```
 
 The system SHALL write a note sent to the capture tool into the Brain's inbox area through the writer the pane's Capture uses.
@@ -1615,7 +1615,7 @@ The system SHALL read a note's optional `review` date and SHALL never add, chang
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.The_notes_whose_review_date_has_come_arrive_oldest_first, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.An_unreadable_date_is_a_warning_and_the_rest_still_answer, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.A_later_day_brings_the_future_review_in_and_a_headings_review_never, unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.The_notes_whose_review_date_has_come_arrive_oldest_first, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.An_unreadable_date_is_a_warning_and_the_rest_still_answer, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.A_later_day_brings_the_future_review_in_and_a_headings_review_never, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
 ```
 
 The system SHALL keep the `review` value of a note's top `meta` block in the Brain's database as written, and SHALL answer the notes whose date is on or before a given day, oldest first, to the app and through `list_brain_reviews`. A value that is not a `YYYY-MM-DD` date SHALL be a warning beside that answer, never an error.

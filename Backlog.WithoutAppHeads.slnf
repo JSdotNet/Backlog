@@ -96,6 +96,7 @@
       "tests\\Backlog.Modules.Devbook.UnitTests\\Backlog.Modules.Devbook.UnitTests.csproj",
       "tests\\Backlog.Modules.Devbook.Adapters.UnitTests\\Backlog.Modules.Devbook.Adapters.UnitTests.csproj",
       "tests\\Backlog.Modules.Brain.Adapters.UnitTests\\Backlog.Modules.Brain.Adapters.UnitTests.csproj",
+      "tests\\Backlog.Modules.Brain.UnitTests\\Backlog.Modules.Brain.UnitTests.csproj",
       "tests\\Backlog.Infrastructure.Mcp.UnitTests\\Backlog.Infrastructure.Mcp.UnitTests.csproj",
       "tests\\Backlog.Infrastructure.Sqlite.UnitTests\\Backlog.Infrastructure.Sqlite.UnitTests.csproj",
       "tests\\Backlog.Modules.Sync.Adapters.UnitTests\\Backlog.Modules.Sync.Adapters.UnitTests.csproj",

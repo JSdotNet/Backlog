@@ -93,7 +93,7 @@ its height and its zoom last for the session only.
 type: sub-feature
 depends-on: [.devbook/domain/events/features.md#adding-an-event]
 related: [.devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp]
-tests: [unit:dotnet:Backlog.Infrastructure.Mcp.UnitTests.EventToolsTests, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope]
+tests: [unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope]
 ```
 
 Let an assistant add an event it hears of, such as a conference named in a mail,

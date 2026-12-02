@@ -1,18 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <ItemGroup>
-    <!-- A comment is dated, and a date a test cannot pin is a date a test has to
-         reconstruct - which is the same arithmetic the subject does, asserted
-         against itself. FakeTimeProvider is what every other clock-reading test
-         in this solution uses. -->
-    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
-  </ItemGroup>
-
+  <!--
+    The MCP channel's own tests: the host, the transport, the scope enforcement and the
+    catalog every host gates on - the access, grant and window tools this project ships,
+    argument preparation, and the checks that read every context's groups at once (the
+    names, keys, scopes, attributes and schemas of the composed catalog). Each context's
+    own tool tests live in its adapters' test project, Mcp/ (local ADR 0074 §6).
+  -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
-    <!-- The ports the doubles implement, and the DTOs they answer with. Named
-         rather than left to flow through the subject, so a test that stops
-         compiling says which contract moved. -->
+    <!-- The feature keys and the types the catalog checks name. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
@@ -21,16 +18,11 @@
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <!-- BrainFolderSource and BrainNoteWriter, the real Brain the desktop head
-         composes. The Brain tools are tested over them rather than over doubles
-         because capture_note's promises - the inbox area, never overwriting, the
-         refusal in the writer's own words - are the writer's, and a double would
-         make them true of the double. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Goals\Backlog.Modules.Goals.Abstractions\Backlog.Modules.Goals.Abstractions.csproj" />
-    <!-- Each context's MCP tool group, which ships from its adapters' Mcp/ folder (local ADR
-         0074 §2). The tools are still tested here, together, over the same doubles; each
-         adapters project grants this assembly its internals. -->
+    <!-- Each context's MCP tool set, which ships from its adapters' Mcp/ folder (local ADR
+         0074 §2). Referenced for the composed catalog alone (BacklogMcpTools.cs): the catalog
+         checks read every group at once, which no one context's test project can. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
@@ -41,8 +33,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Modules.Brain.Adapters" />
     <Using Include="Backlog.Modules.Work.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Notifications.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />
@@ -52,13 +42,10 @@
     <Using Include="Backlog.Modules.Inbox.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
   </ItemGroup>
-  <!-- The shared test doubles this project uses. -->
+  <!-- The feature switches and the delivery surface, shared with the context tool tests
+       that moved out of this project. -->
   <ItemGroup>
-    <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
-    <Compile Include="..\Shared\TestDoubles\InMemoryScheduleRegister.cs" Link="Shared\TestDoubles\InMemoryScheduleRegister.cs" />
-    <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
-    <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
-    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+    <Compile Include="..\Shared\Mcp\FakeSessions.cs" Link="Shared\Mcp\FakeSessions.cs" />
   </ItemGroup>
 
 </Project>

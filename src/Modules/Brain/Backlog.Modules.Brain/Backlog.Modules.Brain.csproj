@@ -31,7 +31,7 @@
     <!-- InboxBrainTarget.BodyOf: the talk notes adapter writes a note body the
          way the routing does, and InboxBrainTargetTests checks it directly. -->
     <InternalsVisibleTo Include="Backlog.Modules.Brain.Adapters" />
-    <InternalsVisibleTo Include="Backlog.Infrastructure.FileSystem.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.Brain.UnitTests" />
   </ItemGroup>
 
 </Project>
