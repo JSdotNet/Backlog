@@ -210,6 +210,8 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   application screens.
 - `.agents/rules/storybook.md` — authoring a storybook page and a
   story, and the rules every page and story keeps.
+- `.agents/rules/testing.md` — what a test proves and at which level, Backlog's test stack,
+  and which practices are expected, allowed, or not decided.
 - `.agents/rules/mcp-usage.md` — guidance authority order and which MCP servers remain in use.
 - `.claude/skills/run-backlog/SKILL.md` — the `run` procedure; `.agents/skills/` holds the
   `capture`, `diagnose` and `estimate` procedures.
