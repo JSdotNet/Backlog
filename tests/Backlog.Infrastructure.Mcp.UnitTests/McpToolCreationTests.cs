@@ -60,7 +60,8 @@ public class McpToolCreationTests
         GrantTools.ListAgentRequests,
         GoalTools.ReadIterations,
         SessionRequestTools.ListSessionRequests,
-        SessionRequestTools.ListDeliveries
+        SessionRequestTools.ListDeliveries,
+        NeedsYouTools.ListNeedsYou
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
@@ -140,6 +141,7 @@ public class McpToolCreationTests
         Assert.Equal(
             [
                 EventTools.AddKnowledgeEvent,
+                NeedsYouTools.AnswerQuestion,
                 InboxTools.ArchiveInboxItem,
                 NotificationTools.Ask,
                 GoalTools.AttachToGoal,
@@ -178,9 +180,11 @@ public class McpToolCreationTests
                 GrantTools.RevokeAgent,
                 TrackerTools.SetBlocked,
                 TrackerTools.SetDevbookReferences,
+                QueueControlTools.SetDispatchPaused,
                 ImpedimentTools.SetImpedimentState,
                 SurfaceTools.SetRunContext,
                 SurfaceTools.StartRun,
+                EntrySessionTools.StartSession,
                 TrackerTools.Transition,
                 ImpedimentTools.UnlinkFromImpediment,
                 GoalTools.UpdateGoal,
