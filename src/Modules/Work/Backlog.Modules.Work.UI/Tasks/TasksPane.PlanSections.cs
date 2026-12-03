@@ -16,8 +16,12 @@ public partial class TasksPane
     [Parameter]
     public EventCallback<string> OnOpenRoadmap { get; set; }
 
-    /// <summary>Which of Later's two lines has its list open, or null for neither.</summary>
+    /// <summary>Whether Later's done list is open; it opens on its line.</summary>
     private PlanSection? _planLaterOpen;
+
+    /// <summary>Whether Later's waiting waves are folded under the unlock line. They read
+    /// open: the rest of the plan is what the person selected it to see.</summary>
+    private bool _planWaitingShut;
 
     /// <summary>The plan whose Later line was opened, so selecting another plan shuts it.</summary>
     private string? _planLaterPlan;
@@ -42,6 +46,7 @@ public partial class TasksPane
         {
             _planLaterPlan = selected.Tag;
             _planLaterOpen = null;
+            _planWaitingShut = false;
 
             // A plan opened on its own stays open only while it stays selected:
             // coming back to it later shows the sections again.
@@ -116,8 +121,16 @@ public partial class TasksPane
         }
     }
 
-    private void TogglePlanLater(PlanSection section) =>
+    private void TogglePlanLater(PlanSection section)
+    {
+        if (section is PlanSection.Waiting)
+        {
+            _planWaitingShut = !_planWaitingShut;
+            return;
+        }
+
         _planLaterOpen = _planLaterOpen == section ? null : section;
+    }
 
     /// <summary>A Next row's type and points: <c>prompt · 5 pt</c>.</summary>
     private static string PlanRowTypeAndPoints(EntryRow row) =>
