@@ -6,11 +6,11 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
-/// Answers Tasks' <see cref="IRoadmapTagSource"/> from the roadmap
+/// Answers the task side's <see cref="IRoadmapTagSource"/> from the roadmap
 /// plan.
 /// <para>
 /// This is the join, and it lives in an adapter on purpose: the backlog UI may not
-/// reach into Roadmap Planning, so it asks its own port and this adapter — which is
+/// reach into the plan side of Work, so it asks its own port and this adapter — which is
 /// allowed to see both — reads the plan through <see cref="IRoadmapPlanning"/> and
 /// hands back the tags in use. The same arrangement <c>DevbookFolderSource</c>
 /// uses to answer two contexts over one lookup.

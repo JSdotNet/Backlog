@@ -5,8 +5,8 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// <summary>
 /// What a roadmap item has gathered, and the effort registered against it.
 /// <para>
-/// A port on Roadmap Planning's own surface, answered by an infrastructure adapter
-/// that can see both Tasks and the devbook folders — the join a
+/// A port on Work's own surface, on the plan side, answered by an infrastructure adapter
+/// that can see both the tasks and the devbook folders — the join a
 /// screen may not make for itself
 /// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
 /// The band renders one context and asks this; the adapter reads the backlog and

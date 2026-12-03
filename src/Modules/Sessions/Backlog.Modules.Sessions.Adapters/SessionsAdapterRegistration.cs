@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </summary>
 /// <remarks>
 /// <para>
-/// An extension method rather than a public adapter, for the reason the Dashboard's
+/// An extension method rather than a public adapter, for the reason Insights'
 /// registration gives: composition is the host's decision, and keeping the types
 /// internal means the pane cannot reach past its own port to the readers behind it.
 /// A test replaces this call rather than having to unpick it.
@@ -106,7 +106,7 @@ public static class SessionsAdapterRegistration
     /// </para>
     /// <para>
     /// Both consumers get the merge for free: <c>SessionsPane</c> injects the port,
-    /// and the Dashboard reaches the same registration through
+    /// and Insights reaches the same registration through
     /// <c>AgentSessionAssistantSessionSource</c>. Neither learns that there is more
     /// than one place a session can come from.
     /// </para>
@@ -243,7 +243,7 @@ public static class SessionsAdapterRegistration
     /// the local reader is keyed and the unkeyed registration is a composite from the
     /// first day. A host that composes only this call gets a composite of one, which
     /// behaves exactly as the reader did; a host that also composes session
-    /// replication gets a composite of two, in either order, and the Dashboard's
+    /// replication gets a composite of two, in either order, and Insights'
     /// adapter — the one consumer — sees the other machines' runs and waits without
     /// learning that there is more than one place an interval can come from.
     /// </para>
@@ -295,8 +295,8 @@ public static class SessionsAdapterRegistration
     /// <summary>
     /// Wires <see cref="SessionValidationAnswers"/>, the handler of the answers to a run's
     /// Personal Validation question, with the Tasks port an Approve + follow-up files
-    /// through. A singleton, as every answer handler is, over Tasks' port, which is scoped
-    /// like the rest of the Tasks module: each filing resolves it in a scope of its own
+    /// through. A singleton, as every answer handler is, over Work's port, which is scoped
+    /// like the rest of the Work module: each filing resolves it in a scope of its own
     /// rather than holding one instance for the life of the process. A host that composed
     /// no Tasks gets the approval recorded without a follow-up.
     /// </summary>
@@ -314,7 +314,7 @@ public static class SessionsAdapterRegistration
         return services;
     }
 
-    /// <summary>Tasks' <see cref="ITaskFollowUps"/>, resolved in a scope of its own per
+    /// <summary>Work's <see cref="ITaskFollowUps"/>, resolved in a scope of its own per
     /// filing.</summary>
     private sealed class ScopedTaskFollowUps(IServiceScopeFactory scopes) : ITaskFollowUps
     {

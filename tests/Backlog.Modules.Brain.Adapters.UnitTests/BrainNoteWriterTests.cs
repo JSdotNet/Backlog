@@ -3,7 +3,7 @@ using System.Text;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Devbook.Abstractions;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// Writing a new note into the Brain's inbox area — the writer the Devbook pane's
@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// text itself is <c>BrainNoteTextTests</c>'; these are the file: where it lands,
 /// that it never overwrites, and what an unusable Brain answers.
 /// </summary>
-[Collection(BrainRootCollection.Name)]
+[Collection(CorpusRegistryCollection.Name)]
 public sealed class BrainNoteWriterTests : IDisposable
 {
     private readonly TemporaryDirectory _temp = new("brain-note-writer-tests");

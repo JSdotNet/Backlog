@@ -6,7 +6,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IRoadmapCompletedWork"/> from the backlog, through
+/// Answers the plan side's <see cref="IRoadmapCompletedWork"/> from the backlog, through
 /// <see cref="ITaskItems"/>: every entry with a completion day on or after the one
 /// asked for, and an estimate, with the repositories it was filed under.
 /// <para>

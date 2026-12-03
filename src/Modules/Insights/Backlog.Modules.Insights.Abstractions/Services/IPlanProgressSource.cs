@@ -115,7 +115,7 @@ public sealed record PlanReading(bool RoadmapEnabled, PlanPace Pace, IReadOnlyLi
 }
 
 /// <summary>
-/// PORT — the roadmap's items and their progress, for the dashboard's tasks section.
+/// PORT — the roadmap's items and their progress, for the Insights view's tasks section.
 /// <para>
 /// A window in the signature, unlike <see cref="ICompletedTaskSource"/>'s horizon: what
 /// an item gathered is worked out per item and costs a backlog walk each, so the items

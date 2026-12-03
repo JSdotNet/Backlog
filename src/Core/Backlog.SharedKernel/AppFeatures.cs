@@ -135,7 +135,7 @@ public interface IAppFeatureSettings
 /// The feature keys that belong to no single context.
 /// <para>
 /// Every other key lives with whatever owns the feature — <c>TasksFeatures</c>
-/// in Tasks' abstractions, <c>DevbookFeatures</c> in
+/// in Work's abstractions, <c>DevbookFeatures</c> in
 /// Devbook's, <c>DevPcFeatures</c> in Dev PC Management's, and the Shell's own on
 /// the catalog it renders. This class is for the remainder: a key more than one
 /// context gates on, where putting it in either context's abstractions would

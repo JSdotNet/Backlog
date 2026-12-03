@@ -30,7 +30,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// </summary>
 public sealed class PaneResizerScopeTests
 {
-    /// <summary>Where the knowledge layout stopped being two columns.</summary>
+    /// <summary>Where the knowledge layout stopped being two columns. The step is the
+    /// Devbook pane's chrome's now, in its own stylesheet (issue #759).</summary>
     private const string NarrowStep = "@media (max-width: 72rem) {";
 
     /// <summary>And where the split inside the task list stops being two, which is a
@@ -45,7 +46,7 @@ public sealed class PaneResizerScopeTests
     [Fact]
     public void The_narrow_step_names_no_separator_since_the_side_pane_went()
     {
-        var narrow = StripComments(Block(Css(), NarrowStep));
+        var narrow = StripComments(Block(PaneCss(), NarrowStep));
 
         Assert.DoesNotContain(".pane-resizer", narrow, StringComparison.Ordinal);
         Assert.DoesNotContain(".devbook-layout", narrow, StringComparison.Ordinal);
@@ -62,7 +63,7 @@ public sealed class PaneResizerScopeTests
     [Fact]
     public void The_narrow_step_leaves_the_backlog_split_alone()
     {
-        var narrow = StripComments(Block(Css(), NarrowStep));
+        var narrow = StripComments(Block(PaneCss(), NarrowStep));
 
         Assert.DoesNotContain(".split-pane__separator", narrow, StringComparison.Ordinal);
         Assert.DoesNotContain(".backlog-split", narrow, StringComparison.Ordinal);
@@ -111,6 +112,10 @@ public sealed class PaneResizerScopeTests
 
     private static string Css() => File.ReadAllText(
         RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css"))
+        .Replace("\r\n", "\n");
+
+    private static string PaneCss() => File.ReadAllText(
+        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.Contracts.UI", "wwwroot", "devbook-pane.css"))
         .Replace("\r\n", "\n");
 
     /// <summary>Every <c>@media</c> block in the sheet, braces matched so a nested

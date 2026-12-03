@@ -194,7 +194,7 @@ public interface IPlanningVelocitySettings
 /// <summary>
 /// The estimated backlog work finished since a day — what a measured pace is counted
 /// from — and the repositories it can be counted apart for. Answered by an adapter
-/// over the Tasks context.
+/// over Work's tasks.
 /// </summary>
 public interface IRoadmapCompletedWork
 {

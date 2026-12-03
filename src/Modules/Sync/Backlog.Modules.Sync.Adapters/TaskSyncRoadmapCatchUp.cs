@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IRoadmapCatchUp"/> with the task loop's first cycle:
+/// Answers Work's <see cref="IRoadmapCatchUp"/> with the task loop's first cycle:
 /// the roadmap's first read follows a pull when this device is paired and syncing
 /// (local ADR 0018, Consequences — the re-projection a load can save would otherwise
 /// overwrite an edit the other PC made that morning).

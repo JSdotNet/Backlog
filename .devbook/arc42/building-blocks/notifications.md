@@ -56,5 +56,5 @@ What depends on the block:
 | Shell, `Backlog.Desktop.UI` | Offers the centre |
 | `Backlog.Desktop.Composition`, `Backlog.Mobile` | Register the module |
 | `Infrastructure.Sqlite` | Stores notifications |
-| `Infrastructure.Sync` | Replicates notifications and replies |
+| `Backlog.Modules.Sync.Adapters` | Replicates notifications and replies |
 | Devbook, Sessions, Spec Manager and MCP adapters | Raise notifications through `INotifications` |

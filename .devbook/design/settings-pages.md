@@ -29,7 +29,7 @@ This chapter records the pattern as it shipped. How the screen is built is in
 related: [".devbook/design/typography-and-layout.md#shadows-and-elevation", ".devbook/design/accessibility.md#target-sizes-and-text"]
 ```
 
-The screen is drawn inside the Dashboard's panel, so the two full-page surfaces
+The screen is drawn inside the Insights panel, so the two full-page surfaces
 read as one family. The header runs from the way back on the left, through the
 eyebrow over the headline, to the saved chip beside the search.
 

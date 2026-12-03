@@ -27,7 +27,7 @@
     <Story Name="A context with little written"
            Description="A `context.md` with no prose above its first chapter, no dependency table and no other file: the neighbours and each section say what they lack rather than leaving a gap."
            Code="@ThinCode">
-        <DomainContextView ContextName="Monitoring" Overview="@Thin" TestId="story-domain-context-page-thin" />
+        <DomainContextView ContextName="Insights" Overview="@Thin" TestId="story-domain-context-page-thin" />
     </Story>
 
 </StoryPage>
@@ -224,7 +224,7 @@
     private static readonly DomainNeighbourhood Neighbours =
         DomainNeighbours.Read(DomainNeighboursPage.Dependencies, ".devbook/domain/work/dependencies.md");
 
-    private static readonly DomainContextOverview Thin = DomainContextOverview.Read("# Monitoring\n\n## Signals\n\nNothing yet.", []);
+    private static readonly DomainContextOverview Thin = DomainContextOverview.Read("# Insights\n\n## Signals\n\nNothing yet.", []);
 
     private const string ContextCode = """
         <DomainContextView ContextName="@context.DisplayName"
@@ -241,6 +241,6 @@
         """;
 
     private const string ThinCode = """
-        <DomainContextView ContextName="Monitoring" Overview="@DomainContextOverview.Read(contextMd, [])" />
+        <DomainContextView ContextName="Insights" Overview="@DomainContextOverview.Read(contextMd, [])" />
         """;
 }

@@ -186,7 +186,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_sessi
 
 A session row's title is the session's sidebar title where its desktop record names one, and the session's own display title otherwise.
 The session's display title is not changed by it.
-The Dashboard's longest sessions name a session the same way; every other surface, the MCP server's included, names it by its display title.
+Insights' longest sessions name a session the same way; every other surface, the MCP server's included, names it by its display title.
 
 Enforced at: `SessionRow.Title`, `AgentSessionAssistantSessionSource` (the longest sessions), `ClaudeDesktopSessionReader` (a blank or absent `title` reads null), `ClaudeSessionReader.Stamped()`
 

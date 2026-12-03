@@ -4,7 +4,7 @@
     above the task panes, and a plan read across time in a strip that short was a
     plan paged through a few rows at a time; the panes beside it were never what the
     reader was planning with. So the shell shows it instead of the panes, the way it
-    shows Tools and the Dashboard.
+    shows Tools and Insights.
 
     It draws the stored plan (.devbook/domain/work) through the shared timeline
     control: a band per configured repository, the person's own lanes inside each,
@@ -25,7 +25,7 @@
     chart.
 
     Whether the roadmap is on screen is decided in the shell's header, in the
-    takeover group beside the Dashboard, Sessions and Tools. So there is no
+    takeover group beside Insights, Sessions and Tools. So there is no
     affordance on the view itself and no visibility state of its own to hold.
 
     Beside the chart, or under it on a narrow window, sits the unplanned work: the
@@ -477,7 +477,7 @@
             as global::Backlog.SharedKernel.IShowArchivedRepositories;
         if (_showArchived is not null) _showArchived.Changed += OnShowArchivedChanged;
 
-        // The plan's queue icon (local ADR 0038), over Roadmap's own port. A host that
+        // The plan's queue icon (local ADR 0038), over Work's own port. A host that
         // composed no session request queue offers nothing.
         _planSessions = new RoadmapSessionRequests(
             Services.GetService(typeof(IPlanSessionRequests)) as IPlanSessionRequests,

@@ -3,7 +3,7 @@ using Backlog.Modules.Brain.Abstractions;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// The Brain's journal on the desktop (local ADR 0076 §7,

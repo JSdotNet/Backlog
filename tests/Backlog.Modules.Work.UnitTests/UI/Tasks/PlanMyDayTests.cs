@@ -59,7 +59,7 @@ public sealed class PlanMyDayTests
     }
 
     private static IRenderedComponent<TasksPane> RenderPlans(TasksPaneHost host) =>
-        host.Context.Render<TasksPane>(parameters => parameters.Add(pane => pane.ListGrouping, TaskListGrouping.Plans));
+        host.Context.Render<TasksPane>(parameters => parameters.Add(pane => pane.GroupsByPlan, true));
 
     // ---- The stamp rule -------------------------------------------------------------
 
@@ -196,7 +196,7 @@ public sealed class PlanMyDayTests
     /// <summary>The header My Day filter's count: My Day's one control in Plans since it
     /// left the rail (local ADR 0072 §2).</summary>
     private static string MyDayChipCount(IRenderedComponent<TasksPane> pane) =>
-        pane.Find("[data-testid='myday-filter-option'] .flat-tab__count").TextContent.Trim();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay'] .flat-tab__count").TextContent.Trim();
 
     [Fact]
     public async Task The_expanded_plan_heading_and_its_waves_view_carry_the_sun()
@@ -256,7 +256,7 @@ public sealed class PlanMyDayTests
         await host.State.SetPlanMyDayAsync("+alpha", Today);
         var pane = RenderPlans(host);
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
 
         pane.WaitForAssertion(() =>
         {
@@ -290,7 +290,7 @@ public sealed class PlanMyDayTests
         using var _host = host;
         var pane = RenderPlans(host);
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
 
         pane.WaitForAssertion(() =>
         {

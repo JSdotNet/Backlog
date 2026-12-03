@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// before the areas already used on a task (<c>.devbook/domain/work/domain.md#area</c>,
 /// <c>.devbook/domain/brain/domain.md#para-category</c>).
 /// <para>
-/// A port on Tasks' own surface rather than a reference to the Brain, the shape
+/// A port on Work's own surface rather than a reference to the Brain, the shape
 /// <see cref="ICalendarPlans"/> takes: the shell answers it through the Brain's own
 /// abstractions. A host that composes no Brain composes none of this either, and the
 /// picker then suggests the areas in use alone.

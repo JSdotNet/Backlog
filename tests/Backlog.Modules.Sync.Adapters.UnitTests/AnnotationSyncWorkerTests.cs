@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Modules.Devbook.Remarks;
 using System.Net;
 
@@ -338,8 +339,8 @@ public sealed class AnnotationSyncWorkerTests : CredentialGatedSyncWorkerTests
 
             return new AnnotationSyncSession(
                 new AnnotationSyncClient(_http),
-                new AnnotationReplicaMerge(new DevbookAnnotationReplication(store)),
-                store,
+                new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store)),
+                AnnotationReplicationDoubles.Over(store),
                 State,
                 Credentials,
                 Clock);

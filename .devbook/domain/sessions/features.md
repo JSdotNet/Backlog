@@ -68,10 +68,10 @@ sequenceDiagram
 Answer "what have my agents been doing here" as one list: every session the
 environment has a record of, most recently active first, whichever agent ran it.
 
-The list opens from **Sessions** in the header's Goals group, between [Goals](../work/features.goals.md#the-goals-view) and **Pull requests**, the
+The list opens from **Sessions** in the header's Sessions group, before **Pull requests**, the
 open pull requests the sessions shipped. Each of the two lists takes the whole screen
 while open. Escape, its close button or a second press of its option returns to
-the previous view. Goals, first in the group, is a view instead.
+the previous view.
 
 The inventory is one list, not one per agent, because the question is about
 the work, not the vendor.
@@ -1462,7 +1462,7 @@ from the session's own `Session State`.
 ```meta
 type: feature
 related: [.devbook/domain/work/features.goals.md#the-goals-view, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/domain/sessions/features.md#open-on-the-session-a-task-names, .devbook/domain/repositories/requirements.md#archiving-a-repository]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_leads_the_work_in_progress_group, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_stored_in_progress_view_reopens_on_goals]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_leads_the_view_switch, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_stored_in_progress_view_reopens_on_goals]
 ```
 
 The In progress view is gone. It became
@@ -1678,9 +1678,8 @@ decides it, and it sits behind the `session-requests` flag, off by default.
   - An unplanned entry's item filters the list to that one entry without opening it,
     since the open entry would take the width the column needs. A **Showing** line
     at the head of the column names the entry, and its **Show all** lets go.
-  - A plan entry's item shows its plan in Plans, with the plan selected and the entry
-    open, because Flat lists no plan entries. A plan request in Flat switches to Plans
-    and selects that plan.
+  - A plan entry's item selects its plan on the rail and opens the entry, because
+    Without plan lists no plan entries. A plan request selects that plan on the rail.
   - Showing a plan from elsewhere, such as the roadmap, lets go of the queue's entry.
 
   [At 48rem wide or narrower the column folds back into the button below](requirements.md#requirement-the-queue-docks-beside-a-wide-list),
@@ -1896,7 +1895,7 @@ the session queue shows it:
 2. the Requested ones in the person's order, which is the order the Manager takes them;
 3. each answer delivery. A Holding loop names the limit that holds it, as Backlog read it at
 the loop's check-in, or by the latest tiles when that reading reached none. With neither, it says
-it holds the waiting requests until a limit leaves room. It offers **See usage**, which opens the Dashboard's Sessions tab where the app shows plan usage. A Not running loop
+it holds the waiting requests until a limit leaves room. It offers **See usage**, which opens Insights' Sessions tab where the app shows plan usage. A Not running loop
 offers its `/loop` command to copy. A Not running Manager also offers **Cancel requests**, which
 asks first and cancels the waiting requests. It is not offered while another Manager checks in.
 

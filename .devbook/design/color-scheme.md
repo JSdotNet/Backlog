@@ -1037,7 +1037,7 @@ Rules:
   The Clusters map and the Complexity scatter draw many families side by side,
   and shades of one hue cannot tell nine of them apart.
 - **The Technology family hues.** Nine `--tech-family-*` aliases name the family
-  hues, measured in the table after these rules. `app.css` declares them once,
+  hues, measured in the table after these rules. `devbook.css` declares them once,
   on `.tech-devbook-pane`, and every Technology view takes its family colour
   from them. Each alias derives from a chart role and never from a semantic
   token, so a framework never reads as an error or as primary. Five category

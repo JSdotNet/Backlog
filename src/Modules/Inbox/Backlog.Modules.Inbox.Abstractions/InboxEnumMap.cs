@@ -5,7 +5,7 @@ namespace Backlog.Modules.Inbox.Abstractions;
 /// <summary>
 /// Maps the Inbox enums to and from the tokens the store and the wire carry
 /// (<c>unprocessed</c>, <c>claude-artifact</c>, <c>web_clipper</c>), the same
-/// way Tasks' <c>EnumMap</c> does for its own vocabulary and for the same
+/// way Work's <c>EnumMap</c> does for its own vocabulary and for the same
 /// reason: a database somebody opens should read as the domain reads, and an
 /// ordinal would silently change meaning the day a member is inserted.
 /// <para>

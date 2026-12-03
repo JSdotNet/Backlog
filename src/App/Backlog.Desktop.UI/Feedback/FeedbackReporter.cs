@@ -16,8 +16,8 @@ namespace Backlog.Desktop.UI.Shell;
 /// formatted around a screen area and a screenshot. That is app chrome, and the
 /// chrome is the Shell. Keeping it in the adapter would have put one product's
 /// repository name in a cross-cutting adapter that is meant to know nothing in
-/// particular, and would have left the feedback half sitting in a class Backlog
-/// Management injects for an entirely different reason.
+/// particular, and would have left the feedback half sitting in a class
+/// Work injects for an entirely different reason.
 /// </para>
 /// </summary>
 /// <param name="time">The clock the screenshot's file name is stamped from (app-defaults

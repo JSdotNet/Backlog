@@ -378,7 +378,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public bool IsDefaultDevbookCacheDirectory => _devbookCacheOverride is null;
 
     /// <summary>
-    /// Where the dashboard's merged-pull-request detail is kept.
+    /// Where the Insights view's merged-pull-request detail is kept.
     /// <para>
     /// Beside the per-user settings, and deliberately <em>not</em> under the
     /// backlog root. <c>FileTaskSyncStateStore</c> spells out why at length: the

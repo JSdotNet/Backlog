@@ -90,7 +90,7 @@ public sealed record GitHubReviewedPullRequest(
 
 /// <summary>One closed issue. Pull requests are excluded — GitHub's issues
 /// endpoint returns both, and counting a merged pull request as a closed issue
-/// would double every figure on the dashboard.</summary>
+/// would double every figure on the Insights view.</summary>
 public sealed record GitHubClosedIssue(int Number, string Url, string Title, DateTimeOffset ClosedAt);
 
 /// <summary>What one repository's activity fetch produced.</summary>
@@ -127,7 +127,7 @@ public sealed record GitHubRepositoryActivity(
 public sealed record GitHubActivityAvailability(bool IsAvailable, string Reason);
 
 /// <summary>
-/// The activity questions the dashboard asks GitHub: what did this person merge
+/// The activity questions the Insights view asks GitHub: what did this person merge
 /// and close, and how much of it came back after review.
 /// </summary>
 public interface IGitHubActivityClient
@@ -219,7 +219,7 @@ public sealed class GitHubActivityClient(
     /// an HTTP call, it launches a process, and a process launch is the better part of
     /// a second. Twenty merged pull requests at three calls each is sixty launches, and
     /// sequentially that is a minute of somebody watching a spinner. Four at a time
-    /// takes the obvious bite out of that without turning a dashboard opening into
+    /// takes the obvious bite out of that without turning an opening of Insights into
     /// twenty concurrent processes.
     /// </remarks>
     private const int MaxConcurrentPullRequests = 4;

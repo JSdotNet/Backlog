@@ -1,8 +1,8 @@
 # ADR 0077: Review folders are read-only areas beside the devbook sections
 
 ```meta
-date: 2026-12-01
-related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0074-infrastructure-is-organised-by-technology-never-by-context.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/domain.md#review-folder", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/domain/repositories/features.md#repository-devbook-folder-settings", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook"]
+date: 2026-12-03
+related: [".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0074-infrastructure-is-organised-by-technology-never-by-context.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/devbook/features.md#repository-devbook-areas", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/devbook/features.md#review-folders", ".devbook/domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository", ".devbook/domain/devbook/domain.md#subject-kind", ".devbook/domain/devbook/domain.md#review-folder", ".devbook/domain/devbook/requirements.md#repository-devbook-areas", ".devbook/domain/repositories/features.md#repository-devbook-folder-settings", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook"]
 c4: [backlog.desktop.devbook]
 c4-touches: [backlog.desktop.repositories, backlog.desktop.shell, backlog.desktop.mcp, backlog.desktop.sync]
 ```
@@ -81,20 +81,11 @@ claims to the Instructions check, which refuses `defaults/x.md`. The note tools 
 - **Why shared.** A repository-relative path means the same on every device, and a
   device without a clone needs the list too. The sections list stays machine-local
   because it may hold absolute paths.
-- **Edited** in a "Review folders" block after "Devbook sections" on the Repositories
-  settings page, one row per folder, with the same status line the sections show.
-
-A path is saved only when it passes every check:
-
-- It is trimmed, with `\` folded to `/` and any leading `./`, leading `/` and trailing
-  `/` removed.
-- It is relative, not rooted, and not the repository root.
-- No segment is empty, `.` or `..`.
-- No segment is an excluded name (`DevbookInstructionSources.IsExcludedName`, such as
-  `.git`).
-- It is not `.devbook/` or inside it, not a legacy root section folder (`.arc42`, …),
-  and not the backlog folder.
-- It is not already in the list, compared without case.
+A path is saved only inside the repository and outside its devbook and backlog
+folder; the checks are
+[a requirement](../../domain/devbook/requirements.md#requirement-a-review-folder-is-a-path-inside-the-repository),
+and where the list is edited is
+[the settings feature's](../../domain/repositories/features.md#repository-devbook-folder-settings).
 
 A review folder may equal or contain a section's configured folder. §3 says which key
 such a file gets.
@@ -235,4 +226,5 @@ review-folder path and canonicalise with the folders, so they do not change. Wit
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §1: the path checks and where the list is edited moved to the devbook requirements and the repositories feature, which already stated them. | A record keeps the architecture only; the rules are the domain's. |
 | 2026-12-01 | Proposed: review folders as a shared registry field, read-only tabs with remarks, decision and debt state for records inside them, keys through `Canonical` with the section winning, not indexed, read over MCP. | The person keeps a repository's devbook its own and needs to review the Markdown it publishes for others. |

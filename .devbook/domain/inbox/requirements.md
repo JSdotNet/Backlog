@@ -1999,7 +1999,7 @@ The desktop SHALL keep an item of kind journal out of the Inbox queue and out of
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_line_is_appended_once_however_often_the_note_is_handed_over, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.A_phone_line_edited_in_the_brain_file_is_not_appended_again, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainJournalPhoneLinesTests.Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.Start_runs_the_catch_up_once]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_line_is_appended_once_however_often_the_note_is_handed_over, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_phone_line_edited_in_the_brain_file_is_not_appended_again, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one, unit:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.Start_runs_the_catch_up_once]
 ```
 
 The desktop SHALL append each line of a journal item that the Brain's file for its day does not hold yet, ending `#phone`, on every pull of the item and, for the last seven days and today, once on every start, and SHALL NOT append a line again when the item is pulled again. A line SHALL count as held when the day's file has as many `#phone` lines at its minute as the item has up to and including it, whatever their words, life or task mark.
@@ -2671,7 +2671,7 @@ The system SHALL take Someday on **s**, Done now on **n** and Waiting for on **w
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.B_twice_on_the_detail_keeps_today_s_route_into_the_inbox_area, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.Choosing_a_project_files_the_item_into_its_folder, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainNoteWriterTests.The_destinations_are_the_areas_and_the_project_notes, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_route_with_a_destination_lands_in_it_and_names_its_area]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.B_twice_on_the_detail_keeps_today_s_route_into_the_inbox_area, unit:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.Choosing_a_project_files_the_item_into_its_folder, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.The_destinations_are_the_areas_and_the_project_notes, unit:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_route_with_a_destination_lands_in_it_and_names_its_area]
 ```
 
 The system SHALL offer To Brain a destination picker listing the Brain's areas and the active notes in its `projects` area, starting on the inbox area, and SHALL write the note into the area chosen, or beside the project note chosen.
@@ -2788,3 +2788,46 @@ The system SHALL make an assistant's `capture_to_inbox` call a new unprocessed I
 - **Given** an assistant connected to the app's MCP server
 - **When** it calls `capture_to_inbox` with the title "Call Anna about the invoice"
 - **Then** the queue holds an unprocessed item titled "Call Anna about the invoice", and the Brain's inbox area is unchanged
+
+## Imported items
+
+```meta
+type: requirements
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/domain/inbox/domain.md#inbox-list, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+```
+
+> Local ADR 0017 makes import a capture source; these are the rules its items keep in the Inbox.
+
+### Requirement: An imported item is filed only into a list that exists
+
+```meta
+type: requirement
+```
+
+The system SHALL file an imported item in the Inbox List its `list` names when that list exists, SHALL leave it unfiled when it names no list or one that does not exist, and SHALL never create a list for it.
+
+#### Scenario: A mapped list
+
+- **Given** an Inbox List "Someday/Maybe"
+- **When** a manifest item with `list: Someday/Maybe` is imported
+- **Then** the item is filed in "Someday/Maybe"
+
+#### Scenario: A list that does not exist
+
+- **Given** no Inbox List called "Errands"
+- **When** a manifest item with `list: Errands` is imported
+- **Then** the item lands unfiled, no list is created, and the run's line names "Errands"
+
+### Requirement: An imported item arrives unprocessed
+
+```meta
+type: requirement
+```
+
+The system SHALL give every imported item the state `unprocessed`, filed or not, since a manifest carries no status and filing is not triage.
+
+#### Scenario: A filed item
+
+- **Given** a manifest item with `list: Someday/Maybe`
+- **When** it is imported
+- **Then** it waits in the queue unprocessed, in "Someday/Maybe"

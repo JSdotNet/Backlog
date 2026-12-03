@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sessions.Adapters.GitHub;
 /// <summary>
 /// Answers the Sessions module's <see cref="ISessionRepositoryResolver"/> from the
 /// repositories already configured in Settings — the same store the Repositories
-/// screen writes and the Tasks module's repository directory reads.
+/// screen writes and the Work module's repository directory reads.
 /// <para>
 /// Here, in Sessions' adapters, because the module may not reference a technology
 /// project and the GitHub project may not reference a module (local ADR 0074 §1,

@@ -12,6 +12,13 @@
     Nothing here renders a Devbook panel or names another context. The shared
     viewer itself, DevbookMarkdownView, is in Backlog.UI.Components, and the
     chapter model it draws in the kernel (Backlog.SharedKernel.Devbook).
+
+    The pane's shared chrome ships here too, in wwwroot/devbook-pane.css, served
+    at _content/Backlog.Modules.Devbook.Contracts.UI/devbook-pane.css: the stack,
+    the pane card, the empty state, the chapter document and the editor, which
+    Devbook's panels and the Brain's screens both draw on. Every host that renders
+    the pane links it after the library's components.css and before devbook.css
+    and brain.css.
   -->
   <PropertyGroup>
     <!--

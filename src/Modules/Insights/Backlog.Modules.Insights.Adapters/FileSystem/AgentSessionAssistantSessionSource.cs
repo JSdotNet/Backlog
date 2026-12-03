@@ -5,7 +5,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// The Dashboard's assistant-session facts, answered out of the Sessions context's own
+/// Insights' assistant-session facts, answered out of the Sessions context's own
 /// port.
 /// </summary>
 /// <remarks>
@@ -13,7 +13,7 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// A cross-context join, and it lives here for the reason
 /// <c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>
 /// gives in its own failure message: a screen renders one context and asks that
-/// context's module, so the Dashboard's pane may not reference Sessions' published
+/// context's module, so the Insights pane may not reference Sessions' published
 /// surface — "put the join in an adapter that answers both modules' ports instead".
 /// This is that adapter, on the same precedent as the Roadmap ones next door. Nothing
 /// in either module can see it; each still asks only its own port.
@@ -23,7 +23,7 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// context that owns it — <see cref="AgentSessionGroups.Label(AgentSessionKind)"/>
 /// decides what an assistant is called and the Sessions context decides what a horizon
 /// reading holds — because a second copy of either here is a second definition free to
-/// drift from the first. What the Dashboard does with the figures is the Dashboard's;
+/// drift from the first. What Insights does with the figures is Insights' own;
 /// what a session <em>is</em> stays Sessions'.
 /// </para>
 /// <para>
@@ -43,11 +43,11 @@ public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessi
     /// <summary>
     /// A horizon reading, never the inventory's. <see cref="AgentSessionQuery.Newest"/> is
     /// the shape a list wants and the wrong one for a count: it stops at
-    /// <see cref="AgentSessionLimits.PerAgent"/> per agent, and a Dashboard that counted
+    /// <see cref="AgentSessionLimits.PerAgent"/> per agent, and an Insights view that counted
     /// it showed 200 sessions on every machine. Asked <see cref="AgentSessionQuery.Since"/>
     /// the horizon instead, the catalog is everything inside it, and
     /// <see cref="AgentSessionCatalog.Capped"/> only when a source could not reach that
-    /// far back — which is what the Dashboard's own flag means.
+    /// far back — which is what Insights' own flag means.
     /// </summary>
     public async Task<AssistantSessionReport> GetSessionsAsync(DateTimeOffset since, CancellationToken cancellationToken = default)
     {
@@ -62,8 +62,8 @@ public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessi
     }
 
     /// <summary>
-    /// One session, in the Dashboard's words. The Sessions context calls it an
-    /// Environment and the Dashboard calls it a Machine; the rename happens here, at
+    /// One session, in Insights' words. The Sessions context calls it an
+    /// Environment and Insights calls it a Machine; the rename happens here, at
     /// the seam, rather than either context giving up its own vocabulary.
     /// </summary>
     private static AssistantSession Map(AgentSession session) =>
@@ -75,7 +75,7 @@ public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessi
             LastActivityAt: session.LastActivityAt)
         {
             // The agent's own identifier, carried across unchanged. It is what lets the
-            // Dashboard tell a session that left an activity record from one that left
+            // Insights view tell a session that left an activity record from one that left
             // none, and an id rewritten here would be a join that silently matches
             // nothing rather than one that fails.
             Id = session.Id,
@@ -86,7 +86,7 @@ public sealed class AgentSessionAssistantSessionSource(IAgentSessionSource sessi
             Title = session.DesktopTitle ?? (string.IsNullOrWhiteSpace(session.Title) ? null : session.Title),
 
             // A turn is one prompt the person sent — that is how Sessions defines it,
-            // and the Dashboard says "prompts" because that is the word a reader has.
+            // and Insights says "prompts" because that is the word a reader has.
             // Null crosses as null: the source already refuses to write 0 for a
             // transcript with nothing to count, and the seam must not undo that.
             Prompts = session.TurnCount,

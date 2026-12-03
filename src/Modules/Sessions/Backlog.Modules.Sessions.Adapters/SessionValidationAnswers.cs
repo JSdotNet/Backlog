@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// (local ADR 0041), which records it and routes it to the waiting hook or into a delivery.
 /// Otherwise it is the answer to a run's "Approve or revise" question, recorded on the run
 /// as its Personal Validation decision (<see cref="ValidationQuestions"/>), and an Approve +
-/// follow-up first files the follow-up entry after the gated entry through Tasks'
+/// follow-up first files the follow-up entry after the gated entry through Work's
 /// <see cref="ITaskFollowUps"/>. The flow reads the decision back from the run, and the pull
 /// request is opened at the desktop.
 /// <para>

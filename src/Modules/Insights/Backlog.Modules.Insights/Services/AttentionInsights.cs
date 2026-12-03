@@ -10,7 +10,7 @@ namespace Backlog.Modules.Insights.Services;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Every rule reads an insight the dashboard already has rather than a source of its own,
+/// Every rule reads an insight the Insights view already has rather than a source of its own,
 /// so an item never says something the tab it links to does not show. The reads run
 /// side by side; each insight keeps its own cache, so the tab that opens next reads what
 /// this read.

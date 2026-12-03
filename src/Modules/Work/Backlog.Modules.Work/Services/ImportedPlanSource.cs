@@ -6,12 +6,12 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IImportedPlanSource"/> from the backlog, through
+/// Answers the plan side's <see cref="IImportedPlanSource"/> from the backlog, through
 /// <see cref="ITaskItems"/>: every task carrying an <c>import_plan_id</c>, grouped
 /// by it and totalled.
 /// <para>
 /// The same arrangement as <see cref="RoadmapItemRollupService"/> — the band asks
-/// its own port, and this adapter, which may see both contexts, does the reading.
+/// its own port, and this adapter, which may see both sides, does the reading.
 /// It counts and sums what the tasks registered and estimates nothing.
 /// </para>
 /// </summary>

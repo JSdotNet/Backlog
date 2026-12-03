@@ -11,7 +11,7 @@ namespace Backlog.Modules.Inbox.Adapters.AzureFoundry;
 /// ADR 0023), and how the item and its context are written out for it.
 /// <para>
 /// Both questions are asked and answered in JSON, unlike the plan drafter's,
-/// whose answer is entry text Tasks' import reads: a triage answer is read by
+/// whose answer is entry text Work's import reads: a triage answer is read by
 /// nobody but <see cref="AzureFoundryInboxTriageAdvisor"/>, so it is shaped for
 /// a parser rather than a person. The user message is the facts ADR 0023 §1
 /// lets leave the machine and nothing else: the item being decided in full

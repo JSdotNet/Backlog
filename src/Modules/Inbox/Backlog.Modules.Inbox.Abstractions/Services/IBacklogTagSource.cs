@@ -8,7 +8,7 @@ namespace Backlog.Modules.Inbox.Abstractions.Services;
 /// reason <see cref="IInboxBacklogTarget"/> gives: the Inbox is upstream of
 /// Tasks on the context map and may not see it, so an adapter under
 /// <c>src/Infrastructure</c> that is allowed to see both answers this from the
-/// backlog. The same shape Tasks' own <c>IRoadmapTagSource</c> takes for the
+/// backlog. The same shape Work's own <c>IRoadmapTagSource</c> takes for the
 /// plan's tags, and for the same reason.
 /// </para>
 /// <para>

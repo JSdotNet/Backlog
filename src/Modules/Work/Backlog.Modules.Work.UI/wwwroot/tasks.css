@@ -1,0 +1,214 @@
+/* Backlog.Modules.Work.UI — the Tasks pane's entry detail. Served at
+   _content/Backlog.Modules.Work.UI/tasks.css and linked by every host that
+   renders the Tasks pane, after the component library's components.css,
+   whose tokens these use, and before the shell's app.css. */
+
+/*
+  The scroller, and only the scroller. The box the reader sees — the border, the
+  radius, the padding, the raised background — belongs to TaskPanel now, which is
+  what adopting it means: two boxes, one inside the other, would be a panel drawn
+  twice at slightly different radii. What is left here is the half of the split
+  the panel lives in and the fact that it scrolls.
+*/
+.entry-detail {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The panel takes the height it is given rather than the height it needs, and
+   scrolls inside it. It used to do the opposite, and what that cost was the
+   writing: a short entry drew a panel a few rows tall with the rest of the column
+   empty under it, so the one part of the pane with anything to grow into — the
+   body — was the one part boxed in at six rows. Full height is what lets the
+   editor below have the room, and the panel rather than this box is the scroller
+   because a panel that scrolled its own contents is the only way the body can
+   both fill the space and overflow it. */
+.entry-detail__panel {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* And the body is what gets the leftover. TaskPanel is a column of regions; every
+   one of them is as tall as its contents except this, which is why it is the one
+   that grows.
+
+   Grow but never shrink, here and all the way down to the editor. Inside a box
+   that scrolls, an item that may shrink below its contents is an item that will:
+   the panel hands out less height than the regions need in a short window, each
+   of these collapses towards zero, and the editor's own six rows end up outside
+   every ancestor that could have reported them — so the panel had nothing to
+   scroll and the writing was simply gone below about 800px of window. The floor is
+   what the content asks for; the ceiling is what is left over; the panel above
+   scrolls when those two disagree. */
+.entry-detail__panel .task-panel__body {
+    flex: 1 0 auto;
+}
+
+/*
+  The classification strip stacks rather than running along one line, because two
+  of the things in it are sentences: the errors a hand-over comes back with. A
+  flex row would put "could not reach GitHub" beside a status picker and wrap it
+  mid-sentence. The badges themselves keep their own line — entry-doc__meta is
+  still a row — and the alerts sit above it, each on its own.
+*/
+.entry-detail__panel .task-panel__filing {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-xs);
+}
+
+/*
+  And inside it, everything reads left to right.
+
+  The strip used to split in two — classification pushed left, tags and links
+  pushed right — which is the shape it wants at the width the whole pane once
+  had. In a panel it has about 22rem, so the two halves wrap, and a wrapped line
+  that is still pushing right lands one badge on its own against the far edge
+  with a hole beside it. Left is where a reader starts, and a strip that wraps
+  wants every line starting in the same place.
+*/
+.entry-detail__panel .entry-doc__meta-end {
+    margin-left: 0;
+    justify-content: flex-start;
+}
+
+.entry-detail__panel .entry-doc__tags--end {
+    margin-right: 0;
+    justify-content: flex-start;
+    text-align: left;
+}
+
+/* --- The body ------------------------------------------------------------ */
+/*
+  One MarkdownEditor over the whole text, with no tab strip or label above it:
+  the steps are `##` chapters written in it.
+*/
+.entry-detail__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+
+    /* The body is the part of the panel with room to grow, so it takes the room
+       and the editor fills it. Never less than the editor needs — see the note on
+       task-panel__body above. */
+    flex: 1 0 auto;
+}
+
+/* The editor, filling what the body was given. Auto-grow is still what
+   sizes it past that — the editor grows with the text once the text is longer
+   than the space — so this is a floor rather than a height, and the panel above
+   scrolls when the two disagree. */
+.entry-detail__note {
+    min-width: 0;
+    flex: 1 0 auto;
+}
+
+.entry-detail__note .markdown-editor__surface {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+}
+
+.entry-detail__note .markdown-editor__grow {
+    flex: 1 0 auto;
+}
+
+/* The editor is as tall as the panel gives it, so a drag handle offering to make
+   it taller would be offering to fight the layout. */
+.entry-detail__note .markdown-editor__input {
+    resize: none;
+}
+
+/* --- The raw-markdown escape hatch --------------------------------------- */
+/*
+  Always available and never the default, per
+  .devbook/design/content-editing.md#raw-markdown-escape-hatch. Reached by Ctrl+Shift+M
+  rather than by a control of its own — the toggle that used to open it sat under
+  a body that is already the markdown, and the body is the one a reader means.
+*/
+
+.entry-detail__raw {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.entry-detail__raw-grow {
+    min-width: 0;
+}
+
+/* The exact canonical markdown that will be stored, in font-family-mono —
+   which is the hatch's other promise. */
+.entry-detail__raw-input {
+    width: 100%;
+    min-height: 10rem;
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+    resize: none;
+}
+
+.entry-detail__raw-input:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: -2px;
+}
+
+/* Closing and deleting are the two things that act on the entry as a whole, so
+   they sit together at the end rather than among the controls that act on one
+   field of it. */
+.entry-detail__footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spacing-xs);
+    margin-top: var(--spacing-xs);
+}
+
+/* When the entry was created: a fact, not a control, so it is set in the same
+   muted small type as the meta reading hint and sits between delete and close
+   without competing with either. */
+.entry-detail__created {
+    margin-right: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-normal);
+    white-space: nowrap;
+}
+
+.entry-detail__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    background: transparent;
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-sm);
+    color: var(--color-text-disabled);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    line-height: 1;
+}
+
+.entry-detail__close:hover {
+    border-color: var(--color-border);
+    color: var(--color-text-primary);
+}
+
+.entry-detail__close:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}

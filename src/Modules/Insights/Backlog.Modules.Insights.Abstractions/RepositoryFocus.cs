@@ -3,7 +3,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Abstractions;
 
 /// <summary>
-/// Which repositories the dashboard is looking at: every one of them, or a set of
+/// Which repositories the Insights view is looking at: every one of them, or a set of
 /// aliases in the order they were taken into focus.
 /// <para>
 /// A set rather than one alias, because the focus is the shell's repository scope

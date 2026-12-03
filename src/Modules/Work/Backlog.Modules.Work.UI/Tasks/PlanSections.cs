@@ -28,6 +28,26 @@ public enum PlanSection
 /// <param name="Number">How a line names it: <c>#14</c> off a numbered title, else the title.</param>
 public sealed record PlanSectionEntry(EntryRow Row, PlanEntryState State, PlanSection Section, string Number);
 
+/// <summary>One wave of Later's waiting entries: the waiting entries of that wave of the
+/// plan (<see cref="PlanWaves"/>), each with the card's detail.</summary>
+/// <param name="Number">The wave, from 1.</param>
+/// <param name="Entries">Its waiting entries, in the store's order.</param>
+public sealed record PlanLaterWave(int Number, IReadOnlyList<PlanWaveEntry> Entries)
+{
+    /// <summary>The wave's heading: <c>Wave 3 · 4 waiting · 18 pts</c>, the points left
+    /// out when none of its entries is sized.</summary>
+    public string Heading
+    {
+        get
+        {
+            var points = Entries.Sum(entry => entry.Entry.Row.PreviewEffort ?? 0);
+            var heading = $"Wave {Number.ToString(CultureInfo.InvariantCulture)} · {Entries.Count.ToString(CultureInfo.InvariantCulture)} waiting";
+
+            return points == 0 ? heading : $"{heading} · {points.ToString(CultureInfo.InvariantCulture)} {(points == 1 ? "pt" : "pts")}";
+        }
+    }
+}
+
 /// <summary>The selected plan, expanded: its heading and its Now, Next and Later groups.</summary>
 /// <param name="Tag">The plan tag, <c>+</c> and all.</param>
 /// <param name="Name">The plan's name, the tag without its sigil.</param>
@@ -36,6 +56,7 @@ public sealed record PlanSectionEntry(EntryRow Row, PlanEntryState State, PlanSe
 /// <param name="RunState">The plan's run state, as its rail row reads it.</param>
 /// <param name="UnlockLine">Later's waiting line.</param>
 /// <param name="DoneLine">Later's done line.</param>
+/// <param name="LaterWaves">Later's waiting entries by wave, the empty waves left out.</param>
 public sealed record PlanSectionsView(
     string Tag,
     string Name,
@@ -43,7 +64,8 @@ public sealed record PlanSectionsView(
     int PointsLeft,
     PlanRunState RunState,
     string UnlockLine,
-    string DoneLine)
+    string DoneLine,
+    IReadOnlyList<PlanLaterWave> LaterWaves)
 {
     /// <summary>The entries in a session.</summary>
     public IReadOnlyList<PlanSectionEntry> Now => [.. Entries.Where(entry => entry.Section is PlanSection.Now)];
@@ -131,6 +153,7 @@ public static partial class PlanSections
             .ToList();
 
         var pointsLeft = entries.Where(entry => entry.Section is not PlanSection.Done).Sum(entry => entry.Row.PreviewEffort ?? 0);
+        var branch = PlanEntryState.PlanBranchPrefix + plan.Name;
 
         return new PlanSectionsView(
             plan.Tag,
@@ -139,7 +162,28 @@ public static partial class PlanSections
             pointsLeft,
             plan.State,
             UnlockLine(entries, dependsOn),
-            DoneLine(entries, PlanEntryState.PlanBranchPrefix + plan.Name));
+            DoneLine(entries, branch),
+            LaterWaves(entries, dependsOn, branch));
+    }
+
+    /// <summary>
+    /// Later's waiting entries by wave (local ADR 0072 §3, §7): each wave of the plan's
+    /// waves that still holds a waiting entry, with those entries alone, so Later reads
+    /// the rest of the plan in the order its dependencies release it.
+    /// </summary>
+    public static IReadOnlyList<PlanLaterWave> LaterWaves(
+        IReadOnlyList<PlanSectionEntry> entries,
+        Func<EntryRow, IReadOnlyList<string>> dependsOn,
+        string branch)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(dependsOn);
+
+        if (!entries.Any(entry => entry.Section is PlanSection.Waiting)) return [];
+
+        return [.. PlanWaves.Build(entries, dependsOn, branch)
+            .Select(wave => new PlanLaterWave(wave.Number, [.. wave.Entries.Where(card => card.Waiting)]))
+            .Where(wave => wave.Entries.Count > 0)];
     }
 
     /// <summary>

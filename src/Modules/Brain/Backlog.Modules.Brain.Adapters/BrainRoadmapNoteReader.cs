@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>
-/// Roadmap's <see cref="IRoadmapBrainNotes"/> over the Brain's own database in the
+/// Work's <see cref="IRoadmapBrainNotes"/> over the Brain's own database in the
 /// app's storage (local ADR 0053 §3 and §5): every note and every heading of a note,
 /// with the title, the <c>effort</c> and the <c>roadmap</c> list its <c>meta</c> block
 /// registered, as the builder already stored them.

@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
 
@@ -388,8 +389,8 @@ public sealed class DevbookSubjectSyncSessionTests
 
             var session = new DevbookSubjectSyncSession(
                 new DevbookSubjectSyncClient(http),
-                new DevbookSubjectReplicaMerge(store),
-                store,
+                new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store)),
+                new DevbookSubjectReplication(store),
                 state,
                 new InMemoryDeviceCredentialStore(Paired),
                 new FakeTimeProvider(Noon.AddHours(6)),

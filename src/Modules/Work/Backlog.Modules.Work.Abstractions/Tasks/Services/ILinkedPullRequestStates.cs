@@ -3,9 +3,9 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
-/// Where a pull request a task links to stands, in Tasks' own words.
+/// Where a pull request a task links to stands, in Work's own words.
 /// <para>
-/// Tasks' copy of Repositories' four states rather than a reference to that
+/// Work's copy of Repositories' four states rather than a reference to that
 /// module (local ADR 0042 §4): a screen asks its own module, and an infrastructure
 /// adapter that may see both contexts translates
 /// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
@@ -144,7 +144,7 @@ public sealed record LinkedPullRequestKey(string Repository, int Number)
 }
 
 /// <summary>
-/// Tasks' small copy of a pull request's status (local ADR 0042 §4): its state, the
+/// Work's small copy of a pull request's status (local ADR 0042 §4): its state, the
 /// verdict Repositories gives it — label and tone, the same the Pull requests
 /// pane and the session card draw — the branches a merge went into, the facts the task
 /// row's badge marks draw, and the merge act the row may offer.
@@ -208,7 +208,7 @@ public sealed record LinkedPullRequestRead(
 /// The state of the pull requests a task links to, and the two merge acts its row
 /// offers, for the work badges and the row's menu.
 /// <para>
-/// A port on Tasks' surface answered by an adapter over Repositories'
+/// A port on Work's surface answered by an adapter over Repositories'
 /// contract (local ADR 0042 §4), the shape <see cref="ILinkedSessionStates"/> takes for
 /// the same reason. Through it the task list shares the contract's one cache with the
 /// Pull requests pane, Goals and the side panel: a read one of them made within the

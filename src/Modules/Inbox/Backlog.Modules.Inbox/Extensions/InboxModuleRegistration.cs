@@ -59,7 +59,7 @@ namespace Backlog.Modules.Inbox.Extensions;
 /// <para>
 /// Five things are deliberately not registered here. The two repository ports
 /// (<see cref="IInboxItemRepository"/>, <see cref="IInboxOrganizerRepository"/>)
-/// are internal ports whose adapter is the host's decision, as Tasks' is. The
+/// are internal ports whose adapter is the host's decision, as Work's is. The
 /// three outward ports (<see cref="IInboxBacklogTarget"/>,
 /// <see cref="IInboxPlanDrafter"/>, <see cref="IInboxTriageAdvisor"/>) are
 /// answered by adapters that see other contexts, which only a host may compose
@@ -164,7 +164,7 @@ public static class InboxModuleRegistration
         // the loop reads as "this host does not replicate" — captures would stop
         // arriving with nothing on screen to say so. Transient is safe because all
         // three capture only the item repository and the clock, which a host
-        // registers as singletons the way it does Tasks' repository — and the
+        // registers as singletons the way it does Work's repository — and the
         // two optional attachment ports the intake fetches files through, which a
         // host registers as singletons or transients for the same reason.
         services.AddTransient<ICommandHandler<ReceiveCaptureCommand, Result<InboxIntakeOutcome>>, ReceiveCaptureCommandHandler>();

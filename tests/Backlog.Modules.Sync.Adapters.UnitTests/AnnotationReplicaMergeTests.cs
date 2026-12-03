@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Remarks;
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
@@ -41,7 +41,7 @@ public class AnnotationReplicaMergeTests
     public void A_remark_this_device_has_never_seen_is_written()
     {
         var store = new InMemoryDevbookAnnotationStore();
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
         var id = Guid.NewGuid();
 
         var outcome = merge.Apply(
@@ -63,7 +63,7 @@ public class AnnotationReplicaMergeTests
     {
         var store = new InMemoryDevbookAnnotationStore();
         var local = store.Seed(Annotations.Local("Mine.", Noon));
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
 
         var outcome = merge.Apply(
             [Annotations.Record(Annotations.Change(local.Id, "Mine.", Noon), DeviceA, 5)]);
@@ -77,7 +77,7 @@ public class AnnotationReplicaMergeTests
     {
         var store = new InMemoryDevbookAnnotationStore();
         var local = store.Seed(Annotations.Local("Mine.", Noon));
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
 
         merge.Apply(
             [Annotations.Record(Annotations.Change(local.Id, "Theirs, later.", Noon.AddMinutes(5), resolved: true), DeviceB, 5)]);
@@ -95,7 +95,7 @@ public class AnnotationReplicaMergeTests
         // arriving from the replica must not overwrite the edit that will win
         // there — and would not whatever the push watermark said.
         var local = store.Seed(Annotations.Local("Edited here, unsent.", Noon.AddMinutes(5)));
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
 
         var outcome = merge.Apply(
             [Annotations.Record(Annotations.Change(local.Id, "Older, from elsewhere.", Noon), DeviceB, 5)]);
@@ -109,7 +109,7 @@ public class AnnotationReplicaMergeTests
         var store = new InMemoryDevbookAnnotationStore();
         // Edited at 12:05 and already pushed — the case the old rule got wrong.
         var local = store.Seed(Annotations.Local("Newer, already sent.", Noon.AddMinutes(5)));
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
 
         var outcome = merge.Apply(
             [Annotations.Record(Annotations.Change(local.Id, "Older, from elsewhere.", Noon), DeviceB, 5)]);
@@ -123,7 +123,7 @@ public class AnnotationReplicaMergeTests
     {
         var store = new InMemoryDevbookAnnotationStore();
         var local = store.Seed(Annotations.Local("Mine.", Noon));
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
 
         merge.Apply(
             [Annotations.Record(Annotations.Change(local.Id, "Mine.", Noon.AddMinutes(1), deletedAt: Noon.AddMinutes(1)), DeviceB, 5)]);
@@ -137,7 +137,7 @@ public class AnnotationReplicaMergeTests
     public void Two_records_for_one_remark_in_a_page_cost_one_write()
     {
         var store = new InMemoryDevbookAnnotationStore();
-        var merge = new AnnotationReplicaMerge(new DevbookAnnotationReplication(store));
+        var merge = new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store));
         var id = Guid.NewGuid();
 
         var outcome = merge.Apply(
@@ -155,7 +155,7 @@ public class AnnotationReplicaMergeTests
     {
         var local = Annotations.Local("Round trip.", Noon, resolved: true);
 
-        var back = AnnotationReplicaMerge.ToAnnotation(AnnotationReplicaMerge.ToChange(local));
+        var back = AnnotationReplicaDocuments.ToAnnotation(AnnotationReplicaDocuments.ToChange(local));
 
         Assert.Equal(local, back);
     }
@@ -169,10 +169,10 @@ public class AnnotationReplicaMergeTests
         // remark anchored by index the moment it left the machine that made it.
         var local = Annotations.Local("Anchored.", Noon) with { BlockHash = "1f2e3d4c" };
 
-        var change = AnnotationReplicaMerge.ToChange(local);
+        var change = AnnotationReplicaDocuments.ToChange(local);
 
         Assert.Equal("1f2e3d4c", change.Annotation.BlockHash);
-        Assert.Equal("1f2e3d4c", AnnotationReplicaMerge.ToAnnotation(change).BlockHash);
+        Assert.Equal("1f2e3d4c", AnnotationReplicaDocuments.ToAnnotation(change).BlockHash);
     }
 
     [Fact]
@@ -184,11 +184,11 @@ public class AnnotationReplicaMergeTests
             Branch = "feature/remark-kinds"
         };
 
-        var change = AnnotationReplicaMerge.ToChange(local);
+        var change = AnnotationReplicaDocuments.ToChange(local);
 
         Assert.Equal("question", change.Annotation.Kind);
         Assert.Equal("feature/remark-kinds", change.Annotation.Branch);
-        Assert.Equal(local, AnnotationReplicaMerge.ToAnnotation(change));
+        Assert.Equal(local, AnnotationReplicaDocuments.ToAnnotation(change));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class AnnotationReplicaMergeTests
         // the members existed, which strips them.
         var change = Annotations.Change(Guid.NewGuid(), "From an older build.", Noon);
 
-        var annotation = AnnotationReplicaMerge.ToAnnotation(change);
+        var annotation = AnnotationReplicaDocuments.ToAnnotation(change);
 
         Assert.Equal(DevbookAnnotationKind.Comment, annotation.Kind);
         Assert.Null(annotation.Branch);
@@ -220,7 +220,7 @@ public class AnnotationReplicaMergeTests
         var change = Annotations.Change(Guid.NewGuid(), "Blank branch.", Noon);
         change = change with { Annotation = change.Annotation with { Branch = "  " } };
 
-        Assert.Null(AnnotationReplicaMerge.ToAnnotation(change).Branch);
+        Assert.Null(AnnotationReplicaDocuments.ToAnnotation(change).Branch);
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public class AnnotationReplicaMergeTests
         // here, and null has always meant "trust the index".
         var change = Annotations.Change(Guid.NewGuid(), "From an older build.", Noon);
 
-        var annotation = AnnotationReplicaMerge.ToAnnotation(change);
+        var annotation = AnnotationReplicaDocuments.ToAnnotation(change);
 
         Assert.Null(annotation.BlockHash);
         Assert.False(annotation.IsAnchored);

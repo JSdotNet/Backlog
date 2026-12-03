@@ -36,6 +36,13 @@ public sealed class HomeInitialLoadTests
         // Nothing else touches the list, so this only ever completes because the
         // load announced itself. Without that there is no second render and this
         // waits until it gives up.
+        // The rail opens on Now, across plans, which an unplanned entry is not in: the
+        // entry is counted under Without plan and listed once that is selected.
+        component.WaitForAssertion(() =>
+            Assert.Equal("1", component.Find("[data-testid='plan-rail-without-plan'] [data-testid='plan-rail-count']").TextContent.Trim()));
+
+        component.Find("[data-testid='plan-rail-without-plan']").Click();
+
         component.WaitForAssertion(() =>
         {
             Assert.Empty(component.FindAll("[data-testid='empty-state']"));
@@ -63,8 +70,9 @@ public sealed class HomeInitialLoadTests
 
         var component = harness.Context.Render<Home>();
 
+        // Loaded: the rail opens on Now, across plans, which lists no unplanned entry.
         component.WaitForAssertion(() =>
-            Assert.Contains("Seeded entry", component.Find("[data-testid='entry-list']").TextContent));
+            Assert.Contains("Seeded entry", harness.Context.Services.GetRequiredService<TasksDesktopState>().Rows.Select(row => row.PreviewTitle)));
 
         // The flag-off case is only meaningful if there was something to read.
         Assert.NotEmpty(Assert.Single(harness.Context.Services.GetRequiredService<TasksDesktopState>().Rows).PullRequestLinks);
@@ -94,8 +102,9 @@ public sealed class HomeInitialLoadTests
         harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         var component = harness.Context.Render<Home>();
+        // Loaded: the rail opens on Now, across plans, which lists no unplanned entry.
         component.WaitForAssertion(() =>
-            Assert.Contains("Seeded entry", component.Find("[data-testid='entry-list']").TextContent));
+            Assert.Contains("Seeded entry", harness.Context.Services.GetRequiredService<TasksDesktopState>().Rows.Select(row => row.PreviewTitle)));
         Assert.Equal(0, client.StatusReads);
 
         var features = Assert.IsType<AppFeatureSettingsStore>(harness.Context.Services.GetRequiredService<IAppFeatureSettings>());

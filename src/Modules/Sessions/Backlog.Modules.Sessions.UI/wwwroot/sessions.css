@@ -1,0 +1,1941 @@
+/* Backlog.Modules.Sessions.UI — the Sessions module's screen rules: the
+   sessions takeover, its list, detail, runs and stages, the schedules page,
+   delivery economics, usage share and model prices. Served at
+   _content/Backlog.Modules.Sessions.UI/sessions.css and linked by every host
+   that renders the takeover, after the component library's components.css,
+   whose tokens these use, and before the shell's app.css, which keeps the
+   takeover's own rule. */
+
+/* The Model prices page: one row per model — its name, then four rates in dollars
+   per million tokens, then its remove button — in columns that line up down the
+   table, and stacked to two columns on a narrow pane. Positioned for the header's
+   .sr-only "Remove". */
+.model-prices {
+    position: relative;
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: var(--spacing-sm) 0;
+}
+
+.model-prices__row {
+    display: grid;
+    grid-template-columns: minmax(10rem, 2fr) repeat(4, minmax(5rem, 1fr)) auto;
+    gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.model-prices__row--head {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.model-prices__rate {
+    text-align: right;
+}
+
+@media (max-width: 40rem) {
+    .model-prices__row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .model-prices__row--head {
+        display: none;
+    }
+}
+
+/* The sessions takeover. The same frame as the dashboard's — a takeover is a
+   takeover, and two different-looking full-screen panels would read as two
+   different applications — but its own block rather than a shared one, because
+   what is inside them has nothing in common and a shared block would be a
+   coupling between a list of records and a grid of charts. */
+.sessions-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    min-width: 0;
+    padding: var(--spacing-lg);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background));
+    box-shadow: var(--shadow-md);
+}
+
+.sessions-panel__header {
+    display: flex;
+    flex: none;
+    gap: var(--spacing-md);
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.sessions-panel__header-actions {
+    display: flex;
+    flex: none;
+    gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.sessions-panel__eyebrow,
+.sessions-panel__title,
+.sessions-panel__subtitle {
+    margin: 0;
+}
+
+.sessions-panel__eyebrow {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.sessions-panel__title {
+    font-size: var(--font-size-lg);
+}
+
+.sessions-panel__subtitle {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* The row count, as a quiet outline rather than a filled pill: it is a fact about
+   the list, not something to act on. */
+.sessions-panel__count {
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+/* The filter strips — Show and Group by — above the table rather than inside it:
+   they scope the whole list, and a control inside the table's frame would read as
+   the table's own. */
+.sessions-panel__filters {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--spacing-md) var(--spacing-lg);
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: var(--spacing-sm);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+/* A filter wraps its control under its label on a narrow pane, and no control is
+   wider than the bar, so a phone never scrolls the panel sideways. */
+.sessions-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.sessions-filter > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* A strip with more options than a phone's width (Purpose, Plan state) wraps its
+   buttons onto further rows. Each wrapped button keeps its own rounded edge, since
+   the joined edges of one strip only read as one control on a single row. */
+.btn-group.sessions-filter__options {
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.btn-group.sessions-filter__options > .btn {
+    border-radius: var(--border-radius-md);
+}
+
+/* Pushed to the trailing edge on a wide window, and simply next in line once the
+   strip wraps — margin-left: auto does both without a second layout. */
+.sessions-filter--end {
+    margin-left: auto;
+}
+
+.sessions-filter__label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+/* The table owns the scrollbar, not this: the panel's header and grouping strip
+   must stay put while a long list moves under them. */
+.sessions-panel__content {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-md);
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+    /* The table inside is wider than the pane and scrolls sideways, so its cells
+       are no measure of what a reader can see. This is: a run's details size to
+       it (below), and a stage flow wraps to the columns actually on screen rather
+       than running under the pane's edge. */
+    container-type: inline-size;
+    container-name: sessions-content;
+}
+
+.sessions-panel__notice {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* The first read's placeholder rows, spaced like the table rows they stand in for. */
+.sessions-panel__loading {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+/* The list and the panel beside it. Side by side while both fit, the panel a
+   little wider because it carries the run; under a width where they do not, the
+   panel drops under the list rather than squeezing either. */
+.sessions-layout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--spacing-lg);
+    min-width: 0;
+}
+
+.sessions-list {
+    display: flex;
+    flex: 1 1 28rem;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    min-width: 0;
+}
+
+/* The sessions pane's content as a column, so the layout can take the height the
+   notices above it leave. Not on the economics page, which shares the content
+   class and has nothing beside its table. */
+.sessions-panel__content--columns {
+    display: flex;
+    flex-direction: column;
+}
+
+.sessions-panel__content--columns > * {
+    flex: none;
+}
+
+/* While the list and the panel sit side by side (28rem + 32rem + the gap), each
+   scrolls on its own: the list's bar sits beside the list, and a long run in the
+   panel does not carry the list away. Once the panel drops under the list, the
+   content scrolls as one again. */
+@container sessions-content (min-width: 61.5rem) {
+    .sessions-panel__content--columns > .sessions-layout {
+        flex: 1 1 0;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        min-height: 0;
+    }
+
+    .sessions-layout > .sessions-list,
+    .sessions-layout > .sessions-detail {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* Room for a row's focus outline, which sits outside the row and would
+       otherwise be cut by the list's own scroll box; the margin keeps the rows
+       in line with the header. Only inline: a block margin would push the
+       column past the content and give it a scrollbar again. */
+    .sessions-layout > .sessions-list {
+        padding: 4px;
+        margin-inline: -4px;
+    }
+}
+
+.sessions-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.sessions-group__heading {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: baseline;
+    margin: 0 0 var(--spacing-2xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.sessions-group__size {
+    color: var(--color-secondary);
+    font-weight: 500;
+}
+
+.sessions-group__rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+/* One row: a pressable card of three lines. The pressed row is the one the panel
+   shows, and it wears the raised surface inside the strong edge, so the selection
+   survives greyscale. */
+.sessions-row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    width: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 0;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* Shared with Delivery economics' phase rows, so the two lists in the takeover
+   answer the pointer and the keyboard the same way. */
+.sessions-row:hover,
+.delivery-economics__phase:hover {
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong);
+}
+
+.sessions-row:focus-visible,
+.delivery-economics__phase:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.sessions-row--selected {
+    background: var(--color-background-raised);
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong);
+}
+
+/* The session a task opened the pane on: the accent rule down its leading edge
+   says "this one" without moving it in whatever grouping is chosen. */
+.sessions-row--focused {
+    box-shadow: inset 3px 0 0 var(--color-primary), inset 0 0 0 var(--border-width) var(--color-border-strong);
+}
+
+.sessions-row__line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    align-items: center;
+    min-width: 0;
+    width: 100%;
+}
+
+.sessions-row__kind {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+}
+
+.sessions-row__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+/* A row with a plan tag: the row button and the tag chip, its sibling, stacked in
+   one cell. The chip sits at the end of the row's first line, over the slot the row
+   keeps for it, so it never covers the state beside it. */
+.sessions-group__item--tagged {
+    display: grid;
+}
+
+.sessions-group__item--tagged > * {
+    grid-area: 1 / 1;
+}
+
+.sessions-group__item--tagged > .sessions-row__tag {
+    align-self: start;
+    justify-self: end;
+    margin: var(--spacing-sm) var(--spacing-md) 0 0;
+}
+
+.sessions-row__tag-slot {
+    flex: 0 0 auto;
+    visibility: hidden;
+    padding: 0 var(--spacing-sm);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+}
+
+/* What a Waiting session asks, as the row's last line: the warning surface the
+   design draws it on, the label in the attention accent — --color-warning is a
+   dark fill and unreadable as text — and the question in the primary ink. The
+   strong border is its edge: warning alone measures 1.31:1 against the row, as
+   .setting__warning records. */
+.sessions-row__asks {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: baseline;
+    width: 100%;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-row__asks-label {
+    flex: 0 0 auto;
+    color: var(--color-primary);
+    font-weight: var(--font-weight-bold);
+}
+
+.sessions-row__asks-question {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.sessions-row__asks-more {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+/* A row whose question can be answered: the row button and the Answer link, its
+   sibling, stacked in one cell like a tagged row. The link sits over the slot the
+   Asks line keeps at its end, on the row's bottom edge. */
+.sessions-group__item--asking {
+    display: grid;
+}
+
+.sessions-group__item--asking > * {
+    grid-area: 1 / 1;
+}
+
+.sessions-row__answer-slot {
+    flex: 0 0 auto;
+    visibility: hidden;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+}
+
+.sessions-group__item--asking > .sessions-row__answer {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    align-self: end;
+    justify-self: end;
+    margin: 0 calc(var(--spacing-md) + var(--spacing-sm)) calc(var(--spacing-sm) + var(--spacing-xs)) 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font-family: inherit;
+    line-height: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sessions-group__item--asking > .sessions-row__answer:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+/* A row that offers Changes: the row and whatever is stacked over it keep the first
+   column, and the Changes button, their sibling, takes a column of its own at the
+   end, centred on the row. Beside the row rather than over it, so it covers none of
+   the facts and is never pressed as part of the row. */
+.sessions-group__item--changes {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.sessions-group__item--changes > * {
+    grid-area: 1 / 1;
+}
+
+.sessions-group__item--changes > .sessions-row__changes {
+    grid-area: 1 / 2;
+}
+
+/* What the title's prefix said, as a small pill before the title. Each purpose wears
+   its own edge; the word is always drawn, so the hue is never the only carrier. A
+   skill-written title (a plan run, an entry) is outlined dashed: nobody typed it. */
+.sessions-purpose,
+.sessions-plan-badge {
+    flex: 0 0 auto;
+    padding: 0 var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.sessions-purpose--plan {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.sessions-purpose--plan-run,
+.sessions-purpose--entry {
+    border-color: var(--color-primary);
+    border-style: dashed;
+    color: var(--color-primary);
+}
+
+.sessions-purpose--artifact,
+.sessions-purpose--design,
+.sessions-purpose--research,
+.sessions-purpose--hold {
+    color: var(--color-text-primary);
+}
+
+.sessions-purpose--scheduled {
+    border-style: dotted;
+}
+
+/* A loop session: the design's gold pill, solid like a hand-typed purpose because the
+   loop titles its own session on purpose (local ADR 0051 §3). */
+.sessions-purpose--agent {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+/* The Agents section's heading says what it holds in the quiet ink, outside the
+   uppercase label. */
+.sessions-group__note {
+    color: var(--color-text-secondary);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* What a loop holds, from its latest check-in: the row's last line, in the body ink. */
+.sessions-row__holds {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* The Scheduled fold with Open Schedules beside its heading: the link is the fold
+   trigger's sibling, stacked over the heading's end so it is never inside the button. */
+.sessions-group--scheduled {
+    display: grid;
+}
+
+.sessions-group--scheduled > * {
+    grid-area: 1 / 1;
+}
+
+.sessions-group--scheduled > .sessions-group__open-schedules {
+    align-self: start;
+    justify-self: end;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-primary);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.sessions-group--scheduled > .sessions-group__open-schedules:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.sessions-group__needs {
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+/* A loop session's card in the detail panel. */
+.sessions-loop {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+}
+
+.sessions-loop__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.sessions-loop__title {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+}
+
+.sessions-loop__command {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.sessions-loop__state {
+    margin-inline-start: auto;
+}
+
+.sessions-loop__check-in,
+.sessions-loop__wakes {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* What the person asked of the loop, in the primary ink: it is the one line here
+   they set themselves. */
+.sessions-loop__asked {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.sessions-loop__quiet {
+    color: var(--color-text-secondary);
+    font-weight: 400;
+}
+
+/* What a stopped or holding dispatcher leaves for the person, with the one way out
+   beside it: Cancel requests, or See usage. */
+.sessions-loop__recover {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    align-items: center;
+}
+
+.sessions-loop__recover-line {
+    flex: 1 1 12rem;
+    min-width: 0;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-loop__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: var(--spacing-sm);
+}
+
+/* A limit reached: the strong edge, so it survives greyscale beside the footnote's
+   words "limit reached". */
+.sessions-loop__tile--held {
+    box-shadow: inset 0 0 0 2px var(--color-border-strong);
+}
+
+.sessions-loop__work {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sessions-loop__item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 5rem auto;
+    gap: var(--spacing-sm);
+    align-items: center;
+    padding: var(--spacing-xs) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-loop__what {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--font-weight-semibold);
+}
+
+.sessions-loop__kind,
+.sessions-loop__item-state {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.sessions-loop__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+.sessions-plan-badge--draft {
+    font-weight: 500;
+}
+
+.sessions-plan-badge--imported {
+    border-color: var(--color-success-text);
+    color: var(--color-success-text);
+    font-weight: 500;
+}
+
+/* A plan tag is a name, so the Plan section's heading keeps its case. */
+.sessions-group__name--tag {
+    font-family: var(--font-family-mono);
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.sessions-row__facts {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.sessions-row__model {
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    align-items: center;
+    white-space: nowrap;
+}
+
+.sessions-row__spacer {
+    flex: 1 1 0;
+}
+
+.sessions-row__tokens {
+    font-family: var(--font-family-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The repository with its identity edge, as a small tag: the edge is the shared
+   repo-mark utility, and the name is right there, so the hue is never the only
+   carrier. */
+.sessions-repository {
+    display: inline-block;
+    max-width: 14rem;
+    padding: 0 var(--spacing-sm) 0 calc(var(--spacing-sm) + 2px);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-raised);
+    color: var(--color-text-secondary);
+    font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}
+
+/* A repository the product placed the session in rather than one the agent
+   recorded: the leading approximation glyph, and the title says so in words. */
+.sessions-repository--resolved::before {
+    content: "≈ ";
+    color: var(--color-text-secondary);
+}
+
+.sessions-filter__tally {
+    margin-left: var(--spacing-2xs);
+    color: var(--color-text-secondary);
+    font-weight: 400;
+}
+
+/* The detail panel. */
+.sessions-detail {
+    display: flex;
+    flex: 1.35 1 32rem;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    min-width: 0;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+}
+
+.sessions-detail__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.sessions-detail__provider {
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    align-items: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-detail__entrypoint {
+    font-size: var(--font-size-xs);
+}
+
+.sessions-detail__when {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-detail__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+/* Where the record came from: the quiet register, because nothing is wrong. */
+.sessions-detail__note {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-detail__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: var(--spacing-md) var(--spacing-lg);
+    margin: 0;
+}
+
+.sessions-fact {
+    min-width: 0;
+}
+
+.sessions-fact--wide {
+    grid-column: 1 / -1;
+}
+
+.sessions-fact dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.sessions-fact dd {
+    margin: var(--spacing-2xs) 0 0;
+    overflow-wrap: anywhere;
+}
+
+/* The words an estimated cost carries, quieter than the figure they qualify. */
+.sessions-fact__note {
+    margin-left: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+/* A session's or a run's share of the week: the share first, then each limit
+   estimate on a line of its own, the word "estimate" a quiet outlined tag. */
+.usage-share {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+    font-variant-numeric: tabular-nums;
+    cursor: help;
+}
+
+.usage-share--run {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.usage-share__lead {
+    font-weight: 600;
+}
+
+.usage-share__limit {
+    color: var(--color-text-secondary);
+}
+
+.usage-share__estimate {
+    margin-left: var(--spacing-2xs);
+    padding: 0 var(--spacing-2xs);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.sessions-detail__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    margin: 0;
+    padding: var(--spacing-md);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+}
+
+.sessions-detail__card-title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.sessions-detail__section-title {
+    margin: 0 0 var(--spacing-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.sessions-detail__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.sessions-detail__card-label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.sessions-detail__work {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    align-items: baseline;
+    min-width: 0;
+}
+
+.sessions-detail__work-title {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.sessions-detail__none {
+    color: var(--color-text-secondary);
+}
+
+/* A delivery run, as a card in the session's detail: top to bottom, the header,
+   the insight callout, the figure tiles, the host's share-of-week line, the stage
+   list with its legend, the footnote, and the folded run details. Each block takes
+   the card's full width, so the stage rows line up on one grid down the list. */
+.sessions-run {
+    display: grid;
+    gap: var(--spacing-md);
+    min-width: 0;
+    padding: var(--spacing-md);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* An earlier run folded to its header: the header is the whole card until opened. */
+.sessions-run--collapsible {
+    padding-block: var(--spacing-sm);
+}
+
+/* The runs of one row, latest first. */
+.sessions-runs {
+    display: grid;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+/* "Delivery run", the flow, the work it is linked to, and the outcome pushed to the
+   right edge. Wraps on a narrow pane rather than clipping the outcome. */
+.sessions-run__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    min-width: 0;
+}
+
+.sessions-run__title {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+}
+
+/* A folded run's title is the fold's trigger, at the title's own size and ink. */
+.sessions-run__fold .fold__trigger {
+    font: inherit;
+    color: inherit;
+}
+
+.sessions-run__flow {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.sessions-run__reference {
+    min-width: 0;
+}
+
+.sessions-run__outcome {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-left: auto;
+}
+
+/* Sized to its word, which is the one thing this host changes about the library's
+   status badge: that badge is 7.5rem wide because it stands in a column on the task
+   list, and here it closes a header line. The tone, the weight and the capitals are
+   the library's. */
+.sessions-run__status {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    margin-left: 0;
+    padding: 0 var(--spacing-xs);
+    letter-spacing: 0.02em;
+}
+
+/* `display: grid` would override `hidden`, so the hidden state is said again. */
+.sessions-run__body {
+    display: grid;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.sessions-run__body[hidden] {
+    display: none;
+}
+
+/* The insight callout wears the run's band: the library draws the warning edge from
+   1.5× its usual; a run at 0.8× or below reads its headline in the success ink. */
+.sessions-run__insight[data-band="lower"] .callout__heading {
+    color: var(--color-success-text);
+}
+
+/* Four tiles at most, on the alt surface, the value set smaller than a dashboard's
+   hero figure: these are a card's numbers, not a page's. */
+.sessions-run__figures {
+    gap: var(--spacing-sm);
+}
+
+.sessions-run__figure {
+    padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.sessions-run__figure .metric-tile__value {
+    font-size: var(--font-size-xl);
+}
+
+.sessions-run__usage {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.sessions-run__footnote {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.sessions-run__more .fold__trigger {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.sessions-run__more .fold__region {
+    margin-top: var(--spacing-sm);
+}
+
+/* How each stage ran: the legend, then one row per stage, each on one fixed grid —
+   dot, name, mode, model with effort and mark, time, cost, against its usual, and the
+   chevron last — so the columns line up down the list. The fold's label is laid out
+   as `display: contents`, so its children are the grid's own items and the trigger's
+   chevron can be ordered to the end. The list is its own container, so the row
+   answers to the card's width rather than the window's: see the narrow layout
+   after the row's rules. */
+.sessions-stages {
+    display: grid;
+    gap: var(--spacing-xs);
+    min-width: 0;
+    container: sessions-stages / inline-size;
+}
+
+.sessions-stages__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sessions-stage {
+    min-width: 0;
+    border-bottom: var(--border-width) solid var(--color-background-alt);
+}
+
+.sessions-stage__fold > .fold__trigger {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) 5.25rem minmax(9.75rem, auto) 4rem 4.5rem minmax(4rem, auto) 2rem;
+    align-items: center;
+    gap: var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-xs) 0;
+    font-size: var(--font-size-sm);
+    text-align: left;
+}
+
+.sessions-stage__fold > .fold__trigger > .fold__label {
+    display: contents;
+}
+
+.sessions-stage__fold > .fold__trigger > .fold__chevron {
+    order: 1;
+    justify-self: center;
+}
+
+.sessions-stage__dot {
+    justify-self: center;
+}
+
+.sessions-stage__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--font-weight-medium);
+    color: var(--color-text-primary);
+}
+
+.sessions-stage[data-tone="pending"] .sessions-stage__name,
+.sessions-stage[data-tone="skipped"] .sessions-stage__name {
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__rounds {
+    margin-left: var(--spacing-2xs);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-normal);
+    color: var(--color-text-secondary);
+}
+
+/* What the latest pass left behind and the scenario parts it ran, quiet after the
+   name; a blocker left open or a defect found is the one fact drawn as an error. */
+.sessions-stage__found,
+.sessions-stage__evidence {
+    margin-left: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-normal);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__found[data-tone="found"] {
+    color: var(--color-error-text);
+}
+
+.sessions-stage__ran-on {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    white-space: nowrap;
+}
+
+.sessions-stage__model {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__took {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.sessions-stage__took[data-tone="blocked"] {
+    color: var(--color-error-text);
+}
+
+.sessions-stage__took[data-tone="active"] {
+    color: var(--color-primary-light);
+}
+
+.sessions-stage__price {
+    text-align: right;
+}
+
+.sessions-stage__cost {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.sessions-stage__estimate {
+    margin-left: var(--spacing-2xs);
+    color: var(--color-text-secondary);
+    text-decoration: underline dotted;
+    cursor: help;
+}
+
+.sessions-stage__against {
+    text-align: right;
+}
+
+/* The stage's share of the run, then its ratio to its usual, in its band — green at
+   0.8× or below, the warning surface from 1.5×, quiet when typical, plain between. */
+.sessions-stage__usual {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+.sessions-stage__ratio {
+    padding: 0 var(--spacing-2xs);
+    border-radius: var(--border-radius-sm);
+    color: var(--color-text-primary);
+}
+
+.sessions-stage__ratio[data-band="typical"] {
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__ratio[data-band="lower"] {
+    color: var(--color-success-text);
+}
+
+.sessions-stage__ratio[data-band="higher"] {
+    background: var(--color-warning);
+    font-weight: 500;
+}
+
+/* A card narrower than the fixed grid — about 34rem of columns and gaps — as in the
+   side-by-side detail panel or a narrow stacked one. The row becomes two lines: the
+   dot, the name and the chevron on the first, so the way into the panel stays at the
+   card's right edge, and the mode, model, time, cost and usual wrapping under the
+   name on the second. The trigger's ::after is the line break: a flex item a whole
+   line wide, ordered between the two groups. */
+@container sessions-stages (max-width: 38rem) {
+    .sessions-stage__fold > .fold__trigger {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--spacing-2xs) var(--spacing-sm);
+    }
+
+    .sessions-stage__fold > .fold__trigger::after {
+        content: "";
+        order: 1;
+        flex: 0 0 100%;
+        height: 0;
+    }
+
+    .sessions-stage__fold > .fold__trigger > .fold__chevron {
+        order: 0;
+        flex: 0 0 2rem;
+        text-align: center;
+    }
+
+    /* Ahead of the chevron, which comes first in the trigger's own markup. The dot
+       keeps its own size and its margins fill the grid's 1.25rem column, so the
+       name starts where it does in the wide layout. */
+    .sessions-stage__dot {
+        order: -1;
+        flex: 0 0 auto;
+        margin-inline: calc((1.25rem - 0.75rem) / 2);
+    }
+
+    .sessions-stage__name {
+        order: -1;
+        flex: 1 1 0;
+    }
+
+    .sessions-stage__mode,
+    .sessions-stage__ran-on,
+    .sessions-stage__took,
+    .sessions-stage__price,
+    .sessions-stage__against {
+        order: 2;
+        min-width: 0;
+    }
+
+    /* Under the name, past the dot. */
+    .sessions-stage__mode {
+        margin-left: calc(1.25rem + var(--spacing-sm));
+    }
+
+    .sessions-stage__ran-on {
+        flex-wrap: wrap;
+    }
+
+    .sessions-stage__price,
+    .sessions-stage__against {
+        text-align: left;
+    }
+}
+
+/* The panel: the open stage's whole execution, indented past the dot and on the alt
+   surface, so the chips inside it sit on the surface the guideline measures. */
+.sessions-stage__panel {
+    display: grid;
+    gap: var(--spacing-sm);
+    margin: 0 0 var(--spacing-sm) calc(1.25rem + var(--spacing-sm));
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    font-size: var(--font-size-sm);
+}
+
+.sessions-stage__facts {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+}
+
+.sessions-stage__fact {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.sessions-stage__fact dt {
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__fact dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.sessions-stage__fact dd[data-tone="found"] {
+    color: var(--color-error-text);
+}
+
+.sessions-stage__note {
+    display: block;
+    color: var(--color-text-primary);
+}
+
+.sessions-stage__none {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__workers {
+    font-size: var(--font-size-xs);
+}
+
+.sessions-stage__figure {
+    text-align: right;
+}
+
+.sessions-stage__qualifier {
+    display: block;
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__workers td[data-outcome="failed"] {
+    color: var(--color-error-text);
+}
+
+.sessions-stage__workers td[data-outcome="declared"],
+.sessions-stage__workers td[data-outcome="unknown"] {
+    color: var(--color-text-secondary);
+}
+
+/* A stage's screenshots and links: lists in the same rhythm as the sub-agents,
+   one scenario per entry with its files indented under it. */
+.sessions-stage__scenarios,
+.sessions-stage__links {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sessions-stage__scenario {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-xs);
+}
+
+.sessions-stage__scenario-notes {
+    flex-basis: 100%;
+    color: var(--color-text-secondary);
+}
+
+.sessions-stage__screenshots {
+    display: grid;
+    flex-basis: 100%;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0 0 0 var(--spacing-md);
+    list-style: none;
+}
+
+.sessions-stage__screenshot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+/* The run details, folded under the footnote: the run's identity and context, its
+   tokens, its tool calls and its servers side by side on a wide pane, stacked on a
+   narrow one. */
+.sessions-run__details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: var(--spacing-md) var(--spacing-lg);
+    margin: 0;
+    font-size: var(--font-size-xs);
+}
+
+.sessions-run__group {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-content: start;
+    gap: var(--spacing-2xs) var(--spacing-md);
+    min-width: 0;
+}
+
+.sessions-run__details dt {
+    font-weight: 500;
+}
+
+.sessions-run__details dd {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    min-width: 0;
+    color: var(--color-text-primary);
+    /* The Run line is three identifiers joined with dots — a run id, a dashboard and
+       a worktree name — with no space a browser would break at. Wrapping anywhere is
+       the honest answer for text that is identifiers rather than prose. */
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------------------
+   Delivery economics: a page inside the Sessions takeover. The pane's own frame,
+   header and filter bar, then the figures tiles, then the phase table beside the
+   selected phase's panel — the panel drops under the table at a narrow width.
+   --------------------------------------------------------------------------- */
+.delivery-economics__breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs);
+    align-items: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.delivery-economics__back {
+    letter-spacing: inherit;
+    text-transform: inherit;
+}
+
+.delivery-economics__crumb {
+    color: var(--color-text-primary);
+}
+
+.delivery-economics__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.delivery-economics__layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-lg);
+    align-items: flex-start;
+}
+
+/* One set of columns for the heads and every row, so a column lines up whatever the
+   row holds. */
+.delivery-economics__phases {
+    --delivery-economics-columns:
+        minmax(7rem, 1.1fr) minmax(9rem, 1.3fr) 4rem 6rem
+        minmax(8rem, 1.2fr) minmax(9rem, 1.5fr) minmax(7.5rem, 0.9fr);
+    flex: 1.6 1 40rem;
+    min-width: 0;
+    padding: var(--spacing-xs);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+    overflow-x: auto;
+}
+
+.delivery-economics__columns {
+    display: grid;
+    grid-template-columns: var(--delivery-economics-columns);
+    gap: var(--spacing-sm);
+    align-items: center;
+    min-width: 58rem;
+    padding: var(--spacing-xs) var(--spacing-md);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+}
+
+/* A column head over figures keeps the heads' type: only the figures themselves are
+   set in the mono face. */
+.delivery-economics__columns .delivery-economics__number {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+.delivery-economics__rows {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.delivery-economics__phase {
+    display: grid;
+    grid-template-columns: var(--delivery-economics-columns);
+    gap: var(--spacing-sm);
+    align-items: center;
+    min-width: 58rem;
+    width: 100%;
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 0;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* Selected reads by the raised surface and the focus-colour border that
+   interaction-guidelines.md asks of a selected list item — wider than hover's ring,
+   so the two never look alike; aria-pressed says it to assistive technology. */
+.delivery-economics__phase--selected,
+.delivery-economics__phase--selected:hover {
+    background: var(--color-background-raised);
+    box-shadow: inset 0 0 0 var(--border-width-2) var(--color-border-focus);
+}
+
+.delivery-economics__name {
+    font-weight: 500;
+}
+
+.delivery-economics__now {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+    align-items: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.delivery-economics__number {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    text-align: right;
+}
+
+.delivery-economics__estimated {
+    color: var(--color-text-secondary);
+    font-family: inherit;
+    font-size: var(--font-size-xs);
+}
+
+.delivery-economics__share {
+    display: flex;
+    gap: var(--spacing-xs);
+    align-items: center;
+}
+
+/* The share as a width, beside the percent that states it. */
+/* The chart roles and height the metric breakdown's share track uses, so the same
+   share reads the same on both surfaces. */
+.delivery-economics__bar {
+    flex: 1 1 auto;
+    height: var(--border-width-4);
+    overflow: hidden;
+    border-radius: var(--border-radius-full);
+    background: var(--chart-track);
+}
+
+.delivery-economics__bar-fill {
+    display: block;
+    height: 100%;
+    background: var(--chart-series);
+}
+
+.delivery-economics__share-figure {
+    flex: none;
+    min-width: 2.5rem;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-align: right;
+}
+
+.delivery-economics__quality {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.delivery-economics__verdict {
+    display: inline-flex;
+    align-items: center;
+}
+
+.delivery-economics__confidence {
+    font-weight: 500;
+}
+
+.delivery-economics__panel {
+    display: flex;
+    flex: 1 1 24rem;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    min-width: 0;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+}
+
+.delivery-economics__eyebrow {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.delivery-economics__panel-title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+}
+
+.delivery-economics__lede {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.delivery-economics__configs {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+/* The best mark is a word on a badge; the edge only repeats it. */
+.delivery-economics__config--best {
+    box-shadow: inset 0 0 0 var(--border-width-2) var(--color-success);
+}
+
+.delivery-economics__config-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.delivery-economics__config-model {
+    font-weight: 600;
+}
+
+.delivery-economics__config-agent {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.delivery-economics__config-runs {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.delivery-economics__figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-sm);
+    margin: var(--spacing-sm) 0 0;
+}
+
+.delivery-economics__figure dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.delivery-economics__figure dd {
+    margin: var(--spacing-2xs) 0 0;
+    font-family: var(--font-family-mono);
+}
+
+.delivery-economics__lesson {
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-primary);
+}
+
+/* A lesson that only confirms what is configured now asks for nothing, so it takes
+   the quiet ring rather than the call-to-action one; its headline says "Keep". */
+.delivery-economics__lesson--keep {
+    box-shadow: inset 0 0 0 var(--border-width) var(--color-border-strong);
+}
+
+/* Opening the page puts the focus on it so a screen reader reads its heading; the
+   section is not a control, so it draws no ring. */
+.delivery-economics:focus {
+    outline: none;
+}
+
+.delivery-economics__lesson-body {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.delivery-economics__headline {
+    margin: 0;
+    font-weight: 600;
+}
+
+.delivery-economics__copy {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    align-items: center;
+}
+
+.delivery-economics__copy-button {
+    width: auto;
+    padding: 0 var(--spacing-md);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-md);
+    font-weight: 500;
+}
+
+.delivery-economics__copy-result {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* ---------------------------------------------------------------------------
+   Schedules: the Sessions takeover's second page (local ADR 0051 §6). It wears
+   Delivery economics' breadcrumb and panel, then its own parts: the cards of the
+   schedules that need the person, and the table by repository beside the
+   selected schedule's detail — the detail drops under the table at a narrow width.
+   --------------------------------------------------------------------------- */
+.schedules-page__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.schedules-page__heading {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.schedules-page__heading-count {
+    margin-left: var(--spacing-2xs);
+    color: var(--color-text-primary);
+}
+
+.schedules-page__needs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.schedules-page__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--spacing-sm);
+}
+
+.schedules-page__card .card__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    height: 100%;
+}
+
+.schedules-page__card-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.schedules-page__card-title,
+.schedules-page__detail-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    align-items: flex-start;
+}
+
+.schedules-page__card-name {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+}
+
+.schedules-page__repo {
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-raised);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.schedules-page__ask {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+.schedules-page__ask-lines {
+    display: grid;
+    gap: var(--spacing-2xs);
+    padding-left: var(--spacing-md);
+}
+
+.schedules-page__card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    margin-top: auto;
+}
+
+.schedules-page__layout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-lg);
+    align-items: flex-start;
+}
+
+.schedules-page__all {
+    display: flex;
+    flex: 999 1 36rem;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.schedules-page__quiet {
+    color: var(--color-text-secondary);
+}
+
+/* The schedule's name is the row's control: a plain button the width of its cell,
+   pressed for the schedule the detail shows. */
+.schedules-page__name {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+
+.schedules-page__name:hover {
+    text-decoration: underline;
+}
+
+.schedules-page__name:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+/* Selected reads by the raised surface and the focus-colour edge, as the phase
+   rows of Delivery economics do; aria-pressed on the name says it to assistive
+   technology. */
+.schedules-page__row--selected,
+.schedules-page__row--selected:hover {
+    background: var(--color-background-raised);
+    box-shadow: inset var(--border-width-2) 0 0 var(--color-border-focus);
+}
+
+.schedules-page__detail {
+    flex: 1 1 22rem;
+}
+
+.schedules-page__detail:focus {
+    outline: none;
+}
+
+.schedules-page__runs {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.schedules-page__run {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-xs) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.schedules-page__run-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.schedules-page__run-when {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+}
+
+.schedules-page__detail-open {
+    align-self: flex-start;
+}
+
+.schedules-page:focus {
+    outline: none;
+}

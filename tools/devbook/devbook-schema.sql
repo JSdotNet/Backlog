@@ -3,7 +3,7 @@
 -- schema-version: 7
 --
 -- One file read by both writers: tools/devbook/devbook-schema.mjs loads it for
--- the Node writer, and Backlog.Infrastructure.Devbook embeds it for the app's own
+-- the Node writer, and Backlog.Modules.Devbook.Contracts.Database embeds it for the app's own
 -- builder (local ADR 0015). Neither side restates it. The column notes are in
 -- devbook-schema.mjs. Bump the version line above for any change a reader could
 -- notice: a reader that does not recognise it ignores the database and reads

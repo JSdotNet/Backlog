@@ -6,52 +6,56 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The Tasks list's <b>Plans / Flat</b> switch and the Plans view's rail (local ADR 0072
-/// §1, §2; <c>.devbook/domain/work/features.md#plans-view</c>).
+/// The Tasks list's plan rail (local ADR 0072 §1, §2, §3;
+/// <c>.devbook/domain/work/features.md#plans-view</c>).
 /// <para>
-/// The switch is the window's view choice: the host remembers it beside the Board's
-/// columns and hands it back as <see cref="ListGrouping"/>, opening on Plans the first
-/// time. In Plans the rail stands on the left of the list and takes the plan chips' place
-/// on the tag strip — the people and the general tags stay there — and at 48rem or
-/// narrower it folds into the bar's Filter menu.
+/// The List layout always draws the rail: there is no switch that takes it away, and it
+/// opens on Now, across plans. It stands on the left of the list and takes the plan
+/// chips' place on the tag strip — the people and the general tags stay there — and at
+/// 48rem or narrower it folds into the bar's Plan menu. The Board and a host that offers
+/// no rail draw none.
 /// </para>
 /// </summary>
 public partial class TasksPane
 {
-    /// <summary>How the list groups, as the host remembers it; the shell's own default —
-    /// the first time — is Plans (<see cref="ITasksViewPreferences.ListGrouping"/>).
-    /// Null for a pane drawn with no host choice: one list of every entry under the
-    /// chip bar, neither the Plans rail nor Flat's unplanned-only list. The switch
-    /// reads it as Flat, which it was before Flat listed only the unplanned.</summary>
+    /// <summary>Whether the host groups the list by plan: the Tasks surface does. False
+    /// for a pane drawn on its own, which keeps one list of every entry under the chip bar
+    /// and no rail.</summary>
     [Parameter]
-    public TaskListGrouping? ListGrouping { get; set; }
+    public bool GroupsByPlan { get; set; }
 
-    /// <summary>Raised with the grouping the reader picked, for the host to remember.</summary>
-    [Parameter]
-    public EventCallback<TaskListGrouping> ListGroupingChanged { get; set; }
+    /// <summary>Whether the rail is drawn: the list, grouped by plan. The Board is
+    /// unchanged.</summary>
+    private bool PlansGrouped => Layout == TasksLayout.List && GroupsByPlan;
 
-    /// <summary>Whether the Plans view is drawn: the list, grouped by plan. The Board
-    /// is unchanged by the switch.</summary>
-    private bool PlansGrouped => Layout == TasksLayout.List && ListGrouping == TaskListGrouping.Plans;
-
-    /// <summary>Whether the rail stands beside the list: Plans on a wide column. On a
-    /// narrow one it is drawn inside the Filter menu instead — one form, never both.</summary>
+    /// <summary>Whether the rail stands beside the list: a wide column. On a narrow one
+    /// it is drawn inside the Plan menu instead — one form, never both.</summary>
     private bool PlanRailBeside => PlansGrouped && !ListNarrow;
 
-    private async Task OnListGroupingPickedAsync(TaskListGrouping grouping)
+    /// <summary>
+    /// Puts the state in step with the view. The rail opens on Now, across plans the
+    /// first time it is drawn; a view without the rail — the Board, or a pane that offers
+    /// none — lets go of what only the rail and its bar have a control for, so nothing
+    /// narrows the list out of sight.
+    /// </summary>
+    private void SyncRailScope()
     {
-        if (grouping == ListGrouping) return;
+        if (PlansGrouped)
+        {
+            State.OpenRail();
+            return;
+        }
 
-        // Taken at once, so the list answers the press before the host has written
-        // the choice down and handed it back.
-        ListGrouping = grouping;
-        if (!PlansGrouped) State.SetNowAcrossPlansFilter(false);
-        SyncFlatScope();
-        await ListGroupingChanged.InvokeAsync(grouping);
+        State.SetNowAcrossPlansFilter(false);
+        State.SetWithoutPlanFilter(false);
+        State.SetQueuedFilter(null);
+        // Select → new plan's line of acts belongs to the rail's bar; the Board's
+        // selection bar draws the bulk groups.
+        _selectingForNewPlan = false;
     }
 
-    /// <summary>The tags the strip draws: every one in Flat; in Plans, all but the
-    /// plans and No plan, which the rail lists.</summary>
+    /// <summary>The tags the strip draws: every one without the rail; beside it, all but
+    /// the plans and No plan, which the rail lists.</summary>
     private IReadOnlyList<TagFilterOption> StripTags =>
         PlansGrouped
             ? State.TagFilters.Where(tag => tag.Value != TasksDesktopState.NoPlanTag && TagText.Kind(tag.Value) is not TagKind.Plan).ToList()
@@ -111,6 +115,10 @@ public partial class TasksPane
     /// <summary>How many open entries are plan work in a session, off the rows the
     /// repository scope leaves in view — the pool the bar's scope chips count.</summary>
     private int NowAcrossPlansCount => State.ScopedRows.Count(State.IsInPlanSession);
+
+    /// <summary>How many open entries are in no plan, off the same pool: Without plan's
+    /// count (local ADR 0072 §3).</summary>
+    private int WithoutPlanCount => State.ScopedRows.Count(TasksDesktopState.IsOpenUnplanned);
 
     private void OnRailItemPressed(PlanRailItem item, string? planTag = null) =>
         State.SelectRailItem(item, planTag);

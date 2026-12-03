@@ -1,3 +1,5 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Devbook.Abstractions;
@@ -47,8 +49,12 @@ public class DevbookSubjectSyncRegistrationTests : IDisposable
         services.AddSingleton<IDeviceCredentialStore>(new InMemoryDeviceCredentialStore());
         services.AddSingleton<IAppFeatureSettings>(new StubFeatureSettings(enabled: true));
         services.AddSingleton<IDevbookSubjectStateStore>(new InMemoryDevbookSubjectStateStore());
+        // AddDevbookSync answers the annotation exchange too, over the annotation store.
+        services.AddSingleton<IDevbookAnnotationStore>(new InMemoryDevbookAnnotationStore());
+        services.AddSingleton<IDevbookAnnotationReplication>(sp => new DevbookAnnotationReplication(sp.GetRequiredService<IDevbookAnnotationStore>()));
         services.AddSyncClient(SyncAddress);
         services.AddDevbookSubjectSyncStore(_root);
+        services.AddDevbookSync();
         services.AddDevbookSubjectSyncClient(SyncAddress);
 
         using var provider = Build(services);

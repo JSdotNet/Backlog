@@ -109,7 +109,7 @@ write the document, so no phone clock takes part.
 ```
 
 **The store.** The setting lives in `%LOCALAPPDATA%\Backlog\iteration-settings.json`.
-Its store sits in `Backlog.Modules.Goals.Adapters/FileSystem/` and follows
+Its store sits in `Backlog.Modules.Work.Adapters/Goals/FileSystem/` and follows
 `MyDayPreferencesStore`: it stamps each change, replaces the file verbatim on
 intake, and takes a path overload for the web harness. `IterationSettings` reads
 and writes through it instead of `ShellNavigationStore`. A taken copy raises

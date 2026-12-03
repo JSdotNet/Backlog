@@ -1,11 +1,16 @@
 # ADR 0013: An imported plan is one Roadmap Item; a `plan` entry is the same grammar, and the importer places it
 
 ```meta
-related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.md#laying-out-imported-plans", ".devbook/domain/work/features.md#placing-a-plan-in-time", ".devbook/domain/work/features.md#forecasting-work-in-flight", ".devbook/domain/work/features.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.md#import", ".devbook/domain/work/features.md#re-importing-an-updated-plan", ".devbook/domain/work/features.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens"]
+related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.md#laying-out-imported-plans", ".devbook/domain/work/features.md#placing-a-plan-in-time", ".devbook/domain/work/features.md#forecasting-work-in-flight", ".devbook/domain/work/features.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.md#import", ".devbook/domain/work/features.md#re-importing-an-updated-plan", ".devbook/domain/work/features.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.md#requirement-the-text-save-refuses-a-plan-entry"]
 c4: [backlog.desktop.work]
 ```
 
 ## Status
+
+On 2026-12-03 the placement, re-import, keep-up and drawing rules moved to Work's
+[Laying out imported plans](../../domain/work/features.md#laying-out-imported-plans)
+sub-features; this local record keeps the architecture only. The Deviations
+below are kept as the dated record of how the decision moved.
 
 Accepted on 2026-09-23, through the plan's `confirm-rulings` entry, with two
 amendments made when the rulings were confirmed — in
@@ -180,14 +185,11 @@ left exactly as it was: nothing created, nothing revised. *(Amended on
 acceptance. As proposed, the one edge was dropped and the item still created;
 that half-applies an import, which the roadmap refuses for every other edit.)*
 
-**A `plan` entry never becomes a Task.** Only Import may act on one. Every other
-path that turns entry text into a task — the editor's paste, the quick-add,
-sub-item creation — refuses a segment of kind `plan` with a clear error naming the
-way in ("a `plan` entry is a roadmap item; bring it in through Import") rather
-than creating a task titled after it. Silent creation would leave a task carrying
-a type word the task model does not have, that the canonical rewrite would then
-drop — exactly the data loss `.devbook/design/content-editing.md`'s canonical-rewrite
-rule exists to prevent.
+**A `plan` entry never becomes a Task.** Only Import may act on one; every other
+path that turns entry text into a task refuses it
+([The text save refuses a plan entry](../../domain/work/requirements.md#requirement-the-text-save-refuses-a-plan-entry)),
+because the canonical rewrite would otherwise drop a type word the task model
+does not have.
 
 ### 3. One document, two kinds, one path
 
@@ -238,61 +240,17 @@ command in its own module. `.devbook/domain/work/dependencies.md` gains this inb
 edge, and its note is reworded to say that what Roadmap does not do is *react*;
 being *told* by a person's command is how every edit reaches it.
 
-**Both orders work.**
-
-- *Roadmap first.* A roadmap-level document creates the items, each placed by
-  [ruling 4](#4-the-importer-places-the-window-velocity-is-the-readers) with
-  nothing gathered yet (the default span). Later task-level imports fill each
-  item by tag — the gather is by tag, so nothing links them — and re-length it.
-- *Tasks first.* Task-level plans import as today. Their `+` tags with no item
-  under them appear on a **shelf** on the roadmap (entry `unplanned-plans-shelf`),
-  read from Tasks through a Roadmap-side read port answered by the same adapter
-  family; picking one creates its item, placed by ruling 4 from the effort
-  already there.
-- *Task-only document, laid out at once.* The Import dialog offers "Lay out on
-  the roadmap". With it on, a document with task entries and no `plan` entries
-  creates one item per distinct `+` plan tag its entries carry, placed the same
-  way. It is off by default: a plan re-imported for its tasks should not grow an
-  item the person did not ask for.
+**Both orders work** — roadmap document first, tasks first through the shelf, or
+a task-only document laid out at once on request — and all three are one
+command: [Laying out a plan whose tasks arrived first](../../domain/work/features.md#laying-out-a-plan-whose-tasks-arrived-first).
 
 ### 4. The importer places the window; velocity is the reader's
 
-**End.** A `plan` entry with `due:` ends on that day.
-
-**Start is never read from the document.** It is the day after the latest `end`
-among the item's roadmap predecessors — the nodes its `after:` resolved to, a
-milestone counting with the day it falls on — or **today** when it has none.
-`plan` entries in one document are placed in the topological order their
-dependencies imply, so a predecessor is placed before anything waits on it; a
-predecessor outside the document contributes the window it has now.
-
-When a `due:` end falls before the computed start, the item is placed as a
-one-day item on its due date: `start = end = due`. The person's date is kept,
-and [Plan Sequencing](../../domain/work/domain.md#plan-sequencing) reports
-the contradiction — a successor opening before its predecessor closes — exactly
-as it does for a hand-typed plan. A contradiction is reported, never corrected.
-
-**Length, when there is no `due:`.** The item's `end` is `start + days − 1`,
-where
-
-```
-days = ceil(total registered effort ÷ velocity)   — never under 1
-days = 5                                           — when nothing is gathered, or nothing gathered is estimated
-```
-
-in **calendar days**, because the plan is drawn against a calendar and Roadmap
-models no working week; a working-day rule would be a new fact this record does
-not introduce. The minimum of 1 keeps a window a window (`end >= start`); the
-default of 5 is a working week, the smallest span that reads as "a plan" rather
-than "a day", and it applies whenever the total would be a number invented from
-nothing.
-
-*Amended 2026-10-01 by local ADR 0019: Roadmap now models a working week, and
-the calendar-day reading above no longer holds. A window counts the person's
-working hours forward from its start and skips the days and hours they do not
-work. A start that falls on a day not worked moves to the next worked day. The
-default span is one working week of hours. The rule is in
-`.devbook/arc42/adr/0019-roadmap-counts-the-working-week.md`.*
+The importer computes the window: the start from the item's predecessors, the
+end from `due:` or from gathered effort and the person's pace, counted through
+the working week (local ADR 0019). The plan still invents no estimate: the
+effort is the tasks' own and the pace is the person's. The rule is Work's,
+[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time).
 
 **Velocity** is a workspace-level setting, *story points per day*, default `1`,
 kept with the other workspace settings (`.devbook/arc42/08-crosscutting-concepts.md`:
@@ -350,180 +308,32 @@ hand** — a drag, a keyboard move, an edit that changes the window — and neve
 set again except by a fresh import creating the item anew. A window a person
 touched is a decision, and the importer does not overrule decisions.
 
-**Re-importing a roadmap-level document**, matched by tag (bare slug against
-Roadmap Tag; when more than one item carries the tag, the **first by creation
-order** is updated and the ambiguity is reported, naming the others, so the
-person sees it rather than finding a second item quietly created beside them —
-*amended on acceptance; as proposed, none was updated*):
-
-- **Replaced** from the new version: title, repository scope, planning priority,
-  dependencies (the import's set replaces the item's set; a dependency a person
-  added by hand to an import-created item is therefore lost on re-import — an
-  accepted cost, recorded below), and notes.
-- **Not replaced**: Knowledge Refs. Import sets them when it creates the item,
-  and a re-import leaves an existing item's refs as they are (*amended
-  2026-11-11*, local ADR 0053).
-- **Re-placed** when the window is still `placed_by_import`: start from
-  predecessors as they stand now, end from `due:` or from length, and the value
-  updated to whichever rule applied. A hand-moved window is **kept**, dates and
-  all.
-- **Never deleted.** A plan the document has stopped describing stays planned.
-  This is the opposite of ADR 0007's clear-then-write for tasks, deliberately: a
-  not-yet-started task holds nothing worth keeping over what the plan now says,
-  but a Roadmap Item is a *node in a graph other things hang on* — other items
-  wait on it, Monitoring has consumed its window, a person may have hand-placed
-  it — and a roadmap document is one source of items among several, not the
-  authority for which items exist. Taking work off the plan is the person's own
-  gesture ([editing the plan in place](../../domain/work/features.md#editing-the-plan-in-place)).
-
-**Re-importing the task-level plan under an existing item changes nothing on
-the item** — not its title, scope, priority or dependencies, which the tasks
-never carried — **except, while still `placed_by_import` = `effort`, its
-length**: the end is recomputed from the newly gathered effort, the start stays.
-A `due-date`-placed item keeps its end, because that end is a date the person
-wrote; a hand-placed item is untouched.
-
-**A person changing the pace re-lengthens by the same rule** — *amended
-2026-09-25, on the owner's request; as accepted, a window was stored and not
-recomputed when the setting changed.* Typing a new pace while it is the one in
-use, or choosing another, recomputes the end of every item still `effort`-placed
-from what it gathers now, keeping the start; `due-date` and hand-placed items are
-untouched, and nothing that waits on a re-lengthened item moves. It is still a
-person's gesture that moves a window: finished work shifting a measured pace
-moves no bar until the next change, import, or update from tasks.
-
-**An `effort`-placed item keeps up with its work** — *amended 2026-09-27, on the
-owner's request, reversing the last two sentences above: a plan that ran late
-kept drawing its old window, and nobody could read from the roadmap when the
-work would actually land.* No gesture is needed. Whenever the roadmap loads the
-plan, and whenever a task is written, every item still `effort`-placed and not
-finished is re-projected:
-
-```
-remaining = total registered effort − finished registered effort
-days      = ceil(remaining × 7 ÷ pace in use)   — never under 1
-days      = 5                                    — when nothing estimated remains but work does
-begun     = any backlog entry the item gathers has started or is done
-start     = kept                                 — when begun
-start     = max(today, day after the latest predecessor end)   — when not begun
-end       = max(today, start) + days − 1
-```
-
-The pace in use is the one ruling 4 names for the item's repositories — typed or
-measured, as the person chose, and per part since 2026-10-07, below — so a measured pace that moved with finished work
-now moves the bars at the next projection. A pace change is simply one more
-reason to project, by the same rule, so the "re-lengthen, keeping the start"
-rule above no longer exists on its own. A **finished** item is not touched: its
-window stays as stored, and it is drawn over the stretch its work actually ran.
-The value stays `effort` — the window is still the importer's rule applied, not a
-hand move — and an item a person moves stops keeping up, exactly as it stops
-being re-placed by an import.
-
-**An item under several repositories is projected per part** — *amended
-2026-10-07, on the owner's request; until then the whole item was projected at
-the lowest pace among its repositories, and every band drew that one window.* A
-part is the item's work filed in one repository. The owner's case: "Devbook 1.19
-rollout" holds 52 points over seven repositories, and fincent's band drew the
-whole plan, 2026-10-06 to 2027-06-04. Fincent's own part is about 16 points at
-40 a week, which is about two working days.
-
-```
-part effort = remaining registered effort of the tasks filed in that repository
-              (a task filed in two repositories counts in full in both;
-               a task filed in none goes to the first part)
-part pace   = that repository's pace in use, alone
-part start  = kept, from its earliest task start   — when its work has begun
-part start  = max(today,
-                  day after the latest predecessor-item end,
-                  day after the latest end of the parts it waits on)
-              moved to the first worked day       — when not begun
-part end    = counted from part start at part pace through the working week
-item end    = the latest part end
-item start  = the earliest part start
-```
-
-Parts are derived each time the plan is projected or drawn, and never stored.
-The item's window is what is stored, so contradictions, milestones and the
-items that wait on it all read the latest part end. Two kinds of wait order the
-parts:
-
-- An item-level Dependency is a floor for every part of the waiting item. No
-  part starts before the day after its predecessor item ends.
-- A task's own `after:` orders parts within one item, across repositories. A
-  part waits on every part that holds a task one of its tasks waits on. A wait
-  on a task the item did not gather is dropped, as the gathering already does.
-
-Work that is handed back between repositories, from A to B and back to A, is
-drawn as one segment per repository per hand-over phase. Each segment is placed
-at its own repository's pace after the segments it waits on. This replaces the
-proportional share-out of the item's window between phases. A cycle among parts
-is released at the earliest waiter, as a cycle among gathered tasks is. A
-repository the item names but that holds none of its tasks draws an empty part
-over the item's window. A part with only unestimated tasks takes one working
-week. The rule places `effort`-placed items. It also forecasts any item whose
-work is in flight, part by part, as
-[Forecasting work in flight](../../domain/work/features.md#forecasting-work-in-flight)
-says. A `due-date` or hand-placed item whose work has not begun draws every
-part over its one stored window. Dragging a part moves the item, which then
-stops being `effort`-placed. Until its work begins, its parts collapse onto the
-stored window. The chapter that states the rule in full is
-[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time).
-
-**What waits on it follows it, when nothing has started there.** Items are
-projected in dependency order, so an unstarted `effort`-placed item that waits
-on a re-projected one takes its start from the new end by the `not begun` line
-above and keeps its length. An item whose work has begun, or that is
-`due-date`- or hand-placed, never moves for a predecessor: when it now starts
-before its predecessor finishes, [Plan
-Sequencing](../../domain/work/domain.md#plan-sequencing) reports the
-contradiction as it always has.
-
-A projection that changes nothing writes nothing, so loading the plan twice on
-one day stores at most once. Each window it moves is written through the same path as
-any re-placement, with `RoadmapItemScheduled` carrying the previous window.
+What an import, a re-import, a pace change and the daily keep-up may change on
+an item — re-placing only a window still `placed_by_import`, never deleting an
+item, laying out an item under several repositories one derived part per
+repository — is Work's rule, stated in
+[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time). The architectural parts
+stay here: `placed_by_import` is the one stored field; parts are derived on every
+projection and draw and never stored; a projection that changes nothing writes
+nothing; and each window it moves is written through the same path as any
+re-placement, with `RoadmapItemScheduled` carrying the previous window.
 
 ### 6. Drawing the plan's steps inside its item
 
-**On the timeline an item expands into the tasks it gathers**, drawn as steps
-inside the item's bar. This is the reading the tracks idea wanted — effort, not
-dates, saying how big each piece is — inside the dated window the roadmap keeps.
+An item can be drawn as the steps it gathers; the drawing rules — order, widths,
+colours, the progress fill — are
+[Reading a plan's steps inside its item](../../domain/work/features.md#reading-a-plans-steps-inside-its-item).
 
-- **Order:** topological over the gathered tasks' own `after:` dependencies,
-  considering only edges between tasks the item gathers; ties broken by creation
-  order (creation time, oldest first). A cycle among them — Tasks tolerates one —
-  is broken at the youngest task for drawing, and marked.
-- **Width:** each estimated step takes `effort ÷ total estimated effort` of the
-  item's window width. Each unestimated step takes a fixed **minimum width** and
-  wears a marker saying it is unsized; the estimated steps share what remains.
-  Positions are **proportions, not dates**: a step drawn across the 14th is not
-  scheduled for the 14th, and the surface says so where a reader could think
-  otherwise.
-- **Colour:** by task status, the status vocabulary Tasks owns.
-- **The item bar** carries a **progress fill** of done effort over total
-  registered effort, with the **unestimated count shown beside it** — the same
-  rule the gathered total already follows: a fill that silently dropped unsized
-  work would read as further along than the plan is. A `done` task with no
-  estimate counts in that number, not in the fill.
-
-**Progress is read from Tasks and never stored.** `IRoadmapItemRollup` already
-returns each gathered task's key, title and effort; it grows the three facts
-the drawing needs — status, `depends_on`, creation order — on its
-`RoadmapGatheredLink`, and `RoadmapItemRollupBuilder` keeps owning the
+**Progress is read from Tasks and never stored.** `IRoadmapItemRollup` returns
+each gathered task's key, title, effort, status, `depends_on` and creation order
+on its `RoadmapGatheredLink`, and `RoadmapItemRollupBuilder` owns the
 arithmetic. Roadmap holds no status, no percentage and no order of its own; the
 item still "has no status and no percentage"
 (`.devbook/domain/work/domain.plan.md#roadmap-item`), it draws the tasks'.
 
-**What this answers in the tracks idea.** *Replacement or addition?* — **dates
-stay**; effort sizes the steps inside a dated window, so the Planned Window,
-the timeline and `RoadmapItemScheduled` all survive and Monitoring's contract
-holds. *Does a track hold work, or gather it?* — it **gathers**; the chain
-between steps is Tasks' own `after:`, read here and never held, and the chain
-between plans is Roadmap's Dependency, as it was. The idea's claim that "Tasks
-models no dependency today" has been false since ADR 0007 and is corrected in
-that chapter. *Is a track a lane or a new node?* — an imported plan is an
-existing node, the item. *Do milestones survive?* — yes, because dates do. The
-area question — what makes two plans safe to work at once — is **not** answered
-here and stays open.
+**What this answers in the tracks idea.** Dates stay and effort sizes the steps
+inside a dated window; a track gathers rather than holds; an imported plan is an
+existing node, the item; milestones survive. The area question stays open.
 
 ## Deviations
 
@@ -777,6 +587,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | Placement, re-import, keep-up and drawing rules moved to Work's `features.md`. | Local records keep the architecture only. |
 | 2026-10-07 | An item under several repositories is laid out as one part per repository, each at its own pace, replacing the lowest of their paces. | A plan over seven repositories drew its whole span in a band whose own part was about two working days. |
 | 2026-09-27 | An `effort`-placed item is re-projected from its remaining effort, from today, replacing the pace-change re-length. | A plan that had finished none of its work still drew as due on its old date. |
 | 2026-09-26 | The pace is kept per repository band, and an item under several repositories takes the lowest of their paces. | Productivity differs from one project to the next. |

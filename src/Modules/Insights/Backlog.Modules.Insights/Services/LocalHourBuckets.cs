@@ -30,7 +30,7 @@ internal sealed record HourReading(int Peak, TimeSpan Total)
 /// the way that matters.
 /// </para>
 /// <para>
-/// Local hours are the only local thing on this surface. Everything else the dashboard
+/// Local hours are the only local thing on this surface. Everything else the Insights view
 /// draws — the ISO week columns, the last-activity moment — is UTC. The mixture is a
 /// genuine hazard and the defence is that the surface says so; it is not defended here.
 /// </para>

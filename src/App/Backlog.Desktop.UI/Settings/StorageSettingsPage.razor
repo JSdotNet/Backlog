@@ -42,7 +42,7 @@
 
 @* Two cards side by side, wrapping to one column on a narrow window: where
    the backlog is and where it is backed up to. The working week that was a
-   third is the Dashboard's page now, and repositories and GitHub accounts
+   third is Work's Working week page now, and repositories and GitHub accounts
    are pages of their own. The branch snapshot folder sits in the first card
    because it follows the folder by default. The titles are what
    SettingsPages declares for the settings search. *@
@@ -349,8 +349,8 @@
         @if (Store.BackupSchedule.IsScheduled)
         {
             @* Committed from the change event's own value rather than
-               through ValueChanged, for the reason the Dashboard's
-               working-week rows give: a time input raises empty input
+               through ValueChanged, for the reason the rows of
+               Work's Working week page give: a time input raises empty input
                events while a time is half typed. *@
             <TextField Bare="true"
                        LabelCssClass="setting__label"
@@ -804,7 +804,7 @@
     }
 
     /// <summary>Commits the time from the change event's own value, for the
-    /// reason the Dashboard's working-week editor gives: a time input raises empty
+    /// reason Work's Working week page gives: a time input raises empty
     /// input events while a time is half typed, and only the change event
     /// carries a whole one.</summary>
     private void ApplyBackupTime(ChangeEventArgs e)

@@ -116,8 +116,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// host that composes no Sessions record. See <see cref="ReadSessionStatesAsync"/>.</summary>
     private readonly ILinkedSessionStates? _sessionStates;
 
-    /// <summary>Where the pull requests a task links to are read and merged: Repository
-    /// Management's contract, through Tasks' own port (local ADR 0042 §4), so the task
+    /// <summary>Where the pull requests a task links to are read and merged:
+    /// Repositories' contract, through Work's own port (local ADR 0042 §4), so the task
     /// list shares the one cache every other reader of a pull request reads. Null in a
     /// list built with none, as <see cref="_sessionStates"/> is: nothing is read, kept or
     /// acted on, and the badges draw with no state. See <see cref="ReadPullRequestsAsync"/>.</summary>
@@ -534,7 +534,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The roadmap item tags the plan carries, offered in the tag picker beside the
     /// tags the backlog itself uses.
     /// <para>
-    /// Read from Roadmap Planning through the module's own port, not from the entries:
+    /// Read from the plan through the module's own port, not from the entries:
     /// a tag planned but not yet filed against anything is exactly the one worth
     /// offering, so a person can point an entry at planned work before any entry does.
     /// Held here rather than fetched per keystroke because the picker asks for it every
@@ -544,7 +544,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public IReadOnlyList<string> RoadmapTags { get; private set; } = [];
 
     /// <summary>
-    /// The plan changed — an item planned, retagged or removed in Roadmap Planning,
+    /// The plan changed — an item planned, retagged or removed on the plan,
     /// which writes no task and so sets off no reload of the list. The tags are read
     /// again and the change announced, so the Goals view's attach search and the tag
     /// picker offer planned work without a reload.
@@ -861,9 +861,20 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public bool IsInPlanSession(EntryRow row) =>
         row.PreviewStatus is EntryStatus.InProgress && !IsFinished(row) && HasPlan(row);
 
-    /// <summary>Whether a row is filed under no plan, as the Flat view and the
+    /// <summary>Whether a row is filed under no plan, as the rail's Without plan and the
     /// "No plan" chip read it.</summary>
     public static bool IsUnplanned(EntryRow row) => !HasPlan(row);
+
+    /// <summary>
+    /// True while the view is narrowed to the plan rail's <b>Without plan</b>: the open
+    /// entries that carry no <c>+plan</c> tag (local ADR 0072 §3), read as
+    /// <see cref="IsOpenUnplanned"/>.
+    /// </summary>
+    public bool WithoutPlanOnly { get; private set; }
+
+    /// <summary>Whether a row is what Without plan lists, and counts: open, and filed
+    /// under no plan.</summary>
+    public static bool IsOpenUnplanned(EntryRow row) => !IsFinished(row) && IsUnplanned(row);
 
     /// <summary>Whether the plan rail's <paramref name="item"/> is the one selected:
     /// the scope or the plan it stands for is the one in force.</summary>
@@ -874,15 +885,48 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         PlanRailItem.NowAcrossPlans => NowAcrossPlansOnly,
         PlanRailItem.Plan => IsTagSelected(planTag),
+        PlanRailItem.WithoutPlan => WithoutPlanOnly,
         _ => false,
     };
 
+    /// <summary>Whether the rail has been drawn in this window yet; see
+    /// <see cref="OpenRail"/>.</summary>
+    private bool _railOpened;
+
+    /// <summary>
+    /// The rail is drawn for the first time in this window: it opens on Now, across
+    /// plans (local ADR 0072 §1), unless something already picked what the list shows —
+    /// a plan shown from elsewhere, a rail item, My Day, a queue item, or an entry opened
+    /// from elsewhere, which Now would hide. Once per window, so a pane drawn again keeps
+    /// what the person selected since.
+    /// </summary>
+    public void OpenRail()
+    {
+        if (_railOpened) return;
+
+        _railOpened = true;
+
+        if (_shownPlan is not null
+            || NowAcrossPlansOnly
+            || WithoutPlanOnly
+            || _selectedTags.Any(IsPlanFilter)
+            || MyDayOn is not null
+            || QueueFocusEntry is not null
+            || SelectedRow is not null)
+        {
+            return;
+        }
+
+        NowAcrossPlansOnly = true;
+        ApplyFilter();
+    }
+
     /// <summary>
     /// Selects one item of the plan rail (local ADR 0072 §2): the list then shows that
-    /// plan or the plan work in a session. One item at a time, so selecting one lets go of
-    /// the other, and of the header's My Day; selecting the one already selected lets go
-    /// of it, and the list is everything again. People and general tags stay pressed, as
-    /// a plan chip's press leaves them.
+    /// plan, the plan work in a session, or the open work in no plan. One item at a
+    /// time, so selecting one lets go of the others, and of the header's My Day;
+    /// selecting the one already selected lets go of it, and the list is everything
+    /// again. People and general tags stay pressed, as a plan chip's press leaves them.
     /// </summary>
     /// <param name="item">The rail item.</param>
     /// <param name="planTag">The plan's tag, <c>+</c> and all, for
@@ -900,6 +944,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         _selectedTags.RemoveWhere(IsPlanFilter);
         MyDayOn = null;
         NowAcrossPlansOnly = false;
+        WithoutPlanOnly = false;
 
         if (!wasSelected)
         {
@@ -907,6 +952,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             {
                 case PlanRailItem.NowAcrossPlans: NowAcrossPlansOnly = true; break;
                 case PlanRailItem.Plan: _selectedTags.Add(planTag!.ToLowerInvariant()); break;
+                case PlanRailItem.WithoutPlan: WithoutPlanOnly = true; break;
             }
         }
 
@@ -1927,43 +1973,17 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>
-    /// The day the <b>Flat</b> view's scope is read against, or null while the list is
-    /// not Flat (local ADR 0072 §3; <c>.devbook/domain/work/features.md#plans-view</c>).
-    /// While set the list keeps the entries in no plan, plus a plan entry in that day's
-    /// My Day — see <see cref="InFlatScope"/>. Applied after the repository scope, so
-    /// <see cref="ScopedRows"/> stays the whole pool the plan rail counts.
-    /// </summary>
-    public DateOnly? FlatScopeOn { get; private set; }
-
-    /// <summary>Turns the Flat scope on for <paramref name="today"/>, or off with null.</summary>
-    public void SetFlatScope(DateOnly? today)
+    /// <summary>Turns the rail's Without plan on or off. See
+    /// <see cref="WithoutPlanOnly"/> for what it keeps.</summary>
+    public void SetWithoutPlanFilter(bool only)
     {
-        if (FlatScopeOn == today) return;
+        if (WithoutPlanOnly == only) return;
 
-        FlatScopeOn = today;
+        WithoutPlanOnly = only;
         ApplyFilter();
     }
 
-    /// <summary>Whether a row belongs in the Flat list: in no plan, or a plan entry the
-    /// person put in today's My Day.</summary>
-    public bool InFlatScope(EntryRow row, DateOnly today)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-
-        return IsUnplanned(row) || IsInMyDay(row, today);
-    }
-
-    /// <summary>Whether a row is a plan entry the Flat list shows only because it is in
-    /// today's My Day — the row that says "☀ My Day · &lt;plan&gt;" on its second line.</summary>
-    public bool IsPlanEntryOnMyDay(EntryRow row, DateOnly today)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-
-        return !IsUnplanned(row) && IsInMyDay(row, today);
-    }
-
-    /// <summary>The Flat bar's <b>In the queue</b> view: which rows wait for a session.
+    /// <summary>The list bar's <b>In the queue</b> view: which rows wait for a session.
     /// The pane holds the session queue, so it hands the question over rather than a
     /// list of ids that the next poll would leave stale.</summary>
     private Func<EntryRow, bool>? _isQueued;
@@ -2043,19 +2063,19 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         tag == NoPlanTag || TagText.Kind(tag) is TagKind.Plan;
 
     /// <summary>
-    /// Lets go of the plan rail's plan selection — a pressed plan, No
-    /// plan, a plan <see cref="ShowPlan"/> holds, and Now across plans — for a view that
-    /// draws no rail: the Flat view lists the unplanned work plus a plan entry on My Day
-    /// whatever the rail had selected (local ADR 0072 §3). People and general tags, and
-    /// My Day, stay.
+    /// Lets go of the plan rail's selection — a pressed plan, No plan, a plan
+    /// <see cref="ShowPlan"/> holds, Now across plans and Without plan — for My Day,
+    /// which shows over the whole of today rather than one rail item (local ADR 0072 §2).
+    /// People and general tags, and My Day, stay.
     /// </summary>
     public void LetGoOfPlanSelection()
     {
-        if (_shownPlan is null && !NowAcrossPlansOnly && !_selectedTags.Any(IsPlanFilter)) return;
+        if (_shownPlan is null && !NowAcrossPlansOnly && !WithoutPlanOnly && !_selectedTags.Any(IsPlanFilter)) return;
 
         LetGoOfShownPlan();
         _selectedTags.RemoveWhere(IsPlanFilter);
         NowAcrossPlansOnly = false;
+        WithoutPlanOnly = false;
         ApplyFilter();
     }
 
@@ -2121,6 +2141,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         MyDayOn = null;
         ReadyInPlanOnly = false;
         NowAcrossPlansOnly = false;
+        WithoutPlanOnly = false;
         WaitingForOnly = false;
         NextActionsOnly = false;
         QueueFocusEntry = null;
@@ -2197,6 +2218,12 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (NowAcrossPlansOnly && !IsInPlanSession(row))
         {
             NowAcrossPlansOnly = false;
+            widened = true;
+        }
+
+        if (WithoutPlanOnly && !IsOpenUnplanned(row))
+        {
+            WithoutPlanOnly = false;
             widened = true;
         }
 
@@ -2289,14 +2316,16 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// silent entry is a draft already.
     /// </para>
     /// </summary>
-    public void NewRow(EntryStatus? status = null)
+    public void NewRow(EntryStatus? status = null, string? planTag = null)
     {
         var row = new EntryRow();
 
         var seedRepository = AnchorRepositoryAlias.Length > 0 ? AnchorRepositoryAlias : null;
         var seedStatus = status is { } wanted && wanted != EntryStatus.Draft ? wanted : (EntryStatus?)null;
+        // The plan selected on the rail, which the new entry joins (local ADR 0072 §2).
+        var seedPlan = TagText.Kind(planTag) is TagKind.Plan ? planTag : null;
 
-        if (seedRepository is not null || MyDayOn is not null || seedStatus is not null || SelectedType is not null)
+        if (seedRepository is not null || MyDayOn is not null || seedStatus is not null || SelectedType is not null || seedPlan is not null)
         {
             var tokens = $"`{EntryTextParser.TypeToken(SelectedType ?? EntryType.Task)}` `*medium` `!draft`";
             if (seedRepository is not null) tokens += $" `repo:{seedRepository}`";
@@ -2304,6 +2333,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             row.RawText = $"# \n{tokens}\n";
             if (MyDayOn is { } myDay) row.RawText = EntryTextParser.WithMyDay(row.RawText, myDay);
             if (seedStatus is { } seeded) row.RawText = EntryTextParser.WithStatus(row.RawText, seeded);
+            if (seedPlan is not null) row.RawText = EntryTextParser.WithTags(row.RawText, [seedPlan]);
             row.SeedText = row.RawText;
         }
 
@@ -5132,8 +5162,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// issue beside it, or the sync that asked.
     /// </para>
     /// <para>
-    /// One read of them together, fresh — a person asked — through Repository
-    /// Management's contract. Onto the row the list holds when it comes back, as
+    /// One read of them together, fresh — a person asked — through
+    /// Repositories' contract. Onto the row the list holds when it comes back, as
     /// <see cref="ReadDuePullRequestsAsync"/> does: a read written onto a row a reload
     /// replaced is lost to the screen, and still counts as the latest read of its
     /// pull request — enough to make the background check drop its own answer.
@@ -5515,7 +5545,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="SettledFinishes"/>.</summary>
     private Dictionary<(string Repository, int Number), HashSet<Guid>>? _settledFinishes;
 
-    /// <summary>What one read of a pull request found: its state, its status in Tasks'
+    /// <summary>What one read of a pull request found: its state, its status in Work's
     /// words, and the branch it merges into beside the repository's default branch — so
     /// a merge can finish its entry whether or not the status itself could be read.</summary>
     private readonly record struct PullRequestRead(
@@ -6874,13 +6904,6 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ScopedRows = repositoryScopedRows;
         rows = repositoryScopedRows;
 
-        // Flat lists the unplanned work, plus a plan entry put in today's My Day; every
-        // other plan entry lives under Plans only (local ADR 0072 §3).
-        if (FlatScopeOn is { } flatDay)
-        {
-            rows = rows.Where(row => InFlatScope(row, flatDay));
-        }
-
         // My Day narrows what the repository scope and status have already left in
         // view rather than replacing either: it is a decision about today taken on
         // top of wherever the reader is looking, so all three compose. In My Day by
@@ -6902,13 +6925,19 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             rows = rows.Where(IsInPlanSession);
         }
 
+        // And the rail's Without plan, on the same terms again (local ADR 0072 §3).
+        if (WithoutPlanOnly)
+        {
+            rows = rows.Where(IsOpenUnplanned);
+        }
+
         // And the Waiting slice, on the same terms again.
         if (WaitingForOnly)
         {
             rows = rows.Where(IsWaitingForSomeone);
         }
 
-        // And the Flat bar's In the queue, on the same terms again.
+        // And the list bar's In the queue, on the same terms again.
         if (_isQueued is { } isQueued)
         {
             rows = rows.Where(isQueued);
@@ -7463,12 +7492,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         || row.PreviewTags.Any(_selectedTags.Contains)
         || InShownPlan(row);
 
-    /// <summary>The Flat bar's <b>Open</b> status tab: every entry not yet ticked off or
-    /// archived. A wire of its own beside the statuses', since no one status is it.</summary>
-    public const string OpenStatusWire = "open";
-
     private static bool MatchesStatusWire(EntryRow row, string wire) =>
-        wire == OpenStatusWire ? !IsFinished(row) : StatusWire(row.PreviewStatus) == wire;
+        StatusWire(row.PreviewStatus) == wire;
 
     private static string StatusWire(EntryStatus status) => status switch
     {
@@ -7694,7 +7719,7 @@ public sealed class EntryRow
         new Dictionary<EntryPullRequestLink, LinkedPullRequestState>();
 
     /// <summary>
-    /// Last known status of each recorded pull request, in Tasks' words — the verdict
+    /// Last known status of each recorded pull request, in Work's words — the verdict
     /// Repositories gives it, its checks, its review, whether GitHub is
     /// holding it for auto-merge, and the merge the row may offer. Read in the same
     /// answer as <see cref="PullRequestStates"/>, so the two always agree. Not

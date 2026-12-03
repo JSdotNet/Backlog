@@ -6,10 +6,11 @@
 @implements IDisposable
 @*
     The goal control for one piece of work, with the goal port behind it
-    (.devbook/domain/work/features.goals.md#attaching-work-to-a-goal). The shell cascades
-    it through a GoalControlSlot (AddGoalControls), so the task panel, the plan shelf,
-    the roadmap item editor and the pull request screens draw it without seeing
-    Goals.
+    (.devbook/domain/work/features.goals.md#attaching-work-to-a-goal). Work's own
+    screens, the Tasks pane (into the task panel) and the roadmap item editor, draw it in
+    process through WorkGoalControl (local ADR 0075 §3). The shell cascades it through a
+    GoalControlSlot (AddGoalControls) to the pull requests pane and the shared library's
+    plan shelf and work links, which draw it without seeing Work.
 
     It asks the port which goal holds the work and which goals are open, draws the
     library's GoalControl and GoalPicker over that, and writes every attach through

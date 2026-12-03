@@ -13,6 +13,7 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Adapters.Remarks;
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
@@ -307,8 +308,8 @@ public static partial class DesktopCompositionRegistration
         // context's published surface. Scoped where they capture a module service.
         services.AddWorkAdapters();
 
-        // The Calendar's Tasks layer over Tasks' published ITaskItems (local ADR 0056 §2), its
-        // Plans layer and working week, answered over Roadmap's ports, and its Events layer
+        // The Calendar's Tasks layer over Work's published ITaskItems (local ADR 0056 §2), its
+        // Plans layer and working week, answered over Work's plan ports, and its Events layer
         // over Events' read contract, offering nothing while the `events` area is off; after
         // the Roadmap module and its adapters, whose ports these resolve. Each resolves its
         // source's port when first asked, so the modules above are enough.
@@ -327,7 +328,7 @@ public static partial class DesktopCompositionRegistration
         // published port among them — come with AddInboxAdapters() below.
         services.AddCaptureAdapters();
 
-        // Events' task target over Tasks' published port, Scoped like the port it holds, after
+        // Events' task target over Work's published port, Scoped like the port it holds, after
         // AddTasksModule(); and a stand-in for its Brain notes that the Brain's registration
         // further down replaces.
         services.AddEventsAdapters();
@@ -448,7 +449,7 @@ public static partial class DesktopCompositionRegistration
         services.AddInsightsAdapters();
         services.AddInsightsUi();
 
-        // Tasks' own adapter: an imported plan resolves a `repo:` name against the
+        // Work's own adapter: an imported plan resolves a `repo:` name against the
         // repositories somebody has configured, and registers one it names that
         // nobody has (ADR 0007).
         services.AddTasksAdapters();
@@ -511,17 +512,14 @@ public static partial class DesktopCompositionRegistration
         // Which window a scope belongs to, for a head service that stands over the
         // window a request came from.
         services.Add(new ServiceDescriptor(typeof(CurrentShellWindow), typeof(CurrentShellWindow), options.WindowStateLifetime));
-        // What the views read beside the list: the Board's columns, per device, and the
-        // list's Plans / Flat, per window (local ADR 0072 §1) — a popped-out window opens on
-        // the main window's remembered choice and never writes it back — from the shell's
-        // navigation file; the Calendar's range, Show plans and Show events; and the Goals
-        // view's candidates from the window's own task list and reader of pull requests.
+        // What the views read beside the list: the Board's columns, per device, from the
+        // shell's navigation file — the list keeps no grouping, it always draws the plan
+        // rail (local ADR 0072 §1); the Calendar's range, Show plans and Show events; and
+        // the Goals view's candidates from the window's own task list and reader of pull
+        // requests.
         services.Add(new ServiceDescriptor(
             typeof(ITasksViewPreferences),
-            sp => new ShellTasksViewPreferences(
-                sp.GetRequiredService<ShellNavigationStore>(),
-                sp.GetRequiredService<CurrentShellWindow>(),
-                sp.GetService<global::Microsoft.AspNetCore.Components.NavigationManager>()),
+            sp => new ShellTasksViewPreferences(sp.GetRequiredService<ShellNavigationStore>()),
             options.WindowStateLifetime));
         // The Calendar's own view choices (local ADR 0055 §1, §4) — its range, Show plans
         // and Show events — in the same per-device file, under the names they always had.
@@ -715,6 +713,8 @@ public static partial class DesktopCompositionRegistration
         // the task loop.
         services.AddSessionSyncClient(SyncServiceAddress);
         services.AddAnnotationSyncClient(SyncServiceAddress);
+        // Devbook's half of it (local ADR 0074 §2): the remark mapping and its rule.
+        services.AddDevbookSync();
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
         services.AddDevbookSubjectSyncClient(SyncServiceAddress);
@@ -842,7 +842,7 @@ public static partial class DesktopCompositionRegistration
         // failure reads as "no model", and the words answer alone.
         services.AddSingleton<IDevbookQueryEmbedder>(sp => sp.GetRequiredService<FoundryDevbookEmbedder>());
         // What a task's Devbook references point at, for the Tasks detail panel and
-        // the MCP reference tools: Tasks' port, answered over the same database and
+        // the MCP reference tools: Work's port, answered over the same database and
         // folders, falling back to the Markdown where there is no database. A
         // #brain: reference is answered from the owner's own Brain where this host
         // composes one, and is never looked up in a repository (local ADR 0053).

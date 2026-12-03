@@ -17,7 +17,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 /// the state is the person's workspace data, so it lives under the storage folder,
 /// moves with it (the folder is one of
 /// <see cref="WorkspaceSettingsStore.OwnedRootFolders"/>) and replicates to their
-/// other devices. It is not a table in <c>backlog.db</c>, which is Tasks', and it
+/// other devices. It is not a table in <c>backlog.db</c>, which is Work's, and it
 /// is never the devbook database, which local ADRs 0004 and 0015 make a build
 /// output rebuilt whole from the Markdown — state kept there would be lost on the
 /// next build, and state is exactly what devbook's branch-true decision took out

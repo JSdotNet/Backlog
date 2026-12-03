@@ -10,7 +10,7 @@ namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 /// <summary>
 /// ADAPTER — answers the Calendar's <see cref="ICalendarEvents"/> (local ADR 0055 §2) from
 /// the Events context's published read contract, <see cref="IKnowledgeEventReader"/>, the
-/// way <see cref="RoadmapCalendarPlans"/> answers the plans from Roadmap's.
+/// way <see cref="RoadmapCalendarPlans"/> answers the plans from Work's.
 /// <para>
 /// It holds no event rule: which events are decided is the contract's answer. It only puts
 /// them in the Calendar's words — Considering tentative and the rest filled, the place as the

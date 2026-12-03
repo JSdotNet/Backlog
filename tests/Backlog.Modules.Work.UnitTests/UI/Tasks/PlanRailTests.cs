@@ -10,11 +10,12 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Tasks list's Plans / Flat switch and the Plans view's rail (local ADR 0072 §1, §2;
-/// <c>.devbook/domain/tasks/requirements.md#plans-view</c>): the switch on the bar, the
-/// rail's items in order with their counts, each plan's progress and run state, a rail
-/// item selecting its plan or list, and the plan chips leaving the tag strip in Plans.
-/// The switch's memory across a restart is <see cref="HomeWorkspaceSurfaceTests"/>'.
+/// The Tasks list's plan rail (local ADR 0072 §1, §2, §3;
+/// <c>.devbook/domain/work/requirements.md#plans-view</c>): always drawn beside the list
+/// with no switch, opening on Now, across plans; its items in order with their counts,
+/// Without plan last; each plan's progress and run state; one rail item selected at a
+/// time; the list's controls, New entry and Import above or beside every rail view; and
+/// the plan chips leaving the tag strip.
 /// </summary>
 [Collection(WorkspaceSettingsCollection.Name)]
 public sealed class PlanRailTests
@@ -57,60 +58,71 @@ public sealed class PlanRailTests
         return (host, queue);
     }
 
-    private static IRenderedComponent<TasksPane> RenderPlans(TasksPaneHost host, Action<TaskListGrouping>? picked = null) =>
-        host.Context.Render<TasksPane>(parameters => parameters
-            .Add(pane => pane.ListGrouping, TaskListGrouping.Plans)
-            .Add(pane => pane.ListGroupingChanged, grouping => picked?.Invoke(grouping)));
+    private static IRenderedComponent<TasksPane> RenderPlans(TasksPaneHost host) =>
+        host.Context.Render<TasksPane>(parameters => parameters.Add(pane => pane.GroupsByPlan, true));
 
     private static string Text(AngleSharp.Dom.IElement element) => element.TextContent.Trim();
 
     [Fact]
-    public async Task The_switch_reads_Plans_and_picking_Flat_takes_the_rail_away_and_tells_the_host()
+    public async Task The_list_always_draws_the_rail_with_no_switch_and_opens_on_Now_across_plans()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
-        var picked = new List<TaskListGrouping>();
 
-        var pane = RenderPlans(host, picked.Add);
-
-        var options = pane.FindAll("[data-testid='list-grouping'] [data-testid='list-grouping-option']");
-        Assert.Equal(["Plans", "Flat"], options.Select(Text));
-        Assert.Equal("true", options[0].GetAttribute("aria-checked"));
-        Assert.Equal("false", options[1].GetAttribute("aria-checked"));
-        Assert.NotNull(pane.Find("[data-testid='plan-rail']"));
-        Assert.Contains("backlog-list--plans", pane.Find(".backlog-list").ClassList);
-
-        pane.Find("[data-testid='list-grouping-option'][data-grouping='Flat']").Click();
+        var pane = RenderPlans(host);
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal([TaskListGrouping.Flat], picked);
-            Assert.Empty(pane.FindAll("[data-testid='plan-rail']"));
-            Assert.DoesNotContain("backlog-list--plans", pane.Find(".backlog-list").ClassList);
-            Assert.Equal("true", pane.Find("[data-testid='list-grouping-option'][data-grouping='Flat']").GetAttribute("aria-checked"));
+            Assert.Empty(pane.FindAll("[data-testid='list-grouping']"));
+            Assert.NotNull(pane.Find("[data-testid='plan-rail']"));
+            Assert.Contains("backlog-list--plans", pane.Find(".backlog-list").ClassList);
+            Assert.Equal("true", pane.Find("[data-testid='plan-rail-now']").GetAttribute("aria-pressed"));
+            Assert.True(host.State.NowAcrossPlansOnly);
+            // Only the plan entries in a session.
+            Assert.Equal(["Build it +alpha", "Run it +epsilon"], host.State.FilteredRows.Select(row => row.PreviewTitle).Order());
         });
     }
 
     [Fact]
-    public async Task A_pane_with_no_host_choice_is_flat_and_the_Board_has_no_switch()
+    public async Task The_rail_opens_on_Now_once_so_a_pane_drawn_again_keeps_what_was_selected()
+    {
+        var (host, _) = await HostAsync();
+        using var _host = host;
+        var first = RenderPlans(host);
+        first.Find("[data-testid='plan-rail-plan'][data-plan='beta']").Click();
+        first.WaitForAssertion(() => Assert.Equal("+beta", host.State.SelectedPlan));
+
+        var again = RenderPlans(host);
+
+        again.WaitForAssertion(() =>
+        {
+            Assert.Equal("+beta", host.State.SelectedPlan);
+            Assert.False(host.State.NowAcrossPlansOnly);
+            Assert.Equal("true", again.Find("[data-testid='plan-rail-plan'][data-plan='beta']").GetAttribute("aria-pressed"));
+        });
+    }
+
+    [Fact]
+    public async Task A_pane_that_offers_no_rail_and_the_Board_draw_none()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
 
         var list = host.Render();
-        Assert.Equal("true", list.Find("[data-testid='list-grouping-option'][data-grouping='Flat']").GetAttribute("aria-checked"));
         Assert.Empty(list.FindAll("[data-testid='plan-rail']"));
+        Assert.False(host.State.NowAcrossPlansOnly);
 
         list.Render(parameters => parameters
             .Add(pane => pane.Layout, TasksLayout.Board)
-            .Add(pane => pane.ListGrouping, TaskListGrouping.Plans));
+            .Add(pane => pane.GroupsByPlan, true));
 
         Assert.Empty(list.FindAll("[data-testid='list-grouping']"));
         Assert.Empty(list.FindAll("[data-testid='plan-rail']"));
+        Assert.False(host.State.NowAcrossPlansOnly);
     }
 
     [Fact]
-    public async Task The_rail_lists_Now_and_each_plan_in_order_with_their_counts_and_no_My_Day_or_Unplanned()
+    public async Task The_rail_lists_Now_each_plan_and_Without_plan_in_order_with_their_counts()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
@@ -121,13 +133,145 @@ public sealed class PlanRailTests
         {
             var items = pane.FindAll("[data-testid='plan-rail'] .plan-rail__item");
             Assert.Equal(
-                ["plan-rail-now", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan"],
+                ["plan-rail-now", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-plan", "plan-rail-without-plan"],
                 items.Select(item => item.GetAttribute("data-testid")));
             Assert.Equal("Plans · 5", Text(pane.Find("[data-testid='plan-rail-heading']")));
             Assert.Equal("2", Text(pane.Find("[data-testid='plan-rail-now'] [data-testid='plan-rail-count']")));
             Assert.Equal(
                 ["alpha", "beta", "delta", "epsilon", "gamma"],
                 pane.FindAll("[data-testid='plan-rail-plan']").Select(plan => plan.GetAttribute("data-plan")));
+            // The two open unplanned entries; the finished one is not counted.
+            Assert.Equal("2", Text(pane.Find("[data-testid='plan-rail-without-plan'] [data-testid='plan-rail-count']")));
+        });
+    }
+
+    [Fact]
+    public async Task Without_plan_lists_only_the_open_entries_in_no_plan_and_pressing_it_again_shows_every_entry()
+    {
+        var (host, _) = await HostAsync();
+        using var _host = host;
+        var pane = RenderPlans(host);
+
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.True(host.State.WithoutPlanOnly);
+            Assert.False(host.State.NowAcrossPlansOnly);
+            Assert.Equal("true", pane.Find("[data-testid='plan-rail-without-plan']").GetAttribute("aria-pressed"));
+            Assert.Equal("false", pane.Find("[data-testid='plan-rail-now']").GetAttribute("aria-pressed"));
+            Assert.Equal(["Renew the certificate", "Write the runbook"], host.State.FilteredRows.Select(row => row.PreviewTitle).Order());
+        });
+
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.False(host.State.WithoutPlanOnly);
+            Assert.False(host.State.NowAcrossPlansOnly);
+            Assert.Null(host.State.SelectedPlan);
+            Assert.Empty(pane.FindAll("[data-testid='plan-rail'] [aria-pressed='true']"));
+            Assert.Equal(host.State.ScopedRows.Count, host.State.FilteredRows.Count);
+        });
+    }
+
+    [Fact]
+    public async Task One_rail_item_at_a_time_a_plan_lets_go_of_Without_plan_and_Without_plan_of_the_plan()
+    {
+        var (host, _) = await HostAsync();
+        using var _host = host;
+        var pane = RenderPlans(host);
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha']").Click();
+        pane.WaitForAssertion(() => Assert.Equal("+alpha", host.State.SelectedPlan));
+
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.True(host.State.WithoutPlanOnly);
+            Assert.Null(host.State.SelectedPlan);
+            Assert.Equal("false", pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha']").GetAttribute("aria-pressed"));
+        });
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.False(host.State.WithoutPlanOnly);
+            Assert.Equal("+alpha", host.State.SelectedPlan);
+        });
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("now")]
+    [InlineData("alpha")]
+    [InlineData("without")]
+    public async Task The_list_controls_New_entry_and_Import_stay_in_every_rail_view(string? item)
+    {
+        var (host, _) = await HostAsync();
+        using var _host = host;
+        var pane = RenderPlans(host);
+
+        switch (item)
+        {
+            case null: pane.Find("[data-testid='plan-rail-now']").Click(); break;
+            case "alpha": pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha']").Click(); break;
+            case "without": pane.Find("[data-testid='plan-rail-without-plan']").Click(); break;
+        }
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal(item is null ? 0 : 1, pane.FindAll("[data-testid='plan-rail'] [aria-pressed='true']").Count);
+            Assert.NotNull(pane.Find("[data-testid='flat-quick-views']"));
+            Assert.NotEmpty(pane.FindAll("[data-testid='flat-status-tab']"));
+            Assert.NotNull(pane.Find("[data-testid='flat-type-menu']"));
+            Assert.NotNull(pane.Find("[data-testid='flat-source-menu']"));
+            Assert.NotNull(pane.Find("[data-testid='flat-tag-menu']"));
+            Assert.NotNull(pane.Find("[data-testid='sort-by-status']"));
+            Assert.NotNull(pane.Find("[data-testid='flat-select-new-plan']"));
+            Assert.NotNull(pane.Find("[data-testid='new-entry-button']"));
+            Assert.NotNull(pane.Find("[data-testid='import-plan-open']"));
+        });
+    }
+
+    [Fact]
+    public async Task A_new_entry_made_with_a_plan_selected_carries_the_plans_tag()
+    {
+        var (host, _) = await HostAsync();
+        using var _host = host;
+        var pane = RenderPlans(host);
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='beta']").Click();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='plan-expanded']")));
+
+        pane.Find("[data-testid='new-entry-button']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            var created = host.State.SelectedRow;
+            Assert.NotNull(created);
+            Assert.Null(created!.Id);
+            Assert.Contains("+beta", created.PreviewTags);
+        });
+    }
+
+    [Fact]
+    public async Task A_new_entry_made_from_Without_plan_carries_no_plan()
+    {
+        var (host, _) = await HostAsync();
+        using var _host = host;
+        var pane = RenderPlans(host);
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+        pane.WaitForAssertion(() => Assert.True(host.State.WithoutPlanOnly));
+
+        pane.Find("[data-testid='new-entry-button']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            var created = host.State.SelectedRow;
+            Assert.NotNull(created);
+            Assert.True(TasksDesktopState.IsUnplanned(created!));
         });
     }
 
@@ -245,7 +389,7 @@ public sealed class PlanRailTests
         });
         var heading = Text(pane.Find("[data-testid='plan-rail-heading']"));
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
 
         pane.WaitForAssertion(() =>
         {
@@ -265,16 +409,16 @@ public sealed class PlanRailTests
     }
 
     [Fact]
-    public async Task The_headers_My_Day_in_Plans_lets_go_of_a_plan_or_Now_as_the_rail_item_did()
+    public async Task My_Day_beside_the_rail_lets_go_of_a_plan_Now_or_Without_plan()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
         var pane = RenderPlans(host);
 
-        pane.Find("[data-testid='plan-rail-now']").Click();
+        // The rail opens on Now, across plans.
         pane.WaitForAssertion(() => Assert.True(host.State.NowAcrossPlansOnly));
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
 
         pane.WaitForAssertion(() =>
         {
@@ -283,18 +427,30 @@ public sealed class PlanRailTests
             Assert.Equal("false", pane.Find("[data-testid='plan-rail-now']").GetAttribute("aria-pressed"));
         });
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='Everything']").Click();
         pane.WaitForAssertion(() => Assert.Null(host.State.MyDayOn));
 
         pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha']").Click();
         pane.WaitForAssertion(() => Assert.Equal("+alpha", host.State.SelectedPlan));
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
 
         pane.WaitForAssertion(() =>
         {
             Assert.NotNull(host.State.MyDayOn);
             Assert.Null(host.State.SelectedPlan);
+        });
+
+        pane.Find("[data-testid='flat-quick-view'][data-view='Everything']").Click();
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+        pane.WaitForAssertion(() => Assert.True(host.State.WithoutPlanOnly));
+
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.NotNull(host.State.MyDayOn);
+            Assert.False(host.State.WithoutPlanOnly);
         });
     }
 
@@ -319,8 +475,7 @@ public sealed class PlanRailTests
 
         pane.WaitForAssertion(AlphaReadsWhole);
 
-        pane.Find("[data-testid='plan-rail-now']").Click();
-
+        // The rail opens on Now, across plans.
         pane.WaitForAssertion(() =>
         {
             Assert.True(host.State.NowAcrossPlansOnly);
@@ -328,7 +483,7 @@ public sealed class PlanRailTests
             Assert.Equal("0/1", Text(Plan("epsilon").QuerySelector("[data-testid='plan-rail-progress']")!));
         });
 
-        pane.Find("[data-testid='myday-filter-option']").Click();
+        pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").Click();
 
         pane.WaitForAssertion(() =>
         {
@@ -338,12 +493,14 @@ public sealed class PlanRailTests
     }
 
     [Fact]
-    public async Task In_Plans_the_strip_keeps_people_and_tags_and_drops_the_plan_chips()
+    public async Task Beside_the_rail_the_tag_menu_keeps_people_and_tags_and_drops_the_plan_chips()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
 
         var plans = RenderPlans(host);
+        // Every entry: the menu offers the tags of what the rail item leaves in view.
+        await plans.Find("[data-testid='plan-rail-now']").ClickAsync(new());
         await plans.Find("[data-testid='flat-tag-menu-button']").ClickAsync(new());
         var stripped = plans.FindAll("[data-testid='tag-filter-option']").Select(Text).ToList();
 
@@ -357,69 +514,69 @@ public sealed class PlanRailTests
         Assert.True(all.Any(label => label.StartsWith("+alpha", StringComparison.Ordinal)), string.Join(" | ", all));
     }
 
-    /// <summary>The control kinds a bar draws, outside the Plans / Flat switch and the
-    /// session queue: each control's own base class, and whether it is a menu.</summary>
+    /// <summary>The control kinds a bar draws, outside the session queue: each control's
+    /// own base class, and whether it is a menu.</summary>
     private static IReadOnlySet<string> BarControlKinds(IRenderedComponent<TasksPane> pane) =>
         pane.FindAll(".filter-bar button")
-            .Where(button => button.Closest("[data-testid='list-grouping']") is null
-                && button.Closest(".filter-group--queue") is null
+            .Where(button => button.Closest(".filter-group--queue") is null
                 && button.Closest(".filter-group--summary") is null
                 && button.Closest(".popover-button__panel, [data-testid$='-panel']") is null)
             .Select(button => button.ClassList.Contains("flat-tab--menu") ? "flat-tab--menu" : button.ClassList.First())
             .ToHashSet();
 
     [Fact]
-    public async Task Plans_and_Flat_draw_the_same_quiet_filter_bar_controls()
+    public async Task Beside_the_rail_the_bar_draws_quiet_text_tabs_and_no_chips()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
 
         var plans = RenderPlans(host);
-        var plansKinds = BarControlKinds(plans);
-        var flat = host.Context.Render<TasksPane>(parameters => parameters.Add(pane => pane.ListGrouping, TaskListGrouping.Flat));
-        var flatKinds = BarControlKinds(flat);
 
-        Assert.Equal(["flat-tab", "flat-tab--menu"], plansKinds.Order());
-        Assert.Equal(flatKinds.Order(), plansKinds.Order());
+        Assert.Equal(["flat-tab", "flat-tab--menu"], BarControlKinds(plans).Order());
 
-        // No chip on Plans' bar: the slices read as words with counts, and Type, Source
-        // and #tag are Flat's own menus.
         var stray = plans.FindAll(".filter-bar .chip")
-            .Where(chip => chip.Closest("[data-testid='list-grouping']") is null
-                && chip.Closest(".filter-group--queue") is null
+            .Where(chip => chip.Closest(".filter-group--queue") is null
                 && chip.Closest(".filter-group--summary") is null)
             .Select(chip => chip.OuterHtml)
             .ToList();
         Assert.True(stray.Count == 0, string.Join("\n", stray));
         Assert.Empty(plans.FindAll(".filter-bar svg.chip__icon"));
         Assert.Empty(plans.FindAll("[data-testid='tag-filter-row']"));
+        Assert.Empty(plans.FindAll("[data-testid='myday-filter-option']"));
         foreach (var menu in new[] { "flat-type-menu", "flat-source-menu", "flat-tag-menu" })
         {
             Assert.NotEmpty(plans.FindAll($"[data-testid='{menu}-button']"));
         }
 
-        // The slices are glyphs with counts, as Flat's quick views are; the word stays
-        // their name for a screen reader.
+        // The quick views, then the two scopes that narrow what they leave, as glyphs with
+        // counts; the word stays their name for a screen reader.
         Assert.Equal(
-            ["My Day", "Ready in a plan", "Waiting", "Next actions"],
+            ["Everything", "MyDay", "InTheQueue", "Waiting"],
+            plans.FindAll("[data-testid='flat-quick-view']").Select(view => view.GetAttribute("data-view")));
+        Assert.Equal(3, plans.FindAll("[data-testid='flat-quick-view'] svg.flat-tab__icon").Count);
+        Assert.Equal(
+            ["Ready in a plan", "Next actions"],
             plans.FindAll("[data-testid='plans-slices'] button .sr-only").Select(Text));
-        Assert.Equal(4, plans.FindAll("[data-testid='plans-slices'] button svg.flat-tab__icon").Count);
-        Assert.Equal(3, flat.FindAll("[data-testid='flat-quick-view'] svg.flat-tab__icon").Count);
+        Assert.Equal(
+            ["All", "Draft", "Ready", "In progress", "Done"],
+            plans.FindAll("[data-testid='flat-status-tab']").Select(Text));
     }
 
     [Fact]
-    public async Task Leaving_Plans_lets_go_of_Now_across_plans()
+    public async Task The_Board_lets_go_of_Now_across_plans_and_Without_plan()
     {
         var (host, _) = await HostAsync();
         using var _host = host;
         var pane = RenderPlans(host);
-
-        pane.Find("[data-testid='plan-rail-now']").Click();
         pane.WaitForAssertion(() => Assert.True(host.State.NowAcrossPlansOnly));
 
-        pane.Find("[data-testid='list-grouping-option'][data-grouping='Flat']").Click();
+        pane.Render(parameters => parameters.Add(p => p.Layout, TasksLayout.Board));
 
-        pane.WaitForAssertion(() => Assert.False(host.State.NowAcrossPlansOnly));
+        pane.WaitForAssertion(() =>
+        {
+            Assert.False(host.State.NowAcrossPlansOnly);
+            Assert.False(host.State.WithoutPlanOnly);
+        });
     }
 
     [Fact]
@@ -434,7 +591,8 @@ public sealed class PlanRailTests
         Assert.DoesNotContain("backlog-list--plans", pane.Find(".backlog-list").ClassList);
         Assert.Empty(pane.FindAll("[data-testid='plan-rail']"));
         var trigger = pane.Find("[data-testid='filter-menu-button']");
-        Assert.Equal("Pick a plan", trigger.GetAttribute("title"));
+        // Now, across plans is selected from the start.
+        Assert.Equal("Pick a plan — 1 filter on", trigger.GetAttribute("title"));
 
         await trigger.ClickAsync(new());
 
@@ -462,7 +620,7 @@ public sealed class PlanRailTests
         host.Context.Services.AddSingleton(source);
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans));
+            .Add(p => p.GroupsByPlan, true));
 
         pane.WaitForAssertion(() =>
         {
@@ -490,7 +648,7 @@ public sealed class PlanRailTests
         host.Context.Services.AddSingleton(source);
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans));
+            .Add(p => p.GroupsByPlan, true));
 
         pane.WaitForAssertion(() =>
         {
@@ -520,7 +678,7 @@ public sealed class PlanRailTests
         host.Context.Services.AddSingleton(source);
 
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Plans));
+            .Add(p => p.GroupsByPlan, true));
         string? Tooltip() => pane.Find("[data-testid='plan-rail-plan'][data-plan='delta'] [data-testid='plan-rail-state']").GetAttribute("title");
 
         pane.WaitForAssertion(() => Assert.Equal("Blocked", Tooltip()));

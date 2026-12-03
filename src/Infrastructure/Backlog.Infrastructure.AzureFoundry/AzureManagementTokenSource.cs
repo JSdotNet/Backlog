@@ -12,7 +12,7 @@ namespace Backlog.Infrastructure.AzureFoundry;
 public interface IAzureManagementTokenSource
 {
     /// <summary>The token, or an <see cref="AzureFoundryException"/> saying why
-    /// there is none — in words meant for the dashboard, not for a log.</summary>
+    /// there is none — in words meant for the Insights view, not for a log.</summary>
     Task<string> GetTokenAsync(CancellationToken cancellationToken = default);
 }
 
@@ -24,7 +24,7 @@ public interface IAzureManagementTokenSource
 /// <para>
 /// Deliberately not <see cref="DefaultAzureCredential"/>. That chain probes a
 /// managed identity endpoint first, which on a laptop is a few seconds of
-/// timeouts before every dashboard refresh, and it can end in a browser prompt —
+/// timeouts before every Insights refresh, and it can end in a browser prompt —
 /// a sign-in window opening because a chart asked for its data is not something a
 /// person expects from a dashboard. The three here are silent: each either has a
 /// cached sign-in or says it does not, and the reason names all three so the

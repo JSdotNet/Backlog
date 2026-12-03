@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// </para>
 /// <para>
 /// A singleton, for the same reason as <see cref="RoadmapPlanChanges"/>: the writers are
-/// resolved in different scopes — the band's screen, Tasks' Import, the MCP host — and a
+/// resolved in different scopes — the band's screen, the Tasks pane's Import, the MCP host — and a
 /// gate per scope would guard nothing. It guards this process only; another device's save
 /// still lands whole over this one's (local ADR 0018, last write wins).
 /// </para>

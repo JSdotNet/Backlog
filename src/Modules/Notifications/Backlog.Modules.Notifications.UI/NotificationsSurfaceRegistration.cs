@@ -22,7 +22,7 @@ public static class NotificationsSurfaceRegistration
     /// <summary>The query key naming the notification the centre opens on.</summary>
     public const string NotificationKey = "notification";
 
-    /// <summary>The centre's place among the takeovers: between the Dashboard and Tools,
+    /// <summary>The centre's place among the takeovers: between Insights and Tools,
     /// as in the header's loose group.</summary>
     public const int Order = 60;
 

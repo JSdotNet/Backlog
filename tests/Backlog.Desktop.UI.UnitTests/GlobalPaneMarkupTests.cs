@@ -50,7 +50,7 @@ public sealed class GlobalPaneMarkupTests
 
     /// <summary>
     /// The nav, left to right, as the design draws it: the Inbox toggle, the view
-    /// switch, the Calendar tab, the Devbook toggle, the Goals group, and the other takeovers.
+    /// switch, the Calendar tab, the Devbook toggle, the Sessions group, and the other takeovers.
     /// Every takeover is named here rather than counted, so adding one to the header
     /// without adding it to a group cannot pass. They are pressed states, not
     /// disclosures: the takeover on screen is one field with one state at a time.
@@ -66,6 +66,7 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"inbox-pane-option\"",
             "TestId=\"weekly-review-option\"",
             "TestId=\"view-switch\"",
+            "TestId=\"goals-view-option\"",
             "TestId=\"tasks-view-option\"",
             "TestId=\"board-view-option\"",
             "TestId=\"roadmap-view-option\"",
@@ -78,7 +79,7 @@ public sealed class GlobalPaneMarkupTests
             "@foreach (var surface in RegisteredTakeoversOffered.Where(IsDevbook))",
             "TestId=\"calendar-view-option\"",
             "@foreach (var surface in RegisteredTakeoversOffered.Where(surface => !IsDevbook(surface)))",
-            "TestId=\"goals-switcher\"",
+            "TestId=\"sessions-switcher\"",
             "TestId=\"sessions-toggle-button\"",
             "TestId=\"pull-requests-toggle-button\"",
             "TestId=\"workspace-surface-switcher\"",
@@ -108,9 +109,10 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("aria-expanded=\"@_aiExpanded\"", home, StringComparison.Ordinal);
 
         // Each takeover group renders only when one of its takeovers is offered; the
-        // view switch always renders, because it is the way back from a takeover, and so
-        // does the Goals group, because Goals leads it and is always offered.
+        // view switch always renders, because it is the way back from a takeover, and
+        // Goals, which leads it, is always offered.
         Assert.Contains("@if (SurfaceSwitcherVisible)", home, StringComparison.Ordinal);
+        Assert.Contains("@if (SessionsOffered || PullRequestsOffered)", home, StringComparison.Ordinal);
         Assert.DoesNotContain("GoalsOffered", home, StringComparison.Ordinal);
         var nav = home.IndexOf("<nav class=\"app-header__nav\"", StringComparison.Ordinal);
         var viewSwitch = home.IndexOf("TestId=\"view-switch\"", StringComparison.Ordinal);
@@ -136,7 +138,7 @@ public sealed class GlobalPaneMarkupTests
     /// <summary>
     /// The shape of a header group says how its options belong together: fused where
     /// they are siblings read as one control — the repository scope, the view switch,
-    /// and the Goals group — loose where they are related only by kind, the
+    /// and the Sessions group — loose where they are related only by kind, the
     /// Dashboard and Tools. The Inbox and Devbook toggles stand alone, each wearing
     /// the loose option shape with no group around it. The markup carries the
     /// modifier and the stylesheet keys on it, so both halves are pinned here.
@@ -220,7 +222,7 @@ public sealed class GlobalPaneMarkupTests
 
         Assert.InRange(home.IndexOf("TestId=\"view-switch\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("AriaLabel=\"Repository scope\"", StringComparison.Ordinal), nav, status);
-        Assert.InRange(home.IndexOf("TestId=\"goals-switcher\"", StringComparison.Ordinal), nav, status);
+        Assert.InRange(home.IndexOf("TestId=\"sessions-switcher\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("TestId=\"workspace-surface-switcher\"", StringComparison.Ordinal), nav, status);
 
         Assert.True(home.IndexOf("TestId=\"ai-toggle-button\"", StringComparison.Ordinal) > utilities);
@@ -1018,10 +1020,11 @@ public sealed class GlobalPaneMarkupTests
     public void Each_half_of_the_backlog_split_scrolls_on_its_own()
     {
         var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var tasks = NormalizeLineEndings(File.ReadAllText(FindTasksCss()));
         var components = NormalizeLineEndings(File.ReadAllText(FindComponentsCss()));
 
         Assert.Contains(".backlog-list {", css, StringComparison.Ordinal);
-        Assert.Contains(".entry-detail {", css, StringComparison.Ordinal);
+        Assert.Contains(".entry-detail {", tasks, StringComparison.Ordinal);
 
         foreach (var half in new[] { ".split-pane__start {", ".split-pane__end {" })
         {
@@ -1051,7 +1054,7 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("min-height: 0;", scroller, StringComparison.Ordinal);
         Assert.Contains("overflow-y: auto;", scroller, StringComparison.Ordinal);
 
-        var panel = Block(css, ".entry-detail__panel {");
+        var panel = Block(tasks, ".entry-detail__panel {");
         Assert.Contains("overflow-y: auto;", panel, StringComparison.Ordinal);
         Assert.Contains("min-height: 0;", panel, StringComparison.Ordinal);
 
@@ -1198,6 +1201,7 @@ public sealed class GlobalPaneMarkupTests
     public void The_open_entrys_panel_is_given_the_full_height_of_the_workspace()
     {
         var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var tasks = NormalizeLineEndings(File.ReadAllText(FindTasksCss()));
 
         var workspace = RuleFor(css, ".backlog-workspace {");
         Assert.Contains("display: flex;", workspace, StringComparison.Ordinal);
@@ -1219,13 +1223,13 @@ public sealed class GlobalPaneMarkupTests
         // Down to the scroller: shorter than its contents is allowed, and required.
         foreach (var block in new[] { ".backlog-split {", ".entry-detail {", ".entry-detail__panel {" })
         {
-            var rules = RuleFor(css, block);
+            var rules = RuleFor(block.StartsWith(".entry-detail", StringComparison.Ordinal) ? tasks : css, block);
 
             Assert.Contains("flex: 1 1 auto;", rules, StringComparison.Ordinal);
             Assert.Contains("min-height: 0;", rules, StringComparison.Ordinal);
         }
 
-        Assert.Contains("overflow-y: auto;", RuleFor(css, ".entry-detail__panel {"), StringComparison.Ordinal);
+        Assert.Contains("overflow-y: auto;", RuleFor(tasks, ".entry-detail__panel {"), StringComparison.Ordinal);
 
         // And below it: take the leftover, but never give up what the reading needs.
         foreach (var block in new[]
@@ -1237,7 +1241,7 @@ public sealed class GlobalPaneMarkupTests
             ".entry-detail__note .markdown-editor__grow {"
         })
         {
-            var rules = RuleFor(css, block);
+            var rules = RuleFor(tasks, block);
 
             Assert.Contains("flex: 1 0 auto;", rules, StringComparison.Ordinal);
             Assert.DoesNotContain("min-height: 0;", rules, StringComparison.Ordinal);
@@ -1397,6 +1401,8 @@ public sealed class GlobalPaneMarkupTests
     }
 
     private static string FindAppCss() => RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css");
+
+    private static string FindTasksCss() => RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "wwwroot", "tasks.css");
 
     private static string FindComponentsCss() => RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css");
 

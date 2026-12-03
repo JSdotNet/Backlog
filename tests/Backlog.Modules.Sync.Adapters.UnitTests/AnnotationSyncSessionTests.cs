@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Modules.Devbook.Remarks;
 using System.Net;
 using System.Text.Json;
@@ -534,8 +535,8 @@ public sealed class AnnotationSyncSessionTests
 
             var session = new AnnotationSyncSession(
                 new AnnotationSyncClient(http),
-                new AnnotationReplicaMerge(new DevbookAnnotationReplication(store)),
-                store,
+                new AnnotationReplicaMerge(AnnotationReplicationDoubles.Over(store)),
+                AnnotationReplicationDoubles.Over(store),
                 state,
                 new InMemoryDeviceCredentialStore(Paired),
                 time,

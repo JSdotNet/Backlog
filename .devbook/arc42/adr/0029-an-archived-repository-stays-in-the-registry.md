@@ -1,8 +1,8 @@
 # ADR 0029: An archived repository stays in the registry, and every consumer reads the flag
 
 ```meta
-date: 2026-10-15
-related: [".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/work/features.md#linked-tasks", ".devbook/domain/work/features.md#reading-the-plan-by-repository", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
+date: 2026-12-03
+related: [".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.invariants.md#repository-registry", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/work/features.md#linked-tasks", ".devbook/domain/work/features.md#reading-the-plan-by-repository", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md"]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, github]
 ```
 
@@ -19,6 +19,13 @@ the registry reads it. Unarchive restores everything.
 Proposed, 2026-10-15, by the flow-spec run that drafted it. Built, proposed: the
 implementing flow-code run built it, and the record awaits acceptance at a
 Personal Validation gate.
+
+Trimmed, 2026-12-03: what each pane does with an archived repository, the edits
+that are refused, the open-task offer and the devbook's refusals moved to the
+[requirements](../../domain/repositories/requirements.md#archiving-a-repository)
+and the [registry invariants](../../domain/repositories/domain.invariants.md#repository-registry),
+which already stated them. This record keeps the architecture: where the flag is
+stored, how it travels, and that every consumer derives from it.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one.
@@ -104,32 +111,11 @@ of an archived repository keeps the flag on the row it lands on.
 ```
 
 Archive and Unarchive are a sixth registry edit, beside Rename, Merge, Removal,
-Relabel and Alias swap. The person makes it on the repository's own row in
-Settings. GitHub's `archived` field never sets or clears it. Settings offers
-Archive as a hint when GitHub reports the repository archived, or when its reads
-fail as not found.
-
-| Edit | Reversible | Identity kept | Settings kept | Tasks keep their repository | Reads GitHub |
-|---|---|---|---|---|---|
-| Remove | No | No | No | The name only; they show no repository | No |
-| Archive | Yes | Yes | Yes | Yes | No |
-
-The last active repository cannot be archived. No other edit may leave the
-repository list with no active repository either: Remove, retyping the list and
-a merge into an archived repository are refused the same way, with "One
-repository must stay active." Removing every repository stays allowed, because
-an empty list has nothing to default to. The default repository is the
-first entry that is not archived. Additional repositories have no switch to fall
-back from, per [Feature Enablement](../08-crosscutting-concepts.md#feature-enablement).
-
-At Archive, Backlog offers to move the repository's open tasks to another
-repository or to drop them. Dropping sets each open task's status to `archived`,
-the status a dropped linked item already takes, and deletes nothing. Open tasks
-move only to another active repository, and a refused move leaves the
-repository active. The same offer stays on the archived row for later.
-
-An import or an inbox triage that names an archived repository files under it.
-The repository stays archived, and the import report says so.
+Relabel and Alias swap. GitHub's `archived` field never sets or clears the flag:
+it is the person's fact, stored once, and no read derives it. The edits that are
+refused, the open-task offer and the hint GitHub's field raises are
+[the requirements'](../../domain/repositories/requirements.md#archiving-a-repository)
+and [the registry's invariants](../../domain/repositories/domain.invariants.md#repository-registry).
 
 ### 3. Every consumer reads the flag
 
@@ -138,15 +124,9 @@ The repository stays archived, and the import report says so.
 
 Each consumer reads the flag from the registry row. None keeps a copy. "Show
 archived" is a per-device switch, remembered on that device and never synced.
-
-| Consumer | While archived | With "show archived" on |
-|---|---|---|
-| [Tasks](../../domain/work/features.md#search-filter-and-organize): scope chips, [board columns](../../domain/work/features.md#board-view), repository pickers, task list and Calendar | Hidden. A task leaves the list and the Calendar only when every repository it names is archived. A remembered scope that names it drops it on restore. | Shown. |
-| [Roadmap](../../domain/work/features.md#reading-the-plan-by-repository) | The band stays drawn, greyed and tagged Archived, showing only finished work, while the timeline's whole drawn window holds some. The window is the one the rest of the plan sets, not where the person has scrolled. Its open work is hidden, never folded into the "No repository" band. Finished work still counts toward history and pace. | The whole band, open work included. |
-| [Devbook](../../domain/devbook/features.md#area-selection-and-scope) | Browsable and read-only, per §4. | The repository is offered in the repository switch. |
-| GitHub reads: [Pull requests](../../domain/repositories/features.md#pull-request-readiness), [In progress](../../domain/sessions/features.md#in-progress-by-task), [dashboard activity](../../domain/insights/features.md#personal-productivity-dashboard), [Progress goal pull requests](../../domain/work/features.goals.md#pull-request-status) (sprints retired by ADR 0035) | Not read. No "Couldn't read" line names it. | Still not read. |
-| [Linked-task sync](../../domain/work/features.md#linked-tasks) | Paused, per §5. | Still paused. |
-| [Settings](../../domain/repositories/features.md#repository-registry-configuration) | The row stays in the list, marked Archived, with Unarchive and the open-task offer. | No difference. |
+What each consumer does while a repository is archived, in Tasks, the Roadmap,
+the Devbook, the GitHub reads, linked-task sync and Settings, is
+[the requirements'](../../domain/repositories/requirements.md#archiving-a-repository).
 
 This amends ADR 0027: the header scope offers an archived repository only while
 "show archived" is on.
@@ -160,24 +140,10 @@ This amends ADR 0008. Only a clone of an active repository is editable. An
 archived repository's devbook reads from its clone or its cached snapshot, as
 before, with every edit refused.
 
-- **No automatic snapshot fetch.** The snapshot on disk is served as it is.
-  The devbook database still builds when the devbook is opened.
-- **No "bring the clone up to date" offer.**
-- **Remarks are read-only.** Remarks on a chapter
-  ([ADR 0011](0011-devbook-annotations-are-a-third-replica-container.md)) cannot
-  be added, resolved, edited or deleted in the app. Remarks already kept stay
-  readable. The `handle-remarks` skill refuses to write `annotation` fences
-  there, and the MCP `resolve_annotation` tool refuses with
-  `repository.archived`.
-- **A subject's workflow state is read-only.** *(Added 2026-10-30 with
-  [local ADR 0044](0044-devbook-subject-state-lives-in-backlogs-own-store.md).)* The arc42 panel shows a decision or
-  debt record's state and offers no pick, though a branch snapshot of an active
-  repository does. The MCP tool `devbook_set_state` refuses with
-  `repository.archived`; `devbook_get_state` still reads. *(2026-11-11, local
-  ADR 0058 §7: approve and accept left MCP for the Instructions area's Proposals
-  tab, which shows an archived repository's proposals and refuses both.)*
-- **The Instructions area is read-only too.** It reads the clone's instruction
-  files as before and offers no edit.
+It fetches no snapshot of its own, and no remark, subject state or instruction
+file is written for it, in the app or over MCP. Each refusal is
+[a requirement](../../domain/repositories/requirements.md#requirement-an-archived-repositorys-devbook-is-read-only)
+of its own.
 
 ### 5. A linked-task target pauses by derivation
 

@@ -56,7 +56,7 @@ public static class WorkAdaptersRegistration
         // finished work AddWorkJoins registers. The session source is optional: it dates work its entry
         // left undated, and a host without one draws the entries' own dates, as before.
         //
-        // The Brain's notes are read through Roadmap's own port (local ADR 0053): none
+        // The Brain's notes are read through Work's own port (local ADR 0053): none
         // in a host without a Brain, the Brain's database where its adapters replace
         // this empty answer. A singleton either way — it holds no scoped service.
         services.TryAddSingleton<IRoadmapBrainNotes, NoRoadmapBrainNotes>();
@@ -87,12 +87,12 @@ public static class WorkAdaptersRegistration
         services.AddSingleton<IPlanningVelocitySettings, PlanningVelocitySource>();
 
         // The same file is the pace document that travels between devices (local ADR
-        // 0018): Roadmap's replication port reads and writes it through its store
+        // 0018): Work's replication port reads and writes it through its store
         // port. A singleton over the singleton store, for the reason the line above is.
         services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<PlanningVelocitySettingsStore>());
 
         // The actual hours a begun day head shows, read from the merged agent activity
-        // the dashboard reads (ADR 0019). A singleton over singletons: the activity
+        // the Insights view reads (ADR 0019). A singleton over singletons: the activity
         // source, the clock and the feature switches. Each is optional, so a host that
         // composed no Sessions activity still resolves the port and it answers that it
         // cannot state the hours. Resolved in the factory rather than at this call, so
@@ -128,6 +128,13 @@ public static class WorkAdaptersRegistration
             sp.GetService<IPullRequests>() is { } pullRequests
                 ? new LinkedPullRequestStates(pullRequests)
                 : NoLinkedPullRequestStates.Instance);
+
+        // The pull request a plan branch opened, for the Plans view's heading, through the
+        // same contract; nothing without one.
+        services.AddSingleton<IBranchPullRequests>(sp =>
+            sp.GetService<IPullRequests>() is { } pullRequests
+                ? new BranchPullRequests(pullRequests)
+                : NoBranchPullRequests.Instance);
 
         // The queue icons that queue an entry session and queue a plan session, over
         // the Sessions context's request queue (local ADR 0038). Only when the host composed
@@ -186,6 +193,23 @@ public static class WorkAdaptersRegistration
             IReadOnlyCollection<string> sessionIds,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyDictionary<string, LinkedSession>>(new Dictionary<string, LinkedSession>());
+    }
+
+    private sealed class NoBranchPullRequests : IBranchPullRequests
+    {
+        public static readonly NoBranchPullRequests Instance = new();
+
+        public Task<BranchPullRequest?> OfHeadBranchAsync(
+            string headBranch,
+            IReadOnlyCollection<string>? repositories = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<BranchPullRequest?>(null);
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
     }
 
     /// <summary>No contract composed: nothing read, nothing kept, and an act names why.</summary>

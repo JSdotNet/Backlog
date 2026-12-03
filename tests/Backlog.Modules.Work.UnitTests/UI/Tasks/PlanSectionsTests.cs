@@ -62,7 +62,7 @@ public sealed class PlanSectionsTests
 
     private static IRenderedComponent<TasksPane> RenderPlans(TasksPaneHost host, Action<string>? openedSession = null) =>
         host.Context.Render<TasksPane>(parameters => parameters
-            .Add(pane => pane.ListGrouping, TaskListGrouping.Plans)
+            .Add(pane => pane.GroupsByPlan, true)
             .Add(pane => pane.OnOpenSession, id => openedSession?.Invoke(id)));
 
     private static string Text(AngleSharp.Dom.IElement element) => element.TextContent.Trim();
@@ -100,10 +100,19 @@ public sealed class PlanSectionsTests
         Assert.Equal(["prompt · 5 pt", "prompt · 3 pt"], pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-meta']").Select(Text));
         Assert.Equal(["Ready", "Ready"], pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-state']").Select(Text));
 
-        // Later is two lines, its lists shut.
-        var later = pane.Find("[data-testid='plan-section-later']");
-        Assert.Empty(later.QuerySelectorAll("[data-testid='plan-section-row']"));
+        // Later's waiting entries read open, by wave; its done list is shut.
         Assert.Equal("3 waiting — next to unlock: #20 when #14 and #17 land", Text(pane.Find("[data-testid='plan-later-waiting']")));
+        Assert.Equal("true", pane.Find("[data-testid='plan-later-waiting']").GetAttribute("aria-expanded"));
+        Assert.Equal(
+            ["Wave 1 · 1 waiting", "Wave 2 · 1 waiting · 2 pts", "Wave 3 · 1 waiting · 1 pt"],
+            pane.FindAll("[data-testid='plan-later-wave-heading']").Select(Text));
+        Assert.Equal(
+            ["22 - Sketch the recovery flow +zta", "20 - Sign out a revoked device +zta", "21 - Report revoked devices +zta"],
+            Titles(pane, "plan-section-later"));
+        Assert.Equal(
+            ["prompt", "prompt · 2 pt · after #14, #17", "prompt · 1 pt · after #20"],
+            pane.FindAll("[data-testid='plan-section-later'] [data-testid='plan-section-row-meta']").Select(Text));
+        Assert.Empty(pane.FindAll("[data-testid='plan-section-later'] [data-testid='plan-section-row'][data-section='Done']"));
         Assert.Equal("1 done", Text(pane.Find("[data-testid='plan-later-done']")));
     }
 
@@ -146,7 +155,7 @@ public sealed class PlanSectionsTests
         using var host = await HostAsync();
         var opened = new List<string>();
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(component => component.ListGrouping, TaskListGrouping.Plans)
+            .Add(component => component.GroupsByPlan, true)
             .Add(component => component.OnOpenRoadmap, name => opened.Add(name)));
         SelectZta(pane);
 
@@ -168,21 +177,23 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task Each_Later_line_opens_its_list()
+    public async Task The_unlock_line_folds_the_waves_and_the_done_line_opens_its_list()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
 
         pane.Find("[data-testid='plan-later-waiting']").Click();
 
-        pane.WaitForAssertion(() => Assert.Equal(
-            ["20 - Sign out a revoked device +zta", "21 - Report revoked devices +zta", "22 - Sketch the recovery flow +zta"],
-            Titles(pane, "plan-section-later")));
-        Assert.Equal("true", pane.Find("[data-testid='plan-later-waiting']").GetAttribute("aria-expanded"));
+        pane.WaitForAssertion(() => Assert.Empty(Titles(pane, "plan-section-later")));
+        Assert.Equal("false", pane.Find("[data-testid='plan-later-waiting']").GetAttribute("aria-expanded"));
 
         pane.Find("[data-testid='plan-later-done']").Click();
 
         pane.WaitForAssertion(() => Assert.Equal(["13 - Seed the keys +zta"], Titles(pane, "plan-section-later")));
+
+        pane.Find("[data-testid='plan-later-waiting']").Click();
+
+        pane.WaitForAssertion(() => Assert.Equal(4, Titles(pane, "plan-section-later").Count));
     }
 
     [Fact]
@@ -204,7 +215,7 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task The_selected_plan_stands_alone_and_the_rail_lists_no_Unplanned()
+    public async Task The_selected_plan_stands_alone_and_the_rail_still_lists_the_other_plans_and_Without_plan()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
@@ -213,15 +224,15 @@ public sealed class PlanSectionsTests
         Assert.DoesNotContain(pane.FindAll(".plan-sections__row-title").Select(Text), title => title.Contains("gamma", StringComparison.Ordinal) || title == "Write the runbook");
 
         Assert.NotNull(pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma']"));
-        Assert.Empty(pane.FindAll("[data-testid='plan-rail-unplanned']"));
-        Assert.Empty(pane.FindAll("[data-testid='flat-select-new-plan']"));
+        Assert.NotNull(pane.Find("[data-testid='plan-rail-without-plan']"));
     }
 
     [Fact]
-    public async Task Select_new_plan_in_Flat_turns_selection_on_over_the_unplanned_entries()
+    public async Task Select_new_plan_from_Without_plan_turns_selection_on_over_the_unplanned_entries()
     {
         using var host = await HostAsync();
-        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
+        var pane = RenderPlans(host);
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
 
         pane.WaitForAssertion(() =>
         {
@@ -250,7 +261,7 @@ public sealed class PlanSectionsTests
 
         pane.WaitForAssertion(() =>
         {
-            var done = pane.Find("[data-testid='plan-section-later'] [data-testid='plan-section-row-state']");
+            var done = pane.Find("[data-testid='plan-section-later'] [data-section='Done'] [data-testid='plan-section-row-state']");
             Assert.Equal("Done", Text(done));
             Assert.Contains("plan-sections__row-state--done", done.ClassList);
         });
@@ -287,6 +298,9 @@ public sealed class PlanSectionsTests
         Assert.Equal("+2", Text(more));
         Assert.Equal("#2155, #2150 merged", more.GetAttribute("title"));
 
+        // Its state as a chip beside the number; one no read has said wears none.
+        Assert.Equal("Open", Text(linked.QuerySelector("[data-testid='plan-row-pull-request-state']")!));
+
         // Beside the row button, never inside it.
         Assert.Null(linked.QuerySelector("[data-testid='plan-section-row-open'] [data-testid='plan-row-pull-request']"));
 
@@ -294,6 +308,138 @@ public sealed class PlanSectionsTests
         Assert.Single(pane.FindAll("[data-testid='plan-row-pull-request']"));
         Assert.Empty(pane.FindAll("[data-testid='plan-expanded'] header [data-testid$='pull-request']"));
         Assert.Empty(pane.FindAll("[data-testid='plan-rail'] [data-testid$='pull-request']"));
+    }
+
+    [Fact]
+    public async Task The_heading_shows_the_plan_branchs_own_pull_request_with_its_state_and_checks()
+    {
+        using var host = await HostAsync();
+        var revoke = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("17 - ", StringComparison.Ordinal));
+        revoke.PullRequestLinks = [new EntryPullRequestLink(Backlog, 2158)];
+        var branches = new FakeBranchPullRequests();
+        branches.Found["plan/zta"] = new BranchPullRequest(
+            new LinkedPullRequestKey(Backlog, 2219),
+            new LinkedPullRequest(LinkedPullRequestState.Draft) { Checks = LinkedPullRequestChecks.Failing });
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.WaitForAssertion(() =>
+        {
+            var heading = pane.Find("[data-testid='plan-expanded'] header");
+            var pr = heading.QuerySelector("[data-testid='plan-expanded-pull-request']")!;
+            Assert.NotNull(pr);
+            Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2219", pr.GetAttribute("href"));
+            Assert.Contains("#2219", Text(pr));
+            Assert.Equal("Draft", Text(heading.QuerySelector("[data-testid='plan-expanded-pull-request-state']")!));
+            Assert.NotNull(heading.QuerySelector("[data-testid='plan-expanded-pull-request-checks']"));
+        });
+
+        // Beside the branch, and asked in the repository the plan's entries link.
+        var line = pane.Find("[data-testid='plan-expanded'] .plan-sections__title-line");
+        var testIds = line.Children.Select(child => child.GetAttribute("data-testid")).ToList();
+        Assert.Equal(testIds.IndexOf("plan-expanded-branch") + 1, testIds.IndexOf("plan-expanded-pull-request-work"));
+        var asked = Assert.Single(branches.Asked);
+        Assert.Equal("plan/zta", asked.Branch);
+        Assert.Equal([Backlog], asked.Repositories!);
+    }
+
+    [Fact]
+    public async Task The_heading_shows_no_pull_request_when_the_plan_branch_has_none()
+    {
+        using var host = await HostAsync();
+        var branches = new FakeBranchPullRequests();
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.WaitForAssertion(() => Assert.Single(branches.Asked));
+        Assert.Null(branches.Asked[0].Repositories);
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request-work']"));
+    }
+
+    [Fact]
+    public async Task A_merge_heard_anywhere_redraws_the_heading_with_the_new_state()
+    {
+        using var host = await HostAsync();
+        var branches = new FakeBranchPullRequests();
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Open);
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+        var pane = SelectZta(RenderPlans(host));
+        pane.WaitForAssertion(() => Assert.Equal("Open", Text(pane.Find("[data-testid='plan-expanded-pull-request-state']"))));
+
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Merged);
+        branches.RaiseChanged();
+
+        pane.WaitForAssertion(() => Assert.Equal("Merged", Text(pane.Find("[data-testid='plan-expanded-pull-request-state']"))));
+        // A merged one says nothing about its checks.
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request-checks']"));
+    }
+
+    [Fact]
+    public async Task A_plan_pull_request_outside_the_linked_repositories_is_still_found()
+    {
+        using var host = await HostAsync();
+        var revoke = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("17 - ", StringComparison.Ordinal));
+        revoke.PullRequestLinks = [new EntryPullRequestLink("JSdotNet/Other", 12)];
+        var branches = new FakeBranchPullRequests { OnlyEverywhere = true };
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Open);
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.WaitForAssertion(() => pane.Find("[data-testid='plan-expanded-pull-request']"));
+        Assert.Equal([["JSdotNet/Other"], null], branches.Asked.Select(asked => asked.Repositories?.ToArray()));
+    }
+
+    [Fact]
+    public async Task Switching_plans_shows_each_plans_own_pull_request_and_none_for_one_without()
+    {
+        using var host = await HostAsync();
+        var branches = new FakeBranchPullRequests();
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Open);
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+        var pane = SelectZta(RenderPlans(host));
+        pane.WaitForAssertion(() => pane.Find("[data-testid='plan-expanded-pull-request']"));
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("gamma", pane.Find("[data-testid='plan-expanded']").GetAttribute("data-plan"));
+            Assert.Contains(branches.Asked, asked => asked.Branch == "plan/gamma");
+            Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request']"));
+        });
+
+        SelectZta(pane);
+
+        pane.WaitForAssertion(() => Assert.Contains("#2219", Text(pane.Find("[data-testid='plan-expanded-pull-request']"))));
+        Assert.Equal(2, branches.Asked.Count(asked => asked.Branch == "plan/zta"));
+    }
+
+    private static BranchPullRequest Found(int number, LinkedPullRequestState state) =>
+        new(new LinkedPullRequestKey(Backlog, number), new LinkedPullRequest(state) { Checks = LinkedPullRequestChecks.Passing });
+
+    private sealed class FakeBranchPullRequests : IBranchPullRequests
+    {
+        public Dictionary<string, BranchPullRequest> Found { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public List<(string Branch, IReadOnlyCollection<string>? Repositories)> Asked { get; } = [];
+
+        /// <summary>Answers only an ask over every repository, as a plan pull request in a
+        /// repository no entry links is found.</summary>
+        public bool OnlyEverywhere { get; init; }
+
+        public event Action? Changed;
+
+        public void RaiseChanged() => Changed?.Invoke();
+
+        public Task<BranchPullRequest?> OfHeadBranchAsync(string headBranch, IReadOnlyCollection<string>? repositories = null, CancellationToken cancellationToken = default)
+        {
+            lock (Asked) Asked.Add((headBranch, repositories));
+            return Task.FromResult(OnlyEverywhere && repositories is not null ? null : Found.GetValueOrDefault(headBranch));
+        }
     }
 
     [Fact]
@@ -356,9 +502,7 @@ public sealed class PlanSectionsTests
         Assert.Equal(["4 - Revoke a device +zta", "6 - Check the audit log +zta"], Titles(pane, "plan-section-next"));
         Assert.Equal("1 waiting — next to unlock: #5 when #4 lands", Text(pane.Find("[data-testid='plan-later-waiting']")));
 
-        pane.Find("[data-testid='plan-later-waiting']").Click();
-
-        pane.WaitForAssertion(() => Assert.Equal(["5 - Sign in on a revoked device +zta"], Titles(pane, "plan-section-later")));
+        Assert.Equal(["5 - Sign in on a revoked device +zta"], Titles(pane, "plan-section-later"));
         Assert.Equal(["Left for you"], pane.FindAll("[data-testid='plan-section-later'] [data-testid='plan-section-row-state']").Select(Text));
     }
 

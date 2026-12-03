@@ -6,7 +6,7 @@ namespace Backlog.AzureFoundry.TestService;
 /// <summary>
 /// The stand-in for Azure Cost Management's query on a Foundry resource: a
 /// deterministic bill for whatever window the request names, in the shape the
-/// real API answers with, so the dashboard's Cost section has figures to draw
+/// real API answers with, so the Insights view's Cost section has figures to draw
 /// without an Azure sign-in.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace Backlog.AzureFoundry.TestService;
 /// the same chart and a screenshot taken today matches one taken tomorrow. Three
 /// meters, named the way Azure names a model deployment's — the model, then the
 /// direction of the tokens — and in euros, because the point of a third provider
-/// beside two that bill in dollars is that the dashboard says so rather than
+/// beside two that bill in dollars is that the Insights view says so rather than
 /// summing them.
 /// </remarks>
 public static class LocalAzureFoundryCost

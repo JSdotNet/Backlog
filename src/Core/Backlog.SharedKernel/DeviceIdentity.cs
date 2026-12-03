@@ -22,7 +22,7 @@ public sealed record DeviceIdentity(Guid Id, string Name);
 /// In the kernel rather than in a context's abstractions because it is the
 /// <c>IAppFeatureSettings</c> situation again: several contexts ask the question and
 /// none of them owns the answer. Sessions stamps every record it reads with it, the
-/// Dashboard offers it as a filter, and the sync slice will pair on it — and none of
+/// Insights view offers it as a filter, and the sync slice will pair on it — and none of
 /// those three may see either of the others. A port here is what lets all of them ask
 /// without any of them reaching sideways.
 /// </para>
@@ -32,7 +32,7 @@ public sealed record DeviceIdentity(Guid Id, string Name);
 /// is not renamed mid-session, and a watcher would buy a case nobody has against a
 /// contract every consumer would then have to subscribe to. "Device" is the
 /// product-wide word — see <c>.devbook/domain/work/domain.md#device</c>; Sessions keeps
-/// calling it an Environment and the Dashboard calls it a Machine, because each
+/// calling it an Environment and Insights calls it a Machine, because each
 /// context keeps its own vocabulary and the kernel carries the product's.
 /// </para>
 /// </summary>

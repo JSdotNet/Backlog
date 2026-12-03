@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// Whether the pressed plan filter offers its queue icon, and where the session would
 /// start (local ADR 0038 §2; <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).
 /// The roadmap item dialog's plan icon on the same terms — the filter bar asks its own
-/// port for the item's repositories rather than Roadmap's offer.
+/// port for the item's repositories rather than the roadmap view's offer.
 /// <para>
 /// One session runs the whole plan by its tag, so there is nothing to choose: it starts
 /// in the plan's first repository — in the order its roadmap item names them — that has
