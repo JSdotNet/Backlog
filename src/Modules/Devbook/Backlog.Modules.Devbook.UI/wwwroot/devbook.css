@@ -1,0 +1,4585 @@
+/* Backlog.Modules.Devbook.UI — the Devbook module's screen rules: the arc42
+   surface, the technology panels, the Lobes atlas, the instruction sources,
+   the domain view, the folder panels, search, review and adoption. Served at
+   _content/Backlog.Modules.Devbook.UI/devbook.css and linked by every host
+   that renders the Devbook pane, after devbook-pane.css, whose stack these
+   rules place the module's panels in, and before the shell's app.css. */
+
+/* --- Instructions ---------------------------------------------------------- */
+
+.instructions-repository__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+@media (max-width: 720px) {
+    .instructions-repository__header,
+    .instruction-doc__header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .instructions-layout {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+/* The Domain view's Demo strip (local ADR 0047), above the page: its buttons in a
+   row, wearing the default control tone
+   (.devbook/design/color-scheme.md#domain-view-element-tones), and each demo
+   shown below them. */
+.domain-view__demos {
+    display: grid;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+}
+
+.domain-view__demo-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+}
+
+/* Unit view | As written, above the page, and in As written the chips naming the
+   page's files: each a fused group of the library's toggle buttons, set apart
+   from what follows by the page's own rhythm. */
+.domain-view__modes,
+.domain-view__written-files {
+    margin-bottom: var(--spacing-md);
+}
+
+.domain-view__written {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+/*
+    The Technology pane clips instead of scrolling: the header keeps its own
+    height, and the tab strip takes everything that is left. Which view scrolls
+    is then the view's own business — a later view may draw a map that fits
+    its area — so the scroll sits on the tab panel, not on the pane.
+*/
+.tech-devbook-pane {
+    --tech-family-framework: var(--chart-category-2);
+    --tech-family-platform: var(--chart-category-3);
+    --tech-family-runtime: var(--chart-category-4);
+    --tech-family-language-package: color-mix(in srgb, var(--chart-category-3) 50%, var(--chart-category-4));
+    --tech-family-library-tool-plugin: var(--chart-category-5);
+    --tech-family-skill: color-mix(in srgb, var(--chart-category-4) 50%, var(--chart-category-5));
+    --tech-family-agent-service-format: color-mix(in srgb, var(--chart-category-2) 50%, var(--chart-category-5));
+    --tech-family-protocol: var(--chart-ink-muted);
+    --tech-family-other: var(--chart-axis);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    height: 100%;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The type families' hues, one palette for every Technology view
+   (.devbook/domain/devbook/requirements.md#requirement-colour-follows-the-type-family).
+   Declared above on the pane root as aliases of the chart roles — the category
+   hues, a two-way mix of them, the muted ink, the axis grey for Other — and never
+   of a semantic token, so a family's colour never reads as error or primary.
+   An element wears its family's mark (TechnologyTypeFamilies.Mark) and colours
+   itself from --tech-family. TechnologyFamilyPaletteTests holds all of this. */
+.tech-devbook-pane .tech-family--framework { --tech-family: var(--tech-family-framework); }
+
+.tech-devbook-pane .tech-family--platform { --tech-family: var(--tech-family-platform); }
+
+.tech-devbook-pane .tech-family--runtime { --tech-family: var(--tech-family-runtime); }
+
+.tech-devbook-pane .tech-family--language-package { --tech-family: var(--tech-family-language-package); }
+
+.tech-devbook-pane .tech-family--library-tool-plugin { --tech-family: var(--tech-family-library-tool-plugin); }
+
+.tech-devbook-pane .tech-family--skill { --tech-family: var(--tech-family-skill); }
+
+.tech-devbook-pane .tech-family--agent-service-format { --tech-family: var(--tech-family-agent-service-format); }
+
+.tech-devbook-pane .tech-family--protocol { --tech-family: var(--tech-family-protocol); }
+
+.tech-devbook-pane .tech-family--other { --tech-family: var(--tech-family-other); }
+
+/* A type code or type badge takes its family's hue; the inspector's and the lens
+   cards' badges carry it as their ring too, as the dots do. */
+.tech-inspector__kicker .badge,
+.tech-lens-card__kicker .badge {
+    color: var(--tech-family, var(--color-text-secondary));
+    box-shadow: inset 0 0 0 var(--border-width) var(--tech-family, transparent);
+}
+
+/* The pane clips at its own height, so the section around it has nothing left to
+   scroll — this only stops it reserving a gutter for a scrollbar that never
+   comes. */
+.devbook-stack__section:has(> .tech-devbook-pane) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+}
+
+.tech-devbook-pane > .tabs {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+}
+
+/* Five tabs are wider than a phone. The strip scrolls on its own, so its width
+   never stretches the pane and the whole area does not scroll sideways. */
+.tech-devbook-pane__tabs {
+    flex: none;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+}
+
+.tech-devbook-pane__tabs > [role="tab"] {
+    flex: none;
+    white-space: nowrap;
+}
+
+.tech-devbook-pane .tabs__panels {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Each view scrolls on its own, under a header and a strip that stay put. */
+.tech-devbook-pane .tabs__panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    padding-right: var(--spacing-2xs);
+    container-type: inline-size;
+}
+
+/* The Technology header holds a title and one action and nothing else, so it is
+   a row: the shared grid stacked them, which stretched the button across the
+   pane and read as a banner rather than as something to press. The error line
+   below spans both columns, because it belongs to the button, not beside it. */
+.tech-devbook-pane .devbook-pane__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--spacing-sm);
+    margin-bottom: 0;
+}
+
+.tech-devbook-pane .devbook-pane__header .devbook-folder-open-error {
+    grid-column: 1 / -1;
+}
+
+/* --------------------------------------------------------------------------
+   Technology views: Dependencies
+   --------------------------------------------------------------------------
+   One technology in context: the controls, the columns by hop or by layer on
+   each side of the focus, then the change impact and the paths down.
+   .devbook/domain/devbook/features.md#technology-view
+   -------------------------------------------------------------------------- */
+
+.tech-deps {
+    display: grid;
+    gap: var(--spacing-lg);
+    align-content: start;
+    padding-top: var(--spacing-md);
+}
+
+.tech-deps__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.tech-deps__focus {
+    min-width: 14rem;
+    margin: 0;
+}
+
+.tech-deps__control {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.tech-deps__control-label {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-deps__links {
+    display: flex;
+    flex: 1 1 12rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--spacing-xs);
+}
+
+.tech-deps__heading {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.tech-deps__lanes-section {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+/* The columns flow left to right — furthest under it, the focus, furthest
+   above it — and wrap on a narrow pane rather than scrolling sideways. */
+.tech-deps__lanes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: var(--spacing-md);
+    align-items: start;
+}
+
+.tech-deps__column {
+    display: grid;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.tech-deps__column-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0 var(--spacing-2xs);
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-weight: normal;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tech-deps__column--selected .tech-deps__column-head {
+    color: var(--color-primary);
+}
+
+.tech-deps__tally {
+    font-variant-numeric: tabular-nums;
+}
+
+.tech-deps__cards {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tech-deps__card {
+    display: grid;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tech-deps__card:hover {
+    border-color: var(--color-border-strong);
+}
+
+.tech-deps__card:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+/* Two hops or more away reads quieter; not yet adopted is drawn hollow. */
+.tech-deps__card--far {
+    border-style: dashed;
+    background: var(--color-background);
+}
+
+.tech-deps__card--hollow {
+    background: transparent;
+}
+
+.tech-deps__card-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.tech-deps__card-name {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.tech-deps__code {
+    color: var(--tech-family, var(--color-text-secondary));
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+}
+
+.tech-deps__card-detail,
+.tech-deps__lede {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-deps__focus-card {
+    display: grid;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border: 2px solid var(--color-primary);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.tech-deps__focus-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+}
+
+.tech-deps__focus-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.tech-deps__figures {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-xs);
+    margin: 0;
+    text-align: center;
+}
+
+/* The figure reads above its caption, as the design prints it; the markup keeps
+   the term first so the list reads term, then value. */
+.tech-deps__figures > div {
+    display: flex;
+    flex-direction: column-reverse;
+    padding: var(--spacing-2xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-alt);
+}
+
+.tech-deps__figures dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-deps__figures dd {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.tech-deps__panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.tech-deps__panel {
+    display: grid;
+    gap: var(--spacing-sm);
+    align-content: start;
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.tech-deps__lede strong {
+    color: var(--color-text-primary);
+}
+
+.tech-deps__paths {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: var(--spacing-lg);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+.tech-deps__path {
+    margin: 0;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+.tech-deps__subheading {
+    margin: var(--spacing-xs) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tech-deps__path-focus {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Technology views
+   --------------------------------------------------------------------------
+   The Overview board and the inspector beside it.
+   .devbook/domain/devbook/features.md#technology-view
+   -------------------------------------------------------------------------- */
+
+.tech-overview {
+    display: grid;
+    gap: var(--spacing-lg);
+    align-content: start;
+    padding-top: var(--spacing-md);
+}
+
+.tech-overview__summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.tech-overview__heading {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.tech-overview__types {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.tech-overview__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.tech-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    border-radius: var(--border-radius-full);
+}
+
+.tech-chip__code,
+.tech-overview__code {
+    color: var(--tech-family, var(--color-text-secondary));
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+}
+
+.tech-chip__tally {
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+/* The table and the inspector side by side while there is room; the inspector
+   drops under the list on a narrow pane rather than squeezing the columns. */
+.tech-overview__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    gap: var(--spacing-lg);
+    align-items: start;
+}
+
+@container (max-width: 56rem) {
+    .tech-overview__body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.tech-overview__list {
+    display: grid;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.tech-overview__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm) var(--spacing-md);
+}
+
+.tech-overview__toolbar .tech-overview__heading {
+    flex: 1 1 auto;
+}
+
+.tech-overview__search {
+    flex: 0 1 16rem;
+}
+
+.tech-overview__figure {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The selected row: a raised surface and a rule on its leading edge, and the
+   row's button says aria-pressed, so colour is never the only carrier. */
+.tech-overview__row--selected {
+    background: var(--color-background-raised);
+    box-shadow: inset var(--border-width-4) 0 0 var(--color-primary);
+}
+
+.tech-overview__pick {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tech-overview__pick:hover .tech-overview__name,
+.tech-overview__pick--pressed .tech-overview__name {
+    color: var(--color-text-link);
+}
+
+.tech-overview__pick:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--spacing-2xs);
+}
+
+.tech-overview__name {
+    font-weight: 500;
+}
+
+/* The band is printed as its word; the ink only repeats it. */
+.tech-overview__band {
+    font-weight: 600;
+}
+
+.tech-overview__band--high {
+    color: var(--color-error-text);
+}
+
+.tech-overview__band--medium {
+    color: var(--color-primary);
+}
+
+.tech-overview__band--low {
+    color: var(--color-success-text);
+}
+
+.tech-overview__score {
+    margin-left: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.tech-overview__legend {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+/* The Complexity board: the scatter, the hotspot lists beside it, and the table
+   companion under both. Every point is a button placed with --x and --y, which
+   the view writes as percentages of the plot; every hue below is a var() of a
+   palette, band or semantic token, so the board adds no colour of its own. */
+.tech-complexity {
+    display: grid;
+    gap: var(--spacing-lg);
+    align-content: start;
+    padding-top: var(--spacing-md);
+}
+
+.tech-complexity__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 22rem);
+    gap: var(--spacing-lg);
+    align-items: start;
+}
+
+@container (max-width: 56rem) {
+    .tech-complexity__body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.tech-complexity__board,
+.tech-complexity__card {
+    display: grid;
+    gap: var(--spacing-md);
+    min-width: 0;
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.tech-complexity__side {
+    display: grid;
+    gap: var(--spacing-md);
+}
+
+.tech-complexity__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.tech-complexity__intro {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.tech-complexity__heading {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.tech-complexity__note {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.tech-complexity__note--small {
+    font-size: var(--font-size-xs);
+}
+
+/* The plot keeps a floor on its width and scrolls sideways under it, so the
+   labels never fold into each other on a narrow pane. */
+.tech-complexity__frame {
+    display: grid;
+    grid-template-columns: 2rem minmax(32rem, 1fr);
+    grid-template-rows: 28rem 3rem;
+    overflow: auto hidden;
+}
+
+.tech-complexity__axis-title {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.tech-complexity__axis-title--y {
+    align-self: center;
+    justify-self: center;
+    transform: rotate(-90deg);
+}
+
+.tech-complexity__axis-title--x {
+    position: absolute;
+    top: var(--spacing-lg);
+    right: 0;
+}
+
+.tech-complexity__plot {
+    position: relative;
+    margin: var(--spacing-sm) var(--spacing-lg) 0 0;
+    border-left: var(--border-width) solid var(--chart-axis);
+    border-bottom: var(--border-width) solid var(--chart-axis);
+}
+
+.tech-complexity__region {
+    position: absolute;
+}
+
+.tech-complexity__region--deep-leaves {
+    top: 0;
+    left: 0;
+    width: var(--split-x, 50%);
+    bottom: var(--split-y, 50%);
+    background: color-mix(in srgb, var(--color-error) 55%, transparent);
+}
+
+.tech-complexity__region--hubs {
+    top: 0;
+    left: var(--split-x, 50%);
+    right: 0;
+    bottom: var(--split-y, 50%);
+    background: color-mix(in srgb, var(--color-background-raised) 35%, transparent);
+}
+
+.tech-complexity__region--foundations {
+    left: var(--split-x, 50%);
+    right: 0;
+    bottom: 0;
+    height: var(--split-y, 50%);
+    background: color-mix(in srgb, var(--color-warning) 55%, transparent);
+}
+
+.tech-complexity__split {
+    position: absolute;
+    border: 0 dashed var(--chart-axis);
+}
+
+.tech-complexity__split--x {
+    top: 0;
+    bottom: 0;
+    left: var(--split-x, 50%);
+    border-left-width: var(--border-width);
+}
+
+.tech-complexity__split--y {
+    left: 0;
+    right: 0;
+    bottom: var(--split-y, 50%);
+    border-top-width: var(--border-width);
+}
+
+/* The quadrant key: the four corners' names and meanings, two by two as the
+   plot holds them, above it rather than inside it. */
+.tech-complexity__quadrants {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-xs) var(--spacing-lg);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tech-complexity__quadrant {
+    display: grid;
+    gap: var(--spacing-2xs);
+    padding-left: var(--spacing-sm);
+    border-left: var(--border-width-4) solid var(--point-colour);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.tech-complexity__quadrant-name {
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--point-colour);
+}
+
+.tech-complexity__quadrant--deep-leaves {
+    --point-colour: var(--color-error-text);
+}
+
+.tech-complexity__quadrant--hubs {
+    --point-colour: var(--color-text-secondary);
+}
+
+.tech-complexity__quadrant--foundations {
+    --point-colour: var(--color-primary);
+}
+
+.tech-complexity__quadrant--leaves {
+    --point-colour: var(--color-success-text);
+}
+
+/* A point is the dot and its label in one button. The button sits on the dot's
+   centre; the label hangs to its right, or to its left near the right edge. */
+.tech-complexity__point {
+    position: absolute;
+    left: var(--x, 0%);
+    bottom: var(--y, 0%);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+    max-width: var(--room, none);
+    cursor: pointer;
+    transform: translate(-0.5625rem, 50%);
+}
+
+/* A label longer than the room before the next point is cut short, and read
+   whole while its point is hovered, focused or selected. */
+.tech-complexity__label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tech-complexity__point--label-start {
+    flex-direction: row-reverse;
+    transform: translate(calc(-100% + 0.5625rem), 50%);
+}
+
+.tech-complexity__dot {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    box-sizing: border-box;
+    border: var(--border-width-2) solid var(--point-colour);
+    border-radius: var(--border-radius-full);
+    background: var(--point-colour);
+    box-shadow: 0 0 0 var(--border-width-2) var(--color-background-alt);
+}
+
+/* Status is never left to colour: a point not yet adopted is a ring. */
+.tech-complexity__point--hollow .tech-complexity__dot {
+    background: var(--color-background-alt);
+}
+
+.tech-complexity__point:hover,
+.tech-complexity__point--selected {
+    z-index: 2;
+    max-width: none;
+}
+
+.tech-complexity__point:focus-visible .tech-complexity__label {
+    padding: 0 var(--spacing-2xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-raised);
+}
+
+.tech-complexity__point:hover .tech-complexity__label {
+    padding: 0 var(--spacing-2xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-raised);
+    color: var(--color-text-link);
+}
+
+.tech-complexity__point--selected .tech-complexity__label {
+    padding: 0 var(--spacing-2xs);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-raised);
+    color: var(--color-text-link);
+    font-weight: 600;
+}
+
+.tech-complexity__point--selected .tech-complexity__dot {
+    box-shadow: 0 0 0 var(--border-width-2) var(--color-background-alt), 0 0 0 var(--border-width-4) var(--color-text-primary);
+}
+
+.tech-complexity__point:focus-visible {
+    z-index: 2;
+    max-width: none;
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--spacing-2xs);
+}
+
+.tech-complexity__ticks {
+    grid-column: 2;
+    position: relative;
+    margin-right: var(--spacing-lg);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.tech-complexity__tick {
+    position: absolute;
+    top: var(--spacing-xs);
+    left: var(--x, 0%);
+    transform: translateX(-50%);
+}
+
+.tech-complexity__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-complexity__legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.tech-complexity__swatch {
+    width: 0.75rem;
+    height: 0.75rem;
+    box-sizing: border-box;
+    border: var(--border-width-2) solid var(--point-colour);
+    border-radius: var(--border-radius-full);
+    background: var(--point-colour);
+}
+
+.tech-complexity__swatch--hollow {
+    --point-colour: var(--color-text-secondary);
+    background: none;
+}
+
+/* The hues. A quadrant takes the design's; a family the shared family hue its
+   mark sets on the pane root; a layer the band hues in reading order, repeating
+   after six. */
+.tech-complexity__point--deep-leaves,
+.tech-complexity__swatch--deep-leaves { --point-colour: var(--color-error-text); }
+
+.tech-complexity__point--hubs,
+.tech-complexity__swatch--hubs { --point-colour: var(--color-text-secondary); }
+
+.tech-complexity__point--foundations,
+.tech-complexity__swatch--foundations { --point-colour: var(--color-primary); }
+
+.tech-complexity__point--leaves,
+.tech-complexity__swatch--leaves { --point-colour: var(--color-success-text); }
+
+.tech-complexity__point--family,
+.tech-complexity__swatch--family { --point-colour: var(--tech-family, var(--tech-family-other)); }
+
+.tech-complexity__point--layer-1,
+.tech-complexity__swatch--layer-1 { --point-colour: var(--color-band-1); }
+
+.tech-complexity__point--layer-2,
+.tech-complexity__swatch--layer-2 { --point-colour: var(--color-band-2); }
+
+.tech-complexity__point--layer-3,
+.tech-complexity__swatch--layer-3 { --point-colour: var(--color-band-3); }
+
+.tech-complexity__point--layer-4,
+.tech-complexity__swatch--layer-4 { --point-colour: var(--color-band-4); }
+
+.tech-complexity__point--layer-5,
+.tech-complexity__swatch--layer-5 { --point-colour: var(--color-band-5); }
+
+.tech-complexity__point--layer-6,
+.tech-complexity__swatch--layer-6 { --point-colour: var(--color-error-text); }
+
+.tech-complexity__hotspots {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tech-complexity__chain {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: var(--spacing-lg);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+.tech-complexity__pick {
+    width: 100%;
+    padding: var(--spacing-2xs) 0;
+    border: none;
+    background: none;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tech-complexity__hotspot {
+    width: 100%;
+    padding: var(--spacing-2xs) 0;
+    border: none;
+    background: none;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 5rem 1.5rem;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.tech-complexity__hotspot-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tech-complexity__hotspot:hover .tech-complexity__hotspot-name,
+.tech-complexity__pick:hover {
+    color: var(--color-text-link);
+}
+
+.tech-complexity__hotspot--pressed .tech-complexity__hotspot-name,
+.tech-complexity__pick--pressed {
+    color: var(--color-text-link);
+    font-weight: 600;
+}
+
+.tech-complexity__hotspot:focus-visible,
+.tech-complexity__pick:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--spacing-2xs);
+}
+
+.tech-complexity__bar {
+    height: 0.375rem;
+    overflow: hidden;
+    border-radius: var(--border-radius-full);
+    background: var(--chart-track);
+}
+
+.tech-complexity__bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+}
+
+.tech-complexity__bar-fill--deep-leaves {
+    background: var(--color-error-text);
+}
+
+.tech-complexity__bar-fill--foundations {
+    background: var(--color-primary);
+}
+
+.tech-complexity__hotspot-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tech-complexity__companion {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+/* The inspector: the selected technology beside the list. */
+.tech-inspector {
+    display: grid;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.tech-inspector__head {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.tech-inspector__kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.tech-inspector__title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-xl);
+}
+
+.tech-inspector__lede,
+.tech-inspector__none {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.tech-inspector__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-sm);
+}
+
+.tech-inspector__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    gap: var(--spacing-sm);
+    margin: 0;
+}
+
+.tech-inspector__facts > div {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.tech-inspector__facts dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-inspector__facts dd {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+    font-variant-numeric: tabular-nums;
+}
+
+.tech-inspector__relations {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.tech-inspector__relations h4 {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tech-inspector__chips,
+.tech-inspector__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+/* A type lens: the section a technology's type chooses, in the inspector and on
+   each card of the Type lenses board. */
+.tech-lens {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.tech-lens__heading {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.tech-lens__rows {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin: 0;
+}
+
+.tech-lens__row {
+    display: grid;
+    grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
+    gap: var(--spacing-sm);
+    align-items: baseline;
+}
+
+.tech-lens__row dt {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-lens__row dd {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+.tech-lens__group {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, max-content) minmax(0, 1fr);
+    align-items: baseline;
+    gap: var(--spacing-xs);
+}
+
+.tech-lens__layer {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-lens__chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+/* A long package id wraps inside its card rather than pushing the board sideways. */
+.tech-lens__chips > * {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+}
+
+/* The Type lenses board: a card per type in use, then the lens-per-type table. */
+.tech-lenses {
+    display: grid;
+    gap: var(--spacing-lg);
+}
+
+.tech-lenses__lede {
+    margin: 0;
+    max-width: 48rem;
+    color: var(--color-text-secondary);
+}
+
+.tech-lenses__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--spacing-md);
+}
+
+.tech-lens-card {
+    align-content: start;
+}
+
+/* The shared selection's card: the Overview's selected-row treatment — a raised
+   surface and a rule on the leading edge — with "Selected" in its kicker and
+   aria-current on the card, so colour is never the only carrier. */
+.tech-lens-card--selected {
+    background: var(--color-background-raised);
+    box-shadow: inset var(--border-width-4) 0 0 var(--color-primary);
+}
+
+.tech-lens-card__selected {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tech-lens-card__body {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.tech-lens-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+}
+
+.tech-lens-card__kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.tech-lens-card__title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.tech-lens-card__facts {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.tech-lenses__heading {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+}
+
+.tech-lenses__table {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.tech-lenses__types,
+.tech-lenses__reads {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-stack__section > .folder-devbook {
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background));
+    box-shadow: var(--shadow-md);
+}
+
+.folder-devbook__nav,
+.devbook-chapters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+/* A C4 view a chapter embeds as ![…](c4:<key>), drawn where the image was. A block
+   inside the paragraph, the full width of the chapter, drawn straight on the page
+   with no panel behind it; the diagram's inline host keeps the picture's own aspect ratio. */
+.devbook-c4-embed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: var(--spacing-sm) 0;
+}
+
+/* The full width includes the strip an annotated block keeps clear for its corner
+   controls (.md-block--affordance): a picture loses more to that strip than a line
+   of prose does, and the controls float over the diagram's empty corner. */
+.md-block--affordance:has(> .md-p > .devbook-c4-embed) {
+    padding-inline-end: 0;
+}
+
+/* An image view's generated file that could not be read: said in the picture's place. */
+.devbook-c4-embed__missing {
+    color: var(--color-text-secondary);
+    font-style: italic;
+}
+
+.devbook-c4-embed__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    color: var(--color-text-secondary);
+    font-size: 0.85em;
+}
+
+.devbook-c4-insert {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    background: var(--color-background-alt);
+}
+
+.devbook-c4-insert__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.devbook-c4-insert__caption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-top: var(--border-width) solid var(--color-border);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+}
+
+.devbook-c4-insert__title {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.devbook-c4-insert__badge {
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--border-radius-full);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    font-size: var(--font-size-2xs);
+    font-weight: 600;
+}
+
+.devbook-c4-insert__canvas {
+    padding: var(--spacing-md);
+    background: var(--color-background);
+    overflow-x: auto;
+}
+
+.devbook-c4-insert__open {
+    border: 0;
+    background: transparent;
+    color: var(--color-text-link);
+    font: inherit;
+    cursor: pointer;
+}
+
+.devbook-c4-insert__open:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+/* Where an ADR or a TDR lands on the model, beside the record on the architecture
+   surface (the design's ADR screen). A column of its own beside the chapter, which keeps
+   scrolling on its own; in a narrow pane it goes under the chapter, capped so the
+   chapter still has the room. */
+.arc42-devbook-layout--record {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+    align-items: start;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model {
+    flex: 0 0 20rem;
+    max-height: 100%;
+    overflow: auto;
+}
+
+@container devbook-stack (max-width: 48rem) {
+    .arc42-devbook-layout--record {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record {
+        flex-direction: column;
+    }
+
+    .devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model {
+        flex: 0 1 auto;
+        max-height: 40%;
+    }
+}
+
+.devbook-record-model {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    min-width: 0;
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+    box-sizing: border-box;
+}
+
+.devbook-record-model__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.devbook-record-model__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+}
+
+.devbook-record-model__heading {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
+.devbook-record-model__label {
+    margin: var(--spacing-xs) 0 0;
+    font-size: var(--font-size-xs);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+}
+
+.devbook-record-model__note {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+}
+
+.devbook-record-model__note b {
+    color: var(--color-text-primary);
+}
+
+.devbook-record-model__open {
+    border: 0;
+    background: transparent;
+    color: var(--color-text-link);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.devbook-record-model__map {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding: var(--spacing-sm);
+    list-style: none;
+    border: var(--border-width) dashed var(--color-border-strong);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+}
+
+.devbook-record-model__tile {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 3rem;
+    padding: var(--spacing-sm) var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    font-size: var(--font-size-xs);
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.devbook-record-model__tile-button {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 0;
+    text-align: center;
+}
+
+.devbook-record-model__tile-button:focus-visible,
+.devbook-record-model__open:focus-visible,
+.devbook-record-model__citation:focus-visible,
+.devbook-record-model__chip:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.devbook-record-model__role {
+    color: var(--color-primary);
+}
+
+/* Decides: ringed in the primary colour and set bold. Touches: a plain tile with
+   its word in the primary colour. Outside: dimmed. */
+.devbook-record-model__tile--decides {
+    border: 2px solid var(--color-primary);
+    background: var(--color-background-raised);
+    font-weight: 600;
+}
+
+.devbook-record-model__tile--decides .devbook-record-model__role {
+    font-weight: 400;
+    color: var(--color-primary-light);
+}
+
+.devbook-record-model__tile--outside {
+    border-color: var(--color-background-raised);
+    background: var(--color-background);
+    color: var(--color-text-disabled);
+}
+
+.devbook-record-model__beyond--decides {
+    font-weight: 600;
+    color: var(--color-text-primary);
+}
+
+.devbook-record-model__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-record-model__citations {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-record-model__chip {
+    font: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    max-width: 14rem;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-raised);
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+}
+
+.devbook-record-model__chip--proposed {
+    border: var(--border-width) dashed var(--color-border-strong);
+    background: transparent;
+    color: var(--color-text-primary);
+}
+
+.devbook-record-model__chip-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.devbook-record-model__number {
+    font-family: var(--font-family-mono);
+    color: var(--color-text-secondary);
+}
+
+.devbook-record-model__chip .devbook-record-model__number {
+    color: inherit;
+}
+
+/* A guideline ADR numbers from 0001 as a local one does: the word before its number
+   tells the two apart without relying on colour. */
+.devbook-record-model__scope {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.devbook-record-model__citation {
+    border: 0;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    display: flex;
+    gap: var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background);
+    font-size: var(--font-size-sm);
+    text-align: left;
+}
+
+.devbook-record-model__facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+.devbook-record-model__facts dt {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
+.devbook-record-model__facts dd {
+    margin: 0;
+}
+
+.devbook-record-model__ladder {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-xs);
+}
+
+.devbook-record-model__rung {
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-secondary);
+}
+
+.devbook-record-model__rung--current {
+    border-color: var(--color-primary);
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.folder-devbook__nav-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-link);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.folder-devbook__nav-link:hover,
+.folder-devbook__nav-link:focus-visible {
+    border-color: var(--color-primary);
+    color: var(--color-text-primary);
+    outline: none;
+}
+
+.devbook-stack__section > .folder-devbook {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: var(--spacing-md);
+}
+
+.devbook-stack__section > .instructions-devbook,
+.devbook-stack__section > .folder-devbook--chapter {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   Technology Clusters
+   --------------------------------------------------------------------------
+   The whole stack by layer, as the design's Clusters board: a map of buttons
+   and lines on a stage beside a side panel.
+   .devbook/domain/devbook/features.md#technology-view
+
+   Every position is set inline, in percent of the stage, by
+   TechnologyClustersLayout; the stage keeps the layout's aspect ratio, so a
+   line's angle holds at any width. A line is a border on a box turned about
+   its left end.
+
+   The type families take the pane's family hues (.tech-devbook-pane); a
+   technology not adopted is hollow, so status never rests on colour alone. What
+   it sits on is gold, what uses it the palette's blue, chart-category-5.
+   -------------------------------------------------------------------------- */
+
+.tech-clusters {
+    --tech-clusters-sits-on: var(--chart-series);
+    --tech-clusters-used-by: var(--chart-category-5);
+    /* The open layer's surface: the halo, and the backing of the family headings
+       drawn on it, which must match it to hide a line and nothing else. */
+    --tech-clusters-halo-surface: var(--color-background-alt);
+    display: grid;
+    gap: var(--spacing-sm);
+    align-content: start;
+    padding-top: var(--spacing-md);
+}
+
+/* Where you are: Back, All layers › layer › technology, then the trail. */
+.tech-clusters__crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.tech-clusters__back,
+.tech-clusters__crumb {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+    padding: 0 var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    cursor: pointer;
+}
+
+.tech-clusters__back:disabled {
+    color: var(--color-border);
+    cursor: default;
+}
+
+.tech-clusters__sep {
+    color: var(--color-border-strong);
+}
+
+.tech-clusters__here {
+    padding: 0 var(--spacing-xs);
+    color: var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tech-clusters__trail-label {
+    margin-left: var(--spacing-md);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tech-clusters__trail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.tech-clusters__trail-step {
+    min-height: 1.75rem;
+    padding: 0 var(--spacing-sm);
+    border: var(--border-width) solid var(--color-background-raised);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.tech-clusters__trail-step--current {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+}
+
+.tech-clusters__hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+}
+
+.tech-clusters__muted {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-normal);
+}
+
+/* The map beside its companion; the companion goes under the map in a narrow pane. */
+.tech-clusters__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem);
+    gap: var(--spacing-md);
+    align-items: start;
+}
+
+@container (max-width: 60rem) {
+    .tech-clusters__body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.tech-clusters__map {
+    overflow-x: auto;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background);
+}
+
+.tech-clusters__stage {
+    position: relative;
+    width: 100%;
+    min-width: 40rem;
+    overflow: hidden;
+    font-size: var(--font-size-xs);
+}
+
+.tech-clusters__stage > *,
+.tech-clusters__stage > .tech-clusters__cluster-group > *,
+.tech-clusters__stage > .tech-clusters__family > * {
+    position: absolute;
+    box-sizing: border-box;
+}
+
+/* A cluster's controls and a family's heading and pills are grouped for assistive
+   technology only: the group draws no box, so each control keeps the place on the
+   stage the layout gave it. */
+.tech-clusters__stage > .tech-clusters__cluster-group,
+.tech-clusters__stage > .tech-clusters__family {
+    display: contents;
+}
+
+/* Above the lines, and backed by the halo's own surface, so a line running under a
+   family's name never crosses its words. */
+.tech-clusters__family-heading {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-right: var(--spacing-xs);
+    background: var(--tech-clusters-halo-surface);
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+.tech-clusters__line {
+    height: 0;
+    border-top-style: solid;
+    border-top-color: var(--color-background-raised);
+    transform-origin: 0 50%;
+    pointer-events: none;
+}
+
+.tech-clusters__line--link {
+    border-top-color: var(--color-border-strong);
+}
+
+.tech-clusters__line--sits-on {
+    border-top-color: var(--tech-clusters-sits-on);
+}
+
+.tech-clusters__line--used-by {
+    border-top-color: var(--tech-clusters-used-by);
+}
+
+.tech-clusters__line--dashed {
+    border-top-style: dashed;
+}
+
+.tech-clusters__tally {
+    min-width: 1.5rem;
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-raised);
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-bold);
+    line-height: 1.5rem;
+    text-align: center;
+    pointer-events: none;
+}
+
+.tech-clusters__tally--link {
+    min-width: 2rem;
+    min-height: 1.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: var(--border-width) solid var(--color-border);
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+    font-weight: var(--font-weight-normal);
+    line-height: 1;
+}
+
+.tech-clusters__tally--sits-on {
+    background: var(--tech-clusters-sits-on);
+    color: var(--color-text-inverse);
+}
+
+.tech-clusters__tally--used-by {
+    background: var(--tech-clusters-used-by);
+    color: var(--color-text-inverse);
+}
+
+.tech-clusters__cluster {
+    padding: 0;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-alt);
+    box-shadow: 0 0 4.5rem color-mix(in srgb, var(--color-primary) 10%, transparent);
+    cursor: pointer;
+}
+
+.tech-clusters__cluster:hover,
+.tech-clusters__satellite:hover {
+    border-color: var(--color-border-strong);
+}
+
+.tech-clusters__cluster:focus-visible,
+.tech-clusters__dot--button:focus-visible,
+.tech-clusters__satellite:focus-visible,
+.tech-clusters__pill:focus-visible,
+.tech-clusters__back:focus-visible,
+.tech-clusters__crumb:focus-visible,
+.tech-clusters__trail-step:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 3px;
+}
+
+.tech-clusters__cluster-name {
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tech-clusters__satellite-name {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tech-clusters__satellite {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+}
+
+.tech-clusters__satellite--sits-on {
+    border: var(--border-width-2) solid var(--tech-clusters-sits-on);
+}
+
+.tech-clusters__satellite--used-by {
+    border: var(--border-width-2) solid var(--tech-clusters-used-by);
+}
+
+.tech-clusters__satellite--dimmed,
+.tech-clusters__satellite-name--dimmed {
+    opacity: 0.5;
+}
+
+.tech-clusters__halo {
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 1.75rem;
+    background: var(--tech-clusters-halo-surface);
+    box-shadow: 0 0 7.5rem color-mix(in srgb, var(--color-primary) 8%, transparent);
+}
+
+.tech-clusters__halo-title {
+    overflow: hidden;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.tech-clusters__pill {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: 0 var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tech-clusters__pill-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.tech-clusters__pill--selected {
+    border: var(--border-width-2) solid var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    font-weight: var(--font-weight-semibold);
+}
+
+.tech-clusters__pill--sits-on {
+    border: var(--border-width-2) solid var(--tech-clusters-sits-on);
+}
+
+.tech-clusters__pill--used-by {
+    border: var(--border-width-2) solid var(--tech-clusters-used-by);
+}
+
+/* Dimmed by its edge and its dot, never by its text, which stays readable. */
+.tech-clusters__pill--dimmed {
+    border-color: var(--color-background-raised);
+    background: var(--color-background);
+    color: var(--color-text-secondary);
+}
+
+.tech-clusters__pill--dimmed .tech-clusters__dot {
+    opacity: 0.45;
+}
+
+/* A dot: filled in its family's hue when adopted, a ring of it when not. */
+.tech-clusters__dot {
+    display: inline-block;
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    box-sizing: border-box;
+    border: var(--border-width-2) solid var(--tech-family, var(--tech-family-other));
+    border-radius: var(--border-radius-full);
+    background: var(--tech-family, var(--tech-family-other));
+    pointer-events: none;
+}
+
+.tech-clusters__dot--hollow {
+    background: transparent;
+}
+
+/* On All layers a dot is a button of its own, pressed to open its layer on it.
+   The dot fills 0.8 of its cell (TechnologyClustersLayout.DotFill), so a
+   transparent square centred on it grows the press area back to the whole cell —
+   1.25 times the dot's border box — and no further: press areas tile without
+   overlapping a neighbour's. Where a cell is under 24px, the companion's layer
+   and technology lists are the equivalent control WCAG 2.5.8 allows. */
+.tech-clusters__dot--button {
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.tech-clusters__dot--button::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc((100% + 2 * var(--border-width-2)) * 1.25);
+    height: calc((100% + 2 * var(--border-width-2)) * 1.25);
+    transform: translate(-50%, -50%);
+}
+
+.tech-clusters__dot--selected {
+    outline: var(--border-width-2) solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* The companion: the layers, or the open layer's technologies, as a list. */
+.tech-clusters__side {
+    min-width: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+    align-content: start;
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+}
+
+/* The inspector is the side panel's own content here, so the panel's frame is
+   the only one drawn. */
+.tech-clusters__side > .tech-inspector {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-wrap: anywhere;
+}
+
+.tech-clusters__side > .tech-inspector > * {
+    min-width: 0;
+}
+
+.tech-clusters__side-head {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.tech-clusters__kicker {
+    margin: 0;
+    color: var(--color-primary);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tech-clusters__kicker code {
+    font-family: var(--font-family-mono);
+    font-weight: var(--font-weight-normal);
+    text-transform: none;
+}
+
+.tech-clusters__side-title {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-2xl);
+}
+
+.tech-clusters__list-heading {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.tech-clusters__list {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tech-clusters__row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0 var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tech-clusters__row:hover {
+    border-color: var(--color-border);
+}
+
+.tech-clusters__row--selected {
+    border-color: var(--color-primary);
+}
+
+.tech-clusters__row-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tech-clusters__row-figure {
+    min-width: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.tech-clusters__legend {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--spacing-xs) var(--spacing-sm);
+    margin: 0;
+    padding: var(--spacing-sm) 0 0;
+    list-style: none;
+    border-top: var(--border-width) solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.tech-clusters__legend li {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+/* The inspector names each related technology's layer in Clusters. */
+.tech-inspector__layer {
+    margin-left: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+/* The `folder-*` family is the document-folder view — one view for `.design`
+   and `.ai`, told which folder it is drawing — so nothing below names a folder;
+   the token strip is the exception and keeps its `design-` prefix because only a
+   design file writes a Token table.
+
+   A selected chapter is a file, and a file scrolls in the file view. The
+   pane stops at the section's height and every wrapper between it and the file
+   view stops growing, so the one scrollbar left on that edge is the body's own.
+   Only for a chapter: the folder overview is a stack of documents with no file
+   view under it, and capping that would clip the folder against a height nobody
+   would be able to scroll. */
+.folder-devbook--chapter .folder-devbook__documents,
+.folder-devbook--chapter .folder-document {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The metadata strip above it is as tall as it is, so the file view takes what
+   is left rather than the parent's full height: height:100% is what a fill view
+   asks for when it is the only child, and next to a sibling it is a request for
+   more room than there is — which the column then answers by squeezing the file
+   to nothing. */
+.folder-devbook--chapter .file-view--fill {
+    flex: 1 1 auto;
+    min-height: 12rem;
+    height: auto;
+}
+
+.devbook-stack__section > .tech-devbook-pane {
+    max-height: 100%;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* Instructions hands its scrollbar over the same way, except the file view is
+   the document: asked to fill, it takes the panel's height and scrolls its own
+   body. It used to stop at a fraction of the viewport
+   instead, which made the panel taller than the section that was already
+   scrolling it and put two scrollbars on the same edge. */
+.instructions-devbook__repository {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The tab strip stands in the middle of that chain, so it has to pass the height
+   through rather than grow with what is inside it. Without these three rules the
+   panel takes its content's full height, the pane clips at the section's height
+   with `overflow: hidden`, and the bottom of a long file is unreachable - two
+   thirds of `copilot-instructions.md` was, and a third of the comparison table.
+
+   Scoped to this panel rather than added to `.tabs` itself: the library's tab
+   strip is used by surfaces that are not inside a capped column, and giving it a
+   flex column by default would change every one of them to fix this one. The
+   technology pane threads the same three rules the same way for the same
+   reason. */
+.instructions-devbook__repository > .tabs {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.instructions-devbook .tabs__panels {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.instructions-devbook .tabs__panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* The comparison is the panel's whole content, so it takes the height and
+   scrolls itself - the table is longer than the pane whenever the folder has
+   more than a handful of files in it. */
+.instructions-devbook .instruction-reach {
+    flex: 1 1 auto;
+}
+
+.instructions-devbook .instructions-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* The document list is navigation beside the file, so it scrolls itself rather
+   than growing the panel past the file it sits next to. */
+.instructions-devbook .instructions-list {
+    min-height: 0;
+    overflow: auto;
+}
+
+/* The change proposals the person decides (local ADR 0058 §7): one row each,
+   its state and decisions, then Approve and Accept. */
+.devbook-proposals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    overflow: auto;
+}
+
+.devbook-proposals__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devbook-proposals__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.devbook-proposals__summary {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: baseline;
+}
+
+.devbook-proposals__decision {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-proposals__actions {
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+/* Stacked, the arrangement above has nothing to stand on: the section stops
+   scrolling and every panel grows with its content, so a panel that clips at the
+   section's height would clip against a height nobody set. Instructions withdraws
+   it and takes its own cap back instead — filling a pane that has no height means
+   the body stretches to the whole file, and then the only thing between a reader
+   and the end of it is a shell that does not scroll.
+
+   Later in the stylesheet than the step it answers, and deliberately: a media
+   query adds no specificity, and the rules above are no less specific than these.
+   Same reason the arc42 rules sit where they do. */
+@media (max-width: 72rem) {
+    .devbook-stack__section > .instructions-devbook,
+    .instructions-devbook__repository {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .instructions-devbook .file-view__body {
+        max-height: min(72vh, 52rem);
+    }
+}
+
+.devbook-stack__body--without-menu .tech-devbook-pane {
+    width: 100%;
+    max-width: none;
+}
+
+/* The app's own "open this folder" button. It shares its look with the shared
+   TreeView's `devbook-menu__open-vscode`, which components.css owns. */
+.devbook-folder-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    min-height: 2rem;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+}
+
+.devbook-folder-open:hover:not(:disabled),
+.devbook-folder-open:focus-visible {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 24%, transparent);
+    outline: none;
+}
+
+.devbook-folder-open:disabled {
+    cursor: default;
+    opacity: 0.58;
+}
+
+.devbook-folder-open-error {
+    margin: 0;
+}
+
+.folder-devbook,
+.folder-devbook__documents,
+.folder-document,
+.folder-section,
+.arc42-devbook-layout,
+.tech-devbook-pane {
+    display: grid;
+    gap: var(--spacing-md);
+}
+
+/* The folder overview renders its documents' blocks straight into the page, and
+   is the one knowledge view that does: every other one puts the file through the
+   file view, whose body is a scroll box and so is never wider than the pane it is
+   in. Without one of its own, the widest thing in a `.design` file sets the width
+   of the whole Devbook pane — a table, or a code span like
+   `DesignTokenTests.Every_colour_the_library_declares_matches_the_value_in_dotdesign`,
+   which has nowhere to break and is twice the docked pane. Each subject scrolls
+   its own overflow instead, which is the answer the file view already gives this
+   same content one level down; the tracks are told they may shrink, because a
+   grid track floors at its content's minimum otherwise and the scroll box would
+   never get the chance. */
+.folder-devbook__documents,
+.folder-document,
+.folder-section {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.folder-section {
+    overflow-x: auto;
+}
+
+.folder-section__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+/* The folder view's document header stacks instead of splitting. It holds the file's
+   path and then the file's own metadata record, and the record already draws the
+   name with the status held to the right edge of its line — the split this
+   header used to make is now made one level down, inside
+   `.devbook-record__headline`, where the two things sharing the line share a
+   parent. Laid out as two rows so the path stays the eyebrow above the name it
+   has always been. */
+.folder-document__header {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+/* A heading handed to a knowledge record arrives with the block margins it has
+   as a block of its own, and left alone they push the status off the line the
+   record exists to share. The shared stylesheet resets the markdown heading the
+   file view hands over; these are the folder view's own `h3` and `h4`. */
+.folder-document__header h3,
+.folder-section__header h4,
+.folder-section__record h4 {
+    margin: 0;
+}
+
+/* .devbook-document__path was here until the architecture panel handed the
+   chapter's path to the file view's own header, which sets it as a path rather
+   than as an eyebrow — monospaced and right-aligned, because a reader checks one
+   segment of a path instead of reading it. Nothing renders the class now. */
+.folder-document__file {
+    margin: 0 0 var(--spacing-xs);
+    color: var(--color-primary-light);
+    font-size: var(--font-size-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* .folder-devbook__source and .folder-document__summary were here until the
+   design pane stopped introducing itself: the first printed an absolute folder
+   path above the document, and the second reprinted the file's opening sentences
+   just above the file. Nothing renders either class now. */
+
+.design-token-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--spacing-sm);
+}
+
+/* .devbook-document was a card here until the architecture chapter moved into
+   the file view, which draws its own edge. The article stayed — it is the scroll
+   container the Devbook stack sizes and the anchor the Devbook menu jumps to
+   — but it always holds a file view now, so a card here is a card around a card. */
+.design-token,
+.folder-section {
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+}
+
+.design-token__name,
+.design-token__value {
+    font-family: var(--font-family-mono);
+}
+
+/* .devbook-pane__summary was here until the architecture panel gave up the
+   ADR/TDR, diagram and heading counts it drew above the file. Each is a fact the
+   file view now reads from the file itself — the decision records carry their
+   state, the diagrams are drawn where their fences are — so a strip of totals
+   above it was the file summarised a second time. Nothing renders the class now. */
+
+/* .devbook-outline was here until the architecture panel gave up the chapter
+   outline strip it drew above the file. The headings it listed are in the body
+   the file view now renders, in the order the author wrote them, so a strip of
+   them above it was the file's headings read a second time. Nothing renders the
+   class now. */
+.devbook-table-wrap {
+    overflow: auto;
+}
+
+.instructions-layout {
+    display: grid;
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+.instructions-layout--document-only {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.instructions-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.instructions-list__item {
+    font: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    text-align: left;
+    background: var(--color-background);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-sm);
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.instructions-list__item:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+}
+
+.instructions-list__item:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.instructions-list__item--active {
+    color: var(--color-text-primary);
+    border-color: var(--color-primary);
+    background: rgba(242, 193, 78, 0.1);
+}
+
+.instructions-list__title {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
+.instructions-list__meta,
+.instruction-doc__meta {
+    color: var(--color-text-disabled);
+    font-size: var(--font-size-xs);
+}
+
+.instruction-doc {
+    min-width: 0;
+    background: var(--color-background);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+}
+
+.instruction-doc__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.instruction-doc__title {
+    font-size: var(--font-size-base);
+}
+
+.instruction-doc__header code {
+    color: var(--color-text-disabled);
+    overflow-wrap: anywhere;
+}
+
+.instruction-doc__content {
+    margin: 0;
+    padding: var(--spacing-md);
+    max-height: min(72vh, 52rem);
+    overflow: auto;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+    white-space: pre-wrap;
+}
+
+.instruction-doc__content > :first-child {
+    margin-top: 0;
+}
+
+.instruction-doc__content > :last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 720px) {
+    .instruction-doc__header {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .instructions-layout {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+/* --- Instruction reach --------------------------------------------------- */
+/*
+  The second reading of the instructions folder: one row per file, one column
+  per assistant. It scrolls on its own rather than growing the pane, the same
+  as the document beside it — the set is thirty-odd files and the tab strip
+  above has to stay reachable.
+*/
+.instruction-reach {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-height: 0;
+    overflow: auto;
+}
+
+.instruction-reach__intro {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: 1.5;
+}
+
+/* A path is a machine string the reader is checking one segment of, so it takes
+   the monospace every other path on this surface takes.
+
+   It wraps, against the table's own nowrap. These are the longest strings in the
+   table by a wide margin, and holding them on one line pushed the table past its
+   scroll box on a narrow window — which then scrolled the file name out of view
+   exactly when the reader was looking at the badges it names. Wrapping keeps the
+   table inside the box instead, so the identity column stays put. Normal weight,
+   because it is a row header for structure and not for emphasis.
+
+   Qualified by the table's own cell selector on purpose. The shared table holds
+   every cell on one line — right for the dashboards it was built for, where a
+   cell is a number or a name — and `.data-table__table th` outranks a bare class,
+   so the unqualified rule lost the cascade and nothing wrapped at all. This is a
+   deliberate override of that default for one column, not a second opinion about
+   the table. */
+.data-table__table th.instruction-reach__file {
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    font-weight: 400;
+    white-space: normal;
+    /* `anywhere` and not `break-word`, which was tried and reverted. Only
+       `anywhere` lets the cell report a small min-content width, and that is what
+       lets the table fit its box: measured at a 900px window, `anywhere` gives
+       814px against an 814px box, and `break-word` holds the column at the
+       longest unbreakable segment — 402px — and puts 144px back outside the
+       scroll box. The cost is that a path occasionally breaks mid-segment
+       (`storybo` / `ok.instructions.md`) instead of at a separator. Losing the
+       fit costs the reader the file name exactly while they read its badges;
+       an ugly break costs them nothing they cannot read straight through. */
+    overflow-wrap: anywhere;
+    min-width: 14rem;
+}
+
+/* The globs a conditional reading is conditional on, under the badge that says
+   it is conditional. Quieter than the badge, because the reader wants the
+   verdict first and the scope only when the verdict surprises them. */
+.instruction-reach__scope {
+    display: block;
+    margin-top: var(--spacing-2xs);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+/* The rows the view exists to surface, marked down the edge rather than washed
+   in a tint: the two badges in the row already carry the colour, and a tinted
+   row behind them would be a third thing competing to say the same fact. */
+.instruction-reach__row--one-sided > :first-child {
+    box-shadow: inset 2px 0 0 var(--color-primary);
+}
+
+/* The three measures, stacked in one cell rather than spread over three columns.
+   They are one fact about one file read at three resolutions, and three columns
+   of numbers would triple the table's width to say it. */
+.instruction-reach__size {
+    font-variant-numeric: tabular-nums;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+}
+
+/* The estimate, quieter than the two measurements above it. A reader should be
+   able to see at a glance which of the three numbers is a guess. */
+.instruction-reach__estimate {
+    color: var(--color-text-disabled);
+}
+
+.instruction-reach__totals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.instruction-reach__totals-title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-primary);
+}
+
+/* Both cautions the numbers need, next to the numbers. Small, because a reader
+   reads this once and then knows it; present, because the alternative is a
+   figure that invites a comparison it cannot support. */
+.instruction-reach__caveat {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    line-height: 1.5;
+}
+
+/* The window block. The two bars are the comparison, so they sit directly under
+   each other with nothing between them to read across. */
+.instruction-reach__window {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-xs);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+/* The title and the window picker on one line: the picker changes what every
+   percentage below it means, so it belongs with the heading rather than
+   somewhere the reader finds afterwards. */
+.instruction-reach__window-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* A hairline between the bands. The library's ramp is four tints of one hue, and
+   measured against each other two adjacent tints come out at 1.44:1 - under the
+   3:1 a non-text boundary needs, so the joins were invisible at 1x and the bar
+   read as one solid band. The separator is the app background rather than the
+   pane it sits on - a shade darker than the surface behind the bar, which reads
+   as a cut rather than as a seam, and costs no second hue either way.
+
+   Only a separator. A minimum width per band was the other option and was not
+   taken: widening a band that is genuinely 0.2% of the window would misstate the
+   one number this whole surface exists to state honestly. A band too small to
+   see is the finding, not a rendering fault. */
+.instruction-reach__window .metric-breakdown-bar__segment + .metric-breakdown-bar__segment {
+    border-left: var(--border-width) solid var(--color-background);
+}
+
+/* The machine's own contribution, kept visually apart from the repository's.
+   A reader has to be able to tell at a glance which half of the figure they
+   could change by editing a file in this repo and which half they could only
+   change on their own laptop. */
+.instruction-reach__machine {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding-top: var(--spacing-xs);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.instruction-reach__picker {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    align-items: flex-start;
+}
+
+.instruction-reach__picker-toggle {
+    background: transparent;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    font-size: var(--font-size-sm);
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    text-align: left;
+}
+
+.instruction-reach__picker-toggle--open {
+    border-color: var(--color-primary-dark);
+    color: var(--color-primary-light);
+}
+
+/* The paths currently being asked about. Each one is its own badge and its own
+   way out, because the set is built a file at a time and unpicking one should
+   not mean starting the selection again. */
+.instruction-reach__picked {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+/* The tree is the whole repository, so it scrolls in a box of its own rather
+   than pushing the table it exists to change off the bottom of the pane. */
+.instruction-reach__tree {
+    max-height: 20rem;
+    overflow: auto;
+    width: 100%;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-2xs);
+}
+
+/* --------------------------------------------------------------------------
+   Devbook atlas
+   --------------------------------------------------------------------------
+   The map over a devbook folder, or over all of them. It takes the section
+   body when it is open, so it is a column that fills the room and clips: the
+   map fits and the list inside it scrolls.
+   -------------------------------------------------------------------------- */
+
+.devbook-atlas {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.devbook-atlas__header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.devbook-atlas__heading {
+    display: grid;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.devbook-atlas__heading h3 {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
+}
+
+.devbook-atlas__kicker {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.devbook-atlas__summary {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-atlas > .graph-atlas {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+/* Layout containment makes the takeover the box a fixed child is placed in, so
+   a selection's detail sheet opens over the takeover and above everything that
+   floats on the map, not over the shell. */
+.lobes-atlas {
+    --lobes-atlas-inset: var(--spacing-md);
+    --lobes-atlas-target: 44px;
+    --lobes-atlas-side: 16.375rem;
+    --lobes-atlas-glass: color-mix(in srgb, var(--color-background) 82%, transparent);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    contain: layout;
+}
+
+.lobes-atlas__lead {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm) var(--spacing-md);
+    min-width: 0;
+}
+
+/* The heading keeps to half the row at most; a longer headline ends in an
+   ellipsis rather than running under the controls. */
+.lobes-atlas__heading {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    max-width: 50%;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+    letter-spacing: 0.08em;
+}
+
+.lobes-atlas__title {
+    flex: none;
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.lobes-atlas__headline {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* With no map yet, whose atlas is waiting: the library's Brain badge
+   (badge--brain), set in the body face rather than the heading's spaced mono. */
+.lobes-atlas__subject {
+    flex: none;
+    font-family: var(--font-family-base);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: normal;
+}
+
+.lobes-atlas__dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-band-2);
+}
+
+.lobes-atlas__dot--devbook {
+    background: var(--color-primary);
+}
+
+.lobes-atlas__dot--ghost {
+    background: var(--color-text-secondary);
+}
+
+.lobes-atlas__controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.lobes-atlas__tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+/* The chips keep one row and scroll sideways rather than wrap: a scope chip per
+   devbook in All outgrows any row. The padding, taken back by the margin, keeps
+   a focused chip's ring clear of the scrolling edge. */
+.lobes-atlas__chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--spacing-2xs);
+    max-width: calc(100% + 2 * var(--spacing-xs));
+    margin: calc(-1 * var(--spacing-xs));
+    padding: var(--spacing-xs);
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.lobes-atlas__chip {
+    flex: none;
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.06em;
+}
+
+/* The panel's one disclosure, the library's fold: only a narrow window folds
+   the panel and the card into a sheet, so over the map it is not there at all.
+   Its trigger is a full-width row naming the panel and the card it opens. */
+.lobes-atlas__sheet-toggle {
+    display: none;
+}
+
+.lobes-atlas__sheet-toggle .fold__trigger {
+    width: 100%;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
+}
+
+.lobes-atlas__sheet-toggle-title {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.lobes-atlas__sheet-toggle-sub {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* The sheet holds the two boxes, the panel's list over the scope card. Only a
+   window too short even for two rows and the card scrolls it as a whole, so the
+   card is never cut off out of reach. */
+.lobes-atlas__sheet {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* The panel's own box: its title and its rows. The rows scroll before anything
+   else does. The panel scrolled as a whole until the live QA pass found the
+   scope card's one action under its fold at 1440 x 900; the title and the card
+   now keep their height and the list gives way, down to two rows: the box's
+   floor is the title, two rows and its padding, and below its content height
+   it clips rather than letting the rows run out over the card. */
+.lobes-atlas__legend {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-height: calc(2 * 44px + var(--spacing-2xs) + 2 * var(--spacing-xs) + 2.75rem);
+    overflow: hidden;
+    padding: var(--spacing-sm) var(--spacing-xs) var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--lobes-atlas-glass);
+    backdrop-filter: blur(6px);
+}
+
+.lobes-atlas__panel-title {
+    flex: none;
+    margin: 0 0 0 var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-medium);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+/* The padding keeps a focused row's ring, 2 px out and 2 px wide, clear of
+   the scrolling edge. The floor is two rows. */
+.lobes-atlas__rows {
+    display: grid;
+    flex: 0 1 auto;
+    align-content: start;
+    gap: var(--spacing-2xs);
+    min-height: calc(2 * 44px + var(--spacing-2xs) + 2 * var(--spacing-xs));
+    margin: 0;
+    padding: var(--spacing-xs);
+    overflow-y: auto;
+    list-style: none;
+}
+
+.lobes-atlas__row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    width: 100%;
+    min-height: 44px;
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border: 0;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.lobes-atlas__row:hover {
+    background: var(--color-background-alt);
+}
+
+/* A region row is a toggle: pressed while the region is drawn, faded while it
+   is hidden. A scope row in All is a plain button and never fades. */
+.lobes-atlas__row[aria-pressed="false"] {
+    opacity: 0.45;
+}
+
+.lobes-atlas__swatch {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    background: var(--color-primary);
+}
+
+.lobes-atlas__swatch--brain {
+    border-radius: 50%;
+    background: var(--color-band-2);
+}
+
+.lobes-atlas__swatch--ghost {
+    border: 1.5px dashed var(--color-text-secondary);
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.lobes-atlas__row-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.lobes-atlas__row-name {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.04em;
+}
+
+.lobes-atlas__row-sub,
+.lobes-atlas__row-count {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+/* Every control of the atlas is a full target (accessibility.md#target-size):
+   at least 44 x 44 px whatever its glyph. */
+.lobes-atlas__header :is(button, a),
+.lobes-atlas__panel :is(button, a),
+.lobes-atlas__empty button {
+    min-width: 44px;
+    min-height: 44px;
+}
+
+/* And every one shows where the keyboard is: the panel's rows are bare
+   buttons with no .btn ring of their own. */
+.lobes-atlas__row:focus-visible,
+.lobes-atlas__chip:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+/* The foot: the drag/scroll hint on the left, the orientation marker turning
+   with the camera on the right. */
+.lobes-atlas__footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.lobes-atlas__hint {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.lobes-atlas__orientation {
+    flex: none;
+}
+
+.lobes-atlas__orientation-ring {
+    fill: none;
+    stroke: var(--color-border);
+}
+
+.lobes-atlas__orientation-axis {
+    stroke: var(--color-text-secondary);
+    stroke-width: 1;
+}
+
+.lobes-atlas__orientation-tag {
+    fill: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: 11px;
+}
+
+/* While the atlas reads, the spinner sits where the map will be. */
+.lobes-atlas > .spinner {
+    margin: auto;
+}
+
+/* No Brain index yet: the shared empty state, centred where the map would be,
+   with the offer to build it and the way back side by side. */
+.lobes-atlas__empty {
+    flex: 0 1 auto;
+    width: 100%;
+    max-width: 34rem;
+    margin: auto;
+}
+
+.lobes-atlas__art {
+    stroke: var(--color-text-secondary);
+}
+
+.lobes-atlas__art path {
+    stroke: var(--color-border-strong);
+}
+
+/* The empty state's action slot is a row; here it stacks the buttons, the
+   alert a failed build leaves and the footnote. */
+.lobes-atlas__empty .empty-state__action {
+    flex-direction: column;
+    align-items: center;
+}
+
+.lobes-atlas__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-sm);
+}
+
+.lobes-atlas__footnote {
+    margin: var(--spacing-sm) 0 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.lobes-atlas__card {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--lobes-atlas-glass);
+    backdrop-filter: blur(6px);
+}
+
+.lobes-atlas__card--brain {
+    border-color: color-mix(in srgb, var(--color-band-2) 35%, transparent);
+}
+
+.lobes-atlas__card--devbook {
+    border-color: color-mix(in srgb, var(--color-primary) 35%, transparent);
+}
+
+.lobes-atlas__card--ghost {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+}
+
+.lobes-atlas__card-kind {
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.lobes-atlas__card--brain .lobes-atlas__card-kind {
+    color: var(--color-band-2);
+}
+
+.lobes-atlas__card--devbook .lobes-atlas__card-kind {
+    color: var(--color-primary);
+}
+
+.lobes-atlas__card-title {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+}
+
+.lobes-atlas__card-line {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1.6;
+}
+
+.lobes-atlas__card-action {
+    align-self: flex-start;
+}
+
+.lobes-atlas__open {
+    margin-top: var(--spacing-sm);
+}
+
+/* The detail sheet fills the takeover it is placed in, rather than the
+   window's height, and never outgrows its width. The atlas stops being a size
+   container in both layouts below, so the takeover is the sheet's box and its
+   backdrop covers every control while the sheet holds the focus. */
+.lobes-atlas .detail-sheet {
+    max-width: 100%;
+    height: 100%;
+}
+
+.lobes-atlas__graph {
+    container-type: normal;
+}
+
+/* Over the map. The floating boxes take no pointer themselves, so a drag that
+   starts on the empty part of one — the title's row, the gap beside the tools
+   — still turns the map; their controls take it.
+
+   The offsets follow the parts' own sizes: the left column starts under the
+   one 44 px row of the title, the right one under the tools'
+   row and the chips' row (whose sideways scrollbar the 1.25rem leaves room
+   for), and the index stops above the orientation marker, which
+   LobesAtlasCompass draws 96 px square. */
+@media (width > 60rem) {
+    .lobes-atlas {
+        --lobes-atlas-left-top: calc(var(--lobes-atlas-inset) + var(--lobes-atlas-target) + 1.25rem);
+        --lobes-atlas-right-top: calc(var(--lobes-atlas-inset) + 2 * var(--lobes-atlas-target) + var(--spacing-sm) + 1.25rem);
+        --lobes-atlas-foot: 96px;
+        padding: var(--lobes-atlas-left-top) var(--spacing-md) var(--spacing-md);
+    }
+
+    .lobes-atlas__header,
+    .lobes-atlas__panel,
+    .lobes-atlas__footer {
+        position: absolute;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .lobes-atlas__tools,
+    .lobes-atlas__chips,
+    .lobes-atlas__sheet {
+        pointer-events: auto;
+    }
+
+    /* The title at the top left, the controls at the top right; the title
+       gives way to the controls, never the other way round. */
+    .lobes-atlas__header {
+        top: var(--lobes-atlas-inset);
+        right: var(--lobes-atlas-inset);
+        left: var(--lobes-atlas-inset);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: var(--spacing-md);
+    }
+
+    .lobes-atlas__lead {
+        flex: 1 1 auto;
+        min-height: var(--lobes-atlas-target);
+    }
+
+    .lobes-atlas__controls {
+        flex: none;
+        align-items: flex-end;
+        max-width: 50%;
+    }
+
+    /* The panel's box and the card under it, down the left. The room left at
+       the foot is the hint's. */
+    .lobes-atlas__panel {
+        top: var(--lobes-atlas-left-top);
+        left: var(--lobes-atlas-inset);
+        display: flex;
+        flex-direction: column;
+        width: var(--lobes-atlas-side);
+        max-height: calc(100% - var(--lobes-atlas-left-top) - 3.5rem);
+    }
+
+    /* The map, full-bleed: the atlas's canvas fills the takeover and its index
+       floats down the right, under the chips and clear of the orientation
+       marker. Being no size container, the atlas is no stacking context
+       either, so the detail sheet inside it rises above every floating box. */
+    .lobes-atlas__graph {
+        position: absolute;
+        inset: 0;
+    }
+
+    .lobes-atlas__graph > .graph-atlas__stage {
+        display: block;
+        position: relative;
+    }
+
+    .lobes-atlas__graph .graph-atlas__canvas {
+        position: absolute;
+        inset: 0;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .lobes-atlas__graph .graph-atlas-index {
+        position: absolute;
+        z-index: 1;
+        top: var(--lobes-atlas-right-top);
+        right: var(--lobes-atlas-inset);
+        width: var(--lobes-atlas-side);
+        max-height: calc(100% - var(--lobes-atlas-right-top) - var(--lobes-atlas-inset) - var(--lobes-atlas-foot) - var(--spacing-sm));
+        background: var(--lobes-atlas-glass);
+        backdrop-filter: blur(6px);
+    }
+
+    .lobes-atlas__footer {
+        right: var(--lobes-atlas-inset);
+        bottom: var(--lobes-atlas-inset);
+        left: var(--lobes-atlas-inset);
+    }
+}
+
+/* A narrow window: one column, read top to bottom in the order the keyboard
+   meets it — the title, the scopes, the controls, the chips, the panel's
+   disclosure, the map with its list under it, and the foot. Nothing floats, so
+   nothing overlaps, and the column scrolls when an opened sheet makes it
+   taller than the window. */
+@media (width <= 60rem) {
+    .lobes-atlas {
+        gap: var(--spacing-sm);
+        padding: var(--spacing-sm) var(--spacing-md) var(--spacing-md);
+        overflow-y: auto;
+    }
+
+    .lobes-atlas__header {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+
+    .lobes-atlas__lead {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .lobes-atlas__heading {
+        max-width: 100%;
+    }
+
+    .lobes-atlas__controls {
+        align-items: flex-end;
+    }
+
+    .lobes-atlas__panel {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: var(--spacing-sm);
+    }
+
+    .lobes-atlas__sheet-toggle {
+        display: flex;
+    }
+
+    .lobes-atlas:not(.lobes-atlas--sheet-open) .lobes-atlas__sheet {
+        display: none;
+    }
+
+    .lobes-atlas__sheet {
+        overflow: visible;
+    }
+
+    /* The disclosure already names the list it opens. */
+    .lobes-atlas__panel-title {
+        display: none;
+    }
+
+    .lobes-atlas__rows {
+        max-height: 18rem;
+    }
+
+    /* The map and its list take what is left, and never less than a usable
+       map, with the list under the canvas keeping a real share of the height —
+       the atlas's own narrow layout, set here because the atlas is no size
+       container to query in the takeover. */
+    .lobes-atlas__graph {
+        flex: 1 0 26rem;
+    }
+
+    .lobes-atlas__graph > .graph-atlas__stage {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(12rem, 1fr) minmax(8rem, 0.75fr);
+    }
+
+    .lobes-atlas__footer {
+        flex: none;
+        align-items: center;
+    }
+
+    .lobes-atlas__orientation {
+        width: 56px;
+        height: 56px;
+    }
+}
+
+/* Search shares the atlas's shape because it replaces the same panel body: a
+   header that stays put and one scrolling region under it. What it does not
+   share is the atlas's `overflow: hidden` on that region — a graph is drawn to
+   fit and a result list is read down. */
+.devbook-search {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-search__header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    flex-wrap: wrap;
+}
+
+.devbook-search__heading {
+    display: grid;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.devbook-search__heading h3 {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-tight);
+}
+
+.devbook-search__kicker {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.devbook-search__box {
+    flex: 1 1 18rem;
+    max-width: 32rem;
+}
+
+/* The scope chips: Everywhere, the Brain, one per repository. A radio group of
+   toggles, so they wrap under the box rather than pushing it off a narrow pane. */
+.devbook-search__scopes {
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+}
+
+/* The one region that scrolls: every source's group, read down. */
+.devbook-search__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: grid;
+    gap: var(--spacing-md);
+    align-content: start;
+}
+
+/* One devbook's results. The heading says whose they are before any row does,
+   because the same path means different things in two repositories. */
+.devbook-search__group {
+    display: grid;
+    gap: var(--spacing-xs);
+}
+
+.devbook-search__group-heading {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+}
+
+.devbook-search__group-name {
+    color: var(--color-text-primary);
+    font-family: var(--font-family-mono);
+}
+
+.devbook-search__group-count {
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-base);
+    font-size: var(--font-size-xs);
+    font-weight: normal;
+}
+
+/* A devbook with no index yet, named in its place among the groups. A line,
+   not a dead end: the other groups beside it are still the answer. */
+.devbook-search__unavailable.empty-state {
+    padding: var(--spacing-sm) var(--spacing-md);
+    text-align: left;
+}
+
+.devbook-search__unavailable .empty-state__title {
+    font-size: var(--font-size-sm);
+}
+
+.devbook-search__unavailable .empty-state__body {
+    margin: 0;
+    font-size: var(--font-size-xs);
+}
+
+.devbook-search__results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--spacing-xs);
+    align-content: start;
+}
+
+.devbook-search__result {
+    display: grid;
+    gap: var(--spacing-2xs);
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+/* The whole address block is the control, so the button is a block that fills
+   the row rather than a word inside it: the target a reader aims at is the
+   chapter, and the chapter is two lines tall. */
+.devbook-search__open {
+    display: grid;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.devbook-search__open:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width-2);
+}
+
+.devbook-search__result-title {
+    color: var(--color-text-primary);
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-tight);
+}
+
+.devbook-search__open:hover .devbook-search__result-title {
+    color: var(--color-primary);
+}
+
+/* Monospaced, because it is an address and a reader compares it character by
+   character with the one in a `related` field. */
+.devbook-search__address {
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.devbook-search__excerpt {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: var(--line-height-normal);
+}
+
+/* A branch's changes in place of the chapters: which change, which chapter, and
+   what moved in it, side by side as the storybook's whole compare surface lays
+   them out. The review is its own container, so a narrow pane stacks the picker
+   over the chapter list and gives the comparison the rest of the width, and a
+   narrower one still stacks all three. */
+.devbook-review {
+    container: devbook-review / inline-size;
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-review__columns {
+    display: grid;
+    grid-template-columns: minmax(12rem, 16rem) minmax(12rem, 18rem) minmax(0, 1fr);
+    gap: var(--spacing-md);
+    height: 100%;
+    min-height: 0;
+}
+
+.devbook-review__column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-height: 0;
+    overflow: auto;
+}
+
+.devbook-review__note {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+@container devbook-review (max-width: 56rem) {
+    .devbook-review__columns {
+        grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .devbook-review__columns > .md-compare {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
+}
+
+@container devbook-review (max-width: 36rem) {
+    .devbook-review__columns {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: none;
+        height: auto;
+    }
+
+    .devbook-review__columns > .md-compare {
+        grid-column: auto;
+        grid-row: auto;
+        min-height: 24rem;
+    }
+}
+
+/* The AI section's tab strip: four tabs that outgrow a phone-width pane. The
+   strip wraps onto a second row rather than clipping, and no tab squeezes or
+   breaks its word, so every tab stays whole, readable and reachable at once. */
+.ai-tabs { min-width: 0; }
+
+.ai-tabs > .tabs__list { flex-wrap: wrap; }
+
+.ai-tabs > .tabs__list > .tabs__tab {
+    flex: none;
+    white-space: nowrap;
+}
+
+/* The AI section's Devbook tab: one card per stack component, read from the
+   stamps in .devbook/config.json. The cards wrap rather than squeeze, so a
+   narrow pane stacks them. */
+.devbook-adoption {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.devbook-adoption__lead {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-adoption__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: var(--spacing-sm);
+    align-items: start;
+}
+
+.devbook-adoption__card .card__body {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+.devbook-adoption__key,
+.devbook-adoption__none {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.devbook-adoption__facts {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+}
+
+.devbook-adoption__facts > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-adoption__facts dt {
+    color: var(--color-text-secondary);
+}
+
+.devbook-adoption__facts dd {
+    margin: 0;
+}
+
+.devbook-adoption__group {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.devbook-adoption__label {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    font-weight: normal;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.devbook-adoption__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+}
+
+.devbook-adoption__migrations,
+.devbook-adoption__usages {
+    display: grid;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding-left: var(--spacing-md);
+    font-size: var(--font-size-sm);
+}
+
+/* A long migration record scrolls inside the card rather than lengthening it. */
+.devbook-adoption__card .devbook-adoption__migrations {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.devbook-adoption__date,
+.devbook-adoption__place {
+    margin-left: var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.devbook-adoption__usage-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-link);
+    font-family: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+}
+
+.devbook-adoption__usage-link:hover {
+    color: var(--color-primary-light);
+}
+
+.devbook-adoption__usage-link:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width);
+}
+
+.devbook-atlas-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+}
+
+.devbook-atlas-note {
+    margin: 0;
+    padding: var(--spacing-sm);
+    border-left: var(--border-width-2) solid var(--color-border-strong);
+    background: var(--color-background-raised);
+    border-radius: var(--border-radius-sm);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    line-height: var(--line-height-normal);
+}
+
+.devbook-atlas-relations {
+    display: grid;
+    gap: var(--spacing-2xs);
+}
+
+.devbook-atlas-relations__label {
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.devbook-atlas-relations > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-2xs) var(--spacing-xs);
+}
+
+/* A neighbour is somewhere to go next inside the map, so it reads as a link and
+   moves the selection rather than leaving for the document. */
+.devbook-atlas-relations__link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-link);
+    font-size: var(--font-size-sm);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+}
+
+.devbook-atlas-relations__link:hover {
+    color: var(--color-primary-light);
+}
+
+.devbook-atlas-relations__link:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width);
+}
+
+/* ---- the architecture surface ----
+
+   The Architecture pane as one surface (local ADR 0046): the zoom bar, then
+   the left navigation headed by the find field, the main area and the right-hand
+   panel (the explorer lays those out; components.css). There is no header row: the
+   open line in the navigation and the main area's heading say where the reader is.
+   The navigation's lists are drawn here: a heading per group, one line per item,
+   the open line marked with the primary colour's inset rule as the design draws it. */
+
+.arc42-surface {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+/* The find field and the lists under it: one column, the field first. */
+.arc42-surface__side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+.arc42-surface-find__keys {
+    display: contents;
+}
+
+.arc42-surface-find__field {
+    width: 100%;
+}
+
+.arc42-surface-find__hit {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.arc42-surface-find__hit-detail {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.arc42-surface__documented {
+    color: var(--color-text-secondary);
+}
+
+.arc42-surface__chapters {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--spacing-md);
+    align-items: stretch;
+    min-height: 0;
+}
+
+.arc42-surface__nav {
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+/* The chapter's own layout below scrolls the article; this only holds it. */
+.arc42-surface__document {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.arc42-surface-nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-md) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+}
+
+.arc42-surface-nav__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+}
+
+.arc42-surface-nav__heading {
+    margin: 0;
+    padding: 0 var(--spacing-sm) var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-2xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.arc42-surface-nav__subheading {
+    margin: 0;
+    padding: var(--spacing-sm) var(--spacing-sm) var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-2xs);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* The chapters are a different thing from the views above them, so the group is ruled
+   off as well as headed. */
+.arc42-surface-nav__group + .arc42-surface-nav__group--chapters {
+    padding-top: var(--spacing-lg);
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+/* A chapter that holds a list — the building blocks under 05, the decision log under
+   09, the debt under 11 — is one row: the chapter's line, then the library's
+   FoldControl as a count and a chevron at its end. The list folds under the row
+   against a rule that says where it ends. */
+.arc42-surface-nav__branch {
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.arc42-surface-nav__branch > .arc42-surface-nav__item {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+}
+
+.arc42-surface-nav__fold {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+    font-size: var(--font-size-sm);
+}
+
+.arc42-surface-nav__fold .fold__trigger {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+}
+
+.arc42-surface-nav__fold .fold__trigger:hover {
+    background: var(--color-background-raised);
+}
+
+.arc42-surface-nav__fold .fold__trigger:focus-visible {
+    outline-offset: -2px;
+}
+
+.arc42-surface-nav__fold .fold__label {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    min-width: 0;
+}
+
+/* The folder has no such chapter, so the fold is the whole row, under the number the
+   chapter would have had. */
+.arc42-surface-nav__fold--orphan {
+    flex: 1 1 auto;
+}
+
+.arc42-surface-nav__folded {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.arc42-surface-nav__region {
+    margin: 0 0 var(--spacing-sm) calc(var(--spacing-sm) + 0.75rem);
+    padding-left: var(--spacing-2xs);
+    border-left: var(--border-width) solid var(--color-border);
+}
+
+/* The decision log's status filter: the library's radio ButtonGroup as a line of
+   small text rather than a control, the chosen word underlined, so it does not
+   outweigh the records it narrows. */
+.arc42-surface-nav__filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-sm);
+    padding: 0 var(--spacing-sm) var(--spacing-2xs);
+}
+
+.arc42-surface-nav__filter-choice {
+    padding: var(--spacing-2xs) 0;
+    border: 0;
+    border-bottom: var(--border-width) solid transparent;
+    background: none;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-2xs);
+    cursor: pointer;
+}
+
+.arc42-surface-nav__filter-choice:hover {
+    color: var(--color-text-primary);
+}
+
+.arc42-surface-nav__filter-choice--pressed {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-text-primary);
+}
+
+.arc42-surface-nav__filter-choice:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 1px;
+}
+
+.arc42-surface-nav__item {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 0;
+    border-radius: var(--border-radius-sm);
+    background: none;
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.arc42-surface-nav__item:hover {
+    background: var(--color-background-raised);
+}
+
+/* Focus is drawn for the keyboard only: a line pressed with the mouse is marked
+   open by the bar below, and an outline left on it as well read as a box around
+   the selection. */
+.arc42-surface-nav__item:focus {
+    outline: none;
+}
+
+.arc42-surface-nav__item:focus-visible {
+    background: var(--color-background-raised);
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: -2px;
+}
+
+.arc42-surface-nav__item--open {
+    background: var(--color-background-raised);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+    font-weight: var(--font-weight-semibold);
+}
+
+.arc42-surface-nav__item--depth-1 { padding-left: calc(var(--spacing-sm) + 0.75rem); }
+
+.arc42-surface-nav__item--depth-2 { padding-left: calc(var(--spacing-sm) + 1.5rem); }
+
+.arc42-surface-nav__item--depth-3 { padding-left: calc(var(--spacing-sm) + 2.25rem); }
+
+.arc42-surface-nav__item--depth-4 { padding-left: calc(var(--spacing-sm) + 3rem); }
+
+/* Every line of the tree is one line, whatever its name: a view, a chapter or a
+   record. The label is cut with an ellipsis and never broken inside a word — the
+   full name is the line's tooltip — so a ~240px rail reads "09 Architecture
+   Decis…" rather than wrapping a chapter onto two lines. */
+.arc42-surface-nav__label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* A views-list line sets its count or tag in a right-hand column of one width, so
+   the numbers line up down the list. */
+.arc42-surface-nav__item--line {
+    align-items: center;
+}
+
+.arc42-surface-nav__detail--column {
+    min-width: 2.5rem;
+    text-align: right;
+}
+
+.arc42-surface-nav__number {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+}
+
+.arc42-surface-nav__item--open .arc42-surface-nav__number {
+    color: var(--color-primary);
+}
+
+.arc42-surface-nav__detail {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: normal;
+}
+
+/* A record line: a small number, then the title on one line (the label's rule
+   above) — never broken inside a word; the full title is the line's tooltip — and the
+   note — "proposed", or a debt's severity and rung — on a line of its own under
+   the title, in the title's column. A grid, so the titles line up whatever the
+   numbers are. */
+.arc42-surface-nav__item--record {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--spacing-xs);
+}
+
+.arc42-surface-nav__item--record > .arc42-surface-nav__number {
+    font-size: var(--font-size-2xs);
+}
+
+/* A chapter that documents the view the zoom is at. */
+.arc42-surface-nav__mark {
+    flex: 0 0 auto;
+    align-self: center;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--border-radius-full);
+    background: var(--color-primary);
+}
+
+.arc42-surface-nav__detail--note {
+    grid-column: 2;
+}
+
+.arc42-surface-nav__detail--debt {
+    color: var(--color-error-text);
+}
+
+.arc42-surface-nav__badge {
+    flex: 0 0 auto;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-2xs);
+    font-weight: normal;
+}
+
+.arc42-chapter-links {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    min-width: 0;
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+    box-sizing: border-box;
+}
+
+.arc42-chapter-links__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.arc42-chapter-links__heading {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.arc42-chapter-links__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    width: 100%;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 0;
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.arc42-chapter-links__item:hover,
+.arc42-chapter-links__item:focus-visible {
+    background: var(--color-background-raised);
+}
+
+.arc42-chapter-links__item--debt .arc42-chapter-links__number {
+    color: var(--color-error-text);
+}
+
+.arc42-chapter-links__number {
+    flex: 0 0 auto;
+    color: var(--color-primary);
+    font-family: var(--font-family-mono);
+}
+
+.arc42-chapter-links__label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.arc42-chapter-links__detail {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.arc42-chapter-links__none {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+/* The pane's height reaches the surface's columns. The pane clips at the
+   section's height (devbook-pane.css's rule for .devbook-pane--arc42), so every box between
+   it and the column that scrolls takes the height it is given rather than its
+   content's: the surface, the explorer, and in the document column the chapter's
+   layout, whose article and right-hand panel each scroll on their own — the
+   chapter is never cut off at the pane's edge with no scrollbar to reach the end.
+
+   The pane holding the surface takes the section's whole height rather than its
+   content's: the C4 picture fills what the column leaves, so a short nav and aside
+   must not leave the pane, and the picture with it, short of the section's foot. */
+.devbook-stack__section > .devbook-pane--arc42:has(> .arc42-surface) {
+    height: 100%;
+    /* No frame of its own: the zoom bar and the surface's columns each carry a
+       border, so a pane border around them only nests one box in another and its
+       padding is distance the picture gives up. */
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+/* The section holding the surface: the pane clips and never scrolls the section,
+   so no gutter is kept for a scrollbar and the right edge matches the left. The
+   strip above sits closer, for the same reason the pane lost its frame. */
+.devbook-stack__section:has(> .devbook-pane--arc42 > .arc42-surface) {
+    padding-right: 0;
+    scrollbar-gutter: auto;
+}
+
+.devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface) {
+    gap: var(--spacing-sm);
+}
+
+.devbook-stack__section > .devbook-pane--arc42 > .arc42-surface {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 > .arc42-surface > .c4-zoom-explorer--surface {
+    flex: 1 1 auto;
+}
+
+.arc42-surface .c4-zoom-explorer__document {
+    overflow: hidden;
+}
+
+.arc42-surface .arc42-devbook-layout--record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
+    align-items: stretch;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .devbook-record-model,
+.devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .arc42-chapter-links {
+    align-self: start;
+    max-height: 100%;
+    overflow: auto;
+}
+
+/* Narrow: one column, and the whole document area scrolls as one — the chapter,
+   then its panel under it. */
+@container devbook-stack (max-width: 60rem) {
+    .arc42-surface .arc42-devbook-layout--record,
+    .arc42-surface__chapters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .arc42-surface__chapters {
+        grid-template-rows: none;
+        grid-auto-rows: max-content;
+        align-content: start;
+        overflow: auto;
+    }
+
+    .arc42-surface .c4-zoom-explorer__document,
+    .arc42-surface__nav,
+    .arc42-surface__document {
+        overflow: visible;
+    }
+
+    .devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout {
+        grid-template-rows: none;
+        height: auto;
+        overflow: visible;
+    }
+
+    .devbook-stack__section > .devbook-pane--arc42 .arc42-surface .devbook-document {
+        max-height: none;
+        overflow: visible;
+    }
+}

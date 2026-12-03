@@ -7,6 +7,11 @@
     one with Tasks or the Shell. What the pane publishes to a mode from another
     context is in Backlog.Modules.Devbook.Contracts.UI, and the chapter viewer
     (DevbookMarkdownView) in Backlog.UI.Components (local ADR 0073 §9).
+
+    The panels' own rules ship here too, in wwwroot/devbook.css, served at
+    _content/Backlog.Modules.Devbook.UI/devbook.css; every host that renders the
+    pane links it after the pane's chrome in devbook-pane.css and before the
+    shell's app.css.
   -->
   <PropertyGroup>
     <!--

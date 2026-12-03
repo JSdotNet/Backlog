@@ -654,7 +654,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
         // The design sets the dot, the title and the headline 10px apart; the
         // nearest step on the scale is spacing-sm, where xs left the dash tight
         // against the title.
-        var heading = Rule(AppCss(), ".lobes-atlas__heading {");
+        var heading = Rule(DevbookCss(), ".lobes-atlas__heading {");
         Assert.Contains("gap: var(--spacing-sm);", heading, StringComparison.Ordinal);
 
         var component = Render();
@@ -1103,7 +1103,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
     [Fact]
     public void The_stylesheet_gives_every_atlas_control_a_44px_target_and_a_focus_ring()
     {
-        var css = File.ReadAllText(RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css")).Replace("\r\n", "\n");
+        var css = DevbookCss();
 
         var target = Rule(css, ".lobes-atlas__header :is(button, a),");
         Assert.Contains(".lobes-atlas__panel :is(button, a),", target, StringComparison.Ordinal);
@@ -1122,7 +1122,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
     [Fact]
     public void The_stylesheet_scrolls_only_the_panels_rows_so_the_scope_card_stays_in_view()
     {
-        var css = File.ReadAllText(RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css")).Replace("\r\n", "\n");
+        var css = DevbookCss();
 
         var rows = Rule(css, ".lobes-atlas__rows {");
         Assert.Contains("flex: 0 1 auto;", rows, StringComparison.Ordinal);
@@ -1150,7 +1150,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
     [Fact]
     public void The_stylesheet_floats_every_part_over_a_full_bleed_map()
     {
-        var css = AppCss();
+        var css = DevbookCss();
         var wide = MediaBlock(css, "@media (width > 60rem) {");
 
         var graph = NestedRule(wide, ".lobes-atlas__graph {");
@@ -1221,7 +1221,7 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
     [Fact]
     public void The_stylesheet_stacks_a_narrow_window_in_one_column_with_the_panel_in_a_sheet()
     {
-        var css = AppCss();
+        var css = DevbookCss();
         var narrow = MediaBlock(css, "@media (width <= 60rem) {");
 
         Assert.DoesNotContain("position: absolute;", narrow, StringComparison.Ordinal);
@@ -1582,8 +1582,10 @@ public sealed class LobesAtlasTakeoverTests : IDisposable
         return css[start..css.IndexOf('}', start)];
     }
 
-    private static string AppCss() =>
-        File.ReadAllText(RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css")).Replace("\r\n", "\n");
+    /// <summary>The Devbook module's stylesheet, where the atlas's rules moved out
+    /// of the desktop's app.css (issue #759).</summary>
+    private static string DevbookCss() =>
+        File.ReadAllText(RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.UI", "wwwroot", "devbook.css")).Replace("\r\n", "\n");
 
     /// <summary>The body of the atlas's own top-level at-rule that opens with
     /// <paramref name="opening"/>, up to its closing brace in the first column:
