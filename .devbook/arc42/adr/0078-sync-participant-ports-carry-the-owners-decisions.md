@@ -18,7 +18,7 @@ phone reads are the exchange's published language and live in
 ```meta
 ```
 
-Proposed, 2026-12-03. Settles what local ADR 0074 §2 left open after JSdotNet/Backlog#2233
+Accepted, 2026-12-03, by the person; not yet built. Settles what local ADR 0074 §2 left open after JSdotNet/Backlog#2233
 inverted Annotations and DevbookSubjects. A **local** decision; bare ADR numbers are local.
 
 ## Context
@@ -138,4 +138,4 @@ deletes.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-03 | Proposed. | Entry 17 of plan `infra-by-technology` was only partly doable; the person asked to design the rest. |
+| 2026-12-03 | Proposed and accepted. | Entry 17 of plan `infra-by-technology` was only partly doable; the person asked to design the rest. |
