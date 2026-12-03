@@ -62,7 +62,7 @@ The intended reflex: to find the code for a feature, open
   all. Read
   `.devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md` before
   treating it as an inconsistency.
-- **Repository Management's pull-request rules sit in Abstractions** as pure
+- **Repositories' pull-request rules sit in Abstractions** as pure
   statics, in the same shape as `EntryTextParser`: `PullRequestVerdict.Of`,
   `PullRequestStacks.Of`, `OfPlaced` and `PlaceAmong`, `PullRequestMerges.For`, and
   `PullRequestLabelFilter.Passes`. The pull requests pane, the session card and the
