@@ -978,6 +978,7 @@ related: [.devbook/domain/work/features.md#plans-view, .devbook/arc42/adr/0072-t
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_list_always_draws_the_rail_with_no_switch_and_opens_on_Now_across_plans, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_list_opens_on_the_rail_with_Now_across_plans_whatever_grouping_was_stored, unit:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.A_stored_list_grouping_is_read_without_error_and_dropped_at_the_next_write]
 ```
 
 The Tasks list SHALL show the plan rail whenever it opens, with Now, across plans selected, and SHALL offer no switch that takes the rail away.
@@ -998,7 +999,7 @@ The Tasks list SHALL show the plan rail whenever it opens, with Now, across plan
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_Now_each_plan_and_Without_plan_in_order_with_their_counts]
 ```
 
 The plan rail SHALL list Now, across plans, then each plan with a progress line, its done and total entry counts and its run state as text, then Without plan with its count, in that order, and no My Day item.
@@ -1013,6 +1014,7 @@ The plan rail SHALL list Now, across plans, then each plan with a progress line,
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.One_rail_item_at_a_time_a_plan_lets_go_of_Without_plan_and_Without_plan_of_the_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Selecting_a_plan_lists_that_plan_and_selecting_it_again_lets_go]
 ```
 
 The plan rail SHALL hold one selected item at a time, and pressing the selected item again SHALL clear the selection so the list shows every entry the filters let through.
@@ -1033,7 +1035,7 @@ The plan rail SHALL hold one selected item at a time, and pressing the selected 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_and_the_rail_still_lists_the_other_plans_and_Without_plan]
 ```
 
 The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, and nothing else in the main column.
@@ -1054,6 +1056,7 @@ The Plans view SHALL show the selected plan's entries in a session under Now, it
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_list_controls_New_entry_and_Import_stay_in_every_rail_view, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.A_filter_narrows_the_selected_plan_and_the_plan_stays_selected]
 ```
 
 The Tasks list SHALL show the status tabs, the quick views, the Type, Source and `#tag` filters, the sort and Select → new plan above the list whatever rail item is selected, and with none selected.
@@ -1074,6 +1077,7 @@ The Tasks list SHALL show the status tabs, the quick views, the Type, Source and
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_new_plan_from_Without_plan_turns_selection_on_over_the_unplanned_entries, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Select_new_plan_is_offered_with_a_plan_selected]
 ```
 
 The Tasks list SHALL offer the Select → new plan action in every rail view, turning selection on over the entries the view lists so the ones picked become a new plan.
@@ -1095,6 +1099,7 @@ The Tasks list SHALL offer the Select → new plan action in every rail view, tu
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.plan.md#roadmap-tag]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.A_new_entry_made_with_a_plan_selected_carries_the_plans_tag, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.A_new_entry_made_from_Without_plan_carries_no_plan]
 ```
 
 The Tasks list SHALL offer New entry in every rail view, and a new entry made while a plan is selected SHALL carry that plan's `+tag`.
@@ -1116,6 +1121,7 @@ The Tasks list SHALL offer New entry in every rail view, and a new entry made wh
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.md#import]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_list_controls_New_entry_and_Import_stay_in_every_rail_view]
 ```
 
 The Tasks list SHALL offer Import whatever rail item is selected, and with none selected.
@@ -1188,6 +1194,7 @@ A task row in a plan SHALL carry the check-off box a task without a plan carries
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Without_plan_lists_only_the_open_entries_in_no_plan_and_pressing_it_again_shows_every_entry, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Without_plan_lists_the_open_unplanned_entries_and_no_plan_entry_even_on_My_Day]
 ```
 
 The Without plan rail item SHALL list the open entries that carry no plan tag, and no plan entry.

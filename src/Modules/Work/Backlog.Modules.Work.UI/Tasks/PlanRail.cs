@@ -5,14 +5,17 @@ using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
-/// <summary>The kinds of item on the Plans view's rail (local ADR 0072 §2), top to bottom.</summary>
+/// <summary>The kinds of item on the Tasks list's plan rail (local ADR 0072 §2), top to bottom.</summary>
 public enum PlanRailItem
 {
     /// <summary>The entries in a session in any plan.</summary>
     NowAcrossPlans,
 
     /// <summary>One plan.</summary>
-    Plan
+    Plan,
+
+    /// <summary>The open entries that carry no plan (§3).</summary>
+    WithoutPlan
 }
 
 /// <summary>A plan's run state as its rail row words it (local ADR 0072 §2).</summary>

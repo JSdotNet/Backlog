@@ -12,11 +12,11 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UI.UnitTests;
 
 /// <summary>
-/// The Tasks list's <b>Flat</b> view (local ADR 0072 §3;
-/// <c>.devbook/domain/tasks/features.md#plans-view</c>): the entries in no plan, plus a
-/// plan entry in today's My Day wearing "☀ My Day · &lt;plan&gt;" on its second line,
-/// under quiet text tabs, with one line of text actions while rows are picked and a
-/// footer saying where the plan entries went.
+/// The controls above the Tasks list beside the plan rail, which were the retired Flat
+/// view's, and the rail's Without plan (local ADR 0072 §2, §3;
+/// <c>.devbook/domain/work/requirements.md#plans-view</c>): the open entries in no plan,
+/// under quiet text tabs, and Select → new plan with its one line of text actions while
+/// rows are picked.
 /// </summary>
 [Collection(WorkspaceSettingsCollection.Name)]
 public sealed class FlatListTests
@@ -63,22 +63,40 @@ public sealed class FlatListTests
         return new Seeded(host, queue, runbook, certificate, prompt, planEntry, planEntryOnMyDay, done);
     }
 
-    private static IRenderedComponent<TasksPane> RenderFlat(TasksPaneHost host) =>
-        host.Context.Render<TasksPane>(parameters => parameters.Add(pane => pane.ListGrouping, TaskListGrouping.Flat));
+    private static IRenderedComponent<TasksPane> RenderRail(TasksPaneHost host) =>
+        host.Context.Render<TasksPane>(parameters => parameters.Add(pane => pane.GroupsByPlan, true));
+
+    /// <summary>The rail with Without plan selected: the open entries in no plan.</summary>
+    private static IRenderedComponent<TasksPane> RenderWithoutPlan(TasksPaneHost host)
+    {
+        var pane = RenderRail(host);
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+        pane.WaitForAssertion(() => Assert.True(host.State.WithoutPlanOnly));
+        return pane;
+    }
+
+    /// <summary>The rail with no item selected: every entry the bar lets through.</summary>
+    private static IRenderedComponent<TasksPane> RenderEverything(TasksPaneHost host)
+    {
+        var pane = RenderRail(host);
+        pane.Find("[data-testid='plan-rail-now']").Click();
+        pane.WaitForAssertion(() => Assert.False(host.State.NowAcrossPlansOnly));
+        return pane;
+    }
 
     private static string RowTestId(EntryRow row) => $"entry-list-{row.TaskId}";
 
     private static IReadOnlyList<string> Titles(IRenderedComponent<TasksPane> pane) =>
         [.. pane.FindAll("[data-testid='entry-list'] .task-item__title").Select(title => title.TextContent.Trim())];
 
-    /// <summary>Ticks a row's box, pressing Select first when the boxes are not drawn
-    /// yet — Flat draws them only in the selection mode, as every other view does.</summary>
+    /// <summary>Ticks a row's box, pressing Select → new plan first when the boxes are not
+    /// drawn yet: the boxes are the selection mode's, as in every other view.</summary>
     private static async Task TickAsync(IRenderedComponent<TasksPane> pane, EntryRow row)
     {
         var box = $"[data-testid='{RowTestId(row)}-select'] input";
         if (pane.FindAll(box).Count == 0)
         {
-            await pane.Find("[data-testid='bulk-select-toggle']").ClickAsync(new());
+            await pane.Find("[data-testid='flat-select-new-plan']").ClickAsync(new());
         }
 
         pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll(box)));
@@ -87,48 +105,43 @@ public sealed class FlatListTests
 
     private static string Text(AngleSharp.Dom.IElement element) => element.TextContent.Trim();
 
-    // --- What Flat lists ------------------------------------------------------
+    // --- What Without plan lists ------------------------------------------------
 
     [Fact]
-    public async Task Flat_lists_the_unplanned_entries_and_leaves_the_plan_entries_under_Plans()
+    public async Task Without_plan_lists_the_open_unplanned_entries_and_no_plan_entry_even_on_My_Day()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
 
         pane.WaitForAssertion(() =>
         {
-            var titles = Titles(pane);
-            Assert.Contains("Write the runbook", titles);
-            Assert.Contains("Renew the certificate", titles);
-            Assert.Contains("Add the export", titles);
-            Assert.DoesNotContain("14 - Issue device-bound tokens +zta", titles);
+            Assert.Equal(["Add the export", "Renew the certificate", "Write the runbook"], Titles(pane).Order());
+            Assert.Equal("3", Text(pane.Find("[data-testid='plan-rail-without-plan'] [data-testid='plan-rail-count']")));
         });
     }
 
     [Fact]
-    public async Task A_plan_entry_in_todays_My_Day_stays_in_Flat_and_names_its_plan_on_its_second_line()
+    public async Task A_plan_entry_on_My_Day_is_reached_through_My_Day()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
+        pane.WaitForAssertion(() => Assert.DoesNotContain("16 - Keep sessions alive +zta", Titles(pane)));
+
+        await pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").ClickAsync(new());
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Contains("16 - Keep sessions alive +zta", Titles(pane));
-            var myDay = pane.Find($"[data-testid='{RowTestId(seeded.PlanEntryOnMyDay)}'] .task-item__detail--myday");
-            Assert.Contains("☀", myDay.TextContent, StringComparison.Ordinal);
-            Assert.EndsWith("My Day · zta", Text(myDay), StringComparison.Ordinal);
+            Assert.False(host.State.WithoutPlanOnly);
+            Assert.Equal(["16 - Keep sessions alive +zta", "Renew the certificate"], Titles(pane).Order());
         });
-
-        // An unplanned entry in My Day keeps its plain fact: it names no plan.
-        Assert.EndsWith("My Day", Text(pane.Find($"[data-testid='{RowTestId(seeded.Certificate)}'] .task-item__detail--myday")), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task A_pane_with_no_host_choice_still_lists_every_entry_under_the_chip_bar()
+    public async Task A_pane_that_offers_no_rail_still_lists_every_entry_under_the_chip_bar()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
@@ -138,6 +151,7 @@ public sealed class FlatListTests
         pane.WaitForAssertion(() => Assert.Contains("14 - Issue device-bound tokens +zta", Titles(pane)));
         Assert.NotEmpty(pane.FindAll("[data-testid='myday-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='flat-quick-views']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-rail']"));
     }
 
     // --- The quiet bar --------------------------------------------------------
@@ -148,18 +162,18 @@ public sealed class FlatListTests
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderEverything(host);
 
         pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='flat-quick-view']")));
 
         Assert.Equal(
-            // Everything counts the open rows of the Flat pool, as My Day does: the
-            // three unplanned open entries and the plan entry in today's My Day.
-            ["Everything 4", "My Day 2", "In the queue 0", "Waiting 0"],
+            // Everything counts the open rows, as My Day does: the three unplanned open
+            // entries and the two plan entries.
+            ["Everything 5", "My Day 2", "In the queue 0", "Waiting 0"],
             pane.FindAll("[data-testid='flat-quick-view']").Select(tab => string.Join(' ', Text(tab).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))));
         Assert.Equal("true", pane.Find("[data-testid='flat-quick-view'][data-view='Everything']").GetAttribute("aria-checked"));
-        Assert.Equal(["Open", "Draft", "Ready", "In progress", "Done"], pane.FindAll("[data-testid='flat-status-tab']").Select(Text));
-        Assert.Equal("true", pane.Find("[data-testid='flat-status-tab'][data-status='open']").GetAttribute("aria-checked"));
+        Assert.Equal(["All", "Draft", "Ready", "In progress", "Done"], pane.FindAll("[data-testid='flat-status-tab']").Select(Text));
+        Assert.Equal("true", pane.Find("[data-testid='flat-status-tab'][data-status='']").GetAttribute("aria-checked"));
         Assert.NotNull(pane.Find("[data-testid='flat-type-menu']"));
         Assert.NotNull(pane.Find("[data-testid='flat-source-menu']"));
         Assert.NotNull(pane.Find("[data-testid='flat-tag-menu']"));
@@ -167,12 +181,11 @@ public sealed class FlatListTests
 
         // The chip rows are gone: no scope chips, no status chips, no tag strip.
         Assert.Empty(pane.FindAll("[data-testid='myday-filter-option']"));
-        Assert.Empty(pane.FindAll("[data-testid='readyinplan-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='status-filter-option']"));
         Assert.Empty(pane.FindAll("[data-testid='tag-filter-row']"));
 
-        // Select is the one scope toggle Flat keeps, as Plans does: the boxes are its mode.
         Assert.Equal("Select", Text(pane.Find("[data-testid='bulk-select-toggle']")));
+        Assert.Equal("Select → new plan", Text(pane.Find("[data-testid='flat-select-new-plan']")));
     }
 
     [Fact]
@@ -181,7 +194,7 @@ public sealed class FlatListTests
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
 
         Assert.Empty(pane.FindAll($"[data-testid='{RowTestId(seeded.Runbook)}-select']"));
@@ -197,18 +210,18 @@ public sealed class FlatListTests
     }
 
     [Fact]
-    public async Task My_Day_narrows_Flat_to_todays_entries_and_Everything_widens_it_again()
+    public async Task My_Day_narrows_the_list_to_todays_entries_and_Everything_widens_it_again()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderEverything(host);
         pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='flat-quick-view']")));
 
         await pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").ClickAsync(new());
 
         pane.WaitForAssertion(() =>
-            Assert.Equal(["Renew the certificate", "16 - Keep sessions alive +zta"], Titles(pane).OrderByDescending(title => title.StartsWith('R')).ToList()));
+            Assert.Equal(["16 - Keep sessions alive +zta", "Renew the certificate"], Titles(pane).Order()));
         Assert.Equal("true", pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").GetAttribute("aria-checked"));
 
         await pane.Find("[data-testid='flat-quick-view'][data-view='Everything']").ClickAsync(new());
@@ -218,105 +231,50 @@ public sealed class FlatListTests
     }
 
     [Fact]
-    public async Task The_status_tabs_open_on_Open_and_Done_lists_the_finished_ones()
+    public async Task The_status_tabs_open_on_All_and_Done_lists_the_finished_ones()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
-        pane.WaitForAssertion(() => Assert.DoesNotContain("Filed it", Titles(pane)));
+        var pane = RenderEverything(host);
+        pane.WaitForAssertion(() => Assert.Contains("Filed it", host.State.FilteredRows.Select(row => row.PreviewTitle)));
 
         await pane.Find("[data-testid='flat-status-tab'][data-status='done']").ClickAsync(new());
 
         pane.WaitForAssertion(() => Assert.Equal(["Filed it"], host.State.FilteredRows.Select(row => row.PreviewTitle)));
     }
 
-    // --- The footer -----------------------------------------------------------
-
     [Fact]
-    public async Task The_footer_counts_the_unplanned_entries_the_bar_leaves_out()
+    public async Task A_filter_narrows_the_selected_plan_and_the_plan_stays_selected()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
+        await host.WriteEntryAsync("# 15 - Write the audit note +zta\n`task` `!ready`\n");
+        await host.State.SelectAsync(null);
 
-        var pane = RenderFlat(host);
-        pane.WaitForAssertion(() => Assert.Equal("Plan entries live under Plans", Text(pane.Find("[data-testid='flat-footer']"))));
-
-        await pane.Find("[data-testid='flat-quick-view'][data-view='MyDay']").ClickAsync(new());
-
-        // Runbook and the export are open, unplanned and out of today's My Day.
-        pane.WaitForAssertion(() => Assert.Equal("2 more unplanned · plan entries live under Plans", Text(pane.Find("[data-testid='flat-footer']"))));
-    }
-
-    [Fact]
-    public async Task The_heading_counts_the_open_unplanned_entries()
-    {
-        var seeded = await SeedAsync();
-        using var host = seeded.Host;
-
-        var pane = RenderFlat(host);
-
-        // Runbook, the certificate and the export; the finished one is not counted.
-        pane.WaitForAssertion(() => Assert.Equal("Unplanned 3 · plan entries only from My Day", Text(pane.Find("[data-testid='flat-heading']"))));
-    }
-
-    // --- Flat is its own view, whatever the rail had selected --------------------
-
-    [Fact]
-    public async Task A_plan_selected_on_the_rail_does_not_narrow_Flat()
-    {
-        var seeded = await SeedAsync();
-        using var host = seeded.Host;
-
-        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
-        host.State.SelectRailItem(PlanRailItem.Plan, "+zta");
+        var pane = RenderRail(host);
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='zta']").Click();
         pane.WaitForAssertion(() => Assert.Equal("+zta", host.State.SelectedPlan));
 
-        pane.Render(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
+        host.State.SetTypeFilter(EntryType.Prompt);
 
         pane.WaitForAssertion(() =>
         {
-            var titles = Titles(pane);
-            Assert.Contains("Write the runbook", titles);
-            Assert.Contains("Renew the certificate", titles);
-            Assert.Contains("Add the export", titles);
-            Assert.Contains("16 - Keep sessions alive +zta", titles);
-            Assert.DoesNotContain("14 - Issue device-bound tokens +zta", titles);
-            Assert.Equal("Plan entries live under Plans", Text(pane.Find("[data-testid='flat-footer']")));
+            Assert.Equal("+zta", host.State.SelectedPlan);
+            Assert.All(host.State.FilteredRows, row => Assert.Equal(EntryType.Prompt, row.PreviewType));
+            Assert.DoesNotContain("15 - Write the audit note +zta", host.State.FilteredRows.Select(row => row.PreviewTitle));
         });
-        Assert.Null(host.State.SelectedPlan);
-    }
-
-    [Fact]
-    public async Task A_No_plan_chip_left_pressed_keeps_the_plan_entry_on_My_Day_in_Flat()
-    {
-        var seeded = await SeedAsync();
-        using var host = seeded.Host;
-
-        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
-        host.State.ToggleTagFilter(TasksDesktopState.NoPlanTag);
-        pane.WaitForAssertion(() => Assert.True(host.State.IsTagSelected(TasksDesktopState.NoPlanTag)));
-
-        pane.Render(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
-
-        pane.WaitForAssertion(() =>
-        {
-            var titles = Titles(pane);
-            Assert.Contains("Write the runbook", titles);
-            Assert.Contains("16 - Keep sessions alive +zta", titles);
-        });
-        Assert.False(host.State.IsTagSelected(TasksDesktopState.NoPlanTag));
     }
 
     // --- Selection ------------------------------------------------------------
 
     [Fact]
-    public async Task Select_puts_up_the_selection_bar_with_select_all()
+    public async Task Select_puts_up_the_selection_bar_with_select_all_and_the_bulk_groups()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
         Assert.Empty(pane.FindAll("[data-testid='bulk-bar']"));
 
@@ -324,16 +282,20 @@ public sealed class FlatListTests
 
         pane.WaitForAssertion(() => Assert.Equal("0 tasks selected", Text(pane.Find("[data-testid='bulk-bar-count']"))));
         Assert.NotNull(pane.Find("[data-testid='bulk-bar-select-all'] input"));
+
+        await pane.Find($"[data-testid='{RowTestId(seeded.Runbook)}-select'] input").ClickAsync(new());
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='bulk-actions']")));
         Assert.Empty(pane.FindAll("[data-testid='flat-selection']"));
     }
 
     [Fact]
-    public async Task Picking_rows_shows_one_line_of_text_actions_in_the_bar()
+    public async Task Select_new_plan_shows_one_line_of_text_actions_for_the_picked_rows()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
         Assert.Empty(pane.FindAll("[data-testid='flat-selection']"));
 
@@ -350,8 +312,27 @@ public sealed class FlatListTests
             Assert.NotNull(line.QuerySelector("[data-testid='flat-selection-status']"));
         });
 
-        // Flat's own acts, not the other views' bulk groups.
+        // The plan-making acts, not the bulk groups.
         Assert.Empty(pane.FindAll("[data-testid='bulk-actions']"));
+    }
+
+    [Fact]
+    public async Task Select_new_plan_is_offered_with_a_plan_selected()
+    {
+        var seeded = await SeedAsync();
+        using var host = seeded.Host;
+
+        var pane = RenderRail(host);
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='zta']").Click();
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='plan-expanded']")));
+
+        await pane.Find("[data-testid='flat-select-new-plan']").ClickAsync(new());
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.True(host.State.SelectionMode);
+            Assert.Empty(pane.FindAll("[data-testid='flat-select-new-plan']"));
+        });
     }
 
     [Fact]
@@ -360,7 +341,7 @@ public sealed class FlatListTests
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
         await TickAsync(pane, seeded.Runbook);
         pane.WaitForAssertion(() => pane.Find("[data-testid='flat-selection']"));
@@ -379,7 +360,7 @@ public sealed class FlatListTests
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
         await TickAsync(pane, seeded.Runbook);
         await TickAsync(pane, seeded.Certificate);
@@ -396,12 +377,12 @@ public sealed class FlatListTests
     }
 
     [Fact]
-    public async Task Add_to_plan_files_the_picked_rows_under_the_plan_and_they_leave_Flat()
+    public async Task Add_to_plan_files_the_picked_rows_under_the_plan_and_they_leave_Without_plan()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
         await TickAsync(pane, seeded.Runbook);
 
@@ -417,12 +398,12 @@ public sealed class FlatListTests
     }
 
     [Fact]
-    public async Task Make_a_plan_files_the_picked_rows_under_a_new_plan()
+    public async Task Make_a_plan_files_the_picked_rows_under_a_new_plan_the_rail_then_lists()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Write the runbook", Titles(pane)));
         await TickAsync(pane, seeded.Runbook);
         await TickAsync(pane, seeded.Certificate);
@@ -436,10 +417,10 @@ public sealed class FlatListTests
         {
             Assert.Contains("+ops-hygiene", seeded.Runbook.PreviewTags);
             Assert.Contains("+ops-hygiene", seeded.Certificate.PreviewTags);
+            Assert.DoesNotContain("Write the runbook", Titles(pane));
+            Assert.DoesNotContain("Renew the certificate", Titles(pane));
+            Assert.NotNull(pane.Find("[data-testid='plan-rail-plan'][data-plan='ops-hygiene']"));
         });
-        Assert.DoesNotContain("Write the runbook", Titles(pane));
-        // Renew the certificate is in today's My Day, so it stays — now naming its plan.
-        Assert.Contains("Renew the certificate", Titles(pane));
     }
 
     [Fact]
@@ -448,7 +429,7 @@ public sealed class FlatListTests
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderWithoutPlan(host);
         pane.WaitForAssertion(() => Assert.Contains("Add the export", Titles(pane)));
 
         // A task is not a prompt: alone, nothing can be queued.
@@ -464,12 +445,12 @@ public sealed class FlatListTests
     }
 
     [Fact]
-    public async Task A_plan_entry_on_My_Day_is_never_queued_on_its_own_by_Queue_each()
+    public async Task A_plan_entry_is_never_queued_on_its_own_by_Queue_each()
     {
         var seeded = await SeedAsync();
         using var host = seeded.Host;
 
-        var pane = RenderFlat(host);
+        var pane = RenderEverything(host);
         pane.WaitForAssertion(() => Assert.Contains("16 - Keep sessions alive +zta", Titles(pane)));
 
         await TickAsync(pane, seeded.PlanEntryOnMyDay);

@@ -741,7 +741,7 @@ The session queue SHALL dock as a column beside the Tasks list, grouped as Needs
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_request_selects_that_plan_on_the_rail, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry]
 ```
 
 The system SHALL filter the Tasks list to a queue item's entry, or to its plan, when the person selects the item in the docked queue, without opening an unplanned entry, and SHALL show a plan entry's item as its plan selected on the rail.

@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// The session queue docked beside the Tasks list (local ADR 0072 §6;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>): a column on
-/// the right in Plans and in Flat, with the Manager's state and Pause at its head, then
+/// the right whatever the plan rail has selected, with the Manager's state and Pause at its head, then
 /// Needs you, Running, Up next, Landed today and the long-running agents; folded back into
 /// the bar's popover at 48rem or narrower; and an item selected filters the list to its
 /// entry or plan.
@@ -72,12 +72,21 @@ public sealed class SessionQueueColumnTests
         return new Seeded(host, queue, plans, attention, clock, export, import, report);
     }
 
-    private static IRenderedComponent<TasksPane> Render(TasksPaneHost host, TaskListGrouping? grouping, Action<string>? openSession = null) =>
+    private static IRenderedComponent<TasksPane> Render(TasksPaneHost host, bool rail, Action<string>? openSession = null) =>
         host.Context.Render<TasksPane>(parameters =>
         {
-            if (grouping is { } picked) parameters.Add(pane => pane.ListGrouping, picked);
+            parameters.Add(pane => pane.GroupsByPlan, rail);
             if (openSession is not null) parameters.Add(pane => pane.OnOpenSession, openSession);
         });
+
+    /// <summary>The rail with Without plan selected: the open entries in no plan.</summary>
+    private static IRenderedComponent<TasksPane> RenderWithoutPlan(TasksPaneHost host, Action<string>? openSession = null)
+    {
+        var pane = Render(host, rail: true, openSession);
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
+        pane.WaitForAssertion(() => Assert.True(host.State.WithoutPlanOnly));
+        return pane;
+    }
 
     private static AngleSharp.Dom.IElement Column(IRenderedComponent<TasksPane> pane) =>
         pane.WaitForElement("[data-testid='session-queue-column']");
@@ -90,14 +99,14 @@ public sealed class SessionQueueColumnTests
     // --- Where it stands ----------------------------------------------------------
 
     [Theory]
-    [InlineData(TaskListGrouping.Flat)]
-    [InlineData(TaskListGrouping.Plans)]
-    public async Task The_queue_is_a_column_on_the_right_of_the_list_and_the_bar_carries_no_popover(TaskListGrouping grouping)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_queue_is_a_column_on_the_right_of_the_list_and_the_bar_carries_no_popover(bool withoutPlan)
     {
         var seeded = await SeedAsync();
         using var _host = seeded.Host;
 
-        var pane = Render(seeded.Host, grouping);
+        var pane = withoutPlan ? RenderWithoutPlan(seeded.Host) : Render(seeded.Host, rail: true);
 
         var column = Column(pane);
         Assert.Equal("aside", column.TagName, ignoreCase: true);
@@ -107,7 +116,7 @@ public sealed class SessionQueueColumnTests
         // The column is the list grid's last child, after the scroller: on the right.
         var list = column.ParentElement!;
         Assert.Contains("backlog-list--queue", list.ClassList);
-        Assert.Equal(grouping == TaskListGrouping.Plans, list.ClassList.Contains("backlog-list--plans"));
+        Assert.Contains("backlog-list--plans", list.ClassList);
         Assert.Equal("session-queue-column", list.Children[^1].GetAttribute("data-testid"));
         Assert.Equal("backlog-list-scroll", list.Children[^2].GetAttribute("data-testid"));
 
@@ -123,7 +132,7 @@ public sealed class SessionQueueColumnTests
         var now = seeded.Clock.GetUtcNow();
         seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-3), 0);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         Column(pane);
 
         await pane.InvokeAsync(() => pane.Instance.ListNarrowChangedAsync(true));
@@ -146,12 +155,12 @@ public sealed class SessionQueueColumnTests
     }
 
     [Fact]
-    public async Task A_host_that_picks_no_grouping_keeps_today_s_popover()
+    public async Task A_host_that_offers_no_rail_keeps_today_s_popover()
     {
         var seeded = await SeedAsync();
         using var _host = seeded.Host;
 
-        var pane = Render(seeded.Host, grouping: null);
+        var pane = Render(seeded.Host, rail: false);
 
         pane.WaitForElement("[data-testid='session-queue-button']");
         Assert.Empty(pane.FindAll("[data-testid='session-queue-column']"));
@@ -165,7 +174,7 @@ public sealed class SessionQueueColumnTests
         seeded.Queue.IsOffered = false;
         seeded.Plans.IsOffered = false;
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
 
         Assert.Empty(pane.FindAll("[data-testid='session-queue-column']"));
         Assert.Empty(pane.FindAll("[data-testid='session-queue-button']"));
@@ -188,7 +197,7 @@ public sealed class SessionQueueColumnTests
         seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-5), 0);
         seeded.Queue.Open[seeded.Import.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-2), 1);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
 
         pane.WaitForAssertion(() =>
         {
@@ -233,7 +242,7 @@ public sealed class SessionQueueColumnTests
         var requestId = Guid.NewGuid();
         seeded.Queue.Open[seeded.Report.Id!.Value] = new EntrySessionRequest(requestId, EntrySessionRequestState.Started, Backlog, seeded.Clock.GetUtcNow().AddMinutes(-9));
 
-        var pane = Render(seeded.Host, TaskListGrouping.Plans);
+        var pane = Render(seeded.Host, rail: true);
         var cancel = pane.WaitForElement("[data-testid='session-queue-running'] [data-testid='session-queue-cancel']");
         Assert.NotNull(cancel.Closest(".session-queue-column__row"));
 
@@ -250,7 +259,7 @@ public sealed class SessionQueueColumnTests
         var requestId = Guid.NewGuid();
         seeded.Queue.Open[seeded.Report.Id!.Value] = new EntrySessionRequest(requestId, EntrySessionRequestState.Claimed, Backlog, seeded.Clock.GetUtcNow().AddMinutes(-1));
 
-        var pane = Render(seeded.Host, TaskListGrouping.Plans);
+        var pane = Render(seeded.Host, rail: true);
         var cancel = pane.WaitForElement("[data-testid='session-queue-running'] [data-testid='session-queue-cancel']");
 
         cancel.Click();
@@ -269,7 +278,7 @@ public sealed class SessionQueueColumnTests
         seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(first, EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-5), 0);
         seeded.Queue.Open[seeded.Import.Id!.Value] = new EntrySessionRequest(second, EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-2), 1);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         var rows = pane.WaitForElements("[data-testid='session-queue-next'] [data-testid='session-queue-row']");
 
         await rows[1].TriggerEventAsync("onkeydown", new KeyboardEventArgs { Key = "ArrowUp", AltKey = true });
@@ -287,7 +296,7 @@ public sealed class SessionQueueColumnTests
         var seeded = await SeedAsync();
         using var _host = seeded.Host;
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         var pause = pane.WaitForElement(".session-queue-column__header [data-testid='session-queue-pause']");
         Assert.Equal("Pause queue", pause.TextContent.Trim());
 
@@ -310,7 +319,7 @@ public sealed class SessionQueueColumnTests
         seeded.Report.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [new(Backlog, 232)] = LinkedPullRequestState.Draft };
         string? opened = null;
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat, id => opened = id);
+        var pane = RenderWithoutPlan(seeded.Host, id => opened = id);
         pane.WaitForElement("[data-testid='session-queue-answer']").Click();
         Assert.Equal("session-7", opened);
 
@@ -334,7 +343,7 @@ public sealed class SessionQueueColumnTests
         using var _host = seeded.Host;
         seeded.Queue.DispatcherContact = DispatcherContactReading.Unknown;
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
 
         Assert.Equal("Manager not heard yet", pane.WaitForElement("[data-testid='session-queue-manager']").TextContent);
         Assert.Contains("session-queue-column__dot--unheard", pane.Find(".session-queue-column__dot").ClassList);
@@ -351,7 +360,7 @@ public sealed class SessionQueueColumnTests
         seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-5), 0);
         seeded.Queue.Open[seeded.Import.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, now.AddMinutes(-2), 1);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         pane.WaitForAssertion(() => Assert.Contains("Add the import", Titles(pane)));
 
         var jump = pane.WaitForElements("[data-testid='session-queue-next'] [data-testid='session-queue-jump']")[1];
@@ -384,23 +393,20 @@ public sealed class SessionQueueColumnTests
         using var _host = seeded.Host;
         seeded.Report.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [new(Backlog, 232)] = LinkedPullRequestState.Draft };
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         await pane.WaitForElement("[data-testid='session-queue-draft-select']").ClickAsync(new());
 
         pane.WaitForAssertion(() => Assert.Equal(["Fix the report"], Titles(pane)));
     }
 
     [Fact]
-    public async Task Selecting_a_plan_request_in_Flat_switches_to_Plans_and_selects_that_plan()
+    public async Task Selecting_a_plan_request_selects_that_plan_on_the_rail()
     {
         var seeded = await SeedAsync();
         using var _host = seeded.Host;
         seeded.Plans.Open["alpha"] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, seeded.Clock.GetUtcNow().AddMinutes(-1), 0);
-        var picked = new List<TaskListGrouping>();
 
-        var pane = seeded.Host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Flat)
-            .Add(p => p.ListGroupingChanged, picked.Add));
+        var pane = RenderWithoutPlan(seeded.Host);
 
         var jump = pane.WaitForElement("[data-key='plan-alpha'] [data-testid='session-queue-jump']");
         Assert.Equal("+alpha", jump.TextContent.Trim());
@@ -408,30 +414,28 @@ public sealed class SessionQueueColumnTests
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal([TaskListGrouping.Plans], picked);
             Assert.Equal("+alpha", seeded.Host.State.SelectedPlan);
+            Assert.False(seeded.Host.State.WithoutPlanOnly);
+            Assert.Equal("true", pane.Find("[data-testid='plan-rail-plan'][data-plan='alpha']").GetAttribute("aria-pressed"));
             Assert.Equal("true", pane.Find("[data-key='plan-alpha'] [data-testid='session-queue-jump']").GetAttribute("aria-pressed"));
         });
     }
 
     [Fact]
-    public async Task Selecting_a_plan_entry_in_Flat_shows_its_plan_in_Plans_rather_than_an_empty_list()
+    public async Task Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry()
     {
         var seeded = await SeedAsync();
         using var _host = seeded.Host;
         var planEntry = seeded.Host.State.Rows.Single(row => row.PreviewTitle.Contains("Start it", StringComparison.Ordinal));
         planEntry.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [new(Backlog, 300)] = LinkedPullRequestState.Draft };
-        var picked = new List<TaskListGrouping>();
 
-        var pane = seeded.Host.Context.Render<TasksPane>(parameters => parameters
-            .Add(p => p.ListGrouping, TaskListGrouping.Flat)
-            .Add(p => p.ListGroupingChanged, picked.Add));
+        var pane = RenderWithoutPlan(seeded.Host);
         await pane.WaitForElement("[data-testid='session-queue-draft-select']").ClickAsync(new());
 
         pane.WaitForAssertion(() =>
         {
-            Assert.Equal([TaskListGrouping.Plans], picked);
             Assert.Equal("+alpha", seeded.Host.State.SelectedPlan);
+            Assert.False(seeded.Host.State.WithoutPlanOnly);
             Assert.Null(seeded.Host.State.QueueFocusEntry);
             Assert.Equal(planEntry.Id, seeded.Host.State.SelectedRow?.Id);
             Assert.Equal("true", pane.Find("[data-testid='session-queue-draft-select']").GetAttribute("aria-pressed"));
@@ -439,7 +443,7 @@ public sealed class SessionQueueColumnTests
     }
 
     [Fact]
-    public async Task Selecting_a_landed_entry_in_Flat_shows_it_though_Flat_opens_on_the_open_entries()
+    public async Task Selecting_a_landed_entry_shows_it_though_Without_plan_lists_only_the_open_entries()
     {
         var seeded = await SeedAsync();
         using var _host = seeded.Host;
@@ -447,7 +451,7 @@ public sealed class SessionQueueColumnTests
         landed.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [new(Backlog, 1841)] = LinkedPullRequestState.Merged };
         await seeded.Host.State.SelectAsync(null);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         pane.WaitForAssertion(() => Assert.DoesNotContain("Ship the tray", Titles(pane)));
         await pane.WaitForElement("[data-testid='session-queue-landed-select']").ClickAsync(new());
 
@@ -466,7 +470,7 @@ public sealed class SessionQueueColumnTests
         using var _host = seeded.Host;
         seeded.Queue.Open[seeded.Import.Id!.Value] = new EntrySessionRequest(Guid.NewGuid(), EntrySessionRequestState.Requested, Backlog, seeded.Clock.GetUtcNow(), 0);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         await pane.WaitForElement("[data-testid='session-queue-next'] [data-testid='session-queue-jump']").ClickAsync(new());
         pane.WaitForAssertion(() => Assert.Equal(["Add the import"], Titles(pane)));
 
@@ -507,7 +511,7 @@ public sealed class SessionQueueColumnTests
         seeded.Export.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [shared] = LinkedPullRequestState.Draft };
         seeded.Import.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState> { [shared] = LinkedPullRequestState.Draft };
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
 
         pane.WaitForAssertion(() => Assert.Equal(2, pane.FindAll("[data-testid='session-queue-draft']").Count));
     }
@@ -520,7 +524,7 @@ public sealed class SessionQueueColumnTests
         var requestId = Guid.NewGuid();
         seeded.Queue.Open[seeded.Export.Id!.Value] = new EntrySessionRequest(requestId, EntrySessionRequestState.Requested, Backlog, seeded.Clock.GetUtcNow(), 0);
 
-        var pane = Render(seeded.Host, TaskListGrouping.Flat);
+        var pane = RenderWithoutPlan(seeded.Host);
         pane.WaitForElement("[data-testid='session-queue-cancel']").Click();
 
         pane.WaitForAssertion(() =>

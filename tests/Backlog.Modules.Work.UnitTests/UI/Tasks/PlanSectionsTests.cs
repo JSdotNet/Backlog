@@ -62,7 +62,7 @@ public sealed class PlanSectionsTests
 
     private static IRenderedComponent<TasksPane> RenderPlans(TasksPaneHost host, Action<string>? openedSession = null) =>
         host.Context.Render<TasksPane>(parameters => parameters
-            .Add(pane => pane.ListGrouping, TaskListGrouping.Plans)
+            .Add(pane => pane.GroupsByPlan, true)
             .Add(pane => pane.OnOpenSession, id => openedSession?.Invoke(id)));
 
     private static string Text(AngleSharp.Dom.IElement element) => element.TextContent.Trim();
@@ -146,7 +146,7 @@ public sealed class PlanSectionsTests
         using var host = await HostAsync();
         var opened = new List<string>();
         var pane = host.Context.Render<TasksPane>(parameters => parameters
-            .Add(component => component.ListGrouping, TaskListGrouping.Plans)
+            .Add(component => component.GroupsByPlan, true)
             .Add(component => component.OnOpenRoadmap, name => opened.Add(name)));
         SelectZta(pane);
 
@@ -204,7 +204,7 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task The_selected_plan_stands_alone_and_the_rail_lists_no_Unplanned()
+    public async Task The_selected_plan_stands_alone_and_the_rail_still_lists_the_other_plans_and_Without_plan()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
@@ -213,15 +213,15 @@ public sealed class PlanSectionsTests
         Assert.DoesNotContain(pane.FindAll(".plan-sections__row-title").Select(Text), title => title.Contains("gamma", StringComparison.Ordinal) || title == "Write the runbook");
 
         Assert.NotNull(pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma']"));
-        Assert.Empty(pane.FindAll("[data-testid='plan-rail-unplanned']"));
-        Assert.Empty(pane.FindAll("[data-testid='flat-select-new-plan']"));
+        Assert.NotNull(pane.Find("[data-testid='plan-rail-without-plan']"));
     }
 
     [Fact]
-    public async Task Select_new_plan_in_Flat_turns_selection_on_over_the_unplanned_entries()
+    public async Task Select_new_plan_from_Without_plan_turns_selection_on_over_the_unplanned_entries()
     {
         using var host = await HostAsync();
-        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Flat));
+        var pane = RenderPlans(host);
+        pane.Find("[data-testid='plan-rail-without-plan']").Click();
 
         pane.WaitForAssertion(() =>
         {

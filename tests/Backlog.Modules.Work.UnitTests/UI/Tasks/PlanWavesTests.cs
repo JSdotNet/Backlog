@@ -200,7 +200,7 @@ public sealed class PlanWavesTests
 
     private static IRenderedComponent<TasksPane> OpenPlan(TasksPaneHost host)
     {
-        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
+        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.GroupsByPlan, true));
         pane.Find("[data-testid='plan-rail-plan'][data-plan='zero-trust-auth']").Click();
         pane.WaitForAssertion(() => pane.Find("[data-testid='plan-expanded-open']"));
         pane.Find("[data-testid='plan-expanded-open']").Click();
