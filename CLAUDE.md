@@ -61,7 +61,7 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 | --- | --- | --- |
 | `plugins/backlog-tools` | the twelve skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
-| `plugins/backlog-herdr` | nothing yet — the home of the herdr session host's own parts | herdr, beside `backlog-tools` |
+| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area` and `backlog-queue` mods and `mods.lock.json`; no skill or hook yet | herdr, beside `backlog-tools` |
 
 Each README says what it holds. None of their fourteen skills, nor their hooks, changes the
 paragraph above; the plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`)
