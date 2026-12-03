@@ -39,6 +39,9 @@ Apply the gate literally:
   missing inputs inside it.
 - **A phase skill is not a flow.** Loading `phase-personal-validation` or another phase directly
   bypasses the run record and the Personal Validation gate.
+- **Contradicting an old decision record is not by itself an escalation.** When what a change
+  contradicts is layout, interaction or a business rule written into the record, it updates
+  the design or domain chapter instead — `adr-scope.md`.
 
 Whatever the engine: never skip Personal Validation, and never open a pull request or
 call a run complete without the person's explicit approval.
