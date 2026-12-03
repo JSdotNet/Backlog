@@ -127,39 +127,10 @@
                         </div>
                     }
 
-                    @* The list's own control, first on its bar for the Columns select's
-                       reason: it decides what everything under the bar is — the plans
-                       on a rail beside the list, or one flat list. One of two, so a
-                       radiogroup in the statuses' shape (local ADR 0072 §1). *@
-                    @if (Layout == TasksLayout.List)
+                    @* Beside the plan rail the list wears the quiet bar — see
+                       RenderPlansBar — whatever rail item is selected (local ADR 0072 §2). *@
+                    @if (PlansGrouped)
                     {
-                        <div class="filter-group filter-group--grouping" role="radiogroup" aria-label="Group the list" data-testid="list-grouping">
-                            @foreach (var grouping in ListGroupings)
-                            {
-                                <AppButton BaseClass="chip chip--filter"
-                                           Variant="ButtonVariant.None"
-                                           CssClass="@((ListGrouping ?? TaskListGrouping.Flat) == grouping ? "chip--active" : null)"
-                                           TestId="list-grouping-option"
-                                           data-grouping="@grouping.ToString()"
-                                           role="radio"
-                                           aria-checked="@((ListGrouping ?? TaskListGrouping.Flat) == grouping ? "true" : "false")"
-                                           title="@(grouping == TaskListGrouping.Plans ? "Group the list by plan, with the plans on a rail" : "Show one flat list")"
-                                           OnClick="() => OnListGroupingPickedAsync(grouping)">
-                                    @grouping
-                                </AppButton>
-                            }
-                        </div>
-                    }
-
-                    @* Flat's own bar (local ADR 0072 §3): quiet text tabs in place of the
-                       chip rows — see RenderFlatBar. *@
-                    @if (FlatListed)
-                    {
-                        @RenderFlatBar()
-                    }
-                    else if (PlansGrouped)
-                    {
-                        @* Plans wears Flat's quiet bar too — see RenderPlansBar. *@
                         @RenderPlansBar()
                     }
                     else
@@ -301,10 +272,6 @@
                                 <ChildContent>
                                     @RenderSourceGroup()
                                     @RenderTypeGroup()
-                                    @if (PlansGrouped)
-                                    {
-                                        @RenderPlanRail()
-                                    }
                                 </ChildContent>
                             </PopoverButton>
                         </div>
@@ -422,7 +389,7 @@
                        aria-pressed, and no "All" chip, because with nothing pressed
                        the list is already everything. That chip was the duplicate of
                        the statuses' own All. *@
-                    @if (!FlatListed && !PlansGrouped && StripTags.Count > 0)
+                    @if (!PlansGrouped && StripTags.Count > 0)
                     {
                         @* The strip's own row: last in the markup and, with
                            `order: 1`, below every other group, so it is a full
@@ -576,8 +543,8 @@
                     }
                 </div>
 
-                @* The Plans view's rail, on the left of the rows under the bar — or,
-                   on a narrow column, inside the Filter menu above. *@
+                @* The plan rail, on the left of the rows under the bar — or, on a
+                   narrow column, inside the Plan menu above. *@
                 @if (PlanRailBeside)
                 {
                     @RenderPlanRail()
@@ -609,8 +576,8 @@
                        the four things `.devbook/design/interaction-guidelines.md#focus-and-selection`
                        asks for by name, and they are the same four for every list in
                        the product. *@
-                    @* Flat wears the same bar; only its acts are its own — the line of
-                       text actions (local ADR 0072 §3) in the bar's Actions slot. *@
+                    @* Select → new plan wears the same bar; only its acts are its own —
+                       the line of text actions (local ADR 0072 §2) in the bar's Actions slot. *@
                     @if (State.SelectionMode || State.SelectionCount > 0)
                     {
                         <SelectionBar Count="@State.SelectionCount"
@@ -622,7 +589,7 @@
                                       SelectAllLabel="@($"Select all {State.FilteredRows.Count} {TaskWord(State.FilteredRows.Count)} the filters show")"
                                       SelectAllChanged="OnSelectAllChanged"
                                       OnClear="OnClearSelection"
-                                      Actions="@(State.SelectionCount == 0 ? null : FlatListed ? RenderFlatSelection() : RenderBulkActions())"
+                                      Actions="@(State.SelectionCount == 0 ? null : _selectingForNewPlan ? RenderFlatSelection() : RenderBulkActions())"
                                       CssClass="backlog-bulk-bar"
                                       TestId="bulk-bar"
                                       @onkeydown="OnSelectionBarKeyDown" />
@@ -634,27 +601,6 @@
                     {
                         @RenderPlansToday()
                         <h3 class="plan-sections__group-title plans-today__tasks-heading" data-testid="tasks-today-heading">Tasks today</h3>
-                    }
-
-                    @* Flat's heading: what the list is, whatever the bar narrows it to,
-                       and Select → new plan, which turns selection on over the unplanned
-                       entries so the ones picked become a plan (local ADR 0072 §3). Gone
-                       while selection is on: the selection's Make a plan takes over. *@
-                    @if (FlatListed)
-                    {
-                        <div class="flat-heading-line">
-                            <h3 class="plan-sections__group-title flat-heading" data-testid="flat-heading">@FlatHeadingText</h3>
-                            @if (!State.SelectionMode)
-                            {
-                                <AppButton Variant="ButtonVariant.Ghost"
-                                           Size="ButtonSize.Small"
-                                           TestId="flat-select-new-plan"
-                                           title="Pick unplanned entries to file under a new plan"
-                                           OnClick="OnSelectForNewPlan">
-                                    Select → new plan
-                                </AppButton>
-                            }
-                        </div>
                     }
 
                     @if (State.IsLoading && State.Rows.Count == 0)
@@ -746,6 +692,10 @@
                         {
                             @RenderPlanSections()
                         }
+
+                        @* New entry and Import in this view too; a new entry joins the
+                           selected plan (local ADR 0072 §2). *@
+                        @RenderAddEntry()
                     }
                     else if (State.FilteredRows.Count == 0)
                     {
@@ -773,11 +723,6 @@
                            in, and the control that writes the first entry is the one
                            thing on this half that still has to be reachable. *@
                         @RenderAddEntry()
-
-                        @if (FlatListed)
-                        {
-                            @RenderFlatFooter()
-                        }
                     }
                     else
                     {
@@ -884,16 +829,11 @@
                                 @RenderAddEntry()
                             </AfterOpenRows>
                         </TaskListView>
-
-                        @if (FlatListed)
-                        {
-                            @RenderFlatFooter()
-                        }
                     }
                 </div>
 
                 @* The session queue docked on the right of the rows (local ADR 0072 §6),
-                   in Plans and in Flat alike, while the column is wider than 48rem; at
+                   whatever the rail has selected, while the column is wider than 48rem; at
                    or under it the queue folds back into the bar's popover above. *@
                 @if (QueueDocked)
                 {
@@ -2950,9 +2890,6 @@
             Source: State.LinkedSources.ToTaskSource(row.SourceRef))
         {
             RepeatLabel = FormatRepeat(row.PreviewRecurrence),
-            // A plan's entry in the Flat list is there only because it is in
-            // today's My Day, and says which plan it belongs to (local ADR 0072 §3).
-            MyDayPlan = FlatMyDayPlan(row),
             // Only while the row was put in My Day today: a slot belongs to the
             // stamp's day, so a slot in yesterday's plan is no slot today, even on
             // a task Clear My Day overnight being off has carried into today's list
@@ -3499,6 +3436,7 @@
     {
         if (pressed)
         {
+            _selectingForNewPlan = false;
             State.SetSelectionMode(true);
             return;
         }
@@ -3615,6 +3553,7 @@
         State.ClearSelection();
         _bulkTags = [];
         _openBulkGroup = null;
+        _selectingForNewPlan = false;
     }
 
     /// <summary>Which of the bar's groups currently has its controls open, if
@@ -4248,7 +4187,9 @@
                 </div>
             }
         </div>;
-    private void OnNewEntry() => State.NewRow();
+    /// <summary>New entry: with a plan selected on the rail the entry joins it, carrying
+    /// its <c>+tag</c> (local ADR 0072 §2).</summary>
+    private void OnNewEntry() => State.NewRow(planTag: PlansGrouped ? State.SelectedPlan : null);
 
     // --- Import --------------------------------------------------------
 
@@ -4449,9 +4390,9 @@
     /// arithmetic against the reader's local date, and one place reads it.</summary>
     private void OnMyDayFilterChanged(bool pressed)
     {
-        // In Plans the sun is My Day's one control since it left the rail (local ADR
-        // 0072 §2), so pressing it does what the rail item did: lets go of a plan or Now
-        // across plans, so Plans today shows over the whole of today rather than one plan.
+        // Beside the rail My Day is the header's filter, not a rail item (local ADR 0072
+        // §2), so turning it on lets go of the rail item: Plans today shows over the whole
+        // of today rather than one plan.
         if (pressed && PlansGrouped) State.LetGoOfPlanSelection();
         State.SetMyDayFilter(pressed ? Today : null);
     }
@@ -6758,13 +6699,16 @@
     }
 
     /// <summary>
-    /// Flat's bar (local ADR 0072 §3), left to right: Select, the toggle that draws the
-    /// row boxes, as on the Plans bar; the quick views, each with its count; the Type,
-    /// Source and #tag menus; the status tabs; and the sort. Text tabs rather than chips —
-    /// a radiogroup each where one of a set is in force, the menus disclosures of the
-    /// chips the other views draw on the bar.
+    /// The bar above the list beside the plan rail, whatever rail item is selected (local
+    /// ADR 0072 §2), left to right: Select, the toggle that draws the row boxes, and
+    /// Select → new plan; the quick views, each with its count; Ready in a plan and Next
+    /// actions, each narrowing what the rest left in view, so aria-pressed rather than one
+    /// of a set, and the areas while Next actions is on; the Type, Source and #tag menus;
+    /// on a narrow column the rail folded into a Plan menu; the status tabs; and the sort.
+    /// Text tabs rather than chips — a radiogroup each where one of a set is in force, the
+    /// menus disclosures of the chips the chip bar draws inline.
     /// </summary>
-    private RenderFragment RenderFlatBar() =>
+    private RenderFragment RenderPlansBar() =>
         @<text>
         <div class="filter-group" role="group" aria-label="Selection" @onkeydown="OnSelectionChipKeyDown">
             <ToggleButton BaseClass="flat-tab"
@@ -6775,6 +6719,17 @@
                           PressedChanged="OnSelectionModeChanged">
                 Select
             </ToggleButton>
+            @* Gone while selection is on: the selection's Make a plan takes over. *@
+            @if (!State.SelectionMode)
+            {
+                <AppButton BaseClass="flat-tab"
+                           Variant="ButtonVariant.None"
+                           TestId="flat-select-new-plan"
+                           title="Pick entries to file under a new plan"
+                           OnClick="OnSelectForNewPlan">
+                    Select → new plan
+                </AppButton>
+            }
         </div>
         <div class="filter-group flat-bar__views" role="radiogroup" aria-label="Quick view" data-testid="flat-quick-views">
             @foreach (var view in Enum.GetValues<FlatQuickView>())
@@ -6802,36 +6757,9 @@
                 </AppButton>
             }
         </div>
-
-        @RenderQuietMenus()
-        @RenderQuietStatusTabs(FlatStatusTabs)
-        @RenderQuietSort()
-        </text>;
-
-    /// <summary>
-    /// The Plans view's bar, in Flat's quiet text (local ADR 0072 §3): Select and the
-    /// slices as text toggles with their counts — each narrows what the rest left in
-    /// view, so aria-pressed rather than one of a set — the areas while Next actions is
-    /// on, then Flat's own Type, Source and #tag menus, status tabs and sort. On a narrow
-    /// column the rail folds into a Plan menu beside them.
-    /// </summary>
-    private RenderFragment RenderPlansBar() =>
-        @<text>
-        <div class="filter-group plans-bar__slices" role="group" aria-label="Scope" data-testid="plans-slices" @onkeydown="OnSelectionChipKeyDown">
-            <ToggleButton BaseClass="flat-tab"
-                          PressedCssClass="flat-tab--active"
-                          Pressed="@State.SelectionMode"
-                          TestId="bulk-select-toggle"
-                          Title="@(State.SelectionMode ? "Stop picking tasks" : "Pick tasks to act on in bulk")"
-                          PressedChanged="OnSelectionModeChanged">
-                Select
-            </ToggleButton>
-            @RenderQuietToggle("myday-filter-option", SunGlyph, "My Day", MyDayCount, MyDayOnly,
-                MyDayOnly ? "Show everything again" : "Show only what is in today's My Day", OnMyDayFilterChanged)
+        <div class="filter-group plans-bar__slices" role="group" aria-label="Scope" data-testid="plans-slices">
             @RenderQuietToggle("readyinplan-filter-option", PlayGlyph, "Ready in a plan", ReadyInPlanCount, State.ReadyInPlanOnly,
                 State.ReadyInPlanOnly ? "Show everything again" : "Show only what is ready in a plan", State.SetReadyInPlanFilter)
-            @RenderQuietToggle("waitingfor-filter-option", HourglassGlyph, "Waiting", WaitingForCount, State.WaitingForOnly,
-                State.WaitingForOnly ? "Show everything again" : "Show only what is waiting on someone, soonest follow-up first", State.SetWaitingForFilter)
             @RenderQuietToggle("nextactions-filter-option", ListTodoGlyph, "Next actions", NextActionsCount, State.NextActionsOnly,
                 State.NextActionsOnly ? "Show everything again" : "Show only the next actions, grouped by context", State.SetNextActionsFilter)
         </div>
@@ -6876,7 +6804,7 @@
         @RenderQuietSort()
         </text>;
 
-    /// <summary>One slice of the Plans bar: its glyph and count, borderless, pressed
+    /// <summary>One slice of the list bar: its glyph and count, borderless, pressed
     /// while it narrows the list. The word stays the name, in an sr-only span, and the
     /// tooltip says what pressing it does.</summary>
     private RenderFragment RenderQuietToggle(string testId, RenderFragment icon, string label, int count, bool pressed, string title, Action<bool> changed) =>
@@ -6889,7 +6817,7 @@
             @icon<span class="sr-only">@($"{label} ")</span><Badge BaseClass="flat-tab__count" Kind="">@count</Badge>
         </ToggleButton>;
 
-    /// <summary>A Flat quick view's glyph; Everything has none and keeps its word.</summary>
+    /// <summary>A quick view's glyph; Everything has none and keeps its word.</summary>
     private static RenderFragment? FlatQuickViewIcon(FlatQuickView view) => view switch
     {
         FlatQuickView.MyDay => SunGlyph,
@@ -6898,15 +6826,15 @@
         _ => null,
     };
 
-    // The slices' glyphs, one each, shared by the Plans and Flat bars.
+    // The slices' and quick views' glyphs, one each.
     private static readonly RenderFragment SunGlyph = @<SunIcon Size="14" CssClass="flat-tab__icon" />;
     private static readonly RenderFragment PlayGlyph = @<PlayIcon Size="14" CssClass="flat-tab__icon" />;
     private static readonly RenderFragment HourglassGlyph = @<HourglassIcon Size="14" CssClass="flat-tab__icon" />;
     private static readonly RenderFragment ListTodoGlyph = @<ListTodoIcon Size="14" CssClass="flat-tab__icon" />;
     private static readonly RenderFragment ListEndGlyph = @<ListEndIcon Size="14" CssClass="flat-tab__icon" />;
 
-    /// <summary>The Type, Source and #tag menus Flat and Plans share: disclosures of the
-    /// chips the chip bar draws inline.</summary>
+    /// <summary>The list bar's Type, Source and #tag menus: disclosures of the chips the
+    /// chip bar draws inline.</summary>
     private RenderFragment RenderQuietMenus() =>
         @<div class="filter-group flat-bar__menus" data-testid="flat-menus">
             <PopoverButton Id="flat-type-menu"
@@ -6965,8 +6893,7 @@
             </PopoverButton>
         </div>;
 
-    /// <summary>The status tabs Flat and Plans share: one of a set, so a radiogroup —
-    /// each view with its own statuses (Flat opens on Open, Plans on All).</summary>
+    /// <summary>The list bar's status tabs: one of a set, so a radiogroup.</summary>
     private RenderFragment RenderQuietStatusTabs(IEnumerable<(string Label, string Wire)> tabs) =>
         @<div class="filter-group flat-bar__status" role="radiogroup" aria-label="Filter by status" data-testid="flat-status-tabs">
             @foreach (var (label, wire) in tabs)
@@ -6985,7 +6912,7 @@
             }
         </div>;
 
-    /// <summary>The sort Flat and Plans share, as text.</summary>
+    /// <summary>The list bar's sort, as text.</summary>
     private RenderFragment RenderQuietSort() =>
         @<div class="filter-group flat-bar__sort">
             <AppButton BaseClass="flat-tab flat-tab--menu"
@@ -7008,7 +6935,7 @@
     private PopoverButton? _flatStatusMenu;
 
     /// <summary>
-    /// Flat's acts on the picked rows, one line of text actions in the selection bar's
+    /// Select → new plan's acts on the picked rows, one line of text actions in the selection bar's
     /// Actions slot: Make a plan, Add to plan, Queue each and Status. The bar draws the
     /// count, select-all and the way out, and its Escape leaves the mode.
     /// </summary>
@@ -7129,20 +7056,12 @@
         if (_flatStatusMenu is not null) await _flatStatusMenu.CloseAsync();
     }
 
-    /// <summary>Flat's footer: the unplanned entries the bar leaves out, and where the
-    /// plan entries went.</summary>
-    private RenderFragment RenderFlatFooter() =>
-        @<p class="flat-footer" data-testid="flat-footer">@FlatFooterText</p>;
-
-    /// <summary>The Plans / Flat switch's two choices, in the order drawn.</summary>
-    private static readonly TaskListGrouping[] ListGroupings = [TaskListGrouping.Plans, TaskListGrouping.Flat];
-
     /// <summary>
-    /// The Plans view's rail (local ADR 0072 §2), top to bottom: Now across plans, then
-    /// each plan with a 2px progress line, done/total and its run state as coloured text.
-    /// No My Day — the header's sun is its control — and no Unplanned, which is Flat's
-    /// (§3). Each item is a toggle: pressed, the list shows that plan or that list; pressed
-    /// again, everything. One item at a time — see
+    /// The plan rail (local ADR 0072 §2), top to bottom: Now across plans, then each plan
+    /// with a 2px progress line, done/total and its run state as coloured text, then
+    /// Without plan with its count (§3). No My Day — the bar's My Day is its control. Each
+    /// item is a toggle: pressed, the list shows that plan or that list; pressed again,
+    /// everything. One item at a time — see
     /// <see cref="TasksDesktopState.SelectRailItem"/>.
     /// </summary>
     private RenderFragment RenderPlanRail()
@@ -7189,13 +7108,24 @@
                     </span>
                 </ToggleButton>
             }
+            <ToggleButton BaseClass="plan-rail__item"
+                          PressedCssClass="plan-rail__item--selected"
+                          Pressed="@State.IsRailItemSelected(PlanRailItem.WithoutPlan)"
+                          TestId="plan-rail-without-plan"
+                          Title="Show the open entries in no plan"
+                          PressedChanged="_ => OnRailItemPressed(PlanRailItem.WithoutPlan)">
+                <span class="plan-rail__line">
+                    <span class="plan-rail__name">Without plan</span>
+                    <Badge BaseClass="plan-rail__count" Kind="" TestId="plan-rail-count">@WithoutPlanCount</Badge>
+                </span>
+            </ToggleButton>
         </nav>;
     }
 
     /// <summary>
-    /// The Plans view's main column while a plan is selected on the rail (local ADR 0072
-    /// §2): that plan's heading and its Now, Next and Later, and nothing else. The other
-    /// plans stay on the rail, each a view of its own; the unplanned work is Flat's.
+    /// The main column while a plan is selected on the rail (local ADR 0072 §2): that
+    /// plan's heading and its Now, Next and Later, and nothing else. The other plans and
+    /// Without plan stay on the rail, each a view of its own.
     /// </summary>
     private RenderFragment RenderPlanSections()
     {
@@ -7681,7 +7611,7 @@
     private int FilterMenuPressedCount =>
         (PlansGrouped || State.SelectedSource is null ? 0 : 1)
         + (PlansGrouped || State.SelectedType is null ? 0 : 1)
-        + (PlansGrouped &&(State.NowAcrossPlansOnly || State.SelectedPlan is not null || State.IsTagSelected(TasksDesktopState.NoPlanTag)) ? 1 : 0);
+        + (PlansGrouped && (State.NowAcrossPlansOnly || State.WithoutPlanOnly || State.SelectedPlan is not null || State.IsTagSelected(TasksDesktopState.NoPlanTag)) ? 1 : 0);
 
     /// <summary>The Filter trigger in the chips' shape, reading pressed while a
     /// source or type is, so a narrowed list says so with the menu shut.</summary>
@@ -7695,7 +7625,7 @@
     {
         get
         {
-            // In Plans the menu holds the rail alone: Type and Source are on the bar.
+            // Beside the rail the menu holds the rail alone: Type and Source are on the bar.
             var holds = (State.SourceFilters.Count > 0, State.TypeFilters.Count > 0, PlansGrouped) switch
             {
                 (_, _, true) => "Pick a plan",

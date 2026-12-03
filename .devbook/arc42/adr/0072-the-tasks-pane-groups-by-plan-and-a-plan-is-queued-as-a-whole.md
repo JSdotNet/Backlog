@@ -7,8 +7,8 @@ c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.sessions, backlog.mobile]
 ```
 
-The Tasks pane's Plans / Flat choice is stored per window beside the shell's other view
-choices. A plan entry's state is derived from the entry, its plan's session request and
+The Tasks pane's List layout always shows the plan rail, so no Plans / Flat choice is
+stored. A plan entry's state is derived from the entry, its plan's session request and
 run, and its pull request, and is never stored. A plan is put on My Day by a My Day date
 on its Roadmap Item, a field of the roadmap plan document that already rides the task
 feed. How the screen is laid out, and the rule that a plan is queued only as a whole,
@@ -21,7 +21,8 @@ are the Work and Sessions chapters'.
 
 Accepted and built. The entries of the plan `+plan-first-tasks` built it on
 `plan/plan-first-tasks`, which merged into main in PR #2018 on 2026-11-25. The fixes
-the plan's final check found follow in PR #2089.
+the plan's final check found follow in PR #2089. The 2026-12-03 amendment of §1–§3,
+the rail always shown and the switch gone, lands with its code.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below means
 the local one. On 2026-12-03 the screen layout and the queuing rule moved to the domain
@@ -46,20 +47,19 @@ keep one.
 ```meta
 ```
 
-### 1. A Plans / Flat switch, remembered per window
+### 1. The List layout always shows the plan rail
 
 ```meta
 ```
 
-The choice is stored by the shell, per window, as the window's other view choices are
-(ADR 0043). The main window writes it to the shell navigation file as the name of the
-grouping, `Plans` or `Flat`; the default, Plans, is left out of the file, so a stored
-`Flat` reads back as Flat and a missing, blank or unknown name reads as Plans. A
-popped-out window opens on the main window's choice and never writes it. The switch
+There is no Plans / Flat switch, so the shell stores no grouping. The layout choice is
+still stored per window, as the window's other view choices are (ADR 0043). A
+`tasksGrouping` name an earlier build wrote to the shell navigation file is ignored on
+read and dropped on the next write, so a stored `Flat` reads as the rail view. The rail
 itself: [Plans view](../../domain/work/features.md#plans-view) and
-[the Tasks list opens on Plans and remembers the switch](../../domain/work/requirements.md#requirement-the-tasks-list-opens-on-plans-and-remembers-the-switch).
+[the rail opens on Now, across plans](../../domain/work/requirements.md#requirement-the-rail-opens-on-now-across-plans).
 
-### 2. The Plans view
+### 2. The plan rail
 
 ```meta
 ```
@@ -67,13 +67,13 @@ itself: [Plans view](../../domain/work/features.md#plans-view) and
 Moved to [Plans view](../../domain/work/features.md#plans-view) and its
 [requirements](../../domain/work/requirements.md#plans-view).
 
-### 3. The Flat view lists unplanned work
+### 3. Without plan lists unplanned work
 
 ```meta
 ```
 
 Moved to [Plans view](../../domain/work/features.md#plans-view) and
-[the Flat view lists the unplanned work](../../domain/work/requirements.md#requirement-the-flat-view-lists-the-unplanned-work).
+[Without plan lists the unplanned work](../../domain/work/requirements.md#requirement-without-plan-lists-the-unplanned-work).
 
 ### 4. A plan is queued only as a whole
 
@@ -155,6 +155,7 @@ the roadmap plan document for the plan's line on Today. What My Day shows of a p
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §1–§3 amended: the List layout always shows the plan rail and the Plans / Flat switch is gone, so no grouping is stored; a stored `tasksGrouping` is ignored and dropped. The rail opens on Now across plans and gains Without plan, which replaces Flat; the list controls, New entry and Import stay in every rail view. The layout is in [Plans view](../../domain/work/features.md#plans-view). | The person wants the plans always in view and the unplanned work one rail item away, not behind a switch. |
 | 2026-12-03 | Reduced to its architecture: the per-window storage of the Plans / Flat choice, the derived plan entry state, and the My Day date on the roadmap plan document. The layout of §2, §3, §5, §6 and §7, the plan entry states and the queue-a-plan-whole rule of §4, and what My Day shows of a plan moved to [Plans view](../../domain/work/features.md#plans-view), [requirements.md](../../domain/work/requirements.md#plans-view), [My Day](../../domain/work/features.md#my-day) and [Start a session from an entry](../../domain/sessions/features.md#start-a-session-from-an-entry), which already stated them. Section numbers kept. | A local record keeps the architecture only; screen layout lives in the owning context's features. |
 | 2026-12-01 | §2: with a plan selected the main column shows only that plan; plans are listed only in the rail, which holds no Unplanned or My Day item: the unplanned entries live in Flat, which holds Select → new plan, and My Day is the header's My Day filter. This adopts the plans index that opens one plan at a time, which Rejected had listed; the folded-plans column moves there instead. §5: a plan's Done row shows a filled `settled` badge; a plan's task row shows its latest pull request with a `+n` overflow, which plan lines do not; and it carries the check-off checkbox an unplanned task has. | The owner's review of the desktop plan view: each plan listed once, finished work read at a glance, and a plan's tasks worked like any other. |
 | 2026-12-01 | §5 amended: the quiet row keeps its status pill; the coloured-text status is withdrawn. | The person found the text status no improvement over the badge select. |

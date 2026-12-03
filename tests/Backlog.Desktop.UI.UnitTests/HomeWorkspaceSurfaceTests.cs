@@ -889,6 +889,8 @@ public sealed class HomeWorkspaceSurfaceTests
 
         await component.InvokeAsync(async () =>
         {
+            // The rail opens on Now, across plans; these entries are in no plan.
+            state.SetNowAcrossPlansFilter(false);
             state.NewRow();
             state.OnRawTextInput(state.Rows[^1], "# Ready entry\n`task` `!ready`\n");
             await state.EndEditAsync(state.Rows[^1]);
@@ -1202,45 +1204,32 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// The Tasks list opens on Plans in a window that never chose, and the Plans / Flat
-    /// choice is remembered beside the Board's columns, so a fresh shell reopens on the
-    /// grouping last picked (local ADR 0072 §1;
-    /// <c>.devbook/domain/tasks/requirements.md#plans-view</c>).
+    /// The Tasks list always opens on the plan rail with Now, across plans selected and no
+    /// Plans / Flat switch, and a shell navigation file that stored Flat before the switch
+    /// was retired opens the same way, without an error (local ADR 0072 §1;
+    /// <c>.devbook/domain/work/requirements.md#requirement-the-rail-opens-on-now-across-plans</c>).
     /// </summary>
-    [Fact]
-    public void The_list_opens_on_Plans_the_first_time_and_reopens_on_the_grouping_last_picked()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Flat")]
+    public void The_list_opens_on_the_rail_with_Now_across_plans_whatever_grouping_was_stored(string? stored)
     {
         using var temp = new TemporaryDirectory("backlog-workspace-surface-tests");
         var path = temp.Combine("shell", "shell-navigation.json");
-
-        var shellNavigation = new ShellNavigationStore(path);
-        using (var harness = CreateHarness(shellNavigation: shellNavigation))
+        if (stored is not null)
         {
-            var component = Render(harness);
-
-            component.WaitForAssertion(() =>
-            {
-                Assert.Equal("true", component.Find("[data-testid='list-grouping-option'][data-grouping='Plans']").GetAttribute("aria-checked"));
-                Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane'] [data-testid='plan-rail']"));
-                Assert.Equal(ShellNavigationStore.DefaultTasksGrouping, shellNavigation.TasksGrouping);
-            });
-
-            component.Find("[data-testid='list-grouping-option'][data-grouping='Flat']").Click();
-
-            component.WaitForAssertion(() =>
-            {
-                Assert.Equal("Flat", shellNavigation.TasksGrouping);
-                Assert.Empty(component.FindAll("[data-testid='plan-rail']"));
-            });
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, $$"""{"lastSurface":"Workspace","tasksGrouping":"{{stored}}"}""");
         }
 
-        using var reopened = CreateHarness(shellNavigation: new ShellNavigationStore(path));
-        var again = Render(reopened);
+        using var harness = CreateHarness(shellNavigation: new ShellNavigationStore(path));
+        var component = Render(harness);
 
-        again.WaitForAssertion(() =>
+        component.WaitForAssertion(() =>
         {
-            Assert.Equal("true", again.Find("[data-testid='list-grouping-option'][data-grouping='Flat']").GetAttribute("aria-checked"));
-            Assert.Empty(again.FindAll("[data-testid='plan-rail']"));
+            Assert.Empty(component.FindAll("[data-testid='list-grouping']"));
+            Assert.NotEmpty(component.FindAll("[data-testid='backlog-pane'] [data-testid='plan-rail']"));
+            Assert.Equal("true", component.Find("[data-testid='plan-rail-now']").GetAttribute("aria-pressed"));
         });
     }
 
@@ -1445,8 +1434,10 @@ public sealed class HomeWorkspaceSurfaceTests
             configureServices: AddCalendarTasks);
         var component = Render(harness);
 
-        // The list opens on Plans, whose bar keeps Type in a menu.
+        // The list opens on the rail with Now, across plans selected, whose bar keeps Type
+        // in a menu; letting go of Now lists every entry.
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='flat-type-menu-button']")));
+        component.Find("[data-testid='plan-rail-now']").Click();
         component.Find("[data-testid='flat-type-menu-button']").Click();
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='type-filter-option'][data-type='prompt']")));
         component.Find("[data-testid='type-filter-option'][data-type='prompt']").Click();
@@ -2485,6 +2476,8 @@ public sealed class HomeWorkspaceSurfaceTests
         var component = Render(harness);
         var state = harness.Context.Services.GetRequiredService<TasksDesktopState>();
         component.WaitForState(() => state.Rows.Count == 2 && state.Rows.All(row => row.Id is not null));
+        // The rail opens on Now, across plans; every entry is listed with no rail item.
+        await component.InvokeAsync(() => state.SetNowAcrossPlansFilter(false));
 
         var (shellBefore, paneBefore) = (ShellRenderCount.Shell(component), ShellRenderCount.TasksPane(component));
 

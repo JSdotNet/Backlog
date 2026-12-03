@@ -741,10 +741,10 @@ The session queue SHALL dock as a column beside the Tasks list, grouped as Needs
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_request_in_Flat_switches_to_Plans_and_selects_that_plan, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_entry_in_Flat_shows_its_plan_in_Plans_rather_than_an_empty_list, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_landed_entry_in_Flat_shows_it_though_Flat_opens_on_the_open_entries]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_an_entry_request_filters_the_list_to_that_entry_and_Show_all_lets_go, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_draft_filters_the_list_to_its_entry, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_request_selects_that_plan_on_the_rail, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.SessionQueueColumnTests.Selecting_a_plan_entry_from_Without_plan_selects_its_plan_on_the_rail_and_opens_the_entry]
 ```
 
-The system SHALL filter the Tasks list to a queue item's entry, or to its plan, when the person selects the item in the docked queue, without opening an unplanned entry, and SHALL show a plan entry's item as its plan in Plans.
+The system SHALL filter the Tasks list to a queue item's entry, or to its plan, when the person selects the item in the docked queue, without opening an unplanned entry, and SHALL show a plan entry's item as its plan selected on the rail.
 
 #### Scenario: A plan in Up next
 
@@ -754,15 +754,15 @@ The system SHALL filter the Tasks list to a queue item's entry, or to its plan, 
 
 #### Scenario: An unplanned entry's request
 
-- **Given** an unplanned prompt entry waits under Up next, in Flat
+- **Given** an unplanned prompt entry waits under Up next, with Without plan selected on the rail
 - **When** the person selects it
 - **Then** the list shows only that entry, no entry is opened, and the column reads "Showing" the entry with Show all
 
-#### Scenario: A plan entry's draft in Flat
+#### Scenario: A plan entry's draft from Without plan
 
-- **Given** a draft pull request of a `+gtd-para` entry waits under Needs you, in Flat
+- **Given** a draft pull request of a `+gtd-para` entry waits under Needs you, with Without plan selected on the rail
 - **When** the person selects it
-- **Then** the pane switches to Plans with `+gtd-para` selected and the entry open
+- **Then** `+gtd-para` is selected on the rail and the entry is open
 
 ### Requirement: A folded queue keeps its filter behind Show all
 

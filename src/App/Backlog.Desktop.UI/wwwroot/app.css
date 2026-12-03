@@ -1599,8 +1599,8 @@ h1, h2, h3 {
     grid-column: 2;
 }
 
-/* The session queue docked beside the rows (local ADR 0072 §6), in Plans and in Flat:
-   one more column on the list's grid, on the right, under the bar — and, in Plans,
+/* The session queue docked beside the rows (local ADR 0072 §6):
+   one more column on the list's grid, on the right, under the bar — and
    after the rail. A quiet column with no box, as the board draws it. It takes its
    width from the rows, which the decision accepts; at 48rem or narrower the pane
    draws the queue in the bar's popover instead (TasksPane.QueueDocked), so the grid
@@ -1852,8 +1852,8 @@ h1, h2, h3 {
     margin-block-start: 0;
 }
 
-/* The Tasks list's Flat view (local ADR 0072 §3): quiet text tabs in place of the
-   chip rows, one line of text actions while rows are picked, and a footer line. */
+/* The Tasks list's bar beside the plan rail (local ADR 0072 §2): quiet text tabs in
+   place of the chip rows, and one line of text actions while Select → new plan picks rows. */
 .flat-tab,
 .flat-action {
     display: inline-flex;
@@ -1913,7 +1913,7 @@ h1, h2, h3 {
     font-size: var(--font-size-sm);
 }
 
-/* Flat's acts, inside the selection bar's Actions slot. */
+/* Select → new plan's acts, inside the selection bar's Actions slot. */
 .flat-selection {
     display: flex;
     flex-wrap: wrap;
@@ -1926,14 +1926,6 @@ h1, h2, h3 {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-}
-
-.flat-footer {
-    margin: 0;
-    padding: var(--spacing-sm);
-    color: var(--color-text-secondary);
-    font-size: var(--font-size-xs);
-    text-align: center;
 }
 
 .plan-rail {
@@ -2353,18 +2345,8 @@ h1, h2, h3 {
     gap: var(--spacing-2xs);
 }
 
-.plans-today__tasks-heading,
-.flat-heading {
+.plans-today__tasks-heading {
     padding: var(--spacing-xs) var(--spacing-sm) 0;
-}
-
-/* Flat's heading line (local ADR 0072 §3): the heading, then Select → new plan on
-   the same line. The heading keeps its own inset. */
-.flat-heading-line {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--spacing-sm);
 }
 
 /* The expanded plan's name opens that plan on its own. */
