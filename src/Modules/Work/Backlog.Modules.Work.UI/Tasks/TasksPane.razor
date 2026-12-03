@@ -589,7 +589,7 @@
                                       SelectAllLabel="@($"Select all {State.FilteredRows.Count} {TaskWord(State.FilteredRows.Count)} the filters show")"
                                       SelectAllChanged="OnSelectAllChanged"
                                       OnClear="OnClearSelection"
-                                      Actions="@(State.SelectionCount == 0 ? null : _selectingForNewPlan ? RenderFlatSelection() : RenderBulkActions())"
+                                      Actions="@(State.SelectionCount == 0 ? null : _selectingForNewPlan ? RenderNewPlanSelection() : RenderBulkActions())"
                                       CssClass="backlog-bulk-bar"
                                       TestId="bulk-bar"
                                       @onkeydown="OnSelectionBarKeyDown" />
@@ -6732,10 +6732,10 @@
             }
         </div>
         <div class="filter-group flat-bar__views" role="radiogroup" aria-label="Quick view" data-testid="flat-quick-views">
-            @foreach (var view in Enum.GetValues<FlatQuickView>())
+            @foreach (var view in Enum.GetValues<QuickView>())
             {
-                var count = FlatQuickViewCount(view);
-                var active = FlatQuickViewInForce == view;
+                var count = QuickViewCount(view);
+                var active = QuickViewInForce == view;
                 <AppButton BaseClass="flat-tab"
                            Variant="ButtonVariant.None"
                            CssClass="@(active ? "flat-tab--active" : null)"
@@ -6743,15 +6743,15 @@
                            data-view="@view.ToString()"
                            role="radio"
                            aria-checked="@(active ? "true" : "false")"
-                           title="@FlatQuickViewLabel(view)"
-                           OnClick="() => OnFlatQuickViewPicked(view)">
-                    @if (FlatQuickViewIcon(view) is { } icon)
+                           title="@QuickViewLabel(view)"
+                           OnClick="() => OnQuickViewPicked(view)">
+                    @if (QuickViewIcon(view) is { } icon)
                     {
-                        @icon<span class="sr-only">@($"{FlatQuickViewLabel(view)} ")</span>
+                        @icon<span class="sr-only">@($"{QuickViewLabel(view)} ")</span>
                     }
                     else
                     {
-                        @($"{FlatQuickViewLabel(view)} ")
+                        @($"{QuickViewLabel(view)} ")
                     }
                     <Badge BaseClass="flat-tab__count" Kind="">@count</Badge>
                 </AppButton>
@@ -6818,11 +6818,11 @@
         </ToggleButton>;
 
     /// <summary>A quick view's glyph; Everything has none and keeps its word.</summary>
-    private static RenderFragment? FlatQuickViewIcon(FlatQuickView view) => view switch
+    private static RenderFragment? QuickViewIcon(QuickView view) => view switch
     {
-        FlatQuickView.MyDay => SunGlyph,
-        FlatQuickView.InTheQueue => ListEndGlyph,
-        FlatQuickView.Waiting => HourglassGlyph,
+        QuickView.MyDay => SunGlyph,
+        QuickView.InTheQueue => ListEndGlyph,
+        QuickView.Waiting => HourglassGlyph,
         _ => null,
     };
 
@@ -6845,7 +6845,7 @@
                            PanelCssClass="filter-menu__panel">
                 <Trigger>Type<ChevronUpIcon CssClass="flat-tab__caret" Size="10" /></Trigger>
                 <ChildContent>
-                    @(RenderTypeGroup() ?? RenderFlatMenuEmpty("One type in view"))
+                    @(RenderTypeGroup() ?? RenderMenuEmpty("One type in view"))
                 </ChildContent>
             </PopoverButton>
             <PopoverButton Id="flat-source-menu"
@@ -6856,7 +6856,7 @@
                            PanelCssClass="filter-menu__panel">
                 <Trigger>Source<ChevronUpIcon CssClass="flat-tab__caret" Size="10" /></Trigger>
                 <ChildContent>
-                    @(RenderSourceGroup() ?? RenderFlatMenuEmpty("No linked sources in view"))
+                    @(RenderSourceGroup() ?? RenderMenuEmpty("No linked sources in view"))
                 </ChildContent>
             </PopoverButton>
             <PopoverButton Id="flat-tag-menu"
@@ -6867,14 +6867,14 @@
                            PanelCssClass="filter-menu__panel">
                 <Trigger>#tag<ChevronUpIcon CssClass="flat-tab__caret" Size="10" /></Trigger>
                 <ChildContent>
-                    @if (FlatTags.Count == 0)
+                    @if (BarTags.Count == 0)
                     {
-                        @RenderFlatMenuEmpty("No tags in view")
+                        @RenderMenuEmpty("No tags in view")
                     }
                     else
                     {
                         <div class="filter-group filter-group--tags filter-group--tags--expanded" role="group" aria-label="Filter by tag">
-                            @foreach (var tag in FlatTags)
+                            @foreach (var tag in BarTags)
                             {
                                 <ToggleButton @key="tag.Value"
                                               BaseClass="chip chip--filter"
@@ -6927,7 +6927,7 @@
             </AppButton>
         </div>;
 
-    private static RenderFragment RenderFlatMenuEmpty(string text) =>
+    private static RenderFragment RenderMenuEmpty(string text) =>
         @<Alert BaseClass="flat-menu__empty" Role="status" Message="@text" TestId="flat-menu-empty" />;
 
     private PopoverButton? _flatMakePlanMenu;
@@ -6939,10 +6939,10 @@
     /// Actions slot: Make a plan, Add to plan, Queue each and Status. The bar draws the
     /// count, select-all and the way out, and its Escape leaves the mode.
     /// </summary>
-    private RenderFragment RenderFlatSelection()
+    private RenderFragment RenderNewPlanSelection()
     {
-        var plans = FlatPlanTags();
-        var queueable = FlatQueueableSelection().Count;
+        var plans = SelectionPlanTags();
+        var queueable = QueueableSelection().Count;
 
         return @<div class="flat-selection" data-testid="flat-selection">
             <PopoverButton @ref="_flatMakePlanMenu"
@@ -6964,7 +6964,7 @@
                                TestId="flat-make-plan-submit"
                                Disabled="@(PlanTagFor(_flatNewPlanName) is null)"
                                Busy="@IsBulkRunning(BulkAct.AddTags)"
-                               OnClick="OnFlatMakePlanPressedAsync">
+                               OnClick="OnMakePlanPressedAsync">
                         Make plan
                     </AppButton>
                 </ChildContent>
@@ -6981,7 +6981,7 @@
                 <ChildContent>
                     @if (plans.Count == 0)
                     {
-                        @RenderFlatMenuEmpty("No plans yet — make one")
+                        @RenderMenuEmpty("No plans yet — make one")
                     }
                     else
                     {
@@ -6992,7 +6992,7 @@
                                            Variant="ButtonVariant.None"
                                            TestId="flat-add-to-plan-option"
                                            data-plan="@plan"
-                                           OnClick="() => OnFlatAddToPlanPressedAsync(plan)">
+                                           OnClick="() => OnAddToPlanPressedAsync(plan)">
                                     @plan
                                 </AppButton>
                             }
@@ -7008,7 +7008,7 @@
                        title="@(queueable == 0
                                 ? "None of the selected tasks can be queued on its own: a session is for an unplanned prompt in one repository, not already waiting."
                                 : $"Ask for a session for each of {queueable} selected {TaskWord(queueable)}")"
-                       OnClick="OnFlatQueueEachAsync">
+                       OnClick="OnQueueEachAsync">
                 Queue each
             </AppButton>
 
@@ -7022,13 +7022,13 @@
                 <Trigger>Status<ChevronUpIcon CssClass="flat-tab__caret" Size="10" /></Trigger>
                 <ChildContent>
                     <div class="flat-selection__options" role="group" aria-label="Statuses">
-                        @foreach (var (label, status) in FlatSelectionStatuses)
+                        @foreach (var (label, status) in SelectionStatuses)
                         {
                             <AppButton BaseClass="flat-action"
                                        Variant="ButtonVariant.None"
                                        TestId="flat-selection-status-option"
                                        data-status="@status.ToString()"
-                                       OnClick="() => OnFlatSelectionStatusPressedAsync(status)">
+                                       OnClick="() => OnSelectionStatusPressedAsync(status)">
                                 @label
                             </AppButton>
                         }
@@ -7038,21 +7038,21 @@
         </div>;
     }
 
-    private async Task OnFlatMakePlanPressedAsync()
+    private async Task OnMakePlanPressedAsync()
     {
-        await OnFlatMakePlanAsync();
+        await OnMakePlanAsync();
         if (_flatMakePlanMenu is not null) await _flatMakePlanMenu.CloseAsync();
     }
 
-    private async Task OnFlatAddToPlanPressedAsync(string plan)
+    private async Task OnAddToPlanPressedAsync(string plan)
     {
-        await OnFlatAddToPlanAsync(plan);
+        await OnAddToPlanAsync(plan);
         if (_flatAddToPlanMenu is not null) await _flatAddToPlanMenu.CloseAsync();
     }
 
-    private async Task OnFlatSelectionStatusPressedAsync(EntryStatus status)
+    private async Task OnSelectionStatusPressedAsync(EntryStatus status)
     {
-        await OnFlatSelectionStatusAsync(status);
+        await OnSelectionStatusAsync(status);
         if (_flatStatusMenu is not null) await _flatStatusMenu.CloseAsync();
     }
 
