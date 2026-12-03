@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using System.Net;
 
 using Backlog.Modules.Sync.Adapters.Annotations;
@@ -281,8 +282,8 @@ public sealed class DevbookSubjectSyncWorkerTests
 
             return new DevbookSubjectSyncSession(
                 new DevbookSubjectSyncClient(_http),
-                new DevbookSubjectReplicaMerge(store),
-                store,
+                new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store)),
+                new DevbookSubjectReplication(store),
                 State,
                 Credentials,
                 Clock);

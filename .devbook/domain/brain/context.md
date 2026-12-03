@@ -27,7 +27,7 @@ key: brain.settings.json
 scope: user
 default: none
 related: [".devbook/domain/brain/features.md#brain-folder-setup", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/domain/brain/requirements.md#requirement-a-folder-that-cannot-hold-the-brain-is-refused"]
-tests: [unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderWatchTests, unit:dotnet:Backlog.Infrastructure.FileSystem.UnitTests.BrainFolderSourceTests, unit:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_composes_the_brain_beside_the_repository_devbook]
+tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderWatchTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSourceTests, unit:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_composes_the_brain_beside_the_repository_devbook]
 ```
 
 The folder that holds the person's Brain, chosen on the Brain card in Settings › Storage. It ships with no value, because no path suits every person. Until one is chosen, the Brain has no notes, the Brain chip still scopes tasks, and the Devbook pane on the Brain asks for a folder.

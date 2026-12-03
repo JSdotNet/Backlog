@@ -60,6 +60,9 @@
          owns the remark subject, so it tells Notifications when a remark alert is
          raised and ended (.devbook/domain/notifications/context.md). -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <!-- Sync's published surface, for Sync/: Devbook answers the annotation exchange's
+         IAnnotationReplication, mapping a remark to and from its wire document (local ADR 0074 §2). -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
          write with (local ADR 0074 §2). -->

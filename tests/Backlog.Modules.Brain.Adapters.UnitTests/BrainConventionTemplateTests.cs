@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Devbook.Abstractions;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// The convention the app ships for a new Brain, and how the areas a

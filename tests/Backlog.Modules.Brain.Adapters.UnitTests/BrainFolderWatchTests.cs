@@ -4,7 +4,7 @@ using Backlog.Infrastructure.FileSystem;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// The Brain setting wired to the Brain's source and to the refresher's folder
@@ -13,7 +13,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// The folder watch itself is the boundary replaced here; the setting, the source
 /// and the refresher are the real ones.
 /// </summary>
-[Collection(BrainRootCollection.Name)]
+[Collection(CorpusRegistryCollection.Name)]
 public sealed class BrainFolderWatchTests : IDisposable
 {
     private readonly TemporaryDirectory _temp = new("brain-folder-watch-tests");

@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// to them rather than a proxy for it.</para>
 ///
 /// <para>The cache itself, <c>DevbookFileCache</c>, moved to
-/// <c>Backlog.Infrastructure.Devbook</c> with the index reader that also keeps one
+/// <c>Backlog.Modules.Devbook.Adapters</c> with the index reader that also keeps one
 /// (issue #738), and its own tests went with it.</para>
 /// </summary>
 public sealed class DevbookStoreParseCacheTests : IDisposable

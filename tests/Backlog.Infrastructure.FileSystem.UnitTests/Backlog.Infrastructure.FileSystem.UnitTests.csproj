@@ -11,18 +11,8 @@
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The Brain's ports and its adapters (local ADR 0040): the Brain adapter
-         suites were written here and stayed when the adapters moved. -->
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
-    <!-- The devbook refresher the Brain folder watch suite drives, and the Devbook
-         adapters the checkpoint suite reads. -->
+    <!-- The Devbook adapters the checkpoint suite reads. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Modules.Brain" />
-    <Using Include="Backlog.Modules.Brain.Adapters" />
   </ItemGroup>
 
   <ItemGroup>

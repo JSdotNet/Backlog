@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.FileSystem;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// Inspecting a Brain folder and scaffolding its convention (local ADR 0026,
