@@ -1020,10 +1020,11 @@ public sealed class GlobalPaneMarkupTests
     public void Each_half_of_the_backlog_split_scrolls_on_its_own()
     {
         var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var tasks = NormalizeLineEndings(File.ReadAllText(FindTasksCss()));
         var components = NormalizeLineEndings(File.ReadAllText(FindComponentsCss()));
 
         Assert.Contains(".backlog-list {", css, StringComparison.Ordinal);
-        Assert.Contains(".entry-detail {", css, StringComparison.Ordinal);
+        Assert.Contains(".entry-detail {", tasks, StringComparison.Ordinal);
 
         foreach (var half in new[] { ".split-pane__start {", ".split-pane__end {" })
         {
@@ -1053,7 +1054,7 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("min-height: 0;", scroller, StringComparison.Ordinal);
         Assert.Contains("overflow-y: auto;", scroller, StringComparison.Ordinal);
 
-        var panel = Block(css, ".entry-detail__panel {");
+        var panel = Block(tasks, ".entry-detail__panel {");
         Assert.Contains("overflow-y: auto;", panel, StringComparison.Ordinal);
         Assert.Contains("min-height: 0;", panel, StringComparison.Ordinal);
 
@@ -1200,6 +1201,7 @@ public sealed class GlobalPaneMarkupTests
     public void The_open_entrys_panel_is_given_the_full_height_of_the_workspace()
     {
         var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var tasks = NormalizeLineEndings(File.ReadAllText(FindTasksCss()));
 
         var workspace = RuleFor(css, ".backlog-workspace {");
         Assert.Contains("display: flex;", workspace, StringComparison.Ordinal);
@@ -1221,13 +1223,13 @@ public sealed class GlobalPaneMarkupTests
         // Down to the scroller: shorter than its contents is allowed, and required.
         foreach (var block in new[] { ".backlog-split {", ".entry-detail {", ".entry-detail__panel {" })
         {
-            var rules = RuleFor(css, block);
+            var rules = RuleFor(block.StartsWith(".entry-detail", StringComparison.Ordinal) ? tasks : css, block);
 
             Assert.Contains("flex: 1 1 auto;", rules, StringComparison.Ordinal);
             Assert.Contains("min-height: 0;", rules, StringComparison.Ordinal);
         }
 
-        Assert.Contains("overflow-y: auto;", RuleFor(css, ".entry-detail__panel {"), StringComparison.Ordinal);
+        Assert.Contains("overflow-y: auto;", RuleFor(tasks, ".entry-detail__panel {"), StringComparison.Ordinal);
 
         // And below it: take the leftover, but never give up what the reading needs.
         foreach (var block in new[]
@@ -1239,7 +1241,7 @@ public sealed class GlobalPaneMarkupTests
             ".entry-detail__note .markdown-editor__grow {"
         })
         {
-            var rules = RuleFor(css, block);
+            var rules = RuleFor(tasks, block);
 
             Assert.Contains("flex: 1 0 auto;", rules, StringComparison.Ordinal);
             Assert.DoesNotContain("min-height: 0;", rules, StringComparison.Ordinal);
@@ -1399,6 +1401,8 @@ public sealed class GlobalPaneMarkupTests
     }
 
     private static string FindAppCss() => RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css");
+
+    private static string FindTasksCss() => RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "wwwroot", "tasks.css");
 
     private static string FindComponentsCss() => RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css");
 

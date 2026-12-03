@@ -14,9 +14,11 @@ namespace Backlog.ArchitectureTests;
 /// component library serves <c>components.css</c>, and every host that renders
 /// the module links it after the library.</para>
 ///
-/// <para>Capture, Roadmap, Dashboard, DevPc's tools pane and the Inbox pane are
-/// moved; the rest of the module rules are still in <c>app.css</c> until their
-/// own moves.</para>
+/// <para>Capture, Roadmap, Dashboard, DevPc's tools pane, the Inbox pane,
+/// Sessions, Devbook with its shared pane chrome, the Brain and the Tasks pane's
+/// entry detail are moved. What is left in <c>app.css</c> is the shell's: the
+/// layout, header, settings, the repository pages and the Sync footer, and the
+/// Tasks pane's list, which has no stylesheet of its own yet.</para>
 /// </summary>
 public class ModuleStylesheetTests
 {
@@ -25,6 +27,25 @@ public class ModuleStylesheetTests
     private const string DesktopStylesheet = "app.css";
 
     private const string App = "src/App/Backlog.Desktop.UI/wwwroot/app.css";
+
+    /// <summary>The narrow window's whole-Devbook scroll (app.css,
+    /// <c>@media (max-width: 900px)</c>): the shell's rules, which name the stack
+    /// and step past the Technology pane.</summary>
+    private const string DevbookScrollBody =
+        ".workspace-surface > .devbook-stack > .devbook-stack__body:not(.devbook-stack__body--without-menu):not(:has(.tech-devbook-pane))";
+
+    private const string DevbookScrollSection = DevbookScrollBody + " > .devbook-stack__section";
+
+    /// <summary>The Devbook pane, with the Brain's mode on it, renders on the
+    /// desktop only: the MAUI head, the web harness and a window of its own
+    /// (DevbookSurfaceRegistration, AtlasSurfaceRegistration; local ADR 0043).
+    /// No mobile head references the Devbook or Brain UI.</summary>
+    private static readonly string[] DevbookHosts =
+    [
+        "src/App/Backlog.Desktop/wwwroot/index.html",
+        "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+        "src/App/Backlog.Desktop.UI/Shell/SurfaceWindowDocument.razor"
+    ];
 
     /// <summary>A module's stylesheet: the file in its UI project, the path a host
     /// links it by, the class prefixes its rules own, the selectors headed by a
@@ -135,6 +156,114 @@ public class ModuleStylesheetTests
                 "src/App/Backlog.Desktop/wwwroot/index.html",
                 "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
                 "src/App/Backlog.Desktop.UI/Shell/SurfaceWindowDocument.razor"
+            ]),
+        new(
+            "DevbookPane",
+            "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/wwwroot/devbook-pane.css",
+            "_content/Backlog.Modules.Devbook.Contracts.UI/devbook-pane.css",
+            // The pane's chrome that Devbook's panels and the Brain's mode both draw
+            // on, and the chapter editor the pane publishes; neither module owns it
+            // alone, so it ships with the pane's published surface (local ADR 0040).
+            [".devbook-stack", ".devbook-pane", ".devbook-empty", ".devbook-document", ".devbook-chapter"],
+            [],
+            // The surface the stack fills is the shell's (Home.razor), and so is the
+            // narrow window's whole-Devbook scroll; the longer selectors first, so
+            // the shorter one is not taken out of them.
+            [
+                DevbookScrollSection,
+                DevbookScrollBody,
+                ".workspace-surface > .devbook-stack"
+            ],
+            DevbookHosts),
+        new(
+            "Devbook",
+            "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook.css",
+            "_content/Backlog.Modules.Devbook.UI/devbook.css",
+            [
+                ".tech-", ".arc42-", ".instruction-", ".instructions-", ".lobes-atlas", ".domain-view",
+                ".folder-devbook", ".folder-document", ".folder-section", ".design-token", ".ai-tabs",
+                ".devbook-chapters", ".devbook-c4-", ".devbook-record-model", ".devbook-proposals",
+                ".devbook-folder-open", ".devbook-table-wrap", ".devbook-atlas", ".devbook-search",
+                ".devbook-review", ".devbook-adoption"
+            ],
+            // The stack is the pane chrome's; these place Devbook's own panels in its
+            // sections. The annotated block and the data table are the library's;
+            // these reach into them only where a C4 embed or the reach table's file
+            // column sits.
+            [
+                ".devbook-stack__section:has(> .tech-devbook-pane)",
+                ".devbook-stack__section > .folder-devbook",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout.arc42-devbook-layout--record",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout--record > .devbook-record-model",
+                ".devbook-stack__section > .instructions-devbook",
+                ".devbook-stack__section > .folder-devbook--chapter",
+                ".devbook-stack__section > .tech-devbook-pane",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-devbook-layout",
+                ".devbook-stack__body--without-menu .tech-devbook-pane",
+                ".devbook-stack__section > .devbook-pane--arc42:has(> .arc42-surface)",
+                ".devbook-stack__section:has(> .devbook-pane--arc42 > .arc42-surface)",
+                ".devbook-stack:has(> .devbook-stack__body > .devbook-stack__section > .devbook-pane--arc42 > .arc42-surface)",
+                ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface",
+                ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface > .c4-zoom-explorer--surface",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .devbook-record-model",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .arc42-devbook-layout--record > .arc42-chapter-links",
+                ".devbook-stack__section > .devbook-pane--arc42 .arc42-surface .devbook-document",
+                ".md-block--affordance:has(> .md-p > .devbook-c4-embed)",
+                ".data-table__table th.instruction-reach__file"
+            ],
+            // The takeover the atlas fills and the narrow window's whole-Devbook
+            // scroll, which steps past the Technology pane, are the shell's.
+            [
+                DevbookScrollSection,
+                DevbookScrollBody,
+                ".workspace-surface > .lobes-atlas"
+            ],
+            DevbookHosts),
+        new(
+            "Brain",
+            "src/Modules/Brain/Backlog.Modules.Brain.UI/wwwroot/brain.css",
+            "_content/Backlog.Modules.Brain.UI/brain.css",
+            // Capture's dialog kept the devbook- name it had when it was the pane's.
+            [".brain-", ".devbook-capture"],
+            [],
+            // The Brain card on the settings page is the library's, placed by the
+            // shell's settings columns.
+            [".setting-columns + .brain-card"],
+            DevbookHosts),
+        new(
+            "Sessions",
+            "src/Modules/Sessions/Backlog.Modules.Sessions.UI/wwwroot/sessions.css",
+            "_content/Backlog.Modules.Sessions.UI/sessions.css",
+            [".sessions-", ".delivery-economics", ".schedules-page", ".usage-share", ".model-prices"],
+            // The button group is the library's; these two let it wrap only where a
+            // filter strip has more options than a phone's width.
+            [
+                ".btn-group.sessions-filter__options",
+                ".btn-group.sessions-filter__options > .btn"
+            ],
+            // The takeover the panel fills is the shell's (Home.razor).
+            [".workspace-surface > .sessions-panel"],
+            // The Sessions takeover renders on the desktop only: the MAUI head, the
+            // web harness and a window of its own (SessionsSurfaceRegistration).
+            [
+                "src/App/Backlog.Desktop/wwwroot/index.html",
+                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+                "src/App/Backlog.Desktop.UI/Shell/SurfaceWindowDocument.razor"
+            ]),
+        new(
+            "Tasks",
+            "src/Modules/Work/Backlog.Modules.Work.UI/wwwroot/tasks.css",
+            "_content/Backlog.Modules.Work.UI/tasks.css",
+            [".entry-detail"],
+            [],
+            [],
+            // Only the desktop UI references the Work module's Tasks pane; the mobile
+            // heads draw their own entry sheet from Backlog.Mobile.UI.
+            [
+                "src/App/Backlog.Desktop/wwwroot/index.html",
+                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+                "src/App/Backlog.Desktop.UI/Shell/SurfaceWindowDocument.razor"
             ])
     ];
 
@@ -234,12 +363,42 @@ public class ModuleStylesheetTests
         }
     }
 
+    /// <summary>The Devbook pane's chrome loads before the module stylesheets whose
+    /// rules place their own panels in its stack: in <c>app.css</c> those rules
+    /// followed the chrome's, and at equal specificity the later one wins — the
+    /// arc42 pane's section clips at its height where every other pane's section
+    /// grows (<c>.devbook-stack__section &gt; .devbook-pane--arc42</c> after
+    /// <c>.devbook-stack__section &gt; .devbook-pane</c>).</summary>
+    [Fact]
+    public void Every_host_links_the_devbook_pane_chrome_before_the_stylesheets_that_reach_into_it()
+    {
+        var chrome = Find("DevbookPane").Href;
+
+        foreach (var host in DevbookHosts)
+        {
+            var links = Regex.Matches(
+                    File.ReadAllText(Path.Combine(Repository.Root.FullName, host)),
+                    @"<link[^>]*href=""([^""]+\.css)""")
+                .Select(match => match.Groups[1].Value)
+                .ToList();
+
+            foreach (var module in new[] { "Devbook", "Brain" })
+            {
+                var href = Find(module).Href;
+                Assert.True(
+                    links.IndexOf(chrome) >= 0 && links.IndexOf(chrome) < links.IndexOf(href),
+                    $"{host} links {href} before {chrome}; the module's rules follow the chrome they sit in.");
+            }
+        }
+    }
+
     /// <summary>The move carries the rules over as they were; these are the
     /// Capture panel's grid and log, the Roadmap band, its pace and the two
     /// rules that reach into the library's timeline, the Dashboard's title,
     /// tab strip and timeline, the tools pane's header, content grid, rail and
     /// transcript, and the Inbox pane's sources, split, triage, accepted pass
-    /// toggles and inbox zero, as <c>app.css</c> declared them.</summary>
+    /// toggles and inbox zero, and a sample of the Sessions, Devbook, pane
+    /// chrome, Brain and entry detail rules, as <c>app.css</c> declared them.</summary>
     [Theory]
     [InlineData("Capture", ".capture-sources__grid", "align-items: start; display: grid; gap: var(--spacing-md); grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr))")]
     [InlineData("Capture", ".capture-sources__log", "background: color-mix(in srgb, var(--color-text-primary) 3%, transparent); border-radius: var(--border-radius-sm); color: var(--color-text-secondary); display: grid; font-family: var(--font-family-mono); font-size: var(--font-size-xs); gap: var(--spacing-xs); list-style: none; margin: 0; max-height: 14rem; overflow-y: auto; padding: var(--spacing-sm)")]
@@ -265,6 +424,24 @@ public class ModuleStylesheetTests
     [InlineData("Inbox", ".inbox-triage", "display: flex; flex: 1 1 0; flex-direction: column; gap: var(--spacing-md); min-height: 0; min-width: 0; overflow: auto")]
     [InlineData("Inbox", ".btn--toggle.inbox-pass__accept--on", "background: var(--color-success); border-color: var(--color-success-text); color: var(--color-text-primary)")]
     [InlineData("Inbox", ".btn--toggle.inbox-pass__accept--mixed", "border-color: var(--color-success-text); border-style: dashed; color: var(--color-text-primary)")]
+    [InlineData("Sessions", ".sessions-panel__count", "border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-full); color: var(--color-text-secondary); font-size: var(--font-size-xs); padding: var(--spacing-2xs) var(--spacing-xs); white-space: nowrap")]
+    [InlineData("Sessions", ".delivery-economics__phase", "align-items: center; background: transparent; border: 0; border-radius: var(--border-radius-md); color: var(--color-text-primary); cursor: pointer; display: grid; font: inherit; gap: var(--spacing-sm); grid-template-columns: var(--delivery-economics-columns); min-width: 58rem; padding: var(--spacing-sm) var(--spacing-md); text-align: left; width: 100%")]
+    [InlineData("Sessions", ".schedules-page__card .card__body", "display: flex; flex-direction: column; gap: var(--spacing-sm); height: 100%")]
+    [InlineData("Sessions", ".btn-group.sessions-filter__options", "flex-wrap: wrap; gap: var(--spacing-xs)")]
+    [InlineData("Sessions", ".model-prices", "display: grid; gap: var(--spacing-xs); margin: var(--spacing-sm) 0; position: relative")]
+    [InlineData("DevbookPane", ".devbook-pane", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); min-width: 0; overflow: visible; padding: var(--spacing-lg)")]
+    [InlineData("DevbookPane", ".devbook-empty", "background: var(--color-background); border: var(--border-width) dashed var(--color-border); border-radius: var(--border-radius-lg); color: var(--color-text-secondary); display: grid; gap: var(--spacing-sm); padding: var(--spacing-lg)")]
+    [InlineData("DevbookPane", ".devbook-stack__section > .devbook-pane--arc42", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
+    [InlineData("DevbookPane", ".devbook-chapter-editor", "display: grid; gap: var(--spacing-sm)")]
+    [InlineData("Devbook", ".lobes-atlas", "--lobes-atlas-glass: color-mix(in srgb, var(--color-background) 82%, transparent); --lobes-atlas-inset: var(--spacing-md); --lobes-atlas-side: 16.375rem; --lobes-atlas-target: 44px; contain: layout; display: flex; flex-direction: column; min-height: 0; overflow: hidden; position: relative")]
+    [InlineData("Devbook", ".arc42-surface-nav", "background: var(--color-background-alt); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); display: flex; flex-direction: column; gap: var(--spacing-lg); padding: var(--spacing-md) var(--spacing-sm)")]
+    [InlineData("Devbook", ".devbook-stack__section > .tech-devbook-pane", "max-height: 100%; min-height: 0; overflow: auto; scrollbar-gutter: stable")]
+    [InlineData("Devbook", ".md-block--affordance:has(> .md-p > .devbook-c4-embed)", "padding-inline-end: 0")]
+    [InlineData("Brain", ".brain-journal__day", "background: transparent; border: var(--border-width) solid transparent; border-radius: var(--border-radius-md); color: var(--color-text-secondary); cursor: pointer; display: flex; font: inherit; gap: var(--spacing-sm); justify-content: space-between; min-height: 2.25rem; padding: var(--spacing-xs) var(--spacing-sm); text-align: left; width: 100%")]
+    [InlineData("Brain", ".brain-books", "display: flex; flex-direction: column; gap: var(--spacing-md); min-width: 0; padding: var(--spacing-md)")]
+    [InlineData("Brain", ".devbook-capture__form", "display: flex; flex-direction: column; gap: var(--spacing-md)")]
+    [InlineData("Tasks", ".entry-detail", "display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden")]
+    [InlineData("Tasks", ".entry-detail__close", "align-items: center; background: transparent; border: var(--border-width) solid transparent; border-radius: var(--border-radius-sm); color: var(--color-text-disabled); cursor: pointer; display: inline-flex; font-size: var(--font-size-sm); height: 1.5rem; justify-content: center; line-height: 1; padding: 0; width: 1.5rem")]
     public void A_moved_rule_keeps_the_declarations_it_had(string module, string selector, string declarations)
     {
         var css = File.ReadAllText(Path.Combine(Repository.Root.FullName, Find(module).File));

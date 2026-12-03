@@ -14,6 +14,7 @@
     The band's own rules ship here too, in wwwroot/roadmap.css, served at
     _content/Backlog.Modules.Work.UI/roadmap.css; every host that renders the band
     links it after the library's components.css and before the shell's app.css.
+    The Tasks pane's entry detail does the same in wwwroot/tasks.css.
   -->
   <PropertyGroup>
     <!--

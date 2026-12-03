@@ -12,6 +12,11 @@
     link - and to its published language in Devbook.Abstractions: the declared
     Customer/Supplier edge between the two contexts (local ADR 0040 §2, ADR 0073
     §9). Nothing in Devbook references this project back.
+
+    Its screens' own rules ship here too, in wwwroot/brain.css, served at
+    _content/Backlog.Modules.Brain.UI/brain.css; every host that renders the
+    Devbook pane links it after the pane's chrome in devbook-pane.css and before
+    the shell's app.css.
   -->
   <PropertyGroup>
     <!--
