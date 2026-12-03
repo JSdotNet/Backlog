@@ -1224,7 +1224,7 @@ related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/
 
 A task is delivered when its status is Done, or when every pull request it links is merged; either is enough. A task with no linked pull request is delivered only by its status. A pull request is delivered when merged. A plan's entry is a task, delivered the same way. An item was delivered on the day its task was [completed](#completed), or its last pull request merged.
 
-A session is [delivered by its work](requirements.goals.md#requirement-an-attached-session-is-done-by-its-work), never by its [state](../sessions/domain.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
+A session is [delivered by its work](requirements.goals.md#requirement-an-attached-session-is-delivered-by-its-work), never by its [state](../sessions/domain.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
 
 It is the goals' word, so a task's [status](domain.task.md#task-status) *Done* and its
 [Completed](#completed) day stay the status alone (local

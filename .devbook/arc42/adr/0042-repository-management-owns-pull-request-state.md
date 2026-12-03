@@ -1,7 +1,7 @@
 # ADR 0042: Repository Management owns pull-request state, and every reader goes through its one contract
 
 ```meta
-date: 2026-11-19
+date: 2026-12-03
 related: [".devbook/domain/repositories/context.md", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/repositories/features.md#one-verdict-per-pull-request", ".devbook/domain/repositories/features.md#github-integration", ".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/arc42/05-building-block-view.md", ".devbook/domain/sessions/context.md", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0031-github-calls-resolve-their-account-per-repository-and-never-store-a-gh-token.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md", ".devbook/arc42/adr/guidelines/0009-feature-slices-module-structure.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md"]
 ```
 
@@ -96,7 +96,7 @@ requires.
 | --- | --- |
 | GitHub to Repository Management | `GitHubPullRequestSource` in `Backlog.Modules.Repositories.Adapters/GitHub/`, registered by `AddRepositoriesAdapters` |
 | Repository Management to Tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work.Adapters/FileSystem/`, answering `ILinkedPullRequestStates` |
-| Repository Management to Progress | `RepositoriesGoalPullRequests` in `Backlog.Modules.Goals.Adapters/FileSystem/`, answering `IGoalPullRequestReader` |
+| Repository Management to Progress | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
 | Repository Management to the shell | `PullRequestsPane.razor` and `SessionPullRequestStatuses`, reading `IPullRequests` |
 | Tasks to the shell | `ShellTaskReferences` and `WorkInProgressReader`, asking `ITaskLookup` |
 
@@ -228,7 +228,7 @@ as it did before it had one.
 ```
 
 Progress keeps `IGoalPullRequestReader`. Its adapter,
-`Backlog.Modules.Goals.Adapters/FileSystem/RepositoriesGoalPullRequests.cs`, calls no
+`Backlog.Modules.Work.Adapters/Goals/FileSystem/RepositoriesGoalPullRequests.cs`, calls no
 `GitHubIntegration` member and reads Repository Management's contract instead. That amends
 ADR 0035 §7's edge from GitHub to Progress: GitHub now reaches Progress through this
 context. The goal rows, the stand-up and the `stand-up-context` document of ADR 0035
@@ -435,6 +435,7 @@ The test classes sit in `Backlog.ArchitectureTests`, `Backlog.Desktop.UI.UnitTes
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0074 and 0075 moved it. |
 | 2026-11-19 | Context's reader 4 marks `TasksDesktopState.ReadPullRequestStatusAsync` as deleted. Only tests called it, and PR #1911 removed it. The decision is unchanged. | Plan `codebase-pruning` step 3 deleted the member, and step 17 brought this record level with the code. |
 | 2026-11-03 | §2's table gains Review requested, which PR #1637 added to the status (`ViewerReviewRequested`, carried to Progress as `GoalPullRequestDto.ReviewRequested`) so a row can say "your review". | The status grew a field after acceptance, and §2 is the list the domain chapter points at. |
 | 2026-11-02 | Accepted at the code gate of PR #1617, which merged that day. Status, Decision, §1, §3, §4, §5, §9, Consequences and Verification now describe the built code, and Verification names the tests behind each item. Two Consequences bullets are done and removed: the stale code comments, and chapter 05 and `workspace.dsl` gaining the module. The follow-up links TDR 0004. | The devbook still called the record proposed and not built after PR #1617 merged, and named the types the build retired. |
