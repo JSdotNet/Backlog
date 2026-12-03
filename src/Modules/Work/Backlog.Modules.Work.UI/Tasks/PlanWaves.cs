@@ -40,6 +40,17 @@ public sealed record PlanWaveEntry(PlanSectionEntry Entry, int Wave, string Numb
         }
     }
 
+    /// <summary>A list row's meta, its title already numbering it: <c>prompt · 5 pt · after #9</c>.</summary>
+    public string TypeAndDetail
+    {
+        get
+        {
+            var type = Entry.Row.PreviewType.ToString().ToLowerInvariant();
+
+            return Detail.Length == 0 ? type : $"{type} · {Detail}";
+        }
+    }
+
     /// <summary>The state as the card's coloured text; a waiting entry says nothing,
     /// its fading says it.</summary>
     public string StateText => Entry.State.State switch
