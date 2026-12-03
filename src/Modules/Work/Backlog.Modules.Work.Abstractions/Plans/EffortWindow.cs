@@ -21,7 +21,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// One formula for every place a window is sized: the import that places an item and
 /// stores its window, and every reader that draws or reports one still sized by its
 /// effort. The second is why it lives here rather than in the module: the roadmap view,
-/// the dashboard, the MCP tool and the assistant's content read the plan through the
+/// Insights, the MCP tool and the assistant's content read the plan through the
 /// abstractions and cannot reach the module's own code.
 /// </para>
 /// <para>

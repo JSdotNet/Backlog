@@ -539,7 +539,7 @@ related: [".devbook/design/accessibility.md#focus-visibility", ".devbook/design/
     while a second chip is pressed. The chip's tooltip names the modifier, since nothing else on screen does.
   - A plural scope exists only while a surface that can show several values is
     on screen. In the desktop shell those are the Tasks, Board, Calendar and
-    Goals views and the Dashboard, Sessions, Pull requests, Inbox, Devbook,
+    Goals views and the Insights, Sessions, Pull requests, Inbox, Devbook,
     Notifications and Atlas takeovers.
   - On a screen that reads a single value (the Roadmap view, Tools), the scope
     collapses to the anchor and the modifier stops applying. An anchor of Brain

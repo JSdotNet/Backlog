@@ -293,7 +293,7 @@ internal sealed record RoadmapMilestoneDocument
 }
 
 /// <summary>
-/// Maps the Roadmap module's enums to and from the strings written into the stored
+/// Maps the plan's enums to and from the strings written into the stored
 /// document, the same way <c>EnumMap</c> does for the tasks in the table beside it:
 /// the document says <c>high</c> and <c>release</c> rather than a number, so it stays
 /// readable and a reordered enum cannot silently reinterpret a stored plan.

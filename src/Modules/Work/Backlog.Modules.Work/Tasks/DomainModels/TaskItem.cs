@@ -4,7 +4,7 @@ using Backlog.SharedKernel.Domain;
 namespace Backlog.Modules.Work.Tasks.DomainModels;
 
 /// <summary>
-/// Aggregate root of the Tasks bounded context. A refined,
+/// The task aggregate of Work, and its root. A refined,
 /// actionable item and the single consistency boundary for its sub-items,
 /// projections, and usage history. All mutations to owned collections and the
 /// lifecycle status go through this root.

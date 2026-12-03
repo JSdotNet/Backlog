@@ -285,14 +285,14 @@ The system SHALL count an attached session as one item, and SHALL not count agai
 - **When** the goal is read
 - **Then** its total is 1
 
-### Requirement: An attached session is done by its work
+### Requirement: An attached session is delivered by its work
 
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.md#delivered]
 ```
 
-The system SHALL count an attached session as done when the pull request on its branch is merged or it has linked tasks that are all done, and never because the session finished.
+The system SHALL count an attached session as delivered when the pull request on its branch is merged or it has linked tasks that are all delivered, and never because the session finished.
 
 #### Scenario: Its pull request merges
 

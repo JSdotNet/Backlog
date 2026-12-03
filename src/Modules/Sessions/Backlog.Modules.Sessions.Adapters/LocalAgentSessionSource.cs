@@ -120,7 +120,7 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
 
     /// <summary>The device id as this contract carries identifiers: a string, in the
     /// Guid's plain lower-case "D" form. Formatted once here so every session written
-    /// by this source spells it the same way — a dashboard filter comparing ids
+    /// by this source spells it the same way — an Insights filter comparing ids
     /// ordinally cannot afford two spellings of one machine.</summary>
     private static string IdOf(IDeviceIdentitySource identity)
     {

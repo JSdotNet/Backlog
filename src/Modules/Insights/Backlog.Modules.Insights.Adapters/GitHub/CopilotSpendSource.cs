@@ -18,7 +18,7 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// The endpoint buckets by calendar month, or by one day of one month. This adapter
 /// asks per month and dates each entry to the first of it, which is what the trend
 /// draws on — asking day by day would be thirty times the calls for a resolution no
-/// part of this dashboard renders.
+/// part of the Insights view renders.
 /// </para>
 /// <para>
 /// <see cref="SpendReport.Allowance"/> carries the discount GitHub applied, which is

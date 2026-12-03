@@ -342,8 +342,8 @@ public sealed class WorkLinksProjection
         _ => IntegrationCheckState.None
     };
 
-    // The task list's own read of a link, in Tasks' words (its port onto Repository
-    // Management's contract, local ADR 0042 §4).
+    // The task list's own read of a link, in Work's words (its port onto
+    // Repositories' contract, local ADR 0042 §4).
     private static IntegrationArtifactState Map(LinkedPullRequestState state) => state switch
     {
         LinkedPullRequestState.Draft => IntegrationArtifactState.Draft,

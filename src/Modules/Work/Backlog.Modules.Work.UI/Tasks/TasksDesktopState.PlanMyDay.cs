@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// <summary>
 /// A whole plan on My Day (local ADR 0072 §8; <c>.devbook/domain/work/features.md#my-day</c>).
 /// <para>
-/// The date lives on the plan's Roadmap Items in Roadmap Planning and rides the roadmap
+/// The date lives on the plan's Roadmap Items on the plan side and rides the roadmap
 /// plan document on the task feed (ADR 0018); this state only reads it, through its own
 /// port (<see cref="IRoadmapTagSource.PlansOnMyDayAsync"/>), and reads it by exactly the
 /// rule a task's <c>myday:</c> stamp is read by (<see cref="MyDay.Includes"/>) under the
@@ -33,7 +33,7 @@ public sealed partial class TasksDesktopState
     }
 
     /// <summary>
-    /// A plan tag as Roadmap Planning keys its items: the bare tag lower-cased, every run of
+    /// A plan tag as the plan keys its items: the bare tag lower-cased, every run of
     /// anything not a letter or digit one hyphen, the ends trimmed — so <c>+Lets_BBQ</c> and
     /// the item tagged <c>lets-bbq</c> it creates are one plan here too.
     /// </summary>
@@ -91,8 +91,8 @@ public sealed partial class TasksDesktopState
 
     /// <summary>
     /// Puts the plan <paramref name="plan"/> on the My Day of <paramref name="on"/>, or takes
-    /// it off with null. A plan tag no Roadmap Item carries gets its item, in Roadmap
-    /// Planning. Taken here at once when the plan stored it, so the sun answers the press
+    /// it off with null. A plan tag no Roadmap Item carries gets its item, on
+    /// the plan. Taken here at once when the plan stored it, so the sun answers the press
     /// before the plan's change notice has been read back.
     /// </summary>
     /// <returns>Whether the plan stored it.</returns>

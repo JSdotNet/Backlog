@@ -173,7 +173,7 @@
     {
         Events =
         [
-            new DomainEventContract("StatusChanged", ".devbook/domain/work/domain.md#statuschanged", "draft", "Published when a `Task` changes `Task Status`.", ["Task"], "- `task_id` - task identifier.", "- Monitoring & Dashboard.", null, DomainEventDelivery.Documented),
+            new DomainEventContract("StatusChanged", ".devbook/domain/work/domain.md#statuschanged", "draft", "Published when a `Task` changes `Task Status`.", ["Task"], "- `task_id` - task identifier.", "- Insights.", null, DomainEventDelivery.Documented),
             new DomainEventContract("TaskProjected", ".devbook/domain/work/domain.md#taskprojected", "draft", "Published when a `Task` begins external execution.", ["Projection"], "- `task_id` - task identifier.", "- GitHub, which opens the issue.", "- Consumers read the target type only.", DomainEventDelivery.Documented)
         ],
         Moves = new Dictionary<string, IReadOnlyList<DomainEventMove>> { ["TaskProjected"] = [new DomainEventMove("Ready", "In progress")] }

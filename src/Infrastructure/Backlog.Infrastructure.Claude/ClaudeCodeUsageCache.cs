@@ -10,7 +10,7 @@ namespace Backlog.Infrastructure.Claude;
 /// account per actor per day, under the spend cache root a host names.
 /// <para>
 /// One file per day rather than one per account, because a day is what is
-/// written — a dashboard read that settled three new days writes three files and
+/// written — an Insights read that settled three new days writes three files and
 /// touches nothing else, where a per-account file would be rewritten whole for
 /// every one of them and could lose the other two to a torn write.
 /// </para>

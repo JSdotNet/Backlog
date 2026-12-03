@@ -14,8 +14,8 @@ namespace Backlog.Modules.Devbook.Adapters.Sqlite;
 /// <see cref="IDevbookReferenceResolver"/> over a repository's devbook: the
 /// generated database first, the Markdown where there is none.
 ///
-/// <para><b>Why here.</b> The port is Tasks' and the devbook is Devbook's, and a
-/// Tasks screen may ask only its own module. This project already reads both the
+/// <para><b>Why here.</b> The port is Work's and the devbook is Devbook's, and a
+/// Work screen may ask only its own module. This project already reads both the
 /// database and the folder port, and the slug a heading is addressed by
 /// (<see cref="HeadingAnchor"/>) is the generator's rule ported here —
 /// a second copy anywhere else would be a second opinion about which anchor a

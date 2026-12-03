@@ -18,7 +18,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// </para>
 /// <para>
 /// One rule for every place a part is formed: the importer that stores the window, the
-/// keep-up projection, the roadmap's bands and the dashboard's outlook. It lives here
+/// keep-up projection, the roadmap's bands and the Insights outlook. It lives here
 /// rather than in the module for the reason <see cref="EffortWindow"/> does: the view and
 /// the infrastructure readers reach the plan through the abstractions only. Parts are
 /// worked out on every reading and never stored.

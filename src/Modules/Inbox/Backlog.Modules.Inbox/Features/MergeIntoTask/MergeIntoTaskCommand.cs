@@ -27,7 +27,7 @@ public sealed record MergeIntoTaskCommand(Guid Id, Guid TaskId);
 /// <b>The comment before the archive.</b> The comment goes through
 /// <see cref="IInboxBacklogTarget.CommentOnTaskAsync"/>, which may still refuse
 /// it — a capture whose notes carry a heading, a checklist item or a fence is
-/// not prose Tasks' comment rule will take — and a refused comment leaves the
+/// not prose Work's comment rule will take — and a refused comment leaves the
 /// item open. Archived first, a refusal would leave a capture archived as a
 /// duplicate of a task that never heard of it.
 /// </para>
@@ -48,7 +48,7 @@ public sealed class MergeIntoTaskCommandHandler(
     : ICommandHandler<MergeIntoTaskCommand, Result>
 {
     /// <summary>The code the comment answers with when the task is gone — the
-    /// one Tasks' comment rule publishes, read here as a fact about the task
+    /// one Work's comment rule publishes, read here as a fact about the task
     /// rather than learnt from Tasks.</summary>
     private const string CommentTaskNotFound = "item.not_found";
 

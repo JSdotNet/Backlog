@@ -7,9 +7,9 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// The state of the sessions a task links to, answered out of the Sessions context's
 /// own port.
 /// <para>
-/// A cross-context join, and it lives here for the reason the Dashboard's and the
-/// Roadmap's next door do: the backlog's pane may not reference Sessions' published
-/// surface, so an adapter that may see both answers Tasks' port. It is a mapping and
+/// A cross-context join, and it lives in an adapter project for the reason the joins in
+/// <c>Insights.Adapters</c> and the roadmap's next door do: the backlog's pane may not reference Sessions' published
+/// surface, so an adapter that may see both answers Work's port. It is a mapping and
 /// nothing else — whether a session is stalled is the Sessions context's call, made
 /// against its own threshold, and is passed on unchanged, as is whether the desktop
 /// app archived it (<see cref="AgentSession.Archived"/>), which the timestamps depth

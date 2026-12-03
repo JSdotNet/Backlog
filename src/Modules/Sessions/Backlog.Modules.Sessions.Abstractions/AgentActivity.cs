@@ -85,7 +85,7 @@ public sealed record AgentLimitHit(DateTimeOffset At, AgentLimitKind Kind, strin
     /// <summary>
     /// When the assistant said the refused allowance would reset — <c>quotaLimits.resetsAt</c>,
     /// Unix seconds on the wire — or null for a refusal written without the block.
-    /// Carried for the dashboard: a weekly kind's reset recurs every seven days and is the
+    /// Carried for the Insights view: a weekly kind's reset recurs every seven days and is the
     /// boundary it cuts its weeks on, and a five-hour kind's reset is the hour the wall it
     /// put up came down. An init property so the positional shape above stays as it is.
     /// </summary>
@@ -180,7 +180,7 @@ public sealed record AgentSessionActivity(
     /// instant once.
     /// <para>
     /// Instants and never the turn: what the person typed stays in the transcript.
-    /// Roadmap Planning draws the person's working stretches from these and the
+    /// Work's plan side draws the person's working stretches from these and the
     /// <see cref="Runs"/>, which is why they travel on the replicated record too.
     /// </para>
     /// <para>

@@ -394,14 +394,14 @@ public static class AgentSessionLimits
     /// The cap is the right shape for a list and the wrong one for a count. A surface
     /// that asks "how many sessions ran in the last twenty-six weeks" and is answered with
     /// the newest hundred per agent reads a page size back as a total — 200 on every
-    /// machine, which is what the Dashboard showed. So a reading can be asked for
+    /// machine, which is what the Dashboard (now Insights) once showed. So a reading can be asked for
     /// everything since a horizon instead, and this is the horizon a source that keeps
     /// somebody else's records has to keep them for: a store that retained less would
     /// answer the same question short for every other machine.
     /// </para>
     /// <para>
-    /// Twenty-six weeks because that is the longest period the Dashboard offers. The
-    /// Dashboard cannot name this constant — its module may not see this one — so the
+    /// Twenty-six weeks because that is the longest period the Insights view offers.
+    /// Insights cannot name this constant — its module may not see this one — so the
     /// two are paired by this sentence and by <c>SessionInsights.Horizon</c>'s.
     /// </para>
     /// </summary>

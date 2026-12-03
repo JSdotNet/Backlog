@@ -9,12 +9,12 @@ namespace Backlog.Modules.Events.Adapters;
 /// <summary>
 /// The cross-context joins Events takes part in, answered by adapters that may see both sides
 /// (local ADR 0050 §3, §7): its prep tasks are filed and its task chips read through
-/// <see cref="IEventTaskTarget"/> over Tasks' <see cref="ITaskItems"/>, and its note links
+/// <see cref="IEventTaskTarget"/> over Work's <see cref="ITaskItems"/>, and its note links
 /// read through <see cref="IEventBrainNotes"/>; a harvested event's Talk notes move through
 /// <see cref="IEventTalkNotes"/>. The Calendar's Events layer, which reads
 /// Events' read contract, is the Calendar's to register (local ADR 0055 §2).
 /// <para>
-/// The task target captures a service the Tasks module registers as <c>Scoped</c>, so it is
+/// The task target captures a service the Work module registers as <c>Scoped</c>, so it is
 /// <c>Scoped</c> too; a singleton over it is a captive dependency a validating provider refuses.
 /// Registered here — in one place both hosts call through the shared composition — so the
 /// lifetimes cannot drift between the desktop app and the web harness.

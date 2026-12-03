@@ -23,7 +23,7 @@ public sealed record AzureFoundryCostReport(IReadOnlyList<AzureFoundryCostLine> 
 
 /// <summary>
 /// What the Foundry resource cost, day by day and meter by meter, from Azure Cost
-/// Management. The one question the dashboard asks Azure.
+/// Management. The one question the Insights view asks Azure.
 /// </summary>
 public interface IAzureFoundryCostClient
 {

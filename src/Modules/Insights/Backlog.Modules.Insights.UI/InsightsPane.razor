@@ -1,16 +1,16 @@
 @*
-    The dashboard: productivity and cost, narrowable to one repository.
+    The Insights view: productivity and cost, narrowable to one repository.
 
     This used to be an empty pane in the Monitoring module, where a dashboard was a
     derived view over a signal stream nobody had written yet. It is its own context
-    now, and the wording has moved with it — nothing here derives from Monitoring's
+    now, and the wording has moved with it — nothing here derives from the old
     Progress Signal; every figure comes from a provider that already holds it.
 
     Two things this pane deliberately is not:
 
     It is not configurable. There is no layout to edit, nothing to add or remove,
     and no preference that outlives the surface being closed. The composition below
-    is the composition, which is why a stale dashboard cannot happen here — there is
+    is the composition, which is why a stale Insights view cannot happen here — there is
     no saved arrangement to fall out of step with the code.
 
     It is not a coordinator. It holds no figures, and the only thing it awaits is its
@@ -78,7 +78,7 @@
     the brief is shown, because the brief reads twelve weeks whatever it says.
 
     No close of its own (interaction-guidelines.md#shell-header, "A surface draws no
-    close of its own"): the Dashboard option pressed again, or Escape, is the way back
+    close of its own"): the Insights option pressed again, or Escape, is the way back
     in the main window, and the OS close in a window of its own.
 *@
 
@@ -266,7 +266,7 @@
                        part says so. The tab carries the open issues' count the part reports.
 
                        The Devbook and Cost tabs wear the DEV flag on their own while the rest of
-                       the dashboard is released. The tooltip mirrors AppFeatureStatusBadge in
+                       the Insights view is released. The tooltip mirrors AppFeatureStatusBadge in
                        Desktop.UI, which owns that wording and which this module cannot reference. *@
                     <TabPanel Id="dashboard-devbook" Title="Devbook" Eager="true"
                               BaseClass="dashboard-tab" TabTestId="dashboard-tab-devbook" TestId="dashboard-devbook-section">
@@ -336,7 +336,7 @@
     private IServiceProvider Services { get; set; } = default!;
 
     /// <summary>
-    /// What the dashboard is looking at. A field rather than anything persisted:
+    /// What the Insights view is looking at. A field rather than anything persisted:
     /// closing the surface forgets it, which is the whole reason there is nothing to
     /// configure here.
     /// </summary>
@@ -416,7 +416,7 @@
 
     /// <summary>
     /// Raised by a part's Ask AI with the part's title. Opening the assistant on the
-    /// Dashboard is the shell's move — it owns the panel and knows whether anything can
+    /// Insights view is the shell's move — it owns the panel and knows whether anything can
     /// answer — so with nobody listening no part draws the control.
     /// </summary>
     [Parameter]
@@ -465,7 +465,7 @@
 
     /// <summary>
     /// Takes the repositories the shell handed in into the scope. On every parameter
-    /// set rather than once, because the chips can move while the dashboard is
+    /// set rather than once, because the chips can move while the Insights view is
     /// open and the parts follow the scope, not the parameter.
     /// <para>
     /// The scope is replaced rather than mutated, because every part decides whether

@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
-/// How the Tasks context names a task a notification can be about, and the reason it
+/// How the Work context names a task a notification can be about, and the reason it
 /// closes with when the task ends (<c>.devbook/domain/notifications/domain.md#subject</c>).
 /// <para>
 /// Plain strings, because this project may not see the Notifications context's

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// there for the same reason: activity stopped having one source the day another
 /// machine's runs and waits started arriving on its session records. This
 /// machine's own reader folds them out of transcripts; the sync slice answers
-/// with the ones that travelled. Merging here rather than in the Dashboard's
+/// with the ones that travelled. Merging here rather than in Insights'
 /// adapter is what lets that adapter go on injecting one port and never learn
 /// that there is more than one place an interval can come from.
 /// </para>

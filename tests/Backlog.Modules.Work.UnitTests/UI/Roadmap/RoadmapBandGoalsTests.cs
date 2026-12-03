@@ -184,6 +184,48 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
     }
 
     [Fact]
+    public async Task A_plan_bar_hidden_with_its_archived_repository_still_sets_the_goals_start()
+    {
+        // A part of an archived repository is off the chart while show archived is off
+        // (local ADR 0029), yet the goal holding its plan still starts where it starts.
+        Configure("JSdotNet/Backlog", "innovadis-dev/Budgetbeheer");
+        Assert.Null(RepositorySettings.SetRepositoryArchived("budgetbeheer", archived: true));
+        await Planning.AddItemAsync(
+            "Migrate the ledger", Day(10, 19), Day(11, 13),
+            repositoryAliases: ["budgetbeheer"], tag: "ledger", cancellationToken: TestContext.Current.CancellationToken);
+        StandUp.Goals = [new(PaidId, "Customers get paid faster", Day(12, 18), Progress(0, 3), GoalStanding.OnTrack, null)];
+        Goals.Stored = [new(PaidId, "Customers get paid faster", null, Day(12, 18), [new(GoalItemDto.ForPlan("+ledger"), Day(11, 20))])];
+
+        using var context = GoalsContext();
+        var band = Drawn(context);
+
+        band.WaitForAssertion(() =>
+        {
+            var timeline = Timeline(band);
+            Assert.DoesNotContain(timeline.Bars, bar => bar.Title == "Migrate the ledger");
+            Assert.Equal(Day(10, 19), GoalBar(timeline, PaidId).Start);
+        });
+    }
+
+    [Fact]
+    public async Task A_goal_whose_plans_start_after_its_due_day_starts_on_the_due_day()
+    {
+        await PlanAsync();
+        StandUp.Goals = [new(PaidId, "Customers get paid faster", Day(11, 25), Progress(0, 3), GoalStanding.AtRisk, null)];
+        Goals.Stored = [new(PaidId, "Customers get paid faster", null, Day(11, 25), [new(GoalItemDto.ForPlan("+bank-files"), Day(11, 20))])];
+
+        using var context = GoalsContext();
+        var band = Drawn(context);
+
+        band.WaitForAssertion(() =>
+        {
+            var span = GoalBar(Timeline(band), PaidId);
+            Assert.Equal(Day(11, 25), span.Start);
+            Assert.Equal(Day(11, 25), span.End);
+        });
+    }
+
+    [Fact]
     public async Task The_landing_marker_follows_the_due_day_when_late_and_is_absent_without_a_landing_date()
     {
         await PlanAsync();

@@ -5,7 +5,7 @@ namespace Backlog.UI.Components.Tasks;
 /// the item's key, where it opens, and how the connector it came through
 /// presents itself.
 /// <para>
-/// The library's own shape rather than the Tasks module's <c>SourceRef</c>,
+/// The library's own shape rather than the Work module's <c>SourceRef</c>,
 /// because this library references no module. The host fills it from the
 /// reference and the connector's descriptor; every field the screens draw comes
 /// from those two, so a connector added later is drawn with no change here.

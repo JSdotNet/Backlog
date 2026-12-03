@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Work.Tasks.Services;
 
 /// <summary>
-/// Tasks' answer to which task a session or a pull request belongs to, and which pull
+/// Work's answer to which task a session or a pull request belongs to, and which pull
 /// requests the tasks link (local ADR 0042, V8), over the window's task rows as
 /// <see cref="ITaskLookupCandidates"/> hands them.
 /// <para>

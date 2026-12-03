@@ -168,7 +168,7 @@ else
     public EventCallback<bool> OnRead { get; set; }
 
     /// <summary>The shell's create for a goal's "New task" row: a task titled with the text
-    /// given, its id back or the Tasks module's refusal. Without it no goal offers the row.</summary>
+    /// given, its id back or the Work module's refusal. Without it no goal offers the row.</summary>
     [Parameter]
     public Func<string, Task<Result<Guid>>>? CreateTask { get; set; }
 

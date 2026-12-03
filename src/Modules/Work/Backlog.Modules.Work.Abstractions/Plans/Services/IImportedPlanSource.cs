@@ -6,9 +6,9 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// The plans the backlog holds because somebody imported them — one per distinct
 /// <c>import_plan_id</c> — and what their tasks registered.
 /// <para>
-/// A port on Roadmap Planning's own surface, answered by an infrastructure adapter
-/// that reads Tasks, for the same reason <see cref="IRoadmapItemRollup"/> is: the
-/// band may not reach into another context
+/// A port on Work's own surface, on the plan side, answered by an infrastructure adapter
+/// that reads the tasks, for the same reason <see cref="IRoadmapItemRollup"/> is: the
+/// band asks only its module's published surface
 /// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
 /// It is what the shelf of plans not yet on the roadmap is built from, the
 /// tasks-first order of ADR 0013, ruling 3.

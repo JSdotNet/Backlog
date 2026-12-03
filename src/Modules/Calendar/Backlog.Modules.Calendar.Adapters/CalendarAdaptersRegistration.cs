@@ -13,9 +13,9 @@ namespace Backlog.Modules.Calendar.Adapters;
 /// What the Calendar reads from the contexts it draws layers of (local ADR 0055 §2),
 /// answered by adapters that may see both sides: the roadmap's plans
 /// (<see cref="ICalendarPlans"/>) and the hours worked a day
-/// (<see cref="ICalendarCapacity"/>), each over Roadmap's own abstractions, and the
+/// (<see cref="ICalendarCapacity"/>), each over Work's own abstractions, and the
 /// knowledge events (<see cref="ICalendarEvents"/>) over Events' published read contract, and
-/// the tasks (<see cref="ICalendarTasks"/>) over Tasks' published port (local ADR 0056 §2).
+/// the tasks (<see cref="ICalendarTasks"/>) over Work's published port (local ADR 0056 §2).
 /// <para>
 /// Registered here — in one place both hosts and the scope-validation guard call — so
 /// the lifetimes cannot drift between the desktop app and the web harness.
@@ -27,7 +27,7 @@ public static class CalendarAdaptersRegistration
     /// Registers the Calendar's adapters. Call after <c>AddRoadmapModule</c>,
     /// <c>AddWorkJoins</c> and <c>AddWorkAdapters</c>, whose ports these resolve when first
     /// asked; the read contract the Events adapter asks is <c>AddEventsModule</c>'s, resolved
-    /// the same way, and without it the Calendar is offered no events; the Tasks port the
+    /// the same way, and without it the Calendar is offered no events; the task port the
     /// tasks adapter asks is <c>AddTasksModule</c>'s, and without it the Calendar is offered no
     /// tasks. Safe to call twice.
     /// </summary>
@@ -35,7 +35,7 @@ public static class CalendarAdaptersRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // The Plans layer's port, read and started through Roadmap's own ports — Scoped,
+        // The Plans layer's port, read and started through Work's own ports — Scoped,
         // because every one of them is. The work and pace signals are what the roadmap
         // band redraws on, so the Calendar hears them too.
         services.TryAddScoped<ICalendarPlans>(sp =>
@@ -64,7 +64,7 @@ public static class CalendarAdaptersRegistration
                 ? new EventsCalendarEvents(reader, sp.GetService<IAppFeatureSettings>())
                 : new NoCalendarEvents());
 
-        // The Tasks layer's port, read and written through Tasks' published port — Scoped,
+        // The Tasks layer's port, read and written through Work's published port — Scoped,
         // because ITaskItems is: one per window. It hears the task signal and the store
         // moving, as the Tasks pane does. A host composed without Tasks has no port to ask:
         // its Calendar is answered Off and still draws its plans and events.

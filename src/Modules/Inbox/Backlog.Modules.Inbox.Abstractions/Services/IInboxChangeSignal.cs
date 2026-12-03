@@ -8,7 +8,7 @@ namespace Backlog.Modules.Inbox.Abstractions.Services;
 /// it has handled a note (local ADR 0049); another writer outside the pane that
 /// should reach an open Inbox raises it too.
 /// <para>
-/// The Inbox's twin of Tasks' <c>ITaskChangeSignal</c>, kept smaller: a signal
+/// The Inbox's twin of Work's <c>ITaskChangeSignal</c>, kept smaller: a signal
 /// and not an event stream, carrying no item, because a listener reads what
 /// changed through <see cref="IInboxItems"/> as it always does. It has no
 /// suppression scope, because nothing that writes on the replica's behalf raises

@@ -117,7 +117,7 @@ public sealed class ProductivityInsights(
         }
         catch (OperationCanceledException)
         {
-            // A cancelled fetch is the reader closing the dashboard or changing the
+            // A cancelled fetch is the reader closing the Insights view or changing the
             // filter, not a source failing. Let it travel.
             throw;
         }

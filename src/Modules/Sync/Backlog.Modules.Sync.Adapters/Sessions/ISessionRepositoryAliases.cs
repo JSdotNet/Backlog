@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// <para>
 /// A port of one method rather than an injected
 /// <see cref="IRepositoryDirectory"/>, even though this project already
-/// references the Tasks module and could take one directly. Two reasons, and the
+/// references the Work module and could take one directly. Two reasons, and the
 /// second is the load-bearing one.
 /// </para>
 /// <para>
@@ -49,7 +49,7 @@ public interface ISessionRepositoryAliases
 /// The alias directory this product already has, behind
 /// <see cref="ISessionRepositoryAliases"/>.
 /// <para>
-/// It wraps the Tasks module's <see cref="IRepositoryDirectory"/>, which is the
+/// It wraps the Work module's <see cref="IRepositoryDirectory"/>, which is the
 /// one place a repository's alias is configured — the same store the Repositories
 /// settings screen writes and the same resolution a <c>repo:</c> token gets.
 /// Composing over it rather than reading <c>GitHubSettingsStore</c> directly
@@ -58,7 +58,7 @@ public interface ISessionRepositoryAliases
 /// </para>
 /// <para>
 /// <strong>The directory is optional and its absence is not a fault.</strong> A
-/// head can compose session sync without having composed Tasks' adapters —
+/// head can compose session sync without having composed Work's adapters —
 /// nothing about a session needs a task database — and a host that has not is
 /// simply a host where no repository has an alias yet. Answering null there sends
 /// the recorded <c>owner/name</c>, which is a true statement about the session;
