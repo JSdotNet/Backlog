@@ -1,15 +1,16 @@
 # ADR 0072: The Tasks pane groups by plan, and a plan is queued only as a whole
 
 ```meta
-date: 2026-12-01
+date: 2026-12-03
 related: [".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#plans-view", ".devbook/domain/work/features.md#my-day", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/requirements.md#plans-view", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.sessions, backlog.mobile]
 ```
 
-The Tasks pane opens on **Plans**: a rail of plans beside a column that shows one plan
-by Now, Next and Later, with the session queue docked beside the list. **Flat** keeps
-the unplanned entries. A plan is queued only as a whole, and each of its entries shows
+The Tasks pane's List layout always shows a rail of plans beside the list, with the
+session queue docked on the other side. A selected plan shows by Now, Next and Later,
+and the rail's **Without plan** item lists the unplanned entries. A plan is queued only
+as a whole, and each of its entries shows
 the state the plan's run gives it. A plan can be put on My Day by a My Day date on its
 Roadmap Item.
 
@@ -20,7 +21,8 @@ Roadmap Item.
 
 Accepted and built. The entries of the plan `+plan-first-tasks` built it on
 `plan/plan-first-tasks`, which merged into main in PR #2018 on 2026-11-25. The fixes
-the plan's final check found follow in PR #2089.
+the plan's final check found follow in PR #2089. The 2026-12-03 amendment of §1–§3,
+the rail always shown and the switch gone, is not built yet.
 
 A **local** decision, numbered in the local sequence. The agent change journal is local
 ADR 0071, and 0061 is the Events map. Every bare ADR number below means the local one.
@@ -57,25 +59,37 @@ one by one (ADR 0032's rule is per task).
 ```meta
 ```
 
-### 1. A Plans / Flat switch, opening on Plans
+### 1. The List layout always shows the plan rail
 
 ```meta
 ```
 
-The Tasks pane gains a **Plans / Flat** switch. It opens on Plans the first time and is
-remembered per window, as the window's other view choices are (ADR 0043). The Board and
-the Calendar are unchanged.
+The Tasks pane's List layout always shows the plan rail. There is no Plans / Flat
+switch. On opening, Now across plans is selected. The layout choice is remembered per
+window, as the window's other view choices are (ADR 0043), and no longer carries Plans
+or Flat: a stored `tasksGrouping=Flat` reads as the rail view. The Board and the
+Calendar are unchanged.
 
-### 2. The Plans view
+### 2. The plan rail
 
 ```meta
 ```
 
 - **The plan rail** lists, top to bottom: Now across plans, the entries in a session in
   any plan; then each plan with a thin progress line, `done/total` and its run state as
-  text. It lists plans only: the unplanned entries live in Flat (§3), and My Day is the
-  header's My Day filter, which shows today's plans and tasks (§8).
-- **The main column** shows only the selected plan, in three groups:
+  text; then Without plan, with its count (§3). My Day is the header's My Day filter,
+  which shows today's plans and tasks (§8).
+- **One rail item is selected at a time.** Pressing the selected item again clears it,
+  and the list shows every entry.
+- **The list's controls stay above it** whatever is selected: the status tabs All,
+  Draft, Ready, In progress and Done; the quick views Everything, My Day, In the queue and
+  Waiting; the Type, Source and #tag filters; the sort; and
+  Select → new plan. Select turns selection on. It does not start promote-to-plan, which
+  [ADR 0020 §7](0020-external-items-arrive-as-linked-tasks.md#7-promote-to-plan-was-dropped)
+  dropped.
+- **New entry and Import** are offered whatever is selected. With a plan selected, New
+  entry carries that plan's +tag.
+- **With a plan selected** the main column shows only that plan, in three groups:
   - **Now**: its entries in a session, each with the session and its stage.
   - **Next**: its ready entries, queued with the plan when the plan is queued.
   - **Later**: one line for the waiting entries, naming what unlocks next, and one line
@@ -85,18 +99,15 @@ the Calendar are unchanged.
   entries in view carry. Its run state comes from its session request and its plan
   session: Running, Queued with its place, Blocked, Draft, or how many entries are
   ready.
-- **Flat** offers Select → new plan over the unplanned entries. It turns selection on. It does not start promote-to-plan, which
-  [ADR 0020 §7](0020-external-items-arrive-as-linked-tasks.md#7-promote-to-plan-was-dropped)
-  dropped.
 
-### 3. The Flat view lists unplanned work
+### 3. Without plan lists unplanned work
 
 ```meta
 ```
 
-Flat lists the entries in no plan, plus a plan entry the person put on My Day. The other
-plan entries live under Plans only. The quick views Everything, My Day, In the queue and
-Waiting each show a count, and Everything counts the open rows of the Flat list.
+Without plan is the rail's last item, after the plans. It lists the open entries that
+carry no `+plan` tag, and its count is how many there are. A plan entry is listed under
+its plan, under Now across plans while it is in a session, or with no item selected.
 
 ### 4. A plan is queued only as a whole
 
@@ -201,6 +212,7 @@ line, without its entries. My Day shows no suggestions.
 - **The phone reads the roadmap plan document** for the first time, for the plan's one
   line on Today.
 - **The queue takes width from the list** above 48rem, which the open entry also needs.
+  The rail, now always shown in the List layout, takes width from it too.
 - **The plan entry state is derived,** from the plan's request, its run and each entry's
   pull request; nothing new is stored on the entry.
 
@@ -214,6 +226,9 @@ line, without its entries. My Day shows no suggestions.
 - **Every plan in the main column, the others folded below the open one.** Rejected on
   2026-12-01: it lists each plan twice. The rail already shows every plan's progress and
   run state, and keeps each one click away, so showing one plan at a time costs nothing.
+- **A Plans / Flat switch, the unplanned entries in Flat.** Built, then dropped on
+  2026-12-03: it put the plans or the unplanned work behind a switch. The rail keeps
+  both in view, the unplanned work as its Without plan item.
 - **An attention feed whose order is the queue.** It mixes plans and entries into one
   stream, and loses the plan's own progress.
 - **Queuing a plan entry on its own.** It starts a second session on the plan's work,
@@ -227,6 +242,7 @@ line, without its entries. My Day shows no suggestions.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §1–§3 amended: the List layout always shows the plan rail and the Plans / Flat switch is gone; the pane opens on Now across plans; a stored `tasksGrouping=Flat` reads as the rail view. The rail gains Without plan after the plans, with its count, which lists the open entries with no `+plan` tag and replaces Flat. One rail item is selected at a time, and pressing it again shows every entry. Flat's status tabs, Type, Source and #tag filters, sort and Select → new plan stay above the list, and New entry and Import are offered whatever is selected; with a plan selected, New entry carries its +tag. Rejected gains the switch. | The person wants the plans always in view and the unplanned work one rail item away, not behind a switch. |
 | 2026-12-01 | §2: with a plan selected the main column shows only that plan; plans are listed only in the rail, which holds no Unplanned or My Day item: the unplanned entries live in Flat, which holds Select → new plan, and My Day is the header's My Day filter. This adopts the plans index that opens one plan at a time, which Rejected had listed; the folded-plans column moves there instead. §5: a plan's Done row shows a filled `settled` badge; a plan's task row shows its latest pull request with a `+n` overflow, which plan lines do not; and it carries the check-off checkbox an unplanned task has. | The owner's review of the desktop plan view: each plan listed once, finished work read at a glance, and a plan's tasks worked like any other. |
 | 2026-12-01 | §5 amended: the quiet row keeps its status pill; the coloured-text status is withdrawn. | The person found the text status no improvement over the badge select. |
 | 2026-11-26 | Accepted and built: the plan branch merged in PR #2018. The final check's gaps are fixed in PR #2089: Plans / Flat remembered per window, a popped-out window never writing it; Cancel on a Claimed request; the stage on a plan row outside Plans; Everything's count; waves titles without the plan's tag; the phone's ready rule matching the stand-up. The quiet row's ready ink is the secondary text colour, not teal. The other `color-band-2` uses stay open: the plan sections' Queued, and the waves view's Left for you and ready marks. §2, §3, §5 and §6 now say what was built. | The owner's decisions at the plan's final check. |

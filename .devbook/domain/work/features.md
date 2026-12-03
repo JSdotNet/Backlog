@@ -823,7 +823,7 @@ appears in the scope, the Board and the pickers is set by
 
 The filtered tasks can be read two ways, picked in the header's view switch:
 **Tasks**, the list with the open task beside it, and the
-[Board](#board-view). Tasks reads by plan or flat, as the
+[Board](#board-view). Tasks reads by plan, beside a plan rail, as the
 [Plans view](#plans-view) says. The two share one filter bar, one open task and one selection, so
 switching never loses what the reader narrowed to. The
 [Calendar](../calendar/features.md#calendar-view) is a surface of its own, under a header
@@ -860,21 +860,30 @@ with its copy, and the focus stays on the moved chip.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/requirements.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.md#task-dependencies, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
+related: [.devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/domain/work/requirements.md#plans-view, .devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/features.md#task-dependencies, .devbook/domain/work/features.md#import, .devbook/domain/work/features.md#my-day, .devbook/domain/sessions/features.md#start-a-session-from-an-entry, .devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md]
 ```
 
-The Tasks list groups by plan. A **Plans / Flat** switch heads it,
-[remembered per window](requirements.md#requirement-the-tasks-list-opens-on-plans-and-remembers-the-switch),
-as the window's other view choices are
-(local ADR 0072). A plan here is a [Roadmap Tag](domain.plan.md#roadmap-tag) the entries in
-view carry.
+The Tasks list groups by plan (local ADR 0072). A plan here is a
+[Roadmap Tag](domain.plan.md#roadmap-tag) the entries in view carry. The list always sets a
+[plan rail](requirements.md#requirement-the-plan-rail-lists-each-plan-with-its-progress-and-run-state)
+beside the main column; there is no switch to take it away, and the Board is unchanged.
 
-**Plans** sets a [plan rail](requirements.md#requirement-the-plan-rail-lists-each-plan-with-its-progress-and-run-state)
-beside the main column. A plan's run state reads as text, such as `Running`,
-`Queued 2nd`, `Blocked` or `2 ready`.
+The rail lists **Now, across plans**, then each plan, then **Without plan**, the open
+entries that carry no plan, with its count. A plan's run state reads as text, such as
+`Running`, `Queued 2nd`, `Blocked` or `2 ready`. The plans and tasks picked for today
+are the header's **My Day** filter, not a rail item.
 
-The rail lists Now, across plans and the plans only; the entries in no plan are under
-**Flat**, and the plans and tasks picked for today are the header's **My Day** filter.
+The list [opens on Now, across plans](requirements.md#requirement-the-rail-opens-on-now-across-plans).
+One rail item is selected at a time, and
+[pressing the selected one again lets it go](requirements.md#requirement-pressing-the-selected-rail-item-again-shows-every-entry),
+so every entry the filters let through shows.
+
+The list's own controls stay above it whatever rail item is selected: the status tabs, the
+quick views, the Type, Source and `#tag` filters, the sort, and **Select → new plan**, which turns
+selection on to
+[make a plan of the entries picked](requirements.md#requirement-select-starts-a-plan-from-any-rail-view).
+**New entry** and [Import](#import) are offered in every rail view; with a plan selected,
+[a new entry joins that plan](requirements.md#requirement-new-entry-joins-the-selected-plan).
 
 The main column shows the plan selected on the rail, expanded in three groups:
 
@@ -889,8 +898,6 @@ its queue toggle. Each Later line opens its list. With nothing selected on the r
 the list stays one list.
 
 The main column holds that plan alone: the other plans are reached on the rail.
-**Flat** shows the entries in no plan with **Select → new plan**, turning selection
-on to make a plan of the ones picked.
 
 Each task row in a plan carries the check-off box a task without a plan carries:
 ticking it finishes the entry, unticking a Done entry reopens it, and pressing it
@@ -899,8 +906,8 @@ filled green badge in the settled tone. The row ends in its latest pull request,
 merged or open, with a `+n` for the others, as the pull request links on any list
 row; the plan's own heading and rail row show none.
 
-**Flat** [lists the unplanned work](requirements.md#requirement-the-flat-view-lists-the-unplanned-work)
-and the plan entries on [My Day](#my-day).
+**Without plan** [lists the unplanned work](requirements.md#requirement-without-plan-lists-the-unplanned-work);
+a plan entry on [My Day](#my-day) is reached through the header's My Day filter.
 
 A plan is queued only as a whole, from its rail row or its own view, as
 [Start a session from an entry](../sessions/features.md#start-a-session-from-an-entry)

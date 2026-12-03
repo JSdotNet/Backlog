@@ -1678,9 +1678,8 @@ decides it, and it sits behind the `session-requests` flag, off by default.
   - An unplanned entry's item filters the list to that one entry without opening it,
     since the open entry would take the width the column needs. A **Showing** line
     at the head of the column names the entry, and its **Show all** lets go.
-  - A plan entry's item shows its plan in Plans, with the plan selected and the entry
-    open, because Flat lists no plan entries. A plan request in Flat switches to Plans
-    and selects that plan.
+  - A plan entry's item selects its plan on the rail and opens the entry, because
+    Without plan lists no plan entries. A plan request selects that plan on the rail.
   - Showing a plan from elsewhere, such as the roadmap, lets go of the queue's entry.
 
   [At 48rem wide or narrower the column folds back into the button below](requirements.md#requirement-the-queue-docks-beside-a-wide-list),

@@ -974,47 +974,66 @@ related: [.devbook/domain/work/features.md#plans-view, .devbook/arc42/adr/0072-t
 
 > Local ADR 0072 decides these requirements.
 
-### Requirement: The Tasks list opens on Plans and remembers the switch
+### Requirement: The rail opens on Now, across plans
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_list_opens_on_Plans_the_first_time_and_reopens_on_the_grouping_last_picked, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_switch_reads_Plans_and_picking_Flat_takes_the_rail_away_and_tells_the_host]
 ```
 
-The Tasks list SHALL open on Plans in a window that never chose, and SHALL reopen each window on the Plans or Flat choice it last made.
+The Tasks list SHALL show the plan rail whenever it opens, with Now, across plans selected, and SHALL offer no switch that takes the rail away.
 
-#### Scenario: The first open
+#### Scenario: Opening Tasks
 
-- **Given** a window that has never chosen Plans or Flat
+- **Given** a window with the Tasks list in the List layout
 - **When** the person opens Tasks
-- **Then** the Plans view is shown
+- **Then** the plan rail is shown with Now, across plans selected, and no Plans or Flat switch is offered
 
-#### Scenario: Flat is remembered
+#### Scenario: A stored Flat choice
 
-- **Given** the person switched a window to Flat
-- **When** the app is restarted and the window opens Tasks again
-- **Then** the Flat view is shown
+- **Given** a window whose stored layout choice is Flat, saved before the switch was retired
+- **When** the app is restarted and the window opens Tasks
+- **Then** the plan rail is shown with Now, across plans selected, and no error is raised
 
 ### Requirement: The plan rail lists each plan with its progress and run state
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_Now_and_each_plan_in_order_with_their_counts_and_no_My_Day_or_Unplanned, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text]
 ```
 
-The Plans view SHALL list on its rail Now across plans and each plan with a progress line, its done and total entry counts and its run state as text, in that order, and no My Day or Unplanned item.
+The plan rail SHALL list Now, across plans, then each plan with a progress line, its done and total entry counts and its run state as text, then Without plan with its count, in that order, and no My Day item.
 
 #### Scenario: Plans in view
 
 - **Given** the plan `+zero-trust-auth` has 8 of 24 entries done and a running plan session, the plan `+gtd-para` is queued second, and 172 open entries carry no plan
-- **When** the person opens the Plans view
-- **Then** the rail lists Now across plans, `zero-trust-auth` with "8/24" and "Running", and `gtd-para` with "Queued 2nd", and no My Day or Unplanned item
+- **When** the person opens Tasks
+- **Then** the rail lists Now, across plans, `zero-trust-auth` with "8/24" and "Running", `gtd-para` with "Queued 2nd", and Without plan with "172", and no My Day item
+
+### Requirement: Pressing the selected rail item again shows every entry
+
+```meta
+type: requirement
+```
+
+The plan rail SHALL hold one selected item at a time, and pressing the selected item again SHALL clear the selection so the list shows every entry the filters let through.
+
+#### Scenario: Selecting another item
+
+- **Given** `zero-trust-auth` is selected on the rail
+- **When** the person presses Without plan
+- **Then** Without plan is selected and `zero-trust-auth` is not
+
+#### Scenario: Letting go of the selected item
+
+- **Given** `zero-trust-auth` is selected on the rail
+- **When** the person presses `zero-trust-auth` again
+- **Then** no rail item is selected and the list shows the entries of every plan and the entries in no plan
 
 ### Requirement: The selected plan reads as Now, Next and Later
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_and_the_rail_lists_no_Unplanned]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away]
 ```
 
 The Plans view SHALL show the selected plan's entries in a session under Now, its ready entries under Next, and under Later one line for its waiting entries naming what unlocks next and one line for its done entries, and nothing else in the main column.
@@ -1029,22 +1048,83 @@ The Plans view SHALL show the selected plan's entries in a session under Now, it
 
 - **Given** the plans `+zero-trust-auth` and `+gtd-para`, and open entries that carry no plan
 - **When** the person selects `zero-trust-auth` on the rail
-- **Then** the main column holds no line for `gtd-para` and no unplanned entry, `gtd-para` is still listed on the rail, and the rail holds no Unplanned item
+- **Then** the main column holds no line for `gtd-para` and no unplanned entry, and `gtd-para` and Without plan are still listed on the rail
 
-### Requirement: Flat starts a plan from the unplanned work
+### Requirement: The list controls stay above every rail view
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_new_plan_in_Flat_turns_selection_on_over_the_unplanned_entries]
 ```
 
-The Flat view SHALL offer the Select → new plan action that turns a selection of the unplanned entries into a plan, and the plan rail SHALL list plans only.
+The Tasks list SHALL show the status tabs, the quick views, the Type, Source and `#tag` filters, the sort and Select → new plan above the list whatever rail item is selected, and with none selected.
+
+#### Scenario: A plan selected
+
+- **Given** `zero-trust-auth` is selected on the rail
+- **When** the person looks above the list
+- **Then** the status tabs, the quick views, the Type, Source and `#tag` filters, the sort and Select → new plan are offered
+
+#### Scenario: A filter narrows the selected plan
+
+- **Given** `zero-trust-auth` is selected on the rail and holds a prompt and a task
+- **When** the person filters on the Type prompt
+- **Then** the main column holds the prompt and not the task, and `zero-trust-auth` stays selected
+
+### Requirement: Select starts a plan from any rail view
+
+```meta
+type: requirement
+```
+
+The Tasks list SHALL offer the Select → new plan action in every rail view, turning selection on over the entries the view lists so the ones picked become a new plan.
 
 #### Scenario: Starting a plan from the unplanned work
 
-- **Given** the Flat view
+- **Given** Without plan is selected on the rail
 - **When** the person presses Select → new plan
 - **Then** selection turns on over the unplanned entries, ready to make a new plan of the ones picked
+
+#### Scenario: Offered with a plan selected
+
+- **Given** `zero-trust-auth` is selected on the rail
+- **When** the person looks above the list
+- **Then** Select → new plan is offered as it is with Without plan selected
+
+### Requirement: New entry joins the selected plan
+
+```meta
+type: requirement
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag]
+```
+
+The Tasks list SHALL offer New entry in every rail view, and a new entry made while a plan is selected SHALL carry that plan's `+tag`.
+
+#### Scenario: A plan selected
+
+- **Given** `zero-trust-auth` is selected on the rail
+- **When** the person makes a new entry from New entry
+- **Then** the entry carries `+zero-trust-auth` and is listed under that plan
+
+#### Scenario: Without plan selected
+
+- **Given** Without plan is selected on the rail
+- **When** the person makes a new entry from New entry
+- **Then** the entry carries no plan tag and is listed under Without plan
+
+### Requirement: Import is offered in every rail view
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.md#import]
+```
+
+The Tasks list SHALL offer Import whatever rail item is selected, and with none selected.
+
+#### Scenario: Import beside a plan
+
+- **Given** `zero-trust-auth` is selected on the rail
+- **When** the person looks for Import
+- **Then** Import is offered as it is with Now, across plans selected
 
 ### Requirement: A done entry in a plan shows a settled badge
 
@@ -1104,19 +1184,19 @@ A task row in a plan SHALL carry the check-off box a task without a plan carries
 - **When** the person unticks its box
 - **Then** the completion date is cleared, a Done status moves back to Ready, and the entry is not opened
 
-### Requirement: The Flat view lists the unplanned work
+### Requirement: Without plan lists the unplanned work
 
 ```meta
 type: requirement
 ```
 
-The Flat view SHALL list the entries that carry no plan and the plan entries in today's My Day, and no other plan entry.
+The Without plan rail item SHALL list the open entries that carry no plan tag, and no plan entry.
 
 #### Scenario: A plan entry on My Day
 
-- **Given** an unplanned task, a `+zero-trust-auth` entry in today's My Day and a `+zero-trust-auth` entry not in it
-- **When** the person switches to Flat
-- **Then** the list holds the unplanned task and the My Day plan entry, and not the other plan entry
+- **Given** an open unplanned task, a `+zero-trust-auth` entry in today's My Day and a `+zero-trust-auth` entry not in it
+- **When** the person selects Without plan
+- **Then** the list holds the unplanned task and neither plan entry, and Without plan's count reads "1"
 
 ### Requirement: A plan's waves follow its dependencies
 
