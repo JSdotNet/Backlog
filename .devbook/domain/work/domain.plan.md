@@ -62,7 +62,7 @@ including those of the value objects below.
 
 ```meta
 type: entity
-aliases: [RoadmapItem, roadmap_item_id, planned work, planned item]
+aliases: [RoadmapItem, roadmap_item_id]
 related: [.devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/features.md#planning-work-that-has-no-task-yet, .devbook/domain/work/features.md#my-day, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md]
 ```
 

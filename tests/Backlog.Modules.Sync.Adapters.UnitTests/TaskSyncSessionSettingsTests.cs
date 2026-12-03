@@ -2,8 +2,8 @@ using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.SharedKernel.Results;
 

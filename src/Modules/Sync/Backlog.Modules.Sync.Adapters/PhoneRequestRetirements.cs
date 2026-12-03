@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Sync.Adapters;

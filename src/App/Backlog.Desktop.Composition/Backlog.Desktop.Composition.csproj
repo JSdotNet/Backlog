@@ -24,7 +24,6 @@
     <!-- The modules the heads compose: picking the adapter behind each and calling
          its Add*Module() means seeing both sides of it. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\Modules\Goals\Backlog.Modules.Goals\Backlog.Modules.Goals.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
@@ -64,7 +63,6 @@
     <!-- Also the Events map's geocoder and tile source (local ADR 0061 §4), under
          AzureMaps/: AddAzureMaps registers them. -->
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\Goals\Backlog.Modules.Goals.Adapters\Backlog.Modules.Goals.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <!-- Also the spec-manager connector for linked tasks under SpecManager/, and the
          token store each head hands in through the options. -->

@@ -1,0 +1,5 @@
+19:51:11.352 WARN sync No Modules:Sync:Tokens:SigningKey configured; generated an ephemeral development key. Every device token is invalidated when this service
+restarts.
+19:51:14.484 WARN cosmos pgcosmos readiness check still waiting for Postgres startup (expected during boot). Will retry automatically
+19:51:18.975 WARN desktop-web-harness The roadmap could not read the goals; it draws the plan without the Goals band.
+The connection to the dashboard was lost.

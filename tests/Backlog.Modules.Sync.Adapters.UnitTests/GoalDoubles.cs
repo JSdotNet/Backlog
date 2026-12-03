@@ -1,10 +1,10 @@
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
-/// <summary>Goals' goal replication port, holding the goals the test set and answering
+/// <summary>Work's goal replication port, holding the goals the test set and answering
 /// whatever the test said.</summary>
 internal sealed class RecordingGoalReplication : IGoalReplication
 {

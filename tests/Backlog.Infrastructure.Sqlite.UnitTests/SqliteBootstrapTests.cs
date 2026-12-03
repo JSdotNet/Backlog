@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
@@ -26,7 +26,7 @@ public sealed class SqliteBootstrapTests : IDisposable
     [
         "change_sets", "journal",
         "tasks", "journal:tasks", "work_plan", "journal:work_plan",
-        "goals_goals", "journal:goals_goals", "goals_impediments", "journal:goals_impediments",
+        "work_goal", "journal:work_goal", "work_impediment", "journal:work_impediment",
         "inbox", "journal:inbox_items",
         "notifications",
         "events_knowledge_events", "journal:events_knowledge_events", "events_series",
@@ -72,7 +72,7 @@ public sealed class SqliteBootstrapTests : IDisposable
 
         Assert.Equal(first, await SchemaAsync(database));
         Assert.Equal(TodaysOrder.Order(StringComparer.Ordinal), (await StampsAsync(database)).Order(StringComparer.Ordinal));
-        foreach (var table in new[] { "tasks", "work_plan", "goals_goals", "goals_impediments", "inbox_items", "notifications",
+        foreach (var table in new[] { "tasks", "work_plan", "work_goal", "work_impediment", "inbox_items", "notifications",
                      "events_knowledge_events", "events_series", "claude_api_requests", "session_requests", "change_sets", "revisions" })
         {
             Assert.Contains(first, entry => entry.StartsWith($"table:{table}:", StringComparison.Ordinal));

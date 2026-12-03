@@ -1,10 +1,10 @@
-using Backlog.Modules.Goals.UI.WeeklyReview;
+using Backlog.Modules.Work.UI.Goals.WeeklyReview;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The weekly review's checks (<c>.devbook/domain/goals/features.md#the-weekly-review</c>),
-/// the ones the <c>weekly-review</c> skill reports, over inputs in Goals' own words:
+/// The weekly review's checks (<c>.devbook/domain/work/features.goals.md#the-weekly-review</c>),
+/// the ones the <c>weekly-review</c> skill reports, over inputs in Work's own words:
 /// which line each finding makes, in which stage, and with which action in place.
 /// </summary>
 public sealed class WeeklyReviewChecklistBuilderTests

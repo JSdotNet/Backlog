@@ -11,4 +11,7 @@ public partial class RoadmapBand
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The roadmap could not read the actual hours from {From} through {Through}; its begun heads show no hours.")]
     private static partial void LogActualHoursNotRead(ILogger logger, Exception exception, DateOnly from, DateOnly through);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The roadmap could not read the goals; it draws the plan without the Goals band.")]
+    private static partial void LogGoalsNotRead(ILogger logger, Exception exception);
 }

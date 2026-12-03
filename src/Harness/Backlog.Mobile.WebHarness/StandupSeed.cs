@@ -3,9 +3,9 @@ using System.Text.Json;
 
 using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.SharedKernel;
 
@@ -16,7 +16,7 @@ namespace Backlog.Mobile.WebHarness;
 /// goals, four impediments — three open and one resolved last week — a stand-up context
 /// with the pull requests' statuses and a pace, and the synced tasks the goals count, all
 /// dated from today so Finished and Planned always have something in them
-/// (<c>.devbook/domain/goals/features.md#goals-on-the-phone</c>).
+/// (<c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>).
 /// <para>
 /// Written straight into the phone's Goals and task views, in the shapes a desktop's
 /// documents fold into, and only while the Goals view holds no goal: a real pull later

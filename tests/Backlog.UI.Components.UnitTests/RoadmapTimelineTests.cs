@@ -790,6 +790,32 @@ public sealed class RoadmapTimelineTests
     }
 
     [Fact]
+    public void A_warning_in_words_reads_its_words_on_a_pill_and_any_other_warning_the_glyph()
+    {
+        using var context = new BunitContext();
+
+        var view = Chart(context, bars:
+        [
+            Work[0] with { Warning = "At risk", WarningInWords = true },
+            Work[1] with { Warning = "Bank sample files missing" },
+            Work[2],
+        ]);
+
+        var words = view.Find("[data-testid='rm-bar-alpha-warning']");
+        Assert.Equal("At risk", words.TextContent);
+        Assert.Equal("At risk", words.GetAttribute("title"));
+        Assert.Contains("roadmap-bar__warning--words", words.ClassList);
+        Assert.Equal("true", words.GetAttribute("aria-hidden"));
+
+        var glyph = view.Find("[data-testid='rm-bar-beta-warning']");
+        Assert.Equal("⚠︎", glyph.TextContent);
+        Assert.Equal("Bank sample files missing", glyph.GetAttribute("title"));
+        Assert.DoesNotContain("roadmap-bar__warning--words", glyph.ClassList);
+
+        Assert.Empty(view.FindAll("[data-testid='rm-bar-gamma-warning']"));
+    }
+
+    [Fact]
     public void A_part_count_of_one_draws_no_chip_even_with_a_key()
     {
         using var context = new BunitContext();

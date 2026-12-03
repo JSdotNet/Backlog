@@ -36,8 +36,17 @@ public sealed class SqliteDocumentTableKind(
     /// <summary>The table its rows live in.</summary>
     public string Table { get; } = table ?? throw new ArgumentNullException(nameof(table));
 
-    public override Task<string?> HeldStampAsync(SqliteConnection connection, string id, CancellationToken cancellationToken) =>
-        UpdatedAtAsync(connection, Table, id, cancellationToken);
+    public override async Task<string?> HeldStampAsync(SqliteConnection connection, string id, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        // A renamed table is filled from its old name by its own setup (local ADR 0075 §5):
+        // run it first, so a file no store has opened since the rename reads the row where
+        // the restore will write it.
+        await SqliteSchema.EnsureSetUpAsync(connection, schema, cancellationToken).ConfigureAwait(false);
+
+        return await UpdatedAtAsync(connection, Table, id, cancellationToken).ConfigureAwait(false);
+    }
 
     public override async Task<RestoreStep> PlanAsync(
         SqliteConnection connection,

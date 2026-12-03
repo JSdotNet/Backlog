@@ -94,13 +94,13 @@ public class BacklogMcpToolsTests
                 // A scheduled run's report (local ADR 0051).
                 "report_schedule_run",
 
-                // Goals' impediments: raise, move, link and unlink what they hold back (local ADR 0035).
+                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0035).
                 "raise_impediment",
                 "set_impediment_state",
                 "link_to_impediment",
                 "unlink_from_impediment",
 
-                // Goals' goals: read them and their iterations, set, edit, attach, detach,
+                // Work's goals: read them and their iterations, set, edit, attach, detach,
                 // delete (local ADR 0035).
                 "list_goals",
                 "read_iterations",
@@ -383,7 +383,7 @@ public class BacklogMcpToolsTests
         // not: record_prompt appends, and update_stage counts every transition to
         // done — a stage re-run after requested changes has to read as a second
         // pass rather than a retry of the first. delete_goal is not either: a
-        // second delete is refused as goals.goal_not_found. get_answer writes too —
+        // second delete is refused as work.goal_not_found. get_answer writes too —
         // it records that the asking hook is still waiting — and a repeated poll records
         // the same fact again, so it is safe to repeat.
         string[] repeatable =

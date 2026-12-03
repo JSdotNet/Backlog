@@ -1,7 +1,7 @@
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.UI.Goals;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
@@ -15,12 +15,12 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// "Attach to goal" with the goal port behind it
-/// (<c>.devbook/domain/goals/features.md#attaching-work-to-a-goal</c>):
+/// (<c>.devbook/domain/work/features.goals.md#attaching-work-to-a-goal</c>):
 /// <see cref="GoalAttach"/> reads which goal holds the work and which goals are open, and
 /// writes every attach through <see cref="IGoals"/> — moving work another goal holds
 /// rather than refusing it, and only after the picker said so. With goals off it draws
-/// nothing. <see cref="GoalControlRegistration.AddGoalControls"/> cascades it to every
-/// screen, and the roadmap item editor draws it for its stored plan.
+/// nothing. <see cref="GoalControlRegistration.AddGoalControls"/> cascades it to the screens
+/// outside Work; the roadmap item editor, Work's own, draws it in process for its stored plan.
 /// </summary>
 public sealed class GoalAttachTests : IDisposable
 {
@@ -278,34 +278,47 @@ public sealed class GoalAttachTests : IDisposable
         Assert.Empty(shelf.FindAll(".roadmap-shelf__goal"));
     }
 
+    /// <summary>The editor is Work's own screen, so it draws the goal control in process
+    /// over the goal port (local ADR 0075 §3) and never the hook cascaded for the screens
+    /// outside Work.</summary>
     [Fact]
-    public void The_roadmap_item_editor_draws_the_goal_for_its_stored_plan_and_none_for_new_work()
+    public void The_roadmap_item_editor_draws_the_goal_for_its_stored_plan_in_process_and_none_for_new_work()
     {
-        var drawn = new List<GoalSubject>();
-        var slot = new GoalControlSlot(subject => builder =>
+        var hooked = 0;
+        var slot = new GoalControlSlot(_ => builder =>
         {
-            drawn.Add(subject);
+            hooked++;
             builder.AddContent(0, "goal");
         });
+        Compose(new FakeGoals(Goal("Launch", holds: GoalItemDto.ForPlan("sync"))));
 
         var editor = _context.Render<RoadmapItemEditor>(parameters => parameters
             .AddCascadingValue(slot)
             .Add(p => p.Open, true)
             .Add(p => p.Item, Item("sync")));
 
-        Assert.Single(editor.FindAll("[data-testid=roadmap-editor-goal]"));
-        Assert.Equal([GoalSubject.ForPlan("sync")], drawn.Distinct());
+        editor.WaitForAssertion(() => Assert.Equal(
+            "Launch",
+            editor.Find("[data-testid=roadmap-editor-goal] [data-testid=goal-control-open]").TextContent.Trim()));
+        Assert.Equal(0, hooked);
 
         var fresh = _context.Render<RoadmapItemEditor>(parameters => parameters
-            .AddCascadingValue(slot)
             .Add(p => p.Open, true)
             .Add(p => p.Item, (RoadmapItemDto?)null));
         Assert.Empty(fresh.FindAll("[data-testid=roadmap-editor-goal]"));
+    }
 
-        var unslotted = _context.Render<RoadmapItemEditor>(parameters => parameters
+    [Fact]
+    public void Without_a_goal_port_the_roadmap_item_editor_draws_no_goal_line()
+    {
+        using var bare = new BunitContext();
+        bare.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var editor = bare.Render<RoadmapItemEditor>(parameters => parameters
             .Add(p => p.Open, true)
             .Add(p => p.Item, Item("sync")));
-        Assert.Empty(unslotted.FindAll("[data-testid=roadmap-editor-goal]"));
+
+        Assert.Empty(editor.FindAll("[data-testid=roadmap-editor-goal]"));
     }
 
     // ---- Helpers ---------------------------------------------------------------------
@@ -331,7 +344,7 @@ public sealed class GoalAttachTests : IDisposable
     private static async Task ChooseAsync(IRenderedComponent<GoalAttach> control, Guid goalId) =>
         await control.Find($"[data-testid=goal-picker-option][data-goal-id='{goalId}']").ClickAsync(new MouseEventArgs());
 
-    private static GoalSummaryDto Goal(string title, GoalItemDto? holds = null) =>
+    internal static GoalSummaryDto Goal(string title, GoalItemDto? holds = null) =>
         new(new GoalDto(Guid.NewGuid(), title, null, Today.AddDays(14), holds is null ? [] : [new GoalAttachmentDto(holds, Today)]),
             new GoalProgressDto(0, holds is null ? 0 : 1, 0, 0, holds is null ? 0 : 1, 0));
 
@@ -349,7 +362,7 @@ public sealed class GoalAttachTests : IDisposable
     /// module applies it — work another goal holds is refused unless the attach asks for
     /// the move, and then leaves that goal in the same change.
     /// </summary>
-    private sealed class FakeGoals(params GoalSummaryDto[] goals) : IGoals
+    internal sealed class FakeGoals(params GoalSummaryDto[] goals) : IGoals
     {
         public event Action? Changed { add { } remove { } }
 
@@ -399,7 +412,7 @@ public sealed class GoalAttachTests : IDisposable
         {
             Writes.Add($"Attach {goalId} {item.Kind}:{item.TaskId?.ToString() ?? item.PlanTag ?? $"{item.Repository}#{item.Number}"} move:{moveFromOtherGoal}");
             if (AnswersLater) await Task.Yield();
-            if (Refuse is { } refusal) return Result.Failure<GoalDto>(Error.Validation("goals.task_required", refusal));
+            if (Refuse is { } refusal) return Result.Failure<GoalDto>(Error.Validation("work.task_required", refusal));
 
             if (Holder(item) is { } holder && holder.Goal.Id != goalId)
             {

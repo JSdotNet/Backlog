@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Work.Tasks;

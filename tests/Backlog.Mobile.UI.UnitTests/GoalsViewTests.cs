@@ -1,9 +1,9 @@
-using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Goals;
+using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.Time.Testing;
@@ -12,7 +12,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// Goals, impediments and the stand-up on the phone (local ADR 0035 §8,
-/// <c>.devbook/domain/goals/features.md#goals-on-the-phone</c>): the task feed's goal,
+/// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>): the task feed's goal,
 /// impediment and stand-up context documents folded into their own read model with their
 /// own cursor, the goals' pull requests carrying the statuses a desktop read, the stand-up
 /// read from them and the synced tasks by the desktop's own rules, and the three impediment

@@ -1,19 +1,19 @@
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.UI.Goals;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.UI.Goals;
+using Backlog.SharedKernel;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.SharedKernel;
-using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Goals view's host against the Goals ports
-/// (<c>.devbook/domain/goals/features.md#the-goals-view</c>): what it reads and when,
+/// (<c>.devbook/domain/work/features.goals.md#the-goals-view</c>): what it reads and when,
 /// and each write it makes — the iteration, New goal, attach with the other-goal question,
 /// and an impediment's move — with the module's refusals shown where the person acted.
 /// The ports are doubles at the module's boundary; the shell's candidates are handed in.
@@ -111,7 +111,7 @@ public sealed class GoalsHostTests : IDisposable
     [Fact]
     public void A_stand_up_the_module_refuses_to_read_says_why_and_offers_another_try()
     {
-        _standUp.Failure = Error.Validation("goals.plan_tag_required", "The stand-up could not be read.");
+        _standUp.Failure = Error.Validation("work.plan_tag_required", "The stand-up could not be read.");
 
         var host = Render();
 
@@ -234,7 +234,7 @@ public sealed class GoalsHostTests : IDisposable
         host.Find("[data-testid='goals-board-new-goal']").Click();
         host.WaitForAssertion(() => host.Find("[data-testid='goal-create-dialog-title'] input"));
         host.Find("[data-testid='goal-create-dialog-title'] input").Input("Phone capture in daily use");
-        _goals.CreateFailure = Error.Validation("goals.goal_without_title", "A goal needs a title.");
+        _goals.CreateFailure = Error.Validation("work.goal_without_title", "A goal needs a title.");
         host.Find("[data-testid='goal-create-dialog-save']").Click();
 
         host.WaitForAssertion(() =>
@@ -394,7 +394,7 @@ public sealed class GoalsHostTests : IDisposable
     [Fact]
     public void A_refused_move_shows_why_and_the_picker_goes_back_to_the_stored_state()
     {
-        _impediments.Failure = Error.Validation("goals.impediment_move_not_allowed", "Escalated cannot move to New.");
+        _impediments.Failure = Error.Validation("work.impediment_move_not_allowed", "Escalated cannot move to New.");
         var host = Render();
         var picker = $"[data-testid='goals-board-stand-up-impediment-{BankId}-state'] select";
         host.WaitForAssertion(() => host.Find(picker));
@@ -625,7 +625,7 @@ public sealed class GoalsHostTests : IDisposable
     [Fact]
     public void A_refused_raise_keeps_the_dialog_open_with_the_modules_words_and_reads_nothing()
     {
-        _impediments.Failure = Error.Validation("goals.impediment_title_required", "An impediment needs a title.");
+        _impediments.Failure = Error.Validation("work.impediment_title_required", "An impediment needs a title.");
         var host = Render();
         host.WaitForAssertion(() => host.Find("[data-testid='goals-board-stand-up-raise']"));
         var before = _standUp.Reads;
@@ -684,7 +684,7 @@ public sealed class GoalsHostTests : IDisposable
         Assert.Empty(host.FindAll("[data-testid='goals-board-error']"));
     }
 
-    // ---- Doubles at the Goals module's boundary ------------------------------------
+    // ---- Doubles at the boundary of Work's goals ------------------------------------
 
     private static string PaidField(string part) => $"[data-testid='goals-board-goal-{PaidId}-{part}'] input";
 
@@ -777,7 +777,7 @@ public sealed class GoalsHostTests : IDisposable
     [Fact]
     public void A_refused_delete_shows_above_the_board()
     {
-        _goals.WriteFailure = Error.Validation("goals.goal_not_found", "That goal is gone.");
+        _goals.WriteFailure = Error.Validation("work.goal_not_found", "That goal is gone.");
         var host = Render();
         host.WaitForAssertion(() => host.Find($"[data-testid='goals-board-goal-{PaidId}-delete']"));
 
@@ -832,7 +832,7 @@ public sealed class GoalsHostTests : IDisposable
     [Fact]
     public void A_refused_move_shows_why_and_the_stored_order_comes_back()
     {
-        _goals.MoveFailure = Error.NotFound("goals.goal_not_found", "That goal is gone.");
+        _goals.MoveFailure = Error.NotFound("work.goal_not_found", "That goal is gone.");
         var host = Render();
         var down = $"[data-testid='goals-board-goal-{PaidId}-move-down']";
         host.WaitForAssertion(() => host.Find(down));
@@ -982,7 +982,7 @@ public sealed class GoalsHostTests : IDisposable
         });
         host.WaitForAssertion(() => host.Find(PaidSearch));
         var before = _standUp.Reads;
-        _goals.AttachFailure = Error.NotFound("goals.goal_not_found", "That goal is gone.");
+        _goals.AttachFailure = Error.NotFound("work.goal_not_found", "That goal is gone.");
 
         host.Find(PaidSearch).Input("Bank export");
         host.WaitForAssertion(() => host.Find(PaidQuickAdd));

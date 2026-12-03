@@ -1,3 +1,5 @@
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -16,7 +18,9 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// Always offered: Tasks is always on. Safe to call twice — a second call adds
 /// nothing — so a host composing the views beside the shared composition does not
 /// trip the catalog's duplicate-id refusal. Adds the window's
-/// <see cref="TasksViewWiring"/> too, one per window as the view state is.
+/// <see cref="TasksViewWiring"/> too, one per window as the view state is, and the
+/// window's <see cref="PlanImpedimentReader"/>, which the plan rail names a Blocked plan's
+/// impediment by in process (local ADR 0075 §3).
 /// </remarks>
 public static class TasksSurfaceRegistration
 {
@@ -28,6 +32,9 @@ public static class TasksSurfaceRegistration
     public static IServiceCollection AddTasksSurfaces(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // Scoped, so the container lets go of its Changed subscription with the window.
+        services.TryAddScoped(provider => new PlanImpedimentReader(provider.GetService<IImpediments>()));
 
         if (services.Any(descriptor => descriptor.ServiceType == typeof(ShellSurface)
                 && descriptor.ImplementationInstance is ShellSurface { Id: TasksSurfaceQuery.SurfaceId }))

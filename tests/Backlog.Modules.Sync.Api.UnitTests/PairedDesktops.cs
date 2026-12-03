@@ -6,13 +6,13 @@ using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Goals.Adapters.Sqlite;
+using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Goals;
-using Backlog.Modules.Goals.Abstractions;
-using Backlog.Modules.Goals.Abstractions.DataTransferObjects;
-using Backlog.Modules.Goals.Abstractions.Services;
-using Backlog.Modules.Goals.Extensions;
+using Backlog.Modules.Work.Goals;
+using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel.Results;
@@ -24,10 +24,10 @@ using Backlog.Modules.Work.Adapters.Sqlite;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// Two desktops paired through one real sync service, each the real Goals module over
+/// Two desktops paired through one real sync service, each the real Work module over
 /// its own <c>backlog.db</c>, the real merge and session between it and the API — what
 /// <see cref="GoalSyncBetweenDevicesTests"/> and <see cref="ImpedimentSyncBetweenDevicesTests"/>
-/// both run on (<c>.devbook/domain/goals/requirements.md#syncing-goals-and-impediments</c>).
+/// both run on (<c>.devbook/domain/work/requirements.goals.md#syncing-goals-and-impediments</c>).
 /// </summary>
 internal sealed class PairedDesktops : IDisposable
 {
@@ -80,7 +80,7 @@ internal sealed class PairedDesktops : IDisposable
         _temp.Dispose();
     }
 
-    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Goals module
+    /// <summary>One desktop: its own <c>backlog.db</c> and sync state, the Work module
     /// and the SQLite stores composed through the registrations a host calls.</summary>
     internal sealed class Desktop : IDisposable
     {
@@ -97,7 +97,6 @@ internal sealed class PairedDesktops : IDisposable
 
             var services = new ServiceCollection();
             services.AddSingleton(clock);
-            services.AddSingleton<IGoalsTaskSource, NoTasks>();
             services.AddSqlite(_ => root).AddWorkSqlite(_ => root).AddGoalsSqlite(_ => root).AddInboxSqlite(_ => root).AddNotificationsSqlite(_ => root).AddEventsSqlite(_ => root).AddSessionsSqlite(_ => root);
             services.AddGoalsModule();
 
@@ -176,9 +175,4 @@ internal sealed class PairedDesktops : IDisposable
         }
     }
 
-    private sealed class NoTasks : IGoalsTaskSource
-    {
-        public Task<IReadOnlyList<GoalsTaskDto>> ReadAsync(GoalsTaskQuery query, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<GoalsTaskDto>>([]);
-    }
 }

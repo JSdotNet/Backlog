@@ -78,6 +78,20 @@ namespace Backlog.UI.Components.Roadmap;
 /// included. More than one draws a small "N/M" chip after the title; the chip is hidden
 /// from a screen reader, so as with the other states say it in
 /// <paramref name="Detail"/> too.</param>
+/// <param name="Mark">A short chip after the title that ties the bar to something drawn
+/// elsewhere on the chart — a goal that holds the work, say — with the words its tooltip
+/// gives; null for none. The chip is hidden from a screen reader, so as with the other
+/// states say it in <paramref name="Detail"/> too.</param>
+/// <param name="Warning">What wants attention on the bar, in words, or null for nothing:
+/// drawn as a warning chip on the warning surface after the title, titled with these words,
+/// and a heavier frame that leaves the fill and leading edge the group's. Not an alert in the error tone, as <paramref name="Overdue"/> is: the
+/// work is held back or at risk, not late. Say it in <paramref name="Detail"/> too, since
+/// the chip is hidden from a screen reader.</param>
+/// <param name="WarningInWords">Whether the warning chip reads the <paramref name="Warning"/>
+/// words themselves, on a rounded pill, rather than the ⚠ glyph on a square chip. For a
+/// warning that is a standing — a goal At risk — so it never reads as the glyph a plan held
+/// back by an impediment wears. Keep the words short: the chip is never clipped, the title
+/// is. Ignored while <paramref name="Warning"/> is null.</param>
 public sealed record RoadmapBar(
     string Id,
     string RowId,
@@ -97,7 +111,10 @@ public sealed record RoadmapBar(
     bool Waiting = false,
     string? PartOf = null,
     int PartIndex = 1,
-    int PartCount = 1)
+    int PartCount = 1,
+    RoadmapBarMark? Mark = null,
+    string? Warning = null,
+    bool WarningInWords = false)
 {
     /// <summary>Whether the bar is one of several parts of one piece of work, so it
     /// carries the part chip.</summary>
@@ -143,6 +160,11 @@ public sealed record RoadmapBar(
     /// producing a class nothing styles.</summary>
     public int ShadeStep => Math.Clamp(Shade, 0, 3);
 }
+
+/// <summary>A bar's mark: the chip's text, and the words its tooltip gives.</summary>
+/// <param name="Text">What the chip shows — a glyph and a number, kept short.</param>
+/// <param name="Title">What it stands for, as the chip's tooltip.</param>
+public sealed record RoadmapBarMark(string Text, string Title);
 
 /// <summary>
 /// A point in time on a milestones row — a launch, a freeze, a board meeting.

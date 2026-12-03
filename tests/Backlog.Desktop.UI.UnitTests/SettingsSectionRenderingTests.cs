@@ -24,7 +24,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 public sealed class SettingsSectionRenderingTests
 {
     /// <summary>An opt-in key off by default, for a fake section that needs one.</summary>
-    private const string WeeklyReview = Backlog.Modules.Goals.Abstractions.GoalsFeatures.WeeklyReview;
+    private const string WeeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
 
     internal static readonly string[] AppWidePages = ["Features", "Storage & backup", "Repositories", "MCP server"];
 

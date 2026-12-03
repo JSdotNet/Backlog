@@ -539,7 +539,8 @@ internal static class StorybookIndex
         // kind of content rather than as the one thing on the page.
         new("Roadmap",
         [
-            new("roadmap", "Roadmap", "RoadmapTimeline and RoadmapTimelineBar: a plan against a quarter-ruled time axis, with swimlanes, dependency arrows and bars you can drag — and RoadmapPlanShelf, the work still waiting for a place on it.")
+            new("roadmap", "Roadmap", "RoadmapTimeline and RoadmapTimelineBar: a plan against a quarter-ruled time axis, with swimlanes, dependency arrows and bars you can drag — and RoadmapPlanShelf, the work still waiting for a place on it.", Exact: true),
+            new("roadmap/goals", "Goals band", "The Roadmap's Goals band: a locked span per goal below the Dates band, its landing marker, a goal's mark and an impediment's warning on the plan bars, and selecting a goal picking out its plans.")
         ]),
 
         // Its own chapter, after Roadmap: goals and the stand-up are a convention of
