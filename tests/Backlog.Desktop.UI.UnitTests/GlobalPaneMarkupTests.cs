@@ -50,7 +50,7 @@ public sealed class GlobalPaneMarkupTests
 
     /// <summary>
     /// The nav, left to right, as the design draws it: the Inbox toggle, the view
-    /// switch, the Calendar tab, the Devbook toggle, the Goals group, and the other takeovers.
+    /// switch, the Calendar tab, the Devbook toggle, the Sessions group, and the other takeovers.
     /// Every takeover is named here rather than counted, so adding one to the header
     /// without adding it to a group cannot pass. They are pressed states, not
     /// disclosures: the takeover on screen is one field with one state at a time.
@@ -66,6 +66,7 @@ public sealed class GlobalPaneMarkupTests
             "TestId=\"inbox-pane-option\"",
             "TestId=\"weekly-review-option\"",
             "TestId=\"view-switch\"",
+            "TestId=\"goals-view-option\"",
             "TestId=\"tasks-view-option\"",
             "TestId=\"board-view-option\"",
             "TestId=\"roadmap-view-option\"",
@@ -78,7 +79,7 @@ public sealed class GlobalPaneMarkupTests
             "@foreach (var surface in RegisteredTakeoversOffered.Where(IsDevbook))",
             "TestId=\"calendar-view-option\"",
             "@foreach (var surface in RegisteredTakeoversOffered.Where(surface => !IsDevbook(surface)))",
-            "TestId=\"goals-switcher\"",
+            "TestId=\"sessions-switcher\"",
             "TestId=\"sessions-toggle-button\"",
             "TestId=\"pull-requests-toggle-button\"",
             "TestId=\"workspace-surface-switcher\"",
@@ -108,9 +109,10 @@ public sealed class GlobalPaneMarkupTests
         Assert.DoesNotContain("aria-expanded=\"@_aiExpanded\"", home, StringComparison.Ordinal);
 
         // Each takeover group renders only when one of its takeovers is offered; the
-        // view switch always renders, because it is the way back from a takeover, and so
-        // does the Goals group, because Goals leads it and is always offered.
+        // view switch always renders, because it is the way back from a takeover, and
+        // Goals, which leads it, is always offered.
         Assert.Contains("@if (SurfaceSwitcherVisible)", home, StringComparison.Ordinal);
+        Assert.Contains("@if (SessionsOffered || PullRequestsOffered)", home, StringComparison.Ordinal);
         Assert.DoesNotContain("GoalsOffered", home, StringComparison.Ordinal);
         var nav = home.IndexOf("<nav class=\"app-header__nav\"", StringComparison.Ordinal);
         var viewSwitch = home.IndexOf("TestId=\"view-switch\"", StringComparison.Ordinal);
@@ -136,7 +138,7 @@ public sealed class GlobalPaneMarkupTests
     /// <summary>
     /// The shape of a header group says how its options belong together: fused where
     /// they are siblings read as one control — the repository scope, the view switch,
-    /// and the Goals group — loose where they are related only by kind, the
+    /// and the Sessions group — loose where they are related only by kind, the
     /// Dashboard and Tools. The Inbox and Devbook toggles stand alone, each wearing
     /// the loose option shape with no group around it. The markup carries the
     /// modifier and the stylesheet keys on it, so both halves are pinned here.
@@ -220,7 +222,7 @@ public sealed class GlobalPaneMarkupTests
 
         Assert.InRange(home.IndexOf("TestId=\"view-switch\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("AriaLabel=\"Repository scope\"", StringComparison.Ordinal), nav, status);
-        Assert.InRange(home.IndexOf("TestId=\"goals-switcher\"", StringComparison.Ordinal), nav, status);
+        Assert.InRange(home.IndexOf("TestId=\"sessions-switcher\"", StringComparison.Ordinal), nav, status);
         Assert.InRange(home.IndexOf("TestId=\"workspace-surface-switcher\"", StringComparison.Ordinal), nav, status);
 
         Assert.True(home.IndexOf("TestId=\"ai-toggle-button\"", StringComparison.Ordinal) > utilities);

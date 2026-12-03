@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UI.Goals;
 public static class GoalsSurfaceRegistration
 {
     /// <summary>The goals view's place among the views: last. The header draws its option first
-    /// in the Goals group rather than in the view switch.</summary>
+    /// in the view switch, by hand, before Tasks.</summary>
     public const int Order = 50;
 
     public static IServiceCollection AddGoalsSurface(this IServiceCollection services)

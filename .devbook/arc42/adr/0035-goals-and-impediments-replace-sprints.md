@@ -1,7 +1,7 @@
 # ADR 0035: Goals and impediments replace sprints
 
 ```meta
-date: 2026-11-26
+date: 2026-12-03
 related: [".devbook/domain/work/context.md", ".devbook/domain/work/domain.goal.md#goal", ".devbook/domain/work/domain.goal.md#goal-forecast", ".devbook/domain/work/domain.impediment.md#impediment", ".devbook/domain/work/domain.impediment.md#holds-back", ".devbook/domain/work/domain.impediment.md#stand-up-reading", ".devbook/domain/work/domain.impediment.invariants.md#impediment", ".devbook/domain/work/domain.md#iteration", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-stand-up", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/domain/work/requirements.goals.md#tracking-an-impediment", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/domain/work/features.goals.md#goals-on-the-phone", ".devbook/domain/work/features.goals.md#syncing-goals-and-impediments", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md"]
 c4-touches: [backlog.desktop.shell, backlog.desktop.insights, backlog.mobile, backlog.cloud, backlog.taskStore]
 ```
@@ -362,10 +362,11 @@ Two things keep that loss small:
 ```
 
 The In progress view is renamed **Goals** and its Now board, the needs-you
-sessions and pull requests, is dropped. Goals keeps In progress's place as the
-first option of the work in progress group, `Goals | Sessions | Pull requests`,
-and stays a main view in ADR 0022's sense. It is offered whether or not Sessions
-and Pull requests are.
+sessions and pull requests, is dropped. Goals is a main view in ADR 0022's sense
+and leads the view switch, `Goals | Tasks | Board | Roadmap`: goals are Work's
+since ADR 0075, so they are the first reading of the work, and the plans and
+tasks that reach them follow. `Sessions | Pull requests` stay a fused group of
+their own. Goals is offered whether or not Sessions and Pull requests are.
 
 Goals, impediments and the stand-up are always on. While the plan was built, the
 app feature key `goals`, off and marked `DEV`, switched the whole context in place
@@ -496,7 +497,7 @@ and tag, read on every reading (§2's rule). Tasks knowing nothing of Progress
 ## Verification
 
 ```meta
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_stored_in_progress_view_reopens_on_goals, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_leads_the_work_in_progress_group, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_is_offered_without_sessions_or_pull_requests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_goals_view_draws_the_board_over_the_shells_tasks, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_item_another_goal_holds_asks_first_and_moves_on_confirm, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_stored_in_progress_view_reopens_on_goals, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_leads_the_view_switch, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.Goals_is_offered_without_sessions_or_pull_requests, unit:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_goals_view_draws_the_board_over_the_shells_tasks, unit:dotnet:Backlog.Desktop.UI.UnitTests.GoalsHostTests.An_item_another_goal_holds_asks_first_and_moves_on_confirm, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalForecastingTests]
 ```
 
 Look for tests that show these behaviours:
@@ -537,6 +538,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | Amended §10: Goals leaves the `Goals \| Sessions \| Pull requests` group and leads the view switch, `Goals \| Tasks \| Board \| Roadmap`; Sessions and Pull requests stay fused on their own. | Goals belong to Work (ADR 0075), so the person reads them with its other views. |
 | 2026-11-26 | Note: the context is named Goals, and its chapters live in `.devbook/domain/goals/` (local [ADR 0073 §4](0073-the-bounded-contexts-are-redrawn.md#4-goals)). This record keeps its title and wording; read Progress as Goals. | The bounded contexts were redrawn, and Progress was renamed for what it owns. |
 | 2026-11-12 | Accepted, as built. | Goals, impediments and the stand-up ship, and the sprint code is gone. |
 | 2026-10-29 | Amended §2, §5, §6, §8, §9 and verification items 3, 5, 7, 9 to 11: an impediment holds back tasks, pull requests and plans, and reads as ready to resolve once all are settled, while resolving stays a person's move. The blocked-task policy is retired, and the `impediment` document moves to version 2. | The policy raised 29 impediments nobody resolved, and the person wants to raise their own and name the work they hold back. |

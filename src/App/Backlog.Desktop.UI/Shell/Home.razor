@@ -86,7 +86,7 @@
 
        One row at every width. When the row runs out of room the navigation
        options give up their words before anything wraps, in tiers —
-       Insights first, then the Goals group, then the Inbox, then the view
+       Insights first, then the Sessions group, then the Inbox, then the view
        switch — and keep their glyphs. backlogHeaderFit in app.js measures the row
        and picks the fewest tiers that fit; the word stays in the button as a
        visually hidden span, so the option's name does not change, and its title
@@ -96,7 +96,7 @@
         @* Navigation, with the repository scope it reads through. Left to right:
            the Inbox and Weekly review toggles, the view switch, the repository
            scope, the Devbook toggle, the Calendar tab, the other registered
-           takeovers, then the takeovers in two groups — the Goals group, and the
+           takeovers, then the takeovers in two groups — the Sessions group, and the
            rest (interaction-guidelines.md#shell-header).
 
            The view switch is the one question every screen answers: which main
@@ -113,8 +113,8 @@
            pane is left at all.
 
            The shapes. A fused group is a set of sibling destinations read as one
-           control — the view switch, and the Goals group (Goals,
-           Sessions and Pull requests) — and the pressed
+           control — the view switch, and the Sessions group (Sessions and
+           Pull requests) — and the pressed
            state says which is on. A standalone option is one on-or-off of its own:
            the Inbox, the Weekly review and the Devbook. The loose group is the remaining takeovers,
            related to each other only by being takeovers.
@@ -167,18 +167,30 @@
                     </ToggleButton>)
                 }
 
-                @* The view switch. Tasks and Board are always offered; the
+                @* The view switch. Goals, Tasks and Board are always offered; the
                    Roadmap while its flag is on. The Calendar is a view too, but its
                    option stands alone after the Devbook. Tasks' option is still the way back
-                   from a takeover. Goals is a view too, but its option is the
-                   first of the Goals group further along, not one of these.
-                   Each option, and each of that group's, leads with a glyph from
+                   from a takeover. Each option leads with a glyph from
                    the library's Icons folder: decorative, hidden from assistive
                    technology by the glyph itself, so every option's name is still
                    its word (typography-and-layout.md#iconography). *@
                 <ButtonGroup CssClass="header-group header-group--views"
                              AriaLabel="View"
                              TestId="view-switch">
+                    @* Goals leads: Work's goals, which the plans and tasks the other
+                       options read are there to reach (local ADR 0035 §10). *@
+                    @HeaderItem(GoalsViewId, @<ToggleButton BaseClass="header-group__option"
+                                  PressedCssClass="header-group__option--selected"
+                                  Pressed="ViewOptionPressed(GoalsViewId)"
+                                  id="goals-view-option"
+                                  Title="Goals"
+                                  TestId="goals-view-option"
+                                  aria-controls="goals-view"
+                                  OnClick="() => ShowView(GoalsViewId)">
+                        <TargetIcon />
+                        <span class="header-nav-label header-nav-label--tier-4">Goals</span>
+                    </ToggleButton>)
+
                     @HeaderItem(TasksViewId, @<ToggleButton BaseClass="header-group__option"
                                   PressedCssClass="header-group__option--selected"
                                   Pressed="ViewOptionPressed(TasksViewId)"
@@ -349,70 +361,58 @@
                 }
             </div>
 
-            @* The Goals group: the goals, and what the assistants are running
-               and what they shipped. Goals leads, always offered (local ADR 0035
-               §10); then two takeovers, each under its own flag: the Sessions
+            @* The Sessions group: what the assistants are running and what they
+               shipped. Two takeovers, each under its own flag: the Sessions
                context's session list, and the pull requests —
                Repositories' screen (local ADR 0042) — fused beside it because they
                are what the sessions shipped. Each list is a
                takeover, so pressing the pressed one or Escape returns to the
-               workspace; no surface draws a close of its own. *@
-            <ButtonGroup CssClass="header-group header-group--work"
-                         AriaLabel="Goals"
-                         TestId="goals-switcher">
-                @* A main view, not a takeover, though it sits with two: pressing
-                   it shows the view as a view-switch option does, and nothing
-                   closes it. First, because it is what the work is for. *@
-                @HeaderItem(GoalsViewId, @<ToggleButton BaseClass="header-group__option"
-                              PressedCssClass="header-group__option--selected"
-                              Pressed="ViewOptionPressed(GoalsViewId)"
-                              id="goals-view-option"
-                              Title="Goals"
-                              TestId="goals-view-option"
-                              aria-controls="goals-view"
-                              OnClick="() => ShowView(GoalsViewId)">
-                    <TargetIcon />
-                    <span class="header-nav-label header-nav-label--tier-2">Goals</span>
-                </ToggleButton>)
+               workspace; no surface draws a close of its own. Renders only while
+               one of them is offered. *@
+            @if (SessionsOffered || PullRequestsOffered)
+            {
+                <ButtonGroup CssClass="header-group header-group--work"
+                             AriaLabel="Sessions"
+                             TestId="sessions-switcher">
+                    @if (SessionsOffered)
+                    {
+                        @HeaderItem(SessionsSurfaceId, @<ToggleButton BaseClass="header-group__option"
+                                      PressedCssClass="header-group__option--selected"
+                                      Pressed="SessionsVisible"
+                                      id="sessions-toggle-button"
+                                      Title="Sessions"
+                                      TestId="sessions-toggle-button"
+                                      aria-controls="sessions-surface"
+                                      PressedChanged="ToggleSessions">
+                            <SquareTerminalIcon />
+                            <span class="header-nav-label header-nav-label--tier-2">Sessions</span>
+                            <FeatureStatusBadge Status="@FeatureStatusSlug(SessionFeatures.Sessions)"
+                                                Title="@FeatureStatusTitle(SessionFeatures.Sessions)"
+                                                TestId="sessions-feature-status" />
+                        </ToggleButton>)
+                    }
 
-                @if (SessionsOffered)
-                {
-                    @HeaderItem(SessionsSurfaceId, @<ToggleButton BaseClass="header-group__option"
-                                  PressedCssClass="header-group__option--selected"
-                                  Pressed="SessionsVisible"
-                                  id="sessions-toggle-button"
-                                  Title="Sessions"
-                                  TestId="sessions-toggle-button"
-                                  aria-controls="sessions-surface"
-                                  PressedChanged="ToggleSessions">
-                        <SquareTerminalIcon />
-                        <span class="header-nav-label header-nav-label--tier-2">Sessions</span>
-                        <FeatureStatusBadge Status="@FeatureStatusSlug(SessionFeatures.Sessions)"
-                                            Title="@FeatureStatusTitle(SessionFeatures.Sessions)"
-                                            TestId="sessions-feature-status" />
-                    </ToggleButton>)
-                }
-
-                @* Its own option and its own flag, since it asks GitHub on every
-                   opening and the session list asks nothing. *@
-                @if (PullRequestsOffered)
-                {
-                    @HeaderItem(PullRequestsSurfaceId, @<ToggleButton BaseClass="header-group__option"
-                                  PressedCssClass="header-group__option--selected"
-                                  Pressed="PullRequestsVisible"
-                                  id="pull-requests-toggle-button"
-                                  Title="Pull requests"
-                                  TestId="pull-requests-toggle-button"
-                                  aria-controls="pull-requests-surface"
-                                  PressedChanged="TogglePullRequests">
-                        <GitPullRequestIcon />
-                        <span class="header-nav-label header-nav-label--tier-2">Pull requests</span>
-                        <FeatureStatusBadge Status="@FeatureStatusSlug(RepositoriesFeatures.PullRequests)"
-                                            Title="@FeatureStatusTitle(RepositoriesFeatures.PullRequests)"
-                                            TestId="pull-requests-feature-status" />
-                    </ToggleButton>)
-                }
-            </ButtonGroup>
+                    @* Its own option and its own flag, since it asks GitHub on every
+                       opening and the session list asks nothing. *@
+                    @if (PullRequestsOffered)
+                    {
+                        @HeaderItem(PullRequestsSurfaceId, @<ToggleButton BaseClass="header-group__option"
+                                      PressedCssClass="header-group__option--selected"
+                                      Pressed="PullRequestsVisible"
+                                      id="pull-requests-toggle-button"
+                                      Title="Pull requests"
+                                      TestId="pull-requests-toggle-button"
+                                      aria-controls="pull-requests-surface"
+                                      PressedChanged="TogglePullRequests">
+                            <GitPullRequestIcon />
+                            <span class="header-nav-label header-nav-label--tier-2">Pull requests</span>
+                            <FeatureStatusBadge Status="@FeatureStatusSlug(RepositoriesFeatures.PullRequests)"
+                                                Title="@FeatureStatusTitle(RepositoriesFeatures.PullRequests)"
+                                                TestId="pull-requests-feature-status" />
+                        </ToggleButton>)
+                    }
+                </ButtonGroup>
+            }
 
             @* The remaining takeovers, loose: Insights and Dev PC Management's
                Tools, related only by each taking the screen. The takeover on screen is

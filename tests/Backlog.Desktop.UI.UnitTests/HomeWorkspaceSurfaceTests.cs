@@ -266,7 +266,7 @@ public sealed class HomeWorkspaceSurfaceTests
     /// <summary>
     /// Every header item the window draws for a catalog surface pops out, not the
     /// Devbook alone (local ADR 0043 §4, "each shell header item"): the Inbox, the
-    /// views, the Goals group and the other takeovers each stand in an item of
+    /// views, the Sessions group and the other takeovers each stand in an item of
     /// their own beside a ⧉ named as the option is. A press opens a window on that
     /// surface with no query — only the Devbook hands a scope over — and this window
     /// keeps its view, with nothing taking its screen.
@@ -646,8 +646,8 @@ public sealed class HomeWorkspaceSurfaceTests
     /// <summary>
     /// The header's nav, left to right, as the design draws it: the Inbox toggle, the
     /// fused view switch, the repository scope, the Devbook toggle, the Calendar tab;
-    /// then the fused Goals group —
-    /// Goals, Sessions and Pull requests — and the loose Dashboard and Tools. No Tasks pane
+    /// then the fused Sessions group —
+    /// Sessions and Pull requests — and the loose Dashboard and Tools. No Tasks pane
     /// toggle, and no "Workspace" option anywhere.
     /// </summary>
     [Fact]
@@ -660,7 +660,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var nav = component.Find(".app-header__nav");
             var groups = nav.Children.Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["workspace-navigation", "goals-switcher", "workspace-surface-switcher"], groups);
+            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher"], groups);
 
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
@@ -677,18 +677,18 @@ public sealed class HomeWorkspaceSurfaceTests
                 component.Find("[data-testid='devbook-header-item']").FirstElementChild?.GetAttribute("data-testid"));
 
             Assert.Equal(
-                ["tasks-view-option", "board-view-option", "roadmap-view-option"],
+                ["goals-view-option", "tasks-view-option", "board-view-option", "roadmap-view-option"],
                 GroupOptionIds(component, "view-switch"));
             Assert.Equal(
-                ["goals-view-option", "sessions-toggle-button", "pull-requests-toggle-button"],
-                GroupOptionIds(component, "goals-switcher"));
+                ["sessions-toggle-button", "pull-requests-toggle-button"],
+                GroupOptionIds(component, "sessions-switcher"));
             Assert.Equal(
                 ["insights-toggle-button", "tools-toggle-button"],
                 GroupOptionIds(component, "workspace-surface-switcher"));
 
             // Fused where the design fuses, loose where it does not.
             Assert.DoesNotContain("header-group--loose", component.Find("[data-testid='view-switch']").ClassName);
-            Assert.DoesNotContain("header-group--loose", component.Find("[data-testid='goals-switcher']").ClassName);
+            Assert.DoesNotContain("header-group--loose", component.Find("[data-testid='sessions-switcher']").ClassName);
             Assert.Contains("header-group--loose", component.Find("[data-testid='workspace-surface-switcher']").ClassName);
             Assert.Contains("header-group__option--loose", component.Find("[data-testid='inbox-pane-option']").ClassName);
             Assert.Contains("header-group__option--loose", component.Find("[data-testid='devbook-pane-option']").ClassName);
@@ -1565,7 +1565,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// Every view option and every Goals group option leads with a glyph. The
+    /// Every view option and every Sessions group option leads with a glyph. The
     /// glyph is decoration, hidden from assistive technology and out of the tab
     /// order, so the option's name is still its word alone
     /// (accessibility.md#iconography-accessibility).
@@ -1606,13 +1606,13 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>
     /// The header stays one row by folding the options' words away in tiers: the
-    /// Dashboard first, then the Goals group, then the Inbox, then the view
+    /// Dashboard first, then the Sessions group, then the Inbox, then the view
     /// switch. Each word wears its tier, and the option's title names it, so a
     /// folded option still says what it is on hover.
     /// </summary>
     [Theory]
     [InlineData("insights-toggle-button", "Insights", 1)]
-    [InlineData("goals-view-option", "Goals", 2)]
+    [InlineData("goals-view-option", "Goals", 4)]
     [InlineData("sessions-toggle-button", "Sessions", 2)]
     [InlineData("pull-requests-toggle-button", "Pull requests", 2)]
     [InlineData("inbox-pane-option", "Inbox", 3)]
@@ -2278,8 +2278,8 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.Single(component.FindAll("main"));
             Assert.Equal("true", component.Find("[data-testid='pull-requests-toggle-button']").GetAttribute("aria-pressed"));
 
-            // Next to Sessions in the Goals group, as the same context's second list.
-            var options = GroupOptionIds(component, "goals-switcher");
+            // Next to Sessions in the Sessions group, as the same context's second list.
+            var options = GroupOptionIds(component, "sessions-switcher");
             Assert.Equal(options.IndexOf("sessions-toggle-button") + 1, options.IndexOf("pull-requests-toggle-button"));
         });
 
@@ -2853,20 +2853,18 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// Goals leads the Goals group, always offered: its word and title are
+    /// Goals leads the view switch, always offered: its word and title are
     /// Goals, a target leads it, it carries no feature badge, and a press shows the Goals
     /// view, with no Now board, and remembers it as <c>Goals</c>.
     /// </summary>
     [Fact]
-    public void Goals_leads_the_work_in_progress_group()
+    public void Goals_leads_the_view_switch()
     {
         using var harness = CreateHarness(seed: InProgressEntryText);
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
-            Assert.Equal(
-                ["goals-view-option", "sessions-toggle-button", "pull-requests-toggle-button"],
-                GroupOptionIds(component, "goals-switcher")));
+            Assert.Equal("goals-view-option", GroupOptionIds(component, "view-switch")[0]));
 
         var option = component.Find("[data-testid='goals-view-option']");
         Assert.Equal("Goals", option.GetAttribute("title"));
@@ -2891,7 +2889,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>The Goals view needs neither list: with Sessions and Pull requests both
-    /// off the group still renders, holding Goals only.</summary>
+    /// off their group is gone and Goals still leads the view switch.</summary>
     [Fact]
     public void Goals_is_offered_without_sessions_or_pull_requests()
     {
@@ -2904,7 +2902,10 @@ public sealed class HomeWorkspaceSurfaceTests
         var component = Render(harness);
 
         component.WaitForAssertion(() =>
-            Assert.Equal(["goals-view-option"], GroupOptionIds(component, "goals-switcher")));
+        {
+            Assert.Empty(component.FindAll("[data-testid='sessions-switcher']"));
+            Assert.Equal("goals-view-option", GroupOptionIds(component, "view-switch")[0]);
+        });
 
         component.Find("[data-testid='goals-view-option']").Click();
 
