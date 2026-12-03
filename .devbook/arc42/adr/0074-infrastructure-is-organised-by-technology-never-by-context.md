@@ -18,9 +18,9 @@ infrastructure move into the context's module. Stored values keep their names.
 ```meta
 ```
 
-Accepted, 2026-12-02, when plan `infra-by-technology` emptied the ratchet of §5.
-Proposed 2026-11-27. A follow-up to local ADR 0073 on `plan/boundary-redesign`: it uses
-0073's contexts and names, and changes none of its sections.
+Accepted, 2026-12-02, when plan `infra-by-technology` emptied the ratchet of §5; proposed
+2026-11-27 on `plan/boundary-redesign` as a follow-up to local ADR 0073, whose contexts and
+names it uses and none of whose sections it changes.
 
 A **local** decision. Every bare ADR number below means the local one. It amends local
 ADR 0064 §1 and the adapter deviation that inherited ADRs 0005 and 0014 record under
@@ -107,6 +107,10 @@ answers no module port stays, even when its name mentions a context:
 | `WorkingHoursSettingsStore` | Answers the kernel's `IWorkingHoursSettings`, which Work, Goals and Insights read |
 | `PullRequestDetailCache`, `ActivityListingCache`, `AiCreditUsageCache` | Answer the GitHub clients' own cache contracts, declared in `Backlog.Infrastructure.GitHub` |
 | `RepositoryAliasMapping`, `StoredPresence` | Parts of the shared workspace settings file `WorkspaceSettingsStore` keeps |
+| `FileMcpGrantStore`, `FileMcpAccessRequestStore`, `McpInstalledGrants` | The MCP channel's grant and access-request files, which no context owns |
+| `DeviceIdentityStore`, `AppFeatureSettingsStore` | Answer the host-wide kernel contracts `IDeviceIdentitySource` and `IAppFeatureSettings` |
+| `ShellWindowStore`, `ShellNavigationStore` | Keep the desktop shell's own window and navigation state |
+| `SyncedFolderDetector` | A file-system fact, which `WorkspaceSettingsStore` and the Brain's folder setup both use |
 
 The file names on disk stay either way (§6).
 
@@ -133,6 +137,8 @@ Each module that binds a port to a technology gets one
   A replication port is the exception: Sync declares it, and the context that owns the
   replicated data answers it, as Work's adapters answer the task replication port and
   Repositories' the GitHub settings replication port.
+  Each context answers one participant port of its own, as Annotations answer
+  `IAnnotationReplication` and DevbookSubjects `IDevbookSubjectReplication`.
 - **Its MCP tool group** (an inbound adapter). The module ships its tools the way it
   ships its screens (ADR 0067), and the channel composes them (ADR 0073 §6).
   `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope enforcement.
@@ -161,6 +167,11 @@ Devbook and Sessions each gain `Backlog.Modules.<Context>`, which closes the gap
 inherited ADR 0005 lists. The devbook chapter format, its parser and its write guard are
 Devbook's language and go in `Backlog.Modules.Devbook`. The `devbook.db` builder, the
 folder readers and the Roslyn code index go in `Backlog.Modules.Devbook.Adapters`.
+
+This moves context rules, not exchange rules. Picking one server copy per page is the
+exchange's own rule and stays in Sync, as `TaskFeedMerge.Wins`, `AnnotationMergeOutcome` and
+`KnowledgeEventMergeOutcome` do; whether that copy beats the local one is the owner's rule,
+behind its participant port.
 
 ### 4. Who references what
 
@@ -304,3 +315,5 @@ registered module bootstrap when the database is opened, in today's table order.
 | 2026-12-02 | Accepted. Every exception list in `InfrastructureKnowsNoContextTests` is empty. The single-context AzureMaps, BlobStorage, NotificationHubs, WebPubSub and SpecManager projects folded into their context's `.Adapters` (§1). GitHub answers no module port. Devbook publishes its database reader as `Backlog.Modules.Devbook.Contracts.Database`. ADR 0064 §1, inherited ADRs 0005 and 0014, chapter 5 and `CLAUDE.md` now follow this record. | Plan `infra-by-technology`, entry `close-infra-ratchet`: the last move. |
 | 2026-12-02 | §1 says which workspace stores stay in `Backlog.Infrastructure.FileSystem` and why, and that an `InternalsVisibleTo` naming a module's adapters is not a reference; `UsageResetSettingsStore` moved to Insights' adapters. §2 names the replication port as the exception to the join rule: Sync's GitHub settings replication port is answered in Repositories' adapters, so Sync's adapters and the phone no longer carry the GitHub assembly. | Plan `infra-by-technology`, entry `ratchet-loose-ends`: the ratchet cannot see a store whose name is not a whole context segment. |
 | 2026-12-02 | §2: a context's MCP tool group is a static set the channel composes, not part of the adapters' registration extension. §6: each context's tool tests and the Brain's rule tests moved to the test project of the code they cover; `Backlog.Modules.Brain.UnitTests` added. | Plan `infra-by-technology`, entry `mirror-moved-tests`: the tool groups had been composed statically since `mcp-tool-groups`. |
+| 2026-12-03 | §1 lists the eight workspace stores that stay in `Backlog.Infrastructure.FileSystem/Workspace` and why. §2: one participant port per context; Annotations (`IAnnotationReplication`) and DevbookSubjects (`IDevbookSubjectReplication`) are inverted in JSdotNet/Backlog#2233. Notifications, Sessions, KnowledgeEvents and the task-feed kinds wait on a design of where the wire payloads the phone reads live and how a participant port carries owner behaviour (reply, close, images). | Plan `infra-by-technology`, final check entry 17. |
+| 2026-12-03 | §3: the copy-ordering rules `AnnotationMergeOutcome` and `KnowledgeEventMergeOutcome` stay in Sync. Picking one server copy per page is the exchange's rule, like `TaskFeedMerge.Wins`; whether that copy beats the local one is the owner's, behind its port. | §3 moves context rules, not exchange rules. |

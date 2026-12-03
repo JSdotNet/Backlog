@@ -57,5 +57,5 @@ What depends on the block:
 | `Backlog.Desktop`, `Backlog.Desktop.Composition` | Register the module |
 | `Infrastructure.Sqlite` | Stores items |
 | `Infrastructure.FileSystem`, `Infrastructure.Brain`, `Infrastructure.AzureFoundry` | Implement the routing, plan drafting and triage advice ports |
-| `Infrastructure.Capture`, `Infrastructure.Sync` | Hand items over through `IInboxIntake` |
+| `Infrastructure.Capture`, `Backlog.Modules.Sync.Adapters` | Hand items over through `IInboxIntake` |
 | `Infrastructure.Mcp` | Reads through the Abstractions ports |

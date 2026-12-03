@@ -63,5 +63,5 @@ What depends on the block:
 | Shell, `Backlog.Desktop.UI` | Offers the panes and the views |
 | `Backlog.Desktop.Composition` | Registers the module and its adapters |
 | `Infrastructure.Sqlite` | Stores tasks and plans |
-| `Infrastructure.FileSystem`, `Infrastructure.Sync`, `Infrastructure.SpecManager` | Implement Work's ports over files, the replica and Spec Manager |
+| `Infrastructure.FileSystem`, `Backlog.Modules.Sync.Adapters`, `Infrastructure.SpecManager` | Implement Work's ports over files, the replica and Spec Manager |
 | Devbook, Sessions, Brain, Dev PC, GitHub and MCP adapters | Read through the Abstractions ports |
