@@ -25,7 +25,7 @@ namespace Backlog.Aspire.AppHost;
 ///
 /// <para>One file is removed from outside the workspace: the surface the desktop
 /// harness was last showing. <c>Home</c> reopens on it, so a reset that leaves it
-/// behind hands the next run a harness whose backlog is empty but whose Dashboard
+/// behind hands the next run a harness whose backlog is empty but whose Insights
 /// takeover is still on screen — which reads as the takeover opening and closing
 /// itself, because the first click on the toggle then closes it rather than opening
 /// it. It is the harness's own file rather than the workspace's, so unlike

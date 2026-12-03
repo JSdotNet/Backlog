@@ -14,7 +14,7 @@ namespace Backlog.Modules.Brain;
 
 /// <summary>
 /// Answers <see cref="IBrainPickup"/>: a Brain note made into backlog work, over
-/// Tasks' published <see cref="ITaskItems"/>, the Inbox's
+/// Work's published <see cref="ITaskItems"/>, the Inbox's
 /// <see cref="IInboxPlanDrafter"/> — the drafter Create plan asks — and the Brain's
 /// own <see cref="IBrainNoteLinkWriter"/>.
 /// <para>

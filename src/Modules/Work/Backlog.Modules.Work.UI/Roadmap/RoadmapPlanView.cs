@@ -1031,18 +1031,18 @@ public static class RoadmapPlanView
     /// <summary>
     /// Whether a part's drawn window has passed with its work still open: it ended before
     /// today, its item is not finished, and its own tasks have not all run. The idea is the
-    /// dashboard's Overdue (<c>insights/features.md#whether-each-plan-will-land-in-its-window</c>),
-    /// but the window it is judged against is not: the dashboard reads the item's stored
+    /// Insights view's Overdue (<c>insights/features.md#whether-each-plan-will-land-in-its-window</c>),
+    /// but the window it is judged against is not: Insights reads the item's stored
     /// window, and this reads the window the bar is drawn in.
     /// <para>
     /// The two part ways for work in flight. A part drawn from work in flight runs to a
     /// forecast that ends on or after today, so it is never flagged here — even where its
-    /// item's stored window has already ended and the dashboard calls it Behind. Work laid
+    /// item's stored window has already ended and Insights calls it Behind. Work laid
     /// out from today by effort ends on or after today too, so in practice it is the
     /// hand-placed and due-dated windows that qualify.
     /// </para>
     /// <para>
-    /// The plain rule, even for work with no task or no estimate yet: the dashboard calls
+    /// The plain rule, even for work with no task or no estimate yet: Insights calls
     /// that "Not sized", but on a timeline the bar that ends left of the today line is late
     /// whatever its size. Without a forecast there is no today to read against, and nothing
     /// is claimed.
@@ -1146,7 +1146,7 @@ public static class RoadmapPlanView
         ];
     }
 
-    /// <summary>Roadmap's progress onto the status badge's colours. The four words
+    /// <summary>The plan's progress onto the status badge's colours. The four words
     /// are the four the backlog's status badge already paints, so a step and the
     /// entry it stands for are the same colour.</summary>
     public static RoadmapStepTone Tone(RoadmapProgress? progress) => progress switch

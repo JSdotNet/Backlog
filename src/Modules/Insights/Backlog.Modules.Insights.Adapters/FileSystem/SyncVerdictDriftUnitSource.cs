@@ -5,10 +5,10 @@ using Backlog.Modules.Devbook.Abstractions;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the dashboard's <see cref="IDriftUnitSource"/> from the Devbook
+/// ADAPTER — answers the Insights view's <see cref="IDriftUnitSource"/> from the Devbook
 /// context's sync verdicts.
 /// <para>
-/// The store keeps one verdict per chapter; the dashboard lists units. Each unit's row
+/// The store keeps one verdict per chapter; the Insights view lists units. Each unit's row
 /// is its root chapter's — the one the unit is named for, where the sweep's unit verdict,
 /// action and link sit beside the chapter's own — and falls back to the latest of its
 /// chapters when the root was never filed.

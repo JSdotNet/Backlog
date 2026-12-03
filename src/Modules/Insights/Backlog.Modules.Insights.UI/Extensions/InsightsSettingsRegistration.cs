@@ -16,7 +16,7 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// composes the pane carries its page without a line of its own.
 /// </para>
 /// <para>
-/// The page is offered with no switch: the dashboard that reads the usage reset is
+/// The page is offered with no switch: the Insights view that reads the usage reset is
 /// always on.
 /// </para>
 /// </remarks>

@@ -33,7 +33,7 @@ public sealed record ClaudeAccountCheck(IReadOnlyList<ClaudeAccountCheckStep> St
 /// <para>
 /// Its own type rather than a method on <see cref="IClaudeUsageClient"/> because
 /// it is asked from the Settings card and nowhere else, and because the answer is
-/// a list of sentences for a person rather than a report for the dashboard. The
+/// a list of sentences for a person rather than a report for the Insights view. The
 /// transport's own availability check only says a key string is present; this
 /// is the call that finds out whether Anthropic agrees.
 /// </para>

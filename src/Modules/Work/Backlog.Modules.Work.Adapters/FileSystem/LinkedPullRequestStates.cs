@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// <para>
 /// A cross-context join, beside <see cref="LinkedSessionStates"/> for the same reason:
 /// the task list may not reference Repositories' published surface, so an
-/// adapter that may see both answers Tasks' port. It is a mapping and nothing else. The
+/// adapter that may see both answers Work's port. It is a mapping and nothing else. The
 /// verdict is the module's (<see cref="PullRequestVerdict.Of(PullRequestStatus)"/>) and
 /// the merge offer its one rule (<see cref="PullRequestMerges.For"/>), so the row says
 /// and offers what the Pull requests pane does; what is kept, and for how long, is the
@@ -113,7 +113,7 @@ public sealed class LinkedPullRequestStates : ILinkedPullRequestStates, IDisposa
     public void Dispose() => _pullRequests.Changed -= OnChanged;
 
     /// <summary>
-    /// Translates one status into Tasks' words: the verdict only where the status was read
+    /// Translates one status into Work's words: the verdict only where the status was read
     /// — a REST answer from an older server or a settled fact has state and branches and
     /// nothing a verdict could stand on — and the merge offer on the same terms, because
     /// such a status carries no handle a command could act on. With

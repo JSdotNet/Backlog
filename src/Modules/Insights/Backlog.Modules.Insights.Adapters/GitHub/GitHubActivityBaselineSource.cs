@@ -10,7 +10,7 @@ namespace Backlog.Modules.Insights.Adapters.GitHub;
 /// <remarks>
 /// <para>
 /// Whose work is resolved here rather than passed in, exactly as
-/// <see cref="GitHubActivitySource"/> resolves it. The dashboard is a personal view,
+/// <see cref="GitHubActivitySource"/> resolves it. The Insights view is a personal view,
 /// and a login travelling through the port would make the module able to report on
 /// other people — which is a different product.
 /// </para>

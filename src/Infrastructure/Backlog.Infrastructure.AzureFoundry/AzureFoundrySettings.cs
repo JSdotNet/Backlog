@@ -15,7 +15,7 @@ public sealed class AzureFoundrySettings
     public string ApiVersion { get; init; } = AzureFoundrySettingsStore.DefaultApiVersion;
 
     /// <summary>
-    /// The Azure Resource Manager scope whose spend the dashboard reads — the
+    /// The Azure Resource Manager scope whose spend the Insights view reads — the
     /// resource ID of the Foundry account, or a resource group or subscription
     /// around it. Separate from the chat endpoint because the two are different
     /// addresses of the same thing: the endpoint is where completions go, the

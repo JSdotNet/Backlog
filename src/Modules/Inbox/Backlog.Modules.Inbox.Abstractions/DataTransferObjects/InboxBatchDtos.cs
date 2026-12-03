@@ -35,14 +35,14 @@ public sealed record InboxBatchFailureDto(Guid Id, Error Error);
 /// <param name="Items">The items to route, each with its own repositories, in
 /// the order asked.</param>
 /// <param name="PlanTag">The plan tag the batch's entries share, sigil included
-/// (<c>+reading-1a2b3c4d</c>): Tasks' <c>import_plan_id</c> for the batch, and
+/// (<c>+reading-1a2b3c4d</c>): Work's <c>import_plan_id</c> for the batch, and
 /// new for every batch so a later one never clears an earlier one's entries.</param>
 public sealed record InboxBatchRouteRequestDto(
     IReadOnlyList<InboxRouteRequestDto> Items,
     string PlanTag);
 
 /// <summary>
-/// What Tasks' side made of a batch, item by item. The items the adapter could
+/// What Work's side made of a batch, item by item. The items the adapter could
 /// not put into the batch's document — notes that would split it, a repository
 /// the workspace does not know — are left out and named in
 /// <paramref name="Refused"/> with the reason; the rest were imported together.
@@ -51,7 +51,7 @@ public sealed record InboxBatchRouteRequestDto(
 /// with only its own task ids in the order of its repositories.</param>
 /// <param name="Refused">The items left out of the document, or whose entries
 /// did not all come back, each with its reason, in the order of the request.</param>
-/// <param name="DocumentRefused">Tasks' own refusal of the document, when it
+/// <param name="DocumentRefused">Work's own refusal of the document, when it
 /// gave one. Tasks takes a document whole or not at all, so
 /// <paramref name="Routed"/> is then empty and nothing sent was written. Null
 /// when the import went through, or when no item was left to send.</param>

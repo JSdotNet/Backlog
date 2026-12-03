@@ -4,7 +4,7 @@ namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 /// What the module gives a plan drafter to work from. The same facts as
 /// <see cref="InboxRouteRequestDto"/> plus the two a plan needs that a single
 /// entry does not: what kind of capture it is, and the tag every entry of the
-/// plan must carry so Tasks' import can recognise the plan on a re-import
+/// plan must carry so Work's import can recognise the plan on a re-import
 /// (local ADR 0007's <c>import_plan_id</c>).
 /// </summary>
 /// <param name="PlanTag">A slug derived from the title with the item's id on
@@ -44,12 +44,12 @@ public sealed record InboxPlanDraftBatchItemDto(
     IReadOnlyList<string> RepoIds);
 
 /// <summary>What the drafter answered: entry text in the Backlog import grammar,
-/// ready for Tasks' import as it stands. The module checks only that it holds
-/// at least one entry heading; whether it imports is Tasks' verdict.</summary>
+/// ready for Work's import as it stands. The module checks only that it holds
+/// at least one entry heading; whether it imports is Work's verdict.</summary>
 public sealed record InboxPlanDraftDto(string PlanMarkdown);
 
 /// <summary>What routing produced: the item that was routed and the entries the
-/// Tasks context created for it. The pane raises this so the shell can refresh
+/// Work context created for it. The pane raises this so the shell can refresh
 /// the Tasks pane without knowing what changed there. A plan created with a
 /// project note also names that note's path relative to the Brain's root.</summary>
 /// <summary>The plan Create plan laid out on the roadmap, as its undo names it: the

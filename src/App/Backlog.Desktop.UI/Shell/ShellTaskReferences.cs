@@ -30,7 +30,7 @@ public sealed class ShellTaskReferences
     private readonly ISurfaceNavigator _navigator;
     private readonly IToastChannel? _toasts;
 
-    /// <param name="lookup">Tasks' lookup over this window's rows, or null in a host that
+    /// <param name="lookup">Work's lookup over this window's rows, or null in a host that
     /// composes none — then no session or pull request has a task.</param>
     public ShellTaskReferences(TasksDesktopState state, ITaskLookup? lookup, ISurfaceNavigator navigator, IToastChannel? toasts)
     {

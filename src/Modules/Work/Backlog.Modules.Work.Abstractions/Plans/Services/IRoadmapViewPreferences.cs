@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// How this device last had the roadmap drawn: choices about the view, not the plan.
 /// <para>
 /// Kept per device and never synced (local ADR 0019, §4): two devices may draw the same
-/// plan differently, and neither choice moves a bar. A port on Roadmap's own surface,
+/// plan differently, and neither choice moves a bar. A port on Work's own surface,
 /// answered by the host over its per-device settings, because a module may not reference
 /// infrastructure (<c>ModuleBoundaryTests.A_module_never_references_infrastructure</c>).
 /// </para>

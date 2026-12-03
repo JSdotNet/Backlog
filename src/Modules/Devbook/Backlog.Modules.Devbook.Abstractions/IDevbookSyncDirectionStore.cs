@@ -7,7 +7,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <para>
 /// Keyed by repository alias (<see cref="DevbookSubject.AliasKey"/>) and a block's
 /// folder-qualified address — <c>domain/inbox/context.md</c>,
-/// <c>domain/tasks/domain.md#task</c>, <c>arc42/building-blocks/sync.md</c> —
+/// <c>domain/work/domain.task.md#task</c>, <c>arc42/building-blocks/sync.md</c> —
 /// so the layout a clone or a branch has (<c>.devbook/</c> or the legacy
 /// <c>.domain/</c>) never splits one block into two entries. A unit resolves
 /// nearest wins over these entries, by <c>DevbookSync.ResolveUnit</c> in the

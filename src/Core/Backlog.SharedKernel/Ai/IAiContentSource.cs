@@ -18,7 +18,7 @@ namespace Backlog.SharedKernel.Ai;
 /// A source never describes the screen — no filter text, no sort mode, no pane
 /// layout, and no selection beyond pinning the record the reader has open,
 /// because that record is the likeliest subject of the question. But the scope
-/// that defines which records an area has at all — a dashboard's repositories
+/// that defines which records an area has at all — the Insights view's repositories
 /// and period, a task list's repository scope — is content, not screen: it says
 /// what the area is about, and the body's first line states it.
 /// </para>
@@ -31,12 +31,12 @@ namespace Backlog.SharedKernel.Ai;
 public interface IAiContentSource
 {
     /// <summary>The stable slug the shell keys the area by: <c>tasks</c>,
-    /// <c>inbox</c>, <c>devbook</c>, <c>roadmap</c>, <c>goals</c>, <c>dashboard</c>,
+    /// <c>inbox</c>, <c>devbook</c>, <c>roadmap</c>, <c>goals</c>, <c>insights</c>,
     /// <c>sessions</c> or <c>tools</c>. Lower case, and never shown.</summary>
     string AreaKey { get; }
 
     /// <summary>What the area is called on the chip: <c>Tasks</c>,
-    /// <c>Inbox</c>, <c>Devbook</c>, <c>Roadmap</c>, <c>Goals</c>, <c>Dashboard</c>,
+    /// <c>Inbox</c>, <c>Devbook</c>, <c>Roadmap</c>, <c>Goals</c>, <c>Insights</c>,
     /// <c>Sessions</c> or <c>Tools</c>.</summary>
     string AreaTitle { get; }
 
@@ -45,8 +45,8 @@ public interface IAiContentSource
     /// <para>
     /// Every source fits its records the one way <see cref="AiContentBudget"/>
     /// defines, so the sources cannot drift on what "fits" means. The records
-    /// are the area's within its own scope — the repositories and window a
-    /// dashboard is showing, the repositories a task list is narrowed to — and
+    /// are the area's within its own scope — the repositories and window the
+    /// Insights view is showing, the repositories a task list is narrowed to — and
     /// never a slice of that by filter, sort or layout. An area with nothing to
     /// say answers with an empty body rather than throwing; a source that cannot
     /// read its records at all says so in the body, because the reader is about

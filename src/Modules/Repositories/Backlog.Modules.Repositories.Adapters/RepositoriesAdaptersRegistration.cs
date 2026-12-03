@@ -12,7 +12,7 @@ namespace Backlog.Modules.Repositories.Adapters;
 /// <c>AddRepositoriesModule()</c> registers.
 /// </summary>
 /// <remarks>
-/// Separate from the module's own registration for the reason the dashboard's adapters
+/// Separate from the module's own registration for the reason Insights' adapters
 /// are: the module brings the cache and the commands, and which provider is behind
 /// them is the host's choice. A host calls this after <c>AddGitHub()</c> and
 /// <c>AddRepositoriesModule()</c>; the adapters hold the

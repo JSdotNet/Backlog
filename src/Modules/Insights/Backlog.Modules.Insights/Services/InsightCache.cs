@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// What the dashboard has already asked a provider, for as long as it stays open.
+/// What the Insights view has already asked a provider, for as long as it stays open.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -26,18 +26,18 @@ namespace Backlog.Modules.Insights.Services;
 /// second against the same entry, and a call bound to the first fetch's token would
 /// hand the second a cancellation it never asked for — which the part, reasonably,
 /// swallows as its own and stays on Loading with nothing left to wake it. Closing
-/// the dashboard still stops the read, because then nobody is waiting.
+/// the Insights view still stops the read, because then nobody is waiting.
 /// </para>
 /// <para>
 /// No expiry and no clock. This is a session cache: it lives as long as the
-/// dashboard is open and a refresh drops it. A staleness age would need a policy
+/// Insights view is open and a refresh drops it. A staleness age would need a policy
 /// nobody has asked for, and would make two parts able to disagree about what
 /// "now" is.
 /// </para>
 /// <para>
 /// A failed task is evicted rather than kept. Caching a failure would turn one
 /// dropped connection into an unavailable part for the rest of the session, with
-/// no way back but closing the dashboard.
+/// no way back but closing the Insights view.
 /// </para>
 /// </remarks>
 internal sealed class InsightCache

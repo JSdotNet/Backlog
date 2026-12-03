@@ -39,7 +39,7 @@ public sealed record ActivityBaseline(IReadOnlyList<ActivityVolume> Blocks, bool
 /// somebody picked.
 /// <para>
 /// Whose work is not a parameter, for the same reason it is not one on
-/// <see cref="IActivitySource"/>: the dashboard is a personal view, and a login
+/// <see cref="IActivitySource"/>: the Insights view is a personal view, and a login
 /// travelling through the port would make it a reporting tool on other people. The
 /// source resolves the signed-in identity itself.
 /// </para>

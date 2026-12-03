@@ -268,7 +268,7 @@ public static class SyncClientRegistration
         // The roadmap's first read waits for this loop's first pull (local ADR 0018).
         // Here because the loop is: a head without task replication has no pull to
         // wait for and registers none, and the roadmap reads at once. The replication
-        // port the merge and the session take is Roadmap's own, registered by
+        // port the merge and the session take is Work's plan port, registered by
         // AddRoadmapModule, and both take it as optional.
         services.TryAddSingleton<IRoadmapCatchUp, TaskSyncRoadmapCatchUp>();
 
@@ -384,7 +384,7 @@ public static class SyncClientRegistration
     /// <para>
     /// <see cref="IRepositoryDirectory"/> is deliberately <em>not</em> on that
     /// list. It is asked for with <c>GetService</c> and its absence is an ordinary
-    /// arrangement: a head that has not composed Tasks' adapters is a head where no
+    /// arrangement: a head that has not composed Work's adapters is a head where no
     /// repository has an alias yet, and a session record then carries the
     /// <c>owner/name</c> the agent recorded — which is true, where an exception at
     /// startup would only be inconvenient.
@@ -452,7 +452,7 @@ public static class SyncClientRegistration
 
         // And its twin for the activity port, on identical terms: keyed, so it
         // contributes to AddAgentActivitySource()'s composite rather than
-        // replacing the local reader, and the Dashboard's adapter sees the other
+        // replacing the local reader, and Insights' adapter sees the other
         // machines' runs and waits without a line of its own.
         services.TryAddKeyedSingleton<IAgentActivitySource, ReplicatedAgentActivitySource>(ReplicatedActivitySourceKey);
 

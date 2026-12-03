@@ -6,10 +6,10 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// Where Import hands the <c>plan</c> entries of a document once its task entries are
 /// down (ADR 0013, ruling 3).
 /// <para>
-/// A port on Tasks' own surface rather than a reference to Roadmap Planning, the
-/// shape <see cref="IRoadmapTagSource"/> takes in the other direction: this module
-/// asks its own port, and an infrastructure adapter that may see both contexts
-/// answers it by calling Roadmap's own import command. Nothing of the parser's
+/// A port on the task side rather than a reference to the plan side, the
+/// shape <see cref="IRoadmapTagSource"/> takes in the other direction: Import
+/// asks its own port, and an infrastructure adapter that may see both sides
+/// answers it by calling the plan side's own import command. Nothing of the parser's
 /// crosses — the request is plain values.
 /// </para>
 /// <para>

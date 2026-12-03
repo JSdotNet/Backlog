@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 
 /// <summary>
-/// What "Merge into a task" hands the Tasks context: the capture being folded
+/// What "Merge into a task" hands the Work context: the capture being folded
 /// into a task it repeats, in the Inbox's own words, and the task it goes into.
 /// <para>
 /// Facts, never a comment's text. How the title, the link and the notes are

@@ -7,7 +7,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// The title and url are here even though a pull request can be renamed after it
 /// merges, and that is a smaller compromise than it looks: a rename is an update,
 /// an update puts the pull request back at the top of the next walk, and the row
-/// is overwritten with the new title. Nothing on the dashboard renders either
+/// is overwritten with the new title. Nothing on the Insights view renders either
 /// field today; they travel so the record stays the one the client already
 /// produces.
 /// </para>
@@ -64,13 +64,13 @@ public sealed record ActivityListing(
 
 /// <summary>
 /// Keeps the merged pull requests and closed issues a listing walk has already
-/// found on disk, so a dashboard read walks only the pages that changed since.
+/// found on disk, so an Insights read walks only the pages that changed since.
 /// <para>
 /// The counterpart of <see cref="IPullRequestDetailCache"/> one step earlier in the
 /// same fetch. That one saves the calls made <em>per</em> pull request; this one
 /// saves the pages walked to find out which pull requests there are. Without it a
 /// twelve-week window at a busy repository re-reads up to ten pages on every
-/// dashboard open to rediscover a list that has, most days, gained one row.
+/// opening of Insights to rediscover a list that has, most days, gained one row.
 /// </para>
 /// <para>
 /// Declared here and implemented in <c>Backlog.Infrastructure.FileSystem</c>, for

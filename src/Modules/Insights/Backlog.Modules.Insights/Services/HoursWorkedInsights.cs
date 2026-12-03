@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Services;
 
 /// <summary>
-/// The hours worked over the dashboard's window, per local day and per calendar week,
+/// The hours worked over the Insights view's window, per local day and per calendar week,
 /// split by office hours (local ADR 0019, §7).
 /// </summary>
 /// <remarks>

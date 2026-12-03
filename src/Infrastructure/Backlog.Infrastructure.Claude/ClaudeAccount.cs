@@ -43,7 +43,7 @@ public sealed record ClaudeAccount
     /// Claude Code activity to, usually an email address.
     /// <para>
     /// Needed because the Claude Code report is organization-wide and lists every
-    /// actor, while the dashboard is a personal view. There is no endpoint that
+    /// actor, while the Insights view is a personal view. There is no endpoint that
     /// says who an Admin API key belongs to — an admin key belongs to the
     /// organization, not to a person — so this is the one fact about the
     /// credential that cannot be discovered from it.
@@ -78,7 +78,7 @@ public sealed record ClaudeAccount
         && string.IsNullOrWhiteSpace(Actor)
         && string.Equals(ApiEndpoint, ClaudeSettingsStore.DefaultApiEndpoint, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>True when the account can answer the personal question the dashboard
+    /// <summary>True when the account can answer the personal question the Insights view
     /// asks: it has a key to read the organization with and an actor to narrow it
     /// to.</summary>
     [JsonIgnore]

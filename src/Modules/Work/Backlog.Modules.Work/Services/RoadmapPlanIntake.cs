@@ -9,11 +9,11 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
-/// Answers Tasks' <see cref="IRoadmapPlanIntake"/> by calling Roadmap's own import
-/// command (ADR 0013, ruling 3).
+/// Answers the task side's <see cref="IRoadmapPlanIntake"/> by calling the plan side's
+/// own import command (ADR 0013, ruling 3).
 /// <para>
-/// The first cross-context adapter here that writes, and it still holds no roadmap
-/// logic: it lifts the plan sigil off each tag, maps Tasks' values onto Roadmap's DTO,
+/// The first adapter between the two sides that writes, and it still holds no roadmap
+/// logic: it lifts the plan sigil off each tag, maps the task side's values onto the plan side's DTO,
 /// and delegates through <see cref="IRoadmapPlanning"/> — the same join
 /// <see cref="RoadmapPlanTagSource"/> makes in the other direction.
 /// </para>

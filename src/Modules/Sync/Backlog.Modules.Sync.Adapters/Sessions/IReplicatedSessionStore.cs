@@ -30,7 +30,7 @@ public sealed record ReplicatedSessions(IReadOnlyList<SessionRecordEntry> Entrie
 /// </para>
 /// <para>
 /// It also has to answer without a network call. The pane reads on every refresh
-/// and the Dashboard reads through the same port; an implementation that fetched
+/// and Insights reads through the same port; an implementation that fetched
 /// would make opening a list a request, and an offline laptop would show nothing
 /// where it should show the last thing it was told.
 /// </para>
@@ -113,7 +113,7 @@ public static class ReplicatedSessionLimits
     /// store has to keep for the port it answers through. A horizon reading of the
     /// fleet is only as complete as the least complete store behind it, and a store
     /// that kept the newest hundred of a machine that ran two hundred sessions in
-    /// twenty-six weeks would answer the Dashboard's count for that machine with the
+    /// twenty-six weeks would answer Insights' count for that machine with the
     /// cap — the figure this retention exists to stop it showing.
     /// </para>
     /// <para>

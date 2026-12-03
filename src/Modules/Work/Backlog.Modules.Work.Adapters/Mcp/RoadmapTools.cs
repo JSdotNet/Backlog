@@ -13,9 +13,9 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// The plan above the backlog: what is scheduled, the days it is read against,
 /// and where it disagrees with itself.
 /// <para>
-/// <b>Its own class because it is its own group.</b> Roadmap Planning is a bounded
-/// context of its own, and a group is a tool class, so a second group needs a
-/// second class.
+/// <b>Its own class because it is its own group.</b> The plan is Work's second
+/// aggregate, composed and switched apart from the tasks, and a group is a tool class,
+/// so a second group needs a second class.
 /// </para>
 /// <para>
 /// It would have been fewer files to leave this method on <c>WorkTools</c> and

@@ -60,7 +60,7 @@ public sealed record PullRequestDetail
 }
 
 /// <summary>
-/// Keeps the churn and size detail of merged pull requests on disk, so a dashboard
+/// Keeps the churn and size detail of merged pull requests on disk, so an Insights
 /// read fetches only the pull requests it has not seen before.
 /// <para>
 /// The port is declared here and implemented in

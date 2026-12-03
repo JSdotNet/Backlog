@@ -47,7 +47,7 @@ public static partial class InboxPlanTag
     /// <c>+</c> where the tag is written as a plan tag.
     /// <para>
     /// The suffix is what makes the tag the <em>item's</em> — or the batch's —
-    /// and not the title's. On the Tasks side the tag is the plan's id (ADR
+    /// and not the title's. On the Work side the tag is the plan's id (ADR
     /// 0007's <c>import_plan_id</c>), and an import clears every not-started
     /// entry under it before writing its own — so two plans with one title, or
     /// two whose titles both slug to nothing, would each tombstone the other's.

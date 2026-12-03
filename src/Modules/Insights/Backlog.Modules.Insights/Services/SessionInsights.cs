@@ -98,7 +98,7 @@ public sealed class SessionInsights(
         }
         catch (OperationCanceledException)
         {
-            // The reader closing the dashboard or moving a filter, not a source
+            // The reader closing the Insights view or moving a filter, not a source
             // failing. Let it travel.
             throw;
         }

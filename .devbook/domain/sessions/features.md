@@ -1896,7 +1896,7 @@ the session queue shows it:
 2. the Requested ones in the person's order, which is the order the Manager takes them;
 3. each answer delivery. A Holding loop names the limit that holds it, as Backlog read it at
 the loop's check-in, or by the latest tiles when that reading reached none. With neither, it says
-it holds the waiting requests until a limit leaves room. It offers **See usage**, which opens the Dashboard's Sessions tab where the app shows plan usage. A Not running loop
+it holds the waiting requests until a limit leaves room. It offers **See usage**, which opens Insights' Sessions tab where the app shows plan usage. A Not running loop
 offers its `/loop` command to copy. A Not running Manager also offers **Cancel requests**, which
 asks first and cancels the waiting requests. It is not offered while another Manager checks in.
 

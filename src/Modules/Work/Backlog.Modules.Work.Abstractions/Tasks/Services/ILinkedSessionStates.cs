@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// Where an agent session a task links to stands now, in the words the Sessions
 /// context uses for it (<c>.devbook/domain/sessions/domain.md#session-state</c>).
 /// <para>
-/// Tasks' own copy of the four states rather than a reference to Sessions: a screen asks
+/// Work's own copy of the four states rather than a reference to Sessions: a screen asks
 /// its own module, and an infrastructure adapter that may see both contexts translates
 /// (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
 /// <see cref="Waiting"/> is not read from disk — nothing a session leaves there says
@@ -49,7 +49,7 @@ public sealed record LinkedSession(LinkedSessionState State, bool? Archived);
 /// The state of the agent sessions a task links to, for the work badges that draw
 /// them.
 /// <para>
-/// A port on Tasks' surface answered by an adapter over the Sessions context's
+/// A port on Work's surface answered by an adapter over the Sessions context's
 /// session source, the shape <see cref="IRoadmapTagSource"/> takes for the same
 /// reason. A host that composes no Sessions answers nothing, and a badge with no
 /// state draws as it did before it had one.
