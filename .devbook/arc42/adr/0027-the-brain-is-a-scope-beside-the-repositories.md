@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-13
-related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/color-scheme.md#band-identity-tokens", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/brain/features.md#bi-directional-linking", ".devbook/arc42/12-glossary.md#terms"]
+related: [".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/requirements.md#brain-scope", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/color-scheme.md#band-identity-tokens", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/brain/features.md#bi-directional-linking", ".devbook/arc42/12-glossary.md#terms"]
 c4: [backlog.desktop.shell]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.work]
 ```
@@ -20,7 +20,8 @@ scope's anchor is Brain, and when nothing is pressed.
 
 Accepted, 2026-10-14. Built by the plan `+brain` (pull requests #1168 and #1197
 into `plan/brain`). Acceptance settled the two questions the proposal left open:
-Pull requests and the Roadmap read Brain alone as nothing pressed (§2 and §7).
+Pull requests and the Roadmap read Brain alone as nothing pressed, now in
+[Brain scope](../../domain/brain/features.md#brain-scope).
 
 > **Amended 2026-11-11 by
 > [ADR 0053](0053-a-plan-or-a-task-may-reference-a-brain-note.md)
@@ -94,75 +95,22 @@ flowchart LR
     Brain -. "repo:alias/path#slug" .-> Repos
 ```
 
-### 1. A permanent Brain chip leads the scope
-
-```meta
-```
-
-The repository scope gains a **Brain** chip. It sits first, and a divider sets it
-off from the repository chips. It wears band 2, teal `#7FD1C1` (`color-band-2`).
-
-The chip cannot be removed. It depends on no machine and no repository. The
-scope therefore renders even when no repository is configured. That changes the
-shell-header row, which today renders the scope only while a repository is
-configured.
-
-When the person has not picked a Brain folder yet (ADR 0026 §1 has no default
-path), the chip still shows and still scopes tasks. It reads **Set up your
-Brain**, and its tooltip points to Settings › Storage. Pressing it scopes, as any
-chip does; the Devbook pane's first-use prompt is the link into Settings.
-
 ### 2. Brain is the scope of everything filed against no repository
 
 ```meta
 ```
 
-Picking Brain alone shows only tasks with no repository. That holds in Tasks,
-Board, Calendar, In progress, Dashboard and Sessions.
+Brain is one value of the header's repository scope, and it means the tasks
+filed against no repository. It replaces the separate session-only
+`NoRepositoryOnly` boolean, so "no repository" has one name and one stored place.
+A Brain chip leads the scope and needs no repository, so the scope renders with
+none configured.
 
-- **The "No repo" chip goes.** Brain in the scope replaces the Tasks filter bar's
-  chip and its separate `NoRepositoryOnly` boolean.
-- **The Board's column is renamed.** The "No repository" column becomes "Brain".
-- **The repository picker lists Brain first.** In `RepositorySelector`, picking
-  Brain clears the task's repository. It replaces the "No repo" empty label.
-- **Pull requests do not narrow to Brain.** Every pull request belongs to a
-  repository, so narrowing them to no repository would leave the list empty. The
-  Pull requests takeover reads the scope without the Brain: Brain alone reads as
-  nothing pressed and lists every pull request, and Brain beside repositories
-  lists those repositories' pull requests.
-
-### 3. Ctrl adds Brain as it adds a repository
-
-```meta
-```
-
-The scope keeps the *Modifier-click scope* rule
-(`.devbook/design/interaction-guidelines.md#focus-and-selection`). A plain press
-picks Brain alone. Ctrl adds Brain to the repositories already pressed, as it
-adds a repository today. Nothing pressed still means everything.
-
-### 4. The Devbook pane follows the anchor, and the Brain is its default
-
-```meta
-```
-
-The Devbook pane follows the scope's anchor, the first chip chosen.
-
-| The scope holds | The Devbook pane shows |
-|---|---|
-| Nothing pressed | The Brain |
-| Brain as the anchor | The Brain |
-| A repository as the anchor | That repository's devbook |
-| Brain and a repository | The anchor's devbook, with a `Brain \| <repo>` switch |
-
-With nothing pressed the pane shows the Brain, because the Brain is always there.
-That replaces "Select a repository to read its devbook."
-
-With Brain and a repository pressed, a `Brain | <repo>` switch in the pane flips
-what it shows. The switch never changes the task filter.
-
-When no Brain folder is picked yet, the pane on the Brain shows the Brain's
-first-use folder prompt (ADR 0026 §1).
+How each view reads Brain, the chip, the Board column, the repository picker, Ctrl,
+the Devbook pane's anchor and the Roadmap are features of the Brain context:
+[Brain scope](../../domain/brain/features.md#brain-scope),
+[Brain mode of the Devbook pane](../../domain/brain/features.md#brain-mode-of-the-devbook-pane)
+and their [requirements](../../domain/brain/requirements.md#brain-scope).
 
 ### 5. The scope is remembered with a reserved Brain value
 
@@ -204,15 +152,6 @@ Nothing is written into the repository.
 Since ADR 0053, a Roadmap Item's Knowledge Ref and a task's Devbook references
 may name a Brain note as `#brain:<path>`. Plans and tasks are the owner's own
 records, not repository history, and the address resolves for the owner only.
-
-### 7. An anchor of Brain shows the whole Roadmap
-
-```meta
-```
-
-The Roadmap view reads one value, so the scope collapses to its anchor there
-(ADR 0022). An anchor of Brain reads as nothing pressed: the Roadmap shows what
-it shows with no chip pressed.
 
 ## Consequences
 
@@ -282,39 +221,24 @@ read and its tests. The last row of §5's table no longer applies: a file that s
 holds the old state reads only its `repositoryScope`. The other rows, and the
 decision, stand.
 
+**2026-12-03: the view rules moved out.** The chip's place and colour, the Board
+column, the repository picker, Ctrl, the Devbook pane's anchor table and the
+Roadmap's reading (former §1, §3, §4 and §7, and §2's list) now live in
+[Brain scope](../../domain/brain/features.md#brain-scope) and
+[Brain mode of the Devbook pane](../../domain/brain/features.md#brain-mode-of-the-devbook-pane).
+Local ADRs record architecture only; this one keeps the scope value, its storage and
+the one-way links.
+
 ## Verification
 
 ```meta
 ```
 
-Look for tests that show these behaviours:
+Look for tests that show these behaviours; the view behaviours are proved by the
+[Brain scope requirements](../../domain/brain/requirements.md#brain-scope):
 
-1. **The Brain chip leads.** The scope renders the Brain chip first, behind a
-   divider, in band 2, with no remove control.
-2. **No repository, still a scope.** With no repository configured the scope
-   renders with the Brain chip alone.
-3. **Brain alone narrows to no repository.** Tasks, Board, Calendar, In progress,
-   Dashboard, Sessions and Pull requests show only tasks with no repository.
-4. **The old chip is gone.** The Tasks filter bar renders no "No repo" chip.
-5. **The Board column reads Brain.** The column of tasks with no repository is
-   titled "Brain".
-6. **The picker lists Brain first.** Picking Brain in `RepositorySelector` clears
-   the task's repository.
-7. **Ctrl adds Brain.** A Ctrl-press on Brain adds it to the pressed
-   repositories, and a plain press picks it alone.
-8. **The pane follows the anchor.** Nothing pressed or the anchor Brain shows the
-   Brain. A repository anchor shows that repository.
-9. **The switch leaves the filter alone.** With Brain and a repository pressed,
-   the `Brain | <repo>` switch flips the pane and the task rows do not change.
-10. **No folder yet.** With no Brain folder picked, the chip scopes tasks and the
-    pane on the Brain shows the first-use folder prompt.
-11. **The scope is remembered.** `""` in `repositoryScope` reopens as Brain in its
-    position, the anchor if first. An unknown alias is dropped.
-12. **Pull requests read the scope without the Brain.** With Brain alone pressed
-    the list holds every pull request. With Brain and a repository pressed it
-    holds that repository's.
-13. **Links run one way.** A `repo:<alias>/<path>#slug` link in a Brain note
-    resolves. A repository chapter shows "From your Brain" backlinks to its owner,
-    and no file in the repository changes.
-14. **An anchor of Brain shows the whole Roadmap.** With Brain as the anchor the
-    Roadmap shows what it shows with nothing pressed.
+1. **The scope is remembered.** `""` in `repositoryScope` reopens as Brain in its
+   position, the anchor if first. An unknown alias is dropped.
+2. **Links run one way.** A `repo:<alias>/<path>#slug` link in a Brain note
+   resolves. A repository chapter shows "From your Brain" backlinks to its owner,
+   and no file in the repository changes.

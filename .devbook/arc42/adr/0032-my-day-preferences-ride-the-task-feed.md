@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/domain/work/features.md#my-day", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight"]
+related: [".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/arc42/08-crosscutting-concepts.md#task-sync", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/domain/work/features.md#my-day", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/context.md#clear-my-day-overnight", ".devbook/domain/work/requirements.md#my-day"]
 c4: [backlog.desktop.work, backlog.mobile, backlog.cloud]
 ```
 
@@ -26,18 +26,14 @@ A **local** decision, numbered in the local sequence. Inherited ADR 0018 under
 subject. Every bare ADR number below means the local one.
 
 The flow-code run `run-mv9v919f-je84qi` escalated here. Its scope added the switch
-to the desktop alone, and the owner wants it to sync. The owner settled the
-behaviour, so these are inputs here, not open questions:
+to the desktop alone, and the owner wants it to sync. The owner settled what the
+switch does to My Day; those rules are Work's, under
+[My Day](../../domain/work/requirements.md#my-day) (carried tasks, completed and
+future stamps, the agenda slot, the default, and that the switch reaches every
+paired device). This record decides how the switch is stored and carried.
 
-| Choice | Settled as |
-|---|---|
-| Switch on, the default | Today's rule. A task is in My Day only while its `myday:` stamp equals the reader's local date. |
-| Switch off | An unfinished task with an earlier stamp stays in My Day until the person finishes it or takes it out. |
-| Completed tasks | A task completed before today is out. A task completed today stays, ticked. |
-| Future stamps | A stamp for a later day is never in today's My Day. |
-| Agenda | A carried task shows no agenda slot. |
-| Stamps | The rule applies at read time only. The switch never rewrites a stamp. |
-| Reach | The switch syncs. The phone's Today tab, Focus and task page apply the same rule. |
+On 2026-12-03 the table of settled My Day behaviour moved out of this record to
+those requirements: local records here keep the architecture only.
 
 ## Context
 

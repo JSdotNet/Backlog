@@ -955,8 +955,8 @@ control, and each MUST look and act as its kind:
     new window**, the option's own word, and the glyph is hidden from assistive
     technology.
   - A host that cannot open windows draws no button.
-- **A popped-out window has a slim header:** what it and the title bar hold, and
-  how the window toggles act, is ADR 0043 §4 and §5.
+- **A popped-out window has a slim header:** it has no view switch and no Ask
+  AI, which stays in the main window. How the window toggles act is ADR 0043 §5.
 
   ```text
   title bar   [window title] ............ [pin][bookmark][–][□][✕]
@@ -965,6 +965,10 @@ control, and each MUST look and act as its kind:
 
   - The surface's title is the header's heading, and the scope chips lead with
     the Brain chip.
+  - **Show in main window** switches the main window to this surface and closes
+    this window.
+  - Each ⧉ press opens another window, and the main window's header does not
+    change while a surface is popped out.
   - The pin's tooltip is **Keep this window on top of other windows**, and it
     exposes its pressed state to UI Automation as a toggle.
   - A plain press on a chip scopes that one, and a press on the only one in scope

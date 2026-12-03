@@ -64,6 +64,21 @@ A rename leaves an archived repository archived, and a merge leaves the reposito
 
 Enforced at: RenameRepository() (GitHubSettingsStore)
 
+### Invariant: A rename relabels only an alias that is still its old name
+
+```meta
+type: invariant
+related: [.devbook/domain/repositories/domain.md#repository-alias, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_relabels_a_repository_whose_alias_is_its_old_name_and_records_the_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_keeps_a_custom_alias_and_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_change_of_owner_or_of_case_alone_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_onto_a_name_another_repository_answers_to_takes_the_owner_name_form, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_merge_moves_the_renamed_alias_to_the_kept_one_even_when_it_was_custom]
+```
+
+A rename that is not a merge relabels a repository only when its [alias](domain.md#repository-alias) equals the alias its old name normalizes to, the one it took when registered without one of its own.
+The new alias is the new name's, or the `owner-name` form, then a counter, when a different repository holds that name; an alias is never taken from another repository.
+An alias the person chose stays, and a change of owner alone or of case alone relabels nothing, because the normalized name does not change.
+A merge always moves the renamed row's alias to the kept row's, custom or not.
+
+Enforced at: RenameRepository() (GitHubSettingsStore), with UniqueAlias() (GitHubSettings)
+
 ### Invariant: Only a registered repository is scored
 
 ```meta

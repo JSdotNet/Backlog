@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-03
-related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.md#placing-a-plan-in-time", ".devbook/domain/work/features.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.md#activity-window"]
+related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.md#placing-a-plan-in-time", ".devbook/domain/work/features.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.insights, backlog.desktop.sessions, backlog.cloud]
 ```
@@ -22,6 +22,10 @@ hours inside and outside office hours.
 
 ```meta
 ```
+
+On 2026-12-03 the counting rules, the axis and dialog layout, the stretch
+definition and the office-hours split moved to Work's and Insights' chapters
+named in each section below; this local record keeps the architecture only.
 
 Proposed, 2026-10-01, by the flow-spec run that drafted it, awaiting the
 repository owner at the Personal Validation gate. The weekly pattern of
@@ -155,71 +159,26 @@ when that was.
 ```meta
 ```
 
-```mermaid
-flowchart TD
-    A["Start day: after the latest predecessor, or today"] --> B{"Is the date worked? Override first, else the pattern"}
-    B -- no --> C["Move to the next date"]
-    C --> B
-    B -- yes --> D["Hours needed = effort x H / pace"]
-    D --> E["Subtract this date's working hours"]
-    E --> F{"Hours left?"}
-    F -- "none" --> G["End = this date"]
-    F -- some --> H["Next worked date"]
-    H --> E
-```
-
-H is the hours of the person's working week, 42.5 on the default week. It is
-the weekly pattern's total, and day overrides never change it. The start day is
-chosen by ADR 0013 ruling 4, unchanged. When that date is not worked, the window
-starts on the next worked date. A window therefore never starts on a blocked
-date. This applies to the importer's placement, to the daily re-projection
-(ADR 0013 ruling 5) and to an unstarted successor that follows its predecessor.
-
-Hours are counted per date, and a date counts whole. Each date counts its own
-hours: the pattern day's, or its override's (§5). A window that starts today
-counts all of today's working hours, whatever the time is. Dates not worked
-inside the window add nothing and are still drawn as part of it. A blocked date
-is one of them. An unblocked Saturday takes hours like any worked day. So a
-window always runs from one worked date to another worked date.
-
-The window is never shorter than its start day. A plan that has gathered nothing,
-or nothing estimated, takes one working week of hours. On the default week with
-no overrides, that is Monday to Friday when it starts on a Monday.
-
-A pattern day is worked when the week marks it worked and its end is after its
-start. A day whose end is at or before its start counts as not worked, as the
-dashboard already reads it. The hours needed are computed as effort × H ÷ pace,
-multiplying before dividing. A plan of 4 points at 4 a week then needs exactly H
-hours.
-
-The walk skips whole weeks first, because any seven days in a row hold H hours.
-That shortcut holds only where no override falls in the skipped weeks. The walk
-must count those weeks date by date, or skip only up to the first override.
+A window sized by effort counts the person's working hours forward from its
+start, date by date, skipping what is not worked; the hours needed are effort ×
+H ÷ pace, H being the weekly pattern's total. The counting rule, its default span
+and its edge cases are Work's:
+[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time),
+[Working Week](../../domain/work/domain.md#working-week) and the requirements it links,
+[An effort window counts the overrides](../../domain/work/requirements.md#requirement-an-effort-window-counts-the-overrides)
+among them. What this record fixes is that placement reads the working week at
+all, which is what makes §3 necessary.
 
 ### 2. The pace stays story points per working week
 
 ```meta
 ```
 
-The number a person typed or synced keeps its value and its unit: points a
-week. A week now means the hours of their working week, not seven calendar days.
-
-A measured pace is the points finished in the stretch ÷ the working hours in the
-stretch × H. The hours in the stretch are counted date by date, overrides
-included. With no override in the stretch, each stretch is whole weeks, so this
-equals the points ÷ the weeks. A measured pace then shows the same figure as
-before this change.
-
-A stretch with an override measures a different figure, and a truer one. A
-4-week stretch that holds a blocked week has three working weeks of hours. The
-same 15 points then measure 5 a week rather than 3.75. An unblocked Saturday adds
-its hours to the stretch and lowers the figure.
-
-A working week with no working hours at all cannot divide anything. It reads as
-the default week for placement and for the pace. The settings screen keeps
-refusing a day whose end is not after its start, so this state needs a hand-edited
-file or every day switched off. Overrides apply on top of the effective pattern,
-the default week included.
+The stored pace keeps its value and its unit, points a week, so no synced or
+typed value migrates; a week now means the hours of the working week. How a
+measured pace counts the hours in its stretch is
+[Story points a week](../../domain/work/context.md#story-points-a-week) and
+[A measured pace counts the hours in its stretch](../../domain/work/requirements.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch).
 
 ### 3. The working week travels inside the `planning-pace` document
 
@@ -275,165 +234,37 @@ measured pace reads.
 ```meta
 ```
 
-**One hours figure per head, behind a switch.** The roadmap toolbar has one
-switch, "Hours". It is on by default. The device keeps the choice beside the
-app's other per-device choices, and sync does not carry it. With the switch off,
-no head shows an hours line.
-
-With the switch on, each day and week head in the graduated axis shows one
-figure. A column that has begun shows the actual hours so far (§6). Today, the
-current week and every earlier column have begun. A column still to come shows
-its planned hours: the date's working hours, or for a week the sum of its dates'
-hours, overrides included. A wide column reads the figure inline, such as
-"Wed 23 · 8.5h" and "W41 · 42.5h". A narrow column shows it on a line of its own
-under the label, and drops the unit when the figure would not fit. A date still
-to come that is not worked shows no figure. Month and quarter columns are
-unchanged.
-
-A head never shows both figures. Its tooltip may carry both for a reader who
-wants them, such as "Tue 29 Sept · 6.2h worked of 8.5h planned".
-
-**A blocked date looks exactly like a weekend column** of the pattern, with the
-same colours and the same hatching. An unblocked date looks like an ordinary day
-head, as every worked date does. A date that differs from its pattern also
-carries a subtle marker, so a day of leave can still be told from a weekend.
-
-**A day column's head is a toggle that does not look like a button.** It is a
-real button, styled as the original head, so a click, Enter or Space activates
-it and a screen reader announces it. Its accessible name says what it will do,
-such as "Block Fri 9 Oct" or "Unblock Sat 10 Oct". Activating it blocks a date
-the pattern works, or unblocks a date the pattern leaves off. Past dates toggle
-too, because they feed the measured pace (§2). Week, month and quarter heads are
-not toggles. A toggle re-places the `effort`-placed items at once, as a change to
-the working week in settings does, rather than waiting for the next load.
-
-Every column keeps its width. The axis is still time, so a drag still moves a
-bar by calendar days, and a bar still spans the days off inside it.
-
-**The Days off dialog lists and sets the overrides.** A "Days off" button on the
-Roadmap toolbar opens it. Week columns have no per-day toggle, so the dialog is
-where a person sets the days inside them. In the dialog the person can:
-
-- Read every override, with its date, its weekday, and whether it blocks or
-  unblocks the date. Future dates come first, and past dates sit behind a "Show
-  past" control.
-- Add a range of days off from one date to another, such as a holiday. The range
-  blocks every date in it that the pattern works. A date the pattern already
-  leaves off gets no override.
-- Add a single worked date, which unblocks a date the pattern leaves off.
-- Remove any entry.
-
-The dialog writes the same overrides as the head toggle, through the same port,
-and they travel the same way (§3). The `effort`-placed bars re-lay out at once.
-
-The Settings screen keeps editing the weekly pattern, and only the pattern.
+The axis heads, the Hours switch, the day-head toggle and the Days off dialog are
+Work's screen rules:
+[Reading the near term closely](../../domain/work/features.md#reading-the-near-term-closely),
+[Blocking and unblocking a day](../../domain/work/features.md#blocking-and-unblocking-a-day) and
+[Setting days off in a list](../../domain/work/features.md#setting-days-off-in-a-list). The
+architectural part: the "Hours" choice is a per-device preference sync does not
+carry, and the dialog writes the overrides through the same port as the head
+toggle, so both travel by §3.
 
 ### 5. A date override changes one date
 
 ```meta
 ```
 
-The working week is the weekly pattern plus a set of **day overrides**. Each
-override is a date and whether it is worked. A blocked date is not worked, such
-as a day of leave or a public holiday. An unblocked date is worked although the
-pattern leaves its weekday off, such as one Saturday.
-
-A date with no override reads the pattern. The default pattern leaves Saturday
-and Sunday off, so weekends are blocked by default.
-
-An unblocked date counts the stored start and end of its weekday. The pattern
-keeps those times for a day marked off too, 09:00 to 17:30 by default, which is
-8.5 hours. An unblocked date whose weekday ends at or before it starts still
-counts as not worked. Only a hand-edited file reaches that state.
-
-A toggle that brings a date back in line with its pattern removes the override,
-as removing the entry in the Days off dialog does. The set therefore only ever
-holds dates that differ from the pattern.
-
-H stays the pattern's weekly total, so an override never changes a pace's unit.
-
-The dashboard's hour grids keep reading the weekly pattern only. They outline
-weekdays rather than dates, so an override does not change them. The Dashboard's
-"Hours worked" part does read the overrides (§7).
+The working week is the weekly pattern plus day overrides, one per date that
+differs from it ([Day Override](../../domain/work/domain.md#day-override)). H stays the
+pattern's total, so an override never changes a pace's unit.
 
 ### 6. Begun heads show the hours actually worked
 
 ```meta
 ```
 
-```mermaid
-flowchart TD
-    A["A user turn in a session's transcript"] --> B{"Did the person make it?"}
-    B -- no --> X["Not a human turn: adds nothing"]
-    B -- yes --> C["Human turn"]
-    C --> D["Per session: a turn less than 30 minutes after the stretch ended joins it"]
-    D --> E["The stretch ends when the reply to its last turn ends"]
-    E --> F["Stretches of every session and paired machine less than 30 minutes apart join"]
-    F --> G["Split at 04:00 local, where a working day starts"]
-    G --> H["Actual hours on each date"]
-```
-
-With the "Hours" switch on, a day or week head whose column has begun shows the
-**actual hours** in place of the planned hours (§4). They are the time the person
-spent in working stretches on that working day, or in that week. A working day
-runs from 04:00 local on its date to 04:00 the next morning.
-
-**A human turn** is a turn the person made. They start a session, give a
-follow-up prompt, or answer a question the agent asked them. In a Claude
-transcript a start or a prompt is a user turn whose `origin.kind` is `human`. An
-answer carries no origin: it is the tool result of the agent's `AskUserQuestion`
-call, at the time the result was written. Turns from automation, task
-notifications, subagent hand-backs and schedules, and every other tool result,
-are not human turns. `promptSource` cannot tell them apart, because the desktop
-app records the person's own prompts as `sdk`.
-
-**A working stretch** starts at a human turn. Within one session, a human turn
-that comes less than 30 minutes after the stretch so far ended belongs to it, and
-the stretch covers the gap. A turn 30 minutes or more after that end starts a new
-stretch. The pause is measured from the end of the agent's answer, because
-reading the answer is work.
-
-**A stretch ends** when the agent finishes answering its last human turn. That
-is the end of the agent run the turn started. If that run ended before the turn
-itself, the stretch ends at the turn.
-
-**Actual hours on a date** are the union of every stretch, built per session
-first, over every session on every paired machine. Overlapping stretches from
-two sessions therefore count once. Stretches of any two sessions less than 30
-minutes apart join as well, because the person moving from one session to the
-next was working between them. A lone turn nobody answered still joins the
-stretches around it.
-
-The union is split at 04:00 local, where a working day starts. An evening that
-goes on until two in the morning counts on the date it began. A stretch across
-04:00 counts on both dates. The cut also stays clear of the hour a European clock
-change skips or repeats. Today counts up to now, and an open stretch counts up
-to now.
-
-Agent and subagent time with no human turn behind it adds nothing. Overnight
-subagents, scheduled sweeps and automated sessions therefore count no hours.
-
-A column still to come shows no actual hours, only its planned hours. A begun
-head shows the actual figure alone, such as "6.2h", and never beside the planned
-one. A begun date not worked shows its actual hours whenever there are some,
-such as "2.0h", so work on a day of leave is visible. A begun worked date with no
-stretch shows "0h". The tooltip carries both figures, as §4 says.
-
-The actual hours count every stretch, inside office hours and outside them. Only
-the Dashboard splits them (§7).
-
-**The hours report** lets the person check a figure. The hours on a begun day or
-week head are a button of their own. Pressing it opens a dialog for the week the
-head's date falls in. Each working day shows its total, which is the figure on its
-head, and its stretches. Each stretch shows when it ran, how long it counts, how
-many prompts it holds, and the sessions it was worked in, by title and repository.
-The person can step to the week before. The day head itself still blocks or
-unblocks its date, so the hours button sits beside it, never inside it. The report
-reads a second Roadmap port, answered by the same adapter over the same stretches,
-so the report and the heads cannot disagree.
-
-The actual hours are presentation only. They move no bar and change no pace. A
-pace is still measured from finished points.
+A begun head shows the person's actual hours. What counts is Work's
+[Working Stretch](../../domain/work/domain.md#working-stretch) and
+[Actual Hours](../../domain/work/domain.md#actual-hours), built from Sessions'
+[human turns](../../domain/sessions/domain.md#human-turn); the head and the
+hours report are
+[A head that has begun shows its actual hours](../../domain/work/requirements.md#requirement-a-head-that-has-begun-shows-its-actual-hours)
+and the requirements after it. The actual hours are presentation only: they move
+no bar and change no pace.
 
 ```mermaid
 flowchart LR
@@ -465,35 +296,11 @@ hours, because a reader takes a figure there as hours worked.
 ```meta
 ```
 
-```mermaid
-flowchart TD
-    A["Working stretches on a date (§6)"] --> B{"Is the date worked? Override first, else the pattern"}
-    B -- no --> C["No office hours: all of it is outside"]
-    B -- yes --> D["Office hours: the weekday's start to end"]
-    D --> E["Part of the stretches inside office hours"]
-    D --> F["The rest: outside office hours"]
-```
-
-The Dashboard, in the Productivity context
-([Personal productivity dashboard](../../domain/insights/features.md#personal-productivity-dashboard)),
-gains an **"Hours worked"** part. Per
-day and per week, over the period the dashboard's own period selector picks, it
-shows the actual hours split into **inside office hours** and **outside office
-hours**, against the planned hours.
-
-**Office hours on a date are that date's working hours.** They run from the
-weekday's start to its end in the weekly pattern, with the overrides applied, on
-the calendar date. The part of a working day after midnight therefore counts
-outside them. A
-blocked date has no office hours, so all its time counts outside. An unblocked
-date uses its weekday's stored start and end (§5).
-
-The split is computed from the same working stretches as §6, so inside plus
-outside always equals the actual hours a roadmap head shows. The roadmap's
-actual figure counts all of them and is never split.
-
-The part is presentation only. It moves no bar, changes no pace, and recomputes
-no other dashboard figure.
+The Dashboard's "Hours worked" part splits the actual hours by office hours; the
+rule is Insights'
+[Hours worked](../../domain/insights/features.md#hours-worked) and
+[Office Hours](../../domain/insights/domain.md#office-hours). It is presentation
+only.
 
 ```mermaid
 flowchart LR
@@ -655,124 +462,19 @@ Neutral:
 ```meta
 ```
 
-The implementing `flow-code` run turns these into tests:
+The cases the implementing run tested are now Work's and Insights' requirements:
+the working-week and placement ones in
+[Work's requirements](../../domain/work/requirements.md), and
+[Hours worked](../../domain/insights/requirements.md#hours-worked). The sync
+cases stay here:
 
-1. **A two-week bar on the default week.** 10 points at 5 a week, starting on a
-   Monday, ends on the Friday of the next week. It covers 10 working days and 85
-   hours.
-2. **A weekend start moves to Monday.** A window whose start would fall on a
-   Saturday starts on the following Monday, for the importer, the daily
-   re-projection and an unstarted successor alike.
-3. **The default span is one working week.** A plan that gathered nothing,
-   starting on a Monday, ends on that Friday.
-4. **A short Friday counts.** With Friday set to 09:00 to 13:00, a plan needing
-   exactly the hours of Monday to Thursday ends on Thursday, and one more hour
-   ends it on Friday.
-5. **A measured pace keeps its figure with no override.** 20 points finished over
-   the 4-week stretch with no override in it measure 5 a week, on the default
-   week and on any other pattern.
-6. **An empty week falls back.** A working week with no worked day places and
-   measures as the default week.
-7. **The working week travels.** Device A edits the working week and syncs.
+1. **The working week travels.** Device A edits the working week and syncs.
    Device B pulls, its `working-hours.json` equals A's week, and it draws the
-   same bars as A. The dashboard grid on B outlines the new hours.
-8. **An absent key reads local.** A pace document without `workingWeek` leaves
-   the device's `working-hours.json` alone, and placement reads that file. The
-   device's next pace change writes and pushes the key.
-9. **The axis shows planned hours ahead and shades days off.** With the switch on
-   and the default week, a day head still to come carries "8.5h". A week head
-   still to come carries "42.5h" at the default width and reads "W41 · 42.5h"
-   when wide. Saturday and Sunday columns are shaded at the same width as the
-   others.
-10. **A blocked weekday lengthens a window.** Blocking a Wednesday inside a
-    one-week window on the default week moves its end one worked date later.
-11. **An unblocked Saturday shortens a window.** Unblocking a Saturday inside a
-    window that spans it ends the window one worked date earlier.
-12. **A window never starts on a blocked date.** A window whose start would fall
-    on a blocked Monday starts on the Tuesday.
-13. **A blocked week lowers the hours in a stretch.** Over a 4-week stretch with
-    one week blocked, 15 points finished measure 5 a week.
-14. **A toggle back removes the override.** Blocking a Friday and then unblocking
-    it leaves the override set empty.
-15. **Overrides travel and survive.** Device A blocks a date and syncs. Device B
-    pulls, holds the same override, and draws the same bars. A later pace change
-    on B keeps the override.
-16. **An absent `overrides` reads none.** A `workingWeek` without the array
-    places exactly as the pattern alone.
-17. **A day head toggles from the keyboard.** Focus on a Friday head, press
-    Enter, and the date is blocked. The head's accessible name reads "Block Fri 9
-    Oct" before and "Unblock Fri 9 Oct" after.
-18. **A begun head shows the actual hours only.** A past weekday with working
-    stretches totalling 6.2 hours reads "6.2h", never "6.2 / 8.5h" in either
-    form. Its tooltip reads "Tue 29 Sept · 6.2h worked of 8.5h planned". The
-    current week's head shows the week's actual hours so far.
-19. **Turns 20 minutes apart join.** Two human turns in one session, 20 minutes
-    apart, make one stretch, and the stretch covers the gap between them.
-20. **Turns 40 minutes apart do not join.** Two human turns 40 minutes apart make
-    two stretches. The gap between the first reply's end and the second turn is
-    not counted.
-21. **A stretch ends with its last reply.** A stretch ends when the agent run
-    started by its last human turn ends.
-22. **Overnight subagents add nothing.** Subagent work through the night with no
-    human turn behind it adds no hours to either date.
-23. **Overlapping stretches count once.** Stretches from two sessions over the
-    same hour add one hour to that date, not two.
-24. **A notification is not a human turn.** A task notification or a subagent
-    hand-back neither starts nor extends a stretch.
-25. **An answer is a human turn.** The person's answer to a question the agent
-    asked starts or extends a stretch.
-26. **A head still to come shows the planned hours only.** A worked date after
-    today reads "8.5h" on the default week and carries no actual figure, and so
-    does the next week's head with "42.5h".
-27. **Actual hours move nothing.** Adding a stretch to a past date changes no bar
-    and no measured pace.
-28. **A day off shows its actual hours, and an idle worked day shows zero.** A
-    past Saturday the pattern leaves off, with a 2-hour stretch, reads "2.0h". A
-    past worked Wednesday with no stretch reads "0h".
-29. **An evening past midnight counts on its own date.** A stretch from 23:00 to
-    02:00 adds three hours to the first date. A stretch from 03:00 to 05:00 adds
-    one hour to each date.
-30. **A replicated session's turns count.** A session on a paired machine adds its
-    stretches to the date, through the replicated activity record.
-31. **A toggle moves bars at once.** Blocking a date inside an `effort`-placed
-    window lengthens the bar without a reload.
-32. **The switch hides and shows the hours.** On a fresh device the "Hours"
-    switch is on and heads carry their figures. Turned off, no day or week head
-    shows an hours line. The choice survives a restart of the app on that
-    device, and sync does not carry it to another.
-33. **Unreadable actual hours leave a begun head empty.** With the read of the
-    actual hours failing, today's head and every earlier head show no figure.
-    Heads still to come keep their planned hours.
-34. **A blocked head looks like a weekend head.** A blocked Wednesday's head has
-    the colours and hatching of a Saturday head of the pattern, plus the subtle
-    override marker. An unblocked Saturday's head looks like a Friday head, plus
-    the marker. Both stay buttons with their accessible names.
-35. **The dialog adds a range that blocks only worked dates.** On the default
-    week, the range Mon 12 Oct to Sun 18 Oct adds five blocked overrides, Monday
-    to Friday, and none for the Saturday and the Sunday.
-36. **The dialog adds an unblocked Saturday.** Adding Sat 17 Oct as a worked date
-    adds one unblocked override, and the dialog lists it with its weekday.
-37. **Removing an entry restores the pattern.** Removing the blocked Fri 9 Oct
-    from the dialog empties the set, and the Friday head looks like an ordinary
-    day head again.
-38. **The dialog lists the future first.** With overrides before and after
-    today, the dialog lists the future ones first. The past ones appear only
-    after "Show past".
-39. **The dialog's change moves bars at once.** Adding a range of days off inside
-    an `effort`-placed window lengthens the bar without a reload.
-40. **The Dashboard splits a stretch at the end of office hours.** On a day worked
-    from 09:00 to 17:30, a stretch from 16:00 to 19:00 counts 1.5 hours inside
-    office hours and 1.5 hours outside. The roadmap's head for that date reads
-    "3.0h".
-41. **A blocked date's stretch counts entirely outside.** On a blocked Wednesday,
-    a 2-hour stretch inside the weekday's stored 09:00 to 17:30 counts 0 hours
-    inside office hours and 2 hours outside.
-42. **The pause counts from the end of the answer.** A prompt at 09:00 answered
-    until 09:40, and a prompt at 09:45, make one stretch.
-43. **Moving between sessions joins.** A stretch from 10:00 to 10:20 in one
-    session and one from 10:40 to 11:00 in another add one hour.
-44. **After midnight counts outside office hours.** A stretch from 23:00 to 01:00
-    after a worked Wednesday counts 2 hours outside on that Wednesday.
-45. **A head's hours open the week's report.** Pressing "4.0h" on Thu 1 Oct
-    opens the report of 28 Sep to 4 Oct. Thursday's total reads 4.0h, its
-    stretches add up to it, and each counts its prompts. The day stays unblocked.
+   same bars as A.
+2. **An absent key reads local.** A pace document without `workingWeek` leaves
+   the device's `working-hours.json` alone, and placement reads that file.
+3. **Overrides travel and survive.** Device A blocks a date and syncs. Device B
+   pulls, holds the same override, and a later pace change on B keeps it.
+4. **An absent `overrides` reads none.**
+5. **A replicated session's turns count**, through the replicated activity
+   record.
