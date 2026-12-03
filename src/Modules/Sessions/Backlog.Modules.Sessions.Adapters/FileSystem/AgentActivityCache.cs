@@ -108,7 +108,7 @@ public sealed class AgentActivityCache(Func<string> cacheRoot) : IAgentActivityC
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
             // A half-written or unreadable entry is a miss. Throwing here would fail a
-            // whole dashboard read over one corrupt file that costs a single parse to
+            // whole Insights read over one corrupt file that costs a single parse to
             // replace.
             return null;
         }

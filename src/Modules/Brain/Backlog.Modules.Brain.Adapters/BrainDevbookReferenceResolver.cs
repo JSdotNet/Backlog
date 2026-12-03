@@ -9,7 +9,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>
-/// Tasks' <see cref="IDevbookReferenceResolver"/> with a task's Brain notes answered
+/// Work's <see cref="IDevbookReferenceResolver"/> with a task's Brain notes answered
 /// from the owner's own Brain (local ADR 0053 §2 and §3).
 /// <para>
 /// The repository resolver answers every reference first and leaves each

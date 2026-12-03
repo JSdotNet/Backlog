@@ -13,7 +13,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// both of those testable.
 /// <para>
 /// This exists so that neither of those needs a setting. A login typed into
-/// Settings is a login that goes stale, and one that quietly points the dashboard
+/// Settings is a login that goes stale, and one that quietly points the Insights view
 /// at somebody else's work if it is ever mistyped.
 /// </para>
 /// </remarks>

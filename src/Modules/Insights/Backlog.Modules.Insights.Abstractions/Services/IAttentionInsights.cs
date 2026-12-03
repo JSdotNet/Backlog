@@ -3,7 +3,7 @@ using Backlog.Modules.Insights.Abstractions.Insights;
 namespace Backlog.Modules.Insights.Abstractions.Services;
 
 /// <summary>
-/// What the Overview's Needs-you list asks for: the things across the dashboard's tabs
+/// What the Overview's Needs-you list asks for: the things across the Insights view's tabs
 /// that need the person, for the scope in view.
 /// <para>
 /// A derivation over the other insights and never a source of its own. Each rule reads

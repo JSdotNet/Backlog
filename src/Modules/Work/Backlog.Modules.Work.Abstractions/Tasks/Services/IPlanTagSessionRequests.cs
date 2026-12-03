@@ -6,11 +6,11 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// waiting, cancel one — and learn which repositories the plan is filed under, which
 /// only the roadmap knows.
 /// <para>
-/// A port on Tasks' own surface rather than a reference to Roadmap Planning, the shape
+/// A port on the task side rather than a reference to the plan side, the shape
 /// <see cref="IRoadmapTagSource"/> and <see cref="IEntrySessionRequests"/> take: a screen
-/// asks its own module, and an infrastructure adapter that may see both contexts answers
+/// asks its own port, and an infrastructure adapter that may see both sides answers
 /// it from the roadmap's plan and its plan session queue. The requests come back as
-/// <see cref="EntrySessionRequest"/>, Tasks' own copy of an open request, because the
+/// <see cref="EntrySessionRequest"/>, Work's own copy of an open request, because the
 /// queue's three open states are the same whatever the request names.
 /// </para>
 /// <para>

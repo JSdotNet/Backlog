@@ -7,12 +7,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// Puts the Tasks module's two views in the shell as view-group
+/// Puts the Work module's two task views in the shell as view-group
 /// <see cref="ShellSurface"/>s (local ADR 0043 §1): Tasks and Board, the one task list
 /// read two ways. On the precedent of <c>AddDevbookSurface</c>. The Calendar is its own
 /// module's surface and draws its own grid (local ADR 0056); it reads the tasks through
-/// its own port, which an adapter answers over Tasks' published <c>ITaskItems</c>, so
-/// Tasks registers nothing for it.
+/// its own port, which an adapter answers over Work's published <c>ITaskItems</c>, so
+/// this registers nothing for it.
 /// </summary>
 /// <remarks>
 /// Always offered: Tasks is always on. Safe to call twice — a second call adds

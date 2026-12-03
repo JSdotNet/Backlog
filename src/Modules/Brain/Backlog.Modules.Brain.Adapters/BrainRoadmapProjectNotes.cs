@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 namespace Backlog.Modules.Brain.Adapters;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IRoadmapProjectNotes"/> over the Brain folder the
+/// Answers Work's <see cref="IRoadmapProjectNotes"/> over the Brain folder the
 /// person picked (local ADR 0052 §5): the areas are the ones the Brain's conventions
 /// declare, and the move is <see cref="IBrainNoteLinkWriter.ArchiveAsync"/>, which
 /// moves the file without reading or changing a byte of it.

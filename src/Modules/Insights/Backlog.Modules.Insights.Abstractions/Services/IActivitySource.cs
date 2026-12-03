@@ -27,7 +27,7 @@ public sealed record ActivityPullRequest(
     bool ChurnComplete)
 {
     /// <summary>What the pull request was called. Null when the adapter did not
-    /// read it. No derivation uses it — the dashboard counts pull requests, it
+    /// read it. No derivation uses it — the Insights view counts pull requests, it
     /// does not read them — but Ask AI names them, and "PR #412" is not a
     /// sentence a person can answer a question about.</summary>
     public string? Title { get; init; }
@@ -70,7 +70,7 @@ public sealed record ActivityPullRequest(
     public bool SyncsKnown { get; init; }
 
     /// <summary>True when anything happened after the first review — the
-    /// definition of rework this dashboard uses.</summary>
+    /// definition of rework the Insights view uses.</summary>
     public bool HasChurn => CommitsAfterFirstReview > 0 || ForcePushesAfterFirstReview > 0;
 
     /// <summary>True when the branch was synced with its base at least once and
@@ -78,7 +78,7 @@ public sealed record ActivityPullRequest(
     public bool WasSynced => SyncsKnown && SyncMerges > 0;
 
     /// <summary>True when at least one sync resolved a conflict — the second kind
-    /// of rework this dashboard counts, the integration kind.</summary>
+    /// of rework the Insights view counts, the integration kind.</summary>
     public bool HasConflictedSync => SyncsKnown && ConflictedSyncMerges > 0;
 }
 
@@ -116,7 +116,7 @@ public sealed record ActivityReport(
 /// review and commit detail post-review churn is counted from.
 /// <para>
 /// Whose activity is not a parameter: the source resolves the signed-in identity
-/// itself, because the dashboard is a personal view and letting a caller pass a
+/// itself, because the Insights view is a personal view and letting a caller pass a
 /// login would make it a reporting tool on other people.
 /// </para>
 /// </summary>

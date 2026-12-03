@@ -17,10 +17,10 @@ public sealed record ClaudeCodeSettledDay(IReadOnlyList<ClaudeCodeModelUsage> Mo
 
 /// <summary>
 /// Keeps one actor's Claude Code spend for days that are over on disk, so a
-/// dashboard read asks Anthropic only about the days that can still change.
+/// Insights read asks Anthropic only about the days that can still change.
 /// <para>
 /// The endpoint answers one day per call, and the trend window is seven months,
-/// so without this every dashboard open is about two hundred calls per account
+/// so without this every opening of Insights is about two hundred calls per account
 /// to learn figures that were the same yesterday. A day more than a short
 /// settlement horizon behind us is read once and remembered; today and yesterday
 /// are asked for every time, because Anthropic aggregates a day over the hours

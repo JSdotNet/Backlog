@@ -49,7 +49,7 @@ public sealed class WorkInProgressReader(
 
     /// <summary>A reader over whatever the host composed — each source optional, the
     /// way the pull requests list resolves them — so the shell that owns it names
-    /// neither. The pull requests tasks link are Tasks' answer
+    /// neither. The pull requests tasks link are Work's answer
     /// (<see cref="ITaskLookup.LinkedPullRequests"/>, local ADR 0042 V8); a host that
     /// composes no lookup reads none by number.</summary>
     public static WorkInProgressReader From(IServiceProvider services)

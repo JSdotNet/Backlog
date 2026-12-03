@@ -216,7 +216,7 @@ public static class InboxErrors
         "Its notes have a top-level heading or an unclosed code fence, which would run into the other items of a batch. Move it to the backlog on its own.");
 
     /// <summary>One item of a batch names a repository the workspace does not
-    /// know. Tasks' import registers a repository it has never seen, and a
+    /// know. Work's import registers a repository it has never seen, and a
     /// batch must not add one to the workspace behind a person's back — the
     /// single route leaves such a name unresolved instead — so this item is left
     /// out and the rest still go.</summary>

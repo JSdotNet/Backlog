@@ -4,7 +4,7 @@ namespace Backlog.Modules.Insights.Abstractions.Insights;
 /// Whether a source can answer at all, and — when it cannot — why, in words fit
 /// to put on screen.
 /// <para>
-/// Unavailable is not an error. Every provider behind this dashboard answers an
+/// Unavailable is not an error. Every provider behind the Insights view answers an
 /// availability question before it answers a data question, and "no credential
 /// is configured" is the answer most of them give most of the time. Carrying the
 /// reason as data is what lets a part explain itself instead of showing a zero
@@ -53,11 +53,11 @@ public sealed record InsightsMoney(decimal Amount, string Currency)
         return new InsightsMoney(left.Amount + right.Amount, left.Currency);
     }
 
-    /// <summary>This amount as the dashboard writes one; see the static overload.</summary>
+    /// <summary>This amount as the Insights view writes one; see the static overload.</summary>
     public string Format() => Format(Amount, Currency);
 
     /// <summary>
-    /// An amount as every dashboard surface writes one - the headline, the cards, the
+    /// An amount as every Insights surface writes one - the headline, the cards, the
     /// brief and Needs you alike: the currency's sign before it where it has a common one
     /// (€, $, £), its code after it otherwise; whole from a hundred up or when there are
     /// no cents, to the cent below that. One format, because a tab that said "€23.28" in

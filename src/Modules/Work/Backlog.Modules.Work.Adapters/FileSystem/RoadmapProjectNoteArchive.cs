@@ -6,8 +6,8 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IRoadmapProjectNoteArchive"/> (local ADR 0052 §5): the
-/// plan and its rollup are read through Roadmap's own ports, the projects and archive
+/// Answers Work's <see cref="IRoadmapProjectNoteArchive"/> (local ADR 0052 §5): the
+/// plan and its rollup are read through Work's own ports, the projects and archive
 /// areas through <see cref="IRoadmapProjectNotes"/>, which the Brain's adapter answers.
 /// <para>
 /// The move comes first and the plan second: a refused move leaves the plan's Knowledge

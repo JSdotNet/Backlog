@@ -26,7 +26,7 @@ internal interface ISpecManagerLinkedWorkLookup
 }
 
 /// <summary>
-/// <see cref="ISpecManagerLinkedWorkLookup"/> over the Tasks context's published
+/// <see cref="ISpecManagerLinkedWorkLookup"/> over the Work context's published
 /// <see cref="ITaskItems"/> and, where a host composes one, the Sessions context's
 /// <see cref="IAgentSessionSource"/>. An adapter may see both; the id it asks for is the
 /// one the sync gave the task (<see cref="LinkedTaskIds"/>), so nothing is searched. The

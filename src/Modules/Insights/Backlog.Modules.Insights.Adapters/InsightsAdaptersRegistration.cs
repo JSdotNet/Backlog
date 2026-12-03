@@ -32,9 +32,9 @@ namespace Backlog.Modules.Insights.Adapters;
 /// </para>
 /// <para>
 /// Singletons, unlike the scoped derivations above them. An adapter holds no
-/// per-dashboard state — the session cache lives in the module — and the identity
+/// per-view state — the session cache lives in the module — and the identity
 /// client's one round trip is worth making once per app rather than once per
-/// dashboard.
+/// Insights view.
 /// </para>
 /// </remarks>
 public static class InsightsAdaptersRegistration
@@ -66,7 +66,7 @@ public static class InsightsAdaptersRegistration
 
         // The hours worked, split by office hours (local ADR 0019, §7): a singleton over
         // singletons — the activity source, the working week, the clock and the feature
-        // switches — as Roadmap's actual hours over the same stretches is. Each is
+        // switches — as Work's actual hours over the same stretches is. Each is
         // optional, so a host that composed no Sessions activity still resolves the port
         // and it answers that it cannot state the hours.
         services.AddSingleton<IHoursWorkedSource>(sp =>

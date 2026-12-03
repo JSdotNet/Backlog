@@ -337,13 +337,13 @@ type: requirement
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_opens_the_panel_on_the_dashboard_with_a_question_naming_the_part, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_clears_an_earlier_answer, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_ends_an_ask_in_flight, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPartFrameTests]
 ```
 
-The system SHALL open the assistant on the Dashboard with the question begun `About the "<part>" chart: ` when the person presses a dashboard part's Ask AI.
+The system SHALL open the assistant on Insights with the question begun `About the "<part>" chart: ` when the person presses an Insights part's Ask AI.
 
 #### Scenario: Asking about the Throughput part
 
 - **Given** the assistant is switched on and the dashboard is open
 - **When** the person presses Ask AI on the Throughput part
-- **Then** the assistant opens on the Dashboard with the question `About the "Throughput" chart: ` for the person to finish
+- **Then** the assistant opens on Insights with the question `About the "Throughput" chart: ` for the person to finish
 
 #### Scenario: An answer from an earlier question is on screen
 

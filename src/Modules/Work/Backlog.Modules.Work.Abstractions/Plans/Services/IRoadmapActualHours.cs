@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 /// How long the person worked on each local date — the actual hours a begun day or
 /// week head shows (ADR 0019 §6).
 /// <para>
-/// A port on Roadmap Planning's own surface, answered by an infrastructure adapter
+/// A port on Work's own surface, answered by an infrastructure adapter
 /// over the Sessions context's agent activity — the join a screen may not make for
 /// itself (<c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>).
 /// The axis renders one context and asks this; the adapter reads the sessions.

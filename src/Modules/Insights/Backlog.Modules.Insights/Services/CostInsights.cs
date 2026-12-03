@@ -12,7 +12,7 @@ namespace Backlog.Modules.Insights.Services;
 /// Every provider is asked, and any one being unavailable is survivable: a part
 /// renders whichever answered and says nothing about the ones that did not,
 /// because a total labelled as a total while silently missing some of its inputs
-/// is the worst thing this dashboard could show. Only when none can answer does a
+/// is the worst thing the Insights view could show. Only when none can answer does a
 /// part go unavailable, and then it carries every reason.
 /// </para>
 /// <para>

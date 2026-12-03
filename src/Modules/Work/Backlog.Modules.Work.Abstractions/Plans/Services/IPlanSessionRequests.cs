@@ -2,8 +2,8 @@ namespace Backlog.Modules.Work.Abstractions.Plans.Services;
 
 /// <summary>
 /// Where a session request for a plan stands while it is still waiting to be
-/// answered (local ADR 0038 §3). Roadmap's own copy of the three open states, for the
-/// reason the Tasks port keeps its own: a screen asks its own module, and the adapter
+/// answered (local ADR 0038 §3). The plan side's own copy of the three open states, for the
+/// reason the task side's port keeps its own: a screen asks its own module, and the adapter
 /// that sees the Sessions context translates. Linked and Cancelled have no member.
 /// </summary>
 public enum PlanSessionRequestState

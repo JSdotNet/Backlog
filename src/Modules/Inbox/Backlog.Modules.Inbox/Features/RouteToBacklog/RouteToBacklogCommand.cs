@@ -44,7 +44,7 @@ public sealed record RouteToBacklogCommand(
 /// <para>
 /// An item that arrived with files hands its folder to every entry it becomes,
 /// as the entry's attachment, so the file goes where the work goes. The folder,
-/// not the files: a task points at one place (Tasks' <c>Attachment</c>), and the
+/// not the files: a task points at one place (Work's <c>Attachment</c>), and the
 /// item's folder holds exactly its files. Handed on whether or not every file
 /// arrived — the folder is still where they belong, and a Retry on the item
 /// fills it in.

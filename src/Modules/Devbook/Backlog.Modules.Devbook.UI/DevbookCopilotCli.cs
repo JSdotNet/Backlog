@@ -6,7 +6,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// Starts the GitHub Copilot CLI from a devbook item, with the item's metadata
 /// and summary as the brief.
 /// <para>
-/// Devbook builds its own prompt rather than borrowing Tasks'
+/// Devbook builds its own prompt rather than borrowing Work's
 /// launcher: the two contexts share the <see cref="ICopilotCliLauncher"/> adapter
 /// and nothing above it.
 /// </para>

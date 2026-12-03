@@ -4,9 +4,9 @@ namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 /// One plan-level entry of an imported document, already parsed — what a <c>plan</c>
 /// entry says about the Roadmap Item it stands for (ADR 0013, ruling 2).
 /// <para>
-/// Plain values and nothing of the parser's. The entry text grammar belongs to Tasks,
-/// and this module may not reference it (<c>ModuleBoundaryTests</c>), so whoever read
-/// the document hands its facts across in Roadmap's own shape.
+/// Plain values and nothing of the parser's. The entry text grammar belongs to the task
+/// side of Work, and the plan side does not lean on it, so whoever read the document
+/// hands its facts across in the plan side's own shape.
 /// </para>
 /// </summary>
 /// <param name="Title">The entry's heading, as written.</param>
@@ -46,7 +46,7 @@ public sealed record PlanImportEntryDto(
 /// What the caller already knows about the work gathered under one plan tag: the
 /// story points its tasks registered, and how many registered none.
 /// <para>
-/// Handed in rather than read, because the effort is Tasks' and the caller has just
+/// Handed in rather than read, because the effort is the task's and the caller has just
 /// written it. An item placed before its tasks landed would be placed against the
 /// previous version's effort.
 /// </para>

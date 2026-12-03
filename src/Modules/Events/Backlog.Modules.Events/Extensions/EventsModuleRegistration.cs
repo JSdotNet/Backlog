@@ -21,7 +21,7 @@ namespace Backlog.Modules.Events.Extensions;
 /// </para>
 /// <para>
 /// It also publishes <see cref="IEventsPane"/>, the Events pane's port. That one is Scoped,
-/// one per window, because it holds Tasks' scoped port through <see cref="IEventTaskTarget"/>.
+/// one per window, because it holds Work's scoped port through <see cref="IEventTaskTarget"/>.
 /// </para>
 /// </summary>
 public static class EventsModuleRegistration

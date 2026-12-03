@@ -16,11 +16,11 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Tasks'
+/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's
 /// published <see cref="ITaskItems"/>: saves, imports, comments and undoes what an
 /// inbox item routed to the backlog becomes.
 /// <para>
-/// The Inbox's own join (local ADR 0074 §2): it references Tasks' published surface
+/// The Inbox's own join (local ADR 0074 §2): it references Work's published surface
 /// only, and Tasks does not know the Inbox exists. What the entry text says is the
 /// Inbox module's <see cref="InboxEntryText"/> (local ADR 0074 §3); this adapter only
 /// hands it to Tasks. The <c>repo:</c> token it writes carries the registry id
@@ -105,7 +105,7 @@ internal sealed partial class InboxBacklogTarget(
     /// batch down with it. Two reasons. Notes that would not stay one entry
     /// inside a document: a top-level heading splits there, an unclosed fence
     /// hides the next item's heading. And a repository the workspace does not
-    /// know: Tasks' import registers a <c>repo:</c> it has never seen, where the
+    /// know: Work's import registers a <c>repo:</c> it has never seen, where the
     /// single route's save only resolves one, so a batch asks the registry the
     /// same read-only question the save does and never lets the import register.
     /// </para>
@@ -117,7 +117,7 @@ internal sealed partial class InboxBacklogTarget(
     /// work waits on all of them — and one on an item left out names nothing and
     /// is dropped, because an <c>after:</c> naming no entry would block the task
     /// for good. One on a task already in the backlog is written as given: its
-    /// imported <c>id:</c> or its own id, both of which Tasks' import resolves
+    /// imported <c>id:</c> or its own id, both of which Work's import resolves
     /// against the stored entries (ADR 0007).
     /// </para>
     /// </summary>
@@ -304,7 +304,7 @@ internal sealed partial class InboxBacklogTarget(
 
     /// <summary>The drafted plan with every task entry carrying the item's
     /// attachment folder, or the plan as it came when there is none. Written
-    /// entry by entry through Tasks' own writer, as <see cref="InboxEntryText.Compose"/> writes
+    /// entry by entry through Work's own writer, as <see cref="InboxEntryText.Compose"/> writes
     /// a routed entry's, so the path is spelled the way the grammar spells it and
     /// a <c>files:</c> the model wrote is replaced rather than kept beside it. A
     /// <c>plan</c> entry is left as written: it becomes a roadmap item, never a
@@ -417,7 +417,7 @@ internal sealed partial class InboxBacklogTarget(
     }
 
     /// <summary>
-    /// Undoing a route: every entry it made, deleted through Tasks' own delete —
+    /// Undoing a route: every entry it made, deleted through Work's own delete —
     /// after all of them have been checked, so a started entry leaves every one in
     /// place. A delete refused as stale midway stops the undo with the entries
     /// before it gone; a retry finishes it, since an id the backlog no longer lists

@@ -633,7 +633,7 @@ public sealed class DomainDevbookStore : IDisposable
 
     /// <summary>
     /// A document's text as written, by the path a <see cref="DomainDevbookDocument"/>
-    /// spells it with (<c>.domain/tasks/domain.md</c>) under the folder the view was
+    /// spells it with (<c>.domain/work/domain.md</c>) under the folder the view was
     /// read from — or null when it is not there. The parsed document keeps only an
     /// excerpt of each chapter; the Domain view's Model page reads the whole of the
     /// domain chapters and the model's relationship notes through this.

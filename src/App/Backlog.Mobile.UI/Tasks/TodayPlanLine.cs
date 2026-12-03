@@ -102,7 +102,7 @@ public sealed record TodayPlanLine(string Name, int Done, int Total, TodayPlanSt
     }
 
     /// <summary>
-    /// A plan tag as Roadmap Planning keys its items, and the desktop with it: the bare tag
+    /// A plan tag as Work's plan keys its items, and the desktop with it: the bare tag
     /// lower-cased, every run of anything not a letter or digit one hyphen, the ends trimmed
     /// — so <c>+Lets_BBQ</c> and the item tagged <c>lets-bbq</c> are one plan.
     /// </summary>

@@ -7,17 +7,17 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers the dashboard's <see cref="IPlanProgressSource"/> from the Roadmap
-/// context's plan, its rollups and its paces.
+/// ADAPTER — answers the Insights view's <see cref="IPlanProgressSource"/> from Work's
+/// plan, its rollups and its paces.
 /// <para>
 /// The plan is narrowed to the window before its work is gathered, because gathering
-/// walks the backlog per item and the dashboard shows a quarter at most of a plan that
+/// walks the backlog per item and the Insights view shows a quarter at most of a plan that
 /// may run for years. Both paces are read once a call: the scope's pace for the figure
 /// the section quotes, and every repository's pace in use for the per-part projection,
 /// which is how the roadmap places each bar — every part of an item at its own
 /// repository's pace, after the parts it waits on (ADR 0013, ruling 4 as amended on
 /// 2026-10-07). Each item crosses with its parts (<see cref="PlanPartProgress"/>), because
-/// the dashboard may not name the roadmap's own part (guideline ADR 0005).
+/// the Insights view may not name the roadmap's own part (guideline ADR 0005).
 /// </para>
 /// <para>
 /// An item the import sized by its effort is reported with the window the keep-up

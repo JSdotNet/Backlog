@@ -539,7 +539,7 @@ related: [".devbook/design/accessibility.md#focus-visibility", ".devbook/design/
     while a second chip is pressed. The chip's tooltip names the modifier, since nothing else on screen does.
   - A plural scope exists only while a surface that can show several values is
     on screen. In the desktop shell those are the Tasks, Board, Calendar and
-    Goals views and the Dashboard, Sessions, Pull requests, Inbox, Devbook,
+    Goals views and the Insights, Sessions, Pull requests, Inbox, Devbook,
     Notifications and Atlas takeovers.
   - On a screen that reads a single value (the Roadmap view, Tools), the scope
     collapses to the anchor and the modifier stops applying. An anchor of Brain
@@ -842,7 +842,7 @@ decides; any surface can also open in its own window, as local
 
 | Region | Answers | Holds |
 |---|---|---|
-| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Calendar**, **Changes**, **Events** (while its flag is on), the Goals group, the remaining takeovers. |
+| Navigation | What am I looking at, over which repositories? | Left to right: **Inbox**, **Weekly review** (while its flag is on), the view switch, the repository scope, **Devbook**, **Calendar**, **Changes**, **Events** (while its flag is on), the Sessions group, the remaining takeovers. |
 | Status | How is the workspace doing? | The GitHub check, only while a task view, Tasks or Board, is on screen. |
 | Utilities | What cuts across all of it? | **Ask AI**, while an area has something to ask about. |
 
@@ -863,17 +863,20 @@ control, and each MUST look and act as its kind:
 
 | Control | Members | Behaves as |
 |---|---|---|
-| View switch | `Tasks`, `Board`, `Roadmap` (while its flag is on) | Exactly one option is pressed while the workspace shows; a view is never closed. |
+| View switch | `Goals`, `Tasks`, `Board`, `Roadmap` (while its flag is on) | Exactly one option is pressed while the workspace shows; a view is never closed. |
 | Calendar tab | `Calendar`, after the Devbook | A view option standing alone: pressed while the Calendar is the main view, never closed. |
 | Changes tab | `Changes`, after the Calendar | A view option standing alone: pressed while the Changes view is the main view, never closed. |
 | Inbox toggle | `Inbox`, first, before the view switch | An on-or-off giving the Inbox the whole screen; pressed again, it returns to the view. |
 | Weekly review toggle | `Weekly review`, after the Inbox, under `weekly-review` | An on-or-off giving the weekly review the whole screen; a second press or Escape returns. |
 | Devbook toggle | `Devbook`, after the repository scope; `Brain` while the Devbook shows the Brain | An on-or-off giving the Devbook the whole screen; a second press or Escape returns. |
 | Events toggle | `Events`, after the Calendar, under `events` | An on-or-off giving the Events pane the whole screen; a second press, its close button or Escape returns. |
-| Goals group | `Goals` (a view), `Sessions`, `Pull requests` (takeovers) | One fused group of the work in flight; it always renders. |
+| Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
 | Remaining takeovers | `Dashboard`, `Notifications`, `Tools`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
 
-- **View switch:** a view is never closed (ADR 0022 §1, §5).
+- **View switch:** a view is never closed (ADR 0022 §1, §5). Work's [Goals
+  view](../domain/work/features.goals.md#the-goals-view) leads it, always
+  offered, because the plans and tasks the other options read are what reach a
+  goal (local ADR 0035 §10).
 - **Calendar tab:** the Calendar is a surface of its own, not a layout of the
   Tasks pane, so it stands outside the fused switch (local ADR 0056 §7). It acts
   as a view option does. Its `aria-controls` names the Calendar's own
@@ -891,10 +894,8 @@ control, and each MUST look and act as its kind:
   on the Brain. That is nothing pressed, the Brain as anchor, or the Brain side
   of its `Brain | <repo>` switch. Otherwise it reads **Devbook**. The word changes, the
   control does not.
-- **Goals group:** it holds Work's [Goals
-  view](../domain/work/features.goals.md#the-goals-view) and the Sessions
-  context's two lists. Goals acts as a view option does; Sessions and Pull
-  requests act as takeovers. It always renders because Goals is always offered.
+- **Sessions group:** it holds the Sessions context's session list and the pull
+  requests those sessions shipped. Both act as takeovers.
 - **Remaining takeovers:** **Atlas** is under `atlas-lobes` ([Lobes
   atlas](../domain/brain/features.md#lobes-atlas)). **Notifications** opens the
   notification centre and wears the count of questions waiting, in the
@@ -921,7 +922,7 @@ control, and each MUST look and act as its kind:
 | The shell reopens where it was left | The main view, open takeover or Inbox or Devbook, and scope MUST return on a fresh shell (ADR 0022 §6). |
 | The Brain chip leads the scope | The repository scope MUST start with the **Brain** chip, then a divider, then the repository chips. |
 | The gear holds the occasional switches | The **Settings** gear MUST be a `#popover-button` named **Settings**, last in the main window's footer band. |
-| Views and work lead with a glyph | Each view-switch option, the Calendar tab and each Goals group member MUST lead with a decorative glyph before its word. |
+| Views and work lead with a glyph | Each view-switch option, the Calendar tab and each Sessions group member MUST lead with a decorative glyph before its word. |
 
 - **The workspace cluster sits close:** the groups after it sit at the wider
   navigation gap, so the Inbox, the scope, the Devbook, the Calendar and Events
@@ -1243,11 +1244,12 @@ is the pressed state's to say, not the shape's.
   - the repository scope (several on with Ctrl, its leading Brain chip set off
     by a divider inside the same border);
   - the view switch (exactly one on);
-  - the Goals group (the Goals view and two lists).
+  - the Sessions group (two lists, at most one on).
 - **Loose means related only by kind:** the desktop header's Dashboard and
   Tools, two takeovers from two contexts. The Calendar tab is a view option in
   the loose shape, outside the view switch: the switch's options are readings of
-  the same tasks, and the Calendar is not one of them.
+  Work, its goals and the plans and tasks that reach them, and the Calendar is
+  not one of them.
 - **Not one of a set at all:** the desktop header's Inbox and Devbook toggles, in
   the loose option shape. Inside a fused group such a control would read as one
   more of its options and behave as none of them.

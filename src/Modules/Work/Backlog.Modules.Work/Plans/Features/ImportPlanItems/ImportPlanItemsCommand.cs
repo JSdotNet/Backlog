@@ -13,10 +13,10 @@ namespace Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 /// Roadmap Item per entry, found again by its tag (ADR 0013, rulings 2, 4 and 5).
 /// <para>
 /// A person pressing Import is a person changing the plan, so this is a command like
-/// every other edit — not a reaction to anything Tasks published. The caller has
+/// every other edit — not a reaction to anything the task side published. The caller has
 /// already parsed the document and already written its tasks; it hands over the
 /// entries and the tags those tasks were written under, and nothing of the parser's
-/// crosses. The work itself is read back through Roadmap's own gathering
+/// crosses. The work itself is read back through the plan side's own gathering
 /// (<see cref="IRoadmapItemRollup"/>) — the one the roadmap draws from, with each task's
 /// repositories and waits — so the import lays an item out part by part exactly as
 /// the roadmap reads it (ADR 0013, ruling 3).
