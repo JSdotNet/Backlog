@@ -1088,8 +1088,8 @@
 
         var current = _agents.FirstOrDefault(agent => agent.Id == grant.Id)?.Scopes ?? grant.Scopes;
         var scopes = change.On
-            ? McpAgents.Writable([.. current, change.Scope])
-            : McpAgents.Writable(current.Where(scope => scope != change.Scope));
+            ? McpAgents.Writable([.. current, change.Scope], current)
+            : McpAgents.Writable(current.Where(scope => scope != change.Scope), current);
 
         Write(store => store.SetScopes(grant.Id, scopes));
     }

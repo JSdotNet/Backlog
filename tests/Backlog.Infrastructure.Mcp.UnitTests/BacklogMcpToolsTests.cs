@@ -120,6 +120,14 @@ public class BacklogMcpToolsTests
                 "mark_delivery",
                 "list_deliveries",
 
+                // The herdr mods' pause and resume of the queue, their Start session action
+                // and their read and answer of the questions waiting on the person (local ADR
+                // 0058 §4).
+                "set_dispatch_paused",
+                "start_session",
+                "list_needs_you",
+                "answer_question",
+
                 // The loop sessions' two-way check-in (local ADR 0051 §3).
                 "check_in",
 
@@ -178,6 +186,11 @@ public class BacklogMcpToolsTests
         Assert.Null(BacklogMcpTools.Goals.FeatureKey);
         // The dispatcher tools have the queue's own key, off by default (local ADR 0038 §5).
         Assert.Equal(SessionFeatures.SessionRequests, BacklogMcpTools.SessionRequests.FeatureKey);
+        // The herdr mods' queue pause and Start session ride the queue's key; their questions
+        // read and answer ride notifications' (local ADR 0058 §4).
+        Assert.Equal(SessionFeatures.SessionRequests, SessionsMcpTools.QueueControl.FeatureKey);
+        Assert.Equal(SessionFeatures.SessionRequests, WorkMcpTools.EntrySessions.FeatureKey);
+        Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.NeedsYou.FeatureKey);
         Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
         // The Inbox is always on: its flag is retired, so its tools carry no key.
         Assert.Null(BacklogMcpTools.Inbox.FeatureKey);
@@ -241,11 +254,22 @@ public class BacklogMcpToolsTests
             [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops],
             byKey[SessionFeatures.Sessions]);
 
+        // The herdr mods' tools (local ADR 0058 §4) sit beside the area they act on, behind
+        // its key: the queue's pause and an entry's Start session are the session queue, and
+        // the questions waiting on the person are the notifications. Each is its own group
+        // because its own scope, herdr:mods, and its own class.
+        Assert.Equal(
+            [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl],
+            byKey[SessionFeatures.SessionRequests]);
+        Assert.Equal(
+            [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou],
+            byKey[NotificationsFeatures.Notifications]);
+
         // Every other key is one group's. Named rather than asserted as "a few may
         // share", so adding another group to a key is a failing test that asks for
         // the reason to be written down here.
         Assert.All(
-            byKey.Where(pair => pair.Key != SessionFeatures.Sessions),
+            byKey.Where(pair => pair.Key is not SessionFeatures.Sessions and not SessionFeatures.SessionRequests and not NotificationsFeatures.Notifications),
             pair => Assert.Single(pair.Value));
 
         // And two groups are two classes, which is what keeps the registration
@@ -370,7 +394,10 @@ public class BacklogMcpToolsTests
             GrantTools.GrantAgent,
             GrantTools.EditAgentScopes,
             GrantTools.RevokeAgent,
-            LoopTools.CheckIn
+            LoopTools.CheckIn,
+            NeedsYouTools.AnswerQuestion,
+            EntrySessionTools.StartSession,
+            QueueControlTools.SetDispatchPaused
         ];
 
         string[] destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent];
@@ -405,7 +432,9 @@ public class BacklogMcpToolsTests
             ImpedimentTools.LinkToImpediment,
             ImpedimentTools.UnlinkFromImpediment,
             NotificationTools.GetAnswer,
-            LoopTools.CheckIn
+            LoopTools.CheckIn,
+            // Pausing a paused queue, or resuming a running one, changes nothing.
+            QueueControlTools.SetDispatchPaused
         ];
 
         var seen = new List<string>();
@@ -744,9 +773,11 @@ public class BacklogMcpToolsTests
 
         features.SetEnabled(NotificationsFeatures.Notifications, enabled: false);
 
-        Assert.All(BacklogMcpTools.Notifications.ToolNames, name => Assert.False(BacklogMcpTools.IsExposed(name, features)));
+        McpToolGroup[] notifications = [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou];
+
+        Assert.All(notifications.SelectMany(group => group.ToolNames), name => Assert.False(BacklogMcpTools.IsExposed(name, features)));
         Assert.All(
-            BacklogMcpTools.Groups.Where(group => group != BacklogMcpTools.Notifications).SelectMany(group => group.ToolNames),
+            BacklogMcpTools.Groups.Where(group => !notifications.Contains(group)).SelectMany(group => group.ToolNames),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
     }
 

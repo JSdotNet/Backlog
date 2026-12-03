@@ -85,8 +85,10 @@ public sealed class McpScopeGateTests
         await using var harness = new Harness(audit);
         using var client = harness.CreateClient();
 
-        // Every other grantable scope: only the one the tool needs is missing.
-        var body = await CallToolAsync(client, tool, [.. McpScopes.Grantable.Where(other => other != scope)]);
+        // Every other grantable scope: only the one the tool needs is missing. herdr:mods is left
+        // out as well: it admits a fixed list of other scopes' tools on its own (McpModAccess),
+        // which McpModAccessTests holds.
+        var body = await CallToolAsync(client, tool, [.. McpScopes.Grantable.Where(other => other != scope && other != McpScopes.HerdrMods)]);
 
         // The message as the JSON body carries it, apostrophes escaped.
         Assert.Contains("needs the scope " + Escaped(scope), body, StringComparison.Ordinal);
