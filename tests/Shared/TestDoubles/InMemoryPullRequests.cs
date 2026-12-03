@@ -144,8 +144,26 @@ internal sealed class InMemoryPullRequests : IPullRequests
         CancellationToken cancellationToken = default)
     {
         Record("merged");
-        return Task.FromResult(MergedPullRequestListing.Empty);
+        if (!ListsMerged) return Task.FromResult(MergedPullRequestListing.Empty);
+
+        lock (_gate)
+        {
+            var named = repositories?.Select(repository => repository.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var merged = _pulls
+                .Where(pull => pull.State is PullRequestState.Merged && (named is null || named.Contains(pull.RepositoryFullName.Trim())))
+                .OrderByDescending(pull => pull.MergedAt)
+                .Select(pull => new MergedPullRequest(
+                    pull.RepositoryFullName, pull.Number, pull.Url, pull.Title, pull.HeadRefName, pull.BaseRefName,
+                    pull.AuthorLogin, pull.ViewerDidAuthor, pull.MergedAt ?? DateTimeOffset.UnixEpoch, MergedByLogin: null))
+                .ToList();
+
+            return Task.FromResult(new MergedPullRequestListing(merged, [], []));
+        }
     }
+
+    /// <summary>The recently merged list holds the merged pull requests held, newest
+    /// merge first; off, it holds none, as before it could.</summary>
+    public bool ListsMerged { get; set; }
 
     public async Task<PullRequestListing> ReadAsync(
         IReadOnlyCollection<PullRequestReference> pullRequests,

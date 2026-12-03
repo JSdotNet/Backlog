@@ -1,4 +1,5 @@
 using System.Globalization;
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Microsoft.AspNetCore.Components;
 
@@ -47,6 +48,9 @@ public partial class TasksPane
             _planLaterPlan = selected.Tag;
             _planLaterOpen = null;
             _planWaitingShut = false;
+
+            // Coming back to a plan asks for its branch's pull request again.
+            _planBranchAsked = null;
 
             // A plan opened on its own stays open only while it stays selected:
             // coming back to it later shows the sections again.
@@ -118,6 +122,143 @@ public partial class TasksPane
         catch (ObjectDisposedException)
         {
             // The pane went while the read was out.
+        }
+    }
+
+    /// <summary>How long a plan branch's pull request answer is drawn before the next render
+    /// asks again: the contract's own reuse age, so asking again costs nothing sooner.</summary>
+    private static readonly TimeSpan PlanBranchAnswerAge = TimeSpan.FromMinutes(1);
+
+    /// <summary>The port, once resolved; null where the host composed none.</summary>
+    private IBranchPullRequests? _planBranchSource;
+
+    /// <summary>The branch whose pull request was last asked for, with the repositories it
+    /// was asked in, so a render asks once per plan rather than once per frame. Cleared to
+    /// ask again: on selecting a plan, on a merge act anywhere, and once the answer ages.</summary>
+    private string? _planBranchAsked;
+
+    /// <summary>When <see cref="_planBranchAsked"/> was asked.</summary>
+    private DateTimeOffset _planBranchAskedAt;
+
+    /// <summary>Ends the lookup still out when another sets out, or the pane goes.</summary>
+    private CancellationTokenSource? _planBranchLookup;
+
+    /// <summary>What the last finished lookup found, for <see cref="_planBranchFoundFor"/>.</summary>
+    private BranchPullRequest? _planBranchFound;
+
+    /// <summary>The branch the answer in <see cref="_planBranchFound"/> belongs to.</summary>
+    private string? _planBranchFoundFor;
+
+    private void StartPlanBranchPullRequests()
+    {
+        _planBranchSource = Services.GetService(typeof(IBranchPullRequests)) as IBranchPullRequests;
+        if (_planBranchSource is not null) _planBranchSource.Changed += HandlePlanBranchPullRequestsChanged;
+    }
+
+    private void StopPlanBranchPullRequests()
+    {
+        if (_planBranchSource is not null) _planBranchSource.Changed -= HandlePlanBranchPullRequestsChanged;
+        _planBranchLookup?.Cancel();
+        _planBranchLookup?.Dispose();
+        _planBranchLookup = null;
+    }
+
+    /// <summary>A merge act landed somewhere: the next render asks again.</summary>
+    private void HandlePlanBranchPullRequestsChanged()
+    {
+        try
+        {
+            _ = InvokeAsync(() =>
+            {
+                _planBranchAsked = null;
+                StateHasChanged();
+            });
+        }
+        catch (ObjectDisposedException)
+        {
+            // The pane went.
+        }
+    }
+
+    private DateTimeOffset PlanBranchNow =>
+        (Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System).GetUtcNow();
+
+    /// <summary>
+    /// The plan branch's own pull request — the one whose head is <c>plan/&lt;name&gt;</c> —
+    /// or null while none is known. A render asks <see cref="IBranchPullRequests"/> when
+    /// nothing was asked for this plan yet or the answer has aged, in the repositories the
+    /// plan's entries link pull requests in — every active one when they link none, or
+    /// when those hold none — and redraws when it answers. Nothing is asked with GitHub
+    /// off or where the host composed no port.
+    /// </summary>
+    private BranchPullRequest? PlanBranchPullRequestOf(PlanSectionsView view)
+    {
+        if (!IsFeatureEnabled(TasksFeatures.GitHubIntegration) || _planBranchSource is not { } port) return null;
+
+        IReadOnlyCollection<string>? repositories = view.Entries
+            .SelectMany(entry => entry.Row.PullRequestLinks)
+            .Select(pr => pr.Repository.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Order(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (repositories.Count == 0) repositories = null;
+
+        var ask = $"{view.Branch}|{(repositories is null ? "*" : string.Join(",", repositories))}";
+        var now = PlanBranchNow;
+        if (!string.Equals(_planBranchAsked, ask, StringComparison.OrdinalIgnoreCase) || now - _planBranchAskedAt >= PlanBranchAnswerAge)
+        {
+            _planBranchAsked = ask;
+            _planBranchAskedAt = now;
+
+            _planBranchLookup?.Cancel();
+            _planBranchLookup?.Dispose();
+            _planBranchLookup = new CancellationTokenSource();
+            _ = FindPlanBranchPullRequestAsync(port, view.Branch, repositories, ask, _planBranchLookup.Token);
+        }
+
+        // The answer kept for this branch still draws while the next ask is out.
+        return string.Equals(_planBranchFoundFor, view.Branch, StringComparison.OrdinalIgnoreCase) ? _planBranchFound : null;
+    }
+
+    private async Task FindPlanBranchPullRequestAsync(
+        IBranchPullRequests port,
+        string branch,
+        IReadOnlyCollection<string>? repositories,
+        string ask,
+        CancellationToken cancellationToken)
+    {
+        BranchPullRequest? found;
+        try
+        {
+            found = await port.OfHeadBranchAsync(branch, repositories, cancellationToken).ConfigureAwait(false)
+                // A plan pull request in a repository none of its entries link is still its own.
+                ?? (repositories is null ? null : await port.OfHeadBranchAsync(branch, null, cancellationToken).ConfigureAwait(false));
+        }
+        catch (OperationCanceledException)
+        {
+            // A newer ask, or the pane going, ended this one.
+            return;
+        }
+        catch (Exception)
+        {
+            found = null;
+        }
+
+        try
+        {
+            await InvokeAsync(() =>
+            {
+                // A plan selected since then asked again; its answer is the one to draw.
+                if (!string.Equals(_planBranchAsked, ask, StringComparison.OrdinalIgnoreCase)) return;
+
+                _planBranchFound = found;
+                _planBranchFoundFor = branch;
+                StateHasChanged();
+            }).ConfigureAwait(false);
+        }
+        catch (ObjectDisposedException)
+        {
+            // The pane went while the lookup was out.
         }
     }
 

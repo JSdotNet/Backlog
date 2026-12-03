@@ -1177,6 +1177,7 @@
         _ = _planSessions.RefreshAsync(withRepositories: true);
 
         StartPlanStages();
+        StartPlanBranchPullRequests();
     }
 
     /// <summary>The raw editor's element id, so the caret can be put in it the render
@@ -2603,11 +2604,16 @@
     /// verdict and says its state as before.
     /// </para>
     /// </summary>
-    private IntegrationLinkRef Link(EntryRow row, EntryPullRequestLink pr)
-    {
-        var read = row.PullRequestStates.TryGetValue(pr, out var state);
+    private IntegrationLinkRef Link(EntryRow row, EntryPullRequestLink pr) =>
+        Link(pr, row.PullRequestStates.TryGetValue(pr, out var state) ? state : null, OpenStatusOf(row, pr));
 
-        var status = OpenStatusOf(row, pr);
+    /// <summary>A pull request's link from what is known of it: its state once a read
+    /// said it, and its open status behind the GitHub gate (<see cref="OpenStatusOf"/>).
+    /// What a row's link and the plan heading's both draw.</summary>
+    private IntegrationLinkRef Link(EntryPullRequestLink pr, LinkedPullRequestState? knownState, LinkedPullRequest? status)
+    {
+        var read = knownState is not null;
+        var state = knownState.GetValueOrDefault();
 
         var checks = status?.Checks switch
         {
@@ -7213,6 +7219,21 @@
                             </h2>
                             <span class="plan-sections__progress" data-testid="plan-expanded-progress">@view.ProgressText</span>
                             <span class="plan-sections__branch" data-testid="plan-expanded-branch">@view.Branch</span>
+                            @if (PlanBranchPullRequestOf(view) is { } branchPull)
+                            {
+                                var branchLink = PlanBranchPullRequestLink(branchPull);
+                                <span class="entry-row__work plan-sections__work" data-testid="plan-expanded-pull-request-work">
+                                    <IntegrationLink Link="@branchLink"
+                                                     ShowTitle="false"
+                                                     AriaLabel="@branchLink.Title"
+                                                     CssClass="entry-doc__work-link"
+                                                     TestId="plan-expanded-pull-request"
+                                                     StateTestId="plan-expanded-pull-request-state"
+                                                     ChecksTestId="plan-expanded-pull-request-checks"
+                                                     ReviewTestId="plan-expanded-pull-request-review"
+                                                     AutoMergeTestId="plan-expanded-pull-request-auto-merge" />
+                                </span>
+                            }
                             @if (view.RunStateText.Length > 0)
                             {
                                 <Badge BaseClass="plan-sections__run" Kind="" Slug="@RailStateSlug(view.RunState)" TestId="plan-expanded-run">@view.RunStateText</Badge>
@@ -7621,17 +7642,27 @@
     /// still lead its tooltip.</summary>
     private IntegrationLinkRef PlanPullRequestLink(EntryRow row, EntryPullRequestLink pr) =>
         row.PullRequestStates.TryGetValue(pr, out var state)
-            ? Link(row, pr) with
-            {
-                ArtifactState = state switch
-                {
-                    LinkedPullRequestState.Draft => IntegrationArtifactState.Draft,
-                    LinkedPullRequestState.Merged => IntegrationArtifactState.Merged,
-                    LinkedPullRequestState.Closed => IntegrationArtifactState.Closed,
-                    _ => IntegrationArtifactState.Open
-                }
-            }
+            ? Link(row, pr) with { ArtifactState = ArtifactStateOf(state) }
             : Link(row, pr);
+
+    /// <summary>The plan branch's own pull request as the heading draws it: the plan
+    /// row's link, chip and checks marks, over what <see cref="IBranchPullRequests"/>
+    /// found. Its checks show only while it is open or a draft, as a row's do.</summary>
+    private IntegrationLinkRef PlanBranchPullRequestLink(BranchPullRequest found)
+    {
+        var status = found.State.State is LinkedPullRequestState.Open or LinkedPullRequestState.Draft ? found.State : null;
+
+        return Link(new EntryPullRequestLink(found.Key.Repository, found.Key.Number), found.State.State, status)
+            with { ArtifactState = ArtifactStateOf(found.State.State) };
+    }
+
+    private static IntegrationArtifactState ArtifactStateOf(LinkedPullRequestState state) => state switch
+    {
+        LinkedPullRequestState.Draft => IntegrationArtifactState.Draft,
+        LinkedPullRequestState.Merged => IntegrationArtifactState.Merged,
+        LinkedPullRequestState.Closed => IntegrationArtifactState.Closed,
+        _ => IntegrationArtifactState.Open
+    };
 
     /// <summary>One pull request in a plan row's <c>+n</c> tooltip: <c>#2150 merged</c>,
     /// or the number alone while no read has said its state.</summary>
@@ -7898,6 +7929,7 @@
         _planSessions.Dispose();
         StopFollowingPlanImpediments();
         StopPlanStages();
+        StopPlanBranchPullRequests();
 
         if (_listWidthReference is not null)
         {

@@ -129,6 +129,13 @@ public static class WorkAdaptersRegistration
                 ? new LinkedPullRequestStates(pullRequests)
                 : NoLinkedPullRequestStates.Instance);
 
+        // The pull request a plan branch opened, for the Plans view's heading, through the
+        // same contract; nothing without one.
+        services.AddSingleton<IBranchPullRequests>(sp =>
+            sp.GetService<IPullRequests>() is { } pullRequests
+                ? new BranchPullRequests(pullRequests)
+                : NoBranchPullRequests.Instance);
+
         // The queue icons that queue an entry session and queue a plan session, over
         // the Sessions context's request queue (local ADR 0038). Only when the host composed
         // the queue: without one nothing is registered and neither icon is offered. One
@@ -186,6 +193,23 @@ public static class WorkAdaptersRegistration
             IReadOnlyCollection<string> sessionIds,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyDictionary<string, LinkedSession>>(new Dictionary<string, LinkedSession>());
+    }
+
+    private sealed class NoBranchPullRequests : IBranchPullRequests
+    {
+        public static readonly NoBranchPullRequests Instance = new();
+
+        public Task<BranchPullRequest?> OfHeadBranchAsync(
+            string headBranch,
+            IReadOnlyCollection<string>? repositories = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<BranchPullRequest?>(null);
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
     }
 
     /// <summary>No contract composed: nothing read, nothing kept, and an act names why.</summary>
