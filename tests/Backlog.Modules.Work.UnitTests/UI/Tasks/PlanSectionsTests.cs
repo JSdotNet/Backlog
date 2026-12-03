@@ -311,6 +311,138 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
+    public async Task The_heading_shows_the_plan_branchs_own_pull_request_with_its_state_and_checks()
+    {
+        using var host = await HostAsync();
+        var revoke = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("17 - ", StringComparison.Ordinal));
+        revoke.PullRequestLinks = [new EntryPullRequestLink(Backlog, 2158)];
+        var branches = new FakeBranchPullRequests();
+        branches.Found["plan/zta"] = new BranchPullRequest(
+            new LinkedPullRequestKey(Backlog, 2219),
+            new LinkedPullRequest(LinkedPullRequestState.Draft) { Checks = LinkedPullRequestChecks.Failing });
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.WaitForAssertion(() =>
+        {
+            var heading = pane.Find("[data-testid='plan-expanded'] header");
+            var pr = heading.QuerySelector("[data-testid='plan-expanded-pull-request']")!;
+            Assert.NotNull(pr);
+            Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2219", pr.GetAttribute("href"));
+            Assert.Contains("#2219", Text(pr));
+            Assert.Equal("Draft", Text(heading.QuerySelector("[data-testid='plan-expanded-pull-request-state']")!));
+            Assert.NotNull(heading.QuerySelector("[data-testid='plan-expanded-pull-request-checks']"));
+        });
+
+        // Beside the branch, and asked in the repository the plan's entries link.
+        var line = pane.Find("[data-testid='plan-expanded'] .plan-sections__title-line");
+        var testIds = line.Children.Select(child => child.GetAttribute("data-testid")).ToList();
+        Assert.Equal(testIds.IndexOf("plan-expanded-branch") + 1, testIds.IndexOf("plan-expanded-pull-request-work"));
+        var asked = Assert.Single(branches.Asked);
+        Assert.Equal("plan/zta", asked.Branch);
+        Assert.Equal([Backlog], asked.Repositories!);
+    }
+
+    [Fact]
+    public async Task The_heading_shows_no_pull_request_when_the_plan_branch_has_none()
+    {
+        using var host = await HostAsync();
+        var branches = new FakeBranchPullRequests();
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.WaitForAssertion(() => Assert.Single(branches.Asked));
+        Assert.Null(branches.Asked[0].Repositories);
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request']"));
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request-work']"));
+    }
+
+    [Fact]
+    public async Task A_merge_heard_anywhere_redraws_the_heading_with_the_new_state()
+    {
+        using var host = await HostAsync();
+        var branches = new FakeBranchPullRequests();
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Open);
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+        var pane = SelectZta(RenderPlans(host));
+        pane.WaitForAssertion(() => Assert.Equal("Open", Text(pane.Find("[data-testid='plan-expanded-pull-request-state']"))));
+
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Merged);
+        branches.RaiseChanged();
+
+        pane.WaitForAssertion(() => Assert.Equal("Merged", Text(pane.Find("[data-testid='plan-expanded-pull-request-state']"))));
+        // A merged one says nothing about its checks.
+        Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request-checks']"));
+    }
+
+    [Fact]
+    public async Task A_plan_pull_request_outside_the_linked_repositories_is_still_found()
+    {
+        using var host = await HostAsync();
+        var revoke = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("17 - ", StringComparison.Ordinal));
+        revoke.PullRequestLinks = [new EntryPullRequestLink("JSdotNet/Other", 12)];
+        var branches = new FakeBranchPullRequests { OnlyEverywhere = true };
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Open);
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+
+        var pane = SelectZta(RenderPlans(host));
+
+        pane.WaitForAssertion(() => pane.Find("[data-testid='plan-expanded-pull-request']"));
+        Assert.Equal([["JSdotNet/Other"], null], branches.Asked.Select(asked => asked.Repositories?.ToArray()));
+    }
+
+    [Fact]
+    public async Task Switching_plans_shows_each_plans_own_pull_request_and_none_for_one_without()
+    {
+        using var host = await HostAsync();
+        var branches = new FakeBranchPullRequests();
+        branches.Found["plan/zta"] = Found(2219, LinkedPullRequestState.Open);
+        host.Context.Services.AddSingleton<IBranchPullRequests>(branches);
+        var pane = SelectZta(RenderPlans(host));
+        pane.WaitForAssertion(() => pane.Find("[data-testid='plan-expanded-pull-request']"));
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='gamma']").Click();
+
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("gamma", pane.Find("[data-testid='plan-expanded']").GetAttribute("data-plan"));
+            Assert.Contains(branches.Asked, asked => asked.Branch == "plan/gamma");
+            Assert.Empty(pane.FindAll("[data-testid='plan-expanded-pull-request']"));
+        });
+
+        SelectZta(pane);
+
+        pane.WaitForAssertion(() => Assert.Contains("#2219", Text(pane.Find("[data-testid='plan-expanded-pull-request']"))));
+        Assert.Equal(2, branches.Asked.Count(asked => asked.Branch == "plan/zta"));
+    }
+
+    private static BranchPullRequest Found(int number, LinkedPullRequestState state) =>
+        new(new LinkedPullRequestKey(Backlog, number), new LinkedPullRequest(state) { Checks = LinkedPullRequestChecks.Passing });
+
+    private sealed class FakeBranchPullRequests : IBranchPullRequests
+    {
+        public Dictionary<string, BranchPullRequest> Found { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public List<(string Branch, IReadOnlyCollection<string>? Repositories)> Asked { get; } = [];
+
+        /// <summary>Answers only an ask over every repository, as a plan pull request in a
+        /// repository no entry links is found.</summary>
+        public bool OnlyEverywhere { get; init; }
+
+        public event Action? Changed;
+
+        public void RaiseChanged() => Changed?.Invoke();
+
+        public Task<BranchPullRequest?> OfHeadBranchAsync(string headBranch, IReadOnlyCollection<string>? repositories = null, CancellationToken cancellationToken = default)
+        {
+            lock (Asked) Asked.Add((headBranch, repositories));
+            return Task.FromResult(OnlyEverywhere && repositories is not null ? null : Found.GetValueOrDefault(headBranch));
+        }
+    }
+
+    [Fact]
     public async Task Ticking_a_plan_row_finishes_it_without_opening_it()
     {
         using var host = await HostAsync();
