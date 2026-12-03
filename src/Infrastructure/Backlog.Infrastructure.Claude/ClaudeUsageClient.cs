@@ -17,7 +17,7 @@ public interface IClaudeUsageClient
     /// <summary>
     /// Each report is read for one account. A person can belong to several Claude
     /// organizations, each with its own key, so "the usage" is a question per
-    /// organization and the caller says which one; the dashboard asks every
+    /// organization and the caller says which one; the Insights view asks every
     /// configured account in turn and adds the answers up.
     /// </summary>
     Task<ClaudeUsageReport> GetMessageUsageAsync(

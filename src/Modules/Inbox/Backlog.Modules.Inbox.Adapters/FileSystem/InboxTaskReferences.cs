@@ -9,7 +9,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxTaskReferences"/> port over Tasks'
+/// Answers the Inbox's <see cref="IInboxTaskReferences"/> port over Work's
 /// published <see cref="ITaskItems"/>: each task by what an inbox item's text
 /// could name it with, and where it came from — the join the Inbox's relations
 /// and its batch proposal both read, kept here so no Inbox source names Tasks.
@@ -28,7 +28,7 @@ namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 /// Two reads, one translation. <see cref="OpenTasksAsync"/> leaves out done and
 /// archived work, which nothing waits on; <see cref="AllTasksAsync"/> leaves out
 /// only archived work, which the backlog has put away, and says of the rest
-/// whether it is still open. The source item's id is Tasks' own string; one that
+/// whether it is still open. The source item's id is Work's own string; one that
 /// is not a guid — the sync service writes <c>desktop</c> on its acknowledgement
 /// entries — names no Inbox item and is left out.
 /// </para>

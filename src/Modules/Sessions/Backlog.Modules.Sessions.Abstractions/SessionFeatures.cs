@@ -31,7 +31,7 @@ public static class SessionFeatures
     /// <para>
     /// One key for the whole area rather than one per column or per grouping. The
     /// repository's guidance asks for coarse-grained flags over scattered low-level
-    /// toggles, and the two things this gates — whether the dashboard offers the
+    /// toggles, and the two things this gates — whether the Insights view offers the
     /// tab, and whether the list may be shown — are the same question asked
     /// twice.
     /// </para></summary>

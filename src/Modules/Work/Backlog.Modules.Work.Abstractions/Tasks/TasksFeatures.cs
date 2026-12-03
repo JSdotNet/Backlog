@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
 /// <summary>
-/// The feature keys the Tasks context owns.
+/// The feature keys Work's task side owns.
 /// <para>
 /// A feature key belongs with whatever the feature is a feature <em>of</em>, not
 /// with the settings screen that happens to list it: the pane that hides a

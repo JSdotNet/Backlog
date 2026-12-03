@@ -232,6 +232,26 @@ public sealed class PlanWavesTests
     }
 
     [Fact]
+    public async Task A_card_with_a_pull_request_shows_it_with_its_state_beside_the_card_button()
+    {
+        using var host = await HostAsync();
+        var claim = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("9 - ", StringComparison.Ordinal));
+        claim.PullRequestLinks = [new EntryPullRequestLink(Backlog, 2201)];
+        claim.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState>
+        {
+            [claim.PullRequestLinks[0]] = LinkedPullRequestState.Draft,
+        };
+
+        var pane = OpenPlan(host);
+
+        var pr = Assert.Single(pane.FindAll("[data-testid='plan-wave-card-pull-request']"));
+        Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2201", pr.GetAttribute("href"));
+        Assert.Equal("Draft", Text(pane.Find("[data-testid='plan-wave-card-pull-request-state']")));
+        Assert.Empty(pane.FindAll("[data-testid='plan-wave-card'] [data-testid='plan-wave-card-pull-request']"));
+        Assert.Equal("2", pr.Closest("[data-testid='plan-wave']")!.GetAttribute("data-wave"));
+    }
+
+    [Fact]
     public async Task The_run_line_carries_the_plan_s_queue_toggle_and_pressing_it_queues_the_plan()
     {
         using var host = await HostAsync();

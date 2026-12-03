@@ -54,7 +54,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// <param name="repositories">Where an <c>owner/name</c> becomes a repository
 /// this product knows. Resolved, never registered (ADR 0012 §4).</param>
 /// <param name="devbookReferences">What an entry's Devbook references point at,
-/// resolved in the repository a call names. Tasks' own port, so this class still
+/// resolved in the repository a call names. Work's own port, so this class still
 /// sees no Devbook type.</param>
 /// <param name="clock">Where "today" comes from when a comment is dated.
 /// Defaulted rather than required because the solution registers no

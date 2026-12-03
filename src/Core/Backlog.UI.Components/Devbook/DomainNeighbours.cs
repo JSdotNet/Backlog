@@ -67,8 +67,8 @@ public sealed record DomainNeighbourhood(
     public bool IsEmpty => ListensTo.Count == 0 && ListenTo.Count == 0 && HandInHand.Count == 0;
 
     /// <summary>The neighbourhood with every neighbour that is one of the domain's
-    /// contexts named as its folder's <c>context.md</c> heads it — <c>Monitoring &amp;
-    /// Dashboard</c> for a row that says <c>Monitoring</c> — and marked Core when the
+    /// contexts named as its folder's <c>context.md</c> heads it — <c>Release
+    /// Planning</c> for a row that says <c>Release</c> — and marked Core when the
     /// landscape calls it so. <paramref name="contexts"/> is keyed by folder.</summary>
     public DomainNeighbourhood Describe(IReadOnlyDictionary<string, DomainNeighbourContext> contexts)
     {
@@ -115,7 +115,7 @@ public static partial class DomainNeighbours
     /// <remarks>
     /// A neighbour stands by the way information goes between the two, so the
     /// arrows agree with the legend. The pattern's role mark decides —
-    /// <c>(Inbox = supplier)</c>, <c>(Tasks = customer)</c>, <c>(Sync = conformist)</c>
+    /// <c>(Inbox = supplier)</c>, <c>(Work = customer)</c>, <c>(Sync = conformist)</c>
     /// — whether it names the neighbour or this context: a supplier is upstream of
     /// a customer or a conformist. A row without one stands by its table: outbound
     /// upstream, inbound downstream. A Partnership neighbour stands only below,

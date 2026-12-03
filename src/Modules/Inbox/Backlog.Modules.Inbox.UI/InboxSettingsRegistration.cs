@@ -21,7 +21,7 @@ namespace Backlog.Modules.Inbox.UI;
 public static class InboxSettingsRegistration
 {
     /// <summary>The Inbox page's place among the Product areas pages: after the
-    /// Dashboard's two.</summary>
+    /// Insights page and Work's Working week page.</summary>
     public const int Order = 30;
 
     public static IServiceCollection AddInboxSettings(this IServiceCollection services)

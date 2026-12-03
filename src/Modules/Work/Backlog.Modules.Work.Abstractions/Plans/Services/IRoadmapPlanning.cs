@@ -25,7 +25,7 @@ public interface IRoadmapPlanning
     /// Raised after any change to the plan was stored, whichever caller made it.
     /// <para>
     /// Heard across scopes: the roadmap band holds the port from its screen's scope,
-    /// while Tasks' Import reaches Roadmap through an adapter resolved in its own, and a
+    /// while the Tasks pane's Import reaches the plan through an adapter resolved in its own, and a
     /// change the band did not ask for still has to redraw it. A refused change stored
     /// nothing and raises nothing. It may arrive on any thread.
     /// </para>

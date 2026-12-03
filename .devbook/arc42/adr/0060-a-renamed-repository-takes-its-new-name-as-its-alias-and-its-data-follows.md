@@ -1,8 +1,8 @@
 # ADR 0060: A renamed repository takes its new name as its alias, and what is keyed by the alias follows it
 
 ```meta
-date: 2026-11-24
-related: [".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
+date: 2026-12-03
+related: [".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
 c4: [backlog.desktop.persistence]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.mobile, backlog.cloud]
 ```
@@ -85,18 +85,12 @@ decisions follow.
 ```meta
 ```
 
-A rename that is not a merge relabels the repository when its alias equals
-`GitHubRepositoryRef.NormalizeAlias` of the old name. That is the alias a repository
-registered without one of its own was given. The new alias is
-`UniqueAlias(NormalizeAlias(new name), repository)`, so it falls back to the
-`owner-name` form, then a counter, only when a different repository holds the new name.
-
-- **A custom alias stays.** Anything else the person chose is theirs.
-- **A change of owner alone, or of case alone, relabels nothing,** because the
-  normalized name does not change.
-- **A merge always moves the alias.** The renamed row goes, so its alias moves to the
-  kept row's alias, custom or not. Where both carry data under one key, the kept
-  row's wins, as its settings do.
+A rename relabels the repository only when its alias is still the one its old
+name gave it, and a merge always moves the renamed row's alias to the kept row.
+Which rename relabels, and to what, is
+[the registry's invariant](../../domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name).
+Where both rows of a merge carry data under one key, the kept row's wins, as its
+settings do.
 
 ### 2. The alias move
 
@@ -236,5 +230,6 @@ records is what keeps it from running twice. It is how
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §1's rule for which rename relabels, and to what, moved to the registry's invariants. | A record keeps the architecture only; the rule is the domain's. |
 | 2026-11-24 | Amended as built: subject state deletes its old record with no tombstone; the direction map is local; edits stamp now and backstop moves keep their stamp; a cursor per store; moves merge as a union; the phone filter is a follow-up. | The build settled what the proposal left open, and the person chose no server change. |
 | 2026-11-24 | Proposed: a rename relabels an alias that is still the old name; the registry records alias moves; the editing device re-keys replicated stores, each device its local ones, and an old alias resolves at read. | A renamed repository kept answering to its old name, and a relabel orphaned everything keyed by the alias. |

@@ -239,6 +239,55 @@ public sealed class SqliteChangeRestoreTests : IDisposable
 
         Assert.Equal(1, outcome.Restored);
         Assert.Equal("Ship the journal", (await goals.GetAsync(kept.Id, Token))?.Title);
+        // The restore wrote into work_goal: the old table, kept unread, still holds the agent's rename.
+        Assert.Contains("Renamed by the agent", await RawTextAsync($"SELECT document FROM goals_goals WHERE id = '{kept.Id}'"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task An_impediment_revision_journalled_while_the_table_was_goals_impediments_restores_into_work_impediment()
+    {
+        // Local ADR 0075 §5: before Goals merged into Work the impediments lived in
+        // goals_impediments, journalled by triggers stamped under journal:goals_impediments.
+        // A revision those wrote is still a step of its change set, and restoring it writes
+        // the impediment into work_impediment.
+        var impediments = new SqliteImpedimentRepository(_temp.Path);
+        var raised = Impediment.Restore(Guid.NewGuid(), "Waiting on review", null, null, null, null, [], [], DateTimeOffset.UtcNow, new DateOnly(2026, 11, 24));
+        using (ChangeContext.Begin(ChangeActor.Person, "raising"))
+        {
+            await impediments.SaveAsync(raised, Token);
+        }
+
+        var agent = await AgentAsync("update_impediment", async () =>
+        {
+            var held = (await impediments.GetAsync(raised.Id, Token))!;
+            held.Rename("Renamed by the agent");
+            await impediments.SaveAsync(held, Token);
+        });
+
+        // The file as a build before the merge left it: the table, its triggers and its
+        // stamps under the old names, the revisions as they were.
+        await RawAsync($"""
+            ALTER TABLE work_impediment RENAME TO goals_impediments;
+            DROP TRIGGER work_impediment_journal_insert;
+            DROP TRIGGER work_impediment_journal_insert_unknown;
+            DROP TRIGGER work_impediment_journal_update;
+            DROP TRIGGER work_impediment_journal_update_unknown;
+            {SqliteJournal.Triggers("goals_impediments", "impediment", ["id", "document", "created_at", "updated_at"])}
+            DELETE FROM schema_stamps WHERE owner IN ('work_impediment', 'journal:work_impediment');
+            INSERT INTO schema_stamps VALUES ('goals_impediments', 'a build before the merge'), ('journal:goals_impediments', 'a build before the merge');
+            """);
+
+        var plan = Assert.IsType<RestorePlan>(await _restore.PlanAsync(agent.Id, Token));
+        var step = Assert.Single(plan.Steps);
+        Assert.Equal("impediment", step.Key.Kind);
+        Assert.Equal(RestoreAction.Revert, step.Action);
+
+        var outcome = await _restore.RestoreAsync(agent.Id, NoOverrides, Token);
+
+        Assert.Equal(1, outcome.Restored);
+        Assert.Equal("Waiting on review", (await impediments.GetAsync(raised.Id, Token))?.Title);
+        // The restore wrote into work_impediment: the old table, kept unread, still holds the agent's rename.
+        Assert.Contains("Renamed by the agent", await RawTextAsync($"SELECT document FROM goals_impediments WHERE id = '{raised.Id}'"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -588,6 +637,15 @@ public sealed class SqliteChangeRestoreTests : IDisposable
 
     /// <summary>Runs <paramref name="sql"/> on the database outside every repository, the
     /// way a fault the restore cannot foresee would reach it.</summary>
+    private async Task<string> RawTextAsync(string sql)
+    {
+        await using var raw = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_tasks.DatabasePath};Pooling=False");
+        await raw.OpenAsync(Token);
+        await using var command = raw.CreateCommand();
+        command.CommandText = sql;
+        return Convert.ToString(await command.ExecuteScalarAsync(Token), System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+    }
+
     private async Task RawAsync(string sql)
     {
         await using var raw = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_tasks.DatabasePath};Pooling=False");

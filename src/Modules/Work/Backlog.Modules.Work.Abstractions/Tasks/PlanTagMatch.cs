@@ -17,10 +17,10 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// compare, so it stays a mismatch.
 /// </para>
 /// <para>
-/// In Abstractions because both readers can reach it there: the rollup builder through
-/// the Tasks module it already reads entries from, and the Tasks list directly. The
-/// Roadmap module references no Tasks project, and does not need to — it holds the slug,
-/// not the entries.
+/// In Abstractions because both readers can reach it there: the plan side's rollup
+/// builder, which already takes its entries as Abstractions' <c>TaskDto</c>, and the
+/// Tasks list directly. The
+/// plan side does not need it — it holds the slug, not the entries.
 /// </para>
 /// </summary>
 public static class PlanTagMatch
@@ -45,9 +45,9 @@ public static class PlanTagMatch
     /// <para>
     /// The third reader of the rule: a goal's attached plan counts what the roadmap item
     /// of that tag gathers (<c>.devbook/domain/work/domain.goal.md#goal-attachment</c>).
-    /// Goals may not reach Tasks, so whoever hands Goals its tasks — the desktop's
+    /// The goal side reads no task code, so whoever hands it its tasks — the desktop's
     /// task source, the Goals view's candidates, the phone's task fold — names the slugs
-    /// with this, and Goals compares slugs alone. While it read only <c>+slug</c>, a
+    /// with this, and the goal side compares slugs alone. While it read only <c>+slug</c>, a
     /// goal counted <c>0/0</c> for an item whose bar listed an entry tagged <c>#slug</c>.
     /// </para>
     /// </summary>

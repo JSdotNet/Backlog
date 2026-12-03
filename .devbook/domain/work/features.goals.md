@@ -28,7 +28,7 @@ flowchart LR
     Header --> StandUp
 ```
 
-Answer "where are my goals, and what is in the way" as one desktop view. **Goals** is the first option of the Goals group in the header, a main view rather than a takeover, so the Devbook still opens beside it. It replaced the [In progress](../sessions/features.md#in-progress-by-task) view and has no board of sessions and pull requests by task. It is offered whether or not the Sessions and Pull requests lists are.
+Answer "where are my goals, and what is in the way" as one desktop view. **Goals** is the first option of the header's view switch, before Tasks, Board and Roadmap, a main view rather than a takeover, so the Devbook still opens beside it. It replaced the [In progress](../sessions/features.md#in-progress-by-task) view and has no board of sessions and pull requests by task. It is offered whether or not the Sessions and Pull requests lists are.
 
 The header holds the [iteration switch](#choosing-the-iteration), the last and next window, such as "12–16 Oct → 19–23 Oct", **New goal**, **Copy** ([copying the stand-up](#copying-the-stand-up)) and **Refresh**.
 

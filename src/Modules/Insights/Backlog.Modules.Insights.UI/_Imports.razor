@@ -1,10 +1,10 @@
-@* Dashboard UI: the surface asks its own module two questions and renders the
+@* Insights UI: the surface asks its own module two questions and renders the
    shared library's metric components. No sibling context appears here, because
-   the dashboard reads what the providers report rather than what another context
+   the Insights view reads what the providers report rather than what another context
    holds.
 
-   Every Backlog.* import is written as @@using global::Backlog.Something, for the
-   same reason the Monitoring project does it. This project's root namespace is
+   Every Backlog.* import is written as @@using global::Backlog.Something, the
+   precedent Sync UI follows. This project's root namespace is
    Backlog.Modules.Insights.UI and the Razor generator emits these directives
    inside that namespace without a global:: prefix, so a bare "Backlog" would bind
    to Backlog.Modules the moment anything in this project's reference closure

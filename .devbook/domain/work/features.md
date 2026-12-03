@@ -796,7 +796,7 @@ several are:
 
 - the task views;
 - In progress;
-- the Dashboard;
+- Insights;
 - the session list;
 - the pull requests list.
 
@@ -1004,7 +1004,7 @@ related: [.devbook/domain/calendar/features.md#calendar-view, .devbook/domain/ca
 
 The [Calendar](../calendar/features.md#calendar-view) is a surface of its own, and the
 tasks are its Tasks layer (local ADR 0056). The Calendar reads them through a port it
-owns, which an adapter answers over Tasks' published contract, so Tasks registers
+owns, which an adapter answers over Work's published task contract, so Work registers
 nothing for the Calendar. The layer lays out each task with a
 [Due Date](domain.md#due-date) in the range, within the repository scope. The Tasks
 filter bar does not narrow it, and the open task and the selection stay in Tasks. The
@@ -1023,7 +1023,7 @@ due date is not on the Calendar, and gets one in Tasks.
 
 The [planned hours](../calendar/features.md#planned-hours) on a day are the task's
 [Planned Hours](domain.md#planned-hours). Every change the layer makes, a due date or
-an hours figure, goes through Tasks' published contract, as the task's own editor makes
+an hours figure, goes through Work's published task contract, as the task's own editor makes
 it.
 
 ## Prompt features
@@ -1845,7 +1845,7 @@ either returns to the roadmap.
 Escape does not leave the roadmap: it puts a grabbed bar back and dismisses the
 planning dialogs. Pressed in the chart with no grab or gesture to cancel, it
 [releases a pinned trace](requirements.md#requirement-escape-releases-a-pin-once-nothing-is-grabbed).
-A narrower window never closes it. Opening the Dashboard, Tools,
+A narrower window never closes it. Opening Insights, Tools,
 the session list or the pull requests list from it and closing them again returns
 to it. A roadmap left open from before the view switch reopens as the roadmap
 view.

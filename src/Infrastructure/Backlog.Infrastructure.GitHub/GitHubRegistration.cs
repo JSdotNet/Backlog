@@ -66,7 +66,7 @@ public static class GitHubRegistration
         services.AddSingleton<IGitHubClient>(sp => new GitHubClient(sp.GetRequiredService<ResolvingGitHubTransport>(), sp.GetService<TimeProvider>()));
         services.AddSingleton<ICopilotUsageClient>(sp => new CopilotUsageClient(sp.GetRequiredService<ResolvingGitHubTransport>()));
 
-        // The three clients the dashboard reads. Identity is shared by the other
+        // The three clients the Insights view reads. Identity is shared by the other
         // two: the activity client filters to the signed-in author, and the billing
         // client chooses between the user and organization endpoints by the same
         // login, so neither needs a setting for it.

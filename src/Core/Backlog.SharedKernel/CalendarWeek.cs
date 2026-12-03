@@ -2,7 +2,7 @@ namespace Backlog.SharedKernel;
 
 /// <summary>
 /// The calendar week, Monday first — the week <see cref="WorkingHours.Week"/> reads in,
-/// and the one the dashboard, the roadmap, iterations and the phone's goal page each
+/// and the one the Insights view, the roadmap, iterations and the phone's goal page each
 /// bucket by.
 /// <para>
 /// In the kernel so the Monday is worked out once: each of those contexts used to carry

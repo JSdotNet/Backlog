@@ -109,7 +109,7 @@ public interface IGitHubBillingClient
 /// <para>
 /// One login per identity this machine holds: whoever <c>gh</c> is signed in as,
 /// and every account configured on the Accounts tab. A person with two GitHub
-/// accounts has two Copilot bills, and the figure the dashboard shows is their
+/// accounts has two Copilot bills, and the figure the Insights view shows is their
 /// sum. Each login's search is the two-endpoint one above, and a
 /// <c>users/{login}</c> path binds to that login's own credential and endpoint
 /// through the transport, so a second account on another host is read there.
@@ -277,7 +277,7 @@ public sealed class GitHubBillingClient(
         CancellationToken cancellationToken)
     {
         // A single day of a month is a different report from the month, and not
-        // one the dashboard asks for; it goes straight to GitHub rather than
+        // one the Insights view asks for; it goes straight to GitHub rather than
         // teaching the cache a second shape.
         var settled = day is null && months is not null && IsSettled(year, month);
 

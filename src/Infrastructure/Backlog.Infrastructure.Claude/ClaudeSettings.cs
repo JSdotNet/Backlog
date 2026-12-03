@@ -22,7 +22,7 @@ public sealed record ClaudeSettings
     [JsonIgnore]
     public bool IsConfigured => Accounts.Any(account => account.IsConfigured);
 
-    /// <summary>The accounts the dashboard can read a personal figure from: a key
+    /// <summary>The accounts the Insights view can read a personal figure from: a key
     /// and an actor each.</summary>
     [JsonIgnore]
     public IReadOnlyList<ClaudeAccount> ReportingAccounts => [.. Accounts.Where(account => account.CanReportSpend)];

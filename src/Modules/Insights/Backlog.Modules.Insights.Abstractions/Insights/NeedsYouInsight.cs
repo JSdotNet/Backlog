@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Insights.Abstractions.Insights;
 
 /// <summary>
-/// The dashboard tab a Needs-you item opens.
+/// The Insights tab a Needs-you item opens.
 /// </summary>
 /// <remarks>
 /// The members name the tabs that hold a Needs-you source, and only those: an item can
@@ -43,7 +43,7 @@ public enum NeedsYouRule
 }
 
 /// <summary>
-/// One thing on the dashboard that needs the person: what it is, one line on why, and
+/// One thing on the Insights view that needs the person: what it is, one line on why, and
 /// the tab that shows it.
 /// </summary>
 /// <param name="Rule">The rule that raised it.</param>
@@ -52,7 +52,7 @@ public enum NeedsYouRule
 /// <param name="Tab">The tab it links to.</param>
 public sealed record NeedsYouItem(NeedsYouRule Rule, string Title, string Detail, NeedsYouTab Tab)
 {
-    /// <summary>The tab's id as the dashboard pane names it — <c>dashboard-devbook</c>,
+    /// <summary>The tab's id as the Insights pane names it — <c>dashboard-devbook</c>,
     /// <c>dashboard-tasks</c>, <c>dashboard-cost</c>, <c>dashboard-productivity</c>.</summary>
     public string TabId => "dashboard-" + Tab.ToString().ToLowerInvariant();
 

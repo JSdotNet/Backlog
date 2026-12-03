@@ -318,7 +318,7 @@ public sealed class TaskViewProjection : IDisposable
 
     /// <summary>
     /// The task the phone creates: a new version-7 id, the typed title, and the
-    /// Tasks module's defaults for a new entry — a <c>task</c>, <c>draft</c>,
+    /// Work module's defaults for a new entry — a <c>task</c>, <c>draft</c>,
     /// <c>medium</c> — picked for <paramref name="today"/>, because adding it here
     /// is picking it, and ranked <paramref name="order"/>. Everything else is
     /// empty: the body, the repositories and the schedule are the desktop's to

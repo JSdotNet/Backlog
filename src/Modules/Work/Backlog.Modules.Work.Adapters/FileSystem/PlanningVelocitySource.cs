@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Roadmap's <see cref="IPlanningVelocitySettings"/> from the per-device
+/// Answers Work's <see cref="IPlanningVelocitySettings"/> from the per-device
 /// settings file.
 /// <para>
 /// A pass-through, and it exists for the boundary rather than for the logic: the

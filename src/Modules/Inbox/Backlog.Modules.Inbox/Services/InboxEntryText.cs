@@ -10,7 +10,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// An inbox item as backlog entry text (local ADR 0074 §3): the title line, the metadata
 /// line and the body an item routed to the backlog becomes, and the comment a capture
 /// merged into a task leaves. The Inbox decides what its item says as work; it writes
-/// that in Tasks' published grammar (local ADR 0002, ADR 0007) through Tasks' own token
+/// that in Work's published grammar (local ADR 0002, ADR 0007) through Work's own token
 /// and prose writers, so a spelling only the grammar knows is never repeated here.
 /// <para>
 /// One entry per repository. The Tasks vocabulary lets an entry name several
@@ -53,7 +53,7 @@ public static partial class InboxEntryText
     /// The type word is the request's entry type, <c>task</c> when it names
     /// none. The captures attached to the item — archived as its duplicates —
     /// go ahead of the notes, one line each with their title and link, through
-    /// Tasks' prose writer as the sibling lines do.
+    /// Work's prose writer as the sibling lines do.
     /// </para>
     /// <para>
     /// A due date and a My Day date on the request become the <c>due:</c> and
@@ -111,7 +111,7 @@ public static partial class InboxEntryText
         if (request.CompletedOn is { } completedOn) text.Append(" `completed:").Append(EntryTextParser.DateToken(completedOn)).Append('`');
 
         // Waiting for: who the entry waits on and the follow-up day, through
-        // Tasks' own token writer so the spelling is the one its parser reads.
+        // Work's own token writer so the spelling is the one its parser reads.
         if (request.WaitingFor is { } waitingFor && WaitingFor.From(waitingFor.Who, waitingFor.FollowUpOn) is { } waiting)
         {
             foreach (var token in EntryTextParser.WaitingForTokens(waiting)) text.Append(" `").Append(token).Append('`');
@@ -121,7 +121,7 @@ public static partial class InboxEntryText
 
         // Ahead of the person's notes rather than after them: notes ending in an
         // open fence or a `##` chapter would otherwise swallow the lines, as
-        // fenced text or as a sub-item's note. And through Tasks' own prose
+        // fenced text or as a sub-item's note. And through Work's own prose
         // writer, so nothing a title carries can make one a heading, a step or
         // a fence.
         if (siblings.Count > 0)
@@ -153,7 +153,7 @@ public static partial class InboxEntryText
             text.Append('\n').Append("Source: ").Append(request.SourceUrl.Trim()).Append('\n');
         }
 
-        // The attachment through Tasks' own writer rather than a token spelled
+        // The attachment through Work's own writer rather than a token spelled
         // here: how a path is written on the metadata line is the grammar's
         // business, and a workspace under "My Documents" has spaces in it.
         return Attachment.From(request.AttachmentPath) is { } attachment
@@ -185,7 +185,7 @@ public static partial class InboxEntryText
     /// then its notes after a blank line — the order the merge promises. The
     /// title is one line, every whitespace run in it one space, as
     /// <see cref="Compose"/> writes a routed entry's; the notes go as they were
-    /// captured, and Tasks' comment rule decides whether they can be prose.
+    /// captured, and Work's comment rule decides whether they can be prose.
     /// </summary>
     public static string MergeComment(InboxMergeRequestDto request)
     {

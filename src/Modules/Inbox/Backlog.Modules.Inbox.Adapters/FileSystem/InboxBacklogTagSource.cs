@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IBacklogTagSource"/> port over Tasks'
+/// Answers the Inbox's <see cref="IBacklogTagSource"/> port over Work's
 /// published <see cref="ITaskItems"/>: the words the backlog already files
 /// entries under, so the Inbox's picker can offer them.
 /// <para>

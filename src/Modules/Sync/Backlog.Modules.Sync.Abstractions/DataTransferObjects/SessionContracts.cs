@@ -239,7 +239,7 @@ public sealed record LimitHitRecord(
 /// and the reason these two may cross it at all. They travel because the reading
 /// device cannot compute them: utilisation is folded out of a transcript's body,
 /// and the transcript stays home. Without these a session from another machine is
-/// a row the Dashboard can count and cannot measure, and its machine reads as
+/// a row Insights can count and cannot measure, and its machine reads as
 /// having done nothing all week.
 /// </para>
 /// <para>

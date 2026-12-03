@@ -7,7 +7,7 @@ namespace Backlog.SharedKernel;
 /// <remarks>
 /// <para>
 /// Presentation only, as <see cref="WorkingHours"/> is: nothing here changes a figure.
-/// It decides where the dashboard cuts a week — the columns of its weekly charts and
+/// It decides where the Insights view cuts a week — the columns of its weekly charts and
 /// the seven days of its hour grids run from one reset to the next rather than from a
 /// calendar Monday — so a week on screen is the week the allowance is spent in.
 /// </para>
@@ -15,7 +15,7 @@ namespace Backlog.SharedKernel;
 /// Local rather than UTC, because the reset is a fact the person reads off the
 /// assistant's own usage screen in their own clock ("Resets Mon 2:00 PM"), and a
 /// setting that asked them to convert it would be asking them to do the one
-/// arithmetic that is most often done wrong. The dashboard converts on the way in.
+/// arithmetic that is most often done wrong. The Insights view converts on the way in.
 /// </para>
 /// </remarks>
 /// <param name="Day">The day of the week the allowance resets on.</param>
@@ -52,20 +52,20 @@ public sealed record UsageWeekReset(DayOfWeek Day, TimeOnly Time)
 /// allowance resets on its own clock.
 /// </summary>
 /// <param name="Id">A short generated token that never changes, so renaming a reset
-/// does not move the dashboard's choice off it.</param>
+/// does not move the Insights view's choice off it.</param>
 /// <param name="Name">What the person calls it — "Work", "Personal".</param>
 /// <param name="Reset">When it resets.</param>
 public sealed record NamedUsageReset(string Id, string Name, UsageWeekReset Reset)
 {
     /// <summary>The longest name a reset can have: enough for an account's label,
-    /// short enough for the dashboard's picker.</summary>
+    /// short enough for the Insights view's picker.</summary>
     public const int MaxNameLength = 40;
 }
 
 /// <summary>
 /// The person's own answers to when their weekly allowances reset, kept beside the
-/// app's other per-user choices, and which of them cuts the dashboard's weeks. Empty
-/// when they have not said, in which case the dashboard falls back to what the
+/// app's other per-user choices, and which of them cuts the Insights view's weeks. Empty
+/// when they have not said, in which case the Insights view falls back to what the
 /// assistant's own records let it detect, and past that to calendar weeks.
 /// </summary>
 /// <remarks>
@@ -81,7 +81,7 @@ public interface IUsageResetSettings
     /// <summary>The named resets, in the order the person added them.</summary>
     IReadOnlyList<NamedUsageReset> Resets { get; }
 
-    /// <summary>The reset that cuts the dashboard's weeks: the stored choice when it
+    /// <summary>The reset that cuts the Insights view's weeks: the stored choice when it
     /// names an entry, else the first entry, else null.</summary>
     NamedUsageReset? Selected { get; }
 
@@ -102,6 +102,6 @@ public interface IUsageResetSettings
     /// to the first remaining reset; removing the last lets detection take over.</summary>
     string? Remove(string id);
 
-    /// <summary>Chooses the reset that cuts the dashboard's weeks.</summary>
+    /// <summary>Chooses the reset that cuts the Insights view's weeks.</summary>
     string? Select(string id);
 }

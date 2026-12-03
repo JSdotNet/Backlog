@@ -42,7 +42,7 @@ public sealed record TaskFollowUpRequest(GatedEntry Gated, string Text, Guid Not
 /// <para>
 /// A port of its own rather than an <see cref="ITaskItems"/> member, so the many hosts and
 /// test doubles of that port stay untouched. Called by the Sessions adapter, which sees
-/// this project and never the Tasks module itself.
+/// this project and never the Work module itself.
 /// </para>
 /// </summary>
 public interface ITaskFollowUps

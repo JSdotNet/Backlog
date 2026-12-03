@@ -30,7 +30,7 @@
     </Story>
 
     <Story Name="A strip narrower than its tabs"
-           Description="Tabs wider than the space they are given, as the Technology page's are at phone width. The first strip scrolls on its own; the second scrolls the row around the tabs and a link beside them, as the dashboard's and the tools pane's do. Either way a tab the arrows, Home or End move to is scrolled wholly into view — never left cut off at the edge."
+           Description="Tabs wider than the space they are given, as the Technology page's are at phone width. The first strip scrolls on its own; the second scrolls the row around the tabs and a link beside them, as the Insights view's and the tools pane's do. Either way a tab the arrows, Home or End move to is scrolled wholly into view — never left cut off at the edge."
            Code="@ScrollingTabsCode">
         <div class="sb-scrolling-tabs">
             <Tabs ActiveId="@_activeScrolling"
@@ -127,7 +127,7 @@ Type into both fields below, switch tabs, and come back: the kept panel's field 
     <Story Name="A panel rendered before it is opened"
            Description="Eager renders a panel's body with the strip, hidden while another tab is active, so whatever the body starts when it renders — a fetch, a count another part of the page reads — starts when the strip appears rather than on the first visit. Once rendered it stays, as a kept-alive body does.
 
-The dashboard uses it so every part fetches as the pane opens, the way it did under folds, and the Devbook tab can show its count before the tab is opened. The field in the second panel below exists before you open it."
+The Insights view uses it so every part fetches as the pane opens, the way it did under folds, and the Devbook tab can show its count before the tab is opened. The field in the second panel below exists before you open it."
            Code="@EagerTabsCode">
         <Tabs ActiveId="@_activeEager"
               ActiveIdChanged="id => _activeEager = id"

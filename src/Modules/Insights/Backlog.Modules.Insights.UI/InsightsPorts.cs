@@ -3,7 +3,7 @@ using Backlog.Modules.Insights.Abstractions.Services;
 namespace Backlog.Modules.Insights.UI;
 
 /// <summary>
-/// The seven insights the dashboard's tabs draw from, handed to
+/// The seven insights the Insights view's tabs draw from, handed to
 /// <see cref="InsightsAiContentSource"/> as one thing.
 /// </summary>
 /// <remarks>

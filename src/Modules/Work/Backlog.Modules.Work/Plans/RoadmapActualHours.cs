@@ -6,17 +6,17 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Plans;
 
 /// <summary>
-/// Answers Roadmap Planning's <see cref="IRoadmapActualHours"/> out of the Sessions
+/// Answers Work's <see cref="IRoadmapActualHours"/> out of the Sessions
 /// context's agent activity: the person's working stretches, built per session from
 /// their own turns, joined so time two sessions shared counts once, cut where a working
 /// day starts at 04:00 local and summed per date (ADR 0019 §6).
 /// <para>
 /// The join lives here because only an adapter may see both, the reason
 /// <see cref="RoadmapItemRollupService"/> lives here. It asks the same
-/// <see cref="IAgentActivitySource"/> the dashboard's activity grid asks — the merged
+/// <see cref="IAgentActivitySource"/> the Insights activity grid asks — the merged
 /// one, which folds this machine's transcripts through the activity cache and adds the
 /// records replicated from paired devices — so the two surfaces read one record.
-/// <see cref="WorkingStretches"/> draws the stretches, and the Dashboard's hours worked
+/// <see cref="WorkingStretches"/> draws the stretches, and the Insights view's hours worked
 /// draws the same ones. Agent and subagent time with no human turn behind it counts
 /// nothing: on Tue 29 Sept 2026 agent-active time read 13.1 hours, most of them
 /// overnight subagents of one orchestrating session.
@@ -28,7 +28,7 @@ namespace Backlog.Modules.Work.Plans;
 /// </para>
 /// <para>
 /// Local dates are the clock's <see cref="TimeProvider.LocalTimeZone"/>, which is the
-/// zone the dashboard's grid cuts its hours in. A date is a working day, from 04:00 local
+/// zone the Insights grid cuts its hours in. A date is a working day, from 04:00 local
 /// to 04:00 the next morning (<see cref="WorkingStretches.DayStartsAt"/>), so the one the
 /// clocks go back in counts twenty-five hours and the one they go forward in twenty-three.
 /// </para>

@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// Tasks' <see cref="IBrainAreaNames"/>, answered from the Brain's folder: the areas
+/// Work's <see cref="IBrainAreaNames"/>, answered from the Brain's folder: the areas
 /// it shows, declared then discovered (<see cref="IBrainFolderSource.Areas"/>), by
 /// name. No Brain composed, no Brain set, or a folder that is not there, is no area
 /// to suggest.

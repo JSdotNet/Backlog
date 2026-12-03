@@ -25,7 +25,7 @@ public sealed record HoursWorkedDay(DateOnly Date, TimeSpan Inside, TimeSpan Out
 /// A window of dates in the signature, on <see cref="IPlanProgressSource"/>'s pattern:
 /// what is read is the person's working stretches, and a stretch is only whole when the
 /// turns before the window are read too, so the adapter decides how far back to look.
-/// The stretches are the ones Roadmap Planning counts its actual hours from, so a date's
+/// The stretches are the ones Work counts a plan's actual hours from, so a date's
 /// inside and outside hours always add up to the figure on the roadmap's head.
 /// </para>
 /// <para>

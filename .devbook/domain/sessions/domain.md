@@ -1928,9 +1928,9 @@ related: [.devbook/domain/sessions/features.md#say-how-much-was-left-out, .devbo
 ```
 
 How far back a reading since a horizon is promised to reach on every source: 26
-weeks, the longest period the Dashboard offers.
+weeks, the longest period Insights offers.
 
-The Dashboard's longest window and this promise move together. A longer window
+Insights' longest window and this promise move together. A longer window
 would show figures for weeks no source was asked to keep, and a 26-week window has no earlier 26 weeks to compare
 with.
 

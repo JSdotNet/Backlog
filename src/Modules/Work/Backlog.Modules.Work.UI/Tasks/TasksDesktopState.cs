@@ -116,8 +116,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// host that composes no Sessions record. See <see cref="ReadSessionStatesAsync"/>.</summary>
     private readonly ILinkedSessionStates? _sessionStates;
 
-    /// <summary>Where the pull requests a task links to are read and merged: Repository
-    /// Management's contract, through Tasks' own port (local ADR 0042 §4), so the task
+    /// <summary>Where the pull requests a task links to are read and merged:
+    /// Repositories' contract, through Work's own port (local ADR 0042 §4), so the task
     /// list shares the one cache every other reader of a pull request reads. Null in a
     /// list built with none, as <see cref="_sessionStates"/> is: nothing is read, kept or
     /// acted on, and the badges draw with no state. See <see cref="ReadPullRequestsAsync"/>.</summary>
@@ -534,7 +534,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The roadmap item tags the plan carries, offered in the tag picker beside the
     /// tags the backlog itself uses.
     /// <para>
-    /// Read from Roadmap Planning through the module's own port, not from the entries:
+    /// Read from the plan through the module's own port, not from the entries:
     /// a tag planned but not yet filed against anything is exactly the one worth
     /// offering, so a person can point an entry at planned work before any entry does.
     /// Held here rather than fetched per keystroke because the picker asks for it every
@@ -544,7 +544,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public IReadOnlyList<string> RoadmapTags { get; private set; } = [];
 
     /// <summary>
-    /// The plan changed — an item planned, retagged or removed in Roadmap Planning,
+    /// The plan changed — an item planned, retagged or removed on the plan,
     /// which writes no task and so sets off no reload of the list. The tags are read
     /// again and the change announced, so the Goals view's attach search and the tag
     /// picker offer planned work without a reload.
@@ -5166,8 +5166,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// issue beside it, or the sync that asked.
     /// </para>
     /// <para>
-    /// One read of them together, fresh — a person asked — through Repository
-    /// Management's contract. Onto the row the list holds when it comes back, as
+    /// One read of them together, fresh — a person asked — through
+    /// Repositories' contract. Onto the row the list holds when it comes back, as
     /// <see cref="ReadDuePullRequestsAsync"/> does: a read written onto a row a reload
     /// replaced is lost to the screen, and still counts as the latest read of its
     /// pull request — enough to make the background check drop its own answer.
@@ -5549,7 +5549,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="SettledFinishes"/>.</summary>
     private Dictionary<(string Repository, int Number), HashSet<Guid>>? _settledFinishes;
 
-    /// <summary>What one read of a pull request found: its state, its status in Tasks'
+    /// <summary>What one read of a pull request found: its state, its status in Work's
     /// words, and the branch it merges into beside the repository's default branch — so
     /// a merge can finish its entry whether or not the status itself could be read.</summary>
     private readonly record struct PullRequestRead(
@@ -7723,7 +7723,7 @@ public sealed class EntryRow
         new Dictionary<EntryPullRequestLink, LinkedPullRequestState>();
 
     /// <summary>
-    /// Last known status of each recorded pull request, in Tasks' words — the verdict
+    /// Last known status of each recorded pull request, in Work's words — the verdict
     /// Repositories gives it, its checks, its review, whether GitHub is
     /// holding it for auto-merge, and the merge the row may offer. Read in the same
     /// answer as <see cref="PullRequestStates"/>, so the two always agree. Not

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Insights.Extensions;
 
 /// <summary>
 /// The module's composition root. A host calls this once and gets both halves of
-/// the dashboard; it never registers a derivation itself.
+/// the Insights view; it never registers a derivation itself.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,7 +20,7 @@ namespace Backlog.Modules.Insights.Extensions;
 /// </para>
 /// <para>
 /// Every service here is scoped rather than singletons, and that is what makes the
-/// session cache a session cache: a scope is one dashboard being open, so closing
+/// session cache a session cache: a scope is one Insights view being open, so closing
 /// it drops what was fetched and opening it again asks afresh. As singletons they
 /// would hold a quarter's figures for the lifetime of the app with no way to get
 /// current ones but a restart.

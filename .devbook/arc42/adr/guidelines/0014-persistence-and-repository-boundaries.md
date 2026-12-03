@@ -43,10 +43,10 @@ migration at startup is prohibited.
   for that context's tables. `Backlog.Infrastructure.Sqlite` holds only what knows no
   context — the file, its open and pool, the schema stamp, the bootstrap runner and the
   change journal.
-- **Six modules persist in that one database, and each owns its own tables.** Work owns
-  `tasks` and `work_plan`; Inbox `inbox_items`, `inbox_lists`, `inbox_groups` and their
-  attachment and capture tables; Events `events_knowledge_events` and `events_series`;
-  Goals `goals_goals` and `goals_impediments`; Notifications `notifications`; Sessions
+- **Five modules persist in that one database, and each owns its own tables.** Work owns
+  `tasks`, `work_plan`, `work_goal` and `work_impediment` (local ADR 0075 §5); Inbox
+  `inbox_items`, `inbox_lists`, `inbox_groups` and their attachment and capture tables;
+  Events `events_knowledge_events` and `events_series`; Notifications `notifications`; Sessions
   its session-request, schedule, question and usage tables. No adapter reads, writes or
   creates another module's table, and each runs only its own bootstrap DDL, which is
   what keeps "persistence belongs to the module that owns the data" true of a shared

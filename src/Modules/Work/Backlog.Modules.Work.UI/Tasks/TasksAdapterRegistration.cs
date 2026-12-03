@@ -6,12 +6,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// Wires the adapters that answer Tasks' workspace-facing ports.
+/// Wires the adapters that answer Work's workspace-facing task ports.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Separate from <c>AddTasksModule()</c> on purpose, the same split the
-/// Dashboard makes with <c>AddInsightsAdapters()</c>. That call brings the use
+/// Insights module makes with <c>AddInsightsAdapters()</c>. That call brings the use
 /// cases; this one decides which providers are behind their ports, which is the
 /// host's choice — and a test replaces this call rather than having to unpick it.
 /// </para>
@@ -44,7 +44,7 @@ public static class TasksAdapterRegistration
 }
 
 /// <summary>
-/// Wires Tasks' answer to <see cref="IAiContentSource"/>.
+/// Wires the task list's answer to <see cref="IAiContentSource"/>.
 /// </summary>
 /// <remarks>
 /// <para>

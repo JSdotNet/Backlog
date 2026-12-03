@@ -27,12 +27,10 @@ public enum RollupOrigin
 /// <summary>
 /// How far along a gathered thing is, in the roadmap's own words.
 /// <para>
-/// Roadmap's vocabulary and not the backlog's, deliberately. The four members read
-/// like the backlog's statuses because they describe the same journey, but this
-/// context may not reference the module that owns that journey
-/// (<c>ModuleBoundaryTests.A_module_never_references_another_module</c>), and a
-/// timeline that coloured its steps by another module's enum would be reading a
-/// vocabulary it has no say in. The translation happens once, in the one adapter
+/// The plan side's vocabulary and not the backlog's, deliberately. The four members read
+/// like the backlog's statuses because they describe the same journey, but the plan
+/// side keeps its own words for it, and a timeline that coloured its steps by the
+/// task side's enum would be reading a vocabulary it has no say in. The translation happens once, in the one adapter
 /// allowed to see both.
 /// </para>
 /// <para>

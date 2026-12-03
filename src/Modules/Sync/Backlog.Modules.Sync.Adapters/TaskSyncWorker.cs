@@ -196,7 +196,7 @@ public sealed partial class TaskSyncWorker : IDisposable
     /// a cycle <see cref="ChangeSettleDelay"/> later rather than on the next
     /// tick; when absent, the loop is the five-minute schedule and the button,
     /// exactly as before.</param>
-    /// <param name="roadmap">Roadmap's replication port, for its local-change notice
+    /// <param name="roadmap">Work's plan replication port, for its local-change notice
     /// only: a plan saved or a pace set here is pushed after the same settle delay a
     /// task write is (local ADR 0018). Null on a head without a roadmap.</param>
     /// <param name="github">The GitHub settings replication port, for its

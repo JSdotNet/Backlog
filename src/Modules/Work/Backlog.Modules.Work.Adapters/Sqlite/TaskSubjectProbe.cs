@@ -8,7 +8,7 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// The Tasks context's answer to the startup probe (<see cref="INotificationSubjectProbe"/>):
+/// The Work context's answer to the startup probe (<see cref="INotificationSubjectProbe"/>):
 /// a task a notification is about still lives while its row is there, not deleted, and not
 /// Done or Archived. A task ended while the app was closed — ticked on the phone and merged
 /// in before anything wrote it here, say — is caught this way. Read from the task store, so

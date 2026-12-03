@@ -5,7 +5,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Dashboard's <see cref="IHoursWorkedSource"/> out of the Sessions
+/// Answers Insights' <see cref="IHoursWorkedSource"/> out of the Sessions
 /// context's agent activity: the person's working stretches on each local date, split
 /// into the time inside that date's office hours and the time outside them, beside the
 /// date's planned hours (local ADR 0019, §7).

@@ -41,7 +41,7 @@ public static class SessionsSurfaceRegistration
     public const string ScheduleKey = "schedule";
 
     /// <summary>The session list's place among the takeovers: after the Inbox and the
-    /// Devbook, after Goals in the header's Goals group.</summary>
+    /// Devbook, first in the header's Sessions group.</summary>
     public const int Order = 30;
 
     public static IServiceCollection AddSessionsSurface(this IServiceCollection services)

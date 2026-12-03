@@ -19,8 +19,8 @@ namespace Backlog.Modules.Sessions.Abstractions;
 /// from one session to the next was working between them.
 /// </para>
 /// <para>
-/// Published with the activity it reads, because two contexts count it: Roadmap
-/// Planning's actual hours (<c>RoadmapActualHours</c>, in Work) and the Dashboard's
+/// Published with the activity it reads, because two contexts count it: Work's
+/// plan actual hours (<c>RoadmapActualHours</c>) and Insights'
 /// hours worked (in Insights' adapters) both count these same stretches, so a date's hours inside
 /// and outside office hours always add up to the figure on the roadmap's head.
 /// </para>
@@ -233,7 +233,7 @@ public static class WorkingStretches
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instant, zone).DateTime - DayStartsAt);
 
     /// <summary>The instant a working day begins at, <see cref="DayStartsAt"/> on its
-    /// date, the way the dashboard's grid turns a local cell back into an instant.</summary>
+    /// date, the way the Insights view's grid turns a local cell back into an instant.</summary>
     public static DateTimeOffset StartOf(DateOnly date, TimeZoneInfo zone)
     {
         var local = date.ToDateTime(TimeOnly.FromTimeSpan(DayStartsAt));

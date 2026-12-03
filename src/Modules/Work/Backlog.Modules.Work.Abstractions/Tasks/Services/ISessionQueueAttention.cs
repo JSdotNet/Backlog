@@ -2,7 +2,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 /// <summary>
 /// One question a session is waiting on the person for, as the docked session queue's
-/// <b>Needs you</b> group lists it (local ADR 0072 §6, local ADR 0041). Tasks' own copy of
+/// <b>Needs you</b> group lists it (local ADR 0072 §6, local ADR 0041). Work's own copy of
 /// the Sessions context's waiting question, for the reason
 /// <see cref="EntrySessionRequestState"/> is one: a screen asks its own module.
 /// </summary>

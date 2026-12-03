@@ -100,10 +100,19 @@ public sealed class PlanSectionsTests
         Assert.Equal(["prompt · 5 pt", "prompt · 3 pt"], pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-meta']").Select(Text));
         Assert.Equal(["Ready", "Ready"], pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-state']").Select(Text));
 
-        // Later is two lines, its lists shut.
-        var later = pane.Find("[data-testid='plan-section-later']");
-        Assert.Empty(later.QuerySelectorAll("[data-testid='plan-section-row']"));
+        // Later's waiting entries read open, by wave; its done list is shut.
         Assert.Equal("3 waiting — next to unlock: #20 when #14 and #17 land", Text(pane.Find("[data-testid='plan-later-waiting']")));
+        Assert.Equal("true", pane.Find("[data-testid='plan-later-waiting']").GetAttribute("aria-expanded"));
+        Assert.Equal(
+            ["Wave 1 · 1 waiting", "Wave 2 · 1 waiting · 2 pts", "Wave 3 · 1 waiting · 1 pt"],
+            pane.FindAll("[data-testid='plan-later-wave-heading']").Select(Text));
+        Assert.Equal(
+            ["22 - Sketch the recovery flow +zta", "20 - Sign out a revoked device +zta", "21 - Report revoked devices +zta"],
+            Titles(pane, "plan-section-later"));
+        Assert.Equal(
+            ["prompt", "prompt · 2 pt · after #14, #17", "prompt · 1 pt · after #20"],
+            pane.FindAll("[data-testid='plan-section-later'] [data-testid='plan-section-row-meta']").Select(Text));
+        Assert.Empty(pane.FindAll("[data-testid='plan-section-later'] [data-testid='plan-section-row'][data-section='Done']"));
         Assert.Equal("1 done", Text(pane.Find("[data-testid='plan-later-done']")));
     }
 
@@ -168,21 +177,23 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task Each_Later_line_opens_its_list()
+    public async Task The_unlock_line_folds_the_waves_and_the_done_line_opens_its_list()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
 
         pane.Find("[data-testid='plan-later-waiting']").Click();
 
-        pane.WaitForAssertion(() => Assert.Equal(
-            ["20 - Sign out a revoked device +zta", "21 - Report revoked devices +zta", "22 - Sketch the recovery flow +zta"],
-            Titles(pane, "plan-section-later")));
-        Assert.Equal("true", pane.Find("[data-testid='plan-later-waiting']").GetAttribute("aria-expanded"));
+        pane.WaitForAssertion(() => Assert.Empty(Titles(pane, "plan-section-later")));
+        Assert.Equal("false", pane.Find("[data-testid='plan-later-waiting']").GetAttribute("aria-expanded"));
 
         pane.Find("[data-testid='plan-later-done']").Click();
 
         pane.WaitForAssertion(() => Assert.Equal(["13 - Seed the keys +zta"], Titles(pane, "plan-section-later")));
+
+        pane.Find("[data-testid='plan-later-waiting']").Click();
+
+        pane.WaitForAssertion(() => Assert.Equal(4, Titles(pane, "plan-section-later").Count));
     }
 
     [Fact]
@@ -250,7 +261,7 @@ public sealed class PlanSectionsTests
 
         pane.WaitForAssertion(() =>
         {
-            var done = pane.Find("[data-testid='plan-section-later'] [data-testid='plan-section-row-state']");
+            var done = pane.Find("[data-testid='plan-section-later'] [data-section='Done'] [data-testid='plan-section-row-state']");
             Assert.Equal("Done", Text(done));
             Assert.Contains("plan-sections__row-state--done", done.ClassList);
         });
@@ -286,6 +297,9 @@ public sealed class PlanSectionsTests
         var more = linked.QuerySelector("[data-testid='plan-row-work-more']")!;
         Assert.Equal("+2", Text(more));
         Assert.Equal("#2155, #2150 merged", more.GetAttribute("title"));
+
+        // Its state as a chip beside the number; one no read has said wears none.
+        Assert.Equal("Open", Text(linked.QuerySelector("[data-testid='plan-row-pull-request-state']")!));
 
         // Beside the row button, never inside it.
         Assert.Null(linked.QuerySelector("[data-testid='plan-section-row-open'] [data-testid='plan-row-pull-request']"));
@@ -356,9 +370,7 @@ public sealed class PlanSectionsTests
         Assert.Equal(["4 - Revoke a device +zta", "6 - Check the audit log +zta"], Titles(pane, "plan-section-next"));
         Assert.Equal("1 waiting — next to unlock: #5 when #4 lands", Text(pane.Find("[data-testid='plan-later-waiting']")));
 
-        pane.Find("[data-testid='plan-later-waiting']").Click();
-
-        pane.WaitForAssertion(() => Assert.Equal(["5 - Sign in on a revoked device +zta"], Titles(pane, "plan-section-later")));
+        Assert.Equal(["5 - Sign in on a revoked device +zta"], Titles(pane, "plan-section-later"));
         Assert.Equal(["Left for you"], pane.FindAll("[data-testid='plan-section-later'] [data-testid='plan-section-row-state']").Select(Text));
     }
 

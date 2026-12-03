@@ -8,9 +8,9 @@
            Guidelines="@Rules">
 
     <Story Name="Desktop header navigation"
-           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the Devbook toggle, then the Goals group and the other takeovers. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox and the Devbook are standalone toggles, and each takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the Devbook as it closes the other takeovers, but stays with the Inbox's own keys. The Goals group is led by Goals, a view that summarises the two lists after it; Sessions and Pull requests are one context's two lists, fused with it. Goals is always offered, whether or not those two lists are. Insights and Tools stand loose.
+           Description="The desktop header's nav, left to right: the Inbox toggle, the view switch, the Devbook toggle, then the Sessions group and the other takeovers. The view switch is a fused ButtonGroup of ToggleButtons with exactly one pressed — a view is replaced, never closed, so pressing the pressed one changes nothing. The Inbox and the Devbook are standalone toggles, and each takes the whole screen in place of the view: pressing it again returns to the view, which waited underneath. Escape closes the Devbook as it closes the other takeovers, but stays with the Inbox's own keys. Goals leads the view switch: the goals are Work's, and the plans and tasks the other views read are what reach them. Sessions and Pull requests are one context's two lists, fused as the Sessions group. Goals is always offered, whether or not those two lists are. Insights and Tools stand loose.
 
-Each view and Goals group option leads with a glyph from the library's Icons folder. The glyph is decorative and hidden from assistive technology, so each option's name is still its word.
+Each view and Sessions group option leads with a glyph from the library's Icons folder. The glyph is decorative and hidden from assistive technology, so each option's name is still its word.
 
 Every option is a surface that pops out, so each carries a ⧉ Open in new window button. It hangs centred under its option, clear of the word, the glyph and the selected underline, and shows on hover and while anything in the item has focus — always, where nothing can hover. It is placed absolutely, so showing it never moves the header. Its name is Open <name> in a new window, and every press opens one more window and changes nothing here.
 
@@ -22,6 +22,7 @@ The sample is live: pick a view, or press the Inbox, the Devbook or a takeover �
             <div class="sb-header-nav__workspace">
                 @HeaderItem(InboxTakeover, @<ToggleButton Pressed="@(_takeover == InboxTakeover)" OnClick="() => ToggleTakeover(InboxTakeover)" TestId="sb-inbox-toggle">Inbox</ToggleButton>)
                 <ButtonGroup AriaLabel="View" TestId="sb-view-switch">
+                    @HeaderItem("Goals", @<ToggleButton Pressed="@ViewPressed("Goals")" OnClick="@(() => ShowView("Goals"))"><TargetIcon />Goals</ToggleButton>)
                     @HeaderItem("Tasks", @<ToggleButton Pressed="@ViewPressed("Tasks")" OnClick="@(() => ShowView("Tasks"))"><ListIcon />Tasks</ToggleButton>)
                     @HeaderItem("Board", @<ToggleButton Pressed="@ViewPressed("Board")" OnClick="@(() => ShowView("Board"))"><Columns3Icon />Board</ToggleButton>)
                     @HeaderItem("Calendar", @<ToggleButton Pressed="@ViewPressed("Calendar")" OnClick="@(() => ShowView("Calendar"))"><CalendarIcon />Calendar</ToggleButton>)
@@ -29,10 +30,7 @@ The sample is live: pick a view, or press the Inbox, the Devbook or a takeover �
                 </ButtonGroup>
                 @HeaderItem(DevbookTakeover, @<ToggleButton Pressed="@(_takeover == DevbookTakeover)" OnClick="() => ToggleTakeover(DevbookTakeover)" TestId="sb-devbook-toggle">Devbook</ToggleButton>)
             </div>
-            @* Goals leads the group though it is a view, not a takeover: it is the
-               summary the two lists are behind, so a press shows it as a view. *@
-            <ButtonGroup AriaLabel="Goals" TestId="sb-goals-group">
-                @HeaderItem("Goals", @<ToggleButton Pressed="@ViewPressed("Goals")" OnClick="@(() => ShowView("Goals"))"><TargetIcon />Goals</ToggleButton>)
+            <ButtonGroup AriaLabel="Sessions" TestId="sb-sessions-group">
                 @HeaderItem("Sessions", @<ToggleButton Pressed="@(_takeover == "Sessions")" OnClick="@(() => ToggleTakeover("Sessions"))"><SquareTerminalIcon />Sessions</ToggleButton>)
                 @HeaderItem("Pull requests", @<ToggleButton Pressed="@(_takeover == "Pull requests")" OnClick="@(() => ToggleTakeover("Pull requests"))"><GitPullRequestIcon />Pull requests</ToggleButton>)
             </ButtonGroup>
@@ -301,6 +299,7 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
             <div class="app-header__workspace">
                 @HeaderItem(InboxSurfaceId, @<ToggleButton Pressed="InboxVisible" OnClick="ToggleInbox">Inbox</ToggleButton>)
                 <ButtonGroup CssClass="header-group header-group--views" AriaLabel="View">
+                    @HeaderItem(GoalsViewId, @<ToggleButton Pressed="ViewOptionPressed(GoalsViewId)" OnClick="() => ShowView(GoalsViewId)"><TargetIcon />Goals</ToggleButton>)
                     @HeaderItem(TasksViewId, @<ToggleButton Pressed="ViewOptionPressed(TasksViewId)" OnClick="() => ShowView(TasksViewId)"><ListIcon />Tasks</ToggleButton>)
                     @HeaderItem(BoardViewId, @<ToggleButton Pressed="ViewOptionPressed(BoardViewId)" OnClick="() => ShowView(BoardViewId)"><Columns3Icon />Board</ToggleButton>)
                     @HeaderItem(RoadmapViewId, @<ToggleButton Pressed="ViewOptionPressed(RoadmapViewId)" OnClick="() => ShowView(RoadmapViewId)"><ChartGanttIcon />Roadmap</ToggleButton>)
@@ -313,8 +312,7 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
                 @HeaderItem(DevbookSurfaceId, @<ToggleButton Pressed="DevbookVisible" OnClick="ToggleDevbook">Devbook</ToggleButton>)
                 @HeaderItem(CalendarViewId, @<ToggleButton Pressed="ViewOptionPressed(CalendarViewId)" OnClick="() => ShowView(CalendarViewId)"><CalendarIcon />Calendar</ToggleButton>)
             </div>
-            <ButtonGroup CssClass="header-group header-group--work" AriaLabel="Goals">
-                @HeaderItem(GoalsViewId, @<ToggleButton Pressed="ViewOptionPressed(GoalsViewId)" Title="Goals" OnClick="() => ShowView(GoalsViewId)"><TargetIcon />Goals</ToggleButton>)
+            <ButtonGroup CssClass="header-group header-group--work" AriaLabel="Sessions">
                 @HeaderItem(SessionsSurfaceId, @<ToggleButton Pressed="SessionsVisible" PressedChanged="ToggleSessions"><SquareTerminalIcon />Sessions</ToggleButton>)
                 @HeaderItem(PullRequestsSurfaceId, @<ToggleButton Pressed="PullRequestsVisible" PressedChanged="TogglePullRequests"><GitPullRequestIcon />Pull requests</ToggleButton>)
             </ButtonGroup>

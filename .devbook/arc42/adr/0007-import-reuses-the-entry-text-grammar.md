@@ -1,7 +1,7 @@
 # ADR 0007: Import reuses the entry text grammar; a plan is multi-task entry text
 
 ```meta
-related: [".devbook/domain/work/features.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md"]
+related: [".devbook/domain/work/features.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.md#repository-resolution-on-import", ".devbook/domain/work/features.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.taskStore, backlog.cloud]
 ```
@@ -82,11 +82,10 @@ creates/updates Tasks from the result. One grammar, not two.**
 
 ### Intake: upload or paste, one path
 
-A person brings in a plan by uploading a `.md` file or by pasting text
-directly — whichever is faster in the moment. Both feed the identical parse
-path: a file read is nothing but a way of getting the same string that paste
-already produces, and giving it a second code path would only be a second place
-for the two to drift.
+An uploaded `.md` file and a paste feed the identical parse path: a file read is
+only a way of getting the string a paste already produces, so there is no second
+code path for the two to drift along. What the person sees is
+[Import](../../domain/work/features.md#import).
 
 ### Multiple entries per document: no new splitting rule
 
@@ -126,28 +125,14 @@ parser feature.
 
 ### `repo:` resolution + auto-registration: Import-only leniency, not a token change
 
-`repo:<name>` resolves against the Repository Registry by name, the same
-resolution `.devbook/design/content-editing.md#scheduling-and-dependency-tokens`
-already specifies for the token in general. Ordinary single-entry editing
-leaves an unrecognized name unresolved — the token's own general rule, stated
-already: "this token never registers a repository on its own."
-
-Import is the one caller that relaxes that. An unrecognized name triggers
-registration through Repository Management's existing registration capability
-(`.devbook/domain/repositories/features.md#repository-registration`) before
-the entry naming it is created, so a plan can introduce a repository to the
-product just by mentioning it. This leniency belongs to Import specifically —
-`.devbook/domain/work/features.md#repository-resolution-on-import` already scopes it
-that way — and is not a change to what `repo:` does everywhere else. Import
-triggers registration; it does not perform it, and gains no say over what a
-registered repository holds beyond asking for one to exist.
-
-Implementation detail, not a grammar change: `ImportPlanDialog` also offers a
-"Target repository" field for the whole batch. `ImportPlanCommand` carries it
-as `DefaultRepo`, and the handler applies it to a parsed entry only when that
-entry's own text carries no `repo:` — the token itself is unchanged and still
-wins whenever it is present, so a plan mixing repositories still works exactly
-as this ADR describes.
+`repo:<name>` resolves against the Repository Registry by name. Import alone
+relaxes the token's general rule that it never registers a repository: it asks
+Repository Management's existing registration capability
+(`.devbook/domain/repositories/features.md#repository-registration`) for an
+unknown name, and gains no say over what a registered repository holds. The
+token itself is unchanged everywhere else. The rule as the person meets it, and
+the dialog's batch-wide target repository, are
+[Repository resolution on import](../../domain/work/features.md#repository-resolution-on-import).
 
 ### Plan identity and tagging: the shared `#tag` is the plan id, nothing else
 
@@ -184,17 +169,11 @@ The version being brought in is then written against what is left standing, each
 parsed segment matched on `import_plan_id` (the shared tag) and `import_item_id`
 (`id:`):
 
-- **Matched, `in-progress`** — update in place: content, dependencies (resolved
-  per the two-pass rule above), target repository, and
-  setup/knowledge/manual sub-items are replaced from the new version. Work
-  somebody has picked up is not deleted out from under them.
-- **Matched, `done` or `archived`** — leave untouched. A later plan version does
-  not reopen finished work, the same principle `Occurrence Spawning`
-  (`.devbook/domain/work/domain.md#occurrence-spawning`) already applies to a
-  completed recurring entry: a completed thing stays the record of what was
-  done.
-- **Unmatched** — create new: either a prompt this version introduces, or one
-  written again in place of the copy just cleared.
+What a re-import does to each task, by its status, is Work's rule:
+[Re-importing an updated plan](../../domain/work/features.md#re-importing-an-updated-plan).
+The architectural part is that clearing is by tombstone through the one task
+store, so the replacement syncs, and that matching reads only the two
+provenance fields.
 
 This supersedes the plain upsert this ADR originally specified, which could not
 hold. An entry is only recognizable across versions by its `id:`, a plan is free
@@ -234,18 +213,12 @@ Where what is built departs from what is written above:
 
 - **An entry's own plan tag is its plan when the document shares none.**
   [Plan identity](#plan-identity-and-tagging-the-shared-tag-is-the-plan-id-nothing-else)
-  takes `import_plan_id` from the one tag every entry shares, and calls a
-  document with none an accepted limitation. A roadmap document (ADR 0013)
-  holds several plans' task entries in one paste, so it always shares none: its
-  steps had no plan id, and every re-import of the same document wrote all of
-  them again beside the first copy. When no tag is shared, an entry carrying
-  exactly one `+` plan tag now takes that tag as its `import_plan_id`, and
-  clear-then-write runs once per plan the document names. The sigil is what
-  makes this safe — a `+tag` names a plan, so one entry wearing one belongs to
-  it unambiguously — and a general `#tag` is still a plan id only when every
-  entry shares it, exactly as ruled above. Found by the validation run named in
-  [Status](#status); pinned by
-  `ImportPlanRoadmapIntakeTests.Reimporting_a_document_of_several_plans_replaces_each_plans_steps`.
+  takes `import_plan_id` from the one tag every entry shares. A roadmap document
+  (ADR 0013) shares none, so an entry carrying exactly one `+` plan tag takes
+  that tag instead, and clear-then-write runs once per plan the document names.
+  The rule is
+  [An entry's one plan tag is its plan when the document shares none](../../domain/work/requirements.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none);
+  found by the validation run named in [Status](#status).
 
 ## Consequences
 
@@ -315,5 +288,6 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | The import rules a person meets moved to Work: intake, repository resolution and the per-status re-import to `features.md`, the one-plan-tag rule to `requirements.md`. | Local records keep the architecture only. |
 | 2026-09-08 | Re-import clears the plan's not-yet-started entries, then writes the new version. | The plain upsert matched nothing for an entry without an `id:`, so it arrived again on every import. |
 | 2026-08-31 | Import reuses the entry text grammar, and a re-import upserts by plan tag and entry `id:`. | A second file format would drift from the entry grammar. |
