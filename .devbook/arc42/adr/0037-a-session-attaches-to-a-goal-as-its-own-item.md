@@ -1,7 +1,7 @@
 # ADR 0037: A session attaches to a goal as its own item
 
 ```meta
-date: 2026-10-26
+date: 2026-12-03
 related: [".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/domain/work/domain.goal.md#goal-attachment", ".devbook/domain/work/domain.goal.md#goal-progress", ".devbook/domain/work/domain.md#delivered", ".devbook/domain/work/domain.goal.invariants.md#goal", ".devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#attaching-work-to-a-goal", ".devbook/domain/work/features.goals.md#goals-on-the-phone", ".devbook/domain/sessions/domain.md#agent-session", ".devbook/domain/sessions/domain.md#session-identity", ".devbook/domain/sessions/domain.md#working-location", ".devbook/domain/work/domain.task.md#projection-ref"]
 ```
 
@@ -97,60 +97,34 @@ it, whichever goal holds its tasks.
 ```meta
 ```
 
-A session is [done](../../domain/work/domain.md#delivered) when either holds:
-
-- the pull request on its branch is merged;
-- it has linked tasks, and every one of them is done.
-
-Its state never makes it done. The day it was done is the earlier of the day that
-pull request merged and the day its last linked task was done.
-
-**The pull request on its branch** is the newest pull request whose head is the
-session's branch, in the session's resolved repository. A session with no branch,
-or no resolved repository, has none. Its **linked tasks** are the tasks whose
-`session` Projection Ref names its session id.
-
-An open session item is **blocked** when one of its linked tasks is marked blocked.
-It is **doing** when the session is running or stalled, when its pull request is open
-or a draft, or when a linked task is in progress. Otherwise it is **to do**.
+When an attached session is done, doing, blocked or to do is a domain rule:
+[Goal Progress](../../domain/work/domain.goal.md#goal-progress) and
+[an attached session is done by its work](../../domain/work/requirements.goals.md#requirement-an-attached-session-is-done-by-its-work)
+hold it. The architectural part is that its state is read from Sessions, its
+linked tasks from Tasks and its branch pull request from GitHub on every reading;
+nothing is stored on the goal.
 
 ### 3. A session counts once beside what rides with it
 
 ```meta
 ```
 
-- A linked task the goal counts on its own, attached directly or as an entry of an
-  attached plan, counts as that task. The session then does not count again.
-- A pull request attached directly that is the session's branch pull request counts
-  once, as the session.
-- An open impediment holds a session back through a linked task. Its goal is then At
-  risk, as ADR 0035 §2 already says of a task.
+Moved to [an attached session counts once with its tasks and pull request](../../domain/work/requirements.goals.md#requirement-an-attached-session-counts-once-with-its-tasks-and-pull-request).
 
 ### 4. Quick add by session number offers what is there
 
 ```meta
 ```
 
-A goal's attach search finds a session by its id, typed whole or as its first eight
-characters, with or without the word "Session". It lists:
-
-1. the session itself, named "Session abcd1234" and its title;
-2. each task linked to it;
-3. the pull request on its branch, when there is one.
-
-The person picks one row. An item another goal holds asks first, as every attach
-does. The search offers the sessions the Session Log reads on this desktop,
-replicated ones included.
+Moved to [Attaching work to a goal](../../domain/work/features.goals.md#attaching-work-to-a-goal) and
+[Quick add by session number offers the session and what it has](../../domain/work/requirements.goals.md#requirement-quick-add-by-session-number-offers-the-session-and-what-it-has).
 
 ### 5. The Sessions area switch reaches the goal
 
 ```meta
 ```
 
-With the [Sessions area](../../domain/sessions/context.md#sessions-area) off, the
-attach search offers no session. A session already attached stays on its goal. It
-reads by its linked tasks alone, named "Session abcd1234", with no state and no
-branch pull request.
+Moved to [Attaching work to a goal](../../domain/work/features.goals.md#attaching-work-to-a-goal).
 
 ### 6. The phone reads a session from the desktop's reading
 
@@ -267,4 +241,5 @@ The implementing `flow-code` run turns these into tests:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §2 to §5 reduced to pointers: the done, counting, quick-add and Sessions-area rules live in [Goal Progress](../../domain/work/domain.goal.md#goal-progress), [requirements.goals.md](../../domain/work/requirements.goals.md#attaching-work-to-a-goal) and [features.goals.md](../../domain/work/features.goals.md#attaching-work-to-a-goal), which already stated them. §1, §6 and §7, the attachment kind and what the feed carries, stay. | A local record keeps the architecture only. |
 | 2026-10-26 | Proposed: a session is a fourth goal attachment kind, done by its work | The owner names work by session and wanted it on a goal before it has a task or pull request |

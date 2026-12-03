@@ -2788,3 +2788,46 @@ The system SHALL make an assistant's `capture_to_inbox` call a new unprocessed I
 - **Given** an assistant connected to the app's MCP server
 - **When** it calls `capture_to_inbox` with the title "Call Anna about the invoice"
 - **Then** the queue holds an unprocessed item titled "Call Anna about the invoice", and the Brain's inbox area is unchanged
+
+## Imported items
+
+```meta
+type: requirements
+related: [.devbook/domain/capture/features.md#import-manifest, .devbook/domain/inbox/domain.md#inbox-list, .devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md]
+```
+
+> Local ADR 0017 makes import a capture source; these are the rules its items keep in the Inbox.
+
+### Requirement: An imported item is filed only into a list that exists
+
+```meta
+type: requirement
+```
+
+The system SHALL file an imported item in the Inbox List its `list` names when that list exists, SHALL leave it unfiled when it names no list or one that does not exist, and SHALL never create a list for it.
+
+#### Scenario: A mapped list
+
+- **Given** an Inbox List "Someday/Maybe"
+- **When** a manifest item with `list: Someday/Maybe` is imported
+- **Then** the item is filed in "Someday/Maybe"
+
+#### Scenario: A list that does not exist
+
+- **Given** no Inbox List called "Errands"
+- **When** a manifest item with `list: Errands` is imported
+- **Then** the item lands unfiled, no list is created, and the run's line names "Errands"
+
+### Requirement: An imported item arrives unprocessed
+
+```meta
+type: requirement
+```
+
+The system SHALL give every imported item the state `unprocessed`, filed or not, since a manifest carries no status and filing is not triage.
+
+#### Scenario: A filed item
+
+- **Given** a manifest item with `list: Someday/Maybe`
+- **When** it is imported
+- **Then** it waits in the queue unprocessed, in "Someday/Maybe"

@@ -1,7 +1,7 @@
 # ADR 0043: A surface can open in its own window, and modules register the surfaces the shell shows
 
 ```meta
-date: 2026-11-11
+date: 2026-12-03
 related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md#1-the-server-lives-in-the-desktop-process-over-streamable-http-on-loopback", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md#deviations-and-gaps", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
@@ -142,18 +142,11 @@ clicked in: that window switches to the target surface, and its title follows.
 ```meta
 ```
 
-Any registered surface can pop out. The trigger is a ⧉ **Open in new window** button
-that shows on hover and on keyboard focus of each shell header item. There is no
-Shift+click and no context menu.
-
-A surface can be open in the main window and in its own windows at the same time, and
-it can have any number of windows: each ⧉ click opens another one. The main window's
-header does not change when a surface is popped out.
-
-A popped-out window has a slim header and no view switch. The header shows, in order,
-the surface title, the repository scope chips and a **Show in main window** control,
-which switches the main window to this surface and closes this window. The window has
-no Ask AI; Ask AI stays in the main window only.
+Any registered surface can pop out, from the main window, any number of times: a
+surface can be open in the main window and in several windows of its own at once.
+The trigger, the popped-out window's slim header and what its controls do are the
+shell header's layout:
+[Shell Header](../../design/interaction-guidelines.md#shell-header).
 
 The window's title bar reads the surface title, then a **Keep on top** pin and a
 **Remember this window** bookmark, just left of the system's minimise, maximise and
@@ -372,6 +365,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §4: the pop-out trigger and the slim header's contents moved to the shell header's design chapter. | A record keeps the architecture only; the window's layout is the shell header's, and no bounded context owns the shell. |
 | 2026-11-11 | Amended §4: **Keep on top** and **Remember this window** move from the slim header into the popped-out window's native title bar, beside the caption buttons, and no surface draws a close of its own in a window. | The repository owner wants the toggles beside the system buttons and no second ✕ under the OS one. |
 | 2026-11-11 | Amended §7 by local ADR 0058: `open_window` and its link tokens need the `ui:open` scope, the link cookie expires after 8 idle hours, and every minted link is logged. | Any holder of the shared MCP token could mint a link to full UI access for as long as the app ran. |
 | 2026-11-10 | Amended §5: closing the main window hides it to the tray and keeps the process and the MCP listener running; the tray's **Quit** quits, and two per-machine switches choose keep-alive and start at sign-in. | Closing the window stopped the MCP listener, so every session lost the `backlog` tools until Backlog was opened again. |

@@ -87,7 +87,7 @@ Pick the Brain the way a repository is picked. The header's repository scope lea
 
 Brain is the scope of everything filed against no repository. Pressed alone, it narrows Tasks, Board, Calendar, In progress, Insights and Sessions to the tasks with no repository. It narrows the notification centre to the notifications about no repository. It also shows the Brain when the Devbook is opened. Pull requests and the Roadmap read Brain alone as nothing pressed: every pull request belongs to a repository, and the Roadmap reads one anchor. Ctrl adds it to the repositories already pressed, and nothing pressed still means everything.
 
-The scope is remembered with Brain in its place, so a fresh shell reopens on it. The Tasks filter bar has no *No repo* chip: Brain is the one name for those rows. With the Brain and repositories pressed together, each row's repository badge says where the task is filed: **Brain** for no repository, else the alias.
+The scope is remembered with Brain in its place, so a fresh shell reopens on it. The Tasks filter bar has no *No repo* chip: Brain is the one name for those rows. The Board's column of tasks with no repository is titled **Brain**, and a task's repository picker lists Brain first; picking it clears the task's repository. With the Brain and repositories pressed together, each row's repository badge says where the task is filed: **Brain** for no repository, else the alias.
 
 Until a Brain folder is set up, the chip reads **Set up your Brain**, still scopes the tasks, and its tooltip points to Settings › Storage. The Devbook on the Brain side then shows a **Set up your Brain** button instead of areas. It opens Settings › Storage at the Brain folder card inside the app.
 

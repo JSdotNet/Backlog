@@ -1,7 +1,7 @@
 # ADR 0022: The desktop shell shows one main view, picked by a view switch, and takeovers replace it
 
 ```meta
-date: 2026-10-07
+date: 2026-12-03
 related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#board-view", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/work/features.md#reading-and-rescheduling-on-a-timeline", ".devbook/domain/sessions/features.md#session-inventory", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/domain/inbox/features.md#incoming-queue", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md"]
 c4: [backlog.desktop.shell]
 c4-touches: [backlog.desktop.inbox, backlog.desktop.devbook, backlog.desktop.work, backlog.desktop.sessions, backlog.desktop.insights]
@@ -132,12 +132,11 @@ render their own content and carry no Tasks filter bar.
 
 Amended by [ADR 0056](0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md#7-the-calendar-gets-a-header-tab-of-its-own):
 the Calendar leaves the switch for a tab of its own, so the switch reads
-`Tasks | Board | Roadmap`. The text below is the decision as first taken.
+`Tasks | Board | Roadmap`.
 
-The header's view switch is one fused group, `Tasks | Board | Calendar | Roadmap`.
-In progress is a main view too, but its option leads the work in progress group,
-`In progress | Sessions | Pull requests`. It answers "what is moving", the
-question that group asks, and it summarises the two lists beside it.
+The view switch holds the views that read the filtered tasks, and In progress,
+which reads sessions and pull requests, sits with them. Which option sits in which header group, and in what order, is the shell
+header's layout: [Shell Header](../../design/interaction-guidelines.md#shell-header).
 
 ### 3. The Inbox and the Devbook are side panes
 
@@ -147,22 +146,8 @@ question that group asks, and it summarises the two lists beside it.
 Superseded in full by the [Amendment](#amendment) of 2026-10-15: the Devbook
 is no longer a side pane, so no side pane remains. `GlobalPane`,
 `GlobalPaneSelection`, the side slots, the viewport's count of panes and the
-draggable side-pane edge are gone. The text below is the decision as first
-taken, and nothing in it holds today.
-
-Superseded in part by the [Amendment](#amendment) of 2026-10-12: the Inbox is
-no longer a side pane, and `GlobalPane` holds only `Devbook`. The text below is
-the decision as first taken; where it names the Inbox, read the Amendment.
-
-~~`GlobalPane` holds only `Inbox` and `Devbook`.~~ Each side pane is a plain
-toggle that opens beside whichever view is showing. No side pane at all is an
-ordinary state, so no toggle is ever disabled. The modifier press is gone: there is no "switch
-to" a side pane, because switching away from the main view is the view switch's
-question. The viewport still sets how many panes fit, the main view included, and
-leaves at least one side slot. A pane that opens into a full set closes the first
-open one in the stable order, and a narrowed window trims in that order.
-
-The Tasks pane toggle and the "side panes only" state are gone.
+draggable side-pane edge are gone. The first-taken text, side panes beside the
+main view, was removed on 2026-12-03; nothing in it held.
 
 ### 4. Sessions, Pull requests, Dashboard and Tools stay takeovers
 
@@ -170,11 +155,10 @@ The Tasks pane toggle and the "side panes only" state are gone.
 ```
 
 `WorkspaceSurface` keeps `Workspace`, `Tools`, `Dashboard`, `Sessions` and
-`PullRequests`. A takeover hides the workspace, takes focus when it opens, and
-closes on Escape, on its own close button, or on a second press of its option.
-Pressing a view option or a side-pane toggle during a takeover also closes it and
-shows the workspace. The main view and the open side panes are kept underneath,
-so closing a takeover shows them as they were.
+`PullRequests`. A takeover hides the workspace and the main view is kept
+underneath, so closing a takeover shows it as it was. Which presses and keys
+close a takeover is the shell header's:
+[Shell Header](../../design/interaction-guidelines.md#shell-header).
 
 ### 5. Roadmap is no longer a takeover
 
@@ -407,6 +391,14 @@ its `lastSurface`, or the workspace without one. The rows that read
 `lastEnabledPanes` in §6, the 2026-10-12 amendment and the 2026-10-15 amendment no
 longer apply. The rest of this record stands: the `lastView` default and
 `lastSurface: Roadmap` still read as §6 says, and the decisions above are unchanged.
+
+**2026-12-03: the layout moved out.** §2's header grouping, §3's first-taken
+side-pane text and §4's ways to close a takeover moved to the
+[shell header](../../design/interaction-guidelines.md#shell-header), which
+already stated them; the shell is the composition root and no bounded context
+owns it. This record keeps the architecture: the main view and the takeover as
+the shell's two kinds of surface, and the stored names in
+`shell-navigation.json` and how an older file reads.
 
 **2026-12-01: the `inbox-pane` flag is retired.** The Inbox is finished and always
 on, so the 2026-10-12 sentence that has `AppFeatures.InboxPane` gate the option no
