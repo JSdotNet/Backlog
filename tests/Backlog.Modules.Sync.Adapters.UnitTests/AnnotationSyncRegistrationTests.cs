@@ -50,6 +50,8 @@ public class AnnotationSyncRegistrationTests : IDisposable
         services.AddSingleton<IAppFeatureSettings>(new StubFeatureSettings(enabled: true));
         services.AddSingleton<IDevbookAnnotationStore>(new InMemoryDevbookAnnotationStore());
         services.AddSingleton<IDevbookAnnotationReplication>(sp => new DevbookAnnotationReplication(sp.GetRequiredService<IDevbookAnnotationStore>()));
+        // AddDevbookSync answers the subject exchange too, over the subject state store.
+        services.AddSingleton<IDevbookSubjectStateStore>(new InMemoryDevbookSubjectStateStore());
         services.AddSyncClient(SyncAddress);
         services.AddAnnotationSyncStore(_root);
         services.AddAnnotationSyncClient(SyncAddress);

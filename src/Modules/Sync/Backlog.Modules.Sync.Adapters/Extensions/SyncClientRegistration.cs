@@ -3,7 +3,6 @@ using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
@@ -499,7 +498,7 @@ public static class SyncClientRegistration
     /// <para>
     /// Call it after <see cref="AddSyncClient"/> and against the same address.
     /// Opt-in for the reason the other two are: it takes an
-    /// <see cref="IDevbookAnnotationStore"/>, which is the desktop's to compose,
+    /// <c>IDevbookAnnotationStore</c>, which is the desktop's to compose,
     /// and an <see cref="IAnnotationSyncStateStore"/>, which
     /// <see cref="AddAnnotationSyncStore"/> supplies; a head with neither is not
     /// a head that forgot them. The loop is a singleton with a timer inside it,
@@ -561,8 +560,8 @@ public static class SyncClientRegistration
     /// replica client, the merge, the exchange and the loop that runs it.
     /// <para>
     /// Opt-in on <see cref="AddAnnotationSyncClient(IServiceCollection, Uri)"/>'s
-    /// terms: it takes an <see cref="IDevbookSubjectStateStore"/>, which is the
-    /// desktop's to compose, and an <see cref="IDevbookSubjectSyncStateStore"/>,
+    /// terms: it takes an <see cref="IDevbookSubjectReplication"/>, which Devbook's
+    /// <c>AddDevbookSync</c> composes over the desktop's subject state store, and an <see cref="IDevbookSubjectSyncStateStore"/>,
     /// which <see cref="AddDevbookSubjectSyncStore"/> supplies. The loop is a
     /// singleton with a timer inside it, so a head that calls this resolves
     /// <see cref="DevbookSubjectSyncWorker"/> once after <c>Build()</c>.

@@ -1,6 +1,6 @@
-using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
@@ -66,7 +66,7 @@ public sealed partial class DevbookSubjectSyncSession
 
     private readonly DevbookSubjectSyncClient _client;
     private readonly DevbookSubjectReplicaMerge _merge;
-    private readonly IDevbookSubjectStateStore _store;
+    private readonly IDevbookSubjectReplication _store;
     private readonly IDevbookSubjectSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
@@ -78,7 +78,7 @@ public sealed partial class DevbookSubjectSyncSession
     public DevbookSubjectSyncSession(
         DevbookSubjectSyncClient client,
         DevbookSubjectReplicaMerge merge,
-        IDevbookSubjectStateStore store,
+        IDevbookSubjectReplication store,
         IDevbookSubjectSyncStateStore state,
         IDeviceCredentialStore credentials,
         TimeProvider time,
@@ -135,13 +135,11 @@ public sealed partial class DevbookSubjectSyncSession
             var batch = pending.Skip(start).Take(PushBatchSize).ToList();
             var changes = new List<DevbookSubjectChange>(batch.Count);
 
-            foreach (var subject in batch)
+            foreach (var change in batch)
             {
-                var change = DevbookSubjectReplicaMerge.ToChange(subject);
-
                 if (DevbookSubjectRecordLimits.WhyRefused(change) is { } reason)
                 {
-                    LogSubjectLeftOutOfPush(_log, subject.Id, subject.Subject.CanonicalKey, reason);
+                    LogSubjectLeftOutOfPush(_log, change.Id, CanonicalKey(change.Subject), reason);
 
                     skipped++;
                     continue;
@@ -169,7 +167,7 @@ public sealed partial class DevbookSubjectSyncSession
                 return null;
             }
 
-            if (ReplicaRoutes.WatermarkAfter(batch, final: start + batch.Count >= pending.Count, subject => subject.UpdatedAt) is { } advanced)
+            if (ReplicaRoutes.WatermarkAfter(batch, final: start + batch.Count >= pending.Count, change => change.UpdatedAt) is { } advanced)
             {
                 _state.Save(_state.Current with { PushWatermark = advanced });
             }
@@ -294,6 +292,14 @@ public sealed partial class DevbookSubjectSyncSession
 
         return Result.Success(new DevbookSubjectSyncSummary(0, 0, 0, _time.GetUtcNow()) { NotYetServed = true });
     }
+
+    /// <summary>The subject's canonical key as the Devbook contract spells it —
+    /// <c>kind:key</c>, and <c>#pr</c> after a decision record's — so the warning
+    /// names it as it did when it read the stored record.</summary>
+    private static string CanonicalKey(DevbookSubjectPayload subject) =>
+        subject.PullRequest is { } pullRequest
+            ? $"{subject.Kind}:{subject.Key}#{pullRequest}"
+            : $"{subject.Kind}:{subject.Key}";
 
     [LoggerMessage(
         Level = LogLevel.Warning,

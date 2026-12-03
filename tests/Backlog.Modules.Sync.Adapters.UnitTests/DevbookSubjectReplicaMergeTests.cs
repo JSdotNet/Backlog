@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
@@ -9,7 +10,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// The rules two desktops have to agree on for a subject's state: which of two
 /// records in one page is later, whether an arriving version replaces the local
-/// one, and that the wire and the store say the same thing.
+/// one.
 /// <see cref="AnnotationReplicaMergeTests"/>' questions without the tombstone,
 /// plus the one a derived id asks: a document filed under any id but its
 /// subject's would be a second state for one subject.
@@ -42,7 +43,7 @@ public class DevbookSubjectReplicaMergeTests
     public void A_state_this_device_has_never_seen_is_written()
     {
         var store = new InMemoryDevbookSubjectStateStore();
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         var outcome = merge.Apply([Subjects.Record(Subjects.Change("planned", Noon), DeviceB, 1)]);
 
@@ -64,7 +65,7 @@ public class DevbookSubjectReplicaMergeTests
     {
         var store = new InMemoryDevbookSubjectStateStore();
         store.Seed(Subjects.Local("planned", Noon));
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         var outcome = merge.Apply([Subjects.Record(Subjects.Change("planned", Noon), DeviceA, 5)]);
 
@@ -77,7 +78,7 @@ public class DevbookSubjectReplicaMergeTests
     {
         var store = new InMemoryDevbookSubjectStateStore();
         store.Seed(Subjects.Local("identified", Noon));
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         merge.Apply([Subjects.Record(Subjects.Change("planned", Noon.AddMinutes(5)), DeviceB, 5)]);
 
@@ -91,7 +92,7 @@ public class DevbookSubjectReplicaMergeTests
     {
         var store = new InMemoryDevbookSubjectStateStore();
         store.Seed(Subjects.Local("planned", Noon.AddMinutes(5)));
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         var outcome = merge.Apply([Subjects.Record(Subjects.Change("identified", Noon), DeviceB, 5)]);
 
@@ -112,7 +113,7 @@ public class DevbookSubjectReplicaMergeTests
         var store = new InMemoryDevbookSubjectStateStore();
         store.Seed(Subjects.Local("identified", Noon));
         store.BeforeNextApply = () => store.Seed(Subjects.Local("resolved", Noon.AddMinutes(10)));
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         var outcome = merge.Apply([Subjects.Record(Subjects.Change("planned", Noon.AddMinutes(5)), DeviceB, 5)]);
 
@@ -125,7 +126,7 @@ public class DevbookSubjectReplicaMergeTests
     public void Two_records_for_one_subject_in_a_page_cost_one_write()
     {
         var store = new InMemoryDevbookSubjectStateStore();
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         var outcome = merge.Apply(
             [
@@ -137,30 +138,6 @@ public class DevbookSubjectReplicaMergeTests
         Assert.Equal("planned", Assert.Single(store.Applied).State);
     }
 
-    /// <summary>A proposal carries its approval and acceptance, a decision record
-    /// its pull request; both have to come back out of the wire as they went
-    /// in.</summary>
-    [Fact]
-    public void The_wire_shape_round_trips_the_stored_record()
-    {
-        var proposal = DevbookSubject.Proposal("add-subject-store");
-        var approval = new DevbookSubjectDecision("DEV-TOWER", Noon, "sha256:0123abcd");
-        var accepted = Subjects.Local("accepted", Noon.AddMinutes(1), proposal) with
-        {
-            Approval = approval,
-            Acceptance = approval with { At = Noon.AddMinutes(1) },
-        };
-        var decided = Subjects.Local("decided", Noon, DevbookSubject.Decision(".devbook/arc42/adr/0044-subject-state.md", 1604));
-
-        Assert.Equal(accepted, DevbookSubjectReplicaMerge.ToState(DevbookSubjectReplicaMerge.ToChange(accepted)));
-        Assert.Equal(decided, DevbookSubjectReplicaMerge.ToState(DevbookSubjectReplicaMerge.ToChange(decided)));
-
-        var wire = DevbookSubjectReplicaMerge.ToChange(decided).Subject;
-        Assert.Equal("decision", wire.Kind);
-        Assert.Equal(".devbook/arc42/adr/0044-subject-state.md", wire.Key);
-        Assert.Equal(1604, wire.PullRequest);
-    }
-
     /// <summary>Two devices converge on one document because both derive its id
     /// from the alias and the subject. A record under any other id was not
     /// written by a device of ours, and taking it would give the subject a second
@@ -169,7 +146,7 @@ public class DevbookSubjectReplicaMergeTests
     public void A_record_filed_under_another_id_than_its_subjects_is_not_taken()
     {
         var store = new InMemoryDevbookSubjectStateStore();
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
 
         var stray = Subjects.Change("planned", Noon) with { Id = Guid.CreateVersion7() };
 
@@ -189,7 +166,7 @@ public class DevbookSubjectReplicaMergeTests
     public void A_record_this_device_could_not_file_is_skipped(string shape)
     {
         var store = new InMemoryDevbookSubjectStateStore();
-        var merge = new DevbookSubjectReplicaMerge(store);
+        var merge = new DevbookSubjectReplicaMerge(new DevbookSubjectReplication(store));
         var change = Subjects.Change("planned", Noon);
         var bad = shape switch
         {
