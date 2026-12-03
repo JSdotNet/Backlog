@@ -60,7 +60,7 @@ related: [.devbook/domain/brain/domain.md#tag, .devbook/domain/devbook/domain.md
 
 Group notes by topic, not just project, with cross-cutting tags, and search all knowledge content via the tag index.
 
-These discovery tags are the context's own `#keyword`s, not a chapter's [Roadmap Contribution](../devbook/domain.md#roadmap-contribution). A chapter may also declare an [Effort](../devbook/domain.md#effort), which Devbook registers and Roadmap Planning only reads.
+These discovery tags are the context's own `#keyword`s, not a chapter's [Roadmap Contribution](../devbook/domain.md#roadmap-contribution). A chapter may also declare an [Effort](../devbook/domain.md#effort), which Devbook registers and Work only reads.
 
 ## Bi-directional linking
 
