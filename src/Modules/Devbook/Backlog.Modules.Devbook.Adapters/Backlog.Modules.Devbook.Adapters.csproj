@@ -29,6 +29,8 @@
     <!-- The Devbook component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
     <Description>Builds and reads the devbook database and draws the chapters, diagrams and C4 model.</Description>
+    <!-- A core context of the landscape (local ADR 0075 §7). -->
+    <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
