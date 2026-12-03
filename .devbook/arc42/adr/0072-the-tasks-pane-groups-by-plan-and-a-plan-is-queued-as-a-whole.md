@@ -1,17 +1,18 @@
 # ADR 0072: The Tasks pane groups by plan, and a plan is queued only as a whole
 
 ```meta
-date: 2026-12-01
-related: [".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/domain/work/features.md#search-filter-and-organize", ".devbook/domain/work/features.md#plans-view", ".devbook/domain/work/features.md#my-day", ".devbook/domain/work/domain.md#my-day", ".devbook/domain/work/requirements.md#plans-view", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
+date: 2026-12-03
+related: [".devbook/domain/work/features.md#plans-view", ".devbook/domain/work/requirements.md#plans-view", ".devbook/domain/work/features.md#my-day", ".devbook/domain/work/requirements.md#my-day", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.plan.md#roadmap-tag", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#start-a-session-from-an-entry", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.sessions, backlog.mobile]
 ```
 
-The Tasks pane opens on **Plans**: a rail of plans beside a column that shows one plan
-by Now, Next and Later, with the session queue docked beside the list. **Flat** keeps
-the unplanned entries. A plan is queued only as a whole, and each of its entries shows
-the state the plan's run gives it. A plan can be put on My Day by a My Day date on its
-Roadmap Item.
+The Tasks pane's Plans / Flat choice is stored per window beside the shell's other view
+choices. A plan entry's state is derived from the entry, its plan's session request and
+run, and its pull request, and is never stored. A plan is put on My Day by a My Day date
+on its Roadmap Item, a field of the roadmap plan document that already rides the task
+feed. How the screen is laid out, and the rule that a plan is queued only as a whole,
+are the Work and Sessions chapters'.
 
 ## Status
 
@@ -22,171 +23,105 @@ Accepted and built. The entries of the plan `+plan-first-tasks` built it on
 `plan/plan-first-tasks`, which merged into main in PR #2018 on 2026-11-25. The fixes
 the plan's final check found follow in PR #2089.
 
-A **local** decision, numbered in the local sequence. The agent change journal is local
-ADR 0071, and 0061 is the Events map. Every bare ADR number below means the local one.
-
-The person settled the design on the boards of the design canvas "Plan-based task
-list": *Tasks — by plan, with the queue docked*, *Row states — entry ↔ queue*, *Tasks —
-flat list, queue docked*, *One plan — dependency waves* and *My Day — plans and tasks
-for today*. Its three *Alt* boards are the rejected alternatives below. The My Day
-board's *Suggested* group is not part of the decision: My Day shows no suggestions.
+A **local** decision, numbered in the local sequence. Every bare ADR number below means
+the local one. On 2026-12-03 the screen layout and the queuing rule moved to the domain
+chapters named in each section below; this record keeps the architecture only. The
+section numbers stay, because code cites them.
 
 ## Context
 
 ```meta
 ```
 
-**The list is flat, and most of it is plans.** Of 258 open entries on the design's
-sample, 86 belong to a plan. A plan shows only as a chip on the filter bar's tag strip,
-so the person reads a plan's progress by pressing its chip and counting rows.
+**A plan runs unattended.** `execute-plan` runs a plan's prompt entries in nested
+sessions that ask nothing and land on the plan branch (ADR 0038). An entry of the plan
+queued on its own would start a second session on the same work, outside the plan's
+order.
 
-**A plan runs unattended, but its entries can each be queued.** `execute-plan` runs a
-plan's prompt entries in nested sessions that ask nothing and land on the plan branch
-(ADR 0038, `plugins/backlog-tools/skills/execute-plan/SKILL.md`). An entry of the plan
-queued on its own starts a second session on the same work, outside the plan's order.
-
-**The queue hides in a popover.** The session queue is a count on the filter bar that
-opens a list (ADR 0038). What needs the person, a question or a validation, is one
-click away and easy to miss.
-
-**My Day holds tasks only.** A person who wants to work a plan today picks its entries
-one by one (ADR 0032's rule is per task).
+**My Day held tasks only.** Its date rides each task (ADR 0032); a plan had nowhere to
+keep one.
 
 ## Decision
 
 ```meta
 ```
 
-### 1. A Plans / Flat switch, opening on Plans
+### 1. A Plans / Flat switch, remembered per window
 
 ```meta
 ```
 
-The Tasks pane gains a **Plans / Flat** switch. It opens on Plans the first time and is
-remembered per window, as the window's other view choices are (ADR 0043). The Board and
-the Calendar are unchanged.
+The choice is stored by the shell, per window, as the window's other view choices are
+(ADR 0043). The main window writes it to the shell navigation file as the name of the
+grouping, `Plans` or `Flat`; the default, Plans, is left out of the file, so a stored
+`Flat` reads back as Flat and a missing, blank or unknown name reads as Plans. A
+popped-out window opens on the main window's choice and never writes it. The switch
+itself: [Plans view](../../domain/work/features.md#plans-view) and
+[the Tasks list opens on Plans and remembers the switch](../../domain/work/requirements.md#requirement-the-tasks-list-opens-on-plans-and-remembers-the-switch).
 
 ### 2. The Plans view
 
 ```meta
 ```
 
-- **The plan rail** lists, top to bottom: Now across plans, the entries in a session in
-  any plan; then each plan with a thin progress line, `done/total` and its run state as
-  text. It lists plans only: the unplanned entries live in Flat (§3), and My Day is the
-  header's My Day filter, which shows today's plans and tasks (§8).
-- **The main column** shows only the selected plan, in three groups:
-  - **Now**: its entries in a session, each with the session and its stage.
-  - **Next**: its ready entries, queued with the plan when the plan is queued.
-  - **Later**: one line for the waiting entries, naming what unlocks next, and one line
-    for the done ones.
-- No other plan and no unplanned entry follows it. A plan is listed once, in the rail.
-- A plan here is a [Roadmap Tag](../../domain/work/domain.plan.md#roadmap-tag) the
-  entries in view carry. Its run state comes from its session request and its plan
-  session: Running, Queued with its place, Blocked, Draft, or how many entries are
-  ready.
-- **Flat** offers Select → new plan over the unplanned entries. It turns selection on. It does not start promote-to-plan, which
-  [ADR 0020 §7](0020-external-items-arrive-as-linked-tasks.md#7-promote-to-plan-was-dropped)
-  dropped.
+Moved to [Plans view](../../domain/work/features.md#plans-view) and its
+[requirements](../../domain/work/requirements.md#plans-view).
 
 ### 3. The Flat view lists unplanned work
 
 ```meta
 ```
 
-Flat lists the entries in no plan, plus a plan entry the person put on My Day. The other
-plan entries live under Plans only. The quick views Everything, My Day, In the queue and
-Waiting each show a count, and Everything counts the open rows of the Flat list.
+Moved to [Plans view](../../domain/work/features.md#plans-view) and
+[the Flat view lists the unplanned work](../../domain/work/requirements.md#requirement-the-flat-view-lists-the-unplanned-work).
 
 ### 4. A plan is queued only as a whole
 
 ```meta
 ```
 
-Each entry of a plan shows a **plan entry state**, derived from the entry, its plan's
-request and run, and its pull request; the first that holds wins, top to bottom:
-
-| State | When |
-| --- | --- |
-| Done | The entry is Done or Archived. |
-| Landed | Its pull request merged into the plan branch. |
-| Left for you | A `test` or `task` entry: the run never does it. |
-| Held for you | The entry is blocked. `execute-plan` blocks an entry whose Read-first source it cannot read, so the run holds it. |
-| In plan session | A plan session runs the entry. |
-| Waiting | The entry is not ready, or waits on another open entry. |
-| Queued with plan | The plan is queued and the entry is ready. |
-| Ready | The plan is not queued and the entry is ready. |
-
-An entry's own queue button is disabled on a plan entry, with a tooltip saying to queue
-the plan. An unplanned prompt entry keeps its own queue button. Plan sessions run
-unattended and ask nothing (ADR 0038).
+The **plan entry state** is derived on every reading from the entry, its plan's session
+request and run, and its pull request; nothing new is stored on the entry. The states,
+their order, and the rule that a plan entry is never queued on its own are the Sessions
+chapters': [Start a session from an entry](../../domain/sessions/features.md#start-a-session-from-an-entry),
+[a plan entry cannot be queued on its own](../../domain/sessions/requirements.md#requirement-a-plan-entry-cannot-be-queued-on-its-own)
+and [the first plan entry state that holds wins](../../domain/sessions/requirements.md#requirement-the-first-plan-entry-state-that-holds-wins).
 
 ### 5. Rows
 
 ```meta
 ```
 
-In the Tasks pane only, a row ends in two small icon buttons: copy, shown on hover, and
-queue. Its status keeps the pill every other row shows, and every other badge stays as
-it is. Status as coloured text was built and then dropped on the person's review: the
-pill read better.
-
-A plan's task row differs in three ways:
-
-- **Done is a badge.** An entry that is Done shows a filled badge in the
-  [`settled` tone](../../design/color-scheme.md#badge-and-chip-tones), so finished work
-  reads at a glance. Every other plan entry state stays text.
-- **Its pull request shows beside it.** The row shows its latest pull request, merged or
-  open, with a `+n` overflow for the rest: the same pull request link list rows use.
-  A plan line, in the rail or a plan header, shows none.
-- **It can be checked off.** It carries the check-off checkbox a task without a plan
-  has: ticking finishes the entry, unticking a Done entry reopens it, and pressing it
-  does not open the entry. A reopened prompt entry whose pull request merged may be
-  moved back to Done by the merge rule.
+Moved to [Plans view](../../domain/work/features.md#plans-view) and its
+[requirements](../../domain/work/requirements.md#plans-view).
 
 ### 6. The session queue is a docked column
 
 ```meta
 ```
 
-The session queue becomes a column docked beside the list, in this order:
-
-- **Needs you**: a session's question, with Answer; a draft awaiting validation, with
-  Dismiss and Validate.
-- **Running**, with Cancel on hover on a Claimed or Started request (ADR 0038 §3).
-- **Up next**, reordered with Move up, Move down and Move to top, and with Alt+ArrowUp,
-  Alt+ArrowDown and Alt+Shift+ArrowUp, as today.
-- **Landed today**.
-- **Pause**, and **Long-running agents**, as today.
-
-At 48rem wide or narrower the column folds back into today's popover on the filter bar.
-Selecting a queue item filters the list to it: an entry request to that entry, a plan
-request to that plan.
+Moved to [Start a session from an entry](../../domain/sessions/features.md#start-a-session-from-an-entry)
+and [the queue docks beside a wide list](../../domain/sessions/requirements.md#requirement-the-queue-docks-beside-a-wide-list).
 
 ### 7. One plan's waves view
 
 ```meta
 ```
 
-Opening one plan shows its entries in columns by dependency depth, the first wave the
-entries that wait on nothing in the plan. A **Waves / List** toggle switches to its rows.
-A run line names the plan branch the run lands on.
+Moved to [Plans view](../../domain/work/features.md#plans-view) and
+[a plan's waves follow its dependencies](../../domain/work/requirements.md#requirement-a-plans-waves-follow-its-dependencies).
 
 ### 8. A plan on My Day
 
 ```meta
 ```
 
-A plan is put on My Day by a My Day date on its
-[Roadmap Item](../../domain/work/domain.plan.md#roadmap-item). The date rides the roadmap
-plan document that already rides the task feed (ADR 0018), so no new document kind is
-needed. Whether the plan is in today's My Day follows exactly the task rule and the
-existing Clear My Day overnight setting (ADR 0032). Putting a plan tag with no Roadmap
-Item on My Day creates its item.
-
-On the desktop, a plan in My Day shows its progress, its run state, and only the entries
-left for you, held, or awaiting validation. The phone's Today tab shows the plan as one
-line, without its entries. My Day shows no suggestions.
+A plan is put on My Day by a My Day date, `in_my_day_on`, on its
+[Roadmap Item](../../domain/work/domain.plan.md#roadmap-item). The date rides the roadmap plan document
+that already rides the task feed (ADR 0018), so no new document kind is needed, and it is
+read by the task rule under the Clear My Day overnight setting (ADR 0032). The phone reads
+the roadmap plan document for the plan's line on Today. What My Day shows of a plan:
+[My Day](../../domain/work/features.md#my-day) and its [requirements](../../domain/work/requirements.md#my-day).
 
 ## Consequences
 
@@ -194,13 +129,11 @@ line, without its entries. My Day shows no suggestions.
 ```
 
 - **A plan's entries can no longer run out of order** from the Tasks pane: the only way
-  to start one is the plan's run.
-- **An entry that must run alone has to leave its plan** first.
+  to start one is the plan's run. An entry that must run alone has to leave its plan
+  first.
 - **The roadmap plan document grows one field per item,** the My Day date. A device on
   an older build keeps the field it does not read, since the document travels whole.
-- **The phone reads the roadmap plan document** for the first time, for the plan's one
-  line on Today.
-- **The queue takes width from the list** above 48rem, which the open entry also needs.
+- **The phone reads the roadmap plan document** for the first time.
 - **The plan entry state is derived,** from the plan's request, its run and each entry's
   pull request; nothing new is stored on the entry.
 
@@ -209,16 +142,11 @@ line, without its entries. My Day shows no suggestions.
 ```meta
 ```
 
-- **Quiet groups, with the queue in the status bar.** The plans read as groups of the
-  flat list, and the queue shrinks to a count again: what needs the person stays hidden.
-- **Every plan in the main column, the others folded below the open one.** Rejected on
-  2026-12-01: it lists each plan twice. The rail already shows every plan's progress and
-  run state, and keeps each one click away, so showing one plan at a time costs nothing.
-- **An attention feed whose order is the queue.** It mixes plans and entries into one
-  stream, and loses the plan's own progress.
 - **Queuing a plan entry on its own.** It starts a second session on the plan's work,
   outside its order and off its branch.
-- **Suggestions on My Day.** My Day is the person's choice for today.
+- The layout alternatives the design canvas "Plan-based task list" rejected (quiet
+  groups, every plan in the main column, an attention feed, suggestions on My Day) are
+  screen choices; their reasons are in this record's history.
 
 ## History
 
@@ -227,6 +155,7 @@ line, without its entries. My Day shows no suggestions.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | Reduced to its architecture: the per-window storage of the Plans / Flat choice, the derived plan entry state, and the My Day date on the roadmap plan document. The layout of §2, §3, §5, §6 and §7, the plan entry states and the queue-a-plan-whole rule of §4, and what My Day shows of a plan moved to [Plans view](../../domain/work/features.md#plans-view), [requirements.md](../../domain/work/requirements.md#plans-view), [My Day](../../domain/work/features.md#my-day) and [Start a session from an entry](../../domain/sessions/features.md#start-a-session-from-an-entry), which already stated them. Section numbers kept. | A local record keeps the architecture only; screen layout lives in the owning context's features. |
 | 2026-12-01 | §2: with a plan selected the main column shows only that plan; plans are listed only in the rail, which holds no Unplanned or My Day item: the unplanned entries live in Flat, which holds Select → new plan, and My Day is the header's My Day filter. This adopts the plans index that opens one plan at a time, which Rejected had listed; the folded-plans column moves there instead. §5: a plan's Done row shows a filled `settled` badge; a plan's task row shows its latest pull request with a `+n` overflow, which plan lines do not; and it carries the check-off checkbox an unplanned task has. | The owner's review of the desktop plan view: each plan listed once, finished work read at a glance, and a plan's tasks worked like any other. |
 | 2026-12-01 | §5 amended: the quiet row keeps its status pill; the coloured-text status is withdrawn. | The person found the text status no improvement over the badge select. |
 | 2026-11-26 | Accepted and built: the plan branch merged in PR #2018. The final check's gaps are fixed in PR #2089: Plans / Flat remembered per window, a popped-out window never writing it; Cancel on a Claimed request; the stage on a plan row outside Plans; Everything's count; waves titles without the plan's tag; the phone's ready rule matching the stand-up. The quiet row's ready ink is the secondary text colour, not teal. The other `color-band-2` uses stay open: the plan sections' Queued, and the waves view's Left for you and ready marks. §2, §3, §5 and §6 now say what was built. | The owner's decisions at the plan's final check. |

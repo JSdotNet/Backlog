@@ -1,7 +1,7 @@
 # ADR 0047: The Domain view reads by unit
 
 ```meta
-date: 2026-10-20
+date: 2026-12-03
 related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/domain/devbook/requirements.md#domain-view-by-unit", ".devbook/domain/devbook/context.md#new-domain-view", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/design/color-scheme.md#domain-view-element-tones", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
 ```
 
@@ -55,61 +55,26 @@ devbook before it reads well.
 ```meta
 ```
 
-| File in a context | In the menu | On the page |
-| --- | --- | --- |
-| `context.md` | The context's row | One page: the neighbours, then **Overview** |
-| `dependencies.md` | No row | The context page's neighbours section, not a tab |
-| `domain.md` | **Domain** | A unit picker |
-| `domain.<name>.md` | A child of **Domain**, titled by its heading | **About** |
-| `domain.<name>.invariants.md` | No row | **Always true** on `domain.<name>.md`'s page |
-| `features.md`, `requirements.md`, `model.md` | Their kind's row | The kind's page; Model has **Diagram**, **Fields** and **Events** |
-| A diagram a domain chapter opens with | No row | Drawn on its unit's Domain page, below **About** or the service's summary |
-| `<kind>.<name>.md` | A child of its kind's row, titled by its heading | Its kind's page |
-| `*.demo.html` | No row | A **Demo** button on its page |
-| Any other file — `actors.md`, `skills.md`, a page a context adds, a legacy `index.md` or `flow.md` | Its heading | The file as written: title, lead, chapters, related |
-| `assets/` | Hidden | Its images, where the chapters embed them |
-| A file or folder named `_*` | Hidden | Nothing |
+**The units are derived from the devbook's own file names and kinds, and no
+chapter gains a metadata field for the view.** A context's files are read in the
+devbook reading order (ADR 0016). A file of a known kind follows its kind, a
+`<kind>.<name>.md` file is a child of its kind, each further dot nests one level
+deeper, and any other file opens as written. A unit's title and summary are its
+chapter's heading and first sentence, and a relation reads the "Why" column of
+the dependency tables. That is the contract with every repository the view
+reads: it asks no repository to edit its devbook, so a devbook reads the same in
+the app and in a Markdown viewer, and reversing it would mean a field on every
+split chapter of every devbook.
 
-1. **The menu follows the reading order.** It lists a context's files in the
-   devbook reading order (ADR 0016), so the order the convention gives is the
-   order the reader sees.
-2. **A split file is a child of its kind.** `<kind>.<name>.md` sits under its
-   kind's row and is titled by its own heading. Each further dot nests one level
-   deeper, so `domain.order.line.md` sits under `domain.order.md`.
-3. **Some files are tabs, sections or buttons, not rows.**
-   `domain.<name>.invariants.md` is the Always true tab of its page. A
-   `*.demo.html` is a Demo button on its page. `dependencies.md` is the
-   neighbours section at the top of its context's page, and the Overview follows
-   below it. A context's page has no tabs, so every way into a context — the
-   Context map, a related link, a `dependencies.md` link, the menu — shows it the
-   same way. A file of a known kind follows its kind, any other file opens as
-   written, and a file whose name starts with `_` stays hidden, as does the
-   `assets/` folder, whose images show where the chapters embed them.
-4. **An unsplit domain picks in the page.** A context whose domain is the one
-   `domain.md` offers its aggregates, domain services and Glossary as a chapter
-   bar inside the Domain page, rather than as rows.
-5. **The wording is the chapters'.** Headings show as written. A unit's summary
-   is its chapter's first sentence. A relation among a context's neighbours
-   reads the "Why" column of the dependency tables. No meta field is added.
-6. **Technical detail lives on Model.** Field types, invocation semantics and
-   event payloads show on Model only. The functional pages carry the domain's own
-   language.
-7. **A flow draws where its chapter is read.** Devbook contract 37 retired the
-   flow page: each lifecycle and process opens the chapter it draws, under its
-   `meta` block and a bold line naming it. The Domain page draws every such
-   diagram of an aggregate, and of the typed chapters inside it, below its
-   About card, and a domain service's below its summary, each in the
-   lifecycle's own cards and lines, never as Mermaid. The menu stays derived
-   from file names, so no Flow row stands for diagrams found inside a file.
-   There is no Flow page: a devbook that still has a `flow.md` opens it as any
-   other file, as written, until devbook's migration 037 folds it into its
-   chapters.
-8. **No workflow state is read from a chapter.** Devbook contract 38 took
-   `status` out of every domain chapter. The view reads a block's `rating`,
-   else its `status`, as the devbook reader does, so a devbook past 38 shows
-   no status badge and no **How settled** bar, and a legacy one still does.
-   Model's **Diagram** draws no proposed state either: no `classDiagram` and no
-   service reading states one, so a dashed line there is a reference by id.
+**The view reads the devbook's own state fields, never its own.** It reads a
+block's `rating`, else its `status`, as the devbook reader does, so a devbook past
+contract 38 shows no workflow state and a legacy one still does. Since contract
+37 a lifecycle or process is drawn where its chapter is read, and the menu stays
+derived from file names, so no row stands for a diagram found inside a file.
+
+Which file becomes which row, tab, section or button, and what each page shows,
+is the feature's: [Domain view by unit](../../domain/devbook/features.md#domain-view-by-unit)
+and [its requirements](../../domain/devbook/requirements.md#domain-view-by-unit).
 
 ## Consequences
 
@@ -187,6 +152,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | Decision reduced to its contract: units derived from file names and kinds, no metadata field, the devbook's own state fields read. The file table and §1 to §8's page layout moved to the feature, which already stated them. | A record keeps the architecture only; the menu and page layout is the feature's. |
 | 2026-11-12 | §7 and the file table: the Flow row and page are gone; a legacy `flow.md` opens as any other file. | A page kept for a retired file showed stale lifecycles beside the ones now drawn in place; a devbook before contract 37 is updated, not given a page of its own. |
 | 2026-11-10 | The file table and §3: `assets/` is hidden, its images shown where the chapters embed them. §8: Model's Diagram draws no proposed state, and a dashed line there is a reference by id. | The table named no row for the `assets` folder the view already hid (PR #1453), and PR #1440 left open whether Diagram draws proposed parts dashed. |
 | 2026-11-09 | §3 and the file table: any other file opens as written instead of a placeholder. | A file of no known kind, such as Fincent's `actors.md` or `import.md`, had a row and opened nothing. |

@@ -1198,6 +1198,28 @@ The system SHALL refuse to save entry text of the plan [Entry Kind](domain.md#en
 - **When** the person saves it as a task
 - **Then** no task is stored, and the refusal names Import
 
+### Requirement: An entry's one plan tag is its plan when the document shares none
+
+```meta
+type: requirement
+related: [.devbook/domain/work/features.md#re-importing-an-updated-plan, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.ImportPlanRoadmapIntakeTests.Reimporting_a_document_of_several_plans_replaces_each_plans_steps]
+```
+
+When no tag is shared by every task entry of an imported document, the system SHALL take an entry's plan id from the one `+` plan tag it carries, and SHALL replace each plan the document names on its own on a re-import.
+
+#### Scenario: A document of two plans imported twice
+
+- **Given** a document whose task entries carry `+site` or `+app`, and no tag all of them share
+- **When** the person imports it, then imports it again unchanged
+- **Then** each step exists once, under the plan its `+` tag names
+
+#### Scenario: A general tag every entry shares
+
+- **Given** a document whose task entries all carry `#release` and no `+` tag
+- **When** the person imports it
+- **Then** `#release` is the plan id of every entry
+
 ## Filing a follow-up after an entry
 
 ```meta

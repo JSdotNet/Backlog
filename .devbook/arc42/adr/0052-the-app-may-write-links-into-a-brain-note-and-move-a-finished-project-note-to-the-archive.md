@@ -99,34 +99,9 @@ The app only appends. It never removes, reorders or rewrites a value already in
 either list. When a field is missing, the app adds it as the last line of the
 block.
 
-### 2. Everything else stays byte for byte
-
-```meta
-```
-
-An append changes only the list it adds to. These stay byte for byte:
-
-- the note's body, and every `meta` block below the top one;
-- every other field in the top block, and the order of its keys;
-- comments and blank lines in the block;
-- the list's own style, flow (`[a, b]`) or block (`- a`).
-
-### 3. A value already present is not added again
-
-```meta
-```
-
-When the list already holds the value, the app writes nothing. A repeated link
-leaves the file unchanged, so the append is idempotent.
-
-### 4. A note without a readable `meta` block is refused
-
-```meta
-```
-
-When the note's top `meta` block is missing or does not parse, the app writes
-nothing. It tells the caller why. The person repairs the block, then links
-again.
+The append's rules (former §2 to §4: only the two lists change, a present value
+is not added again, an unparsable block is not written) are the Cross-Linking
+service's [invariants](../../domain/brain/domain.invariants.md#cross-linking).
 
 ### 5. A finished project note moves to the archive on the person's press
 
@@ -135,7 +110,7 @@ again.
 
 When the plan a project note names in its `roadmap` field is done, the app
 offers to archive the note. On the person's press, it moves the note's file into
-the Brain's archive area. The move changes no byte inside the file. A Brain
+the Brain's archive area ([Archiving a finished plan's project note](../../domain/work/features.md#archiving-a-finished-plans-project-note) says how the offer reads). The move changes no byte inside the file. A Brain
 without an archive area gets no offer.
 
 ### 6. Capture stays create-only, and the link writer is a second port
@@ -226,3 +201,4 @@ Look for tests that show these behaviours:
 | --- | --- | --- |
 | 2026-11-11 | Proposed: the app appends to a note's `tasks` and `roadmap` lists, and moves a finished project note to the archive. | Picking up a note into a task or plan needs the link at the note's end too (Q1, C15, 2026-10-29; archive move, 2026-11-09). |
 | 2026-11-11 | §5 built: the offer toast, the move with its Knowledge Ref repointed, and the weekly review's list. | Backlog plan entry `archive-project-note` of `gtd-para`. |
+| 2026-12-03 | §2 to §4 moved to the [Cross-Linking invariants](../../domain/brain/domain.invariants.md#cross-linking). | Local ADRs record architecture only. |

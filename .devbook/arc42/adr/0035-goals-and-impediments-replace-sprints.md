@@ -139,103 +139,43 @@ Otherwise it is **On track**.
 ```
 
 An [Iteration](../../domain/work/domain.md#iteration) is a window over dates,
-computed when read. Progress stores none.
-
-| Length | Window |
-| --- | --- |
-| Day | one working day of the person's working week |
-| Week | Monday to Friday |
-| 2 weeks | fourteen days from a start date kept in the settings |
-| Month | a calendar month |
-
-"Next" is the window that holds today, or the first one after today, and "last"
-the window just before next. The
-chosen length is a per-person setting.
+computed when read. Progress stores none, and the chosen length is a per-person
+setting. The lengths and how "next" and "last" are read are domain rules:
+[Iteration](../../domain/work/domain.md#iteration) holds them.
 
 ### 4. The stand-up is a reading, in four blocks
 
 ```meta
 ```
 
-[The stand-up](../../domain/work/features.goals.md#the-stand-up) shows four
-blocks:
-
-1. Goal progress.
-2. Finished in the last iteration, grouped by goal and then "No goal".
-3. Planned for the next iteration.
-4. Impediments.
-
-**Planned** is derived. It holds the goal-attached items in progress, the items
-due in the next window, and the next ready entries of attached plans. Its points
-tag compares the planned `effort:` with the Roadmap's measured pace, scaled to the
-iteration length, as `21 / 18 pts`. Copying the stand-up is a desktop action.
+[The stand-up](../../domain/work/features.goals.md#the-stand-up) is derived on every
+reading and stores nothing; its blocks and the [Planned](../../domain/work/domain.md#planned)
+rule live in the Work chapters. Copying the stand-up is a desktop action.
 
 ### 5. An Impediment has its own lifecycle
 
 ```meta
 ```
 
-```mermaid
-stateDiagram-v2
-    BeingHandled : Being handled
-    [*] --> New
-    New --> Reported
-    Reported --> Escalated
-    Reported --> BeingHandled
-    Escalated --> BeingHandled
-    New --> Resolved
-    Reported --> Resolved
-    Escalated --> Resolved
-    BeingHandled --> Resolved
-    Resolved --> [*]
-```
-
-An [Impediment](../../domain/work/domain.impediment.md#impediment) has a title, a state,
-who it was reported or escalated to, who handles it, a check-again date and a
-note. It keeps its state history with dates. Escalated is optional, and any state
-may move to Resolved. Only a person moves it, from the desktop, the phone (§8) or
-the Backlog server's tools.
-
-**It holds back items of three kinds**, named as a goal names its attachments
-(§2), so one picker serves both
-([Holds Back](../../domain/work/domain.impediment.md#holds-back)):
-
-| Held-back item | Named by | [Settled](../../domain/work/domain.md#settled) when |
-| --- | --- | --- |
-| A task | its id | it is `done` or `archived` |
-| A pull request | its repository, `owner/name`, and its number | it is merged or closed |
-| A plan | its plan tag, without the sigil | it gathers at least one entry, and every one is `done` or `archived` |
-
-An impediment holds back each item at most once, by kind and identity. A plan is
-held back by its tag, so an entry filed under the tag later is held back too. A
-deleted task and a pull request no desktop can read are not settled. The goals an
-impediment holds back are the goals that count its items: directly, through a task
-or a session that links the pull request, or through the plan's entries.
-
-**Ready to resolve is a reading, not a state.** An open impediment that holds back
-at least one item, every one of them settled, reads as
-[ready to resolve](../../domain/work/domain.md#ready-to-resolve).
-[Stand-up Reading](../../domain/work/domain.impediment.md#stand-up-reading) works it out
-on every reading and stores nothing. It moves no state and writes no history step.
-The row says so, and the person resolves the impediment by hand. An impediment that
-holds back nothing never reads as ready. When a held-back item reopens, the reading
-goes. Until the person resolves it the impediment is open everywhere: the stand-up
-lists it, the Backlog server and the Goals AI content see it open, and its goal
-stays At risk (§2).
+An [Impediment](../../domain/work/domain.impediment.md#impediment) is an aggregate of
+its own, with its state history. Only a person moves it, from the desktop, the phone
+(§8) or the Backlog server's tools. It holds back tasks, pull requests and plans,
+named as a goal names its attachments (§2), so one picker serves both. Its states and
+moves, what it [holds back](../../domain/work/domain.impediment.md#holds-back) and
+when each item is [settled](../../domain/work/domain.md#settled), and the
+[Ready to resolve](../../domain/work/domain.md#ready-to-resolve) reading that
+[Stand-up Reading](../../domain/work/domain.impediment.md#stand-up-reading) works out
+on every reading and never stores, are domain rules the Work chapters hold, with
+their invariants in [the impediment invariants](../../domain/work/domain.impediment.invariants.md#impediment).
 
 **A person raises an impediment and links its items.** The desktop Stand-up panel
-raises one with a title, an optional note and optional first items, and links and
-unlinks items on its row
-([Tracking an impediment](../../domain/work/features.goals.md#tracking-an-impediment)).
-The Backlog server's `raise_impediment` takes items of all three kinds, and it gains
-a tool that links an item and one that unlinks it. The phone raises and links
-nothing (§8).
+raises and links ([Tracking an impediment](../../domain/work/features.goals.md#tracking-an-impediment));
+the Backlog server's `raise_impediment` takes items of all three kinds, beside a tool
+that links an item and one that unlinks it. The phone raises and links nothing (§8).
 
 **The blocked mark raises nothing.** The policy that raised a New impediment for a
-task marked blocked, by the `blocked:` token or the `set_blocked` tool, is retired.
-The mark stays a Tasks fact that Progress does not read. Impediments the policy
-raised stay as they are, and once their tasks are settled they read as ready to
-resolve.
+task marked blocked is retired. The mark stays a Tasks fact that Progress does not
+read (§6).
 
 ### 6. Tasks knows no goals or impediments
 
@@ -538,6 +478,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §3, §4 and §5 reduced to their architecture: the iteration lengths, the stand-up blocks and Planned rule, the impediment states, held-back kinds, settled rule and Ready to resolve reading now live only in [Iteration](../../domain/work/domain.md#iteration), [The stand-up](../../domain/work/features.goals.md#the-stand-up), [Planned](../../domain/work/domain.md#planned), [Impediment](../../domain/work/domain.impediment.md#impediment), [Holds Back](../../domain/work/domain.impediment.md#holds-back), [Settled](../../domain/work/domain.md#settled) and [Ready to resolve](../../domain/work/domain.md#ready-to-resolve), which already stated them. | A local record keeps the architecture only; the domain rules have one home. |
 | 2026-12-03 | Amended §10: Goals leaves the `Goals \| Sessions \| Pull requests` group and leads the view switch, `Goals \| Tasks \| Board \| Roadmap`; Sessions and Pull requests stay fused on their own. | Goals belong to Work (ADR 0075), so the person reads them with its other views. |
 | 2026-11-26 | Note: the context is named Goals, and its chapters live in `.devbook/domain/goals/` (local [ADR 0073 §4](0073-the-bounded-contexts-are-redrawn.md#4-goals)). This record keeps its title and wording; read Progress as Goals. | The bounded contexts were redrawn, and Progress was renamed for what it owns. |
 | 2026-11-12 | Accepted, as built. | Goals, impediments and the stand-up ship, and the sprint code is gone. |

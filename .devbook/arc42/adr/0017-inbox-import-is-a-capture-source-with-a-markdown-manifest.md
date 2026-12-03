@@ -1,7 +1,7 @@
 # ADR 0017: Inbox import is a capture source; its manifest is Markdown with front matter, not entry text
 
 ```meta
-related: [".devbook/domain/capture/domain.md#capture-source", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#import-manifest", ".devbook/domain/inbox/domain.md#capture-source", ".devbook/domain/inbox/domain.md#inbox-list", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md"]
+related: [".devbook/domain/inbox/requirements.md#imported-items", ".devbook/domain/capture/domain.md#capture-source", ".devbook/domain/capture/domain.md#source-adapter", ".devbook/domain/capture/features.md#import-manifest", ".devbook/domain/inbox/domain.md#capture-source", ".devbook/domain/inbox/domain.md#inbox-list", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md"]
 c4: [backlog.desktop.inbox]
 ```
 
@@ -33,6 +33,10 @@ not open questions:
 | The manifest's format | **Markdown with front matter**, not JSON |
 | Completed items | **Dropped** by the skill that generates the manifest; never carried in as archived |
 | Filing | **Allowed** into an Inbox List the mapping names; everything unmapped lands unfiled |
+
+On 2026-12-03 the filing and arrival rules moved to
+[Imported items](../../domain/inbox/requirements.md#imported-items); this record keeps
+the architecture only.
 
 ## Context
 
@@ -147,17 +151,10 @@ fenced so the devbook tooling does not read its heading as a chapter:
 
     https://example.org/route — the one past the canal, Sundays only.
 
-**Filing.** The generating skill maps the source tool's lists to Inbox Lists
-and writes the mapped name as `list`. An item whose source list the mapping
-does not name gets no `list` and lands unfiled. An item whose `list` names no
-existing Inbox List also lands unfiled, and the run's result line says so. An
-import never creates a list, because lists are the reader's organisation
-(`.devbook/domain/inbox/domain.md#inbox-list`). Filing is not triage, so every
-imported item arrives `unprocessed` whether it is filed or not.
-
-**Completed items.** The generating skill leaves out every item the tool marks
-completed. A manifest has no status field, so an import cannot create an
-archived item.
+**Filing and completed items.** The generating skill maps the source tool's lists
+to Inbox Lists and leaves out completed items; a manifest has no status field. How
+an imported item is filed and the state it arrives in are Inbox rules:
+[Imported items](../../domain/inbox/requirements.md#imported-items).
 
 ### 4. Why the manifest is not the entry-text grammar
 
