@@ -96,7 +96,7 @@ requires.
 | --- | --- |
 | GitHub to Repository Management | `GitHubPullRequestSource` in `Backlog.Modules.Repositories.Adapters/GitHub/`, registered by `AddRepositoriesAdapters` |
 | Repository Management to Tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work.Adapters/FileSystem/`, answering `ILinkedPullRequestStates` |
-| Repository Management to Progress | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
+| Repository Management to Work's goals | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
 | Repository Management to the shell | `PullRequestsPane.razor` and `SessionPullRequestStatuses`, reading `IPullRequests` |
 | Tasks to the shell | `ShellTaskReferences` and `WorkInProgressReader`, asking `ITaskLookup` |
 
@@ -435,6 +435,7 @@ The test classes sit in `Backlog.ArchitectureTests`, `Backlog.Desktop.UI.UnitTes
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | Note: the edge table names Work's goals as the reader. Elsewhere this record keeps its wording; read Progress as Work's goals. | Progress was renamed Goals (local ADR 0073), and Goals merged into Work (local ADR 0075). |
 | 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0074 and 0075 moved it. |
 | 2026-11-19 | Context's reader 4 marks `TasksDesktopState.ReadPullRequestStatusAsync` as deleted. Only tests called it, and PR #1911 removed it. The decision is unchanged. | Plan `codebase-pruning` step 3 deleted the member, and step 17 brought this record level with the code. |
 | 2026-11-03 | §2's table gains Review requested, which PR #1637 added to the status (`ViewerReviewRequested`, carried to Progress as `GoalPullRequestDto.ReviewRequested`) so a row can say "your review". | The status grew a field after acceptance, and §2 is the list the domain chapter points at. |
