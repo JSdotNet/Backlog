@@ -1677,7 +1677,9 @@ aliases: [CapacityReading, capacity, room]
 
 How much room the machine has, measured by Backlog itself at a check-in:
 
-- the dispatched sessions working, with Waiting sessions not counted;
+- the dispatched sessions working, with Waiting sessions not counted; a session a herdr terminal
+  runs counts only while herdr reports it working, since an idle herdr terminal stays open after
+  its turn;
 - plan usage, the [Weekly Usage](#weekly-usage) estimate's share of the calibrated weekly limit;
 - CPU, its busy share over the last 30 seconds;
 - free memory.
