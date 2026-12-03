@@ -87,7 +87,7 @@ internal sealed class CopilotSessionReader
             query.IsNewest ? AgentSessionLimits.PerAgent : null,
             cancellationToken).ConfigureAwait(false);
 
-        if (reading.Found == 0 && reading.Workspaces.Count == 0) return SessionReading.None;
+        if (reading.Found == 0) return SessionReading.None;
 
         var now = _clock.GetUtcNow();
         var sessions = reading.Workspaces.Select(workspace => FromWorkspace(workspace, now)).ToList();

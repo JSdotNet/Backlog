@@ -498,8 +498,8 @@ public static class SyncClientRegistration
     /// <para>
     /// Call it after <see cref="AddSyncClient"/> and against the same address.
     /// Opt-in for the reason the other two are: it takes an
-    /// <c>IDevbookAnnotationStore</c>, which is the desktop's to compose,
-    /// and an <see cref="IAnnotationSyncStateStore"/>, which
+    /// <see cref="IAnnotationReplication"/>, which Devbook's <c>AddDevbookSync</c>
+    /// composes over the desktop's annotation store, and an <see cref="IAnnotationSyncStateStore"/>, which
     /// <see cref="AddAnnotationSyncStore"/> supplies; a head with neither is not
     /// a head that forgot them. The loop is a singleton with a timer inside it,
     /// so a head that calls this must resolve <see cref="AnnotationSyncWorker"/>

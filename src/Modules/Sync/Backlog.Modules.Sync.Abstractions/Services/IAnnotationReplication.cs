@@ -1,4 +1,4 @@
-﻿using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Sync.Abstractions.Services;
 

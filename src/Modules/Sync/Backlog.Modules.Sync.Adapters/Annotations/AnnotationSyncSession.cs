@@ -1,4 +1,4 @@
-﻿using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
@@ -44,7 +44,7 @@ public sealed partial class AnnotationSyncSession
 
     private readonly AnnotationSyncClient _client;
     private readonly AnnotationReplicaMerge _merge;
-    private readonly IAnnotationReplication _store;
+    private readonly IAnnotationReplication _replication;
     private readonly IAnnotationSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
@@ -57,7 +57,7 @@ public sealed partial class AnnotationSyncSession
     public AnnotationSyncSession(
         AnnotationSyncClient client,
         AnnotationReplicaMerge merge,
-        IAnnotationReplication store,
+        IAnnotationReplication replication,
         IAnnotationSyncStateStore state,
         IDeviceCredentialStore credentials,
         TimeProvider time,
@@ -65,14 +65,14 @@ public sealed partial class AnnotationSyncSession
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(merge);
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(replication);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(time);
 
         _client = client;
         _merge = merge;
-        _store = store;
+        _replication = replication;
         _state = state;
         _credentials = credentials;
         _time = time;
@@ -113,7 +113,7 @@ public sealed partial class AnnotationSyncSession
         ReconcileIdentity();
 
         var watermark = _state.Current.PushWatermark;
-        var pending = _store.ListChangedSince(watermark);
+        var pending = _replication.ListChangedSince(watermark);
         var pushed = 0;
         var refused = 0;
         var skipped = 0;

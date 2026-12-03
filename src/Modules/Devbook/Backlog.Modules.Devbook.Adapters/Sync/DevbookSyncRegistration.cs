@@ -1,4 +1,4 @@
-﻿using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Abstractions.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

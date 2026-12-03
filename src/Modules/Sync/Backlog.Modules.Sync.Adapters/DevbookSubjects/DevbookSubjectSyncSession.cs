@@ -66,7 +66,7 @@ public sealed partial class DevbookSubjectSyncSession
 
     private readonly DevbookSubjectSyncClient _client;
     private readonly DevbookSubjectReplicaMerge _merge;
-    private readonly IDevbookSubjectReplication _store;
+    private readonly IDevbookSubjectReplication _replication;
     private readonly IDevbookSubjectSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
@@ -78,7 +78,7 @@ public sealed partial class DevbookSubjectSyncSession
     public DevbookSubjectSyncSession(
         DevbookSubjectSyncClient client,
         DevbookSubjectReplicaMerge merge,
-        IDevbookSubjectReplication store,
+        IDevbookSubjectReplication replication,
         IDevbookSubjectSyncStateStore state,
         IDeviceCredentialStore credentials,
         TimeProvider time,
@@ -86,14 +86,14 @@ public sealed partial class DevbookSubjectSyncSession
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(merge);
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(replication);
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(credentials);
         ArgumentNullException.ThrowIfNull(time);
 
         _client = client;
         _merge = merge;
-        _store = store;
+        _replication = replication;
         _state = state;
         _credentials = credentials;
         _time = time;
@@ -125,7 +125,7 @@ public sealed partial class DevbookSubjectSyncSession
     {
         ReconcileIdentity();
 
-        var pending = _store.ListChangedSince(_state.Current.PushWatermark);
+        var pending = _replication.ListChangedSince(_state.Current.PushWatermark);
         var pushed = 0;
         var refused = 0;
         var skipped = 0;
@@ -297,8 +297,11 @@ public sealed partial class DevbookSubjectSyncSession
     /// <c>kind:key</c>, and <c>#pr</c> after a decision record's — so the warning
     /// names it as it did when it read the stored record.</summary>
     private static string CanonicalKey(DevbookSubjectPayload subject) =>
-        subject.PullRequest is { } pullRequest
-            ? $"{subject.Kind}:{subject.Key}#{pullRequest}"
+        // Spelled as DevbookSubject.CanonicalKey (Backlog.Modules.Devbook.Abstractions) spells
+        // it, switching on the kind: a decision record always carries the '#', a null pull
+        // request included.
+        string.Equals(subject.Kind, "decision", StringComparison.Ordinal)
+            ? $"{subject.Kind}:{subject.Key}#{subject.PullRequest}"
             : $"{subject.Kind}:{subject.Key}";
 
     [LoggerMessage(

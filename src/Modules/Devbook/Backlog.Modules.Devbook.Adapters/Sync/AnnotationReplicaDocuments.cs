@@ -1,4 +1,4 @@
-﻿using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Devbook.Adapters.Sync;
