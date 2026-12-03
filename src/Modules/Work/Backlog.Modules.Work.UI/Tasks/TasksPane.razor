@@ -7285,16 +7285,22 @@
                         <AppButton BaseClass="plan-sections__later-line"
                                    Variant="ButtonVariant.None"
                                    TestId="plan-later-waiting"
-                                   aria-expanded="@(_planLaterOpen == PlanSection.Waiting ? "true" : "false")"
+                                   aria-expanded="@(view.Waiting.Count > 0 && !_planWaitingShut ? "true" : "false")"
                                    Disabled="@(view.Waiting.Count == 0)"
                                    OnClick="() => TogglePlanLater(PlanSection.Waiting)">
                             @view.UnlockLine
                         </AppButton>
-                        @if (_planLaterOpen == PlanSection.Waiting)
+                        @if (!_planWaitingShut)
                         {
-                            @foreach (var entry in view.Waiting)
+                            @foreach (var wave in view.LaterWaves)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Waiting)
+                                <div @key="wave.Number" class="plan-sections__wave" data-testid="plan-later-wave" data-wave="@wave.Number">
+                                    <h4 class="plan-sections__wave-title" data-testid="plan-later-wave-heading">@wave.Heading</h4>
+                                    @foreach (var card in wave.Entries)
+                                    {
+                                        @RenderPlanSectionRow(card.Entry, PlanSection.Waiting, card.TypeAndDetail)
+                                    }
+                                </div>
                             }
                         }
                         <AppButton BaseClass="plan-sections__later-line"
@@ -7386,22 +7392,29 @@
                             </div>
                             @foreach (var card in wave.Entries)
                             {
-                                <AppButton @key="card.Entry.Row.Key"
-                                           BaseClass="@(card.Waiting ? "plan-waves__card plan-waves__card--waiting" : "plan-waves__card")"
-                                           Variant="ButtonVariant.None"
-                                           TestId="plan-wave-card"
-                                           data-task-id="@card.Entry.Row.TaskId"
-                                           OnClick="() => OnEntrySelectedAsync(card.Entry.Row.TaskId)">
-                                    <span class="plan-waves__mark plan-waves__mark--@card.StateSlug" aria-hidden="true"></span>
-                                    <span class="plan-waves__text">
-                                        <span class="plan-waves__card-title" data-testid="plan-wave-card-title">@card.Title</span>
-                                        <span class="plan-waves__meta" data-testid="plan-wave-card-meta">@card.MetaLine</span>
-                                        @if (card.StateText.Length > 0)
-                                        {
-                                            <Badge BaseClass="plan-waves__state" Kind="" Slug="@card.StateSlug" TestId="plan-wave-card-state">@card.StateText</Badge>
-                                        }
-                                    </span>
-                                </AppButton>
+                                <div @key="card.Entry.Row.Key" class="@(card.Waiting ? "plan-waves__card-wrap plan-waves__card-wrap--waiting" : "plan-waves__card-wrap")" data-testid="plan-wave-card-wrap">
+                                    <AppButton BaseClass="@(card.Waiting ? "plan-waves__card plan-waves__card--waiting" : "plan-waves__card")"
+                                               Variant="ButtonVariant.None"
+                                               TestId="plan-wave-card"
+                                               data-task-id="@card.Entry.Row.TaskId"
+                                               OnClick="() => OnEntrySelectedAsync(card.Entry.Row.TaskId)">
+                                        <span class="plan-waves__mark plan-waves__mark--@card.StateSlug" aria-hidden="true"></span>
+                                        <span class="plan-waves__text">
+                                            <span class="plan-waves__card-title" data-testid="plan-wave-card-title">@card.Title</span>
+                                            <span class="plan-waves__meta" data-testid="plan-wave-card-meta">@card.MetaLine</span>
+                                            @if (card.StateText.Length > 0)
+                                            {
+                                                <Badge BaseClass="plan-waves__state" Kind="" Slug="@card.StateSlug" TestId="plan-wave-card-state">@card.StateText</Badge>
+                                            }
+                                        </span>
+                                    </AppButton>
+                                    @* Beside the card button, never inside it: a link nested in a
+                                       button has no keyboard path of its own. *@
+                                    @if (card.Entry.Row.PullRequestLinks.Count > 0)
+                                    {
+                                        @RenderPlanRowPullRequests(card.Entry.Row, "plan-wave-card-pull-request", "plan-wave-card-work-more")
+                                    }
+                                </div>
                             }
                         </section>
                     }
@@ -7506,7 +7519,7 @@
     /// tone. Pressed, it opens the entry. Left to right (local ADR 0072 §5): the check-off
     /// box every task row has, the row, then its latest pull request beside the row and
     /// never inside it, since a link nested in a button has no keyboard path of its own.</summary>
-    private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section) =>
+    private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section, string? meta = null) =>
         @<div @key="entry.Row.Key" class="plan-sections__row-wrap" data-testid="plan-section-row" data-section="@section.ToString()">
             @* The list row's circle, named for the act as TaskItem names it, so the box
                that finishes the entry and the row that opens it never share a name.
@@ -7532,9 +7545,9 @@
                        data-task-id="@entry.Row.TaskId"
                        OnClick="() => OnEntrySelectedAsync(entry.Row.TaskId)">
                 <span class="plan-sections__row-title">@entry.Row.PreviewTitle</span>
-                @if (section == PlanSection.Next)
+                @if (section == PlanSection.Next || meta is not null)
                 {
-                    <span class="plan-sections__row-meta" data-testid="plan-section-row-meta">@PlanRowTypeAndPoints(entry.Row)</span>
+                    <span class="plan-sections__row-meta" data-testid="plan-section-row-meta">@(meta ?? PlanRowTypeAndPoints(entry.Row))</span>
                 }
                 @if (section == PlanSection.Now && entry.State.Stage is { } stage)
                 {
@@ -7574,30 +7587,51 @@
     /// a list row, a plan row has no issue badge already showing the issue's headline
     /// pull request, so none is left out.
     /// </summary>
-    private RenderFragment RenderPlanRowPullRequests(EntryRow row)
+    private RenderFragment RenderPlanRowPullRequests(EntryRow row, string testId = "plan-row-pull-request", string moreTestId = "plan-row-work-more")
     {
         var pulls = row.PullRequestLinks;
         var latest = pulls[^1];
-        var latestLink = Link(row, latest);
+        var latestLink = PlanPullRequestLink(row, latest);
         var rest = pulls.Take(pulls.Count - 1).Reverse().Select(pr => PlanRowPullRequestWords(row, pr)).ToList();
 
         return @<span class="entry-row__work plan-sections__work" data-testid="plan-section-row-work">
             <IntegrationLink Link="@latestLink"
                              ShowTitle="false"
                              AriaLabel="@latestLink.Title"
-                             CssClass="@WorkLinkClass(row, latest)"
-                             TestId="plan-row-pull-request"
-                             ChecksTestId="plan-row-pull-request-checks"
-                             ReviewTestId="plan-row-pull-request-review"
-                             AutoMergeTestId="plan-row-pull-request-auto-merge" />
+                             CssClass="entry-doc__work-link"
+                             TestId="@testId"
+                             StateTestId="@($"{testId}-state")"
+                             ChecksTestId="@($"{testId}-checks")"
+                             ReviewTestId="@($"{testId}-review")"
+                             AutoMergeTestId="@($"{testId}-auto-merge")" />
             @if (rest.Count > 0)
             {
                 <span class="entry-row__work-more"
-                      data-testid="plan-row-work-more"
+                      data-testid="@moreTestId"
                       title="@string.Join(", ", rest)">+@rest.Count</span>
             }
         </span>;
     }
+
+    /// <summary>A plan row's or wave card's pull request as the row link draws it, with
+    /// its state as the link's chip — Open, Draft, Merged or Closed — once a read said it:
+    /// a plan row has no issue badge beside it saying where the work stands. The chip is
+    /// the state's one carrier: the link keeps the plain ink rather than
+    /// <see cref="WorkLinkClass"/>'s state and verdict tones, and the verdict's words
+    /// still lead its tooltip.</summary>
+    private IntegrationLinkRef PlanPullRequestLink(EntryRow row, EntryPullRequestLink pr) =>
+        row.PullRequestStates.TryGetValue(pr, out var state)
+            ? Link(row, pr) with
+            {
+                ArtifactState = state switch
+                {
+                    LinkedPullRequestState.Draft => IntegrationArtifactState.Draft,
+                    LinkedPullRequestState.Merged => IntegrationArtifactState.Merged,
+                    LinkedPullRequestState.Closed => IntegrationArtifactState.Closed,
+                    _ => IntegrationArtifactState.Open
+                }
+            }
+            : Link(row, pr);
 
     /// <summary>One pull request in a plan row's <c>+n</c> tooltip: <c>#2150 merged</c>,
     /// or the number alone while no read has said its state.</summary>

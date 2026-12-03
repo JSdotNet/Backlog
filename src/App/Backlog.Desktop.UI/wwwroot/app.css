@@ -2221,6 +2221,22 @@ h1, h2, h3 {
     flex: none;
 }
 
+/* Later's waiting entries, one block per wave: a quiet heading in the group title's
+   voice but not its capitals, so it reads as part of Later rather than a fourth group. */
+.plan-sections__wave {
+    display: flex;
+    flex-direction: column;
+    margin-top: var(--spacing-xs);
+}
+
+.plan-sections__wave-title {
+    margin: 0 0 var(--spacing-2xs);
+    padding-inline-start: var(--spacing-xs);
+    font-size: var(--font-size-xs);
+    font-weight: 600;
+    color: var(--color-text-secondary);
+}
+
 .plan-sections__folded-bar {
     flex: 0 0 6rem;
     height: 3px;
@@ -2462,7 +2478,21 @@ h1, h2, h3 {
     outline-offset: calc(-1 * var(--border-width-2));
 }
 
-.plan-waves__card--waiting { opacity: 0.7; }
+/* The whole card fades, its pull request beside the button included. */
+.plan-waves__card-wrap--waiting { opacity: 0.7; }
+
+/* The card's pull request sits under it, outside the card's button. */
+.plan-waves__card-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.plan-waves__card-wrap > .plan-sections__work {
+    /* Under the title: the card's padding, its 14px state mark, the gap. */
+    padding-inline-start: calc(var(--spacing-2xs) + 14px + var(--spacing-sm));
+    padding-bottom: var(--spacing-2xs);
+}
 
 .plan-waves__text {
     display: flex;
