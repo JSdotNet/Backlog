@@ -13,6 +13,7 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Adapters.Remarks;
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
@@ -715,6 +716,8 @@ public static partial class DesktopCompositionRegistration
         // the task loop.
         services.AddSessionSyncClient(SyncServiceAddress);
         services.AddAnnotationSyncClient(SyncServiceAddress);
+        // Devbook's half of it (local ADR 0074 §2): the remark mapping and its rule.
+        services.AddDevbookSync();
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
         services.AddDevbookSubjectSyncClient(SyncServiceAddress);

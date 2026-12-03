@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Extensions;
@@ -52,6 +53,7 @@ public class AnnotationSyncRegistrationTests : IDisposable
         services.AddSyncClient(SyncAddress);
         services.AddAnnotationSyncStore(_root);
         services.AddAnnotationSyncClient(SyncAddress);
+        services.AddDevbookSync();
 
         using var provider = Build(services);
 
@@ -73,6 +75,7 @@ public class AnnotationSyncRegistrationTests : IDisposable
         services.AddSingleton<IAppFeatureSettings>(new StubFeatureSettings(enabled: true));
         services.AddSyncClient(SyncAddress);
         services.AddAnnotationSyncClient(SyncAddress);
+        services.AddDevbookSync();
 
         using var provider = services.BuildServiceProvider();
 

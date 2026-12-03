@@ -3,13 +3,13 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// The Brain as a devbook folder (local ADR 0026): one local folder keyed
 /// <c>brain</c>, always editable, picked by the person and never defaulted.
 /// </summary>
-[Collection(BrainRootCollection.Name)]
+[Collection(CorpusRegistryCollection.Name)]
 public class BrainFolderSourceTests : IDisposable
 {
     private readonly TemporaryDirectory _temp = new("brain-folder-source-tests");

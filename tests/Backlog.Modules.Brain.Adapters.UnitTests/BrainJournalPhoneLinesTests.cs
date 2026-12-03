@@ -2,7 +2,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// The phone's journal lines reaching the Brain's day file (local ADR 0076 §7,

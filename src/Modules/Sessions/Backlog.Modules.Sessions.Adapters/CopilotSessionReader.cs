@@ -1,4 +1,4 @@
-using System.Globalization;
+using Backlog.Infrastructure.Copilot.SessionState;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Modules.Sessions.Adapters;
@@ -15,11 +15,8 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// column and the Claude one leaves it empty rather than guessing.
 /// </para>
 /// <para>
-/// Parsed by hand rather than with a YAML library. The file is a flat block of
-/// <c>key: value</c> lines with no nesting, no anchors and no multi-line scalars,
-/// and taking a package for it would put a YAML parser in the dependency graph of
-/// the desktop app to read seven strings. If Copilot ever nests something in here,
-/// that trade changes and the package is the right answer then.
+/// The descriptor format itself is Copilot's and is read by
+/// <see cref="CopilotWorkspaces"/>; this reader maps what it states onto a session row.
 /// </para>
 /// <para>
 /// <b>Copilot records no turn count either, and this was checked rather than
@@ -80,93 +77,43 @@ internal sealed class CopilotSessionReader
 
     internal async Task<SessionReading> ReadAsync(AgentSessionQuery query, CancellationToken cancellationToken)
     {
-        var folder = new DirectoryInfo(Path.Combine(_home, "session-state"));
+        // Every descriptor is found and counted, and only the most recent are read;
+        // a horizon reading takes every descriptor written at or after it. The
+        // surface that asked scopes on the row's own instant, so the superset the
+        // file timestamp yields costs it nothing (CopilotWorkspaces.ReadAsync).
+        var reading = await CopilotWorkspaces.ReadAsync(
+            _home,
+            query.Horizon,
+            query.IsNewest ? AgentSessionLimits.PerAgent : null,
+            cancellationToken).ConfigureAwait(false);
 
-        if (!folder.Exists) return SessionReading.None;
+        if (reading.Found == 0 && reading.Workspaces.Count == 0) return SessionReading.None;
 
         var now = _clock.GetUtcNow();
-        var sessions = new List<AgentSession>();
+        var sessions = reading.Workspaces.Select(workspace => FromWorkspace(workspace, now)).ToList();
 
-        // Every descriptor is found and counted, and only the most recent are read.
-        // Copilot keeps a folder per session forever — this machine had 705 of them —
-        // so reading all of them would cost 705 file reads on every refresh to
-        // produce rows nobody scrolls to.
-        //
-        // A horizon reading is the other shape: every descriptor written at or after
-        // the horizon, decided on the file's timestamp before it is opened. That is a
-        // superset of the sessions whose updated_at is inside the horizon — a file is
-        // written when the session is updated, never before — and the surface that
-        // asked scopes on the row's own instant, so a superset costs it nothing and a
-        // subset would have cost it sessions.
-        var descriptors = folder
-            .EnumerateDirectories()
-            .Select(directory => new FileInfo(Path.Combine(directory.FullName, "workspace.yaml")))
-            .Where(descriptor => descriptor.Exists)
-            .Where(descriptor => query.Horizon is not { } horizon || descriptor.LastWriteTimeUtc >= horizon.UtcDateTime)
-            .ToList();
-
-        var recent = descriptors
-            .OrderByDescending(descriptor => descriptor.LastWriteTimeUtc)
-            .Take(query.IsNewest ? AgentSessionLimits.PerAgent : descriptors.Count);
-
-        foreach (var descriptor in recent)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            // Guarded per descriptor for the reason the Claude reader states at its
-            // own read: a session's own process may be writing this file, and an
-            // IOException let out of here would cost every Copilot session instead
-            // of the one row it actually concerns.
-            string[] lines;
-
-            try
-            {
-                lines = await File.ReadAllLinesAsync(descriptor.FullName, cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            {
-                continue;
-            }
-
-            var session = FromDescriptor(Fields(lines), descriptor.Directory!.Name, descriptor, now);
-
-            if (session is not null) sessions.Add(session);
-        }
-
-        return new SessionReading(sessions, descriptors.Count);
+        return new SessionReading(sessions, reading.Found);
     }
 
-    private AgentSession? FromDescriptor(
-        Dictionary<string, string> fields,
-        string folderName,
-        FileInfo descriptor,
-        DateTimeOffset now)
+    private AgentSession FromWorkspace(CopilotWorkspace workspace, DateTimeOffset now)
     {
-        // The folder name is the session id too, so a descriptor missing its own id
-        // field still produces an identifiable row.
-        var id = Value(fields, "id") ?? folderName;
-
-        if (string.IsNullOrWhiteSpace(id)) return null;
-
-        var repository = Value(fields, "repository");
-        var folder = Value(fields, "cwd") ?? Value(fields, "git_root") ?? string.Empty;
+        var folder = workspace.Cwd ?? workspace.GitRoot ?? string.Empty;
 
         // The descriptor's own timestamp is the fallback, not the first choice:
         // updated_at is what Copilot means by last activity, and a file copied or
         // restored would carry a timestamp that means nothing about the session.
-        var lastActivity = Timestamp(fields, "updated_at")
-            ?? new DateTimeOffset(descriptor.LastWriteTimeUtc, TimeSpan.Zero);
+        var lastActivity = workspace.UpdatedAt ?? workspace.WrittenAt;
 
         return new AgentSession(
-            Id: id,
+            Id: workspace.Id,
             Kind: AgentSessionKind.Copilot,
             EnvironmentId: _environmentId,
             Environment: _environment,
-            Title: TitleOf(repository, folder, id),
+            Title: TitleOf(workspace.Repository, folder, workspace.Id),
             WorkingFolder: folder,
-            Repository: repository,
-            Branch: Value(fields, "branch"),
-            StartedAt: Timestamp(fields, "created_at"),
+            Repository: workspace.Repository,
+            Branch: workspace.Branch,
+            StartedAt: workspace.CreatedAt,
             LastActivityAt: lastActivity,
             State: now - lastActivity > AgentSessionStates.StaleAfter
                 ? AgentSessionState.Finished
@@ -181,50 +128,6 @@ internal sealed class CopilotSessionReader
             // reader can produce.
             Origin: AgentSessionOrigin.Local);
     }
-
-    /// <summary>
-    /// The flat <c>key: value</c> pairs, lowest line wins nothing — the first
-    /// occurrence of a key is kept, because a repeated key in a flat block is
-    /// malformed and the first one is the one Copilot wrote.
-    /// <para>
-    /// Indented lines are skipped rather than parsed. An indented line is a child of
-    /// something, and this reader does not claim to understand structure; treating
-    /// it as a top-level key would invent one.
-    /// </para>
-    /// </summary>
-    private static Dictionary<string, string> Fields(IEnumerable<string> lines)
-    {
-        var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var line in lines)
-        {
-            if (line.Length == 0 || char.IsWhiteSpace(line[0]) || line[0] is '#' or '-') continue;
-
-            var separator = line.IndexOf(':', StringComparison.Ordinal);
-
-            if (separator <= 0) continue;
-
-            var key = line[..separator].Trim();
-            var value = line[(separator + 1)..].Trim().Trim('"', '\'');
-
-            if (key.Length != 0 && value.Length != 0) fields.TryAdd(key, value);
-        }
-
-        return fields;
-    }
-
-    private static string? Value(Dictionary<string, string> fields, string key) =>
-        fields.TryGetValue(key, out var value) ? value : null;
-
-    private static DateTimeOffset? Timestamp(Dictionary<string, string> fields, string key) =>
-        Value(fields, key) is { } text
-        && DateTimeOffset.TryParse(
-            text,
-            CultureInfo.InvariantCulture,
-            DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal,
-            out var value)
-            ? value
-            : null;
 
     /// <summary>
     /// The repository if Copilot recorded one, because that is what a person calls a

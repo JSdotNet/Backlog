@@ -9,7 +9,8 @@
     session (CapacityReader), with the pure helpers those rules read a run file through
     (HandoffText, ReviewLinks, RunEntryMarkers, RunPullRequests).
 
-    They used to sit in Backlog.Infrastructure.Sessions beside the disk readers. Every
+    They used to sit beside the disk readers, in the infrastructure project the
+    Sessions adapters replaced. Every
     one of them speaks to a port, never to a technology, so this project references the
     shared kernel and published surfaces only; Backlog.Modules.Sessions.Adapters
     answers the ports over the disk and composes these.

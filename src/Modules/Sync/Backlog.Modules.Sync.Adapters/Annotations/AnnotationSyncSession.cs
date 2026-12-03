@@ -1,6 +1,6 @@
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
+﻿using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 
@@ -44,7 +44,7 @@ public sealed partial class AnnotationSyncSession
 
     private readonly AnnotationSyncClient _client;
     private readonly AnnotationReplicaMerge _merge;
-    private readonly IDevbookAnnotationStore _store;
+    private readonly IAnnotationReplication _store;
     private readonly IAnnotationSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
@@ -57,7 +57,7 @@ public sealed partial class AnnotationSyncSession
     public AnnotationSyncSession(
         AnnotationSyncClient client,
         AnnotationReplicaMerge merge,
-        IDevbookAnnotationStore store,
+        IAnnotationReplication store,
         IAnnotationSyncStateStore state,
         IDeviceCredentialStore credentials,
         TimeProvider time,
@@ -98,7 +98,7 @@ public sealed partial class AnnotationSyncSession
     /// batches, advancing the watermark per accepted batch and never into the
     /// middle of a shared stamp — <see cref="TaskSyncSession.PushAsync"/>'s
     /// rules, for its reasons. Drafts are not in the selection: the store
-    /// leaves them out of <see cref="IDevbookAnnotationStore.ListChangedSince"/>.
+    /// leaves them out of <see cref="IAnnotationReplication.ListChangedSince"/>.
     /// <para>
     /// A remark the service would refuse is left out of its batch and named in
     /// a warning, because the service refuses a batch whole and would otherwise
@@ -123,15 +123,14 @@ public sealed partial class AnnotationSyncSession
             var batch = pending.Skip(start).Take(PushBatchSize).ToList();
             var changes = new List<AnnotationChange>(batch.Count);
 
-            foreach (var annotation in batch)
+            foreach (var change in batch)
             {
-                var change = AnnotationReplicaMerge.ToChange(annotation);
 
                 // The service's own rule, over what would cross the wire.
                 if (AnnotationRecordLimits.WhyRefused(change) is { } reason)
                 {
                     // Never the body: it is the person's own text.
-                    LogAnnotationLeftOutOfPush(_log, annotation.Id, annotation.ChapterPath, reason);
+                    LogAnnotationLeftOutOfPush(_log, change.Id, change.Annotation.ChapterPath, reason);
 
                     skipped++;
                     continue;

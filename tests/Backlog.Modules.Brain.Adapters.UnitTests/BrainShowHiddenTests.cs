@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.FileSystem;
 
-namespace Backlog.Infrastructure.FileSystem.UnitTests;
+namespace Backlog.Modules.Brain.Adapters.UnitTests;
 
 /// <summary>
 /// Show hidden kept on this device (local ADR 0026 §2; "Show hidden brings hidden

@@ -66,7 +66,7 @@ public sealed class C4DevbookLinksTests : IDisposable
 
         ```meta
         c4: [backlog.desktop.devbook]
-        code: [src/Modules/Devbook, src/Infrastructure/Backlog.Infrastructure.Devbook]
+        code: [src/Modules/Devbook, src/Modules/Devbook/Backlog.Modules.Devbook.Adapters]
         ```
 
         The panels.
@@ -174,7 +174,7 @@ public sealed class C4DevbookLinksTests : IDisposable
         var catalog = await LoadAsync(new() { ["arc42/building-blocks/devbook.md"] = BuildingBlock });
 
         Assert.Equal(
-            ["src/Modules/Devbook", "src/Infrastructure/Backlog.Infrastructure.Devbook"],
+            ["src/Modules/Devbook", "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters"],
             catalog.CodeOf("backlog.desktop.devbook"));
         Assert.Empty(catalog.CodeOf("backlog.desktop"));
         Assert.Equal(C4RecordKind.BuildingBlock, Assert.Single(catalog.RecordsOf("backlog.desktop.devbook", C4LinkKind.About)).Record.Kind);
