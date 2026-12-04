@@ -1,8 +1,11 @@
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+
+using JSdotNet.Domain.Rules;
 
 using ModelContextProtocol.Server;
 
@@ -37,6 +40,17 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 [McpServerToolType]
 public sealed class SessionTools(IAgentSessionSource sessions, IRepositoryDirectory repositories)
 {
+    /// <summary>
+    /// The log's completeness counts only what the reading dropped, never the rows a view
+    /// removes (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR
+    /// 0079). The effect is the payload carrying the catalog's own
+    /// <see cref="AgentSessionCatalog.Discovered"/> and <see cref="AgentSessionCatalog.Capped"/>
+    /// whatever the repository filter kept; the Sessions pane reads them off the catalog the
+    /// same way, before <see cref="AgentSessionViews.Of"/> narrows its rows.
+    /// </summary>
+    public static readonly Effect CompletenessIgnoresTheView =
+        Rule.Effect("sessions.session-log.completeness-ignores-the-view");
+
     internal const string ListSessions = "list_sessions";
 
     [McpServerTool(Name = ListSessions, Title = "List agent sessions", ReadOnly = true, Idempotent = true, OpenWorld = false)]
@@ -75,11 +89,14 @@ public sealed class SessionTools(IAgentSessionSource sessions, IRepositoryDirect
         // capped catalog and no filtering of ours would know. Recomputing either
         // number over the filtered list would quietly turn "the cap took
         // something" into "the filter did", and lose the warning.
+        var completeness = new StrongBox<(int Discovered, bool Capped)>((listed.Count, false));
+        CompletenessIgnoresTheView.Apply(completeness, catalog, static (reported, read) => reported.Value = (read.Discovered, read.Capped));
+
         return new SessionsPayload(
             scope?.Id,
             listed.Count,
-            catalog.Discovered,
-            catalog.Capped,
+            completeness.Value.Discovered,
+            completeness.Value.Capped,
             catalog.Unreadable,
             [.. listed.Select(Projections.Session)]);
     }

@@ -25,7 +25,7 @@ public abstract class RuleCoverageGate(Assembly domainAssembly)
             ?? throw new RuleCoverageException(
                 $"{domainAssembly.GetName().Name} has no RuleCatalog: it declares no rule, or it is not built with the JSdotNet.Domain generator.");
 
-        var unproved = Unproved(rules, ProvedRuleIds(GetType().Assembly));
+        var unproved = Unproved(rules.Where(Covers), ProvedRuleIds(GetType().Assembly));
         if (unproved.Count != 0)
         {
             throw new RuleCoverageException(
@@ -33,6 +33,15 @@ public abstract class RuleCoverageGate(Assembly domainAssembly)
                 + string.Join(", ", unproved.Select(rule => $"{rule.Id} ({rule.DeclaringType.Name}.{rule.Member})")));
         }
     }
+
+    /// <summary>
+    /// Whether this gate answers for <paramref name="rule"/>. Every rule of the domain
+    /// assembly by default; a gate overrides it when the assembly's rules are proved in more
+    /// than one test project, or are being moved onto the rules a step at a time, so each
+    /// gate holds its own share and fails only for a rule in it.
+    /// </summary>
+    /// <param name="rule">A rule the domain assembly declares.</param>
+    protected virtual bool Covers(RuleDescriptor rule) => true;
 
     /// <summary>The rules no proving test names, in id order.</summary>
     /// <param name="rules">The rules a domain assembly declares.</param>

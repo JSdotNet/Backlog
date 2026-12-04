@@ -86,6 +86,10 @@ public void Should_RefuseTheMove_When_DoneGoesBackToDraft()
 public sealed class WorkRulesAreProved() : RuleCoverageGate(typeof(TaskItem).Assembly);
 ```
 
+A gate answers for every rule its assembly declares. Where one assembly's rules are proved in
+more than one test project, or move onto the rules a step at a time, a gate overrides
+`Covers(RuleDescriptor)` to hold only its share.
+
 `RuleKnockout.Disable(rule)` is the knockout itself: it writes the rule's private field through
 `UnsafeAccessor` and restores it when disposed, so shipped code keeps no switch. A guard's
 knockout counts its evaluations; an effect's seam is a flag, so its knockout cannot count, and an

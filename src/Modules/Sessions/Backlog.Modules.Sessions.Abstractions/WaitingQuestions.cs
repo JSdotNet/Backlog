@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.SharedKernel.Domain;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -260,6 +264,15 @@ public sealed record WaitingQuestionOutcome(WaitingQuestion? Question, string? R
 /// </summary>
 public static class WaitingQuestions
 {
+    /// <summary>
+    /// A session that would read Running or Stalled reads Waiting while it holds a Waiting
+    /// Question in InSession or Notified, and a Finished session never reads Waiting
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// effect is that reading, in <see cref="StateWith"/>.
+    /// </summary>
+    public static readonly Effect AnOpenWaitingQuestionMakesALiveSessionWaiting =
+        Rule.Effect("sessions.session-log.an-open-waiting-question-makes-a-live-session-waiting");
+
     /// <summary>The most questions one dialog holds.</summary>
     public const int MaxQuestions = 4;
 
@@ -686,10 +699,16 @@ public static class WaitingQuestions
     /// <summary>A live session's state with its open waiting questions read in: Running or
     /// Stalled become Waiting while it holds one, and Finished stays Finished
     /// (<c>domain.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting</c>).</summary>
-    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion) =>
-        holdsOpenQuestion && state is AgentSessionState.Running or AgentSessionState.Stalled
-            ? AgentSessionState.Waiting
-            : state;
+    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion)
+    {
+        var read = new StrongBox<AgentSessionState>(state);
+        AnOpenWaitingQuestionMakesALiveSessionWaiting.Apply(read, holdsOpenQuestion, static (session, holds) =>
+        {
+            if (holds && session.Value is AgentSessionState.Running or AgentSessionState.Stalled) session.Value = AgentSessionState.Waiting;
+        });
+
+        return read.Value;
+    }
 
     private static string Required(string? value, string name)
     {
