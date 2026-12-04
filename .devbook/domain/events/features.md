@@ -281,13 +281,18 @@ type: sub-feature
 related: [.devbook/domain/capture/features.md#talk-note, .devbook/domain/events/domain.md#attachment-request, .devbook/domain/events/requirements.md#requirement-a-talk-note-is-attached-through-a-desktop]
 ```
 
-From a [Talk note](../capture/features.md#talk-note) on the phone, the person
-picks one event the phone holds and attaches the note to it. The picker offers the
-upcoming events first, then the past ones. Skipped events and events the note is
-already attached to are left off. With no event held, the note shows no event
-section.
+From an event's page on the phone, the person picks one of the phone's
+[Talk notes](../capture/features.md#talk-note) or meetings and attaches it to that
+event. The page offers, newest first, the notes and meetings the phone holds that
+the event does not list yet. A note whose request waits or was sent is not offered
+again, and a refused one is. A skipped event offers nothing to attach, because
+nobody takes notes at an event they skipped. The note's own page has no picker.
 
-The phone sends an [Attachment Request](domain.md#attachment-request). Until a
-desktop applies it, the note says whether the request is waiting to send, sent, not
-sent with the reason and a retry, or refused. Once a desktop applies it, the event
-lists the note, and the note names each event it is attached to.
+The phone sends an [Attachment Request](domain.md#attachment-request), and the note
+itself does not change. Until a desktop applies it, the event's page says whether
+its request is waiting to send, sent, not sent with the reason and a retry, or
+refused with the reason. A note attached to two events shows each request on its
+own event, and a sent request's line is still there when the person comes back to
+the event. Once a desktop applies it, the event lists the note. The note reads
+"Attached to" with each event that lists it, and where a request still on the
+phone stands.

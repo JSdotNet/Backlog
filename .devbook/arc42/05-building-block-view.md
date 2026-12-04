@@ -902,7 +902,7 @@ carries.
 ## Mobile App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md"]
+related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/work/features.goals.md#goals-on-the-phone"]
 ```
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
@@ -912,19 +912,22 @@ graph TB
   subgraph "UI (.NET MAUI / Blazor Hybrid, Backlog.Mobile.UI)"
     Shell["Shell\n(sync status, pairing gate)"]
     Version["Version control\n(update bottom sheet)"]
-    InboxTab["Inbox tab\n(own captures, notes, meetings;\nkind chips, Note and Meeting buttons, sync state)"]
+    InboxTab["Inbox tab\n(journal field, five kind chips,\ntray, today's stream)"]
+    Redirect["JournalRedirect\n(/journal addresses to the Inbox)"]
     CaptureSheet["Capture sheet\n(Inbox, Note or Today)"]
-    NoteTab["Note editor\n(note or meeting, /notes/{id})"]
-    TasksTab["Today tab\n(My Day grouped, tick, open)"]
+    NoteTab["Note editor\n(type switch, NewEntrySave,\n/notes/new, /notes/{id})"]
+    TasksTab["Today tab\n(one open list, quick add, tick, open)"]
     NotificationsTab["Notifications tab\n(icon-only; list, detail, pager, answer)"]
-    EventsTab["Events tab\n(upcoming list, detail)"]
+    StandupTab["Stand-up tab\n(goals, finished, planned, impediments)"]
+    EventsTab["Events tab\n(upcoming list, detail, attach a note)"]
   end
 
   subgraph "Device store (SQLite)"
-    Outbox["Outbox\n(capture, note, task, notification-reply,\nevent-attachment-request, talk-note)"]
+    Outbox["Outbox\n(capture, note, task, notification-reply,\nimpediment-edit, event-attachment-request, talk-note)"]
     InboxCache["Last pulled inbox"]
     TaskView["task_view\n(fold of the task feed)"]
     NoteView["note_view\n(fold of note documents)"]
+    GoalsView["goals_view\n(goal, impediment, stand-up documents)"]
     EventView["event_view\n(fold of the knowledgeEvents feed)"]
   end
 
@@ -967,8 +970,16 @@ graph TB
   Shell --> NotificationsTab
   NotificationsTab --> Outbox
   NotificationsTab --> Speech
+  Shell --> StandupTab
+  StandupTab --> GoalsView
+  StandupTab --> TaskView
+  StandupTab -->|"impediment edit"| Outbox
+  Shell --> Redirect
+  Redirect --> InboxTab
   Shell --> EventsTab
   EventsTab --> EventView
+  EventsTab --> NoteView
+  EventsTab -->|"attachment request"| Outbox
   NoteTab --> EventView
   Files -->|"PUT /api/sync/attachments/{id}"| API
   Speech -.->|"POST /api/sync/transcriptions (Cloud engine)"| API
@@ -976,6 +987,7 @@ graph TB
   API -->|"GET /api/sync/inbox"| InboxCache
   API -->|"GET /api/sync/tasks (task feed)"| TaskView
   API -->|"GET /api/sync/tasks (note documents)"| NoteView
+  API -->|"GET /api/sync/tasks (goal documents)"| GoalsView
   API -->|"GET /api/sync/knowledge-events"| EventView
   Creds -.->|"signs the token request"| API
 ```
@@ -988,13 +1000,16 @@ The sheet talks to `IAppUpdateService`, shared with the desktop in `Backlog.UI.C
 
 The tabs are:
 
-- **Inbox:** one list of the phone's own captures the desktop has not decided, each marked waiting in the outbox or sent, and every note and meeting in `note_view`, newest first. Each row shows its content kind's mark, and chips filter the list ([Notes on the phone](../domain/inbox/requirements.md#notes-on-the-phone)). Two buttons, **Note** and **Meeting**, make a note, or a meeting already recording; a capture comes from a share, the launcher's Capture shortcut or the Capture sheet. Android Back with a sheet or dialog open closes it before it walks the history. Triage stays on the desktop ([Triage stays on the desktop](../domain/inbox/requirements.md#triage-stays-on-the-desktop)).
+- **Inbox:** today's journal field heads the tab. It writes a stamped line into today's journal note in `note_view`, and its expand control opens the note editor on the words typed. Below it, five chips (All, Journal, Captures, Notes, Meetings) filter today's stream of journal lines, the phone's own captures and the notes and meetings that changed today, newest first. A capture is marked waiting in the outbox or sent. Earlier days' captures the desktop has not decided fold into a tray on All, and a tap presses Captures ([Notes on the phone](../domain/inbox/requirements.md#notes-on-the-phone)). Android Back with a sheet or dialog open closes it before it walks the history. Triage stays on the desktop ([Triage stays on the desktop](../domain/inbox/requirements.md#triage-stays-on-the-desktop)).
 - **Notifications:** shown after Inbox once the phone holds a notification, as an icon-only tab: the bell shows, and the word is its hidden name. It shows the notifications the paired desktops published, as a list, a detail and a swipe pager. A question is answered there, each answer box dictatable through the speech transcriber. The reply leaves through the outbox as `notification-reply`.
-- **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row opens it. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. While the phone holds a knowledge event, its Event section attaches it to one, sent as outbox kind `event-attachment-request`. `/notes` has no list of its own: it opens the Inbox filtered to notes.
-- **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
-- **Tasks:** My Day from `task_view`, and the phone's task writes, which [My Day](../domain/work/requirements.md#my-day) states.
+- **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row or the journal field's expand control opens it. A type switch says what the words become: Journal, Capture, Note or Meeting, each with its own tools, and only Meeting offers Record. `NewEntrySave` writes a Journal line or a capture in one act. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. The type locks once the item exists. A read-only **Attached to** line names the events that list the note, beside the standing of any request still on the phone. `/notes` has no list of its own: it opens the Inbox on the Notes chip.
+- **Stand-up:** shown once a desktop has sent the stand-up. It reads the goals, finished and planned work, and impediments from `goals_view` and `task_view` by the desktop's rules ([Goals on the phone](../domain/work/features.goals.md#goals-on-the-phone)). Its one write is an impediment edit, sent as outbox kind `impediment-edit`.
+- **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). The detail lists the phone's notes and meetings not yet on the event, and **Attach** sends one as outbox kind `event-attachment-request`. A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
+- **Today:** My Day from `task_view` as one open list, timed tasks by start and then the untimed, with a quick-add field whose words may name a time. The phone's task writes are what [My Day](../domain/work/requirements.md#my-day) states.
 
-The **Capture sheet** (`/capture`, opened from Today's capture button) is a sheet over the screen it was opened from, not a tab. It sends one thought to the Inbox as a capture, creates it as a note through the note view, or adds it to today through `task_view`. It offers dictation and a photo.
+`JournalRedirect` keeps the old Journal tab's addresses working: `/journal` and `/journal/{day}` open the Inbox, and `journal?compose=true` opens it with the journal field focused.
+
+The **Capture sheet** (`/capture`, opened from Focus or the launcher shortcut) is a sheet over the screen it was opened from, not a tab. It sends one thought to the Inbox as a capture, creates it as a note through the note view, or adds it to today through `task_view`. It offers dictation and a photo.
 
 The Android launcher shortcut **Capture** opens the sheet too, at `capture?from=inbox`. The head publishes a dynamic shortcut, and `MainActivity` raises the buffered, consume-once `CaptureOpenRequests`, which the shell follows as it follows a notification tap (local ADR 0039). A restored activity raises nothing.
 
@@ -1004,11 +1019,12 @@ The local SQLite file holds no canonical task data. It holds:
 - `inbox_cache`, the last inbox pulled;
 - `task_view`, a fold of the owner's task feed;
 - `note_view`, a fold of the `note` documents on the same feed, notes and meetings both, with its own cursor;
+- `goals_view`, a fold of the goal, impediment and stand-up documents on the same feed;
 - `event_view`, a fold of the `knowledgeEvents` feed, with its cursor in `event_cursor`.
 
 `SqliteDeviceStore` keeps the outbox and the inbox cache. Each view — tasks, notes, goals, notifications and events — is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
 
-Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
+Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task`, `notification-reply`, `impediment-edit` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
 
 A note's files, and a leftover talk note's, wait in `talk-notes/outbox/`, the attachment upload queue. Each file is uploaded before the document that names it and checkpointed into the entry, so a retry never sends one twice. A note document then goes to `POST /api/sync/tasks`, a leftover talk note's capture to `POST /api/sync/inbox`. An attachment request takes the task route too, as `.devbook/arc42/06-runtime-view.md#talk-note-attach` shows. See `.devbook/arc42/06-runtime-view.md#mobile-note-sync`, `.devbook/arc42/06-runtime-view.md#talk-note-upload`, `.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push` and `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md`.
 

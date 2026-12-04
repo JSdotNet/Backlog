@@ -119,7 +119,7 @@ aliases: [CaptureSource, CaptureSourceKind, source]
 Origin type of a capture. Values and meaning:
 
 - `mobile` — quick entry from the mobile app by voice, text or share sheet, and
-  a note or meeting created from the phone Inbox's **+** menu.
+  a note or meeting created in the phone's editor.
 - `youtube` — a new video detected by the YouTube monitor.
 - `website` — a change detected by the website monitor.
 - `event_page` — a new edition read off a watched event page by the
