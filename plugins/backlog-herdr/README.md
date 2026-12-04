@@ -424,6 +424,41 @@ ADR 0079 §5) is listed under *Paused after failures* with its own Resume, throu
 banner says every agent is stopped. Both come in the `list_session_requests` answer
 (`pausedRepositories`, `killSwitch`).
 
+## The Backlog theme
+
+`theme/backlog-theme.js` is the one module every Backlog mod imports for its look: Backlog's dark
+design tokens from the `:root` block of `src/Core/Backlog.UI.Components/wwwroot/components.css` —
+the colours, the Inter, Poppins and Fira Code families, type sizes, weights, spacing, radii and
+border widths, in px at 16px to the rem — the state colours the design draws for working, needs
+you, done and idle, herdr's theme colour names, and four helpers that style an element a mod built
+and return it: `row`, `badge`, `sectionHeader` and `button`.
+
+```js
+import { row, badge, sectionHeader, state } from "./backlog-theme.js";
+
+sectionHeader(h_flex(), "2 · agents");
+row(h_flex().id("agent-x"), { selected }).child(...).child(badge(div(), { tone: "needsYou" }).child("1"));
+```
+
+| State | Colour | Stylesheet token |
+| --- | --- | --- |
+| working | `#7FD1C1` | `--color-band-2` |
+| needs you (herdr's `blocked`) | `#F0A868` | `--color-band-4` |
+| done | `#72C086` | `--color-success-text` |
+| idle | `#8595AD` | `--color-band-5` |
+
+The module is generated: `node plugins/backlog-herdr/theme/generate.mjs` rewrites it from the
+stylesheet, appending the hand-written `theme/helpers.js`, copies it byte for byte into every
+`local:` mod's folder `mods.lock.json` lists — a herdr mod imports only from its own folder, so each
+imports `./backlog-theme.js` and the copy travels with the mod — and sets the root of
+`layouts/backlog.json` from the same values — `theme` (herdr's dark `graphite`, for its ANSI
+colours), `colors` (every herdr colour name the mods draw with), `font` Fira Code and `ui_font`
+Inter. `--check` exits 1 when the module, a mod's copy or the layout is stale. Edit the
+stylesheet or `helpers.js`, never the module or a copy. `tests/theme.test.mjs` reads the
+stylesheet on its own and holds every token the module exports to the property its `SOURCE`
+names, and the module and layout to what the generator writes; `tests/shared-copies.test.mjs`
+fails on any mod's copy that drifted from `theme/backlog-theme.js`.
+
 ## The top bar
 
 `backlog-topbar` is the design's TopBar, 48 px above every area. Left to right: the Backlog mark,
