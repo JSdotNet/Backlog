@@ -116,6 +116,24 @@ public sealed class IntegrationLinkTests
     }
 
     [Fact]
+    public void State_as_ink_does_not_repeat_a_state_the_title_already_names()
+    {
+        using var context = new BunitContext();
+
+        var link = context.Render<IntegrationLink>(parameters => parameters
+            .Add(l => l.Link, Pull with
+            {
+                Url = "https://example.invalid/pull/74",
+                ArtifactState = IntegrationArtifactState.Merged,
+                Title = "Pull request JSdotNet/Backlog#74 — merged"
+            })
+            .Add(l => l.StateAsInk, true)
+            .Add(l => l.TestId, "link"));
+
+        Assert.Equal("Pull request JSdotNet/Backlog#74 — merged", link.Find("a[data-testid='link']").GetAttribute("title"));
+    }
+
+    [Fact]
     public void A_drift_note_replaces_the_general_sentence()
     {
         using var context = new BunitContext();

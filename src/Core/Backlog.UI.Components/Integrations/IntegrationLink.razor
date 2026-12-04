@@ -196,7 +196,13 @@ else
         get
         {
             var title = string.IsNullOrWhiteSpace(Link.Title) ? Link.Label : Link.Title;
-            return InkedState is { } state ? $"{title} — {IntegrationStates.TitleOf(state)}" : title;
+
+            // A host whose title already names the state — "… #1660 — merged" — is not
+            // told it twice.
+            return InkedState is { } state
+                   && !title.Contains(IntegrationStates.LabelOf(state), StringComparison.OrdinalIgnoreCase)
+                ? $"{title} — {IntegrationStates.TitleOf(state)}"
+                : title;
         }
     }
 

@@ -298,8 +298,13 @@ public sealed class PlanSectionsTests
         Assert.Equal("+2", Text(more));
         Assert.Equal("#2155, #2150 merged", more.GetAttribute("title"));
 
-        // Its state as a chip beside the number; one no read has said wears none.
-        Assert.Equal("Open", Text(linked.QuerySelector("[data-testid='plan-row-pull-request-state']")!));
+        // Its state is the badge's own tone, its word inside the badge — no chip beside it.
+        Assert.Equal("Open", Text(pr.QuerySelector("[data-testid='plan-row-pull-request-state']")!));
+        Assert.Contains("integration-link--state-open", pr.ClassName, StringComparison.Ordinal);
+        Assert.Empty(linked.QuerySelectorAll(".badge--integration"));
+
+        // Every row keeps the pull request column's room, so the Done badges line up.
+        Assert.All(rows, row => Assert.NotNull(row.QuerySelector(":scope > .plan-sections__work")));
 
         // Beside the row button, never inside it.
         Assert.Null(linked.QuerySelector("[data-testid='plan-section-row-open'] [data-testid='plan-row-pull-request']"));
@@ -331,7 +336,8 @@ public sealed class PlanSectionsTests
             Assert.NotNull(pr);
             Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2219", pr.GetAttribute("href"));
             Assert.Contains("#2219", Text(pr));
-            Assert.Equal("Draft", Text(heading.QuerySelector("[data-testid='plan-expanded-pull-request-state']")!));
+            Assert.Equal("Draft", Text(pr.QuerySelector("[data-testid='plan-expanded-pull-request-state']")!));
+            Assert.Contains("integration-link--state-draft", pr.ClassName, StringComparison.Ordinal);
             Assert.NotNull(heading.QuerySelector("[data-testid='plan-expanded-pull-request-checks']"));
         });
 
