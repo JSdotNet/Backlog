@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
+using Backlog.Modules.Factory.Shipping;
 
 namespace Backlog.Modules.Factory.Sequencing;
 
@@ -44,7 +45,8 @@ public sealed class FactorySequencing(
     SequencerWaitOptions? wait = null,
     IGateFacts? gateFacts = null,
     IGateNotices? notices = null,
-    IRunResumer? resumer = null)
+    IRunResumer? resumer = null,
+    IRepositoryPauses? pauses = null)
 {
     private readonly IGateFacts _facts = gateFacts ?? new UnreadableGateFacts();
     private readonly IGateNotices _notices = notices ?? new SilentGateNotices();
@@ -159,6 +161,15 @@ public sealed class FactorySequencing(
 
             var record = configurations.Get(repositoryAlias)
                 ?? throw new SequencerRefusal("sequencer.no_configuration", $"Backlog holds no factory configuration for {repository}: follow the built-in order.");
+
+            // A repository the merge queue paused starts no run until its target reads green
+            // again (local ADR 0079 §7); a run already pinned reattaches above.
+            if (pauses?.Find(repository) is { } paused)
+            {
+                throw new SequencerRefusal(
+                    "sequencer.repository_paused",
+                    $"{repository} is paused: {paused.Reason} No run starts until {paused.Target} is green again.");
+            }
 
             var ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
             var level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);

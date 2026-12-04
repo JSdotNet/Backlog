@@ -408,6 +408,61 @@ public sealed class ShipFlowTests
         Assert.Equal(7, limits.WatchDays);
     }
 
+    [Fact]
+    public async Task A_cleared_head_with_green_checks_queues_pr_merge_ready_once_to_score_it()
+    {
+        RunAt();
+        _pulls.Pull = Open(Head, green: true);
+
+        await _flow.TickAsync(Cancellation);
+        await _flow.CompleteStepAsync(Repository, 42, Head, "delivery:pr-merge-ready", ShipEvents.MergeReady, null, Cancellation);
+        await _flow.TickAsync(Cancellation);
+
+        var queued = Assert.Single(_queue.Queued);
+        Assert.Equal(new ShipRequest(Repository, Entry, "pr-merge-ready", 42, Head), queued);
+        Assert.Equal(1, Watch.Rounds[ShipEvents.Ready]);
+        Assert.True(Watch.MergeReadyOn(Head[..12]));
+        Assert.False(Watch.MergeReadyOn(Pushed));
+    }
+
+    [Fact]
+    public async Task A_score_that_is_not_ready_leaves_the_head_unready_for_the_merge_queue()
+    {
+        RunAt();
+        _pulls.Pull = Open(Head, green: true);
+
+        await _flow.TickAsync(Cancellation);
+        await _flow.CompleteStepAsync(Repository, 42, Head, "pr-merge-ready", "answered", null, Cancellation);
+        await _flow.TickAsync(Cancellation);
+
+        Assert.Single(_queue.Queued);
+        Assert.False(Watch.MergeReadyOn(Head));
+    }
+
+    [Fact]
+    public async Task A_repository_the_merge_queue_paused_gets_no_score_until_it_resumes()
+    {
+        var pauses = new Pauses { Paused = new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()) };
+        var flow = new ShipFlow(_runs, _watches, _autonomy, _records, _workspace, _reviewer, _pulls, _queue, _notices, _time, pauses);
+        RunAt();
+        _pulls.Pull = Open(Head, green: true);
+
+        await flow.TickAsync(Cancellation);
+        Assert.Empty(_queue.Queued);
+
+        pauses.Paused = null;
+        await flow.TickAsync(Cancellation);
+
+        Assert.Equal("pr-merge-ready", Assert.Single(_queue.Queued).Block);
+    }
+
+    private sealed class Pauses : IRepositoryPauses
+    {
+        public RepositoryPause? Paused { get; set; }
+
+        public RepositoryPause? Find(string repository) => Paused;
+    }
+
     private sealed class InMemoryShipWatches : IShipWatchStore
     {
         private readonly Dictionary<string, string> _watches = new(StringComparer.Ordinal);

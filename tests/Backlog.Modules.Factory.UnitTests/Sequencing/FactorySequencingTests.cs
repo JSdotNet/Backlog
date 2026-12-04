@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Sequencing;
+using Backlog.Modules.Factory.Shipping;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
@@ -68,6 +69,31 @@ public sealed class FactorySequencingTests
         _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = level, Switches = switches ?? new AutonomySwitches() };
 
     private const string DarkCeiling = """{ "policy": { "autonomy.ceiling": "dark" } }""";
+
+    [Fact]
+    public async Task A_repository_the_merge_queue_paused_starts_no_run_but_a_pinned_run_reattaches()
+    {
+        await StartAsync("run-1");
+        var pauses = new Pauses();
+        var sequencing = new FactorySequencing(
+            _configurations, _autonomy, _runs, _workspace, _records, _entries, _reviewer, _time, pauses: pauses);
+        pauses.Paused = new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow());
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
+            sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, Entry, Cancellation));
+        var reattached = await sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+
+        Assert.Equal("sequencer.repository_paused", refusal.Code);
+        Assert.Contains("main turned red.", refusal.Message, StringComparison.Ordinal);
+        Assert.True(reattached["resumed"]!.GetValue<bool>());
+    }
+
+    private sealed class Pauses : IRepositoryPauses
+    {
+        public RepositoryPause? Paused { get; set; }
+
+        public RepositoryPause? Find(string repository) => Paused;
+    }
 
     [Fact]
     public void Get_configuration_answers_the_live_version_lanes_and_autonomy_or_null_for_none()

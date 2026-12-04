@@ -65,6 +65,11 @@ public static class GitHubRegistration
         // ADR 0079 §6). Never the words.
         services.AddSingleton<IGitHubReviewActivityClient>(sp => new GitHubReviewActivityClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
+        // A target branch's checks after a merge, and the revert of a merge that turned it
+        // red: what the Factory's merge queue asks beyond a pull request's state (local ADR
+        // 0079 §7).
+        services.AddSingleton<IGitHubMergeQueueClient>(sp => new GitHubMergeQueueClient(
+            sp.GetRequiredService<ResolvingGitHubTransport>()));
         // What a branch changed: against its base, and commit by commit. Read
         // when somebody reviews the branch, and never cached on disk.
         services.AddSingleton<IGitHubBranchComparison>(sp => new GitHubBranchComparison(

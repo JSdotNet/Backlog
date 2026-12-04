@@ -100,7 +100,8 @@ public static class FactoryAdaptersRegistration
             sp.GetService<TimeProvider>(),
             gateFacts: sp.GetRequiredService<IGateFacts>(),
             notices: sp.GetRequiredService<IGateNotices>(),
-            resumer: sp.GetRequiredService<IRunResumer>()));
+            resumer: sp.GetRequiredService<IRunResumer>(),
+            pauses: sp.GetService<IRepositoryPauses>()));
         services.TryAddSingleton(sp => new ParkedRunWatch(
             sp.GetRequiredService<FactorySequencing>(),
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,
@@ -119,7 +120,7 @@ public static class FactoryAdaptersRegistration
     }
 
     /// <summary>
-    /// The ship flow (local ADR 0079 §6): its watches beside the runs, the pull request read
+    /// The ship flow (local ADR 0079 §6) and the merge queue after it (§7): its watches beside the runs, the pull request read
     /// through Repositories' contract, ship requests queued in Sessions' queue, a stop told through
     /// Notifications, and the timer a head resolves at startup. Repositories' contract is
     /// required: a host that registers the Factory registers Repositories too. A host without a
@@ -146,12 +147,36 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<IShipPullRequests>(),
             sp.GetRequiredService<IShipSessionQueue>(),
             sp.GetRequiredService<IShipNotices>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<IRepositoryPauses>()));
+        // The merge queue behind the ship flow (local ADR 0079 §7): its merges and pauses beside
+        // the watches, every act through Repositories' surface, its notices through
+        // Notifications. The same timer drives it, after the ship flow's look.
+        services.TryAddSingleton(sp => new MergeQueueStore(rootDirectory(sp)));
+        services.TryAddSingleton<IMergeQueueStore>(sp => sp.GetRequiredService<MergeQueueStore>());
+        services.TryAddSingleton<IRepositoryPauses>(sp => sp.GetRequiredService<MergeQueueStore>());
+        services.TryAddSingleton<IMergeQueueActs>(sp => new RepositoryMergeQueueActs(
+            sp.GetRequiredService<IPullRequests>(),
+            sp.GetRequiredService<IBranchChecks>(),
+            sp.GetRequiredService<IPullRequestReverts>()));
+        services.TryAddSingleton<IMergeQueueNotices>(sp => new MergeQueueNotices(
+            () => sp.GetService<INotifications>(),
+            sp.GetService<ILogger<MergeQueueNotices>>()));
+        services.TryAddSingleton(sp => new MergeQueue(
+            sp.GetRequiredService<ISequencerRunStore>(),
+            sp.GetRequiredService<IShipWatchStore>(),
+            sp.GetRequiredService<IFactoryAutonomy>(),
+            sp.GetRequiredService<IShipPullRequests>(),
+            sp.GetRequiredService<IMergeQueueStore>(),
+            sp.GetRequiredService<IMergeQueueActs>(),
+            sp.GetRequiredService<IMergeQueueNotices>(),
             sp.GetService<TimeProvider>()));
         services.TryAddSingleton(sp => new ShipWatchTimer(
             sp.GetRequiredService<ShipFlow>(),
             sp.GetService<IAppFeatureSettings>(),
             sp.GetService<TimeProvider>(),
-            sp.GetService<ILogger<ShipWatchTimer>>()));
+            sp.GetService<ILogger<ShipWatchTimer>>(),
+            sp.GetRequiredService<MergeQueue>()));
 
         return services;
     }
