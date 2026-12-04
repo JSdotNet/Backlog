@@ -2,8 +2,8 @@
 
   <!--
     Central Package Management for this folder alone. JSdotNet.Domain itself
-    takes no package; its analyzers take Roslyn, which never flows to a
-    consumer, and the rest is for the tests. The versions match the
+    takes no package; its analyzers and its generator take Roslyn, which never
+    flows to a consumer, and the rest is for the proof kit and the tests. The versions match the
     repository the folder incubates in, but are declared here so the folder
     builds without it. JSdotNet.Domain.ArchitectureTests fails a project that
     references a package this file does not declare.
@@ -15,7 +15,9 @@
 
   <!--
     The compiler of the SDK global.json pins, which the repository declares too:
-    only it reads the C# 15 Result union the analyzer tests compile against.
+    only it reads the C# 15 Result union the analyzer tests compile against. A
+    generator or analyzer built against a newer Roslyn than the compiler that loads it
+    fails to load, so this stays at or below that compiler (11.0.100 ships 5.12).
   -->
   <ItemGroup>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
@@ -27,6 +29,9 @@
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <!-- JSdotNet.Domain.Testing extends xUnit; it is a library, so it takes the extensibility
+         package rather than xunit.v3, which makes a test project. Keep it on xunit.v3's version. -->
+    <PackageVersion Include="xunit.v3.extensibility.core" Version="4.0.3" />
   </ItemGroup>
 
 </Project>

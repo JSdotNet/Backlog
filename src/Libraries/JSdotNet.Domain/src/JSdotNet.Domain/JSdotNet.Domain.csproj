@@ -45,4 +45,27 @@
     </ItemGroup>
   </Target>
 
+  <!--
+    The RuleCatalog generator ships inside this package, under analyzers/dotnet/cs, so a
+    package consumer gets a catalog per assembly that declares rules. It is not referenced as
+    an analyzer here: this assembly declares no rule.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" PackAsAnalyzer="true" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackRuleCatalogGenerator</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="PackRuleCatalogGenerator">
+    <MSBuild Projects="@(ProjectReference)" Condition="'%(ProjectReference.PackAsAnalyzer)' == 'true'" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_RuleCatalogGenerator" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(_RuleCatalogGenerator)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+
 </Project>
