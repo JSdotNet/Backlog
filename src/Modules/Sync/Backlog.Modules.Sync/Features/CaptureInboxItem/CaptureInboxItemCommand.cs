@@ -128,6 +128,14 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
     /// <summary>A capture carries its attachments' metadata onto its document, and never their bytes.</summary>
     public static readonly Effect MetadataTravels = Rule.Effect("capture.capture.metadata-travels-bytes-do-not");
 
+    /// <summary>
+    /// A capture sent again with the same client id is the same capture
+    /// (<c>.devbook/domain/inbox/domain.invariants.md</c>, local ADR 0079): the capture stored
+    /// under that id for this owner, live or acknowledged, is answered as it stands and nothing is
+    /// written, so a retry never restamps it and never brings an acknowledged one back.
+    /// </summary>
+    public static readonly Effect ResentCaptureIsTheSameCapture = Rule.Effect("inbox.item.resent-capture-is-the-same-capture");
+
     public async Task<Result<CaptureOutcome>> Handle(
         CaptureInboxItemCommand command,
         CancellationToken cancellationToken = default)
@@ -144,7 +152,13 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
                     "That id already names a task, not a capture."));
             }
 
-            return new CaptureOutcome(ListInboxQueryHandler.Project(stored.Change), Created: false);
+            var answered = new StrongBox<CaptureOutcome?>();
+            ResentCaptureIsTheSameCapture.Apply(
+                answered,
+                stored.Change,
+                static (answer, change) => answer.Value = new CaptureOutcome(ListInboxQueryHandler.Project(change), Created: false));
+
+            if (answered.Value is { } same) return same;
         }
 
         var named = command.Attachments is { Count: > 0 } list ? list : null;
