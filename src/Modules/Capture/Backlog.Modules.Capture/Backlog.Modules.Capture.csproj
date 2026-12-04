@@ -18,6 +18,16 @@
     <RootNamespace>Backlog.Modules.Capture</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    The Capture context has moved to the JSdotNet.Domain rules (local ADR 0079), so
+    JSDOM002 and JSDOM003 leave the solution-wide WarningsNotAsErrors here and the
+    root .editorconfig raises them to error. The context's rules are declared on the
+    Sync types that enforce them; no type here derives from Entity<TId> yet.
+  -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
