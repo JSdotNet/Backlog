@@ -1,9 +1,17 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Factory.Adapters.FileSystem;
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Adapters.Git;
 using Backlog.Modules.Factory.Adapters.GitHub;
+using Backlog.Modules.Factory.Adapters.Mcp;
+using Backlog.Modules.Factory.Adapters.Sessions;
 using Backlog.Modules.Factory.Adapters.Sync;
+using Backlog.Modules.Factory.Adapters.Work;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Extensions;
+using Backlog.Modules.Factory.Sequencing;
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.SharedKernel;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -39,6 +47,43 @@ public static class FactoryAdaptersRegistration
                 : new UnknownAutonomyRepositoryFacts());
         services.TryAddTransient<IFactoryConfigurationReplication, FactoryConfigurationReplication>();
         services.AddFactoryModule();
+        services.AddFactorySequencer(rootDirectory);
+
+        return services;
+    }
+
+    /// <summary>
+    /// The sequencer (local ADR 0079 §1, §4 and §5): the run store under the storage folder, the
+    /// worktree read through git, a run's record read and its approval written through the
+    /// delivery surface's port, the entry moved through Work's, and no stand-in reviewer until a
+    /// host registers one — so a run at Factory or Dark waits for the person. Answers
+    /// <see cref="IDeliveryRunSequencer"/> for <c>start_run</c>, and resolves a repository through
+    /// the GitHub registry.
+    /// </summary>
+    private static IServiceCollection AddFactorySequencer(this IServiceCollection services, Func<IServiceProvider, Func<string>> rootDirectory)
+    {
+        services.TryAddSingleton<ISequencerRunStore>(sp => new SequencerRunStore(rootDirectory(sp)));
+        services.TryAddSingleton<IRunWorkspace>(_ => new GitRunWorkspace());
+        services.TryAddSingleton<IRunRecords>(sp => new SessionRunRecords(sp.GetRequiredService<IDeliverySurfaceLifecycle>()));
+        services.TryAddSingleton<IEntryStatusMover>(sp => new WorkEntryStatus(sp.GetRequiredService<IServiceScopeFactory>()));
+        services.TryAddSingleton<IStandInReviewer, UnavailableStandInReviewer>();
+        services.TryAddSingleton(sp => new FactorySequencing(
+            sp.GetRequiredService<IFactoryConfigurations>(),
+            sp.GetRequiredService<IFactoryAutonomy>(),
+            sp.GetRequiredService<ISequencerRunStore>(),
+            sp.GetRequiredService<IRunWorkspace>(),
+            sp.GetRequiredService<IRunRecords>(),
+            sp.GetRequiredService<IEntryStatusMover>(),
+            sp.GetRequiredService<IStandInReviewer>(),
+            sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new SequencerRepositories(repository =>
+            sp.GetService<GitHubSettingsStore>()?.Current.Find(repository) is { } found
+                ? (found.Alias, found.FullName)
+                : null));
+        services.TryAddSingleton<IDeliveryRunSequencer>(sp => new FactoryRunSequencer(
+            sp.GetRequiredService<FactorySequencing>(),
+            sp.GetRequiredService<SequencerRepositories>().Resolve,
+            sp.GetService<IAppFeatureSettings>()));
 
         return services;
     }

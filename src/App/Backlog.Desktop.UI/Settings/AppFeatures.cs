@@ -2,6 +2,7 @@
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
@@ -127,6 +128,12 @@ public static class AppFeatures
             NotificationsFeatures.Notifications,
             "Notifications",
             "Let this desktop tell you something, or ask you something, and hear the answer from whichever paired device you are holding.",
+            EnabledByDefault: false,
+            Status: AppFeatureStatus.Dev),
+        new(
+            FactoryFeatures.Factory,
+            "Factory",
+            "Let Backlog decide the order a delivery run follows from each repository's factory configuration, and hold its gates: the delivery-backlog plugin's sequencer tools answer on the MCP server. Off, every run follows the delivery engine's built-in order.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

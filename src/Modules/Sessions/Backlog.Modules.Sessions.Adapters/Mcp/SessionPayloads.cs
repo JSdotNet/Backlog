@@ -190,7 +190,14 @@ public sealed record SurfaceOpenedPayload(string Activation, string Answer);
 /// first stage and redoes work the run has already recorded as done.</param>
 /// <param name="SessionTitle">A title the host may set on the session, where the
 /// run has one to suggest, else null.</param>
-public sealed record RunStartedPayload(string RunId, bool Resumed, string? SessionTitle);
+public sealed record RunStartedPayload(string RunId, bool Resumed, string? SessionTitle)
+{
+    /// <summary>What the run was pinned on, when it started on a factory configuration: the
+    /// version, lane, target branch and level, and the first step (local ADR 0079 §1). Left out
+    /// of the answer for a run that follows the built-in order.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.Nodes.JsonObject? Sequencer { get; init; }
+}
 
 /// <summary>What <c>update_stage</c> answered.</summary>
 /// <param name="DoneCount">How many times this stage has completed. It
