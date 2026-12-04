@@ -3,6 +3,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features.StoreAttachment;
 
@@ -48,6 +49,19 @@ public sealed record StoreAttachmentOutcome(StoredAttachment Attachment, bool Cr
 public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
     : ICommandHandler<StoreAttachmentCommand, Result<StoreAttachmentOutcome>>
 {
+    /// <summary>
+    /// Bytes are committed only when they hash to the digest the upload declared (local ADR
+    /// 0079; <c>.devbook/domain/capture/domain.invariants.md</c>). The handler answers a violation
+    /// with <see cref="SyncErrorCodes.AttachmentInvalid"/>, the code the clients already read,
+    /// and drops the staged bytes uncommitted. The per-file cap is the
+    /// <see cref="DigestingStream"/>'s, which stops a body where it passes the cap.
+    /// </summary>
+    public static readonly Guard<(string Declared, string Actual)> StoredBytesMatchTheirDigest =
+        Rule.Guard<(string Declared, string Actual)>(
+            "capture.capture.stored-bytes-match-their-digest",
+            digests => string.Equals(digests.Actual, digests.Declared, StringComparison.Ordinal),
+            digests => $"The body hashes to {digests.Actual}, not the declared {digests.Declared}.");
+
     public async Task<Result<StoreAttachmentOutcome>> Handle(
         StoreAttachmentCommand command,
         CancellationToken cancellationToken = default)
@@ -79,7 +93,7 @@ public sealed class StoreAttachmentCommandHandler(IAttachmentStore store)
 
         var actual = digest.Sha256Hex();
 
-        if (!string.Equals(actual, command.Sha256, StringComparison.Ordinal))
+        if (!StoredBytesMatchTheirDigest.Check((command.Sha256, actual)))
         {
             return Result.Failure<StoreAttachmentOutcome>(Error.Validation(
                 SyncErrorCodes.AttachmentInvalid,
