@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Domain;
 using JSdotNet.Domain.Rules;
@@ -151,7 +152,7 @@ public sealed record TaskDevbookReference
 public sealed record PlannedHoursBlock
 {
     /// <summary>The most one block can hold: the whole day.</summary>
-    public const decimal MaxHours = 24m;
+    public const decimal MaxHours = PlannedHoursRules.MaxHours;
 
     private PlannedHoursBlock(DateOnly on, decimal hours)
     {
@@ -165,12 +166,6 @@ public sealed record PlannedHoursBlock
     /// <summary>How many hours, in quarters of an hour.</summary>
     public decimal Hours { get; }
 
-    /// <summary>A planned-hours figure is more than none and at most a day (local ADR 0079).</summary>
-    public static readonly Guard<decimal> WithinADay = Rule.Guard<decimal>(
-        "work.task.planned-hours-within-a-day",
-        hours => hours is > 0m and <= MaxHours,
-        hours => $"Planned hours of {hours} are not more than 0 and at most {MaxHours}.");
-
     /// <summary>A planned-hours figure is kept in quarters of an hour, rounded to the nearest.</summary>
     public static readonly Effect InQuarters = Rule.Effect("work.task.planned-hours-in-quarters");
 
@@ -182,7 +177,8 @@ public sealed record PlannedHoursBlock
         var kept = new StrongBox<decimal>(hours);
         InQuarters.Apply(kept, 0, static (figure, _) =>
             figure.Value = Math.Round(figure.Value * 4m, MidpointRounding.AwayFromZero) / 4m);
-        return WithinADay.Check(kept.Value) ? new PlannedHoursBlock(on, kept.Value) : null;
+        // The rule sits in Abstractions, where the editor's planned-hours form asks it too.
+        return PlannedHoursRules.WithinADay.Check(kept.Value) ? new PlannedHoursBlock(on, kept.Value) : null;
     }
 
     /// <summary>As <see cref="TryCreate"/>, refusing a value out of range with an
