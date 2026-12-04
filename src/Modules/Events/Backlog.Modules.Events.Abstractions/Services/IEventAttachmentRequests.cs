@@ -13,7 +13,7 @@ public enum EventAttachmentOutcome
     AlreadyAttached,
 
     /// <summary>The request does not name both an event and a note
-    /// (<c>attachment_request.incomplete</c>). Nothing was written, and asking again will not
+    /// (<c>events.attachment-request.names-one-event-and-one-note</c>). Nothing was written, and asking again will not
     /// change that.</summary>
     Incomplete,
 

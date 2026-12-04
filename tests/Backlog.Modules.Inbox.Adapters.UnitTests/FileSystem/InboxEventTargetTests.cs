@@ -73,7 +73,11 @@ public sealed class InboxEventTargetTests
     [Fact]
     public async Task A_refusal_from_Events_is_the_event_not_made_in_Events_own_words()
     {
-        var events = new RecordingEvents { RefuseWith = EventsErrors.TitleMissing() };
+        // The refusal the Events title rule answers with (local ADR 0079: coded by its rule id).
+        var events = new RecordingEvents
+        {
+            RefuseWith = Error.Validation("events.knowledge-event.has-a-title", "A knowledge event needs a title."),
+        };
 
         var spotted = await new InboxEventTarget(events, new Flags(on: true))
             .SpotEventAsync(new InboxEventRequestDto(Guid.CreateVersion7(), "x", null, null), Cancellation);

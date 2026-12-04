@@ -19,7 +19,7 @@ public sealed class AttachmentRequestInvariantTests
     {
         var result = AttachmentRequest.Create(Request, Guid.Empty, Note, "Keynote");
 
-        Assert.Equal("attachment_request.incomplete", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.attachment-request.names-one-event-and-one-note", Assert.IsType<Error>(result.Value).Code);
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public sealed class AttachmentRequestInvariantTests
     {
         var result = AttachmentRequest.Create(Request, Event, Guid.Empty, "Keynote");
 
-        Assert.Equal("attachment_request.incomplete", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.attachment-request.names-one-event-and-one-note", Assert.IsType<Error>(result.Value).Code);
     }
 
     [Fact]

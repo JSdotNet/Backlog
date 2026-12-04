@@ -21,6 +21,15 @@
     <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
+  <!--
+    The Events aggregates have moved to the JSdotNet.Domain rules (local ADR 0079), so
+    JSDOM002 and JSDOM003 leave the solution-wide WarningsNotAsErrors here and the
+    root .editorconfig raises them to error for this project.
+  -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
