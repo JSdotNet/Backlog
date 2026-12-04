@@ -52,6 +52,30 @@ public class RuleCoverageGateTests
         Assert.Contains("has no RuleCatalog", failure.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Should_AskTheScopeAboutEveryRule_When_AGateNarrowsIt()
+    {
+        var gate = new ScopedGate(typeof(Counter).Assembly);
+
+        gate.Should_ProveEveryRule_When_TheDomainAssemblyDeclaresRules();
+
+        Assert.Equal(
+            RuleCatalogs.Read(typeof(Counter).Assembly)!.Select(rule => rule.Id).Order(StringComparer.Ordinal),
+            gate.Asked.Order(StringComparer.Ordinal));
+    }
+
     // Internal, so xUnit does not run it as a gate of its own.
     private sealed class GateOver(System.Reflection.Assembly domain) : RuleCoverageGate(domain);
+
+    // Covers nothing, and records what it was asked about.
+    private sealed class ScopedGate(System.Reflection.Assembly domain) : RuleCoverageGate(domain)
+    {
+        public List<string> Asked { get; } = [];
+
+        protected override bool Covers(RuleDescriptor rule)
+        {
+            Asked.Add(rule.Id);
+            return false;
+        }
+    }
 }

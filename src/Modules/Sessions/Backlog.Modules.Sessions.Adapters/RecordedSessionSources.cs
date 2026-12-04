@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.Modules.Sessions.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters;
 
@@ -14,6 +18,15 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </summary>
 internal sealed class RecordedAgentSessionSource(IAgentSessionRecordStore? store) : IAgentSessionSource
 {
+    /// <summary>
+    /// A session's state is worked out from the evidence on every reading, and is never
+    /// stored or sent (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local
+    /// ADR 0079). A record holds no evidence of life, so the effect is every recorded answer
+    /// reading Finished, whatever state the record happened to keep.
+    /// </summary>
+    internal static readonly Effect StateIsDerivedNeverCarried =
+        Rule.Effect("sessions.session-log.state-is-derived-never-carried");
+
     public Task<AgentSessionCatalog> GetSessionsAsync(CancellationToken cancellationToken = default) =>
         GetSessionsAsync(AgentSessionQuery.Newest, cancellationToken);
 
@@ -37,9 +50,17 @@ internal sealed class RecordedAgentSessionSource(IAgentSessionRecordStore? store
                 .SelectMany(group => group.OrderByDescending(session => session.LastActivityAt).Take(AgentSessionLimits.PerAgent))];
 
         return Task.FromResult(new AgentSessionCatalog(
-            [.. sessions.Select(session => session with { State = AgentSessionState.Finished, Origin = AgentSessionOrigin.Recorded })],
+            [.. sessions.Select(Answered)],
             [],
             query.IsNewest ? held.Count : sessions.Count));
+    }
+
+    private static AgentSession Answered(AgentSession session)
+    {
+        var answered = new StrongBox<AgentSession>(session with { Origin = AgentSessionOrigin.Recorded });
+        StateIsDerivedNeverCarried.Apply(answered, AgentSessionState.Finished, static (answer, derived) => answer.Value = answer.Value! with { State = derived });
+
+        return answered.Value!;
     }
 }
 

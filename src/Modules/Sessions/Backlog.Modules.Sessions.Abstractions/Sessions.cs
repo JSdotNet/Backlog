@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.SharedKernel.Domain;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -437,7 +441,30 @@ public static class AgentSessionLimits
 /// </summary>
 public sealed record AgentSessionQuery
 {
+    /// <summary>
+    /// A reading since a horizon describes every session active at or after it, however
+    /// many there are (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local
+    /// ADR 0079). The effect is <see cref="CapOf"/> answering no cap for such a reading, which
+    /// the readers hold their lists to.
+    /// </summary>
+    public static readonly Effect AReadingSinceAHorizonIsNeverCapped =
+        Rule.Effect("sessions.session-log.a-reading-since-a-horizon-is-never-capped");
+
     private AgentSessionQuery(DateTimeOffset? horizon) => Horizon = horizon;
+
+    /// <summary>The most sessions a reader lists for this reading, given the room the
+    /// per-agent limit leaves it: that room for <see cref="Newest"/>, and none — null — for a
+    /// reading since a horizon.</summary>
+    public int? CapOf(int room)
+    {
+        var cap = new StrongBox<int?>(room);
+        AReadingSinceAHorizonIsNeverCapped.Apply(cap, IsNewest, static (held, newest) =>
+        {
+            if (!newest) held.Value = null;
+        });
+
+        return cap.Value;
+    }
 
     /// <summary>The most recent <see cref="AgentSessionLimits.PerAgent"/> sessions from
     /// each agent, and how many there were before the cap.</summary>
@@ -523,11 +550,29 @@ public sealed record AgentSessionCatalog(
     IReadOnlyList<string> Unreadable,
     int Discovered) : IValueObject
 {
+    /// <summary>
+    /// A reading that describes fewer sessions than exist says how many exist
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// effect is <see cref="Capped"/> saying so whenever <see cref="Discovered"/> is more than
+    /// the list holds; <see cref="OpenBeyondCap"/> says which of the list are open ones older
+    /// than what the cap dropped.
+    /// </summary>
+    public static readonly Effect TheLogSaysHowCompleteItIs =
+        Rule.Effect("sessions.session-log.the-log-says-how-complete-it-is");
+
     public static AgentSessionCatalog Empty { get; } = new([], [], 0);
 
     /// <summary>Whether the cap took anything. Not a comparison a caller should have
     /// to remember the direction of.</summary>
-    public bool Capped => Discovered > Sessions.Count;
+    public bool Capped
+    {
+        get
+        {
+            var capped = new StrongBox<bool>();
+            TheLogSaysHowCompleteItIs.Apply(capped, this, static (says, catalog) => says.Value = catalog.Discovered > catalog.Sessions.Count);
+            return capped.Value;
+        }
+    }
 
     /// <summary>
     /// How many of <see cref="Sessions"/> are open in the Claude desktop app and older
