@@ -67,8 +67,7 @@ public sealed class TasksPanePlannedHoursTests
 
         await host.State.SetPlannedHoursAsync(row, Day, 30m);
 
-        Assert.NotNull(row.PlannedHoursError);
-        Assert.Contains("at most 24", row.PlannedHoursError, StringComparison.Ordinal);
+        Assert.Equal("Planned hours of 30 are not more than 0 and at most 24.", row.PlannedHoursError);
         Assert.Empty(await StoredAsync(host, row));
     }
 
@@ -94,6 +93,52 @@ public sealed class TasksPanePlannedHoursTests
             ["Planned hours of 30 are not more than 0 and at most 24."],
             FieldMessages(pane, nameof(PlannedHoursForm.Hours)));
         Assert.Equal(bandBefore, host.State.SaveStateLabel);
+        Assert.Empty(await StoredAsync(host, row));
+    }
+
+    /// <summary>Typed, not handed in: a figure out of range typed into a day's real hours
+    /// field reaches the form, and the rule's own sentence is said at the field — never
+    /// the editor's — while the field goes back to the figure the day still holds.</summary>
+    [Fact]
+    public async Task A_figure_typed_out_of_range_is_said_at_the_field_in_the_rules_words()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Refactor sync\n`task` `!ready`\n");
+        await host.State.SetPlannedHoursAsync(row, Day, 3m);
+        await host.OpenAsync(row);
+        var pane = host.Render();
+        var field = $"[data-testid='entry-planned-hours-editor-hours-{Iso(Day)}'] input";
+
+        await pane.InputAsync(field, "30");
+        await pane.ChangeAsync(field, "30");
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            "Planned hours of 30 are not more than 0 and at most 24.",
+            pane.Find("[data-testid='entry-planned-hours-editor-error']").TextContent));
+        Assert.Equal(
+            ["Planned hours of 30 are not more than 0 and at most 24."],
+            FieldMessages(pane, nameof(PlannedHoursForm.Hours)));
+        Assert.Equal("3", pane.Find(field).GetAttribute("value"));
+        Assert.Equal([new PlannedHoursDto(Day, 3m)], await StoredAsync(host, row));
+    }
+
+    /// <summary>The add line's figure reaches the form the same way.</summary>
+    [Fact]
+    public async Task A_figure_added_out_of_range_is_said_at_the_field_in_the_rules_words()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Refactor sync\n`task` `!ready`\n");
+        await host.OpenAsync(row);
+        var pane = host.Render();
+
+        await pane.InputAsync("[data-testid='entry-planned-hours-editor-add-day'] input", Iso(Day));
+        await pane.InputAsync("[data-testid='entry-planned-hours-editor-add-hours'] input", "0");
+        await pane.ClickAsync("[data-testid='entry-planned-hours-editor-add']");
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            "Planned hours of 0 are not more than 0 and at most 24.",
+            pane.Find("[data-testid='entry-planned-hours-editor-error']").TextContent));
+        Assert.Equal("0", pane.Find("[data-testid='entry-planned-hours-editor-add-hours'] input").GetAttribute("value"));
         Assert.Empty(await StoredAsync(host, row));
     }
 
@@ -139,8 +184,8 @@ public sealed class TasksPanePlannedHoursTests
     }
 
     // The editor hands its change to the field exactly as a committed figure does; driven
-    // here so the figure reaches the field's form rather than the editor's own parsing,
-    // which keeps a typed 30 from ever being a change.
+    // here where a test is about the field's form and save rather than the typing, which
+    // A_figure_typed_out_of_range_is_said_at_the_field_in_the_rules_words drives.
     private static Task ChangeAsync(IRenderedComponent<TasksPane> pane, PlannedHoursDayChange change)
     {
         var editor = pane.FindComponent<PlannedHoursEditor>();

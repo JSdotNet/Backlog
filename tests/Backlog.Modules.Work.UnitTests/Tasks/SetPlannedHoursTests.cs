@@ -93,6 +93,8 @@ public sealed class SetPlannedHoursTests
         var error = Assert.IsType<Error>(result.Value);
         Assert.Equal(ErrorType.Validation, error.Type);
         Assert.Equal(SetPlannedHoursCommandHandler.InvalidHoursCode, error.Code);
+        // One rule, one sentence: the save words its refusal as the editor's form does.
+        Assert.Equal(Assert.IsType<Error>(PlannedHoursRules.WithinADay.Enforce((decimal)hours).Value).Message, error.Message);
         Assert.Equal(0, store.Writes);
         Assert.Equal([PlannedHoursBlock.Create(Monday, 3m)], store.Entries[entry.Id].PlannedHours);
     }
