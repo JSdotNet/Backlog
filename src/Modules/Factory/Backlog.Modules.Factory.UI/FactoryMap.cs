@@ -288,6 +288,49 @@ public sealed partial class FactoryMap
     public string SetWithReview(string laneId, string stepId, bool together) => Edit(root =>
         StepNode(root, laneId, stepId)["withReview"] = together ? "together" : "in-turns");
 
+    /// <summary>The rounds a ship-flow reaction — <c>checks</c>, <c>branch</c> or
+    /// <c>comments</c> — may take, as the configuration sets it, or null when it sets none and
+    /// devbook's default applies.</summary>
+    public int? ShipBudget(string reaction) =>
+        _root["ship"]?[reaction]?["budget"] is JsonValue value && value.TryGetValue<int>(out var rounds) ? rounds : null;
+
+    /// <summary>The days the ship flow watches a pull request, as the configuration sets it, or
+    /// null when it sets none.</summary>
+    public int? ShipWatchDays =>
+        _root["ship"]?["watchDays"] is JsonValue value && value.TryGetValue<int>(out var days) ? days : null;
+
+    /// <summary>Sets the rounds a ship-flow reaction may take; null removes the reaction, so
+    /// devbook's default applies. The contract requires a budget on every reaction it holds.</summary>
+    public string SetShipBudget(string reaction, int? budget) => Edit(root =>
+    {
+        if (reaction is not (FactoryShipFlow.Checks or FactoryShipFlow.Branch or FactoryShipFlow.Comments))
+        {
+            throw new ArgumentOutOfRangeException(nameof(reaction), reaction, "Only checks, branch and comments take a budget.");
+        }
+
+        if (root["ship"] is not JsonObject ship)
+        {
+            if (budget is null) return;
+            ship = new JsonObject();
+            root["ship"] = ship;
+        }
+
+        if (budget is null)
+        {
+            ship.Remove(reaction);
+            if (ship.Count == 0) root.Remove("ship");
+            return;
+        }
+
+        if (ship[reaction] is not JsonObject node)
+        {
+            node = new JsonObject();
+            ship[reaction] = node;
+        }
+
+        node["budget"] = budget.Value;
+    });
+
     /// <summary>Renames a lane.</summary>
     public string RenameLane(string laneId, string name) => Edit(root =>
         LaneNode(root, laneId)["name"] = name);

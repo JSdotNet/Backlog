@@ -486,6 +486,219 @@
     text-align: left;
 }
 
+/* --- Autonomy, target preview, Needs you, the bands and the figures ---------- */
+
+.factory-autonomy-button {
+    min-height: 2.25rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-primary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.factory-autonomy-button--open {
+    border: var(--border-width-2) solid var(--color-primary);
+    background: var(--color-background-raised);
+}
+
+.factory-autonomy-button:focus-visible,
+.factory-needs__item:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.factory-pane__target {
+    flex: 0 1 12rem;
+    min-width: 8rem;
+}
+
+.factory-pane__preview {
+    color: var(--color-text-link);
+    font-size: var(--font-size-xs);
+}
+
+.factory-needs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
+}
+
+.factory-needs__lead {
+    color: var(--color-text-link);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-needs__none {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.factory-needs__item {
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    align-items: baseline;
+    min-height: 2.25rem;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: 0;
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-primary);
+    background: var(--color-warning);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.factory-needs__item-detail {
+    color: var(--color-text-secondary);
+}
+
+/* A gate the previewed target skips: dashed, and drawn as nobody's. */
+.factory-card--skipped {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    background: var(--color-background-raised);
+}
+
+.factory-card--skipped .factory-card__name {
+    color: var(--color-text-secondary);
+}
+
+.factory-merge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    flex: 1 1 100%;
+    gap: var(--spacing-2xs) var(--spacing-md);
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.factory-merge__note,
+.factory-ship__note {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.factory-ship {
+    flex: 1 1 100%;
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-error-text);
+    border-radius: var(--border-radius-lg);
+}
+
+.factory-ship__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.factory-ship__title {
+    font-size: var(--font-size-base);
+}
+
+.factory-ship__steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.factory-ship__arrow {
+    padding: 0 var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-lg);
+}
+
+.factory-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-md);
+}
+
+.factory-figure--unknown {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    font-size: var(--font-size-sm);
+}
+
+.factory-figure__caption {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.factory-panel__levels {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.factory-panel__handover {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: var(--spacing-2xs) var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+.factory-panel__handover dt {
+    color: var(--color-text-secondary);
+}
+
+.factory-panel__handover dd {
+    margin: 0;
+}
+
+.factory-panel__checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+}
+
+/* position: relative because each line carries an sr-only "met" or "missing". */
+.factory-check {
+    position: relative;
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.factory-check__mark {
+    font-weight: var(--font-weight-bold, 700);
+}
+
+.factory-check--met .factory-check__mark {
+    color: var(--color-success-text);
+}
+
+.factory-check--missing .factory-check__mark {
+    color: var(--color-error-text);
+}
+
 @media (max-width: 48rem) {
     .factory-panel {
         max-width: none;
