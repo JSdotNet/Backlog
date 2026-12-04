@@ -19,7 +19,14 @@
                    sequencing half answered for Sessions
       Work/        WorkEntryStatus: the run's entry moved through Work's published surface
       Mcp/         SequencerTools: five delivery.sequencer@1 tools behind factory and
-                   factory:sequence (local ADR 0079 §4)
+                   factory:sequence (local ADR 0079 §4); next_step and complete_step also take a
+                   ship brief (§6)
+      FileSystem/  ShipWatchStore, one JSON file per watched run in factory-ship/
+      Repositories/ RepositoryShipPullRequests: the watched pull request through Repositories'
+                   contract and its trusted review activity
+      Sessions/    SessionShipQueue: a ship request queued for a run a session request started
+      Notifications/ ShipStopNotices: the alert a stopped ship flow raises
+      ShipWatchTimer: the ship flow's look every three minutes, behind factory
     The module sees none of this project, so the edge runs from here to the module and never
     back.
   -->
@@ -46,6 +53,11 @@
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- Work's published surface, through which a run moves its entry. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Repositories' pull-request contract and its trusted review activity, which the ship
+         flow watches (local ADR 0042, ADR 0079 §6). -->
+    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <!-- INotifications, through which a stopped ship flow asks the person (ADR 0079 §6). -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

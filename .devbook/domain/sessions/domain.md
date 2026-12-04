@@ -1312,14 +1312,18 @@ this machine's: it survives a restart and does not replicate.
 
 ```meta
 type: entity
-aliases: [SessionRequest, session request, entry request, plan request, dispatcher, Manager session]
-related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md]
+aliases: [SessionRequest, session request, entry request, plan request, ship request, dispatcher, Manager session]
+related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0079-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases]
 ```
 
-A person's ask for a session that runs one entry or one plan. It carries:
+A person's ask for a session that runs one entry or one plan, or the app's own ask for a
+session that ships a run's pull request. It carries:
 
-- its **kind**, an entry request or a plan request;
+- its **kind**, an entry request, a plan request or a ship request;
 - the **entry id** of an entry request, or the **plan tag** of a plan request;
+- for a ship request, the run's **entry id**, and the **block** — `fix-pr-checks`,
+  `update-pr-branch` or `pr-merge-ready` — the **pull request number** and the **head
+  commit** the event saw;
 - the **repository**, as `owner/name`, and its **clone folder** on this machine;
 - its **state**, and while Claimed, the dispatcher that claimed it and the lease's end;
 - once Started, the **session id** the dispatcher reported;
@@ -1334,6 +1338,13 @@ gives it.
 
 A plan session always runs unattended: it lands every entry on the plan's integration
 branch and asks the person nothing.
+
+A ship request is never a click. The Factory's ship flow queues one when a pull request of a
+run at Dark fails its checks, falls behind or conflicts with its base, or gets a comment from
+someone the repository trusts, and only for a run an entry request started, Started or Linked:
+it starts in that request's clone folder and closes with the entry (local
+[ADR 0079 §6](../../arc42/adr/0079-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases)).
+Its brief names the block, the repository, the number and the head alone.
 
 **States.**
 

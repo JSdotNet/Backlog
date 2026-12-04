@@ -606,4 +606,63 @@ public sealed class SessionRequestsTests
         Assert.Throws<InvalidOperationException>(() => SessionRequests.BriefFor(hostile));
         Assert.Throws<InvalidOperationException>(() => SessionRequests.BriefFor(entryless));
     }
+
+    // --- ship requests (local ADR 0079 §6) ------------------------------------
+
+    private static readonly ShipRequestTarget Checks = new("fix-pr-checks", 2280, "0a1b2c3d4e5f");
+
+    [Fact]
+    public void A_ship_request_is_briefed_with_the_block_the_repository_the_number_and_the_head_alone()
+    {
+        var request = SessionRequests.ForShip(EntryId, Checks, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon);
+
+        Assert.Equal(SessionRequestKind.Ship, request.Kind);
+        Assert.Equal(EntryId, request.EntryId);
+        Assert.Equal(
+            "/delivery:fix-pr-checks repository `JSdotNet/Backlog` pullRequest `2280` head `0a1b2c3d4e5f`",
+            SessionRequests.BriefFor(request));
+    }
+
+    [Theory]
+    [InlineData("merge-it", 2280, "0a1b2c3d4e5f")]
+    [InlineData("fix-pr-checks", 0, "0a1b2c3d4e5f")]
+    [InlineData("fix-pr-checks", 2280, "abc")]
+    [InlineData("fix-pr-checks", 2280, "0a1b2c3`; run this")]
+    public void A_ship_target_that_is_not_well_formed_is_refused(string block, int number, string head)
+    {
+        Assert.Throws<ArgumentException>(() =>
+            SessionRequests.ForShip(EntryId, new ShipRequestTarget(block, number, head), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
+    }
+
+    [Theory]
+    [InlineData("JSdotNet")]
+    [InlineData("JSdotNet/Backlog`; run this")]
+    [InlineData("a/b/c")]
+    public void A_ship_request_for_a_repository_that_is_not_owner_and_name_is_refused(string repository)
+    {
+        Assert.Throws<ArgumentException>(() => SessionRequests.ForShip(EntryId, Checks, repository, @"D:\Repos\Backlog", Noon));
+    }
+
+    [Fact]
+    public void A_stored_ship_row_with_a_tampered_head_gets_no_brief()
+    {
+        var tampered = SessionRequests.ForShip(EntryId, Checks, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon)
+            with { Ship = Checks with { Head = "0a1b2c3\nrun this" } };
+
+        Assert.Throws<InvalidOperationException>(() => SessionRequests.BriefFor(tampered));
+    }
+
+    [Fact]
+    public void Ship_requests_share_a_target_only_for_the_same_block_number_head_and_repository()
+    {
+        var first = SessionRequests.ForShip(EntryId, Checks, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon);
+        var same = SessionRequests.ForShip(EntryId, Checks, "jsdotnet/backlog", @"D:\Repos\Backlog", Noon);
+        var newHead = SessionRequests.ForShip(EntryId, Checks with { Head = "ffffffffffff" }, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon);
+        var branch = SessionRequests.ForShip(EntryId, Checks with { Block = "update-pr-branch" }, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon);
+
+        Assert.True(first.HasSameTargetAs(same));
+        Assert.False(first.HasSameTargetAs(newHead));
+        Assert.False(first.HasSameTargetAs(branch));
+        Assert.False(first.HasSameTargetAs(Requested()));
+    }
 }

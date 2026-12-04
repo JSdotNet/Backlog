@@ -9,6 +9,9 @@ public interface ISequencerRunStore
 
     /// <summary>Writes the run whole, replacing what was kept.</summary>
     void Save(SequencerRun run);
+
+    /// <summary>Every run the Factory sequences — what the ship flow looks over.</summary>
+    IReadOnlyList<SequencerRun> List();
 }
 
 /// <summary>The branches a run's worktree points at.</summary>
@@ -53,7 +56,12 @@ public sealed record RunApproval(string? Decision, string? Note, DateTimeOffset?
 /// <param name="Stages">The stage names <c>start_run</c> declared, in order.</param>
 /// <param name="ChangeKind">The change kind the run recorded, or null.</param>
 /// <param name="Approval">The run's Personal Validation answer, or null.</param>
-public sealed record RunRecord(IReadOnlyList<string> Stages, string? ChangeKind, RunApproval? Approval);
+public sealed record RunRecord(IReadOnlyList<string> Stages, string? ChangeKind, RunApproval? Approval)
+{
+    /// <summary>Every link address the run recorded on its stages, in stage order — among them
+    /// the pull request Create Pull Request opened, which the ship flow watches.</summary>
+    public IReadOnlyList<string> LinkUrls { get; init; } = [];
+}
 
 /// <summary>The run's own record — its stages, its kind and its Personal Validation answer — as
 /// the context that keeps runs answers it.</summary>

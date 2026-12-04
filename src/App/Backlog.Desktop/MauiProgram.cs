@@ -456,6 +456,11 @@ public static partial class MauiProgram
         // pull request merged or closed, or its sessions are all archived, while the app runs.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
+        // And the ship flow's watch (local ADR 0079 §6): behind the factory flag, a run at Dark
+        // that opened its pull request has its failing checks, stale branch and trusted review
+        // comments queued as ship session requests, within its limits.
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.
         // Registered for presses before the first window, so a press that launched the app is
