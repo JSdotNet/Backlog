@@ -160,6 +160,7 @@ public sealed class McpScopePoliciesTests
     [InlineData("/telemetry", "mcp:" + McpScopes.RunsWrite)]
     [InlineData("/session-requests/wait", "mcp:" + McpScopes.SessionsDispatch)]
     [InlineData("/hooks/ask-backlog.mjs", "mcp:" + McpScopes.NotifyAsk)]
+    [InlineData("/change-notes", "mcp:" + McpScopes.HerdrMods)]
     [InlineData("/mcp/other", McpScopePolicies.Fallback)]
     [InlineData("/anything", McpScopePolicies.Fallback)]
     [InlineData(null, McpScopePolicies.Fallback)]
@@ -179,6 +180,17 @@ public sealed class McpScopePoliciesTests
     {
         Assert.True(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.SessionsDispatch), "/session-requests/wait"));
         Assert.False(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.WorkRead), "/session-requests/wait"));
+    }
+
+    /// <summary>The Changes mod's note route is the Herdr mods grant's alone: not the shared
+    /// token's, not a grant holding every other scope.</summary>
+    [Fact]
+    public async Task The_change_notes_route_admits_herdr_mods_and_refuses_the_rest()
+    {
+        Assert.True(await McpScopePolicies.AuthorizeRouteAsync(Authorization, Holding(McpScopes.HerdrMods), "/change-notes"));
+        Assert.False(await McpScopePolicies.AuthorizeRouteAsync(
+            Authorization, Holding([.. McpScopes.Grantable.Where(scope => scope != McpScopes.HerdrMods)]), "/change-notes"));
+        Assert.False(await McpScopePolicies.AuthorizeRouteAsync(Authorization, McpScopePolicies.SharedTokenCaller, "/change-notes"));
     }
 
     [Fact]
