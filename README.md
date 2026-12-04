@@ -109,6 +109,8 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain` | `JSdotNet.Domain` (local ADR 0079) — `Result`, `Result<T>`, `Ok` and `Error`, the entity and aggregate root bases, and the named `Guard<T>` and `Effect` rules; self-contained, meant to move to app-defaults |
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Generators` | The source generator `JSdotNet.Domain` ships — writes a `RuleCatalog` (id, declaring type, member) into every assembly that declares rules |
 | `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Testing` | The knockout proof kit (local ADR 0079 §4) — `[ProofFact]` runs a test with its rule on and knocked out and reports a verdict; `RuleCoverageGate` fails a rule without a proof |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Analyzers` | The Roslyn rules the `JSdotNet.Domain` package carries: `JSDOM001` rule ids (error), `JSDOM002` void state changes and `JSDOM003` non-argument throws in entities (warnings); on in every project that takes the `JSdotNet.Domain` using |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Analyzers.UnitTests` | Unit tests for the `JSdotNet.Domain` analyzers, over sources compiled in memory |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests` | Unit tests for `JSdotNet.Domain` — results, entities, aggregate roots and rules |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Generators.UnitTests` | Unit tests for the `RuleCatalog` generator — what it lists and what it reports |
 | `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Testing.UnitTests` | Proves the proof kit on a sample aggregate — one test per verdict, the knockout and the coverage gate |
