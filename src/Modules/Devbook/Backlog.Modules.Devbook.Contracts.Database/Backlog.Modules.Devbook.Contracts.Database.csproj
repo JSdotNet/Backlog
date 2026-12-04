@@ -14,6 +14,15 @@
     <RootNamespace>Backlog.Modules.Devbook.Contracts.Database</RootNamespace>
   </PropertyGroup>
 
+  <!--
+    The Devbook context has moved to the JSdotNet.Domain rules (local ADR 0079),
+    so JSDOM002 and JSDOM003 leave the solution-wide WarningsNotAsErrors here and
+    the root .editorconfig raises them to error for src/Modules/Devbook/.
+  -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- The reader opens the file read-only over the same provider the builder
          writes it with. -->

@@ -31,12 +31,12 @@ internal sealed class KnowledgeEvents(
 
         async Task<Result<SpottedKnowledgeEventDto>> SpottedAsync(KnowledgeEvent knowledgeEvent)
         {
-            knowledgeEvent.SetLink(request.Link);
-            SetFoundDates(knowledgeEvent, request.Start, request.End);
-            knowledgeEvent.SetPlace(PlaceOf(request.Place));
+            if (knowledgeEvent.SetLink(request.Link) is Error linkRefused) return linkRefused;
+            if (SetFoundDates(knowledgeEvent, request.Start, request.End) is Error datesRefused) return datesRefused;
+            if (knowledgeEvent.SetPlace(PlaceOf(request.Place)) is Error placeRefused) return placeRefused;
 
             var (seriesId, started) = await SeriesForAsync(request, cancellationToken).ConfigureAwait(false);
-            knowledgeEvent.SetSeries(seriesId);
+            if (knowledgeEvent.SetSeries(seriesId) is Error seriesRefused) return seriesRefused;
 
             await events.SaveAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false);
             saved?.Raise();
@@ -47,14 +47,17 @@ internal sealed class KnowledgeEvents(
 
     /// <summary>The found dates, read from the event page. What a rule refuses is let go rather
     /// than the route: a start whose time has no offset keeps its day, and an end the start
-    /// does not precede is dropped.</summary>
-    private static void SetFoundDates(KnowledgeEvent knowledgeEvent, EventDateDto? start, EventDateDto? end)
+    /// does not precede is dropped. A start alone with its source is never refused, so the
+    /// answer is an Error only if a rule changes.</summary>
+    private static Result SetFoundDates(KnowledgeEvent knowledgeEvent, EventDateDto? start, EventDateDto? end)
     {
-        if (DateOf(start) is not { } from) return;
+        if (DateOf(start) is not { } from) return Result.Success();
 
-        var to = DateOf(end);
-        if (knowledgeEvent.SetDates(from, to, DateSource.EventPage) is Error)
-            knowledgeEvent.SetDates(from, null, DateSource.EventPage);
+        return knowledgeEvent.SetDates(from, DateOf(end), DateSource.EventPage) switch
+        {
+            Ok ok => ok,
+            Error => knowledgeEvent.SetDates(from, null, DateSource.EventPage),
+        };
     }
 
     private static EventDate? DateOf(EventDateDto? date)

@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Devbook;
@@ -223,6 +225,7 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
 
         var touched = new HashSet<RepositoryFile>();
         var written = 0;
+        var importedAt = _time.GetUtcNow();
 
         // One change set for the whole import (local ADR 0071 §2), rather than an
         // unknown writer's per document, unless the caller already named one.
@@ -236,10 +239,15 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
 
             foreach (var state in imported)
             {
-                if (state is null || FindLoaded(state.Id) is not null) continue;
+                if (state is null || !DevbookSubjectStateRules.ImportNeverOverwrites.Check(FindLoaded(state.Id))) continue;
 
-                var revision = Record(null, state);
-                var file = Place(state);
+                // Every other write lands on this store's clock; an import keeps the stamps
+                // the repository authored, so it is not pushed as a new change.
+                var stamped = new StrongBox<DevbookSubjectState>(state with { At = importedAt, UpdatedAt = importedAt });
+                DevbookSubjectStateRules.ImportKeepsAuthoredTime.Apply(stamped, state, static (write, authored) => write.Value = authored);
+
+                var revision = Record(null, stamped.Value);
+                var file = Place(stamped.Value!);
                 touched.Add(file);
                 if (revision is not null) recorded.Add((file, revision));
                 written++;
@@ -668,9 +676,9 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
             var current = FindLoaded(DevbookSubject.IdFor(repositoryAlias, subject));
             outcome = operation(current, Stamp(current));
 
-            if (outcome.State is not { } state) return outcome;
+            if (!DevbookSubjectStateRules.RefusalWritesNothing.Check(outcome)) return outcome;
 
-            Put(state);
+            if (outcome.State is { } state) Put(state);
         }
 
         Changed?.Invoke();
@@ -688,8 +696,14 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
     /// </summary>
     private DateTimeOffset Stamp(DevbookSubjectState? current)
     {
-        var now = _time.GetUtcNow();
-        return current is null || now > current.UpdatedAt ? now : current.UpdatedAt.AddTicks(1);
+        var stamp = new StrongBox<DateTimeOffset>(_time.GetUtcNow());
+        if (current is null) return stamp.Value;
+
+        DevbookSubjectStateRules.ChangeStampsLater.Apply(stamp, current.UpdatedAt, static (now, held) =>
+        {
+            if (now.Value <= held) now.Value = held.AddTicks(1);
+        });
+        return stamp.Value;
     }
 
     /// <summary>One document into its repository's file, on disk and in memory, its
@@ -841,7 +855,12 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
             .Select(file => file.States.GetValueOrDefault(id))
             .FirstOrDefault(state => state is not null);
 
-    private string PathFor(string key) => Path.Combine(_rootDirectory(), FolderName, CachePaths.Safe(key) + ".json");
+    private string PathFor(string key)
+    {
+        var name = new StrongBox<string>(key);
+        DevbookSubjectStateRules.NeverWrittenIntoARepository.Apply(name, key, static (file, alias) => file.Value = CachePaths.Safe(alias));
+        return Path.Combine(_rootDirectory(), FolderName, name.Value + ".json");
+    }
 
     /// <summary>Reads every repository file under the current root, once, and
     /// again whenever the root has moved since. Must be called under the
