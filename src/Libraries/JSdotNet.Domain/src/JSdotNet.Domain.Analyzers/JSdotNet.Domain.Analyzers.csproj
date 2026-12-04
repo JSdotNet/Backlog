@@ -6,9 +6,10 @@
     JSdotNet.Domain package carries it under analyzers/dotnet/cs, so taking the
     package switches the rules on.
 
-    netstandard2.0 and an older Microsoft.CodeAnalysis than the SDK's own, because
-    an analyzer loads into whichever compiler builds the consumer - an IDE's
-    included - and a compiler refuses an analyzer built against a newer one.
+    netstandard2.0, because an analyzer loads into whichever compiler builds the
+    consumer, an IDE's included. It builds against the Microsoft.CodeAnalysis of
+    the SDK global.json pins, so a compiler older than that one refuses it; the
+    JSdotNet.Domain package needs that SDK anyway for the C# 15 Result union.
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
