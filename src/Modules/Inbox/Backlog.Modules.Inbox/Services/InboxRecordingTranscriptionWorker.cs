@@ -2,7 +2,6 @@ using System.Threading.Channels;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Features.TranscribeRecordings;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

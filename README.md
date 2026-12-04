@@ -78,7 +78,9 @@ and strategic rules in [chapter 8](.devbook/arc42/08-crosscutting-concepts.md#pu
 `src/Core/` for the shared kernel and the shared UI component library,
 `src/Modules/<Context>/` for one vertically sliced module per bounded context,
 `src/Infrastructure/` for cross-cutting adapters that no single module owns,
-`src/App/` for the channel front ends, and `src/Aspire/` for orchestration.
+`src/App/` for the channel front ends, `src/Aspire/` for orchestration, and
+`src/Libraries/` for self-contained libraries that incubate here before they move
+to their own repository, each with its own solution, build props and tests.
 
 A module folder is named after what the module owns, and its projects carry that
 name — so the sync service is `src/Modules/Sync/Backlog.Modules.Sync.Api`, not a
@@ -103,7 +105,10 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 |---|---|
 | `src/Aspire/Backlog.Aspire.AppHost` | .NET Aspire app model that composes all channels |
 | `src/Aspire/Backlog.Aspire.ServiceDefaults` | Shared OpenTelemetry, resilience, and service discovery defaults |
-| `src/Core/Backlog.SharedKernel` | Shared kernel — `Result`, `Result<T>`, and `Error` primitives used by every module |
+| `src/Core/Backlog.SharedKernel` | Shared kernel — the small set of types every module may depend on; it passes `JSdotNet.Domain`'s `Result`, `Result<T>` and `Error` on to every module |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain` | `JSdotNet.Domain` (local ADR 0079) — `Result`, `Result<T>`, `Ok` and `Error`, the entity and aggregate root bases, and the named `Guard<T>` and `Effect` rules; self-contained, meant to move to app-defaults |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests` | Unit tests for `JSdotNet.Domain` — results, entities, aggregate roots and rules |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.ArchitectureTests` | Keeps the `JSdotNet.Domain` folder movable — no `Backlog.*` project, undeclared package or path outside the folder |
 | `src/Core/Backlog.UI.Components` | Shared Razor control library — no domain in it, rendered on its own in the storybook |
 | `src/Modules/Inbox/Backlog.Modules.Inbox` | Inbox module — the Inbox Item, List and Group aggregates, the `IInboxItemRepository` and `IInboxOrganizerRepository` ports, and vertical-slice features (intake, capture, triage, route to backlog, create plan, organiser) |
 | `src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions` | The Inbox module's published surface — DTOs, `IInboxItems`, and the `IInboxIntake`, `IInboxCaptureOutbox`, `IInboxBacklogTarget`, `IInboxPlanDrafter` and `IInboxTriageAdvisor` ports |

@@ -3,7 +3,6 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.DomainModels;
 
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Events.Adapters.UnitTests.Sqlite;

@@ -15,7 +15,6 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Services;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 using System.Net;
 using System.Net.Http.Json;

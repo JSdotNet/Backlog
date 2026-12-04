@@ -8,7 +8,6 @@ using Backlog.Modules.Inbox.Features.ReceiveNote;
 using Backlog.Modules.Inbox.Features.RetryTranscription;
 using Backlog.Modules.Inbox.Features.TranscribeRecordings;
 using Backlog.Modules.Inbox.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;

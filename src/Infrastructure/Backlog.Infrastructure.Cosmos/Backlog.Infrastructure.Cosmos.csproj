@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <PropertyGroup>
+    <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
+  </PropertyGroup>
+
   <!--
     Cosmos DB, the technology (local ADR 0074 §1): the account's one client and
     its registration, the options that name the database and every container,

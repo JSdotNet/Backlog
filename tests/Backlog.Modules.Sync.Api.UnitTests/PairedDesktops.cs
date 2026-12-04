@@ -15,7 +15,6 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

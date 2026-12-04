@@ -6,7 +6,6 @@ using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Feedback;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

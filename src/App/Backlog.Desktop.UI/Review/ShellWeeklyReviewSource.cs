@@ -11,7 +11,6 @@ using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Goals.WeeklyReview;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Desktop.UI.Review;
 

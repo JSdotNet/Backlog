@@ -6,7 +6,6 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Markdown;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 using Backlog.SharedKernel.Devbook;

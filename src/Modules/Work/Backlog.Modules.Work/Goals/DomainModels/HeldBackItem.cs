@@ -1,5 +1,4 @@
 using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Goals.DomainModels;
 

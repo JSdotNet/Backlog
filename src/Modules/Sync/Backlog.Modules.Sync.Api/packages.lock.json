@@ -434,6 +434,12 @@
         }
       },
       "backlog.sharedkernel": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.domain": {
         "type": "Project"
       },
       "Aspire.Azure.Messaging.WebPubSub": {

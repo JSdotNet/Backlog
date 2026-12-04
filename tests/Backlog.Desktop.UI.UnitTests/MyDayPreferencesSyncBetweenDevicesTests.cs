@@ -5,7 +5,6 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

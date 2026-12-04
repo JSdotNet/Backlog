@@ -1,7 +1,6 @@
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.Services;
 

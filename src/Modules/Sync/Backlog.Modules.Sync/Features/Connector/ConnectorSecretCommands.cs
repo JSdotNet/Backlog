@@ -6,7 +6,6 @@ using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sync.Features.Connector;

@@ -116,7 +116,7 @@ public sealed class ImpedimentTools(IImpediments impediments, IRepositoryDirecto
     {
         if (string.IsNullOrWhiteSpace(state) || !States.TryGetValue(state.Trim(), out var target))
         {
-            throw McpFailure.From(SharedKernel.Results.Error.Validation(
+            throw McpFailure.From(JSdotNet.Domain.Results.Error.Validation(
                 "work.impediment_state_unknown",
                 $"'{state}' is not an impediment state. Use reported, escalated, being-handled or resolved."));
         }

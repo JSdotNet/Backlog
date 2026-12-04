@@ -5,7 +5,6 @@ using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;

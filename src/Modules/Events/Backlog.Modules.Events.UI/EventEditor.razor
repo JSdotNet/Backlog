@@ -1,5 +1,4 @@
 @using Microsoft.JSInterop
-@using global::Backlog.SharedKernel.Results
 @using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
 @inject IEventsPane Pane
@@ -722,7 +721,7 @@
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             // Qualified: inside the editor, Error is the field-error lookup.
-            return global::Backlog.SharedKernel.Results.Error.Unexpected("events_editor.write_threw", threw + exception.Message);
+            return global::JSdotNet.Domain.Results.Error.Unexpected("events_editor.write_threw", threw + exception.Message);
         }
         finally
         {
@@ -1004,7 +1003,7 @@
             var looked = await Pane.LookUpAddressAsync(Event.Id);
             if (looked is not Ok<AddressLookUpDto>(var answer))
             {
-                _lookUpNote = ((global::Backlog.SharedKernel.Results.Error)looked.Value!).Message;
+                _lookUpNote = ((global::JSdotNet.Domain.Results.Error)looked.Value!).Message;
                 return;
             }
 

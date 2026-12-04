@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Tasks.Features.DeleteDisconnectedLinkedTasks;
 using Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

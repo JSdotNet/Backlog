@@ -6,7 +6,6 @@ using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Features.EditCapture;
 using Backlog.Modules.Sync.Features.ListInbox;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 

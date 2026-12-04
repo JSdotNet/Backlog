@@ -1,5 +1,4 @@
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Features;
 

@@ -1,7 +1,6 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Features;
 

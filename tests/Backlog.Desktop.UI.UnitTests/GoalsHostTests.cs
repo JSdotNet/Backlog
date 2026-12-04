@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

@@ -11,7 +11,6 @@ using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.TranscribeDictation;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;

@@ -1,5 +1,4 @@
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

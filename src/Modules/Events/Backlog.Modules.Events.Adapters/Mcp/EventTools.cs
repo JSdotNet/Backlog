@@ -3,7 +3,6 @@ using System.Globalization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 

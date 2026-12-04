@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Backlog.Modules.Sync.Observability;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Features.Connector;
 

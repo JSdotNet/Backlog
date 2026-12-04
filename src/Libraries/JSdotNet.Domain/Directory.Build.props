@@ -1,0 +1,40 @@
+<Project>
+
+  <!--
+    Build defaults for every JSdotNet.Domain project and its tests. This folder
+    is self-contained on purpose (local ADR 0079): it imports nothing from the
+    repository it incubates in, so it moves to JSdotNet/app-defaults as is.
+    Being the nearest Directory.Build.props, it is the only one MSBuild loads
+    for the projects below it.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <!-- An exhaustive switch over a Result union proves every outcome is handled. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
+    <NoWarn>$(NoWarn);CS8524</NoWarn>
+    <!-- Committed lock files, restored in locked mode by CI. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- MSBuild looks for Directory.Build.targets on its own, independently of this
+         file; a host repository's one must not reach in. -->
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Company>JSdotNet</Company>
+    <Product>JSdotNet.Domain</Product>
+    <Authors>JSdotNet</Authors>
+    <Copyright>Copyright © JSdotNet 2026</Copyright>
+  </PropertyGroup>
+
+</Project>

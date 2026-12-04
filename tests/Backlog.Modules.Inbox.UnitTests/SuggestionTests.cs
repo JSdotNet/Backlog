@@ -5,7 +5,6 @@ using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.DismissSuggestion;
 using Backlog.Modules.Inbox.Features.Suggest;
 using Backlog.Modules.Inbox.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 

@@ -1,6 +1,5 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.SharedKernel.Domain;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.DomainModels;
 

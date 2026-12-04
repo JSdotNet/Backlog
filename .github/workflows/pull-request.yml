@@ -318,6 +318,45 @@ jobs:
           $summary += $rows | ForEach-Object { "| $($_.Name) | $(& $percent $_.Covered $_.Valid) | $($_.Covered) / $($_.Valid) |" }
           $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
 
+  # src/Libraries/JSdotNet.Domain incubates here and is meant to move to
+  # JSdotNet/app-defaults as is (local ADR 0079). The dotnet job builds it as part
+  # of the solution; this one builds and tests its own solution alone, so a project
+  # or MSBuild file it starts to need from the repository around it fails here
+  # instead of at the move. The root .editorconfig and nuget.config still apply to
+  # the folder, as they do to any file below them; the move has to bring its own.
+  # setup-dotnet installs the SDK the root global.json names, like every other job;
+  # the commands run inside the folder, so its own global.json (held equal to the
+  # root one by BuildPolicyTests) is the one the SDK reads. Linux, because nothing
+  # in it is Windows-only.
+  domain-library:
+    name: Build and test JSdotNet.Domain alone
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src/Libraries/JSdotNet.Domain
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore dependencies
+        run: dotnet restore JSdotNet.Domain.slnx --locked-mode
+
+      - name: Build
+        run: dotnet build JSdotNet.Domain.slnx --no-restore --configuration Release
+
+      - name: Run tests
+        run: dotnet test --solution JSdotNet.Domain.slnx --no-build --configuration Release
+
   app-heads:
     name: Build the app heads
     needs: changes

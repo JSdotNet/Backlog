@@ -358,7 +358,9 @@ public class ModuleBoundaryTests
     /// exactly what lets the storybook render the library on its own and lets
     /// every module depend on the kernel without pulling anything else along.
     /// Inside it the edge runs one way: the library renders the kernel's
-    /// Markdown and metadata parsers, and the kernel references nothing at all.
+    /// Markdown and metadata parsers, and the kernel references nothing but
+    /// <c>JSdotNet.Domain</c>, the self-contained library under <c>src/Libraries</c>
+    /// that holds the <c>Result</c> union (local ADR 0079).
     /// </summary>
     [Fact]
     public void Nothing_in_core_depends_on_the_solution()
@@ -369,9 +371,14 @@ public class ModuleBoundaryTests
 
         foreach (var project in core)
         {
-            var allowed = project.Name.Equals("Backlog.UI.Components.csproj", StringComparison.OrdinalIgnoreCase)
-                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Backlog.SharedKernel" }
-                : [];
+            // The kernel's one edge leaves the solution's own code: JSdotNet.Domain, the
+            // self-contained library its Result union lives in (local ADR 0079).
+            HashSet<string> allowed = project.Name switch
+            {
+                "Backlog.UI.Components.csproj" => new(StringComparer.OrdinalIgnoreCase) { "Backlog.SharedKernel" },
+                "Backlog.SharedKernel.csproj" => new(StringComparer.OrdinalIgnoreCase) { "JSdotNet.Domain" },
+                _ => [],
+            };
 
             Assert.True(
                 Repository.ReferencedProjectNames(project).All(allowed.Contains),

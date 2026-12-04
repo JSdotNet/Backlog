@@ -76,6 +76,16 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
+  <!--
+    The Result union lives in JSdotNet.Domain (local ADR 0079), which every
+    project reaches through Backlog.SharedKernel, so its namespace is a global
+    using rather than a line at the top of most files. A project that does not
+    reach JSdotNet.Domain sets UseJSdotNetDomainResults to false.
+  -->
+  <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
+    <Using Include="JSdotNet.Domain.Results" />
+  </ItemGroup>
+
   <PropertyGroup>
     <Company>JSdotNet</Company>
     <Product>Backlog</Product>
