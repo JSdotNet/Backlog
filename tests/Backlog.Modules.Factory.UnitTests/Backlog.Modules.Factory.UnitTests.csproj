@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Factory module's suite (local ADR 0079 §1): the checker against devbook's conformance
+    vectors, copied verbatim to tests/Fixtures/factory-conformance/, and the configuration use
+    case — versions, drafts, revert and the seed — over an in-memory store.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.Abstractions\Backlog.Modules.Factory.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider: who saved a version and when is read off the clock. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+</Project>

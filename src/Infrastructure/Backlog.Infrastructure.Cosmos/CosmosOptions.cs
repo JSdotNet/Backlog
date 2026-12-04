@@ -74,6 +74,15 @@ public sealed class CosmosOptions
     public string DevbookSubjectsContainerName { get; set; } = "devbookSubjects";
 
     /// <summary>
+    /// The container holding each repository's factory configuration (local ADR 0079 §1),
+    /// partitioned on <c>/ownerId</c> like the other replica containers. No TTL and no
+    /// tombstones: a factory record is never deleted, so the container keeps every document
+    /// for as long as its owner has one.
+    /// </summary>
+    [Required(AllowEmptyStrings = false)]
+    public string FactoryConfigurationsContainerName { get; set; } = "factoryConfigurations";
+
+    /// <summary>
     /// The container holding knowledge event and event series documents (local ADR 0050
     /// §2), partitioned on <c>/ownerId</c> like the other replica containers. No TTL and no
     /// tombstones: an event is never deleted on the feed, so the container keeps every

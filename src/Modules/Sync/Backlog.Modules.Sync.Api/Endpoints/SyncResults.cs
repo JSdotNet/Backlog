@@ -104,6 +104,9 @@ internal static class SyncResults
         // And for the subject state container.
         SyncErrorCodes.DevbookSubjectTooLarge => StatusCodes.Status413PayloadTooLarge,
 
+        // And for the factory configuration container.
+        SyncErrorCodes.FactoryConfigurationTooLarge => StatusCodes.Status413PayloadTooLarge,
+
         // And for the knowledge event container.
         SyncErrorCodes.KnowledgeEventTooLarge => StatusCodes.Status413PayloadTooLarge,
 
@@ -124,6 +127,8 @@ internal static class SyncResults
         // And over the annotation container, under the same rule.
         SyncErrorCodes.AnnotationBatchTooLarge => StatusCodes.Status400BadRequest,
         SyncErrorCodes.DevbookSubjectBatchTooLarge => StatusCodes.Status400BadRequest,
+        SyncErrorCodes.FactoryConfigurationBatchTooLarge => StatusCodes.Status400BadRequest,
+        SyncErrorCodes.FactoryConfigurationInvalid => StatusCodes.Status400BadRequest,
         SyncErrorCodes.KnowledgeEventBatchTooLarge => StatusCodes.Status400BadRequest,
         SyncErrorCodes.KnowledgeEventInvalid => StatusCodes.Status400BadRequest,
 

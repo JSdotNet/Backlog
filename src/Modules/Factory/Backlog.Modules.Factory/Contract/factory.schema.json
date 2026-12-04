@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JSdotNet/devbook/plugins/delivery-backlog/resources/factory.schema.json",
+  "title": "Factory configuration",
+  "description": "The shape of one repository's factory configuration, as get_configuration answers it. Shape only: the rules that need the graph are the refusals in factory-contract.md, and a configuration that breaks the shape is refused with the code `shape`.",
+  "type": "object",
+  "required": ["start", "lanes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "start": {
+      "description": "The shared start every lane follows. Always update-base, then scope.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "onStart": { "description": "The Backlog entry status a run moves its entry to when it starts.", "enum": ["in-progress"] }
+      }
+    },
+    "lanes": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/lane" }
+    },
+    "ship": { "$ref": "#/$defs/ship" },
+    "autonomy": { "$ref": "#/$defs/autonomy" }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" },
+    "lane": {
+      "type": "object",
+      "required": ["flow", "kinds", "first", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "flow": { "enum": ["flow-code", "flow-spec"] },
+        "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+        "first": { "$ref": "#/$defs/id" },
+        "steps": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/step" }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "flow": { "const": "flow-code" } } },
+          "then": { "properties": { "kinds": { "items": { "enum": ["feature", "create", "refactor", "defect", "config", "dependency", "project"] } } } }
+        },
+        {
+          "if": { "properties": { "flow": { "const": "flow-spec" } } },
+          "then": { "properties": { "kinds": { "items": { "enum": ["arc42", "domain", "tech", "design", "ai"] } } } }
+        }
+      ]
+    },
+    "step": {
+      "description": "Exactly one of phase, check, or gate. Which other keys a step may carry is a rule, not shape: unknown-field, prompt-text, personal-validation-field.",
+      "type": "object",
+      "required": ["next"],
+      "oneOf": [
+        { "required": ["phase"], "not": { "anyOf": [{ "required": ["check"] }, { "required": ["gate"] }] } },
+        { "required": ["check"], "not": { "anyOf": [{ "required": ["phase"] }, { "required": ["gate"] }] } },
+        { "required": ["gate"], "not": { "anyOf": [{ "required": ["phase"] }, { "required": ["check"] }] } }
+      ],
+      "properties": {
+        "phase": { "type": "string", "pattern": "^phase-[a-z-]+(:[a-z0-9-]+)?$" },
+        "check": { "const": "ready" },
+        "gate": {
+          "oneOf": [
+            { "const": "personal-validation" },
+            { "$ref": "#/$defs/gate" }
+          ]
+        },
+        "next": { "$ref": "#/$defs/next" },
+        "budget": { "type": "integer", "minimum": 1 },
+        "when": {
+          "type": "object",
+          "required": ["kinds"],
+          "additionalProperties": false,
+          "properties": { "kinds": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } } }
+        },
+        "withReview": { "enum": ["in-turns", "together"] },
+        "appliesWhen": { "description": "On the Personal Validation step only; any other gate carries it inside its gate object.", "$ref": "#/$defs/condition" },
+        "agent": { "type": ["string", "null"] },
+        "skill": { "type": "string" },
+        "model": { "type": "string" },
+        "effort": { "enum": ["low", "medium", "high", "xhigh", "max", "inherit"] },
+        "mcp": { "type": ["array", "null"], "items": { "type": "string" } },
+        "before": { "type": "array", "items": { "type": "string" } },
+        "after": { "type": "array", "items": { "type": "string" } },
+        "app": { "type": ["string", "null"] },
+        "targets": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "next": {
+      "description": "Where each outcome leads: one step for every outcome, an object keyed by outcome, `scope` to go back to the shared start, or null to end the run.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/id" },
+        {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/id" }] }
+        }
+      ]
+    },
+    "gate": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["approval", "notification", "dependencies", "no-impediment", "pr-checks", "in-iteration"] },
+        "purpose": { "enum": ["approval", "resource", "cost", "risk", "handoff"] },
+        "prompt": { "type": "string" },
+        "show": { "enum": ["artifact", "summary", "none"] },
+        "mode": { "enum": ["inform", "ask"] },
+        "text": { "type": "string" },
+        "timeout": { "description": "An ISO 8601 duration such as P3D.", "type": "string", "pattern": "^P(?!$)(\\d+Y)?(\\d+M)?(\\d+W)?(\\d+D)?(T(?=\\d)(\\d+H)?(\\d+M)?(\\d+S)?)?$" },
+        "approvingReview": { "type": "boolean" },
+        "appliesWhen": { "$ref": "#/$defs/condition" }
+      },
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "notification" } } }, "then": { "required": ["mode"] } }
+      ]
+    },
+    "condition": {
+      "description": "When a gate applies. Only target and paths are conditions; any other key is the refusal unknown-condition.",
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "target": { "description": "default-branch, or a comma-separated list of branch patterns such as main, release/*.", "type": "string", "minLength": 1 },
+        "paths": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "ship": {
+      "description": "The ship flow, which runs at Dark only, from ready for review to merged. Its blocks are delivery's pull-request skills; Backlog's merge queue merges.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "checks": { "$ref": "#/$defs/reaction" },
+        "branch": { "$ref": "#/$defs/reaction" },
+        "comments": { "$ref": "#/$defs/reaction" },
+        "mergeReady": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "skill": { "type": "string" } }
+        },
+        "watchDays": { "type": "integer", "minimum": 1, "maximum": 7 }
+      }
+    },
+    "reaction": {
+      "type": "object",
+      "required": ["budget"],
+      "additionalProperties": false,
+      "properties": {
+        "skill": { "type": "string" },
+        "agent": { "type": ["string", "null"] },
+        "model": { "type": "string" },
+        "effort": { "enum": ["low", "medium", "high", "xhigh", "max", "inherit"] },
+        "budget": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "autonomy": {
+      "description": "The repository's autonomy record. Read-only to every tool: a level is raised by a person in the app, and a run uses the lower of the level and policy[\"autonomy.ceiling\"].",
+      "type": "object",
+      "required": ["level"],
+      "additionalProperties": false,
+      "properties": {
+        "level": { "enum": ["manual", "assisted", "factory", "dark"] },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dailyBudget": { "type": "string" },
+            "itemCap": { "type": "string" },
+            "agentsAtOnce": { "type": "integer", "minimum": 1 },
+            "openPullRequests": { "type": "integer", "minimum": 1 },
+            "mergesPerDay": { "type": "integer", "minimum": 0 },
+            "pauseAfterFailures": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "switches": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "protectedAreas": { "type": "boolean" },
+            "devbookChanges": { "type": "boolean" },
+            "specApproval": { "type": "boolean" },
+            "spotCheck": { "type": "string", "pattern": "^(100|[1-9]?[0-9])%$" }
+          }
+        },
+        "reviewer": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "provider": { "enum": ["other-than-builder"] },
+            "ifUnavailable": { "enum": ["wait"] }
+          }
+        },
+        "autoMerge": { "type": "boolean" }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Factory module — the Factory bounded context (local ADR 0079). Inside out:
+      Contract/      devbook's factory.schema.json and defaults/lanes.json, copied verbatim
+                     from JSdotNet/devbook:plugins/delivery-backlog/resources and embedded
+      Checking/      FactoryChecker: every refusal of the factory contract, each by code,
+                     over FactoryShape (the schema) and FactoryBlocks (delivery's blocks)
+      Services/      FactoryConfigurations: auto-save, versioned only when valid, a draft
+                     beside the live version, revert, and the seed from the default lanes
+      Extensions/    AddFactoryModule()
+    IFactoryConfigurationStore is a port declared here; its adapter is a file per repository
+    under the storage folder, in Backlog.Modules.Factory.Adapters. This project may reference
+    the shared kernel and its own Abstractions, and nothing else in the solution.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Factory</RootNamespace>
+    <!-- The Factory component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Each repository's factory configuration: the lanes a delivery run follows over delivery's blocks, checked on every save and versioned when valid.</Description>
+    <C4Tags>Supporting</C4Tags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Factory.Abstractions\Backlog.Modules.Factory.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Contract\factory.schema.json" LogicalName="Backlog.Modules.Factory.Contract.factory.schema.json" />
+    <EmbeddedResource Include="Contract\lanes.json" LogicalName="Backlog.Modules.Factory.Contract.lanes.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Modules.Factory.UnitTests" />
+  </ItemGroup>
+
+</Project>

@@ -396,6 +396,9 @@ public static partial class MauiProgram
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
+        // And factory configuration replication's loop (local ADR 0079 §1), on the same terms.
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
+
         // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
