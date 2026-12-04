@@ -34,13 +34,4 @@
     <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters.UnitTests" />
   </ItemGroup>
 
-  <!--
-    The Repositories context's rules sit on JSdotNet.Domain (local ADR 0079): JSDOM002 and
-    JSDOM003 leave the solution-wide WarningsNotAsErrors here, and the root
-    .editorconfig raises them to error for the module and the registry's store.
-  -->
-  <PropertyGroup>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
-  </PropertyGroup>
-
 </Project>

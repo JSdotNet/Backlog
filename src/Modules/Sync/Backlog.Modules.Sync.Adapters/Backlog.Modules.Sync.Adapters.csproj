@@ -134,14 +134,4 @@
     <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="UserDpapi.cs" />
   </ItemGroup>
 
-  <!--
-    The Sessions context's Session Log, Delivery Run Recording and Stage Resolution rules
-    sit on JSdotNet.Domain (local ADR 0079): JSDOM002 and JSDOM003 leave the solution-wide
-    WarningsNotAsErrors here, and the root .editorconfig raises them to error for the
-    files those rules live in.
-  -->
-  <PropertyGroup>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
-  </PropertyGroup>
-
 </Project>

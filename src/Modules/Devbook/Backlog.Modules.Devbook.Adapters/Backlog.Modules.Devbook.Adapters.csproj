@@ -33,15 +33,6 @@
     <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
-  <!--
-    The Devbook context has moved to the JSdotNet.Domain rules (local ADR 0079),
-    so JSDOM002 and JSDOM003 leave the solution-wide WarningsNotAsErrors here and
-    the root .editorconfig raises them to error for src/Modules/Devbook/.
-  -->
-  <PropertyGroup>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
-  </PropertyGroup>
-
   <ItemGroup>
     <!-- SQLitePCLRaw.bundle_e_sqlite3 arrives transitively and ships FTS5
          compiled in; an explicit SQLitePCLRaw reference would pin a second
