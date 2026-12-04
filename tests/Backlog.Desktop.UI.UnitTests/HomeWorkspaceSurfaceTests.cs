@@ -29,6 +29,7 @@ using Backlog.SharedKernel.Ai;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Results;
 using Bunit;
+using Microsoft.AspNetCore.Components.Sections;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -285,7 +286,6 @@ public sealed class HomeWorkspaceSurfaceTests
             ("board", "board-view-option", "Board"),
             ("calendar", "calendar-view-option", "Calendar"),
             ("roadmap", "roadmap-view-option", "Roadmap"),
-            ("changes", "changes-view-option", "Changes"),
             ("devbook", "devbook-pane-option", "Devbook"),
             ("goals", "goals-view-option", "Goals"),
             ("sessions", "sessions-toggle-button", "Sessions"),
@@ -669,8 +669,8 @@ public sealed class HomeWorkspaceSurfaceTests
             // The repository scope follows the views it filters, the Devbook that reads
             // it follows the scope, and the Calendar tab stands alone after the Devbook
             // (interaction-guidelines.md#shell-header).
-            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "devbook-header-item", "calendar-header-item", "changes-header-item"], workspace);
-            Assert.Contains("header-group__option--loose", component.Find("[data-testid='changes-view-option']").ClassName);
+            Assert.Equal(["inbox-header-item", "view-switch", "repository-scope", "devbook-header-item", "calendar-header-item"], workspace);
+            Assert.Empty(component.FindAll("[data-testid='changes-view-option']"));
             Assert.Equal("inbox-pane-option",
                 component.Find("[data-testid='inbox-header-item']").FirstElementChild?.GetAttribute("data-testid"));
             Assert.Equal("devbook-pane-option",
@@ -1629,29 +1629,41 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// Changes is a main view (local ADR 0071, ADR 0022 §1): its tab stands after the
-    /// Calendar's, outside the view switch, it replaces the task list inside the workspace, and pressing it
-    /// again changes nothing.
+    /// Changes is a main view (local ADR 0071, ADR 0022 §1) opened from the footer's
+    /// Settings menu, between Show archived and the Settings link, not from the
+    /// header: it replaces the task list inside the workspace, closes the menu, and
+    /// pressing it again changes nothing.
     /// </summary>
     [Fact]
-    public void The_changes_view_replaces_the_task_list_inside_the_workspace()
+    public void The_changes_view_opens_from_the_settings_menu_and_replaces_the_task_list()
     {
         using var harness = CreateHarness(configureServices: services => services.AddSingleton<IChangeJournal>(new StubChangeJournal()));
-        var component = Render(harness);
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+        var footerEnd = harness.Context.Render<SectionOutlet>(parameters => parameters.Add(outlet => outlet.SectionName, AppFooter.EndSection));
+        var component = harness.Context.Render<Home>();
 
-        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='changes-view-option']")));
-        component.Find("[data-testid='changes-view-option']").Click();
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='changes-view-option']")));
+
+        footerEnd.WaitForElement("button[data-testid='app-settings-menu-button']").Click();
+        var panel = footerEnd.WaitForElement("[data-testid='app-settings-menu-panel']");
+        var entries = panel.QuerySelectorAll("[data-testid='show-archived-toggle'], [data-testid='changes-view-option'], [data-testid='settings-link']")
+            .Select(element => element.GetAttribute("data-testid")).ToList();
+        Assert.Equal(["show-archived-toggle", "changes-view-option", "settings-link"], entries);
+
+        footerEnd.Find("[data-testid='changes-view-option']").Click();
 
         component.WaitForAssertion(() =>
         {
             var main = Assert.Single(component.FindAll("main"));
             Assert.NotNull(main.QuerySelector("[data-testid='changes-view']"));
             Assert.Empty(component.FindAll("[data-testid='backlog-pane']"));
-            Assert.Equal("true", component.Find("[data-testid='changes-view-option']").GetAttribute("aria-pressed"));
             Assert.Equal("Session-less change", component.Find("[data-testid='change-set-label']").TextContent);
         });
+        footerEnd.WaitForAssertion(() => Assert.Empty(footerEnd.FindAll("[data-testid='app-settings-menu-panel']")));
 
-        component.Find("[data-testid='changes-view-option']").Click();
+        footerEnd.Find("button[data-testid='app-settings-menu-button']").Click();
+        Assert.Equal("page", footerEnd.WaitForElement("[data-testid='changes-view-option']").GetAttribute("aria-current"));
+        footerEnd.Find("[data-testid='changes-view-option']").Click();
 
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll("[data-testid='changes-view']")));
     }
@@ -2059,7 +2071,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "devbook-header-item", "calendar-header-item", "changes-header-item"], workspace);
+            Assert.Equal(["inbox-header-item", "weekly-review-header-item", "view-switch", "repository-scope", "devbook-header-item", "calendar-header-item"], workspace);
 
             var badge = component.Find("[data-testid='weekly-review-feature-status']");
             Assert.Equal("DEV", badge.TextContent.ToUpperInvariant());

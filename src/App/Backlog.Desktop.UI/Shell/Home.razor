@@ -330,29 +330,6 @@
                     <span class="header-nav-label header-nav-label--tier-4">Calendar</span>
                 </ToggleButton>)
 
-                @* The Changes tab: the change journal read back (local ADR 0071), a
-                   main view after the Calendar's. Like the Calendar it stands outside
-                   the switch in the loose option shape, because it is no reading of
-                   the tasks but of what was written to them
-                   (interaction-guidelines.md#shell-header); it acts as a view option
-                   does — pressing it again changes nothing, and a takeover hides it.
-                   The header's press shows every change set; a session's Changes
-                   action narrows it through the navigator. *@
-                @if (ChangesViewOffered)
-                {
-                    @HeaderItem(ChangesViewId, @<ToggleButton BaseClass="header-group__option header-group__option--loose"
-                                  PressedCssClass="header-group__option--selected"
-                                  Pressed="ViewOptionPressed(ChangesViewId)"
-                                  id="changes-view-option"
-                                  Title="Changes"
-                                  TestId="changes-view-option"
-                                  aria-controls="changes-view"
-                                  OnClick="() => ShowView(ChangesViewId)">
-                        <ScrollTextIcon />
-                        <span class="header-nav-label header-nav-label--tier-4">Changes</span>
-                    </ToggleButton>)
-                }
-
                 @* The other registered takeovers, after the Calendar, in catalog
                    order: today Events. Drawn as the Devbook is above. *@
                 @foreach (var surface in RegisteredTakeoversOffered.Where(surface => !IsDevbook(surface)))
@@ -613,9 +590,11 @@
        draw, and the Brain's edge is not one of them. Show archived is always
        listed, so it can be found, and disabled with a note while nothing is
        archived. It is kept per device and read on every render, so a shell the
-       Router built afresh draws what was left. *@
+       Router built afresh draws what was left. Changes, a view opened now and then,
+       sits between the switches and the Settings link. *@
     <SectionContent SectionName="@AppFooter.EndSection">
-        <PopoverButton TestId="app-settings-menu"
+        <PopoverButton @ref="_settingsMenu"
+                       TestId="app-settings-menu"
                        Id="app-settings-menu"
                        AriaLabel="Settings"
                        AlignEnd="true"
@@ -646,6 +625,22 @@
                         TestId="show-archived-toggle"
                         Checked="State.ShowArchivedRepositories"
                         CheckedChanged="State.SetShowArchivedRepositories" />
+                @* Changes: the change journal read back (local ADR 0071), a main view
+                   opened from here rather than the header, where it took a tab's width
+                   for a view read now and then. It shows every change set and closes
+                   the panel, since it moves the reader to another view; a session's
+                   Changes action narrows the view through the navigator. *@
+                @if (ChangesViewOffered)
+                {
+                    <AppButton BaseClass="header-menu__link"
+                               Variant="ButtonVariant.None"
+                               CssClass="header-menu__link--view"
+                               id="changes-view-option"
+                               TestId="changes-view-option"
+                               aria-controls="changes-view"
+                               aria-current="@(ViewOptionPressed(ChangesViewId) ? "page" : null)"
+                               OnClick="ShowChangesFromSettingsMenu">Changes</AppButton>
+                }
                 <a class="header-menu__link" href="settings" id="settings-link" data-testid="settings-link">Settings</a>
             </ChildContent>
         </PopoverButton>
@@ -1131,8 +1126,18 @@
     private const string GoalsViewId = Backlog.Modules.Work.UI.Goals.GoalsSurfaceQuery.SurfaceId;
     private const string ChangesViewId = Backlog.SharedKernel.Changes.ChangesSurfaceQuery.SurfaceId;
 
-    /// <summary>Whether the header offers the Changes tab: the host registered the view.</summary>
+    /// <summary>Whether the Settings menu offers Changes: the host registered the view.</summary>
     private bool ChangesViewOffered => ViewOffered(ChangesViewId);
+
+    /// <summary>The footer's Settings menu, closed by its Changes entry once that has
+    /// moved the reader to the Changes view.</summary>
+    private PopoverButton? _settingsMenu;
+
+    private async Task ShowChangesFromSettingsMenu()
+    {
+        ShowView(ChangesViewId);
+        if (_settingsMenu is not null) await _settingsMenu.CloseAsync();
+    }
 
     /// <summary>The view the workspace shows: the one chosen, while the catalog offers
     /// it as a view — else Tasks, which is always offered, as for the Roadmap with its
