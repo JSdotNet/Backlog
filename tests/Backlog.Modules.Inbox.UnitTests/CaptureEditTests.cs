@@ -25,7 +25,7 @@ public sealed class CaptureEditTests
 
         var applied = item.ApplyCaptureEdit("Aspire 13   walkthrough\nfor the team", "  Watch before Friday.  ", Edited);
 
-        Assert.True(applied);
+        Assert.True(applied is Ok<bool> { Value: true });
         Assert.Equal("Aspire 13 walkthrough for the team", item.Title);
         Assert.Equal("Watch before Friday.", item.BodyMd);
         Assert.Equal(Edited, item.EditedAt);
@@ -44,7 +44,7 @@ public sealed class CaptureEditTests
         var item = Items.FromPhone();
         item.Defer(DateOnly.FromDateTime(Items.Noon.AddDays(3).Date), Items.Noon.AddMinutes(6));
 
-        Assert.True(item.ApplyCaptureEdit("Call the dentist about the crown", null, Edited));
+        Assert.True(item.ApplyCaptureEdit("Call the dentist about the crown", null, Edited) is Ok<bool> { Value: true });
         Assert.Equal("Call the dentist about the crown", item.Title);
         Assert.Equal(string.Empty, item.BodyMd);
         Assert.Equal(InboxStatus.Deferred, item.Status);
@@ -60,7 +60,7 @@ public sealed class CaptureEditTests
         var item = Items.FromPhone();
         item.ApplyCaptureEdit("Call the dentist about the crown", null, Edited);
 
-        Assert.False(item.ApplyCaptureEdit("Older words", "older", Edited.AddMinutes(minutes)));
+        Assert.True(item.ApplyCaptureEdit("Older words", "older", Edited.AddMinutes(minutes)) is Ok<bool> { Value: false });
         Assert.Equal("Call the dentist about the crown", item.Title);
         Assert.Equal(Edited, item.EditedAt);
     }
@@ -74,7 +74,7 @@ public sealed class CaptureEditTests
         var item = Items.FromPhone();
         item.ApplyCaptureEdit("Call the dentist about the crown", "Thursday.", Edited);
 
-        Assert.False(item.ApplyCaptureEdit("Call the dentist  about the crown", " Thursday. ", Edited.AddMinutes(5)));
+        Assert.True(item.ApplyCaptureEdit("Call the dentist  about the crown", " Thursday. ", Edited.AddMinutes(5)) is Ok<bool> { Value: false });
         Assert.Equal(Edited, item.EditedAt);
     }
 
@@ -89,7 +89,7 @@ public sealed class CaptureEditTests
         if (decision == "archived") item.Archive(Items.Noon.AddMinutes(10));
         else item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon.AddMinutes(10));
 
-        Assert.False(item.ApplyCaptureEdit("Reworded", null, Edited));
+        Assert.True(item.ApplyCaptureEdit("Reworded", null, Edited) is Ok<bool> { Value: false });
         Assert.Equal("Call the dentist", item.Title);
     }
 
@@ -100,7 +100,7 @@ public sealed class CaptureEditTests
     {
         var item = Items.Manual();
 
-        Assert.False(item.ApplyCaptureEdit("Reworded", null, Edited));
+        Assert.True(item.ApplyCaptureEdit("Reworded", null, Edited) is Ok<bool> { Value: false });
         Assert.Equal("Call the dentist", item.Title);
     }
 
@@ -116,7 +116,7 @@ public sealed class CaptureEditTests
             Guid.CreateVersion7(), "Standup", new InboxSource("mobile", Person: null), sourceUrl: null,
             kind, Items.Noon, Items.Noon);
 
-        Assert.Throws<InvalidInboxTransitionException>(() => note.ApplyCaptureEdit("Reworded", null, Edited));
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(note.ApplyCaptureEdit("Reworded", null, Edited).Value).Code);
         Assert.Equal("Standup", note.Title);
     }
 }
