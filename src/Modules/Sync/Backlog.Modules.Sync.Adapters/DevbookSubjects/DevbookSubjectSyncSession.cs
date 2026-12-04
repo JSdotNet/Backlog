@@ -2,6 +2,7 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
+using JSdotNet.Domain.Rules;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -58,6 +59,17 @@ public sealed partial class DevbookSubjectSyncSession
     /// <summary>How many changes go in one push — the annotation batch size, well
     /// below the service's cap.</summary>
     private const int PushBatchSize = 200;
+
+    /// <summary>
+    /// A state the sync service would refuse stays on this device: it is left out of the
+    /// push and named in a warning, by the rule the sync endpoint runs
+    /// (<c>.devbook/domain/devbook/domain.invariants.md</c>, local ADR 0079). Declared here
+    /// because this session is the one place it is kept.
+    /// </summary>
+    public static readonly Guard<DevbookSubjectChange> RefusedStateStaysOnDevice = Rule.Guard<DevbookSubjectChange>(
+        "devbook.subject-state.refused-state-stays-on-device",
+        change => DevbookSubjectRecordLimits.WhyRefused(change) is null,
+        change => DevbookSubjectRecordLimits.WhyRefused(change) ?? "The sync service would refuse this state.");
 
     /// <summary>The code <c>SyncHttp</c> gives a 404 whose body carries none —
     /// what an older service answers for a route it does not map.</summary>
@@ -136,9 +148,9 @@ public sealed partial class DevbookSubjectSyncSession
 
             foreach (var change in batch)
             {
-                if (DevbookSubjectRecordLimits.WhyRefused(change) is { } reason)
+                if (RefusedStateStaysOnDevice.Enforce(change) is Error refusal)
                 {
-                    LogSubjectLeftOutOfPush(_log, change.Id, CanonicalKey(change.Subject), reason);
+                    LogSubjectLeftOutOfPush(_log, change.Id, CanonicalKey(change.Subject), refusal.Message);
 
                     skipped++;
                     continue;

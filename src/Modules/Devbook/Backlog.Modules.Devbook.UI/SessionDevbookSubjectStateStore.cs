@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
@@ -104,7 +105,7 @@ public sealed class SessionDevbookSubjectStateStore : IDevbookSubjectStateStore,
 
         foreach (var state in imported)
         {
-            if (state is null || _states.ContainsKey(state.Id)) continue;
+            if (state is null || !DevbookSubjectStateRules.ImportNeverOverwrites.Check(_states.GetValueOrDefault(state.Id))) continue;
 
             _states[state.Id] = state with { RepositoryAlias = DevbookSubject.AliasKey(state.RepositoryAlias) };
             written++;
