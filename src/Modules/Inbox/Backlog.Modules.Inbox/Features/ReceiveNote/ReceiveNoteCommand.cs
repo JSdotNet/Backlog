@@ -5,7 +5,6 @@ using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.ReceiveCapture;
 using Backlog.Modules.Inbox.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

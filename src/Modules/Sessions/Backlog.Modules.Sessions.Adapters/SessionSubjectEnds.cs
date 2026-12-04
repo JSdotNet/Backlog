@@ -1,6 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sessions.Adapters;

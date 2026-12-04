@@ -1,7 +1,6 @@
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 

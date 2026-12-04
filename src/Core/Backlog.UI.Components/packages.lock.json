@@ -100,6 +100,12 @@
         "contentHash": "JZlrW64sFEC8jptrWNUD/SsTiZXgH1fcAZawIUyVsAUGGg/FeEAKV8SfYh+wH8N009BAkCl38KRO/gYZu+QUhA=="
       },
       "backlog.sharedkernel": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.domain": {
         "type": "Project"
       },
       "Microsoft.Extensions.DependencyInjection": {

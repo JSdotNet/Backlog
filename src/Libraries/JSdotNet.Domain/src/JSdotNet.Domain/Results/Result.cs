@@ -1,4 +1,4 @@
-namespace Backlog.SharedKernel.Results;
+namespace JSdotNet.Domain.Results;
 
 /// <summary>
 /// The outcome of an operation that can fail for a reason the caller is
@@ -20,12 +20,18 @@ namespace Backlog.SharedKernel.Results;
 /// </remarks>
 public union Result(Ok, Error)
 {
+    /// <summary>The operation did what it was asked.</summary>
     public static Result Success() => Ok.Instance;
 
+    /// <summary>The operation failed for <paramref name="error"/>.</summary>
+    /// <exception cref="ArgumentException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
     public static Result Failure(Error error) => Failed(error);
 
+    /// <summary>The operation produced <paramref name="value"/>.</summary>
     public static Result<TValue> Success<TValue>(TValue value) => new Ok<TValue>(value);
 
+    /// <summary>The operation that would produce a value failed for <paramref name="error"/>.</summary>
+    /// <exception cref="ArgumentException"><paramref name="error"/> is <see cref="Error.None"/>.</exception>
     public static Result<TValue> Failure<TValue>(Error error) => Failed(error);
 
     private static Error Failed(Error error) => error == Error.None
@@ -48,6 +54,7 @@ public union Result(Ok, Error)
 /// </remarks>
 public union Result<TValue>(Ok<TValue>, Error)
 {
+    /// <summary>A value is the success case holding it.</summary>
     public static implicit operator Result<TValue>(TValue value) => new Ok<TValue>(value);
 }
 

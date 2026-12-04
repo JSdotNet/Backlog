@@ -5,7 +5,6 @@ using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 
@@ -123,7 +122,7 @@ public sealed class GoalTools(IGoals goals, IRepositoryDirectory repositories, I
 
         if (!Lengths.TryGetValue(length.Trim(), out var named))
         {
-            throw McpFailure.From(SharedKernel.Results.Error.Validation(
+            throw McpFailure.From(JSdotNet.Domain.Results.Error.Validation(
                 "work.iteration_length_unknown",
                 $"'{length}' is not an iteration length. Use day, week, two-weeks or month, or leave it out for the person's own."));
         }

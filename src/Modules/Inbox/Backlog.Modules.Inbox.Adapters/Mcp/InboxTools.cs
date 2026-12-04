@@ -5,7 +5,6 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 

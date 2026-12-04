@@ -1,5 +1,4 @@
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
 

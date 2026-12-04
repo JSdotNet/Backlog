@@ -5,7 +5,6 @@ using System.Text.Json.Serialization;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;

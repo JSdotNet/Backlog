@@ -1,6 +1,5 @@
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Plans.Features.RemoveMilestone;
 

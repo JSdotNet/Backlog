@@ -9,7 +9,6 @@ using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;

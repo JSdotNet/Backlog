@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The domain building blocks (local ADR 0079): the Result union, the entity
+    and aggregate bases, and the named rules. It depends on no package, so any
+    application can take it. Packable, but not published yet: moving this folder
+    to JSdotNet/app-defaults and publishing it is a later plan.
+  -->
+  <PropertyGroup>
+    <RootNamespace>JSdotNet.Domain</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>JSdotNet.Domain</PackageId>
+    <Description>Result, entity and aggregate bases, and named domain rules whose violations come back as a Result coded by the rule id.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

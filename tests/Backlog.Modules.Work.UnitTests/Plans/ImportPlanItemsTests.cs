@@ -7,7 +7,6 @@ using Backlog.Modules.Work.Plans.Features.RescheduleItem;
 using Backlog.Modules.Work.Plans.Features.UpdateItem;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

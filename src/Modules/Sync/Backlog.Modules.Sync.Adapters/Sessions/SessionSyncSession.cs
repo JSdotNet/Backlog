@@ -1,7 +1,6 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 

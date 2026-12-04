@@ -6,7 +6,6 @@ using Backlog.Modules.Sync.Features.Connector;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 

@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.RestoreItem;
 

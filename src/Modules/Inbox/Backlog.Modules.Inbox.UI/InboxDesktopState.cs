@@ -5,7 +5,6 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Badges;
 using Backlog.UI.Components.Feedback;
 using Backlog.UI.Components.Selects;

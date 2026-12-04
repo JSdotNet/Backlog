@@ -716,7 +716,10 @@
         }
       },
       "backlog.sharedkernel": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
       },
       "backlog.ui.components": {
         "type": "Project",
@@ -724,6 +727,9 @@
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
         }
+      },
+      "jsdotnet.domain": {
+        "type": "Project"
       },
       "Microsoft.AspNetCore.Components.Web": {
         "type": "CentralTransitive",

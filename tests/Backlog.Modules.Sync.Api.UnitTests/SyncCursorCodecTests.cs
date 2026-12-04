@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.DomainModels;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;

@@ -2,7 +2,6 @@ using System.Text;
 
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Domain;
-using Backlog.SharedKernel.Results;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Notifications.DomainModels;

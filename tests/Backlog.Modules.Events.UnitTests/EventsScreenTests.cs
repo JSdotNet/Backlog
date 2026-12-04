@@ -3,7 +3,6 @@ using Backlog.Modules.Events.DomainModels;
 using Backlog.Modules.Events.Services;
 using Backlog.Modules.Events.UI;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Diagrams;
 using Backlog.UI.Components.Feedback;
 
@@ -1068,7 +1067,7 @@ public sealed class EventsScreenTests : EventsPaneFixture, IDisposable
         pane.WaitForAssertion(() => pane.Find("[data-testid='events-prep-title'] input"));
 
         Tasks.FileGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        Tasks.RefuseWith = Backlog.SharedKernel.Results.Error.Validation("entry.needs_title", "Refused.");
+        Tasks.RefuseWith = JSdotNet.Domain.Results.Error.Validation("entry.needs_title", "Refused.");
         pane.Find("[data-testid='events-prep-title'] input").Input("Book hotel in Antwerp");
         pane.Find("[data-testid='events-prep-add']").Click();
 

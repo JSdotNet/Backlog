@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel.Domain;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Plans.DomainModels;
 

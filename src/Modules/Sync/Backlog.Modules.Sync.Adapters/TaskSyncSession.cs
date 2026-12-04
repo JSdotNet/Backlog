@@ -7,7 +7,6 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Adapters;
 

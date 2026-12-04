@@ -9,7 +9,6 @@ using Backlog.Modules.Sync.Features.PushTasks;
 using Backlog.Modules.Sync.Features.StoreAttachment;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 using Backlog.Modules.Work.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 

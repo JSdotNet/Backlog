@@ -2,7 +2,6 @@ using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.DomainModels;
 
-using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 

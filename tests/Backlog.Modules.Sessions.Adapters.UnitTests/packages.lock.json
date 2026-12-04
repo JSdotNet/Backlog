@@ -532,7 +532,6 @@
       "backlog.modules.sync.adapters": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
@@ -581,6 +580,12 @@
         }
       },
       "backlog.sharedkernel": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.domain": {
         "type": "Project"
       },
       "Microsoft.Data.Sqlite": {

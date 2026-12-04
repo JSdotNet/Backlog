@@ -1,4 +1,4 @@
-namespace Backlog.SharedKernel.Results;
+namespace JSdotNet.Domain.Results;
 
 /// <summary>
 /// Why an operation did not succeed. An error is data, not an exception: it
@@ -24,15 +24,25 @@ public readonly record struct Error(string Code, string Message, ErrorType Type 
     /// <summary>Something went wrong that the caller cannot correct.</summary>
     public static Error Unexpected(string code, string message) => new(code, message, ErrorType.Unexpected);
 
+    /// <summary>The code and message, as <c>code: message</c>, or the message alone when there is no code.</summary>
     public override string ToString() => string.IsNullOrEmpty(Code) ? Message : $"{Code}: {Message}";
 }
 
 /// <summary>Coarse failure classification, kept small on purpose.</summary>
 public enum ErrorType
 {
+    /// <summary>A failure with no more specific kind.</summary>
     Failure,
+
+    /// <summary>Input the caller supplied is not acceptable, or a rule refused the change.</summary>
     Validation,
+
+    /// <summary>The thing being addressed does not exist.</summary>
     NotFound,
+
+    /// <summary>The request is understood but conflicts with current state.</summary>
     Conflict,
+
+    /// <summary>Something went wrong that the caller cannot correct.</summary>
     Unexpected
 }

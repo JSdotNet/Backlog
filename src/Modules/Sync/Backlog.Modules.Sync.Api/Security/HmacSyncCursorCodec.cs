@@ -6,7 +6,6 @@ using System.Text.Json.Serialization;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Security;
 
