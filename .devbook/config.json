@@ -479,7 +479,6 @@
       }
     },
     "schedule": {
-      "pluginVersion": "1.34.0",
       "enabled": [
         "issue-sweep",
         "merge-review",
@@ -490,13 +489,13 @@
         "package-update",
         "tech-update",
         "weekly-update",
-        "change-report"
+        "change-report",
+        "c4-update",
+        "devbook-update",
+        "security-review",
+        "weekly-retro"
       ],
-      "overrides": {
-        "devbook-validate": {
-          "cron": "0 3 * * 0"
-        }
-      }
+      "overrides": {}
     }
   }
 }
