@@ -1,5 +1,9 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Brain.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Brain.Adapters;
 
@@ -12,6 +16,29 @@ namespace Backlog.Modules.Brain.Adapters;
 /// </summary>
 public sealed class BrainCorpusProfile : DevbookCorpusProfile
 {
+    private static readonly IReadOnlyCollection<string> LinkLists = Array.AsReadOnly(["repos", "tasks", "roadmap"]);
+
+    /// <summary>
+    /// A <c>tasks</c>, <c>roadmap</c> or <c>repos</c> list holds the same values in the
+    /// Brain's database whether the note writes it as a flow list or as a block list
+    /// (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>, local ADR 0079).
+    /// The effect is those three named in <see cref="BlockListFields"/>, which Devbook's
+    /// builder hands its parse to read block items for.
+    /// </summary>
+    public static readonly Effect LinkIsReadBackInEitherListStyle =
+        Rule.Effect("brain.cross-linking.link-is-read-back-in-either-list-style");
+
+    /// <summary>
+    /// A note sits in exactly one area: the <c>para</c> its block names instead, else
+    /// the top folder it sits in; a heading carries one only when its own block names
+    /// one (<c>.devbook/domain/brain/domain.invariants.md#knowledge-note</c>). The effect
+    /// is the block's area taking the folder's place, in <see cref="ApplyNodeFields"/>,
+    /// which stores one <c>para</c> per node.
+    /// </summary>
+    public static readonly Effect NoteSitsInOneArea =
+        Rule.Effect("brain.knowledge-note.note-sits-in-one-area");
+
+    // Declared after the rules, so a constructor that one day reads them finds them set.
     public static BrainCorpusProfile Instance { get; } = new();
 
     private BrainCorpusProfile()
@@ -36,7 +63,15 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     /// <summary>The lists a note names its links in, read in either list style:
     /// the link writer keeps a block list one (local ADR 0052 §1), so the index
     /// reads it back — <c>BLOCK_LIST_FIELDS</c> in <c>tools/devbook/brain.mjs</c>.</summary>
-    public override IReadOnlyCollection<string> BlockListFields { get; } = ["repos", "tasks", "roadmap"];
+    public override IReadOnlyCollection<string> BlockListFields
+    {
+        get
+        {
+            var fields = new StrongBox<IReadOnlyCollection<string>>([]);
+            LinkIsReadBackInEitherListStyle.Apply(fields, LinkLists, static (read, lists) => read.Value = lists);
+            return fields.Value!;
+        }
+    }
 
     /// <summary>The areas <see cref="BrainConventions.Read"/> resolves, in tab
     /// order, of those that are folders on disk — the set the pane's tabs show and
@@ -67,8 +102,12 @@ public sealed class BrainCorpusProfile : DevbookCorpusProfile
     {
         ArgumentNullException.ThrowIfNull(node);
 
-        var para = node.Has("para") ? node.Scalar("para") : folder;
-        if (!string.IsNullOrEmpty(para)) node.AddAttribute("para", [para]);
+        var para = new StrongBox<string?>(folder);
+        NoteSitsInOneArea.Apply(para, node, static (area, named) =>
+        {
+            if (named.Has("para")) area.Value = named.Scalar("para");
+        });
+        if (!string.IsNullOrEmpty(para.Value)) node.AddAttribute("para", [para.Value]);
 
         foreach (var name in (string[])["repos", "tasks"])
         {

@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Brain.Abstractions;
 
@@ -65,6 +68,45 @@ namespace Backlog.Modules.Brain.Abstractions;
 /// </summary>
 public static partial class BrainConventions
 {
+    /// <summary>
+    /// A declared area is a distinct folder of one plain segment: a path, <c>..</c>, a
+    /// dot-folder or a second spelling of a folder already kept, whatever its case, is
+    /// skipped. Asked by <see cref="Declared"/> of each candidate against the folders
+    /// it kept so far (<c>.devbook/domain/brain/domain.invariants.md</c>, local ADR 0079).
+    /// </summary>
+    public static readonly Guard<(string? Folder, IReadOnlySet<string> Kept)> AreaIsOnePlainFolderDeclaredOnce =
+        Rule.Guard<(string? Folder, IReadOnlySet<string> Kept)>(
+            "brain.knowledge-note.area-is-one-plain-folder-declared-once",
+            candidate => IsAreaFolder(candidate.Folder) && !candidate.Kept.Contains(candidate.Folder!),
+            candidate => $"`{candidate.Folder}` is not one plain folder, or is declared already.");
+
+    /// <summary>
+    /// The declared areas keep the order <c>CONVENTIONS.md</c> writes them in, unless a
+    /// table's <c>Order</c> column numbers them: then the numbered rows come first by
+    /// number and the rest follow as written. The effect is that sort, in <see cref="Declared"/>.
+    /// </summary>
+    public static readonly Effect DeclaredAreasKeepTheirOrder =
+        Rule.Effect("brain.knowledge-note.declared-areas-keep-their-order");
+
+    /// <summary>
+    /// Every undeclared, unignored top folder of one plain segment holding a note is an
+    /// area, listed after the declared ones by folder name. The effect adds them, in
+    /// <see cref="Resolve"/>.
+    /// </summary>
+    public static readonly Effect DiscoveredAreasFollowTheDeclaredOnes =
+        Rule.Effect("brain.knowledge-note.discovered-areas-follow-the-declared-ones");
+
+    /// <summary>
+    /// A folder <c>CONVENTIONS.md</c> lists under <c>## Ignore</c>, matched
+    /// case-insensitively, is never an area, even when <c>## Areas</c> declares it.
+    /// Asked by <see cref="Resolve"/> of every declared area and every top folder.
+    /// </summary>
+    public static readonly Guard<(string Folder, IReadOnlySet<string> Ignored)> IgnoredFolderIsNeverAnArea =
+        Rule.Guard<(string Folder, IReadOnlySet<string> Ignored)>(
+            "brain.knowledge-note.ignored-folder-is-never-an-area",
+            candidate => !candidate.Ignored.Contains(candidate.Folder),
+            candidate => $"`{candidate.Folder}` is listed under Ignore, so it is no area.");
+
     /// <summary>The file at the Brain's root that declares its areas.</summary>
     public const string FileName = "CONVENTIONS.md";
 
@@ -157,7 +199,7 @@ public static partial class BrainConventions
         var leading = declared.Count > 0 ? declared : Para;
         var skipped = new HashSet<string>(ignored, StringComparer.OrdinalIgnoreCase);
         var present = topFolders
-            .Where(folder => IsAreaFolder(folder) && !skipped.Contains(folder))
+            .Where(folder => IsAreaFolder(folder) && IgnoredFolderIsNeverAnArea.Check((folder, skipped)))
             .Distinct(StringComparer.Ordinal)
             .Order(FolderOrder)
             .ToList();
@@ -168,7 +210,7 @@ public static partial class BrainConventions
         // reads the same — `_archive` for `archive` — rather than leaving that one
         // to become a second tab of the same name.
         var kept = new List<BrainArea>();
-        foreach (var area in leading.Where(area => !skipped.Contains(area.Folder)))
+        foreach (var area in leading.Where(area => IgnoredFolderIsNeverAnArea.Check((area.Folder, skipped))))
         {
             var folder = present.Any(candidate => string.Equals(candidate, area.Folder, StringComparison.OrdinalIgnoreCase))
                 ? null
@@ -192,13 +234,16 @@ public static partial class BrainConventions
             areas.Add(area with { Order = areas.Count + 1 });
         }
 
-        foreach (var folder in discovered)
+        DiscoveredAreasFollowTheDeclaredOnes.Apply(areas, (discovered, names), static (list, found) =>
         {
-            // Two folders on disk that read as one name — `archive` and `_archive`
-            // both there — keep two tabs, the second named by its folder as written.
-            var name = NameFor(folder);
-            areas.Add(new BrainArea(names.Add(name) ? name : folder, folder, areas.Count + 1));
-        }
+            foreach (var folder in found.discovered)
+            {
+                // Two folders on disk that read as one name — `archive` and `_archive`
+                // both there — keep two tabs, the second named by its folder as written.
+                var name = NameFor(folder);
+                list.Add(new BrainArea(found.names.Add(name) ? name : folder, folder, list.Count + 1));
+            }
+        });
 
         return areas;
     }
@@ -274,14 +319,17 @@ public static partial class BrainConventions
         var areas = new List<BrainArea>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var position = 0;
-        var ordered = Section(markdown, AreasHeading)
-            .Select((candidate, index) => (candidate.Name, candidate.Folder, candidate.Order, candidate.Holds, Index: index))
+        var ordered = new StrongBox<IEnumerable<(string? Name, string Folder, long? Order, string Holds, int Index)>>(
+            Section(markdown, AreasHeading)
+                .Select((candidate, index) => (candidate.Name, candidate.Folder, candidate.Order, candidate.Holds, Index: index)));
+        DeclaredAreasKeepTheirOrder.Apply(ordered, 0, static (rows, _) => rows.Value = rows.Value!
             .OrderBy(candidate => candidate.Order ?? long.MaxValue)
-            .ThenBy(candidate => candidate.Index);
+            .ThenBy(candidate => candidate.Index));
 
-        foreach (var (name, folder, _, holds, _) in ordered)
+        foreach (var (name, folder, _, holds, _) in ordered.Value!)
         {
-            if (!IsAreaFolder(folder) || !seen.Add(folder)) continue;
+            if (!AreaIsOnePlainFolderDeclaredOnce.Check((folder, seen))) continue;
+            seen.Add(folder);
             areas.Add(new BrainArea(string.IsNullOrWhiteSpace(name) ? NameFor(folder) : name.Trim(), folder, ++position, holds));
         }
 
