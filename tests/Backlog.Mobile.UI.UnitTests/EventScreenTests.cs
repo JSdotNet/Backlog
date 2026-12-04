@@ -16,7 +16,8 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// The phone's Events screens as a person meets them
 /// (<c>.devbook/domain/events/requirements.md#events-on-the-phone</c>): the tab that appears once
 /// a desktop has sent an event, the upcoming list soonest first, the read-only detail with every
-/// field the phone shows, and attaching a Talk note to an event from the note editor.
+/// field the phone shows, attaching a note to an event from its page, and the note editor naming
+/// the event its note belongs to.
 /// </summary>
 public sealed class EventScreenTests
 {
@@ -181,7 +182,8 @@ public sealed class EventScreenTests
         Assert.Contains("How others run Blazor on phones", app.Find("[data-testid='event-what-to-learn']").TextContent, StringComparison.Ordinal);
         Assert.NotNull(app.Find("[data-testid='event-notes-none']"));
 
-        // Read only: no field, no button, and nothing of the event leaves the phone.
+        // With no note on the phone there is nothing to attach: no field, no button, and nothing
+        // of the event leaves the phone.
         Assert.Empty(app.FindAll(
             "[data-testid='event-page'] input, [data-testid='event-page'] textarea, [data-testid='event-page'] select, [data-testid='event-page'] button"));
         Assert.Empty(host.Outbox.Entries);
@@ -240,51 +242,52 @@ public sealed class EventScreenTests
     }
 
     [Fact]
-    public async Task Attaching_a_note_queues_one_request_waits_then_reads_attached_once_the_desktop_links_it()
+    public async Task Attaching_a_note_from_its_event_queues_one_request_waits_then_lists_it_once_the_desktop_links_it()
     {
         var keynote = Note("Keynote", Now.AddDays(-1));
-        var tasks = new ScriptedTaskService(keynote);
+        var hallway = Note("Hallway track", Now.AddHours(-2));
+        var tasks = new ScriptedTaskService(keynote, hallway);
         var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
-        var past = TestEvents.Event("Update Conference", Pushed, new DateOnly(2026, 10, 1));
-        var (host, events) = Phone(tasks: tasks, events: [past, techorama]);
+        var (host, events) = Phone(tasks: tasks, events: [techorama]);
         using var disposing = host;
         var app = host.Open("notes");
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
+        app.WaitForAssertion(() => Assert.Equal(2, app.FindAll("[data-testid='note-row']").Count));
 
         // No signal from here: the request waits in the outbox.
         tasks.State = InboxServiceState.Unreachable;
-        host.Navigation.NavigateTo($"notes/{keynote.Id:D}");
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-event-select'] select")));
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='event-attach-select'] select")));
 
-        // Upcoming first, then the ones that are over.
         Assert.Equal(
-            ["Choose an event", "Techorama 2026 · 26 Oct 2026", "Update Conference · 1 Oct 2026"],
-            app.FindAll("[data-testid='note-event-select'] option").Select(option => option.TextContent.Trim()));
-        Assert.True(app.Find("[data-testid='note-event-attach']").HasAttribute("disabled"));
+            "Choose a note or meeting below to attach it to this event.",
+            app.Find("[data-testid='event-notes-none'] .empty-state__body").TextContent.Trim());
 
-        app.Find("[data-testid='note-event-select'] select").Change(techorama.Id.ToString("D"));
-        app.Find("[data-testid='note-event-attach']").Click();
+        // The notes this phone holds, newest first.
+        Assert.Equal(
+            ["Choose a note", "Hallway track", "Keynote"],
+            app.FindAll("[data-testid='event-attach-select'] option").Select(option => option.TextContent.Trim()));
+        Assert.True(app.Find("[data-testid='event-attach']").HasAttribute("disabled"));
 
-        app.WaitForAssertion(() => Assert.Contains(
-            "Waiting to send",
-            app.Find("[data-testid='note-event-pending']").TextContent,
-            StringComparison.Ordinal));
-        Assert.Contains("Techorama 2026", app.Find("[data-testid='note-event-pending']").TextContent, StringComparison.Ordinal);
+        app.Find("[data-testid='event-attach-select'] select").Change(keynote.Id.ToString("D"));
+        app.Find("[data-testid='event-attach']").Click();
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Waiting to send: Keynote will be attached to Techorama 2026.",
+            app.Find("[data-testid='event-attach-pending']").TextContent.Trim()));
         var entry = Assert.Single(host.Outbox.Entries);
         Assert.Equal(EventAttachmentRequestOutboxKind.Token, entry.Kind);
         Assert.Equal(techorama.Id, host.Service<EventNoteAttachments>().PendingFor(keynote.Id)?.EventId);
 
-        // Delivered: the phone still says it was sent while the desktop has not pushed the event back.
+        // Delivered: the page still says it was sent while the desktop has not pushed the event back.
         tasks.State = InboxServiceState.Answering;
         await host.Outbox.ResumeAsync(TestContext.Current.CancellationToken);
-        app.WaitForAssertion(() => Assert.StartsWith(
-            "Sent.",
-            app.Find("[data-testid='note-event-pending']").TextContent.Trim(),
-            StringComparison.Ordinal));
+        app.WaitForAssertion(() => Assert.Equal(
+            "Sent. Techorama 2026 lists Keynote once a desktop has applied it.",
+            app.Find("[data-testid='event-attach-pending']").TextContent.Trim()));
         Assert.Empty(host.Outbox.Entries);
         Assert.Contains(tasks.Pushed, change => change.Id == entry.Id);
 
-        // A desktop applied it: the event's notes name the note, and the page says attached.
+        // A desktop applied it: the event lists the note, which is no longer offered.
         events.Publish(techorama with
         {
             Notes = [new EventNoteLinkReplicaDto(NoteLinkKind.Talk, keynote.Id.ToString("D"), "Keynote")],
@@ -292,26 +295,52 @@ public sealed class EventScreenTests
         });
         host.Service<AppLifecycle>().Resume();
 
+        app.WaitForAssertion(() => Assert.Equal("Keynote", app.Find("[data-testid='event-note-open']").TextContent));
+        Assert.Empty(app.FindAll("[data-testid='event-attach-pending']"));
+        Assert.Equal(
+            ["Choose a note", "Hallway track"],
+            app.FindAll("[data-testid='event-attach-select'] option").Select(option => option.TextContent.Trim()));
+
+        // The editor names the event its note belongs to, and offers nothing to attach.
+        host.Navigation.NavigateTo($"notes/{keynote.Id:D}");
         app.WaitForAssertion(() => Assert.Equal(
             "Attached to Techorama 2026",
             app.Find("[data-testid='note-event-attached']").TextContent.Trim()));
-        Assert.Empty(app.FindAll("[data-testid='note-event-pending']"));
+        Assert.Equal($"events/{techorama.Id:D}", app.Find("[data-testid='note-event-attached']").GetAttribute("href"));
+        Assert.Empty(app.FindAll("[data-testid='note-event'] select, [data-testid='note-event'] button"));
+    }
 
-        // It is not offered again; the other event still is.
-        Assert.DoesNotContain(
-            "Techorama 2026 · 26 Oct 2026",
-            app.FindAll("[data-testid='note-event-select'] option").Select(option => option.TextContent.Trim()));
+    [Fact]
+    public void A_note_the_event_does_not_list_shows_no_event_section_and_nothing_to_attach()
+    {
+        var keynote = Note("Keynote", Now.AddDays(-1));
+        var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
+        var (host, _) = Phone(tasks: new ScriptedTaskService(keynote), events: [techorama]);
+        using var disposing = host;
+        var app = host.Open("notes");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
+        app.WaitForAssertion(() => Assert.Contains("Events", Tabs(app)));
+
+        host.Navigation.NavigateTo($"notes/{keynote.Id:D}");
+
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-editor']")));
+        Assert.Empty(app.FindAll("[data-testid='note-event']"));
+        Assert.Empty(app.FindAll("select"));
     }
 
     /// <summary>The withdrawal (<c>.devbook/domain/events/requirements.md#requirement-no-events-screen-while-the-area-is-off</c>,
     /// local ADR 0050 §6): a phone that holds events offers no Events screen once the latest
     /// switch a desktop moved says off — no tab, no event on the page a person is still on, no
-    /// attach control on a note — and offers it again once a later switch says on.</summary>
+    /// event named on a note — and offers it again once a later switch says on.</summary>
     [Fact]
     public void A_switch_turned_off_withdraws_the_screen_and_a_later_one_on_brings_it_back()
     {
         var keynote = Note("Keynote", Now.AddDays(-1));
-        var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
+        var techorama = TestEvents.Event(
+            "Techorama 2026",
+            Pushed,
+            new DateOnly(2026, 10, 26),
+            notes: [new EventNoteLinkReplicaDto(NoteLinkKind.Talk, keynote.Id.ToString("D"), "Keynote")]);
         var (host, events) = Phone(tasks: new ScriptedTaskService(keynote), events: [techorama]);
         using var disposing = host;
         var app = host.Open("events");
@@ -339,7 +368,7 @@ public sealed class EventScreenTests
         host.Service<AppLifecycle>().Resume();
 
         app.WaitForAssertion(() => Assert.Contains("Events", Tabs(app)));
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-event-select'] select")));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-event-attached']")));
     }
 
     [Fact]
@@ -372,7 +401,7 @@ public sealed class EventScreenTests
     }
 
     [Fact]
-    public void A_note_shows_no_event_section_while_every_event_the_phone_holds_is_skipped()
+    public void A_skipped_event_offers_no_note_to_attach()
     {
         var keynote = Note("Keynote", Now.AddDays(-1));
         var skipped = TestEvents.Event("Cloud Summit", Pushed, new DateOnly(2026, 11, 2), state: KnowledgeEventState.Skipped);
@@ -380,16 +409,19 @@ public sealed class EventScreenTests
         using var disposing = host;
         var app = host.Open("notes");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
-        app.WaitForAssertion(() => Assert.Contains("Events", Tabs(app)));
 
-        host.Navigation.NavigateTo($"notes/{keynote.Id:D}");
+        host.Navigation.NavigateTo($"events/{skipped.Id:D}");
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-editor']")));
-        Assert.Empty(app.FindAll("[data-testid='note-event']"));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='event-page']")));
+        Assert.Empty(app.FindAll("[data-testid='event-attach-section']"));
+        Assert.Equal(
+            "A skipped event takes no notes.",
+            app.Find("[data-testid='event-notes-none'] .empty-state__body").TextContent.Trim());
+        Assert.Empty(app.FindAll("[data-testid='event-page'] select, [data-testid='event-page'] button"));
     }
 
     [Fact]
-    public async Task A_request_the_outbox_parked_says_why_and_goes_on_a_tap()
+    public async Task A_request_the_outbox_parked_says_why_on_the_note_and_goes_on_a_tap()
     {
         var keynote = Note("Keynote", Now.AddDays(-1));
         var tasks = new ScriptedTaskService(keynote);
@@ -416,7 +448,33 @@ public sealed class EventScreenTests
     }
 
     [Fact]
-    public async Task A_request_the_service_refused_says_why_and_attaching_again_sends_a_new_one()
+    public async Task A_request_the_outbox_parked_says_why_on_the_event_and_goes_on_a_tap()
+    {
+        var keynote = Note("Keynote", Now.AddDays(-1));
+        var tasks = new ScriptedTaskService(keynote);
+        var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
+        var store = new InMemoryDeviceStore();
+        var parked = Request(techorama.Id, keynote.Id) with { Attempts = DeviceOutbox.MaxAttempts, LastError = "No such host is known." };
+        await store.AddAsync(parked, TestContext.Current.CancellationToken);
+        var (host, _) = Phone(tasks: tasks, events: [techorama], store: store);
+        using var disposing = host;
+        var app = host.Open("notes");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
+
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Not sent yet: Keynote will be attached to Techorama 2026. No such host is known.",
+            app.Find("[data-testid='event-attach-pending']").FirstChild!.TextContent.Trim()));
+
+        app.Find("[data-testid='event-attach-retry']").Click();
+
+        app.WaitForAssertion(() => Assert.Empty(host.Outbox.Entries));
+        Assert.Contains(tasks.Pushed, change => change.Id == parked.Id);
+    }
+
+    [Fact]
+    public async Task A_request_the_service_refused_says_why_and_attaching_again_from_the_event_sends_a_new_one()
     {
         var keynote = Note("Keynote", Now.AddDays(-1));
         var tasks = new ScriptedTaskService(keynote);
@@ -431,55 +489,137 @@ public sealed class EventScreenTests
 
         // No signal from here: the new request waits in the outbox.
         tasks.State = InboxServiceState.Unreachable;
-        host.Navigation.NavigateTo($"notes/{keynote.Id:D}");
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
 
-        app.WaitForAssertion(() => Assert.StartsWith(
-            "Techorama 2026 could not take this note: The request names no event.",
-            app.Find("[data-testid='note-event-pending']").TextContent.Trim(),
-            StringComparison.Ordinal));
-        Assert.Empty(app.FindAll("[data-testid='note-event-retry']"));
+        app.WaitForAssertion(() => Assert.Equal(
+            "Techorama 2026 could not take Keynote: The request names no event. Attaching it again sends a new request.",
+            app.Find("[data-testid='event-attach-pending']").TextContent.Trim()));
+        Assert.Empty(app.FindAll("[data-testid='event-attach-retry']"));
 
-        app.Find("[data-testid='note-event-select'] select").Change(techorama.Id.ToString("D"));
-        app.Find("[data-testid='note-event-attach']").Click();
+        app.Find("[data-testid='event-attach-select'] select").Change(keynote.Id.ToString("D"));
+        app.Find("[data-testid='event-attach']").Click();
 
+        app.WaitForAssertion(() => Assert.Equal(
+            "Waiting to send: Keynote will be attached to Techorama 2026.",
+            app.Find("[data-testid='event-attach-pending']").TextContent.Trim()));
+        Assert.Equal(2, host.Outbox.Entries.Count(entry => entry.Kind == EventAttachmentRequestOutboxKind.Token));
+    }
+
+    /// <summary>A note on its way to the event — waiting in the outbox, or sent and not yet
+    /// applied by a desktop — is not offered again, and its notice is still there when the person
+    /// leaves the event and comes back.</summary>
+    [Fact]
+    public async Task A_note_waiting_or_sent_is_not_offered_again_and_its_notice_survives_a_revisit()
+    {
+        var keynote = Note("Keynote", Now.AddDays(-1));
+        var hallway = Note("Hallway track", Now.AddHours(-2));
+        var tasks = new ScriptedTaskService(keynote, hallway);
+        var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
+        var (host, _) = Phone(tasks: tasks, events: [techorama]);
+        using var disposing = host;
+        var app = host.Open("notes");
+        app.WaitForAssertion(() => Assert.Equal(2, app.FindAll("[data-testid='note-row']").Count));
+
+        tasks.State = InboxServiceState.Unreachable;
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='event-attach-select'] select")));
+        app.Find("[data-testid='event-attach-select'] select").Change(keynote.Id.ToString("D"));
+        app.Find("[data-testid='event-attach']").Click();
+
+        // Waiting: no longer a choice.
         app.WaitForAssertion(() => Assert.StartsWith(
             "Waiting to send",
-            app.Find("[data-testid='note-event-pending']").TextContent.Trim(),
+            app.Find("[data-testid='event-attach-pending']").TextContent.Trim(),
             StringComparison.Ordinal));
+        Assert.Equal(
+            ["Choose a note", "Hallway track"],
+            app.FindAll("[data-testid='event-attach-select'] option").Select(option => option.TextContent.Trim()));
+
+        // Sent, then the person leaves the event and opens it again.
+        tasks.State = InboxServiceState.Answering;
+        await host.Outbox.ResumeAsync(TestContext.Current.CancellationToken);
+        app.WaitForAssertion(() => Assert.Empty(host.Outbox.Entries));
+        host.Navigation.NavigateTo("events");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='event-row']")));
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
+
+        app.WaitForAssertion(() => Assert.Equal(
+            "Sent. Techorama 2026 lists Keynote once a desktop has applied it.",
+            app.Find("[data-testid='event-attach-pending']").TextContent.Trim()));
+        Assert.Equal(
+            ["Choose a note", "Hallway track"],
+            app.FindAll("[data-testid='event-attach-select'] option").Select(option => option.TextContent.Trim()));
+    }
+
+    /// <summary>A note may be listed by more than one event: a request to attach it to one is
+    /// still told on that event's page after the note was attached to another.</summary>
+    [Fact]
+    public void A_note_attached_to_two_events_shows_each_request_on_its_own_event()
+    {
+        var keynote = Note("Keynote", Now.AddDays(-1));
+        var tasks = new ScriptedTaskService(keynote);
+        var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
+        var porto = TestEvents.Event("NDC Porto", Pushed, new DateOnly(2026, 11, 20));
+        var (host, _) = Phone(tasks: tasks, events: [techorama, porto]);
+        using var disposing = host;
+        var app = host.Open("notes");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
+
+        // No signal from here: both requests wait in the outbox.
+        tasks.State = InboxServiceState.Unreachable;
+        foreach (var knowledgeEvent in new[] { techorama, porto })
+        {
+            host.Navigation.NavigateTo($"events/{knowledgeEvent.Id:D}");
+            app.WaitForAssertion(() => Assert.Equal(knowledgeEvent.Title, app.Find("[data-testid='event-title']").TextContent));
+            app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='event-attach-select'] select")));
+            app.Find("[data-testid='event-attach-select'] select").Change(keynote.Id.ToString("D"));
+            app.Find("[data-testid='event-attach']").Click();
+            app.WaitForAssertion(() => Assert.Equal(
+                $"Waiting to send: Keynote will be attached to {knowledgeEvent.Title}.",
+                app.Find("[data-testid='event-attach-pending']").TextContent.Trim()));
+        }
+
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
+
+        app.WaitForAssertion(() => Assert.Equal("Techorama 2026", app.Find("[data-testid='event-title']").TextContent));
+        app.WaitForAssertion(() => Assert.Equal(
+            "Waiting to send: Keynote will be attached to Techorama 2026.",
+            Assert.Single(app.FindAll("[data-testid='event-attach-pending']")).TextContent.Trim()));
         Assert.Equal(2, host.Outbox.Entries.Count(entry => entry.Kind == EventAttachmentRequestOutboxKind.Token));
     }
 
     [Fact]
-    public async Task Turning_to_another_note_while_attach_saves_sends_no_request_for_either()
+    public async Task Turning_to_another_event_while_attach_queues_leaves_the_other_event_saying_nothing()
     {
         var keynote = Note("Keynote", Now.AddDays(-1));
-        var hallway = Note("Hallway track", Now.AddDays(-1));
-        var tasks = new ScriptedTaskService(keynote, hallway);
+        var tasks = new ScriptedTaskService(keynote);
         var techorama = TestEvents.Event("Techorama 2026", Pushed, new DateOnly(2026, 10, 26));
+        var porto = TestEvents.Event("NDC Porto", Pushed, new DateOnly(2026, 11, 20));
         var store = new HeldDeviceStore();
-        var (host, _) = Phone(tasks: tasks, events: [techorama], store: store);
+        var (host, _) = Phone(tasks: tasks, events: [techorama, porto], store: store);
         using var disposing = host;
         var app = host.Open("notes");
-        app.WaitForAssertion(() => Assert.Equal(2, app.FindAll("[data-testid='note-row']").Count));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
         tasks.State = InboxServiceState.Unreachable;
 
-        host.Navigation.NavigateTo($"notes/{keynote.Id:D}");
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-event-select'] select")));
-
-        // An edit still waiting to be saved: Attach saves it first, and the save is held.
-        app.Find("[data-testid='note-editor-title'] input").Input("Keynote, revised");
-        app.Find("[data-testid='note-event-select'] select").Change(techorama.Id.ToString("D"));
+        host.Navigation.NavigateTo($"events/{techorama.Id:D}");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='event-attach-select'] select")));
+        app.Find("[data-testid='event-attach-select'] select").Change(keynote.Id.ToString("D"));
         var release = store.HoldNextAdd();
-        var attaching = app.Find("[data-testid='note-event-attach']").ClickAsync(new());
+        var attaching = app.Find("[data-testid='event-attach']").ClickAsync(new());
 
-        host.Navigation.NavigateTo($"notes/{hallway.Id:D}");
-        app.WaitForAssertion(() => Assert.Equal("Hallway track", app.Find("[data-testid='note-editor-title'] input").GetAttribute("value")));
+        host.Navigation.NavigateTo($"events/{porto.Id:D}");
+        app.WaitForAssertion(() => Assert.Equal("NDC Porto", app.Find("[data-testid='event-title']").TextContent));
 
         release.SetResult();
         await attaching;
 
-        Assert.DoesNotContain(host.Outbox.Entries, entry => entry.Kind == EventAttachmentRequestOutboxKind.Token);
-        Assert.Null(host.Service<EventNoteAttachments>().PendingFor(hallway.Id)?.EventId);
+        // The request is for the event Attach was tapped on; the page now open says nothing of it.
+        Assert.Equal(techorama.Id, host.Service<EventNoteAttachments>().PendingFor(keynote.Id)?.EventId);
+        app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='event-attach-pending']")));
+        Assert.Equal(
+            ["Choose a note", "Keynote"],
+            app.FindAll("[data-testid='event-attach-select'] option").Select(option => option.TextContent.Trim()));
     }
 
     private static TaskChange Note(string title, DateTimeOffset at) =>

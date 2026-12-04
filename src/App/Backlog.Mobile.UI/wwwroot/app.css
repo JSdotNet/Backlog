@@ -403,6 +403,19 @@ html, body { background-color: var(--color-background); color: var(--color-text-
     height: 44px;
     border-radius: var(--border-radius-full);
 }
+/* The field's own tools are bare icons: no ring, no fill, the pressed one in the primary colour. */
+.today-add__dictate.btn--toggle,
+.inbox-journal__tool.btn--toggle,
+.inbox-journal__tool:not(.inbox-journal__send) {
+    border-color: transparent;
+    background: transparent;
+}
+.today-add__dictate.btn--toggle.btn--pressed,
+.inbox-journal__tool.btn--toggle.btn--pressed {
+    border-color: transparent;
+    background: transparent;
+    color: var(--color-primary);
+}
 .today-add__status { margin: -.75rem .25rem 1.25rem; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
 
 /*
@@ -468,7 +481,7 @@ html, body { background-color: var(--color-background); color: var(--color-text-
 /* What the editor's tools leave under the body. */
 .note-page__attached { display: grid; gap: .5rem; }
 
-/* The note's event: what it is attached to, where a request stands, and the picker. */
+/* The note's event: what it is attached to and where a request stands. */
 .note-page__event {
     display: grid;
     gap: .5rem;
@@ -488,8 +501,6 @@ html, body { background-color: var(--color-background); color: var(--color-text-
     min-height: 44px;
     color: var(--color-text-link);
 }
-.note-page__event-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
-.note-page__event-select { flex: 1 1 12rem; min-width: 0; }
 
 /*
   Events. The library draws the rows, the state badge and the empty and loading
@@ -518,6 +529,10 @@ html, body { background-color: var(--color-background); color: var(--color-text-
 .event-page__note { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; min-height: 44px; }
 .event-page__note a { display: inline-flex; align-items: center; min-height: 44px; }
 .event-page__note-kind { color: var(--color-text-secondary); font-size: var(--font-size-sm); }
+/* Attaching a note this phone holds: the picker beside its button, the request notices under it. */
+.event-page__attach { display: grid; gap: .5rem; }
+.event-page__attach-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+.event-page__attach-select { flex: 1 1 12rem; min-width: 0; }
 
 /*
   The Stand-up, a goal's page and an impediment's page. The library draws the
