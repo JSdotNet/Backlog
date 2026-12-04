@@ -20,7 +20,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// policy anyway; they are listed so this one list says what the grant can do.
 /// </para>
 /// <para>
-/// The diff-line annotation route a later change adds must require <see cref="McpScopes.HerdrMods"/>
+/// The diff-line note route, <see cref="ChangeNoteEndpoint"/>, requires <see cref="McpScopes.HerdrMods"/>
 /// itself: <see cref="McpScopePolicies.RoutePolicy"/> refuses a route to a principal without that
 /// route's scope, so nothing here admits it.
 /// </para>

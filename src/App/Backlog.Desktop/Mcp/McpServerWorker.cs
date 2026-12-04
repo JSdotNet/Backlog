@@ -7,7 +7,9 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
@@ -725,6 +727,23 @@ public sealed partial class McpServerWorker : IDisposable
             if (reply.Body.Length == 0) return;
 
             context.Response.ContentType = ScheduleRunReportEndpoint.Reply.ContentType;
+            await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted).ConfigureAwait(false);
+        });
+
+        // And the note the herdr Changes mod leaves on a changed line, behind the same guard and
+        // for the Herdr mods grant alone (McpScopePolicies.RoutePolicy, local ADR 0058 §4).
+        app.MapPost(ChangeNoteEndpoint.RoutePath, async context =>
+        {
+            var reply = await ChangeNoteEndpoint.AcceptAsync(
+                context.Request.Body,
+                context.Request.ContentLength,
+                context.RequestServices.GetRequiredService<IDevbookAnnotationStore>(),
+                context.RequestServices.GetRequiredService<IDevbookFolderSource>(),
+                context.RequestServices.GetRequiredService<IRepositoryDirectory>(),
+                context.RequestAborted).ConfigureAwait(false);
+
+            context.Response.StatusCode = reply.StatusCode;
+            context.Response.ContentType = ChangeNoteEndpoint.Reply.ContentType;
             await context.Response.Body.WriteAsync(reply.Body, context.RequestAborted).ConfigureAwait(false);
         });
 
