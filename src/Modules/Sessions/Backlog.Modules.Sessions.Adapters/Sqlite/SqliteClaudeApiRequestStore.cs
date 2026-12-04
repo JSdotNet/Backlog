@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 
 using Backlog.Modules.Sessions.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 using Microsoft.Data.Sqlite;
 
@@ -30,6 +33,20 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// </summary>
 public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
 {
+    /// <summary>
+    /// A request is identified by its <c>request_id</c>, and the first copy to arrive is the
+    /// one kept (<c>.devbook/domain/sessions/domain.invariants.md#claude-api-request-log</c>,
+    /// local ADR 0079). The effect is the <c>OR IGNORE</c> of the insert in
+    /// <see cref="AddAsync"/>; without it a later copy would replace the first.
+    /// </summary>
+    internal static readonly Effect ARequestIsStoredOnce =
+        Rule.Effect("sessions.claude-api-request-log.a-request-is-stored-once");
+
+    /// <summary>A figure the event did not carry is stored as absent, never as zero. The
+    /// effect is that writing, per figure, in <see cref="AddAsync"/>.</summary>
+    internal static readonly Effect AnUnknownFigureStaysUnknown =
+        Rule.Effect("sessions.claude-api-request-log.an-unknown-figure-stays-unknown");
+
     private const string Columns =
         "request_id, session_id, event_timestamp, model, effort, cost_usd_micros, input_tokens, output_tokens, " +
         "cache_read_tokens, cache_creation_tokens, duration_ms, query_source, agent_name, skill_name, prompt_id";
@@ -49,6 +66,19 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
         _clock = clock ?? TimeProvider.System;
     }
 
+    /// <summary>A figure as it is written: absent stays absent, by
+    /// <see cref="AnUnknownFigureStaysUnknown"/>.</summary>
+    private static object Figure(long? value)
+    {
+        var written = new StrongBox<object>(value ?? 0L);
+        AnUnknownFigureStaysUnknown.Apply(written, value, static (figure, carried) =>
+        {
+            if (carried is null) figure.Value = DBNull.Value;
+        });
+
+        return written.Value!;
+    }
+
     /// <summary>The database file this store reads and writes.</summary>
     public string DatabasePath => _databasePath;
 
@@ -65,9 +95,13 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
+
+        var conflict = new StrongBox<string>("REPLACE");
+        ARequestIsStoredOnce.Apply(conflict, 0, static (onConflict, _) => onConflict.Value = "IGNORE");
+
         command.CommandText =
             $"""
-            INSERT OR IGNORE INTO claude_api_requests ({Columns}, received_at)
+            INSERT OR {conflict.Value} INTO claude_api_requests ({Columns}, received_at)
             VALUES ($request_id, $session_id, $event_timestamp, $model, $effort, $cost_usd_micros, $input_tokens,
                     $output_tokens, $cache_read_tokens, $cache_creation_tokens, $duration_ms, $query_source,
                     $agent_name, $skill_name, $prompt_id, $received_at);
@@ -86,12 +120,12 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
             command.Parameters.AddWithValue("$event_timestamp", request.Timestamp.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture));
             command.Parameters.AddWithValue("$model", (object?)request.Model ?? DBNull.Value);
             command.Parameters.AddWithValue("$effort", (object?)request.Effort ?? DBNull.Value);
-            command.Parameters.AddWithValue("$cost_usd_micros", (object?)request.CostUsdMicros ?? DBNull.Value);
-            command.Parameters.AddWithValue("$input_tokens", (object?)request.InputTokens ?? DBNull.Value);
-            command.Parameters.AddWithValue("$output_tokens", (object?)request.OutputTokens ?? DBNull.Value);
-            command.Parameters.AddWithValue("$cache_read_tokens", (object?)request.CacheReadTokens ?? DBNull.Value);
-            command.Parameters.AddWithValue("$cache_creation_tokens", (object?)request.CacheCreationTokens ?? DBNull.Value);
-            command.Parameters.AddWithValue("$duration_ms", (object?)request.DurationMs ?? DBNull.Value);
+            command.Parameters.AddWithValue("$cost_usd_micros", Figure(request.CostUsdMicros));
+            command.Parameters.AddWithValue("$input_tokens", Figure(request.InputTokens));
+            command.Parameters.AddWithValue("$output_tokens", Figure(request.OutputTokens));
+            command.Parameters.AddWithValue("$cache_read_tokens", Figure(request.CacheReadTokens));
+            command.Parameters.AddWithValue("$cache_creation_tokens", Figure(request.CacheCreationTokens));
+            command.Parameters.AddWithValue("$duration_ms", Figure(request.DurationMs));
             command.Parameters.AddWithValue("$query_source", (object?)request.QuerySource ?? DBNull.Value);
             command.Parameters.AddWithValue("$agent_name", (object?)request.AgentName ?? DBNull.Value);
             command.Parameters.AddWithValue("$skill_name", (object?)request.SkillName ?? DBNull.Value);

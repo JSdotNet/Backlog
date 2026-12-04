@@ -1,12 +1,13 @@
 using Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem;
 using Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
+using Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Rules;
 
 /// <summary>
-/// One proving test per Session Log, Delivery Run Recording and Stage Resolution invariant a
-/// rule in the Sessions adapters, or a Sessions Abstractions type these suites cover, enforces
+/// One proving test per Sessions invariant a rule in the Sessions adapters, or a Sessions
+/// Abstractions type these suites cover, enforces
 /// (<c>.devbook/domain/sessions/domain.invariants.md</c>, local ADR 0079). Each runs with its
 /// rule on and again knocked out, and passes only when the knockout turns it red.
 /// <para>
@@ -114,6 +115,48 @@ public sealed class SessionsRuleProofs
     [ProofFact("sessions.stage-resolution.an-inferred-value-says-it-was-inferred")]
     public Task A_stage_the_phase_map_has_no_mode_for_says_it_was_inferred() =>
         Run<DeliveryRunStageResolutionTests>(test => test.A_stage_the_phase_map_has_no_mode_for_is_inferred_and_says_why());
+
+    // --- Claude API Request Log ------------------------------------------------
+
+    [ProofFact("sessions.claude-api-request-log.a-request-is-stored-once")]
+    public Task The_same_request_twice_is_stored_once() =>
+        Run<SqliteClaudeApiRequestStoreTests>(test => test.The_same_request_twice_is_stored_once_and_the_first_copy_wins());
+
+    [ProofFact("sessions.claude-api-request-log.an-unknown-figure-stays-unknown")]
+    public Task An_unknown_figure_is_kept_unknown() =>
+        Run<SqliteClaudeApiRequestStoreTests>(test => test.An_unknown_figure_is_kept_unknown_rather_than_zero());
+
+    // --- Cost Attribution -------------------------------------------------------
+
+    [ProofFact("sessions.cost-attribution.a-stage-claims-only-its-own-requests")]
+    public void A_stage_takes_the_main_loop_requests_inside_its_window() =>
+        Run<DeliveryRunCostsTests>(test => test.A_stage_takes_the_owner_sessions_main_loop_requests_inside_its_window());
+
+    [ProofFact("sessions.cost-attribution.a-cost-that-cannot-be-told-apart-is-estimated")]
+    public void A_stage_holding_unnamed_sub_agent_requests_is_estimated() =>
+        Run<DeliveryRunCostsTests>(test => test.A_stage_whose_window_holds_unnamed_sub_agent_requests_is_estimated_rather_than_reported_in_part());
+
+    [ProofFact("sessions.cost-attribution.an-estimate-with-an-unpriced-part-is-no-figure")]
+    public void An_empty_rate_prices_nothing() =>
+        Run<DeliveryRunCostsTests>(test => test.With_neither_telemetry_nor_a_price_there_is_no_cost_rather_than_zero());
+
+    // --- Cost Baseline ----------------------------------------------------------
+
+    [ProofFact("sessions.cost-baseline.a-run-is-compared-with-the-latest-thirty-finished-runs-of-its-skill")]
+    public void Only_finished_earlier_runs_of_the_same_flow_count() =>
+        Run<DeliveryRunBaselinesTests>(test => test.Only_finished_earlier_runs_of_the_same_flow_that_started_before_count_and_only_the_latest_thirty());
+
+    // --- Weekly Usage -----------------------------------------------------------
+
+    [ProofFact("sessions.weekly-usage.nothing-reported-inside-the-week-is-no-share")]
+    public void A_session_that_reported_nothing_has_no_share() =>
+        Run<WeeklyUsageTests>(test => test.A_session_that_reported_nothing_in_a_week_that_did_has_no_share());
+
+    // --- Session Request Queue --------------------------------------------------
+
+    [ProofFact("sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id")]
+    public Task Marking_started_stores_the_transcript_id() =>
+        Run<SessionRequestToolsTests>(test => test.Marking_started_stores_the_transcript_id_a_desktop_alias_resolves_to("local_1", "cli-1"));
 
     private static void Run<TTests>(Action<TTests> test)
         where TTests : new()

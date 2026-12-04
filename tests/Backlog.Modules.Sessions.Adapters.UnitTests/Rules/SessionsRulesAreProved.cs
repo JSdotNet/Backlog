@@ -4,38 +4,38 @@ using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Rules;
 
-// The coverage gates (local ADR 0079 §4) for the Session Log, Delivery Run Recording and Stage
-// Resolution rules this project proves. Each answers for its own share only: the rest of
-// .devbook/domain/sessions/domain.invariants.md moves onto rules in a later step, and the
-// Abstractions' row, title, waiting and merge rules are proved in
-// Backlog.Modules.Sessions.UnitTests.
+// The coverage gates (local ADR 0079 §4) for the Sessions rules this project proves. Every
+// rule of .devbook/domain/sessions/domain.invariants.md is answered for by exactly one gate:
+// the adapters' own rules here, the Abstractions' rules on the types this project's suites
+// cover here, and every other Abstractions rule in Backlog.Modules.Sessions.UnitTests, whose
+// SessionsAdaptersHeldRules holds the same list of types.
 
-/// <summary>Every Session Log, Delivery Run Recording and Stage Resolution rule the Sessions adapters declare is proved.</summary>
+/// <summary>Every Sessions rule the Sessions adapters declare is proved.</summary>
 public sealed class SessionsAdaptersRulesAreProved() : RuleCoverageGate(typeof(LocalAgentSessionSource).Assembly)
 {
     /// <inheritdoc />
-    protected override bool Covers(RuleDescriptor rule) => SessionsRuleScope.Chapters(rule);
+    protected override bool Covers(RuleDescriptor rule) => SessionsRuleScope.IsSessions(rule);
 }
 
-/// <summary>The Session Log and Stage Resolution rules on the catalog, the query, the record and the stage execution the Sessions Abstractions declare are proved.</summary>
+/// <summary>The Sessions rules on the catalog, the query, the record, the stage execution, the
+/// costs, the baselines, the weekly usage and the desktop session ids the Sessions
+/// Abstractions declare are proved.</summary>
 public sealed class SessionsAbstractionsRulesAreProved() : RuleCoverageGate(typeof(AgentSessionCatalog).Assembly)
 {
     private static readonly Type[] Holders =
     [
         typeof(AgentSessionCatalog), typeof(AgentSessionQuery), typeof(AgentSessionRecords),
-        typeof(DeliveryRunStageResolution), typeof(DeliveryRunStageExecution)
+        typeof(DeliveryRunStageResolution), typeof(DeliveryRunStageExecution),
+        typeof(DeliveryRunCosts), typeof(ModelPriceTable), typeof(DeliveryRunBaselines),
+        typeof(WeeklyUsage), typeof(DesktopSessionIds)
     ];
 
     /// <inheritdoc />
-    protected override bool Covers(RuleDescriptor rule) => SessionsRuleScope.Chapters(rule) && Holders.Contains(rule.DeclaringType);
+    protected override bool Covers(RuleDescriptor rule) => SessionsRuleScope.IsSessions(rule) && Holders.Contains(rule.DeclaringType);
 }
 
 internal static class SessionsRuleScope
 {
-    private static readonly string[] Prefixes =
-        ["sessions.session-log.", "sessions.delivery-run-recording.", "sessions.stage-resolution."];
-
-    /// <summary>Whether the rule is one of the three chapters this step moved.</summary>
-    public static bool Chapters(RuleDescriptor rule) =>
-        Prefixes.Any(prefix => rule.Id.StartsWith(prefix, StringComparison.Ordinal));
+    /// <summary>Whether the rule is one of the Sessions context's.</summary>
+    public static bool IsSessions(RuleDescriptor rule) => rule.Id.StartsWith("sessions.", StringComparison.Ordinal);
 }

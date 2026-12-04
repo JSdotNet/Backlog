@@ -210,17 +210,12 @@ dotnet_diagnostic.JSDOM003.severity = error
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
 
-# The Sessions context's Session Log, Delivery Run Recording and Stage Resolution
-# invariants have moved to the JSdotNet.Domain rules (local ADR 0079): a state change
-# that returns void, or a throw of anything but an ArgumentException, is an error in
-# the files those rules live in. The Sessions Abstractions and Adapters projects and
-# the Sync Adapters project clear JSDOM002 and JSDOM003 from WarningsNotAsErrors. The
-# rest of the Sessions invariants extend these sections as they move.
-[src/Modules/Sessions/Backlog.Modules.Sessions.Abstractions/{DeliveryRunMerging,DeliveryRunStageResolution,DeliveryRuns,SessionRecords,Sessions,SessionTitles,WaitingQuestions}.cs]
-dotnet_diagnostic.JSDOM002.severity = error
-dotnet_diagnostic.JSDOM003.severity = error
-
-[src/Modules/Sessions/Backlog.Modules.Sessions.Adapters/{ClaudeDesktopSessionReader,ClaudeSessionReader,CompositeAgentSessionSource,CopilotSessionReader,LocalAgentSessionSource,LocalDeliverySurfaceLifecycle,RecordedSessionSources,FileSystem/AgentSessionRecordStore,Mcp/SessionTools}.cs]
+# The whole Sessions context has moved to the JSdotNet.Domain rules (local ADR 0079): a
+# state change that returns void, or a throw of anything but an ArgumentException, is an
+# error in any entity the module declares. Its four projects clear JSDOM002 and JSDOM003
+# from WarningsNotAsErrors, and so does the Sync Adapters project for the one Sessions
+# rule SessionSyncSession keeps.
+[src/Modules/Sessions/**.cs]
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
 

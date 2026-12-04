@@ -320,6 +320,15 @@ public sealed record SessionPlan(string Tag, PlanState? State);
 /// <summary>The plans a reading names, and narrowing rows to one plan or one state.</summary>
 public static class SessionPlans
 {
+    /// <summary>
+    /// A plan's state is read off the whole reading: <see cref="InState"/> takes the plans
+    /// its caller read off every row, so a narrowing applied first never changes it
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-view</c>, local ADR 0079).
+    /// The effect is that reading.
+    /// </summary>
+    public static readonly Effect APlansStateIsReadOffTheWholeReading =
+        Rule.Effect("sessions.session-view.a-plans-state-is-read-off-the-whole-reading");
+
     /// <summary>Every tag these rows carry, case-blind, ordered by tag, each with
     /// its plan's state.</summary>
     public static IReadOnlyList<SessionPlan> Of(IReadOnlyList<SessionRow> rows)
@@ -364,7 +373,10 @@ public static class SessionPlans
 
         if (state is not { } wanted) return rows;
 
-        var states = (plans ?? Of(rows))
+        var read = new StrongBox<IReadOnlyList<SessionPlan>?>();
+        APlansStateIsReadOffTheWholeReading.Apply(read, plans, static (whole, given) => whole.Value = given);
+
+        var states = (read.Value ?? Of(rows))
             .GroupBy(plan => plan.Tag, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(plan => plan.Key, plan => plan.First().State, StringComparer.OrdinalIgnoreCase);
 
