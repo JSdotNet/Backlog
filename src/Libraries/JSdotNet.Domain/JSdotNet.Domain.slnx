@@ -6,10 +6,12 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/JSdotNet.Domain.Analyzers/JSdotNet.Domain.Analyzers.csproj" />
     <Project Path="src/JSdotNet.Domain/JSdotNet.Domain.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
+    <Project Path="tests/JSdotNet.Domain.Analyzers.UnitTests/JSdotNet.Domain.Analyzers.UnitTests.csproj" />
     <Project Path="tests/JSdotNet.Domain.ArchitectureTests/JSdotNet.Domain.ArchitectureTests.csproj" />
     <Project Path="tests/JSdotNet.Domain.UnitTests/JSdotNet.Domain.UnitTests.csproj" />
   </Folder>

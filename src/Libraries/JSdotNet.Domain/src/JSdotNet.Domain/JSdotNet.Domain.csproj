@@ -19,4 +19,30 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
+  <!--
+    The package carries its analyzers (JSDOM001-003) under analyzers/dotnet/cs, so
+    taking the package switches them on. Built first, never referenced as a library,
+    and never a dependency of the package.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackDomainAnalyzers</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+
+  <Target Name="PackDomainAnalyzers">
+    <MSBuild Projects="..\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
+             Targets="GetTargetPath"
+             Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="DomainAnalyzerAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="@(DomainAnalyzerAssembly)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+
 </Project>

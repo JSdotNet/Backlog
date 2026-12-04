@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Compiles small sources against JSdotNet.Domain in memory and runs the analyzers
+    over them, with the compiler the analyzers build against.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JSdotNet.Domain\JSdotNet.Domain.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj" />
+  </ItemGroup>
+
+</Project>

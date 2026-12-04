@@ -39,7 +39,9 @@
   </Folder>
   <Folder Name="/Libraries/" />
   <Folder Name="/Libraries/JSdotNet.Domain/">
+    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Analyzers/JSdotNet.Domain.Analyzers.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain/JSdotNet.Domain.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Analyzers.UnitTests/JSdotNet.Domain.Analyzers.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.ArchitectureTests/JSdotNet.Domain.ArchitectureTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests/JSdotNet.Domain.UnitTests.csproj" />
   </Folder>
