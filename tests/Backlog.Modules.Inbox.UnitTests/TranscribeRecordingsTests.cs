@@ -434,7 +434,7 @@ public sealed class TranscribeRecordingsTests
     {
         var (note, recording) = NoteWithRecording(body: "Agenda.\r\n\r\n## Transcript\r\n\r\nx");
 
-        Assert.True(note.AppendTranscript(recording.Id, "## Transcript\n\nx", Now));
+        Assert.True(note.AppendTranscript(recording.Id, "## Transcript\n\nx", Now) is Ok<bool> { Value: true });
 
         Assert.Equal("Agenda.\r\n\r\n## Transcript\r\n\r\nx", note.BodyMd);
         Assert.Empty(note.Attachments);
@@ -476,8 +476,8 @@ public sealed class TranscribeRecordingsTests
     {
         var (note, recording) = NoteWithRecording(body: "Keep me.");
 
-        Assert.True(note.AppendTranscript(recording.Id, "## Transcript\n\nx", Now));
-        Assert.False(note.AppendTranscript(recording.Id, "## Transcript\n\nx", Now.AddMinutes(1)));
+        Assert.True(note.AppendTranscript(recording.Id, "## Transcript\n\nx", Now) is Ok<bool> { Value: true });
+        Assert.True(note.AppendTranscript(recording.Id, "## Transcript\n\nx", Now.AddMinutes(1)) is Ok<bool> { Value: false });
 
         Assert.Equal("Keep me.\n\n## Transcript\n\nx", note.BodyMd);
     }

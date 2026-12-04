@@ -64,10 +64,7 @@ public sealed class CreatePlanCommandHandler(
         // The item and the home it goes to are one change set (local ADR 0071 §2).
         using var change = TriageChangeSet.Begin(item.Title);
 
-        if (item.IsRouted) return InboxErrors.InvalidTransition(
-            new InvalidInboxTransitionException(item.Status, "routed again").Message);
-        if (item.Status is InboxStatus.Archived) return InboxErrors.InvalidTransition(
-            new InvalidInboxTransitionException(item.Status, "routed").Message);
+        if (RouteToBacklogCommandHandler.Refusal(item) is { } refused) return refused;
 
         if (command.StartProjectNote)
         {
@@ -137,7 +134,7 @@ public sealed class CreatePlanCommandHandler(
 
         async Task<Result<InboxRoutedDto>> RoutedAsync(IReadOnlyList<Guid> taskIds, string? notePath)
         {
-            item.RouteToBacklog(taskIds, [.. item.RepoIds], clock.GetUtcNow());
+            item.RouteToBacklog(taskIds, [.. item.RepoIds], clock.GetUtcNow()).Expect("the route its plan was made for");
 
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

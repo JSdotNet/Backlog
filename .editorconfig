@@ -185,6 +185,16 @@ dotnet_diagnostic.JSDOM003.severity = error
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
 
+# The Repositories context has moved to the JSdotNet.Domain rules (local ADR 0079):
+# the Repository Registry's rules sit on GitHubSettingsStore and GitHubSettings, in
+# the GitHub adapter that keeps the registry, so the bar is raised there and in the
+# module. A state change that returns void, or a throw of anything but an
+# ArgumentException, is an error in any entity they declare. Their projects clear
+# JSDOM002 and JSDOM003 from WarningsNotAsErrors, as the Work project does.
+[{src/Modules/Repositories/**.cs,src/Infrastructure/Backlog.Infrastructure.GitHub/**.cs}]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error
+
 # The Brain context has moved to the JSdotNet.Domain rules (local ADR 0079): a
 # state change that returns void, or a throw of anything but an ArgumentException,
 # is an error in any entity the module declares. Its projects clear JSDOM002 and
@@ -212,12 +222,8 @@ dotnet_diagnostic.JSDOM003.severity = error
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
 
-# The Repositories context has moved to the JSdotNet.Domain rules (local ADR 0079):
-# the Repository Registry's rules sit on GitHubSettingsStore and GitHubSettings, in
-# the GitHub adapter that keeps the registry, so the bar is raised there and in the
-# module. A state change that returns void, or a throw of anything but an
-# ArgumentException, is an error in any entity they declare. Their projects clear
-# JSDOM002 and JSDOM003 from WarningsNotAsErrors, as the Work project does.
-[{src/Modules/Repositories/**.cs,src/Infrastructure/Backlog.Infrastructure.GitHub/**.cs}]
+# The Inbox context has moved too: the same two are errors across its domain
+# project, whose csproj clears them from WarningsNotAsErrors as Work's does.
+[src/Modules/Inbox/Backlog.Modules.Inbox/**.cs]
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
