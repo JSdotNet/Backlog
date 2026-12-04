@@ -48,7 +48,7 @@ public sealed class EventsPaneRemoveTests : EventsPaneFixture
         var removed = await Pane.RemoveAsync(id, Token);
 
         var opened = await Pane.GetAsync(id, Token);
-        Assert.Equal("knowledge_event.has_harvest_task", Assert.IsType<Error>(removed.Value).Code);
+        Assert.Equal("events.knowledge-event.removed-only-without-harvest-task", Assert.IsType<Error>(removed.Value).Code);
         Assert.Equal(saves, Store.Saves);
         Assert.False(Assert.IsType<Ok<KnowledgeEventDto>>(opened.Value).Value.RemoveOffered);
         Assert.Equal(KnowledgeEventState.Going, Assert.IsType<Ok<KnowledgeEventDto>>(opened.Value).Value.State);

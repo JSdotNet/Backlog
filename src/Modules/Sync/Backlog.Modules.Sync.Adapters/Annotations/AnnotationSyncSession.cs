@@ -2,6 +2,7 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
+using JSdotNet.Domain.Rules;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -40,6 +41,17 @@ public sealed partial class AnnotationSyncSession
     /// <summary>How many changes go in one push — the task batch size, and well
     /// below the service's cap for the same reasons.</summary>
     private const int PushBatchSize = 200;
+
+    /// <summary>
+    /// A remark the sync service would refuse stays on this device: it is left out of the
+    /// push and named in a warning, by the rule the sync endpoint runs
+    /// (<c>.devbook/domain/devbook/domain.invariants.md</c>, local ADR 0079). Declared here
+    /// because this session is the one place it is kept.
+    /// </summary>
+    public static readonly Guard<AnnotationChange> RefusedRemarkStaysOnDevice = Rule.Guard<AnnotationChange>(
+        "devbook.remark.refused-remark-stays-on-device",
+        change => AnnotationRecordLimits.WhyRefused(change) is null,
+        change => AnnotationRecordLimits.WhyRefused(change) ?? "The sync service would refuse this remark.");
 
     private readonly AnnotationSyncClient _client;
     private readonly AnnotationReplicaMerge _merge;
@@ -124,12 +136,11 @@ public sealed partial class AnnotationSyncSession
 
             foreach (var change in batch)
             {
-
                 // The service's own rule, over what would cross the wire.
-                if (AnnotationRecordLimits.WhyRefused(change) is { } reason)
+                if (RefusedRemarkStaysOnDevice.Enforce(change) is Error refusal)
                 {
                     // Never the body: it is the person's own text.
-                    LogAnnotationLeftOutOfPush(_log, change.Id, change.Annotation.ChapterPath, reason);
+                    LogAnnotationLeftOutOfPush(_log, change.Id, change.Annotation.ChapterPath, refusal.Message);
 
                     skipped++;
                     continue;
