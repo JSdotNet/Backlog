@@ -1,7 +1,11 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Adapters.Git;
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Repositories.Abstractions.Services;
+using Microsoft.Extensions.Logging;
 using Backlog.Modules.Factory.Adapters.GitHub;
 using Backlog.Modules.Factory.Adapters.Mcp;
 using Backlog.Modules.Factory.Adapters.Sessions;
@@ -10,6 +14,9 @@ using Backlog.Modules.Factory.Adapters.Work;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Factory.Sequencing;
+using Backlog.Modules.Factory.Shipping;
+using Backlog.Modules.Factory.Adapters.Notifications;
+using Backlog.Modules.Factory.Adapters.Repositories;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.Modules.Sync.Abstractions.Services;
@@ -63,10 +70,25 @@ public static class FactoryAdaptersRegistration
     private static IServiceCollection AddFactorySequencer(this IServiceCollection services, Func<IServiceProvider, Func<string>> rootDirectory)
     {
         services.TryAddSingleton<ISequencerRunStore>(sp => new SequencerRunStore(rootDirectory(sp)));
-        services.TryAddSingleton<IRunWorkspace>(_ => new GitRunWorkspace());
+        services.TryAddSingleton(_ => new GitRunWorkspace());
+        services.TryAddSingleton<IRunWorkspace>(sp => sp.GetRequiredService<GitRunWorkspace>());
         services.TryAddSingleton<IRunRecords>(sp => new SessionRunRecords(sp.GetRequiredService<IDeliverySurfaceLifecycle>()));
         services.TryAddSingleton<IEntryStatusMover>(sp => new WorkEntryStatus(sp.GetRequiredService<IServiceScopeFactory>()));
         services.TryAddSingleton<IStandInReviewer, UnavailableStandInReviewer>();
+        // The gates Backlog holds at run time (§5 and §6): the facts through Work's and Repository
+        // Management's published surfaces, the notices through Notifications and the question
+        // relay, the resume through Sessions' request queue — each resolved when asked, so a host
+        // that composes one later, or none, still starts.
+        services.TryAddSingleton<IGateFacts>(sp => new BacklogGateFacts(
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            sp.GetService<IPullRequests>(),
+            sp.GetRequiredService<GitRunWorkspace>().ReadHeadBranchAsync));
+        services.TryAddSingleton<IGateNotices>(sp => new NotificationGateNotices(
+            () => sp.GetService<INotifications>(),
+            () => sp.GetService<IQuestionRelay>(),
+            sp.GetService<IDeliverySurfaceLifecycle>()));
+        services.TryAddSingleton<IRunResumer>(sp => new SessionRequestResumer(() => sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, FactoryGateAnswers>());
         services.TryAddSingleton(sp => new FactorySequencing(
             sp.GetRequiredService<IFactoryConfigurations>(),
             sp.GetRequiredService<IFactoryAutonomy>(),
@@ -75,7 +97,15 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<IRunRecords>(),
             sp.GetRequiredService<IEntryStatusMover>(),
             sp.GetRequiredService<IStandInReviewer>(),
-            sp.GetService<TimeProvider>()));
+            sp.GetService<TimeProvider>(),
+            gateFacts: sp.GetRequiredService<IGateFacts>(),
+            notices: sp.GetRequiredService<IGateNotices>(),
+            resumer: sp.GetRequiredService<IRunResumer>()));
+        services.TryAddSingleton(sp => new ParkedRunWatch(
+            sp.GetRequiredService<FactorySequencing>(),
+            () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<ParkedRunWatch>>()));
         services.TryAddSingleton(sp => new SequencerRepositories(repository =>
             sp.GetService<GitHubSettingsStore>()?.Current.Find(repository) is { } found
                 ? (found.Alias, found.FullName)
@@ -84,6 +114,44 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<FactorySequencing>(),
             sp.GetRequiredService<SequencerRepositories>().Resolve,
             sp.GetService<IAppFeatureSettings>()));
+
+        return services.AddShipFlow(rootDirectory);
+    }
+
+    /// <summary>
+    /// The ship flow (local ADR 0079 §6): its watches beside the runs, the pull request read
+    /// through Repositories' contract, ship requests queued in Sessions' queue, a stop told through
+    /// Notifications, and the timer a head resolves at startup. Repositories' contract is
+    /// required: a host that registers the Factory registers Repositories too. A host without a
+    /// session queue queues nothing and stops the flow, and one without notifications stops it
+    /// silently.
+    /// </summary>
+    private static IServiceCollection AddShipFlow(this IServiceCollection services, Func<IServiceProvider, Func<string>> rootDirectory)
+    {
+        services.TryAddSingleton<IShipWatchStore>(sp => new ShipWatchStore(rootDirectory(sp)));
+        services.TryAddSingleton<IShipPullRequests>(sp => new RepositoryShipPullRequests(
+            sp.GetRequiredService<IPullRequests>(),
+            sp.GetRequiredService<IPullRequestReviewActivity>()));
+        services.TryAddSingleton<IShipSessionQueue>(sp => new SessionShipQueue(sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
+        services.TryAddSingleton<IShipNotices>(sp => new ShipStopNotices(
+            () => sp.GetService<INotifications>(),
+            sp.GetService<ILogger<ShipStopNotices>>()));
+        services.TryAddSingleton(sp => new ShipFlow(
+            sp.GetRequiredService<ISequencerRunStore>(),
+            sp.GetRequiredService<IShipWatchStore>(),
+            sp.GetRequiredService<IFactoryAutonomy>(),
+            sp.GetRequiredService<IRunRecords>(),
+            sp.GetRequiredService<IRunWorkspace>(),
+            sp.GetRequiredService<IStandInReviewer>(),
+            sp.GetRequiredService<IShipPullRequests>(),
+            sp.GetRequiredService<IShipSessionQueue>(),
+            sp.GetRequiredService<IShipNotices>(),
+            sp.GetService<TimeProvider>()));
+        services.TryAddSingleton(sp => new ShipWatchTimer(
+            sp.GetRequiredService<ShipFlow>(),
+            sp.GetService<IAppFeatureSettings>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<ShipWatchTimer>>()));
 
         return services;
     }

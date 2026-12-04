@@ -60,6 +60,11 @@ public static class GitHubRegistration
         // autonomy level depends on (local ADR 0079 §3).
         services.AddSingleton<IGitHubDefaultBranchSafeguardsClient>(sp => new GitHubDefaultBranchSafeguardsClient(
             sp.GetRequiredService<ResolvingGitHubTransport>()));
+        // Who said something on a pull request and when, and what they may do in the
+        // repository: Repositories' trusted review activity, which a ship flow reads (local
+        // ADR 0079 §6). Never the words.
+        services.AddSingleton<IGitHubReviewActivityClient>(sp => new GitHubReviewActivityClient(
+            sp.GetRequiredService<ResolvingGitHubTransport>()));
         // What a branch changed: against its base, and commit by commit. Read
         // when somebody reviews the branch, and never cached on disk.
         services.AddSingleton<IGitHubBranchComparison>(sp => new GitHubBranchComparison(

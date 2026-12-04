@@ -98,6 +98,16 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
         }
     }
 
+    /// <summary>The branch <paramref name="worktree"/> has checked out — the head a run's pull
+    /// request is opened from — or null when detached or unreadable.</summary>
+    public async Task<string?> ReadHeadBranchAsync(string worktree, CancellationToken cancellationToken = default)
+    {
+        if (!Directory.Exists(worktree)) return null;
+
+        var branch = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "HEAD"], cancellationToken).ConfigureAwait(false);
+        return branch.ExitCode == 0 ? Empty(branch.Output.Trim()) : null;
+    }
+
     private static void Add(SortedSet<string> paths, string path)
     {
         var trimmed = path.Replace('\\', '/');

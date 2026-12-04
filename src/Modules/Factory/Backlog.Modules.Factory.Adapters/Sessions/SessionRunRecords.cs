@@ -19,7 +19,10 @@ public sealed class SessionRunRecords(IDeliverySurfaceLifecycle surface) : IRunR
             ? new RunApproval(held.Decision, held.Note, held.DecidedAt, held.Choice, held.FollowUpEntryId)
             : null;
 
-        return new RunRecord([.. run.Stages.Select(stage => stage.Name)], run.ChangeKind, approval);
+        return new RunRecord([.. run.Stages.Select(stage => stage.Name)], run.ChangeKind, approval)
+        {
+            LinkUrls = [.. run.Stages.SelectMany(stage => stage.Links).Select(link => link.Url).OfType<string>()],
+        };
     }
 
     /// <inheritdoc />
