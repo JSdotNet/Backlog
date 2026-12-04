@@ -1,5 +1,7 @@
 using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.DomainModels;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.Features.MoveToList;
 
@@ -22,13 +24,23 @@ public sealed class MoveToListCommandHandler(IInboxItemRepository items, IInboxO
         if (command.ListId is { } listId)
         {
             var lists = await organizer.ListListsAsync(cancellationToken).ConfigureAwait(false);
-            if (lists.All(list => list.Id != listId)) return Result.Failure(InboxErrors.ListNotFound);
+            if (!ItemsFiledOnlyInExistingLists.Check((lists, listId))) return Result.Failure(InboxErrors.ListNotFound);
         }
 
-        item.MoveToList(command.ListId);
+        _ = item.MoveToList(command.ListId);
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// An item is filed only in a list that exists (local ADR 0079), from the Inbox List chapter
+    /// of <c>.devbook/domain/inbox/domain.invariants.md</c>: no foreign key holds it, so this does.
+    /// </summary>
+    public static readonly Guard<(IReadOnlyList<InboxList> Lists, Guid ListId)> ItemsFiledOnlyInExistingLists =
+        Rule.Guard<(IReadOnlyList<InboxList> Lists, Guid ListId)>(
+            "inbox.list.items-filed-only-in-existing-lists",
+            filing => filing.Lists.Any(list => list.Id == filing.ListId),
+            "That list no longer exists.");
 }

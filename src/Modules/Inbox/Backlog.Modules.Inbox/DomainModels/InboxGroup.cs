@@ -1,4 +1,5 @@
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Inbox.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Inbox.DomainModels;
 
@@ -8,7 +9,7 @@ namespace Backlog.Modules.Inbox.DomainModels;
 /// moves the lists out and then removes the group, because no FK enforces the
 /// relationship and none should — SQLite leaves FK enforcement off by default.
 /// </summary>
-public sealed class InboxGroup : IAggregateRoot
+public sealed class InboxGroup : AggregateRoot<Guid>
 {
     public static InboxGroup Create(string name, int order, DateTimeOffset now) =>
         new(Guid.CreateVersion7(), name, order, createdAt: now);
@@ -16,15 +17,15 @@ public sealed class InboxGroup : IAggregateRoot
     /// <summary>Full constructor, also used by storage to rehydrate a persisted
     /// group; storage calls <see cref="LoadStamps"/> last.</summary>
     public InboxGroup(Guid id, string name, int order, DateTimeOffset createdAt)
+        : base(id)
     {
-        Id = id;
-        Name = Clean(name);
+        if (!InboxGroupRules.Named.Check(name)) throw new ArgumentException("A group needs a name.", nameof(name));
+
+        Name = name.Trim();
         Order = order;
         CreatedAt = createdAt;
         UpdatedAt = createdAt;
     }
-
-    public Guid Id { get; }
 
     public string Name { get; private set; }
 
@@ -34,26 +35,28 @@ public sealed class InboxGroup : IAggregateRoot
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public void Rename(string name)
+    /// <summary>Renames the group, trimmed; a blank name is refused
+    /// (<see cref="InboxGroupRules.Named"/>).</summary>
+    public Result Rename(string name)
     {
-        Name = Clean(name);
+        if (InboxGroupRules.Named.Enforce(name) is Error refused) return refused;
+
+        Name = (name ?? string.Empty).Trim();
         Touch();
+        return Result.Success();
     }
 
-    public void SetOrder(int order)
+    public Result SetOrder(int order)
     {
         Order = order;
         Touch();
+        return Result.Success();
     }
 
-    public void LoadStamps(DateTimeOffset updatedAt) => UpdatedAt = updatedAt;
-
-    private static string Clean(string name)
+    public Result LoadStamps(DateTimeOffset updatedAt)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("A group needs a name.", nameof(name));
-
-        return name.Trim();
+        UpdatedAt = updatedAt;
+        return Result.Success();
     }
 
     private void Touch() => UpdatedAt = DateTimeOffset.UtcNow;

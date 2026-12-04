@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.DomainModels;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.Services;
 
@@ -41,6 +42,29 @@ internal static partial class InboxClassifier
     /// names every other kind a reference kind.</summary>
     private static readonly HashSet<ContentKind> OwnKinds = [ContentKind.Text, ContentKind.Code, ContentKind.Voice];
 
+    // The rules Classification holds its suggestions to (local ADR 0079), from the
+    // Classification chapter of .devbook/domain/inbox/domain.invariants.md.
+
+    /// <summary>A routed or archived item is offered nothing: the guard allows suggesting only for an open item.</summary>
+    public static readonly Guard<InboxItem> DecidedItemOfferedNothing = Rule.Guard<InboxItem>(
+        "inbox.classification.decided-item-offered-nothing",
+        item => item.IsOpen && !item.IsRouted,
+        "A routed or archived item is offered nothing.");
+
+    /// <summary>A suggestion whose key the item records as turned down is not offered again, whatever proposes it.</summary>
+    public static readonly Guard<(InboxItem Item, string Key)> DismissedIsNeverOfferedAgain =
+        Rule.Guard<(InboxItem Item, string Key)>(
+            "inbox.classification.dismissed-is-never-offered-again",
+            offer => !offer.Item.IsSuggestionDismissed(offer.Key),
+            offer => $"The reader turned {offer.Key} down for this item.");
+
+    /// <summary>A tag the item carries, or a repository it is assigned, is not suggested.</summary>
+    public static readonly Guard<(IEnumerable<string> Carried, string Name)> CarriedIsNotSuggested =
+        Rule.Guard<(IEnumerable<string> Carried, string Name)>(
+            "inbox.classification.carried-is-not-suggested",
+            offer => !offer.Carried.Contains(offer.Name, StringComparer.OrdinalIgnoreCase),
+            offer => $"The item already carries {offer.Name}.");
+
     public static string TagKey(string tag) => "tag:" + tag.Trim().TrimStart('#').ToLowerInvariant();
 
     public static string RepositoryKey(string repoId) => "repository:" + repoId.Trim().ToLowerInvariant();
@@ -60,7 +84,7 @@ internal static partial class InboxClassifier
         ArgumentNullException.ThrowIfNull(backlogTags);
         ArgumentNullException.ThrowIfNull(rules);
 
-        if (!item.IsOpen || item.IsRouted) return [];
+        if (!DecidedItemOfferedNothing.Check(item)) return [];
 
         return Suggest(item, InboxTagVocabulary.From(backlogTags), rules);
     }
@@ -77,7 +101,7 @@ internal static partial class InboxClassifier
         ArgumentNullException.ThrowIfNull(vocabulary);
         ArgumentNullException.ThrowIfNull(rules);
 
-        if (!item.IsOpen || item.IsRouted) return [];
+        if (!DecidedItemOfferedNothing.Check(item)) return [];
 
         var suggestions = new List<InboxSuggestionDto>();
         suggestions.AddRange(Tags(item, vocabulary));
@@ -117,10 +141,10 @@ internal static partial class InboxClassifier
         void Offer(string name, string reason)
         {
             if (name.Length == 0 || !offered.Add(name)) return;
-            if (item.Tags.Any(tag => string.Equals(tag.Name, name, StringComparison.OrdinalIgnoreCase))) return;
+            if (!CarriedIsNotSuggested.Check((item.Tags.Select(tag => tag.Name), name))) return;
 
             var key = TagKey(name);
-            if (item.IsSuggestionDismissed(key)) return;
+            if (!DismissedIsNeverOfferedAgain.Check((item, key))) return;
 
             results.Add(new InboxSuggestionDto(key, InboxSuggestionKind.Tag, name, reason));
         }
@@ -142,11 +166,11 @@ internal static partial class InboxClassifier
         foreach (var rule in rules)
         {
             if (!Matches(rule, item)) continue;
-            if (item.RepoIds.Any(id => string.Equals(id, rule.Repository, StringComparison.OrdinalIgnoreCase))) continue;
+            if (!CarriedIsNotSuggested.Check((item.RepoIds, rule.Repository))) continue;
             if (!offered.Add(rule.Repository)) continue;
 
             var key = RepositoryKey(rule.Repository);
-            if (item.IsSuggestionDismissed(key)) continue;
+            if (!DismissedIsNeverOfferedAgain.Check((item, key))) continue;
 
             yield return new InboxSuggestionDto(key, InboxSuggestionKind.Repository, rule.Repository, $"Your rule {rule}.");
         }
@@ -173,7 +197,7 @@ internal static partial class InboxClassifier
     {
         var (domain, reason) = DestinationFor(item);
         var key = DestinationKey(domain);
-        if (item.IsSuggestionDismissed(key)) return null;
+        if (!DismissedIsNeverOfferedAgain.Check((item, key))) return null;
 
         return new InboxSuggestionDto(key, InboxSuggestionKind.Destination, InboxEnumMap.ToWire(domain), reason);
     }
