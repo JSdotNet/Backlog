@@ -1,0 +1,39 @@
+using System.Text.Json.Nodes;
+
+namespace Backlog.Modules.Sessions.Abstractions;
+
+/// <summary>
+/// What pinning a run on a sequencer's configuration answered (local ADR 0079 §1): the pinned
+/// version, lane, target branch and level with the run's first step, or the refusal that kept it
+/// from starting on one.
+/// </summary>
+/// <param name="Answer">The pinned facts and the first step, verbatim, or null on a refusal.</param>
+/// <param name="Refusal">Why the run could not start on the configuration, or null.</param>
+public sealed record DeliveryRunSequenced(JsonObject? Answer, string? Refusal);
+
+/// <summary>
+/// The other half of <c>start_run</c> when a flow starts on a <c>delivery.sequencer@1</c>
+/// configuration (devbook's engine contract, <b>The Sequencer</b>): the surface records the run,
+/// and this pins it on the configuration. Declared here, where <c>start_run</c> is served, and
+/// answered by the context that keeps the configurations — Sessions never reads one.
+/// </summary>
+public interface IDeliveryRunSequencer
+{
+    /// <summary>
+    /// Pins <paramref name="runId"/> on <paramref name="configuration"/>, or answers what it
+    /// pinned before for a run that reattached. Null when sequencing is switched off, on which
+    /// the run is recorded and follows the built-in order.
+    /// </summary>
+    /// <param name="worktree">The worktree the run works in.</param>
+    /// <param name="runId">The run <c>start_run</c> recorded.</param>
+    /// <param name="repository">The repository as <c>owner/name</c>, where the caller sent one.</param>
+    /// <param name="configuration">The configuration <c>get_configuration</c> answered.</param>
+    /// <param name="entryId">The Backlog entry the run works, or null.</param>
+    Task<DeliveryRunSequenced?> StartAsync(
+        string worktree,
+        string runId,
+        string? repository,
+        string configuration,
+        Guid? entryId,
+        CancellationToken cancellationToken = default);
+}

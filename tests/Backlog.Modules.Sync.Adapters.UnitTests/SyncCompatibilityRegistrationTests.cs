@@ -3,6 +3,7 @@ using System.Net;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.Extensions;
+using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sync.Abstractions;
@@ -38,6 +39,7 @@ public sealed class SyncCompatibilityRegistrationTests
     [InlineData(nameof(SessionSyncClient))]
     [InlineData(nameof(AnnotationSyncClient))]
     [InlineData(nameof(DevbookSubjectSyncClient))]
+    [InlineData(nameof(FactoryConfigurationSyncClient))]
     [InlineData(nameof(KnowledgeEventSyncClient))]
     public async Task A_sync_client_sends_nothing_to_a_newer_service(string client)
     {
@@ -137,6 +139,7 @@ public sealed class SyncCompatibilityRegistrationTests
             services.AddSessionSyncClient(SyncAddress);
             services.AddAnnotationSyncClient(SyncAddress);
             services.AddDevbookSubjectSyncClient(SyncAddress);
+            services.AddFactoryConfigurationSyncClient(SyncAddress);
             services.AddKnowledgeEventSyncClient(SyncAddress);
             services.AddHttpClient(HostDataClient, http => http.BaseAddress = SyncAddress).AddSyncPipeline();
 
@@ -149,6 +152,7 @@ public sealed class SyncCompatibilityRegistrationTests
                 nameof(SessionSyncClient),
                 nameof(AnnotationSyncClient),
                 nameof(DevbookSubjectSyncClient),
+                nameof(FactoryConfigurationSyncClient),
                 nameof(KnowledgeEventSyncClient),
                 HostDataClient
             })
@@ -167,6 +171,7 @@ public sealed class SyncCompatibilityRegistrationTests
             nameof(SessionSyncClient) => Outcome(await Provider.GetRequiredService<SessionSyncClient>().PushAsync([], Cancellation)),
             nameof(AnnotationSyncClient) => Outcome(await Provider.GetRequiredService<AnnotationSyncClient>().PushAsync([], Cancellation)),
             nameof(DevbookSubjectSyncClient) => Outcome(await Provider.GetRequiredService<DevbookSubjectSyncClient>().PushAsync([], Cancellation)),
+            nameof(FactoryConfigurationSyncClient) => Outcome(await Provider.GetRequiredService<FactoryConfigurationSyncClient>().PushAsync([], Cancellation)),
             nameof(KnowledgeEventSyncClient) => Outcome(await Provider.GetRequiredService<KnowledgeEventSyncClient>().PushAsync([], Cancellation)),
             _ => throw new ArgumentOutOfRangeException(nameof(client), client, null)
         };

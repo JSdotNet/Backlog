@@ -1,5 +1,6 @@
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
+using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
@@ -588,6 +589,66 @@ public static class SyncClientRegistration
         services.TryAddTransient<DevbookSubjectSyncSession>();
 
         services.TryAddSingleton<DevbookSubjectSyncWorker>();
+
+        return services;
+    }
+
+    /// <summary>Where <see cref="AddFactoryConfigurationSyncStore"/> puts this device's
+    /// factory configuration replication progress inside the folder it is given.</summary>
+    private const string FactoryConfigurationSyncStateFileName = "factory-configuration-sync-state.json";
+
+    /// <summary>
+    /// The one file factory configuration replication keeps (local ADR 0079 §1), inside
+    /// <paramref name="folderPath"/> — the per-installation folder the other feeds' progress
+    /// sits in. One file, because the configurations themselves live in the Factory store the
+    /// host composes. <c>TryAdd</c>, so a host or a test that chose its store keeps it.
+    /// </summary>
+    public static IServiceCollection AddFactoryConfigurationSyncStore(this IServiceCollection services, string folderPath)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentException.ThrowIfNullOrWhiteSpace(folderPath);
+
+        services.TryAddSingleton<IFactoryConfigurationSyncStateStore>(
+            _ => new FileFactoryConfigurationSyncStateStore(Path.Combine(folderPath, FactoryConfigurationSyncStateFileName)));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds factory configuration replication (local ADR 0079 §1) on top of
+    /// <see cref="AddSyncClient"/>: the replica client, the merge, the exchange and the loop
+    /// that runs it.
+    /// <para>
+    /// Opt-in on <see cref="AddDevbookSubjectSyncClient(IServiceCollection, Uri)"/>'s terms:
+    /// it takes an <see cref="IFactoryConfigurationReplication"/>, which the Factory module's
+    /// adapters compose over the desktop's Factory store, and an
+    /// <see cref="IFactoryConfigurationSyncStateStore"/>, which
+    /// <see cref="AddFactoryConfigurationSyncStore"/> supplies. The loop is a singleton with a
+    /// timer inside it, so a head that calls this resolves
+    /// <see cref="FactoryConfigurationSyncWorker"/> once after <c>Build()</c>.
+    /// </para>
+    /// </summary>
+    public static IServiceCollection AddFactoryConfigurationSyncClient(this IServiceCollection services, Uri baseAddress)
+    {
+        ArgumentNullException.ThrowIfNull(baseAddress);
+        return services.AddFactoryConfigurationSyncClient(_ => baseAddress);
+    }
+
+    /// <summary>The per-client-address form of <see cref="AddFactoryConfigurationSyncClient(IServiceCollection, Uri)"/>;
+    /// pass the same callback <see cref="AddSyncClient(IServiceCollection, Func{IServiceProvider, Uri})"/> got.</summary>
+    public static IServiceCollection AddFactoryConfigurationSyncClient(this IServiceCollection services, Func<IServiceProvider, Uri> baseAddress)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(baseAddress);
+
+        services.AddHttpClient<FactoryConfigurationSyncClient>((sp, client) => client.BaseAddress = baseAddress(sp))
+            .AddSyncPipeline()
+            .WithReplicationPipeline();
+
+        services.TryAddTransient<FactoryConfigurationReplicaMerge>();
+        services.TryAddTransient<FactoryConfigurationSyncSession>();
+
+        services.TryAddSingleton<FactoryConfigurationSyncWorker>();
 
         return services;
     }

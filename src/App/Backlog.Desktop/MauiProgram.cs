@@ -396,6 +396,9 @@ public static partial class MauiProgram
         // And devbook subject state's loop, the annotations' sibling, on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker>();
 
+        // And factory configuration replication's loop (local ADR 0079 §1), on the same terms.
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker>();
+
         // And knowledge event replication's loop (local ADR 0050 §2), on the same terms.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker>();
 
@@ -452,6 +455,15 @@ public static partial class MauiProgram
         // And the run subject watch: an open Personal Validation question closes once its run's
         // pull request merged or closed, or its sessions are all archived, while the app runs.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
+
+        // And the ship flow's watch (local ADR 0079 §6): behind the factory flag, a run at Dark
+        // that opened its pull request has its failing checks, stale branch and trusted review
+        // comments queued as ship session requests, within its limits.
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+
+        // And the parked-run watch: a run parked on a fact gate is resumed by a queued session
+        // request once its fact clears (local ADR 0079 §6), while the app runs.
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
 
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.

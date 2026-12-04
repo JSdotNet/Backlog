@@ -96,13 +96,15 @@ public sealed partial class SessionRequestCompletion : IDisposable
 
     /// <summary>Whether the person finished <paramref name="request"/>'s work: its entry,
     /// or every entry of its plan — the entries an import filed under the plan, and those
-    /// carrying its tag with no import of their own, as <c>get_plan_items</c> reads them.</summary>
+    /// carrying its tag with no import of their own, as <c>get_plan_items</c> reads them. A
+    /// ship request is finished with its run's entry, which reads Done once the pull request
+    /// merged (local ADR 0079 §6).</summary>
     public static bool IsFinished(SessionRequest request, IReadOnlyList<TaskItemDto> entries)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(entries);
 
-        if (request.Kind == SessionRequestKind.Entry)
+        if (request.Kind is SessionRequestKind.Entry or SessionRequestKind.Ship)
         {
             return entries.FirstOrDefault(entry => entry.Id == request.EntryId) is { } entry && IsClosed(entry);
         }

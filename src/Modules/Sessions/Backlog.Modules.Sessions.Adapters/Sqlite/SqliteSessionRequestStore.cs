@@ -35,7 +35,8 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 public sealed class SqliteSessionRequestStore : ISessionRequestStore
 {
     private const string Columns =
-        "id, kind, entry_id, plan_tag, repository, clone_folder, state, claimed_by, lease_ends_at, session_id, created_at, rank";
+        "id, kind, entry_id, plan_tag, repository, clone_folder, state, claimed_by, lease_ends_at, session_id, created_at, rank, "
+        + "ship_block, ship_pull_request, ship_head";
 
     private readonly string _databasePath;
     private readonly TimeProvider _clock;
@@ -302,7 +303,10 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
                 Instant(Text(reader, 8)),
                 Text(reader, 9),
                 Instant(reader.GetString(10))!.Value,
-                reader.IsDBNull(11) ? null : reader.GetInt32(11)));
+                reader.IsDBNull(11) ? null : reader.GetInt32(11),
+                Text(reader, 12) is { } block && !reader.IsDBNull(13) && Text(reader, 14) is { } head
+                    ? new ShipRequestTarget(block, reader.GetInt32(13), head)
+                    : null));
         }
 
         return requests;
@@ -320,7 +324,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
             $"""
             INSERT OR REPLACE INTO session_requests ({Columns})
             VALUES ($id, $kind, $entry_id, $plan_tag, $repository, $clone_folder, $state, $claimed_by,
-                    $lease_ends_at, $session_id, $created_at, $rank);
+                    $lease_ends_at, $session_id, $created_at, $rank, $ship_block, $ship_pull_request, $ship_head);
             """;
 
         command.Parameters.AddWithValue("$id", request.Id.ToString("D"));
@@ -335,6 +339,9 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         command.Parameters.AddWithValue("$session_id", (object?)request.SessionId ?? DBNull.Value);
         command.Parameters.AddWithValue("$created_at", Text(request.CreatedAt)!);
         command.Parameters.AddWithValue("$rank", (object?)request.Rank ?? DBNull.Value);
+        command.Parameters.AddWithValue("$ship_block", (object?)request.Ship?.Block ?? DBNull.Value);
+        command.Parameters.AddWithValue("$ship_pull_request", (object?)request.Ship?.PullRequest ?? DBNull.Value);
+        command.Parameters.AddWithValue("$ship_head", (object?)request.Ship?.Head ?? DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -385,6 +392,12 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         columns:
         [
             new("session_requests", "rank", "INTEGER NULL"),
+            // What a ship request names (local ADR 0079 §6): its block, pull request and head.
+            // Null on every other kind; a build from before them leaves a Ship row out, as it
+            // does any kind it cannot read.
+            new("session_requests", "ship_block", "TEXT NULL"),
+            new("session_requests", "ship_pull_request", "INTEGER NULL"),
+            new("session_requests", "ship_head", "TEXT NULL"),
         ],
         afterColumns:
         [

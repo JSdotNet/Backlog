@@ -1,0 +1,176 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text;
+using Backlog.Modules.Factory.Autonomy;
+using Backlog.Modules.Factory.Sequencing;
+
+namespace Backlog.Modules.Factory.Adapters.Git;
+
+/// <summary>What one git call printed, and how it ended.</summary>
+/// <param name="ExitCode">git's exit code; non-zero for a failure or a git that could not start.</param>
+/// <param name="Output">What it printed on standard output.</param>
+public sealed record GitOutput(int ExitCode, string Output);
+
+/// <summary>
+/// What the Factory reads from a run's worktree (local ADR 0079 §1 and §3), through git and the
+/// file system: the target branch — the checked-out branch's upstream, the branch Update Base
+/// brought the work level with — the repository's default branch, the paths the change touches,
+/// and the committed ceiling in <c>.devbook/config.json</c>. Every read that fails answers
+/// unknown, which makes a gate apply.
+/// </summary>
+/// <param name="git">Runs git with the given arguments; a test passes its own.</param>
+public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToken, Task<GitOutput>>? git = null) : IRunWorkspace
+{
+    private readonly Func<IReadOnlyList<string>, CancellationToken, Task<GitOutput>> _git = git ?? RunGitAsync;
+
+    /// <inheritdoc />
+    public async Task<RunBranches> ReadBranchesAsync(string worktree, CancellationToken cancellationToken = default)
+    {
+        if (!Directory.Exists(worktree)) return RunBranches.Unknown;
+
+        var branch = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "HEAD"], cancellationToken).ConfigureAwait(false);
+        var upstream = await _git(["-C", worktree, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], cancellationToken).ConfigureAwait(false);
+        var head = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], cancellationToken).ConfigureAwait(false);
+
+        var current = branch.ExitCode == 0 ? branch.Output.Trim() : null;
+        var target = upstream.ExitCode == 0 ? WithoutRemote(upstream.Output.Trim()) : null;
+
+        // A branch pushed to its own name tracks itself, which says nothing about where it merges.
+        if (target is not null && string.Equals(target, current, StringComparison.Ordinal)) target = null;
+
+        var defaultBranch = head.ExitCode == 0 ? WithoutRemote(head.Output.Trim()) : null;
+
+        return new RunBranches(Empty(target), Empty(defaultBranch));
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<string>?> ReadChangedPathsAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default)
+    {
+        if (targetBranch is null || !Directory.Exists(worktree)) return null;
+
+        // -z everywhere: paths come back raw, never quoted or octal-escaped.
+        var committed = await _git(["-C", worktree, "diff", "--name-status", "-z", "-M", $"origin/{targetBranch}...HEAD"], cancellationToken).ConfigureAwait(false);
+        if (committed.ExitCode != 0)
+        {
+            committed = await _git(["-C", worktree, "diff", "--name-status", "-z", "-M", $"{targetBranch}...HEAD"], cancellationToken).ConfigureAwait(false);
+        }
+
+        var working = await _git(["-C", worktree, "status", "--porcelain=v1", "-z", "--untracked-files=all"], cancellationToken).ConfigureAwait(false);
+
+        if (committed.ExitCode != 0 || working.ExitCode != 0) return null;
+
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+
+        // name-status -z: "M\0path\0", or "R100\0old\0new\0" — both names of a rename count.
+        var diff = Fields(committed.Output);
+        for (var i = 0; i < diff.Length; i++)
+        {
+            var renamed = diff[i].Length > 0 && diff[i][0] is 'R' or 'C';
+            if (++i < diff.Length) Add(paths, diff[i]);
+            if (renamed && ++i < diff.Length) Add(paths, diff[i]);
+        }
+
+        // porcelain v1 -z: "XY path\0", or "XY new\0old\0" for a rename or copy.
+        var status = Fields(working.Output);
+        for (var i = 0; i < status.Length; i++)
+        {
+            var entry = status[i];
+            if (entry.Length < 4) continue;
+
+            Add(paths, entry[3..]);
+            if ((entry[0] is 'R' or 'C' || entry[1] is 'R' or 'C') && ++i < status.Length) Add(paths, status[i]);
+        }
+
+        return [.. paths];
+    }
+
+    /// <inheritdoc />
+    public async Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var path = Path.Combine(worktree, AutonomyLevels.ConfigPath);
+            return File.Exists(path) ? await File.ReadAllTextAsync(path, cancellationToken).ConfigureAwait(false) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The branch <paramref name="worktree"/> has checked out — the head a run's pull
+    /// request is opened from — or null when detached or unreadable.</summary>
+    public async Task<string?> ReadHeadBranchAsync(string worktree, CancellationToken cancellationToken = default)
+    {
+        if (!Directory.Exists(worktree)) return null;
+
+        var branch = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "HEAD"], cancellationToken).ConfigureAwait(false);
+        return branch.ExitCode == 0 ? Empty(branch.Output.Trim()) : null;
+    }
+
+    private static void Add(SortedSet<string> paths, string path)
+    {
+        var trimmed = path.Replace('\\', '/');
+        if (trimmed.Length > 0) paths.Add(trimmed);
+    }
+
+    private static string[] Fields(string output) => output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary><c>origin/plan/x</c> reads <c>plan/x</c>: the first segment is the remote.</summary>
+    private static string? WithoutRemote(string reference)
+    {
+        var slash = reference.IndexOf('/', StringComparison.Ordinal);
+        return slash > 0 && slash < reference.Length - 1 ? reference[(slash + 1)..] : null;
+    }
+
+    private static string? Empty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static async Task<GitOutput> RunGitAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo("git")
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
+        };
+
+        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
+
+        try
+        {
+            using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("git could not be started.");
+
+            var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var error = process.StandardError.ReadToEndAsync(cancellationToken);
+
+            try
+            {
+                await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // A cancelled call leaves no git behind.
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception kill) when (kill is InvalidOperationException or Win32Exception or NotSupportedException)
+                {
+                    // It exited on its own meanwhile.
+                }
+
+                throw;
+            }
+
+            _ = await error.ConfigureAwait(false);
+            return new GitOutput(process.ExitCode, await output.ConfigureAwait(false));
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            return new GitOutput(1, string.Empty);
+        }
+    }
+}

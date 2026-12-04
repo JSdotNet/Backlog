@@ -84,7 +84,7 @@ public sealed record SessionsPayload(
 /// reads the same when <c>list_session_requests</c> answers it again.
 /// </summary>
 /// <param name="Id">The request's id: what the dispatcher claims and marks.</param>
-/// <param name="Kind"><c>entry</c> or <c>plan</c>.</param>
+/// <param name="Kind"><c>entry</c>, <c>plan</c> or <c>ship</c>.</param>
 /// <param name="EntryId">The entry an entry request runs; null on a plan request.</param>
 /// <param name="PlanTag">The plan a plan request runs, without its sigil; null on an
 /// entry request.</param>
@@ -100,6 +100,8 @@ public sealed record SessionsPayload(
 /// <param name="CreatedAt">When the person asked.</param>
 /// <param name="Brief">The line to start the session with, built by the server from the
 /// kind and the id alone. Passed on as it is; a dispatcher never writes its own.</param>
+/// <param name="Ship">What a ship request names — block, pull request, head — or null on
+/// any other kind.</param>
 public sealed record SessionRequestPayload(
     Guid Id,
     string Kind,
@@ -112,7 +114,8 @@ public sealed record SessionRequestPayload(
     DateTimeOffset? LeaseEndsAt,
     string? SessionId,
     DateTimeOffset CreatedAt,
-    string Brief)
+    string Brief,
+    SessionRequestShipPayload? Ship = null)
 {
     /// <summary>The request as it reads at <paramref name="now"/>.</summary>
     public static SessionRequestPayload From(SessionRequest request, DateTimeOffset now)
@@ -134,13 +137,22 @@ public sealed record SessionRequestPayload(
             claimed ? request.LeaseEndsAt : null,
             request.SessionId,
             request.CreatedAt,
-            SessionRequests.BriefFor(request));
+            SessionRequests.BriefFor(request),
+            request.Ship is { } ship ? new SessionRequestShipPayload(ship.Block, ship.PullRequest, ship.Head) : null);
     }
 
     /// <summary>A kind or state as the wire spells it: its member name, lower-cased.</summary>
     public static string WireName<TEnum>(TEnum value)
         where TEnum : struct, Enum => value.ToString().ToLowerInvariant();
 }
+
+/// <summary>What a <c>ship</c> request names (local ADR 0079 §6), for the dispatcher's
+/// session title: the brief already carries all three, and nothing else of the pull
+/// request.</summary>
+/// <param name="Block">The delivery block the brief runs.</param>
+/// <param name="PullRequest">The pull request's number.</param>
+/// <param name="Head">The head commit the event saw.</param>
+public sealed record SessionRequestShipPayload(string Block, int PullRequest, string Head);
 
 /// <summary>What <c>claim_session_request</c> answered.</summary>
 /// <param name="Claimed">Whether this dispatcher now holds the request under the
@@ -190,7 +202,14 @@ public sealed record SurfaceOpenedPayload(string Activation, string Answer);
 /// first stage and redoes work the run has already recorded as done.</param>
 /// <param name="SessionTitle">A title the host may set on the session, where the
 /// run has one to suggest, else null.</param>
-public sealed record RunStartedPayload(string RunId, bool Resumed, string? SessionTitle);
+public sealed record RunStartedPayload(string RunId, bool Resumed, string? SessionTitle)
+{
+    /// <summary>What the run was pinned on, when it started on a factory configuration: the
+    /// version, lane, target branch and level, and the first step (local ADR 0079 §1). Left out
+    /// of the answer for a run that follows the built-in order.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public System.Text.Json.Nodes.JsonObject? Sequencer { get; init; }
+}
 
 /// <summary>What <c>update_stage</c> answered.</summary>
 /// <param name="DoneCount">How many times this stage has completed. It

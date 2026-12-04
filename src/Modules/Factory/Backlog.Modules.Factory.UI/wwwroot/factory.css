@@ -1,0 +1,716 @@
+/* The Factory tab (Backlog.Modules.Factory.UI), served at
+   _content/Backlog.Modules.Factory.UI/factory.css. Every control is the library's and styled
+   there; this file lays out the tab around them: the header row, the map's shared start and
+   lanes with their steps, the Grid's table, and the panel for the selection. Tokens only, no
+   colour of its own: a gate the person answers wears the primary accent, one Backlog watches
+   the info tone, as the design draws them. */
+
+.factory-pane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    height: 100%;
+    min-height: 0;
+    padding: var(--spacing-lg);
+    overflow: auto;
+}
+
+.factory-pane__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm) var(--spacing-md);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.factory-pane__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-pane__repository,
+.factory-pane__version {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.factory-pane__version {
+    margin-left: auto;
+}
+
+.factory-validity {
+    border-radius: var(--border-radius-full);
+    padding: 0 var(--spacing-sm);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-validity--valid {
+    color: var(--color-success-text);
+    background: color-mix(in srgb, var(--color-success) 22%, var(--color-background));
+}
+
+.factory-validity--problems {
+    color: var(--color-error-text);
+    background: color-mix(in srgb, var(--color-error) 22%, var(--color-background));
+}
+
+.factory-problems__list {
+    margin: var(--spacing-xs) 0 0;
+    padding-left: var(--spacing-lg);
+}
+
+.factory-pane__body {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1;
+    min-height: 0;
+    gap: var(--spacing-md);
+}
+
+.factory-pane__main {
+    flex: 999 1 40rem;
+    min-width: 0;
+}
+
+/* --- The map ---------------------------------------------------------------- */
+
+.factory-map {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+.factory-start {
+    flex: 0 0 11rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--spacing-2xs);
+}
+
+.factory-start__arrow {
+    text-align: center;
+    color: var(--color-text-secondary);
+    line-height: 1;
+}
+
+.factory-decision {
+    height: 7rem;
+    padding: 0 var(--spacing-lg);
+    border: 0;
+    cursor: pointer;
+    color: var(--color-text-inverse);
+    background: var(--color-primary);
+    clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: var(--font-size-sm);
+}
+
+.factory-decision--selected {
+    background: var(--color-primary-light);
+}
+
+.factory-add:focus-visible,
+.factory-branch:focus-visible,
+.factory-card__pick:focus-visible,
+.factory-grid__step:focus-visible,
+.factory-lane__name:focus-visible,
+.factory-new-lane:focus-visible {
+    /* BaseClass replaces .btn, and with it the library's focus ring: drawn again here. */
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.factory-decision:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+    clip-path: none;
+}
+
+.factory-decision__text {
+    display: flex;
+    flex-direction: column;
+}
+
+.factory-lanes {
+    flex: 999 1 35rem;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.factory-lane-row {
+    display: flex;
+    align-items: stretch;
+}
+
+.factory-lane-row__trunk {
+    flex: 0 0 1.125rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.factory-lane-row__line {
+    flex: 1 1 0;
+    border-left: var(--border-width-2) solid transparent;
+}
+
+.factory-lane-row__line--on {
+    border-left-color: var(--color-primary);
+}
+
+.factory-lane-row__branch {
+    flex: 0 0 6.5rem;
+    display: flex;
+    align-items: center;
+}
+
+.factory-lane-row__stub {
+    flex: 1 1 0.375rem;
+    height: var(--border-width-2);
+    background: var(--color-primary);
+}
+
+.factory-branch {
+    flex: 0 1 auto;
+    min-height: 1.75rem;
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--border-radius-full);
+    color: var(--color-primary-light);
+    background: color-mix(in srgb, var(--color-primary) 18%, var(--color-background));
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+}
+
+.factory-lane {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: var(--spacing-2xs) 0;
+    padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-alt);
+}
+
+.factory-lane--current {
+    border-color: var(--color-border-strong);
+}
+
+.factory-lane__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.factory-lane__name {
+    padding: var(--spacing-2xs) 0;
+    border: 0;
+    color: var(--color-text-primary);
+    background: transparent;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+}
+
+.factory-lane__flow {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.factory-lane__steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.factory-lane__item {
+    display: flex;
+    align-items: center;
+}
+
+.factory-card {
+    width: 9rem;
+    min-height: 5.75rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2xs);
+    padding: var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
+}
+
+.factory-card--start {
+    width: auto;
+    min-height: 0;
+}
+
+.factory-card--you {
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 16%, var(--color-background));
+}
+
+.factory-card--fact {
+    border-color: var(--color-info);
+    background: color-mix(in srgb, var(--color-info) 16%, var(--color-background));
+}
+
+.factory-card--selected {
+    border: var(--border-width-2) solid var(--color-border-focus);
+}
+
+.factory-card__pick {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    padding: 0;
+    border: 0;
+    color: var(--color-text-primary);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.factory-card__who {
+    font-family: var(--font-family-mono, monospace);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+}
+
+.factory-card__name {
+    font-size: var(--font-size-sm);
+}
+
+.factory-card__note {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.factory-card__when {
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-xs);
+}
+
+/* The plus between two steps: a 44 px target with a narrow glyph. */
+.factory-add {
+    width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    color: var(--color-text-secondary);
+    background: transparent;
+    font-size: var(--font-size-lg);
+    cursor: pointer;
+}
+
+.factory-add--active {
+    color: var(--color-primary);
+    font-weight: var(--font-weight-bold, 700);
+}
+
+.factory-pair {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs);
+    border: var(--border-width-2) dashed var(--color-info);
+    border-radius: var(--border-radius-lg);
+}
+
+.factory-pair__label {
+    color: var(--color-text-link);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-pair__cards {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.factory-pair__link {
+    display: flex;
+    flex-direction: column;
+    color: var(--color-text-link);
+    font-size: var(--font-size-xs);
+    text-align: center;
+}
+
+.factory-new-lane {
+    align-self: flex-start;
+    min-height: 2.75rem;
+    margin: var(--spacing-2xs) 0 0 7.625rem;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border: var(--border-width) dashed var(--color-primary);
+    border-radius: var(--border-radius-lg);
+    color: var(--color-primary);
+    background: transparent;
+    cursor: pointer;
+}
+
+/* --- The grid --------------------------------------------------------------- */
+
+.factory-grid {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.factory-grid__scroll {
+    overflow-x: auto;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+}
+
+.factory-grid__table {
+    width: 100%;
+    min-width: 51rem;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+}
+
+.factory-grid__table th,
+.factory-grid__table td {
+    padding: var(--spacing-2xs) var(--spacing-xs);
+    text-align: left;
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.factory-grid__table thead th {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    background: var(--color-background-alt);
+}
+
+.factory-grid__row--you {
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-background));
+}
+
+.factory-grid__row--fact {
+    background: color-mix(in srgb, var(--color-info) 12%, var(--color-background));
+}
+
+.factory-grid__step {
+    padding: var(--spacing-2xs) 0;
+    border: 0;
+    color: var(--color-text-primary);
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.factory-grid__back,
+.factory-grid__hint {
+    color: var(--color-text-secondary);
+}
+
+.factory-grid__hint {
+    margin: 0;
+    font-size: var(--font-size-xs);
+}
+
+/* --- The panel -------------------------------------------------------------- */
+
+.factory-panel {
+    flex: 1 1 20rem;
+    max-width: 26rem;
+    min-width: 0;
+    padding: var(--spacing-md);
+    border-left: var(--border-width) solid var(--color-border);
+    background: var(--color-background-alt);
+}
+
+.factory-panel__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.factory-panel__context,
+.factory-panel__what,
+.factory-panel__hint,
+.factory-panel__owner,
+.factory-panel__gate-what {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.factory-panel__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-panel__label {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-panel__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.factory-panel__gates {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-xs);
+}
+
+.factory-panel__gates .btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    text-align: left;
+}
+
+/* --- Autonomy, target preview, Needs you, the bands and the figures ---------- */
+
+.factory-autonomy-button {
+    min-height: 2.25rem;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-primary);
+    background: transparent;
+    cursor: pointer;
+}
+
+.factory-autonomy-button--open {
+    border: var(--border-width-2) solid var(--color-primary);
+    background: var(--color-background-raised);
+}
+
+.factory-autonomy-button:focus-visible,
+.factory-needs__item:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.factory-pane__target {
+    flex: 0 1 12rem;
+    min-width: 8rem;
+}
+
+.factory-pane__preview {
+    color: var(--color-text-link);
+    font-size: var(--font-size-xs);
+}
+
+.factory-needs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-sm);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-raised);
+}
+
+.factory-needs__lead {
+    color: var(--color-text-link);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+}
+
+.factory-needs__none {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.factory-needs__item {
+    display: inline-flex;
+    gap: var(--spacing-xs);
+    align-items: baseline;
+    min-height: 2.25rem;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: 0;
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-primary);
+    background: var(--color-warning);
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.factory-needs__item-detail {
+    color: var(--color-text-secondary);
+}
+
+/* A gate the previewed target skips: dashed, and drawn as nobody's. */
+.factory-card--skipped {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+    background: var(--color-background-raised);
+}
+
+.factory-card--skipped .factory-card__name {
+    color: var(--color-text-secondary);
+}
+
+.factory-merge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    flex: 1 1 100%;
+    gap: var(--spacing-2xs) var(--spacing-md);
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: var(--border-width) solid var(--color-primary);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-raised);
+}
+
+.factory-merge__note,
+.factory-ship__note {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.factory-ship {
+    flex: 1 1 100%;
+    margin-top: var(--spacing-md);
+    padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-error-text);
+    border-radius: var(--border-radius-lg);
+}
+
+.factory-ship__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xs);
+}
+
+.factory-ship__title {
+    font-size: var(--font-size-base);
+}
+
+.factory-ship__steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.factory-ship__arrow {
+    padding: 0 var(--spacing-xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-lg);
+}
+
+.factory-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-md);
+}
+
+.factory-figure--unknown {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    font-size: var(--font-size-sm);
+}
+
+.factory-figure__caption {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.factory-panel__levels {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.factory-panel__handover {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: var(--spacing-2xs) var(--spacing-sm);
+    margin: 0;
+    font-size: var(--font-size-sm);
+}
+
+.factory-panel__handover dt {
+    color: var(--color-text-secondary);
+}
+
+.factory-panel__handover dd {
+    margin: 0;
+}
+
+.factory-panel__checks {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+}
+
+/* position: relative because each line carries an sr-only "met" or "missing". */
+.factory-check {
+    position: relative;
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.factory-check__mark {
+    font-weight: var(--font-weight-bold, 700);
+}
+
+.factory-check--met .factory-check__mark {
+    color: var(--color-success-text);
+}
+
+.factory-check--missing .factory-check__mark {
+    color: var(--color-error-text);
+}
+
+@media (max-width: 48rem) {
+    .factory-panel {
+        max-width: none;
+        border-left: 0;
+        border-top: var(--border-width) solid var(--color-border);
+    }
+
+    .factory-lane-row__branch {
+        flex-basis: 4.5rem;
+    }
+
+    .factory-new-lane {
+        margin-left: 0;
+    }
+}

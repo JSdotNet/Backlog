@@ -338,7 +338,7 @@ public class McpToolCreationTests
         // is a single application and it is either showing the pane or it is not,
         // which is why its schema asks for nothing but the caller's session id.
         Assert.Equal(["sessionId"], schemas["open_dashboard"]);
-        Assert.Equal(["worktree", "skillId", "title", "stages", "changeKind", "sessionId", "trigger", "schedule", "repo"], schemas["start_run"]);
+        Assert.Equal(["worktree", "skillId", "title", "stages", "changeKind", "sessionId", "trigger", "schedule", "repo", "configuration", "entryId"], schemas["start_run"]);
         Assert.Equal(["worktree", "runId", "prompt", "kind", "label", "sessionId"], schemas["record_prompt"]);
         Assert.Equal(
             ["worktree", "runId", "changeKind", "approval", "approvalNote", "model", "runContext", "sessionId"],
