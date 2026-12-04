@@ -1,25 +1,27 @@
 @page "/"
 @using System.Globalization
 @using Backlog.Mobile.UI.Tasks
+@using AgendaTime = Backlog.Modules.Work.Abstractions.Tasks.AgendaTime
 @inject TaskViewProjection View
 @inject TaskEdits Edits
 @inject DeviceOutbox Outbox
 @inject SyncStatusTracker Status
 @inject AppLifecycle Lifecycle
 @inject TimeProvider Clock
+@inject ISpeechTranscriber Speech
 @implements IDisposable
 
 @*
-    Today: the day at a glance, and what the app opens on. Today's My Day split
-    the way .devbook/domain/work/features.md#my-day splits it — the task on now
-    (or next), then Agenda, Anytime today and Done today — under a line saying
-    how far through it the person is. The plans in today's My Day come first, one
-    line each — name, done of total and run state, never their entries (local ADR
-    0072 §8).
+    Today: the day at a glance, and what the app opens on. Today's My Day as one list
+    with no headings — the plans in it first, one line each with done of total and run
+    state and never their entries (local ADR 0072 §8), then the open tasks, timed ones
+    by their start and the untimed after them in My Day order — under a line saying how
+    far through it the person is. Done today stays its own group below.
 
-    Each row ticks itself off and back on through TaskEdits, and opens the task's
-    own page. Nothing else about a task is changed here. Adding is the capture
-    button's, which opens the capture sheet over this screen.
+    Each row ticks itself off and back on through TaskEdits, and opens the task's own
+    page, where a timed task also offers Focus. Adding is the field that closes the open
+    list: Enter adds the words as a task for today, and a time in them ("Call Kim at
+    3pm") becomes its agenda time. Nothing floats over the list.
 *@
 
 <PageTitle>Today</PageTitle>
@@ -55,7 +57,7 @@
 @if (plan.Total == 0 && plans.Count == 0)
 {
     <EmptyState Title="Nothing picked for today"
-                Description="Pick tasks for today on the desktop, or add one with the capture button."
+                Description="Pick tasks for today on the desktop, or add one below."
                 TestId="tasks-empty" />
 }
 else
@@ -65,48 +67,76 @@ else
         <DayProgress Done="plan.Done.Count" Total="plan.Total" CssClass="today__progress" TestId="today-progress" />
     }
 
-    @PlansToday(plans)
-
-    @if (plan.Card is { } card)
+    @if (plans.Count > 0 || plan.Open.Count > 0)
     {
-        var steps = Steps(card.Task.Task);
+        <ul class="today__list today__open" aria-label="Open today" data-testid="today-open">
+            @foreach (var line in plans)
+            {
+                @PlanLine(line)
+            }
+            @foreach (var row in plan.Open)
+            {
+                @TaskItem(row)
+            }
+        </ul>
+    }
+}
 
-        <NowCard Kicker="@CardKicker(card)" Current="card.IsNow" Title="@card.Task.Task.Title"
-                 NextStep="@NextStep(steps)" StepsDone="@DoneCount(steps)" StepsTotal="@steps.Count"
-                 DetailsHref="@TaskHref(card.Task.Id)" FocusHref="@($"{TaskHref(card.Task.Id)}/focus")"
-                 CssClass="today__card" TestId="today-card" />
+    <div class="today-add" data-testid="today-add">
+        <span class="today-add__ring" aria-hidden="true"></span>
+        <TextField Id="@AddFieldId" Bare="true" InputCssClass="today-add__input"
+                   AriaLabel="Add a task for today" Placeholder="Add a task, like 'Call Kim at 3pm'"
+                   @bind-Value="_newText" @onkeydown="AddKeyAsync"
+                   enterkeyhint="done" autocomplete="off" TestId="today-add-field" />
+        @if (_speechSupported == true)
+        {
+            <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync"
+                          AriaLabel="@(_listening ? "Stop dictating" : "Dictate a task")"
+                          Title="@(_listening ? "Stop dictating" : "Dictate a task")"
+                          CssClass="today-add__dictate" TestId="today-add-dictate">
+                <MicIcon Size="16" />
+            </ToggleButton>
+        }
+    </div>
+
+    @if (_addStatus is not null)
+    {
+        <Alert Message="@_addStatus" Role="status" BaseClass="today-add__status" TestId="today-add-status" />
     }
 
-    @Group("Agenda", "agenda", plan.Agenda)
-    @Group("Anytime today", "anytime", plan.Anytime)
     @Group("Done today", "done", plan.Done)
-}
 </div>
 
-<a class="today__capture" href="capture" aria-label="Capture" data-testid="today-capture">
-    <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4"
-         stroke-linecap="round" aria-hidden="true" focusable="false">
-        <path d="M12 5v14M5 12h14" />
-    </svg>
-</a>
-
 @code {
+    /// <summary>The quick-add field's element id.</summary>
+    internal const string AddFieldId = "today-add-field";
+
     private string? _pullNotice;
     private bool _refreshing;
     private ITimer? _tick;
+    private bool _disposed;
+
+    private string _newText = string.Empty;
+    private bool _adding;
+    private string? _addStatus;
+
+    private bool? _speechSupported;
+    private bool _listening;
+    private DictationSession? _dictation;
+
+    private DictationSession Dictation => _dictation ??= new DictationSession(Speech);
 
     /// <summary>Read afresh each render, so a pick that lapsed at midnight is gone
-    /// and the card moves on when a block ends, without anything having to notice.</summary>
+    /// without anything having to notice.</summary>
     private TodayPlan Plan
     {
         get
         {
-            var now = Clock.GetLocalNow();
             var today = View.Today;
 
             // Read on today, so a task carried over from an earlier day shows no
-            // slot — it sits in Anytime today (.devbook/arc42/adr/0032, §5).
-            return TodayPlan.For(View.Day(today), today, TimeOnly.FromDateTime(now.DateTime));
+            // slot — it sits among the untimed tasks (.devbook/arc42/adr/0032, §5).
+            return TodayPlan.For(View.Day(today), today);
         }
     }
 
@@ -120,22 +150,35 @@ else
         Outbox.Delivered += OnDelivered;
         Lifecycle.Resumed += OnResumed;
 
-        // Now moves on its own. Drawn again every half minute so the card follows
-        // the clock to the minute its kicker shows.
+        // Drawn again every half minute, so a pick that lapses at midnight goes with it.
         _tick = Clock.CreateTimer(_ => OnChanged(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
 
         return RefreshAsync();
     }
 
+    /// <summary>Asked after the first render, as the journal and the note page ask:
+    /// prerendered on the server there is no browser to ask.</summary>
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        _speechSupported = await Speech.IsSupportedAsync();
+        if (_speechSupported == true && !_disposed) StateHasChanged();
+    }
+
     public void Dispose()
     {
+        _disposed = true;
         View.Changed -= OnChanged;
         Outbox.Changed -= OnChanged;
         Outbox.Delivered -= OnDelivered;
         Lifecycle.Resumed -= OnResumed;
         _tick?.Dispose();
+
+        _ = Dictation.LeaveAsync().AsTask();
     }
 
+    /// <summary>A headed group under the open list: Done today.</summary>
     private RenderFragment Group(string title, string slug, IReadOnlyList<TaskViewRow> rows) => __builder =>
     {
         if (rows.Count == 0) return;
@@ -145,58 +188,53 @@ else
             <ul class="today__list">
                 @foreach (var row in rows)
                 {
-                    var task = row.Task;
-                    var pending = Edits.Pending(row.Id);
-
-                    <li @key="row.Id">
-                        <DayTaskRow Title="@task.Title" Meta="@Meta(row)" Done="@TodayPlan.IsTicked(row)"
-                                    Href="@TaskHref(row.Id)" OnToggle="done => ToggleAsync(row.Id, done)"
-                                    data-waiting="@(pending is null ? "false" : "true")" TestId="task-row">
-                            <Trailing>
-                                @if (pending is { IsParked: true } parked)
-                                {
-                                    <AppButton Size="ButtonSize.Small" aria-label="@($"Waiting — tap to retry {task.Title}")"
-                                               title="@parked.LastError" OnClick="() => Outbox.RetryAsync(parked.Id)"
-                                               TestId="task-retry">Retry</AppButton>
-                                }
-                                else if (pending is not null)
-                                {
-                                    <Badge Kind="sync" Slug="waiting" Title="Kept on this phone until cloud sync takes it"
-                                           TestId="task-waiting">Waiting</Badge>
-                                }
-                            </Trailing>
-                        </DayTaskRow>
-                    </li>
+                    @TaskItem(row)
                 }
             </ul>
         </section>
     };
 
+    private RenderFragment TaskItem(TaskViewRow row) => __builder =>
+    {
+        var task = row.Task;
+        var pending = Edits.Pending(row.Id);
+
+        <li @key="row.Id">
+            <DayTaskRow Title="@task.Title" Meta="@Meta(row)" Done="@TodayPlan.IsTicked(row)"
+                        Href="@TaskHref(row.Id)" OnToggle="done => ToggleAsync(row.Id, done)"
+                        data-waiting="@(pending is null ? "false" : "true")" TestId="task-row">
+                <Trailing>
+                    @if (pending is { IsParked: true } parked)
+                    {
+                        <AppButton Size="ButtonSize.Small" aria-label="@($"Waiting — tap to retry {task.Title}")"
+                                   title="@parked.LastError" OnClick="() => Outbox.RetryAsync(parked.Id)"
+                                   TestId="task-retry">Retry</AppButton>
+                    }
+                    else if (pending is not null)
+                    {
+                        <Badge Kind="sync" Slug="waiting" Title="Kept on this phone until cloud sync takes it"
+                               TestId="task-waiting">Waiting</Badge>
+                    }
+                </Trailing>
+            </DayTaskRow>
+        </li>
+    };
+
     /// <summary>
-    /// The plans in today's My Day, one line each, above the task groups (local ADR 0072
+    /// A plan in today's My Day, one line at the head of the open list (local ADR 0072
     /// §8): the plan's name, how many of its entries are done and its run state. No entry
     /// of a plan is listed, and the line opens nothing — the phone has no plan page.
     /// </summary>
-    private static RenderFragment PlansToday(IReadOnlyList<TodayPlanLine> plans) => __builder =>
+    private static RenderFragment PlanLine(TodayPlanLine line) => __builder =>
     {
-        if (plans.Count == 0) return;
-
-        <section class="today__group" aria-labelledby="today-plans" data-testid="today-plans">
-            <h2 class="today__group-title" id="today-plans">Plans today</h2>
-            <ul class="today__list">
-                @foreach (var line in plans)
-                {
-                    <li @key="line.Name" class="today-plan" aria-label="@line.Label" data-testid="today-plan" data-plan="@line.Name">
-                        <span class="today-plan__name" data-testid="today-plan-name">@line.Name</span>
-                        <span class="today-plan__progress" data-testid="today-plan-progress">@line.Done of @line.Total done</span>
-                        @if (line.StateText.Length > 0)
-                        {
-                            <Badge BaseClass="today-plan__state" Kind="" Slug="@StateSlug(line.State)" TestId="today-plan-state">@line.StateText</Badge>
-                        }
-                    </li>
-                }
-            </ul>
-        </section>
+        <li @key="line.Name" class="today-plan" aria-label="@line.Label" data-testid="today-plan" data-plan="@line.Name">
+            <span class="today-plan__name" data-testid="today-plan-name">@line.Name</span>
+            <span class="today-plan__progress" data-testid="today-plan-progress">@line.Done of @line.Total done</span>
+            @if (line.StateText.Length > 0)
+            {
+                <Badge BaseClass="today-plan__state" Kind="" Slug="@StateSlug(line.State)" TestId="today-plan-state">@line.StateText</Badge>
+            }
+        </li>
     };
 
     /// <summary>The state's colour, as the desktop's plan rail colours the same states.</summary>
@@ -251,13 +289,92 @@ else
         }
     }
 
+    private Task AddKeyAsync(KeyboardEventArgs args) => args.Key == "Enter" ? AddAsync() : Task.CompletedTask;
+
+    /// <summary>
+    /// Adds the field's words as a task for today, with the time in them as its agenda
+    /// time. Written to the outbox before anything else, so the row is there at once and
+    /// waits for sync like a tick. Enter raises only the key handler here — the field binds
+    /// on input, not change — and the field is cleared before the next key, so one Enter
+    /// adds one task; a second while the first is still writing finds the guard.
+    /// </summary>
+    private async Task AddAsync()
+    {
+        if (_adding) return;
+
+        var (title, start) = QuickAddText.Parse(_newText);
+        if (string.IsNullOrWhiteSpace(title)) return;
+
+        _adding = true;
+        try
+        {
+            await View.AddAsync(title, start is { } time ? new AgendaTime(time) : null);
+            _newText = string.Empty;
+            _addStatus = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // The words stay in the field, so the person can try again.
+            _addStatus = $"Couldn't add it: {ex.Message}";
+        }
+        finally
+        {
+            _adding = false;
+        }
+    }
+
+    private async Task OnSpeechToggledAsync(bool pressed)
+    {
+        if (!pressed)
+        {
+            await Dictation.StopAsync();
+            return;
+        }
+
+        _listening = true;
+        _addStatus = null;
+
+        // Not awaited: ListenAsync ends when recognition does, and the pressed state has
+        // to reach the screen before that.
+        _ = ListenAsync();
+    }
+
+    /// <summary>Dictation appends to the words in the field, as it does in a note; the
+    /// person still presses Enter to add them.</summary>
+    private async Task ListenAsync()
+    {
+        var result = await Dictation.ListenAsync(InvokeAsync, status =>
+        {
+            if (_disposed) return;
+
+            _addStatus = status;
+            StateHasChanged();
+        });
+
+        _listening = false;
+
+        if (result.IsError)
+        {
+            _addStatus = result.Error;
+        }
+        else if (result.Text.Length == 0)
+        {
+            _addStatus = "Nothing was heard.";
+        }
+        else
+        {
+            _addStatus = null;
+            var existing = _newText.TrimEnd();
+            _newText = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+        }
+
+        if (!_disposed) await InvokeAsync(StateHasChanged);
+    }
+
     private Task ToggleAsync(Guid id, bool done) =>
         done ? Edits.MarkDoneAsync(id) : Edits.MarkUndoneAsync(id);
 
     private static string TaskHref(Guid id) => $"tasks/{id}";
-
-    private static string CardKicker(TodayCard card) =>
-        card.IsNow ? $"Now · until {Clock24(card.Time.End)}" : $"Next · {Clock24(card.Time.Start)}";
 
     /// <summary>
     /// The row's one line of facts, in the order a metadata line keeps them
@@ -282,9 +399,6 @@ else
 
     private static IReadOnlyList<SubItemPayload> Steps(TaskPayload task) =>
         [.. (task.SubItems ?? []).OrderBy(step => step.Order)];
-
-    private static string? NextStep(IReadOnlyList<SubItemPayload> steps) =>
-        steps.FirstOrDefault(step => !IsDone(step.Status))?.Title;
 
     private static bool IsDone(string? status) => string.Equals(status, "done", StringComparison.OrdinalIgnoreCase);
 

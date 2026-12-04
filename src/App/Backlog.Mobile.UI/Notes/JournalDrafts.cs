@@ -1,57 +1,35 @@
-using Backlog.Mobile.UI.TalkNotes;
-
 namespace Backlog.Mobile.UI.Notes;
 
 /// <summary>
-/// The Journal composer's unsent words, held outside the page
-/// (<c>.devbook/domain/inbox/features.md#journal-on-the-phone</c>). One rule: a draft
-/// belongs to the day it was written for. Leaving the tab keeps it, and coming back
-/// to that day brings it back; another day opens on its own draft, empty until
-/// something is written there. Send clears the day's draft.
+/// The unsent words of the Inbox's journal field, held outside the page: a glance at
+/// another tab keeps them, and coming back brings them back. They belong to the day
+/// they were written for, and the phone writes only today's journal, so a draft of
+/// another day is dropped on the first ask for today. Send clears it.
 /// <para>
-/// The Router remounts a page on every tab switch, and reuses it when only the day in
-/// its address changes, so words kept in the page's fields were lost on the first and
-/// carried to another day on the second. Scoped, as <see cref="TalkNoteDraft"/> is: it
-/// lives as long as the app's circuit or web view, background time included. The
-/// composer's life is one choice across days — a person jots a run of work lines — so
-/// it is kept here too, beside the drafts.
+/// The Router remounts a page on every tab switch, so words kept in the page's fields
+/// were lost on the first switch. Scoped: it lives as long as the app's circuit or web
+/// view, background time included.
 /// </para>
 /// </summary>
 public sealed class JournalDrafts
 {
-    private readonly Dictionary<DateOnly, JournalDraft> _drafts = [];
+    private JournalDraft? _draft;
 
-    /// <summary>The composer's life, <c>work</c> or <c>personal</c>; work until switched.</summary>
-    public string Life { get; set; } = "work";
-
-    /// <summary>The draft of <paramref name="day"/>, made empty on first ask.</summary>
+    /// <summary>The draft of <paramref name="day"/>, today's: made empty on the first
+    /// ask, and again once the day it was kept for has passed.</summary>
     public JournalDraft For(DateOnly day)
     {
-        if (!_drafts.TryGetValue(day, out var draft))
-        {
-            draft = new JournalDraft();
-            _drafts[day] = draft;
-        }
+        if (_draft is null || _draft.Day != day) _draft = new JournalDraft(day);
 
-        return draft;
+        return _draft;
     }
 }
 
-/// <summary>One day's unsent line: its words, whether it is a task, and the photo
-/// staged to go with it.</summary>
-public sealed class JournalDraft
+/// <summary>One day's unsent line.</summary>
+public sealed class JournalDraft(DateOnly day)
 {
+    /// <summary>The day the words were written for.</summary>
+    public DateOnly Day { get; } = day;
+
     public string Text { get; set; } = string.Empty;
-
-    public bool IsTask { get; set; }
-
-    public DraftAttachment? Photo { get; set; }
-
-    /// <summary>Empties it once its line is kept.</summary>
-    public void Clear()
-    {
-        Text = string.Empty;
-        IsTask = false;
-        Photo = null;
-    }
 }

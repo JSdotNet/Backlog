@@ -17,6 +17,11 @@
     own bar is pinned below the page sets the row's bottom to clear it.
     ChildContent holds what those produce, such as the files attached, and any
     message about them, between the body and the row.
+
+    AboveBody sits between the when line and the body, for a host that lets the
+    person choose what the words become before writing them, such as the phone's
+    type switch. ShowTitle off drops the title field for words that have no title,
+    such as a journal line.
 *@
 
 <div class="@ClassValue" data-testid="@TestId" @attributes="AdditionalAttributes">
@@ -33,16 +38,21 @@
                        TestId="@PartTestId("save")" />
     </div>
 
-    <TextField Value="@Title" ValueChanged="TitleChanged" AriaLabel="Title" Placeholder="@TitlePlaceholder"
-               CssClass="note-editor__title" InputCssClass="note-editor__title-input" Disabled="Disabled"
-               @onblur="BlurAsync" TestId="@PartTestId("title")" />
+    @if (ShowTitle)
+    {
+        <TextField Value="@Title" ValueChanged="TitleChanged" AriaLabel="Title" Placeholder="@TitlePlaceholder"
+                   CssClass="note-editor__title" InputCssClass="note-editor__title-input" Disabled="Disabled"
+                   @onblur="BlurAsync" TestId="@PartTestId("title")" />
+    }
 
     @if (!string.IsNullOrWhiteSpace(When))
     {
         <span class="note-editor__when" data-testid="@PartTestId("when")">@When</span>
     }
 
-    <TextArea Value="@Body" ValueChanged="BodyChanged" AriaLabel="Note" Placeholder="@BodyPlaceholder" Rows="8"
+    @AboveBody
+
+    <TextArea Value="@Body" ValueChanged="BodyChanged" AriaLabel="@BodyLabel" Placeholder="@BodyPlaceholder" Rows="8"
               CssClass="note-editor__body" Disabled="Disabled" @onblur="BlurAsync" TestId="@PartTestId("body")" />
 
     @ChildContent
@@ -101,6 +111,18 @@
 
     [Parameter]
     public string BodyPlaceholder { get; set; } = "Write — Markdown works";
+
+    /// <summary>The body's name for a screen reader.</summary>
+    [Parameter]
+    public string BodyLabel { get; set; } = "Note";
+
+    /// <summary>Whether the title field is drawn. Off for words that have no title.</summary>
+    [Parameter]
+    public bool ShowTitle { get; set; } = true;
+
+    /// <summary>Drawn between the when line and the body.</summary>
+    [Parameter]
+    public RenderFragment? AboveBody { get; set; }
 
     [Parameter]
     public bool Disabled { get; set; }

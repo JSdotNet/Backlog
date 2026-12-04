@@ -184,6 +184,10 @@ public static class MobileShellServiceCollectionExtensions
         services.AddSingleton<NoteViewProjection>();
         services.AddSingleton<IOutboxKind, NoteOutboxKind>();
 
+        // The editor's save by type: a journal line, a capture, a note or a meeting,
+        // each through the writer above that keeps it.
+        services.AddSingleton<NewEntrySave>();
+
         // A meeting recording is written into notes/recordings beside the database while it
         // runs, and whatever a killed app left there is attached at the next start, once per
         // process, before anything can record (.devbook/arc42/06-runtime-view.md#meeting-recording).

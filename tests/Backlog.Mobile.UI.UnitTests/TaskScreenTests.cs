@@ -231,7 +231,7 @@ public sealed class TaskScreenTests
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open("");
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='today-anytime']")));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='today-open']")));
 
         host.Navigation.NavigateTo(app.Find("[data-testid='task-row-open']").GetAttribute("href")!);
 

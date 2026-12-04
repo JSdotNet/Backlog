@@ -9,10 +9,10 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// Today, as a person meets it when the app opens: the date, how far through the
-/// day they are, the task on now or next, and the rest of My Day in Agenda,
-/// Anytime today and Done today — each row ticking itself off through the
-/// phone's task edits and opening the task's own page
-/// (<c>.devbook/domain/tasks/features.md#my-day</c>).
+/// day they are, and My Day as one open list — plans first, then timed tasks by their
+/// start and the untimed after them — closed by the add field, with Done today below.
+/// Each row ticks itself off through the phone's task edits and opens the task's own
+/// page (<c>.devbook/domain/tasks/features.md#my-day</c>).
 /// </summary>
 public sealed class TodayScreenTests
 {
@@ -22,7 +22,7 @@ public sealed class TodayScreenTests
     private static readonly DateOnly Today = new(2026, 10, 7);
 
     [Fact]
-    public void The_screen_names_the_day_and_with_nothing_picked_says_where_picking_happens()
+    public void The_screen_names_the_day_and_with_nothing_picked_still_offers_the_add_field()
     {
         var tasks = new ScriptedTaskService(TestTasks.Task("Picked yesterday", Now, inMyDayOn: Today.AddDays(-1)));
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
@@ -40,17 +40,18 @@ public sealed class TodayScreenTests
 
         var empty = app.Find("[data-testid='tasks-empty']");
         Assert.Contains("Nothing picked for today", empty.TextContent);
+        Assert.DoesNotContain("capture button", empty.TextContent, StringComparison.Ordinal);
         Assert.Empty(app.FindAll("[data-testid='today-progress']"));
-        Assert.Empty(app.FindAll("[data-testid='today-card']"));
+        Assert.Empty(app.FindAll("[data-testid='today-open']"));
 
-        // Adding moved to the capture button; the read-only notice went with it.
-        Assert.Empty(app.FindAll("[data-testid='task-add-field']"));
+        // The add field is there on an empty day too, and nothing floats over the page.
+        Assert.Equal("Add a task for today", AddField(app).GetAttribute("aria-label"));
+        Assert.Empty(app.FindAll("[data-testid='today-capture']"));
         Assert.Empty(app.FindAll("[data-testid='tasks-read-only']"));
-        Assert.Equal("capture", app.Find("[data-testid='today-capture']").GetAttribute("href"));
     }
 
     [Fact]
-    public void My_Day_is_grouped_into_the_card_agenda_anytime_and_done()
+    public void My_Day_is_one_open_list_timed_by_start_then_untimed_with_done_below()
     {
         var current = Timed(TestTasks.Task("Write sync conflict tests", Now, inMyDayOn: Today), "09:45", 45);
         var afternoon = Timed(TestTasks.Task("Plan sprint goals", Now, inMyDayOn: Today), "14:00", 30);
@@ -67,12 +68,10 @@ public sealed class TodayScreenTests
 
         app.WaitForAssertion(() =>
         {
-            Assert.Equal("Now · until 10:30", app.Find("[data-testid='today-card-kicker']").TextContent);
-            Assert.Equal("Write sync conflict tests", app.Find("[data-testid='today-card-title']").TextContent);
-
-            Assert.Equal(["Stand-up", "Plan sprint goals"], Titles(app, "agenda"));
-            Assert.Equal(["08:00–08:15", "14:00–14:30"], Metas(app, "agenda"));
-            Assert.Equal(["Reply to the design feedback", "Book the offsite venue"], Titles(app, "anytime"));
+            Assert.Equal(
+                ["Stand-up", "Write sync conflict tests", "Plan sprint goals", "Reply to the design feedback", "Book the offsite venue"],
+                Titles(app, "open"));
+            Assert.Equal(["08:00–08:15", "09:45–10:30", "14:00–14:30"], Metas(app, "open"));
             Assert.Equal(["Triage the inbox"], Titles(app, "done"));
 
             Assert.Equal("1 of 6 done", app.Find("[data-testid='today-progress-label']").TextContent.Trim());
@@ -81,86 +80,108 @@ public sealed class TodayScreenTests
             Assert.Equal("1", bar.GetAttribute("aria-valuenow"));
         });
 
+        // One list, no headings over it: Done today is the only group left.
+        Assert.Equal(["Done today"], app.FindAll("[data-testid='today'] h2").Select(heading => heading.TextContent));
+        Assert.Empty(app.FindAll("[data-testid='today-card']"));
+        Assert.Empty(app.FindAll("[data-testid='today-agenda']"));
+        Assert.Empty(app.FindAll("[data-testid='today-anytime']"));
+
+        // The add field closes the open list, above Done today.
+        var markup = app.Markup;
+        var open = markup.IndexOf("data-testid=\"today-open\"", StringComparison.Ordinal);
+        var add = markup.IndexOf("data-testid=\"today-add\"", StringComparison.Ordinal);
+        var done = markup.IndexOf("data-testid=\"today-done\"", StringComparison.Ordinal);
+        Assert.True(open >= 0 && open < add && add < done, "the list, then the add field, then Done today");
+
         Assert.DoesNotContain("Picked yesterday", app.Markup, StringComparison.Ordinal);
         Assert.DoesNotContain("Archived", app.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Between_blocks_the_card_shows_the_next_one_and_turns_to_now_when_it_starts()
+    public void Enter_adds_the_words_as_a_task_for_today_at_the_time_they_name_and_clears_the_field()
     {
-        var clock = new FakeTimeProvider(Now.AddHours(2));
-        var morning = Timed(TestTasks.Task("Stand-up", Now, inMyDayOn: Today), "09:00", 15);
-        var afternoon = Timed(TestTasks.Task("Plan sprint goals", Now, inMyDayOn: Today), "14:00", 45);
-        var tasks = new ScriptedTaskService(morning, afternoon);
-        using var host = ShellHost.Paired(clock: clock, tasks: tasks);
-        var app = host.Open("");
-
-        app.WaitForAssertion(() =>
-        {
-            Assert.Equal("Next · 14:00", app.Find("[data-testid='today-card-kicker']").TextContent);
-            Assert.Equal("Plan sprint goals", app.Find("[data-testid='today-card-title']").TextContent);
-            Assert.DoesNotContain("now-card--current", app.Find("[data-testid='today-card']").ClassList);
-            Assert.Equal(["Stand-up"], Titles(app, "agenda"));
-        });
-
-        clock.Advance(TimeSpan.FromHours(2) + TimeSpan.FromMinutes(5));
-
-        app.WaitForAssertion(() =>
-        {
-            Assert.Equal("Now · until 14:45", app.Find("[data-testid='today-card-kicker']").TextContent);
-            Assert.Contains("now-card--current", app.Find("[data-testid='today-card']").ClassList);
-        });
-    }
-
-    [Fact]
-    public void With_no_timed_task_left_there_is_no_card()
-    {
-        var past = Timed(TestTasks.Task("Stand-up", Now, inMyDayOn: Today), "08:00", 15);
-        var anytime = TestTasks.Task("Reply to the design feedback", Now, inMyDayOn: Today);
-        var timedButDone = Ticked(Timed(TestTasks.Task("Plan sprint goals", Now, inMyDayOn: Today), "14:00", 30));
-        var tasks = new ScriptedTaskService(past, anytime, timedButDone);
+        var tasks = new ScriptedTaskService(TestTasks.Task("Reply to the design feedback", Now, inMyDayOn: Today));
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open("");
 
+        app.WaitForAssertion(() => Assert.Equal(["Reply to the design feedback"], Titles(app, "open")));
+
+        // Offline from here, so the add waits in the outbox where it can be seen.
+        tasks.State = InboxServiceState.Unreachable;
+
+        AddField(app).Input("Call Kim at 3pm");
+        AddField(app).KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
         app.WaitForAssertion(() =>
         {
-            Assert.Equal(["Stand-up"], Titles(app, "agenda"));
-            Assert.Equal(["Reply to the design feedback"], Titles(app, "anytime"));
-            Assert.Equal(["Plan sprint goals"], Titles(app, "done"));
+            // Timed, so it sits before the untimed task, with its block as its meta.
+            Assert.Equal(["Call Kim", "Reply to the design feedback"], Titles(app, "open"));
+            Assert.Equal(["15:00–15:30"], Metas(app, "open"));
+
+            var added = Row(app, "Call Kim");
+            Assert.Equal("true", added.GetAttribute("data-waiting"));
+            Assert.NotNull(added.QuerySelector("[data-testid='task-waiting']"));
+
+            Assert.Equal(string.Empty, AddField(app).GetAttribute("value") ?? string.Empty);
         });
 
-        Assert.Empty(app.FindAll("[data-testid='today-card']"));
+        var row = host.Service<Backlog.Mobile.UI.Tasks.TaskViewProjection>().Day(Today).Single(day => day.Task.Title == "Call Kim");
+        Assert.Equal("15:00", row.Task.AgendaAt);
+        Assert.Equal(30, row.Task.AgendaMinutes);
+        Assert.Equal("task", Assert.Single(host.Outbox.Entries).Kind);
     }
 
     [Fact]
-    public void The_card_shows_the_first_open_step_and_where_the_task_is_in_its_steps()
+    public void Words_with_no_time_add_an_untimed_task_and_blank_words_or_other_keys_add_nothing()
     {
-        var id = Guid.CreateVersion7();
-        var current = Timed(TestTasks.Task(
-            "Write sync conflict tests", Now, inMyDayOn: Today, id: id,
-            subItems:
-            [
-                new SubItemPayload(Guid.NewGuid(), "Write the fixtures", "done", null, 0),
-                new SubItemPayload(Guid.NewGuid(), "Cover the offline-edit case", "pending", null, 1),
-                new SubItemPayload(Guid.NewGuid(), "Run it on CI", "pending", null, 2)
-            ]), "09:45", 45);
-        var tasks = new ScriptedTaskService(current);
+        var tasks = new ScriptedTaskService();
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open("");
 
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='tasks-empty']")));
+        tasks.State = InboxServiceState.Unreachable;
+
+        AddField(app).Input("   ");
+        AddField(app).KeyDown(new KeyboardEventArgs { Key = "Enter" });
+        AddField(app).Input("Buy 3 apples");
+        AddField(app).KeyDown(new KeyboardEventArgs { Key = "a" });
+
+        Assert.Empty(host.Outbox.Entries);
+        Assert.NotNull(app.Find("[data-testid='tasks-empty']"));
+
+        AddField(app).KeyDown(new KeyboardEventArgs { Key = "Enter" });
+
         app.WaitForAssertion(() =>
         {
-            Assert.Equal("Step 2 of 3", app.Find("[data-testid='today-card-step']").TextContent);
-            Assert.Equal("Next: Cover the offline-edit case", app.Find("[data-testid='today-card-next']").TextContent);
-
-            var segments = app.FindAll("[data-testid='today-card-steps'] span");
-            Assert.Equal(3, segments.Count);
-            Assert.Contains("now-card__segment--done", segments[0].ClassList);
-            Assert.Contains("now-card__segment--current", segments[1].ClassList);
-
-            Assert.Equal($"tasks/{id}/focus", app.Find("[data-testid='today-card-focus']").GetAttribute("href"));
-            Assert.Equal($"tasks/{id}", app.Find("[data-testid='today-card-details']").GetAttribute("href"));
+            Assert.Equal(["Buy 3 apples"], Titles(app, "open"));
+            Assert.Empty(Metas(app, "open"));
         });
+        Assert.Single(host.Outbox.Entries);
+    }
+
+    [Fact]
+    public void Dictation_appends_to_the_words_and_is_not_offered_where_the_phone_cannot_dictate()
+    {
+        using var deaf = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: new ScriptedTaskService());
+        var without = deaf.Open("");
+        without.WaitForAssertion(() => Assert.NotNull(without.Find("[data-testid='today-add-field']")));
+        Assert.Empty(without.FindAll("[data-testid='today-add-dictate']"));
+
+        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: new ScriptedTaskService());
+        host.Speech.Supported = true;
+        var app = host.Open("");
+
+        AddField(app).Input("Call Kim");
+        app.WaitForAssertion(() => Assert.Equal("Dictate a task", app.Find("[data-testid='today-add-dictate']").GetAttribute("aria-label")));
+        app.Find("[data-testid='today-add-dictate']").Click();
+        app.WaitForAssertion(() => Assert.True(host.Speech.IsListening));
+
+        host.Speech.Complete(SpeechTranscript.Heard("at 3pm"));
+
+        app.WaitForAssertion(() => Assert.Equal("Call Kim at 3pm", AddField(app).GetAttribute("value")));
+
+        // Dictation fills the field; Enter still adds.
+        Assert.Empty(host.Outbox.Entries);
     }
 
     [Fact]
@@ -173,7 +194,7 @@ public sealed class TodayScreenTests
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open("");
 
-        app.WaitForAssertion(() => Assert.Equal(2, Titles(app, "anytime").Count));
+        app.WaitForAssertion(() => Assert.Equal(2, Titles(app, "open").Count));
 
         // Offline from here, so each edit waits in the outbox where it can be seen.
         tasks.State = InboxServiceState.Unreachable;
@@ -182,12 +203,12 @@ public sealed class TodayScreenTests
         Assert.Equal($"tasks/{id}", row.QuerySelector("[data-testid='task-row-open']")!.GetAttribute("href"));
         Assert.Equal("Mark done: Reply to the design feedback", row.QuerySelector("[data-testid='task-row-tick']")!.GetAttribute("aria-label"));
 
-        app.Find("[data-testid='today-anytime'] [data-testid='task-row-tick']").Click();
+        app.Find("[data-testid='today-open'] [data-testid='task-row-tick']").Click();
 
         app.WaitForAssertion(() =>
         {
             Assert.Equal(["Reply to the design feedback"], Titles(app, "done"));
-            Assert.Equal(["Book the offsite venue"], Titles(app, "anytime"));
+            Assert.Equal(["Book the offsite venue"], Titles(app, "open"));
             Assert.Equal("1 of 2 done", app.Find("[data-testid='today-progress-label']").TextContent.Trim());
 
             var done = Row(app, "Reply to the design feedback");
@@ -205,37 +226,12 @@ public sealed class TodayScreenTests
         app.WaitForAssertion(() =>
         {
             Assert.Empty(app.FindAll("[data-testid='today-done']"));
-            Assert.Equal(["Reply to the design feedback", "Book the offsite venue"], Titles(app, "anytime"));
+            Assert.Equal(["Reply to the design feedback", "Book the offsite venue"], Titles(app, "open"));
             Assert.Equal("0 of 2 done", app.Find("[data-testid='today-progress-label']").TextContent.Trim());
         });
 
         Assert.Null(host.Service<Backlog.Mobile.UI.Tasks.TaskViewProjection>().Find(id)!.Task.CompletedOn);
         Assert.Equal(2, host.Outbox.Entries.Count);
-    }
-
-    [Fact]
-    public async Task Ticking_the_card_task_takes_the_card_to_the_next_block()
-    {
-        var current = Timed(TestTasks.Task("Write sync conflict tests", Now, inMyDayOn: Today), "09:45", 45);
-        var afternoon = Timed(TestTasks.Task("Plan sprint goals", Now, inMyDayOn: Today), "14:00", 30);
-        var tasks = new ScriptedTaskService(current, afternoon);
-        using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
-        var app = host.Open("");
-
-        app.WaitForAssertion(() => Assert.Equal("Now · until 10:30", app.Find("[data-testid='today-card-kicker']").TextContent));
-
-        // The card carries no tick of its own — Focus and Details are where the
-        // task is finished — so it is ticked through the same service the rows use.
-        var id = host.Service<Backlog.Mobile.UI.Tasks.TaskViewProjection>().Day(Today)
-            .Single(row => row.Task.Title == "Write sync conflict tests").Id;
-        await host.Service<Backlog.Mobile.UI.Tasks.TaskEdits>().MarkDoneAsync(id, TestContext.Current.CancellationToken);
-
-        app.WaitForAssertion(() =>
-        {
-            Assert.Equal("Next · 14:00", app.Find("[data-testid='today-card-kicker']").TextContent);
-            Assert.Empty(app.FindAll("[data-testid='today-agenda']"));
-            Assert.Equal(["Write sync conflict tests"], Titles(app, "done"));
-        });
     }
 
     [Fact]
@@ -246,11 +242,11 @@ public sealed class TodayScreenTests
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open("");
 
-        app.WaitForAssertion(() => Assert.Equal(["Call the venue"], Titles(app, "anytime")));
+        app.WaitForAssertion(() => Assert.Equal(["Call the venue"], Titles(app, "open")));
 
         tasks.Append(TestTasks.Task("Call the venue about parking", Now.AddMinutes(1), inMyDayOn: Today, id: id));
         app.Find("[data-testid='tasks-refresh']").Click();
-        app.WaitForAssertion(() => Assert.Equal(["Call the venue about parking"], Titles(app, "anytime")));
+        app.WaitForAssertion(() => Assert.Equal(["Call the venue about parking"], Titles(app, "open")));
 
         tasks.Append(TestTasks.Task("Call the venue about parking", Now.AddMinutes(2), inMyDayOn: Today, id: id, deletedAt: Now.AddMinutes(2)));
         app.Find("[data-testid='tasks-refresh']").Click();
@@ -270,11 +266,12 @@ public sealed class TodayScreenTests
             StringComparison.Ordinal));
     }
 
-    /// <summary>Local ADR 0072 §8: a plan in today's My Day is one line above the task
-    /// groups — name, done of total and run state — and none of its entries is listed under
-    /// it. The day's progress still counts the tasks alone.</summary>
+    /// <summary>Local ADR 0072 §8: a plan in today's My Day is one line at the head of the
+    /// open list — name, done of total and run state — under no heading of its own, and
+    /// none of its entries is listed under it. The day's progress still counts the tasks
+    /// alone.</summary>
     [Fact]
-    public void A_plan_on_today_is_one_line_above_the_tasks_without_its_entries()
+    public void A_plan_on_today_is_one_line_heading_the_open_list_without_its_entries()
     {
         var picked = TestTasks.Task("Reply to the design feedback", Now, inMyDayOn: Today);
         var charcoal = TestTasks.Task("Buy charcoal", Now, status: "in_progress", tags: ["+lets-bbq"]);
@@ -285,7 +282,7 @@ public sealed class TodayScreenTests
 
         app.WaitForAssertion(() =>
         {
-            var line = app.Find("[data-testid='today-plans'] [data-testid='today-plan']");
+            var line = app.Find("[data-testid='today-open'] [data-testid='today-plan']");
             Assert.Equal("lets-bbq", line.QuerySelector("[data-testid='today-plan-name']")!.TextContent);
             Assert.Equal("1 of 2 done", line.QuerySelector("[data-testid='today-plan-progress']")!.TextContent);
             Assert.Equal("In progress", line.QuerySelector("[data-testid='today-plan-state']")!.TextContent);
@@ -294,13 +291,14 @@ public sealed class TodayScreenTests
 
         Assert.Single(app.FindAll("[data-testid='today-plan']"));
         Assert.DoesNotContain("Buy charcoal", app.Markup, StringComparison.Ordinal);
-        Assert.Equal(["Reply to the design feedback"], Titles(app, "anytime"));
+        Assert.Equal(["Reply to the design feedback"], Titles(app, "open"));
         Assert.Equal("0 of 1 done", app.Find("[data-testid='today-progress-label']").TextContent.Trim());
 
-        // Plans today comes before the task groups.
-        var markup = app.Markup;
-        Assert.True(markup.IndexOf("data-testid=\"today-plans\"", StringComparison.Ordinal)
-            < markup.IndexOf("data-testid=\"today-anytime\"", StringComparison.Ordinal));
+        // The plan line comes first in the one list, and has no heading over it.
+        var items = app.FindAll("[data-testid='today-open'] > li");
+        Assert.Equal("today-plan", items[0].GetAttribute("data-testid"));
+        Assert.NotNull(items[1].QuerySelector("[data-testid='task-row']"));
+        Assert.DoesNotContain("Plans today", app.Markup, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -343,6 +341,9 @@ public sealed class TodayScreenTests
 
     private static List<string> Metas(IRenderedComponent<Routes> app, string group) =>
         [.. app.FindAll($"[data-testid='today-{group}'] [data-testid='task-row-meta']").Select(meta => meta.TextContent)];
+
+    private static IElement AddField(IRenderedComponent<Routes> app) =>
+        app.Find("[data-testid='today-add-field']");
 
     private static IElement Row(IRenderedComponent<Routes> app, string title) =>
         app.FindAll("[data-testid='task-row']")

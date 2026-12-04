@@ -45,7 +45,7 @@ public sealed class ForgetDeviceTests
         using var host = ShellHost.Paired();
         var app = host.Open();
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-new-note']")));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-journal-field']")));
 
         app.Find("[data-testid='sync-status-button']").Click();
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='forget-device-dialog']")));
@@ -53,7 +53,7 @@ public sealed class ForgetDeviceTests
 
         app.WaitForAssertion(() => Assert.Empty(app.FindAll("[data-testid='forget-device-dialog']")));
         Assert.NotNull(host.Credentials.Current);
-        Assert.NotNull(app.Find("[data-testid='inbox-new-note']"));
+        Assert.NotNull(app.Find("[data-testid='inbox-journal-field']"));
         Assert.Empty(app.FindAll("[data-testid='pairing-code-field']"));
     }
 
@@ -63,7 +63,7 @@ public sealed class ForgetDeviceTests
         using var host = ShellHost.Paired();
         var app = host.Open();
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-new-note']")));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-journal-field']")));
 
         app.Find("[data-testid='sync-status-button']").Click();
 

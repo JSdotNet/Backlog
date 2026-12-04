@@ -82,7 +82,7 @@ The tabs below are live: this page answers /app-shell/inbox and /app-shell/stand
     </Story>
 
     <Story Name="Tab bar with glyphs"
-           Description="The phone's own bar as a paired phone that holds a stand-up and a knowledge event, and no notification, draws it: Today, Inbox, Journal, Stand-up and Events, each with its glyph above its word — a sun, an inbox tray, a scroll, a target and a calendar. Journal follows Inbox on every paired phone and opens on today's journal. Notes is not among them: notes and meetings are listed in the Inbox. Notifications, once held, is the icon-only tab the next story shows. Every tab carries a glyph or none does, so no tab reads as the odd one out. The glyph is decorative and hidden from assistive technology, so each tab's name is still its word, and it takes the word's ink, so the lit tab's glyph lights with it. The tab is still at least 48px tall.
+           Description="The phone's own bar as a paired phone that holds a stand-up and a knowledge event, and no notification, draws it: Today, Inbox, Stand-up and Events, each with its glyph above its word — a sun, an inbox tray, a target and a calendar. Neither Notes nor Journal is among them: notes, meetings and today's journal are all in the Inbox. Notifications, once held, is the icon-only tab the next story shows. Every tab carries a glyph or none does, so no tab reads as the odd one out. The glyph is decorative and hidden from assistive technology, so each tab's name is still its word, and it takes the word's ink, so the lit tab's glyph lights with it. The tab is still at least 48px tall.
 
 These tabs are live too: tapping Stand-up opens /app-shell/standup and lights it."
            Code="@GlyphTabBarCode">
@@ -92,7 +92,7 @@ These tabs are live too: tapping Stand-up opens /app-shell/standup and lights it
     </Story>
 
     <Story Name="Tab bar with an icon-only tab"
-           Description="The phone's bar at five tabs, once it holds a notification and a stand-up: Today, Inbox, Journal, Notifications and Stand-up. Notifications sits right after Journal and shows its bell alone, because its word fits no column of a bar of more than four. It is marked IconOnly on its NavItem: the word stays the link's name as visually hidden text and is its tooltip, so a screen reader still says Notifications, and the glyph stays hidden from assistive technology like every tab's. The bell sits on the same line as its siblings' glyphs, not centred in the taller tab, and the tab takes a full column, so no other tab moves when it comes and goes.
+           Description="The phone's bar at its five tabs, once it holds a notification, a stand-up and a knowledge event: Today, Inbox, Notifications, Stand-up and Events. Notifications sits right after Inbox and shows its bell alone, because its word fits no column of a bar of five. It is marked IconOnly on its NavItem: the word stays the link's name as visually hidden text and is its tooltip, so a screen reader still says Notifications, and the glyph stays hidden from assistive technology like every tab's. With no word under it, the bell is drawn larger than its siblings' 20px glyphs, at icon-lg (32px), and centred in the height their glyph and word take together, so it fills its column as they fill theirs. The tab takes a full column, so no other tab moves when it comes and goes.
 
 These tabs are live too: tapping the bell opens /app-shell/notifications and lights it, glyph and bar."
            Code="@IconOnlyTabBarCode">
@@ -146,7 +146,6 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
     [
         new("app-shell", "Today", Match: true, Icon: @<SunIcon Size="20" />),
         new("app-shell/inbox", "Inbox", Icon: @<InboxIcon Size="20" />),
-        new("app-shell/journal", "Journal", Icon: @<ScrollTextIcon Size="20" />),
         new("app-shell/standup", "Stand-up", Icon: @<TargetIcon Size="20" />),
         new("app-shell/events", "Events", Icon: @<CalendarIcon Size="20" />)
     ];
@@ -155,9 +154,9 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
     [
         new("app-shell", "Today", Match: true, Icon: @<SunIcon Size="20" />),
         new("app-shell/inbox", "Inbox", Icon: @<InboxIcon Size="20" />),
-        new("app-shell/journal", "Journal", Icon: @<ScrollTextIcon Size="20" />),
-        new("app-shell/notifications", "Notifications", Icon: @<BellIcon Size="20" />, IconOnly: true),
-        new("app-shell/standup", "Stand-up", Icon: @<TargetIcon Size="20" />)
+        new("app-shell/notifications", "Notifications", Icon: @<BellIcon Size="32" />, IconOnly: true),
+        new("app-shell/standup", "Stand-up", Icon: @<TargetIcon Size="20" />),
+        new("app-shell/events", "Events", Icon: @<CalendarIcon Size="20" />)
     ];
 
     private static readonly string[] Surfaces = ["Insights", "Tools"];
@@ -272,7 +271,6 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
             [
                 new("", "Today", Match: true, Icon: @<SunIcon Size="20" />),
                 new("inbox", "Inbox", Icon: @<InboxIcon Size="20" />),
-                new("journal", "Journal", Icon: @<ScrollTextIcon Size="20" />),
                 new("standup", "Stand-up", Icon: @<TargetIcon Size="20" />),
                 new("events", "Events", Icon: @<CalendarIcon Size="20" />)
             ];
@@ -287,9 +285,9 @@ These tabs are live too: tapping the bell opens /app-shell/notifications and lig
             [
                 new("", "Today", Match: true, Icon: @<SunIcon Size="20" />),
                 new("inbox", "Inbox", Icon: @<InboxIcon Size="20" />),
-                new("journal", "Journal", Icon: @<ScrollTextIcon Size="20" />),
-                new("notifications", "Notifications", Icon: @<BellIcon Size="20" />, IconOnly: true),
-                new("standup", "Stand-up", Icon: @<TargetIcon Size="20" />)
+                new("notifications", "Notifications", Icon: @<BellIcon Size="32" />, IconOnly: true),
+                new("standup", "Stand-up", Icon: @<TargetIcon Size="20" />),
+                new("events", "Events", Icon: @<CalendarIcon Size="20" />)
             ];
         }
         """;

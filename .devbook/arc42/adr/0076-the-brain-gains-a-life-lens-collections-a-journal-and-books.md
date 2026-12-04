@@ -1,7 +1,7 @@
 # ADR 0076: The Brain gains a life lens, collections, a journal and books
 
 ```meta
-date: 2026-12-01
+date: 2026-12-04
 related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/brain/features.md#life-lens", ".devbook/domain/brain/features.md#collections", ".devbook/domain/brain/features.md#filing-an-inbox-note", ".devbook/domain/brain/features.md#books", ".devbook/domain/brain/features.md#journal", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/inbox/domain.md#journal", ".devbook/domain/inbox/features.md#journal-on-the-phone"]
 ```
 
@@ -210,6 +210,7 @@ proved by the Brain context's [requirements](../../domain/brain/requirements.md#
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-04 | §7's phone half moved into the Inbox: today's journal field and lines head the phone Inbox, and `/journal` addresses open it. The phone's Journal tab, its life lens and toggle, → task, the photo sent with a line, and past days were dropped. A line is marked `[ ]` only on the desktop. §7 itself is unchanged. | The phone redesign of PR #2248 folds today's journal into the Inbox. |
 | 2026-12-03 | The life lens, lens folders, collections and book fields (§1, §2, §3, §6) moved to the Brain context's [features](../../domain/brain/features.md#life-lens); the record keeps §4, §5 and §7. | Local ADRs record architecture only. |
 | 2026-12-01 | Accepted. The final check found every section built on `main` (plan merged through #2155). | The owner accepted it after the plan's final check. |
 | 2026-12-01 | §7's photos reach the Brain: a photo the phone attached under a line's time is copied into the month's `journal/YYYY/MM/att/` folder, named `YYYY-MM-DD-HHmm.<ext>` (then `-2`, `-3` for another of the same minute), and the line is appended ending `![](att/<name>)` after its tags. A photo is linked once a day; one that arrives after its line was appended stays on the Inbox item, since the file is append-only. The desktop entry reads *phone, photo*. | Plan entry brain-lens-journal-books:16 (`journal-photos`), found by the plan review. |

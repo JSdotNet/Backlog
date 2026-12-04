@@ -37,13 +37,12 @@ public sealed class CarriedTaskScreenTests
 
         app.WaitForAssertion(() =>
         {
-            Assert.Equal(["Finish the review"], Titles(app, "anytime"));
+            Assert.Equal(["Finish the review"], Titles(app, "open"));
             Assert.Equal(["Carried, done today"], Titles(app, "done"));
         });
 
-        Assert.Empty(app.FindAll("[data-testid='today-card']"));
-        Assert.Empty(app.FindAll("[data-testid='today-agenda'] [data-testid='task-row-title']"));
-        Assert.DoesNotContain("09:45", app.Find("[data-testid='today-anytime']").TextContent, StringComparison.Ordinal);
+        // Its old slot is not today's: it shows no time.
+        Assert.DoesNotContain("09:45", app.Find("[data-testid='today-open']").TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("Carried, done yesterday", app.Markup, StringComparison.Ordinal);
     }
 
