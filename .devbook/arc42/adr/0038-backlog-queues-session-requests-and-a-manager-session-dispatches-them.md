@@ -293,8 +293,9 @@ and the call is still dispatcher contact. Answer deliveries of local ADR 0041 ar
 paused, so the route still hands them out and a waiting session still gets its answer.
 `list_session_requests` says whether the queue is paused, and a dispatcher waits
 while it is rather than try claims it knows are refused. The person can still queue and
-cancel requests. No MCP tool pauses or resumes the queue: like a request, a pause is the
-person's act in the app. The paused state is kept in the app's local database beside the
+cancel requests. No agent's tool pauses or resumes the queue: like a request, a pause is the
+person's act, in the app or, since 2026-12-03, in a herdr mod through `set_dispatch_paused`
+under the Herdr mods grant no agent can hold (local ADR 0058 §4). The paused state is kept in the app's local database beside the
 requests, survives a restart and is never synced. A database written before the pause
 existed reads as running.
 
@@ -307,7 +308,8 @@ and every dispatcher take requests in that order. A Claimed or Started request d
 because a dispatcher already acts on it. The order is kept with the requests in the
 app's local database, written in one transaction per move, and does not replicate. Only
 the app reorders: no MCP tool moves a request, for the same reason that only a click
-creates one. Deliveries still come before any request (ADR 0041).
+creates one — the app's Start session action, or a herdr mod's `start_session` on the same terms
+under the Herdr mods grant (local ADR 0058 §4). Deliveries still come before any request (ADR 0041).
 
 The popover offers Move up, Move down and Move to top, and on a focused row Alt+ArrowUp
 and Alt+ArrowDown, with Alt+Shift+ArrowUp to move it to the top. Drag-and-drop and an undo step are left for later. That departs from the
@@ -503,6 +505,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §3 and §4: a herdr mod queues a request with `start_session`, on the Start session action's terms, and pauses or resumes the queue with `set_dispatch_paused`, both under the Herdr mods grant alone. No agent's grant can call either. | herdr mods are the person's own screen beside the sessions. Plan `herdr-ide` entry 4; local ADR 0058 §4. |
 | 2026-11-26 | §3 amended: the session queue offers Cancel on a Claimed request too, as the state diagram allows. It stops no session already started, and a later `link_session` links nothing. It replaces the 2026-11-18 sentence that a Claimed request offers no Cancel. Built in PR #2089. | The owner wanted a claim whose session never starts to be taken back. |
 | 2026-11-26 | §7 added, §1 amended: the Manager starts, once each, the hand-off line a plan session it started writes in its report, in that repository's known clone folder with the fixed `execute-plan` prompt, and follows the plan's progress read-only. No session request, tool or grant is added. | A plan session another session started cannot start sessions, so its hand-off waited for the person to copy a printed prompt. |
 | 2026-11-26 | Proposed, §4 and §6 amended: the dispatcher is a role that acts on sessions only through a session-host port of five operations — start in a new worktree with the fixed brief, report its id, list, read state (working, waiting, idle), deliver a message — and claims with the Manager grant; a dispatcher is a skill a person starts by hand in a long-running session of the host; host skills ship in `backlog-desktop` and `backlog-herdr` beside `backlog-tools`; the fixer's brief is "watch your pull request's checks and fix them". Queue, lease, pause, order and trust unchanged. The §2 table's stray 2026-11-18 row moved here. | The record named one host, and the person moves dispatch to another; the queue never depended on which (plan `agent-factory`, item `adr-session-host-port`). |

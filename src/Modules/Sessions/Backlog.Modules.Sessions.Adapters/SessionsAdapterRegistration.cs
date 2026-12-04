@@ -166,6 +166,20 @@ public static class SessionsAdapterRegistration
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<CapacityReader>>()));
 
+        // Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6), over the
+        // settings the person set, the runs' recorded usage and the dispatched sessions. Only
+        // where a host composed the settings store: one without it holds nothing back.
+        services.AddSingleton<IAgentLimitsReader>(sp =>
+            sp.GetService<IAgentLimitStore>() is { } settings
+                ? new AgentLimitsReader(
+                    settings,
+                    sp.GetService<IDeliveryRunSource>(),
+                    sp.GetService<ISessionRequestStore>(),
+                    sp.GetRequiredService<IAgentSessionSource>(),
+                    sp.GetService<TimeProvider>(),
+                    sp.GetService<ILogger<AgentLimitsReader>>())
+                : new NoAgentLimits(sp.GetService<TimeProvider>()));
+
         // The delivery runs go in with the sessions rather than behind a call of their
         // own, and that is the opposite of the choice AddAgentActivitySource makes.
         // The activity port is a separate call because a host wanting the session

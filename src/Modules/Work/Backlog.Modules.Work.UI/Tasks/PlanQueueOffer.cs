@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Work.Abstractions.Tasks;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
@@ -32,10 +33,10 @@ public sealed record PlanQueueOffer(string Tag, string? Repository, string? Clon
     /// <summary>Why a plan entry's own queue is refused: a plan is queued only as a
     /// whole (local ADR 0072 §4) — the tooltip
     /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c> words.</summary>
-    public const string QueueThePlanAsAWhole = "Queued with its plan — queue the plan as a whole";
+    public const string QueueThePlanAsAWhole = SessionStartRules.QueueThePlanAsAWhole;
 
     /// <summary>The tag without its sigil or surrounding space; empty for none.</summary>
-    internal static string Bare(string? tag) => (tag ?? string.Empty).Trim().TrimStart('+', '#').Trim();
+    internal static string Bare(string? tag) => SessionStartRules.Bare(tag);
 
     /// <summary>The offer for the plan tagged <paramref name="tag"/> filed under
     /// <paramref name="repositories"/>, or null when the tag names no plan.</summary>

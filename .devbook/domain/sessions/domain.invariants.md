@@ -949,6 +949,52 @@ A link, request or delivery stored under the desktop id still resolves to the sa
 
 Enforced at: `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `TrackerTools.LinkSessionAsync()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0038 §3)
 
+## Agent Limits
+
+```meta
+type: invariants
+related: [.devbook/domain/sessions/domain.md#agent-limits]
+```
+
+> The limits every start is checked against (local ADR 0079 §4–§6). Built: `AgentLimitSettings`, `AgentLimitsReading` and the pure `AgentLimits` in the Sessions abstractions, `AgentLimitsReader` in the Sessions module, `SqliteAgentLimitStore`, the MCP tools `get_agent_limits`, `set_kill_switch` and `resume_repository` (`AgentLimitTools`), the hold in `SessionRequestTools` and `SessionRequestWaitEndpoint`, and the Settings page `AgentLimitsSettingsPage`.
+
+### Invariant: A held request is neither claimed nor handed out
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.The_kill_switch_holds_every_request_before_any_other_limit, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.An_entry_at_its_cap_is_held_and_one_under_it_is_not, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_paused_repository_holds_its_requests_and_not_another_repositorys, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_while_the_kill_switch_is_on_and_taken_once_it_is_cleared, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_in_a_paused_repository_is_refused_and_another_repositorys_is_taken, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_once_the_budget_or_the_entry_cap_is_spent, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_request_the_limits_hold_is_passed_over_for_the_next_one_they_do_not, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.Nothing_is_handed_out_while_the_kill_switch_is_on, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.Nothing_is_handed_out_while_the_limits_cannot_be_read, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_claim_is_refused_while_the_limits_cannot_be_read]
+```
+
+A Requested request is held by the kill switch, by its repository's failure pause, by the daily budget once today's spend reached it, or by the per-item cap once its entry's spend reached it, in that order; a claim on a held request is refused with the reason and leaves it Requested, and the wait hands out the next request nothing holds instead.
+A limit the person set must stop a start even when a dispatcher never read its check-in answer.
+Limits that cannot be read hold every request, so a failed read never lets the kill switch lapse.
+A held request changes no state, and a reached limit stops no running session.
+
+Enforced at: `AgentLimitsReading.HoldOf()`, asked by `SessionRequestTools.ClaimSessionRequestAsync()` before the claim and by `SessionRequestWaitEndpoint.WaitAsync()` before it hands a request out (ADR 0079 §4–§6)
+
+### Invariant: Three failed sessions in a row pause a repository until the person resumes it
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Three_failed_sessions_in_a_row_pause_the_repository, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Two_failures_do_not_pause_and_a_landed_session_resets_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_cancelled_or_unfinished_session_counts_neither_way, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.A_session_that_ended_without_finishing_its_run_failed_and_a_live_one_has_not_yet, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentLimitsTests.Resume_counts_only_the_sessions_requested_after_it, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.Resume_lifts_a_repository_paused_after_three_failures]
+```
+
+A repository is paused while its last three dispatched requests asked since its last resume failed — the run finished `blocked`, or the session ended without finishing one; a run `done` or `parked` resets the count, and a cancelled request or a session still running counts neither way.
+Only `resume_repository` or the Settings page's Resume lifts it, and no agent holds the Herdr mods grant it needs.
+
+Enforced at: `AgentLimits.OutcomeOf()` and `AgentLimits.PausedRepositories()`; `SqliteAgentLimitStore.ResumeRepositoryAsync()` (ADR 0079 §5)
+
+### Invariant: The kill switch answers a dispatcher's check-in with stop and delivers nothing
+
+```meta
+type: invariant
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.A_dispatcher_check_in_carries_the_limits_and_the_kill_switch_answers_stop, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.AgentLimitToolsTests.The_brain_tender_is_not_stopped_by_the_kill_switch, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteAgentLimitStoreTests.The_kill_switch_turns_on_with_when_and_off_again_and_keeps_the_budget, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.No_answer_delivery_is_handed_out_while_the_kill_switch_is_on]
+```
+
+While the kill switch is on, every dispatcher's `check_in` answer carries the command `stop` with when the switch was set, and the limits it read, and the wait hands out no answer delivery and `claim_delivery` refuses one; a loop of another role is not stopped by it.
+
+Enforced at: `LoopTools.CheckInAsync()`, through `LoopCheckInPayload.From()`; `SessionRequestWaitEndpoint.WaitAsync()` and `SessionRequestTools.ClaimDeliveryAsync()` (ADR 0079 §6)
+
 ## Question Relay
 
 ```meta

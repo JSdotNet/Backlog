@@ -984,12 +984,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        if (PlanEntryState.PlanTagOf(row) is not { } tag) return null;
-
-        var bare = PlanQueueOffer.Bare(tag);
-
-        return RoadmapTags.Any(planned => string.Equals(PlanQueueOffer.Bare(planned), bare, StringComparison.OrdinalIgnoreCase))
-            ? tag
+        return PlanEntryState.PlanTagOf(row) is { } tag
+            ? SessionStartRules.QueuedOnlyWithPlan([tag], RoadmapTags)
             : null;
     }
 

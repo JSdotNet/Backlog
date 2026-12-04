@@ -280,10 +280,11 @@ old name a grant, a token or a request still carries reads as its new one.
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close`; a call with images also needs `runs:write` (ADR 0039 §8) | coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | coding agents |
-| `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041) | the Manager grant alone, never the delivery grant (§3) |
+| `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041); for the app's own Manager grant alone, also `list_needs_you`, `list_sessions`, `start_session`, and `answer_question` on a session's own question, for a project manager (ADR 0079 §2) | the Manager grant alone, never the delivery grant (§3) |
 | `telemetry:write` | the OTLP logs route (ADR 0024) | the telemetry exporter |
 | `inbox:capture` | `capture_to_inbox` | personal assistants, the remote connector (§8) |
 | `agents:grant` | `list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent` | none (§5) |
+| `herdr:mods` | `list_needs_you`, `answer_question`, `start_session`, `set_dispatch_paused`, and the fixed list of other tools below | the Herdr mods grant; the app's own Manager grant reaches the first three |
 
 *Built 2026-11-12 by entry 8 (`scope-policies`).* ADR 0012 §1 records how. The table is
 per tool, not per group, because a flag's group can hold reads and writes. Tools the table
@@ -294,6 +295,17 @@ leaves out are placed so: `list_devbook_references` is `work:read`, and
 listener and on §8's remote `/mcp`. Reading the Inbox stays `work:read` and archiving a
 capture `work:write`, because `inbox:capture` is write-only. A grant that asks for a
 scope outside the table is refused when it is created.
+
+*Herdr mods built 2026-12-03 by plan `herdr-ide` entry 4 (`mod-listener-access`).* A herdr mod
+calls the listener with `fetch` under one grant, **Herdr mods**, which the app makes on start like
+its other four and records as `mcpServer.grants.herdrMods`. It holds `herdr:mods` alone, and that
+scope is the one exception to one scope per tool: besides the four tools that require it, it admits
+a fixed list of reads — entries, plans, goals, the session queue and its deliveries, sessions,
+delivery runs, devbook chapters and notes — and `devbook_post_note`, and nothing else, no route but
+`/mcp` and no `request_access`. It is never delegated, never opened to a call with no token, and
+not held by the `BACKLOG_MCP_TOKEN` escape hatch. A diff-line annotation route a later entry adds
+requires it too. Only the app gives the scope: the Agents card draws it locked, and an agent can
+neither ask for it nor be granted it.
 
 **A pop-out link is minted under `ui:open`.** This amends ADR 0043 §7. The cookie a
 link buys now expires after 8 idle hours, and the app logs every link
@@ -447,7 +459,9 @@ declined, are human actions. This amends ADR 0044 §6:
   **agent via MCP**, never with the person's author name.
 
 Answering an agent's question stays a person's action too: only the person answers,
-in the app (ADR 0041).
+in the app (ADR 0041). A herdr mod's `answer_question` answers as this desktop, the person's own
+screen in another window, under the Herdr mods grant, which no person or agent path can give
+an agent (§4).
 
 *Built 2026-11-11 by entry 2 (`human-only-decisions`).* ADR 0044 §6 records how.
 
@@ -534,6 +548,10 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 - **A prompt-injected agent can still make a bad write** within its scopes. Scopes
   and Windows Hello keep the damage small and reversible, the audit log names the
   grant, and no agent can approve its own change.
+- **A process running as the person can answer the person's questions.** The Herdr mods
+  grant's id sits in `settings.json` like every grant's, so a local agent with a shell can mint
+  its token and call `answer_question`, its own `ask` included. Grant ids are labels (§5); the
+  audit log names the grant, and the answer is stamped as this desktop's.
 - **There is still one user.** This keeps ADR 0005's single-owner model, with no
   roles and no sharing.
 - **The phone cannot allow a grant.** A grant is a desktop decision, so a request
@@ -574,6 +592,8 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-04 | §4: the Manager grant the app makes on start — not a Manager-role grant a person or an agent makes, which `sessions:dispatch` alone would admit — also calls `list_needs_you`, `list_sessions` and `start_session`, and `answer_question` for an open question a Claude session asked about itself (source `sessions`, subject `sessions/session/<id>`), never a delivery run's gate, a pairing or another context's question. A grant token for an app-made grant carries its name as a claim. | Local ADR 0079 §2–§3's project manager queues and answers under the Manager grant until a grant can be bound to one repository. Plan `herdr-ide` entry 24. |
+| 2026-12-03 | §4 and §7: the `herdr:mods` scope and the Herdr mods grant the app makes on start. The grant admits four tools of its own — the needs-you list, answering a question as this desktop, Start session and the dispatch pause — and a fixed list of reads and `devbook_post_note`, nothing wider. | herdr mods read and answer through the listener. Plan `herdr-ide` entry 4. |
 | 2026-12-01 | §4: local ADR 0039 §8's second scope is built. The call filter asks `runs:write` of a `notify` or `ask` call that names images, in any case of the argument's name. | Flow-code run `run-mx3wgfus-z4ahro`. |
 | 2026-11-30 | Amended by local ADR 0039 §8, accepted: §4, because a `notify` or `ask` call with images needs `runs:write` beside `notify:ask`. | An image is read off the person's disk and uploaded, which a grant that only asks must not do. |
 | 2026-11-27 | §2: registering or pairing on a host whose key store cannot open or make the key is refused (`sync.device_key_unavailable`), with nothing sent, instead of falling back to a registration credential. | The fallback brought back, without a word, the credential §2 retires. The person chose refusal in the plan `zero-trust-auth` final check. |

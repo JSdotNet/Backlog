@@ -132,14 +132,15 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
     /// they never travel and a session record keeps no copy, so a Recorded or Replicated
     /// answer that carried one would be carrying something no record could have told it.
     /// Cleared here, where every source's answer passes, so unknown stays null and never
-    /// reads as open.
+    /// reads as open. <see cref="AgentSession.Herdr"/> is herdr's reading of this machine's
+    /// terminals, and is cleared on the same terms.
     /// </summary>
     private static AgentSession LocalFactsOnly(AgentSession session) =>
         session.Origin is AgentSessionOrigin.Local
         || (session.Archived is null && session.ScheduledTask is null && session.DesktopTitle is null && session.DesktopSessionId is null
-            && session.ParentDesktopTitle is null)
+            && session.ParentDesktopTitle is null && session.Herdr is null)
             ? session
-            : session with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null };
+            : session with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null, Herdr = null };
 
     /// <summary>Which answer for one session wins: the files read now, then this
     /// machine's own record of them, then what a machine reported over sync.</summary>

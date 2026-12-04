@@ -361,7 +361,40 @@ public sealed record AgentSession(
     /// <see cref="Archived"/>.
     /// </summary>
     public string? ParentDesktopTitle { get; init; }
+
+    /// <summary>
+    /// The herdr terminal running the session and the state herdr reports for it, where a
+    /// herdr terminal on this machine runs it, else null. Read beside the desktop app's
+    /// store (<see cref="HerdrAgent"/>); local-only on the same terms as
+    /// <see cref="Archived"/>.
+    /// </summary>
+    public HerdrAgent? Herdr { get; init; }
 }
+
+/// <summary>
+/// What herdr says one of its agents is doing, in the three words the Backlog app reads
+/// it in: herdr's own <c>working</c>, <c>blocked</c> and <c>idle</c> or <c>done</c>.
+/// </summary>
+public enum HerdrAgentState
+{
+    /// <summary>herdr's <c>working</c>: the agent is taking a turn.</summary>
+    Working,
+
+    /// <summary>herdr's <c>blocked</c>: the agent waits on a person — a question, a
+    /// permission prompt or a sign-in.</summary>
+    Waiting,
+
+    /// <summary>herdr's <c>idle</c> or <c>done</c>: the agent's turn is over and the
+    /// terminal is still open.</summary>
+    Idle
+}
+
+/// <summary>
+/// One Claude Code session running in a herdr terminal on this machine.
+/// </summary>
+/// <param name="Terminal">herdr's address for the terminal, e.g. <c>t14</c>.</param>
+/// <param name="State">What herdr reports the agent is doing.</param>
+public sealed record HerdrAgent(string Terminal, HerdrAgentState State);
 
 /// <summary>
 /// How many sessions a source will describe per agent.

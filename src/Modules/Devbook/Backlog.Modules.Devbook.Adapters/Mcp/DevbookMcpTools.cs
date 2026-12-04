@@ -30,6 +30,7 @@ public static class DevbookMcpTools
         typeof(DevbookTools),
         [
             DevbookTools.ListKnowledgeContexts,
+            DevbookTools.ListKnowledgeChapters,
             DevbookTools.ReadKnowledgeChapter,
             DevbookTools.ListAnnotations,
             DevbookTools.ResolveAnnotation,
@@ -49,6 +50,7 @@ public static class DevbookMcpTools
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [DevbookTools.ListKnowledgeContexts] = McpScopes.DevbookRead,
+            [DevbookTools.ListKnowledgeChapters] = McpScopes.DevbookRead,
             [DevbookTools.ReadKnowledgeChapter] = McpScopes.DevbookRead,
             [DevbookTools.ListAnnotations] = McpScopes.DevbookRead,
             [DecisionTools.GetState] = McpScopes.DevbookRead,

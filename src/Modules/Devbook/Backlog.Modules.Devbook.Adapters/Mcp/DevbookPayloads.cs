@@ -33,6 +33,17 @@ public sealed record KnowledgeContextPayload(
 /// <summary>The devbook folders configured for one repository.</summary>
 public sealed record KnowledgeContextsPayload(string Repository, string RepositoryAlias, IReadOnlyList<KnowledgeContextPayload> Contexts);
 
+/// <summary>One chapter of a devbook folder: its repository-relative path, and how many open
+/// notes it carries.</summary>
+public sealed record KnowledgeChapterPayload(string Path, int OpenNotes);
+
+/// <summary>One devbook folder and its chapters, in path order; none when the folder cannot be
+/// read now.</summary>
+public sealed record KnowledgeChapterFolderPayload(KnowledgeContextPayload Context, IReadOnlyList<KnowledgeChapterPayload> Chapters);
+
+/// <summary>Every chapter of one repository's devbook folders.</summary>
+public sealed record KnowledgeChaptersPayload(string Repository, string RepositoryAlias, IReadOnlyList<KnowledgeChapterFolderPayload> Contexts, bool Archived);
+
 /// <summary>
 /// One private reading note (local ADR 0011), never a devbook <c>annotation</c>
 /// fence. Drafts and tombstones never reach this shape. <c>Kind</c> is one of

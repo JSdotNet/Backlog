@@ -28,12 +28,23 @@ public static class NotificationsMcpTools
         typeof(NotificationTools),
         [NotificationTools.Notify, NotificationTools.Ask, NotificationTools.GetAnswer, NotificationTools.Close]);
 
+    /// <summary>
+    /// <c>list_needs_you</c> and <c>answer_question</c>, the herdr mods' read of the questions
+    /// waiting on the person and their answer to one (local ADR 0058 §4), behind
+    /// <c>notifications</c> too: with notifications off there is nothing to read or answer.
+    /// Each requires <c>herdr:mods</c>, a scope of its own, so no agent grant reaches them.
+    /// </summary>
+    public static McpToolGroup NeedsYou { get; } = new(
+        NotificationsFeatures.Notifications,
+        typeof(NeedsYouTools),
+        [NeedsYouTools.ListNeedsYou, NeedsYouTools.AnswerQuestion]);
+
     /// <summary>The change sets and the restore proposal (local ADR 0071), always listed.</summary>
     public static McpToolGroup Changes => ChangeTools.Group;
 
     /// <summary>Notifications' groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [ChangeTools.Group, Notifications],
+        [ChangeTools.Group, Notifications, NeedsYou],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [ChangeTools.ListChangeSets] = McpScopes.WorkRead,
@@ -43,6 +54,9 @@ public static class NotificationsMcpTools
             [NotificationTools.Ask] = McpScopes.NotifyAsk,
             [NotificationTools.GetAnswer] = McpScopes.NotifyAsk,
             [NotificationTools.Close] = McpScopes.NotifyAsk,
+
+            [NeedsYouTools.ListNeedsYou] = McpScopes.HerdrMods,
+            [NeedsYouTools.AnswerQuestion] = McpScopes.HerdrMods,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -50,6 +64,7 @@ public static class NotificationsMcpTools
             [NotificationTools.Ask] = NotificationChanges,
             [NotificationTools.GetAnswer] = NotificationChanges,
             [NotificationTools.Close] = NotificationChanges,
+            [NeedsYouTools.AnswerQuestion] = NotificationChanges,
 
             // A restore proposal is an ask: it publishes a question and writes nothing else.
             [ChangeTools.ProposeRestore] = NotificationChanges,
