@@ -1,4 +1,5 @@
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Inbox.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Inbox.DomainModels;
 
@@ -13,24 +14,26 @@ namespace Backlog.Modules.Inbox.DomainModels;
 /// row behind.
 /// </para>
 /// </summary>
-public sealed class InboxList : IAggregateRoot
+public sealed class InboxList : AggregateRoot<Guid>
 {
     public static InboxList Create(string name, Guid? groupId, int order, DateTimeOffset now) =>
         new(Guid.CreateVersion7(), name, groupId, order, createdAt: now);
 
     /// <summary>Full constructor, also used by storage to rehydrate a persisted
-    /// list; storage calls <see cref="LoadStamps"/> last.</summary>
+    /// list; storage calls <see cref="LoadStamps"/> last. The handler has already
+    /// answered <c>inbox.list.needs_name</c> for a blank, so reaching here with
+    /// one is a bug rather than input.</summary>
     public InboxList(Guid id, string name, Guid? groupId, int order, DateTimeOffset createdAt)
+        : base(id)
     {
-        Id = id;
-        Name = Clean(name);
+        if (!InboxListRules.Named.Check(name)) throw new ArgumentException("A list needs a name.", nameof(name));
+
+        Name = name.Trim();
         GroupId = groupId;
         Order = order;
         CreatedAt = createdAt;
         UpdatedAt = createdAt;
     }
-
-    public Guid Id { get; }
 
     public string Name { get; private set; }
 
@@ -43,35 +46,35 @@ public sealed class InboxList : IAggregateRoot
 
     public DateTimeOffset UpdatedAt { get; private set; }
 
-    public void Rename(string name)
+    /// <summary>Renames the list, trimmed; a blank name is refused
+    /// (<see cref="InboxListRules.Named"/>).</summary>
+    public Result Rename(string name)
     {
-        Name = Clean(name);
+        if (InboxListRules.Named.Enforce(name) is Error refused) return refused;
+
+        Name = (name ?? string.Empty).Trim();
         Touch();
+        return Result.Success();
     }
 
-    public void MoveToGroup(Guid? groupId)
+    public Result MoveToGroup(Guid? groupId)
     {
         GroupId = groupId;
         Touch();
+        return Result.Success();
     }
 
-    public void SetOrder(int order)
+    public Result SetOrder(int order)
     {
         Order = order;
         Touch();
+        return Result.Success();
     }
 
-    public void LoadStamps(DateTimeOffset updatedAt) => UpdatedAt = updatedAt;
-
-    /// <summary>Trimmed and non-empty; the handler has already answered
-    /// <c>inbox.list.needs_name</c> for a blank, so reaching here with one is a
-    /// bug rather than input.</summary>
-    private static string Clean(string name)
+    public Result LoadStamps(DateTimeOffset updatedAt)
     {
-        if (string.IsNullOrWhiteSpace(name))
-            throw new ArgumentException("A list needs a name.", nameof(name));
-
-        return name.Trim();
+        UpdatedAt = updatedAt;
+        return Result.Success();
     }
 
     private void Touch() => UpdatedAt = DateTimeOffset.UtcNow;

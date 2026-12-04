@@ -49,11 +49,7 @@ public sealed class LinkToTaskCommandHandler(
 
         try
         {
-            item.LinkToTask(command.TaskId, repoIds, clock.GetUtcNow());
-        }
-        catch (InvalidInboxTransitionException refused)
-        {
-            return Result.Failure(InboxErrors.InvalidTransition(refused.Message));
+            if (item.LinkToTask(command.TaskId, repoIds, clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
         }
         catch (ArgumentException)
         {
