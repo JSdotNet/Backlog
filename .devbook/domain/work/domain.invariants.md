@@ -278,48 +278,58 @@ related: [.devbook/domain/work/domain.md#shared-value-objects, .devbook/domain/w
 
 ```meta
 type: invariant
+rule: work.iteration.one-of-four-lengths
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.A_length_that_is_none_of_the_four_is_refused]
 ```
 
-An iteration's length is Day, Week, Two weeks or Month (`work.length_not_allowed`).
+An iteration's length is Day, Week, Two weeks or Month; a window of any other length is refused.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.OneOfFourLengths` (`work.iteration.one-of-four-lengths`), in `Iterations.Current()` and the step behind `Previous()` and `Following()`, which throw an `ArgumentOutOfRangeException` naming the rule: an undefined length is a caller's bug
 
 ### Invariant: A week runs Monday to Friday
 
 ```meta
 type: invariant
+rule: work.iteration.week-runs-monday-to-friday
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.A_Saturday_reads_the_Monday_to_Friday_after_it_as_next, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Week_on_a_Saturday_reads_the_week_before_and_the_week_after, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Week_on_a_Wednesday_reads_its_own_week_as_next]
 ```
 
 A Week window starts on a Monday and ends on the Friday after it.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.WeekRunsMondayToFriday` (`work.iteration.week-runs-monday-to-friday`), in `Iterations.Current()`
 
 ### Invariant: Two-week windows keep to their start
 
 ```meta
 type: invariant
+rule: work.iteration.two-weeks-keep-to-their-start
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.Two_weeks_count_whole_fortnights_from_a_midweek_start, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Two_weeks_keep_to_the_start_date, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Two_weeks_count_back_from_a_start_after_today, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Two_weeks_without_a_start_count_from_the_Monday_of_this_week]
 ```
 
-A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; without a start there is no such window (`work.two_weeks_without_start`).
+A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; until a start is chosen it counts from the Monday of the current week.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.TwoWeeksKeepToTheirStart` (`work.iteration.two-weeks-keep-to-their-start`), in `Iterations.Current()`
 
 ### Invariant: A month is a calendar month
 
 ```meta
 type: invariant
+rule: work.iteration.month-is-a-calendar-month
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.A_day_mid_month_reads_its_calendar_month, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Month_reads_the_calendar_month, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Month_in_January_reads_December_of_the_year_before_as_last]
 ```
 
 A Month window starts on the first day of a calendar month and ends on its last day.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.MonthIsACalendarMonth` (`work.iteration.month-is-a-calendar-month`), in `Iterations.Current()`
 
 ### Invariant: Last comes just before next
 
 ```meta
 type: invariant
+rule: work.iteration.last-comes-just-before-next
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.Last_is_the_week_directly_before_next, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Day_on_a_Monday_reads_the_Friday_before_and_the_Monday, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Day_steps_over_a_blocked_date, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Following_steps_one_window_forward, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.History_reads_four_windows_ending_with_last_oldest_first]
 ```
 
 The last window is the window of the same length directly before the next window, and no window of that length lies between them.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.LastComesJustBeforeNext` (`work.iteration.last-comes-just-before-next`), in `Iterations.Previous()` and `Iterations.Following()`
