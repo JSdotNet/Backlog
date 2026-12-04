@@ -129,6 +129,8 @@
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.UI\Backlog.Modules.Inbox.UI.csproj" />
     <!-- The Events takeover's registration, read by the takeover tests. -->
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
+    <!-- The Factory tab's registration, read by the takeover tests. -->
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <!-- The Calendar's view and its Plans layer's read policy, rendered with the real Tasks
          part by CalendarSurfaceTests. -->
     <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />

@@ -181,6 +181,7 @@ graph TB
       SessionsUI["Backlog.Modules.Sessions.UI"]
       SyncUI["Backlog.Modules.Sync.UI\n(Devices settings)"]
       EventsUI["Backlog.Modules.Events.UI"]
+      FactoryUI["Backlog.Modules.Factory.UI\n(Factory map and Grid)"]
       CalendarUI["Backlog.Modules.Calendar.UI"]
     end
 
@@ -231,7 +232,7 @@ graph TB
   Sources["YouTube, websites / feeds,\nimport manifests"]
   FoundryApi["Azure AI Foundry"]
 
-  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & CalendarUI
+  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
   Shell --> Foundry & Claude & GitHubInfra & FileSystem & SyncClient & Mcp
 
   WorkUI -->|Abstractions| Work
@@ -242,6 +243,7 @@ graph TB
   SessionsUI -->|Abstractions| Sessions
   SyncUI -->|pairing, sync loops| SyncClient
   EventsUI -->|Abstractions| Events
+  FactoryUI -->|Abstractions| Factory
   CalendarUI -->|Abstractions| Calendar
   Work -->|"IGoalPullRequestReader, ILinkedPullRequestStates (Work.Adapters)"| RepoMgmt
   Shell -->|IPullRequests| RepoMgmt

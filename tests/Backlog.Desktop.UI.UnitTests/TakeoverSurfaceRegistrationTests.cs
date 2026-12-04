@@ -7,6 +7,8 @@ using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.UI;
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Abstractions;
@@ -29,6 +31,7 @@ public sealed class TakeoverSurfaceRegistrationTests
     public static TheoryData<string, string, string?, string[]> Takeovers => new()
     {
         { "inbox", "Inbox", null, ["item"] },
+        { "factory", "Factory", FactoryFeatures.Factory, [] },
         { "events", "Events", EventsFeatures.Events, ["event"] },
         { "sessions", "Sessions", SessionFeatures.Sessions, ["session", "page", "schedule"] },
         { "pull-requests", "Pull requests", RepositoriesFeatures.PullRequests, ["pullRequest"] },
@@ -58,6 +61,7 @@ public sealed class TakeoverSurfaceRegistrationTests
         for (var pass = 0; pass < 2; pass++)
         {
             services.AddInboxSurface();
+            services.AddFactorySurface();
             services.AddEventsSurface();
             services.AddSessionsSurface();
             services.AddPullRequestsSurface();
@@ -67,7 +71,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             services.AddAtlasSurface();
         }
 
-        Assert.Equal(8, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
+        Assert.Equal(9, services.Count(descriptor => descriptor.ImplementationInstance is ShellSurface));
     }
 
     [Fact]
@@ -78,7 +82,7 @@ public sealed class TakeoverSurfaceRegistrationTests
             .OrderBy(surface => surface.Order)
             .Select(surface => surface.Id);
 
-        Assert.Equal(["inbox", "weekly-review", "devbook", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas"], order);
+        Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas"], order);
     }
 
     private static List<ShellSurface> Registered() =>

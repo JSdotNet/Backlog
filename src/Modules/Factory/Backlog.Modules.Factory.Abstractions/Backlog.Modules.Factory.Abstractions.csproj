@@ -8,6 +8,7 @@
                             outcome
       IFactoryConfigurations  the use case: open (seeding the default lanes), save, revert
       FactoryConfigurationIds  the id a record has on every device
+      FactoryFeatures       the `factory` key that offers the Factory tab
     The checker, the store port and the registration stay in the implementation project.
     Nothing here may reference it, or anything else in the solution beyond the shared kernel.
   -->
