@@ -122,8 +122,10 @@ public sealed class FactorySurfaceTests : IDisposable
         Pick(cut, "feature-implement");
         cut.WaitForElement("[data-testid='factory-pair-together']").Click();
 
-        cut.WaitForAssertion(() => Assert.NotNull(cut.WaitForElement("[data-testid='factory-pair-feature']")));
-        Assert.Equal("together", Live.Lane("feature")!.Step("implement")!.WithReview);
+        // The map draws the edit at once and the store takes it off the render thread, so the
+        // saved version is waited for on its own rather than read as soon as the box shows.
+        cut.WaitForElement("[data-testid='factory-pair-feature']");
+        cut.WaitForAssertion(() => Assert.Equal("together", Live.Lane("feature")!.Step("implement")!.WithReview));
         // No plus between the two: a gate there would split what works at once.
         Assert.Empty(cut.FindAll("[data-testid='factory-add-feature-implement']"));
     }
@@ -182,16 +184,16 @@ public sealed class FactorySurfaceTests : IDisposable
 
         cut.WaitForAssertion(() => Assert.Equal("1 problem", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim()));
         Assert.Contains("New lane takes no kind yet", cut.WaitForElement("[data-testid='factory-problems']").TextContent, StringComparison.Ordinal);
+        cut.WaitForAssertion(() => Assert.NotNull(_store.Read(Repository)!.Draft));
         Assert.Equal(1, Versions);
-        Assert.NotNull(_store.Read(Repository)!.Draft);
         Assert.Contains("runs use v1", cut.WaitForElement("[data-testid='factory-version']").TextContent, StringComparison.Ordinal);
 
         // The lane panel is open on the new lane; taking refactor from Feature makes it valid.
         cut.WaitForElement("[data-testid='factory-kind-refactor'] input").Change(true);
 
         cut.WaitForAssertion(() => Assert.Equal("Valid", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim()));
+        cut.WaitForAssertion(() => Assert.Null(_store.Read(Repository)!.Draft));
         Assert.Equal(2, Versions);
-        Assert.Null(_store.Read(Repository)!.Draft);
     }
 
     [Fact]
