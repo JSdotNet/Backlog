@@ -58,7 +58,7 @@ public sealed class RouteToBrainCommandHandler(
 
         async Task<Result<InboxBrainRoutedDto>> RoutedAsync(InboxBrainNoteWrittenDto note)
         {
-            item.RouteToBrain(clock.GetUtcNow());
+            item.RouteToBrain(clock.GetUtcNow()).Expect("the route To Brain it was checked for");
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
             return new InboxBrainRoutedDto(item.Id, note.NotePath, note.Area);

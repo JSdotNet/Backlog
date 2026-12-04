@@ -60,9 +60,10 @@ public sealed class RelationActsTests
         var triaged = Items.Manual();
         triaged.LoadState(InboxStatus.Triaged, null, routing: null, replicaAckPending: false, Items.Noon);
 
-        var refused = Assert.Throws<InvalidInboxTransitionException>(() => triaged.Archive(Later, Guid.CreateVersion7()));
+        var refused = triaged.Archive(Later, Guid.CreateVersion7());
 
-        Assert.Equal(InboxStatus.Triaged, refused.From);
+        Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal(InboxStatus.Triaged, triaged.Status);
         Assert.Null(triaged.DuplicateOf);
     }
 
@@ -99,8 +100,8 @@ public sealed class RelationActsTests
         var routed = Items.Manual();
         routed.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
 
-        Assert.Throws<InvalidInboxTransitionException>(() => archived.LinkToTask(Guid.CreateVersion7(), [], Later));
-        Assert.Throws<InvalidInboxTransitionException>(() => routed.LinkToTask(Guid.CreateVersion7(), [], Later));
+        Assert.IsType<Error>(archived.LinkToTask(Guid.CreateVersion7(), [], Later).Value);
+        Assert.IsType<Error>(routed.LinkToTask(Guid.CreateVersion7(), [], Later).Value);
         Assert.Null(archived.Routing);
     }
 
