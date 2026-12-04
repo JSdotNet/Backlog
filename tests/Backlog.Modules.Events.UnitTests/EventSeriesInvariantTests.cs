@@ -17,7 +17,7 @@ public sealed class EventSeriesInvariantTests
     {
         var result = EventSeries.Create(Guid.NewGuid(), name, organiser: null, link: null);
 
-        Assert.Equal("event_series.name_missing", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.event-series.has-a-name", Assert.IsType<Error>(result.Value).Code);
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class EventSeriesInvariantTests
     {
         var series = Assert.IsType<Ok<EventSeries>>(EventSeries.Create(Guid.NewGuid(), "Techorama", organiser: null, link: null).Value).Value;
 
-        Assert.Equal("event_series.name_missing", Assert.IsType<Error>(series.Rename("  ").Value).Code);
+        Assert.Equal("events.event-series.has-a-name", Assert.IsType<Error>(series.Rename("  ").Value).Code);
         Assert.Equal("Techorama", series.Name);
     }
 
