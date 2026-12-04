@@ -21,14 +21,7 @@ public sealed class DeferItemCommandHandler(IInboxItemRepository items, TimeProv
 
         using var change = TriageChangeSet.Begin(item.Title);
 
-        try
-        {
-            item.Defer(command.Until, clock.GetUtcNow());
-        }
-        catch (InvalidInboxTransitionException refused)
-        {
-            return Result.Failure(InboxErrors.InvalidTransition(refused.Message));
-        }
+        if (item.Defer(command.Until, clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

@@ -24,7 +24,7 @@ public sealed class RenameGroupCommandHandler(IInboxOrganizerRepository organize
             other.Id != group.Id && string.Equals(other.Name, name, StringComparison.OrdinalIgnoreCase));
         if (taken) return Result.Failure(InboxErrors.GroupDuplicateName);
 
-        group.Rename(name);
+        if (group.Rename(name) is Error) return Result.Failure(InboxErrors.GroupNeedsName);
 
         await organizer.SaveGroupAsync(group, cancellationToken).ConfigureAwait(false);
 

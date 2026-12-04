@@ -221,7 +221,12 @@ public sealed partial class TranscribeRecordingsCommandHandler(
 
     private async Task<bool> WriteAsync(InboxItem note, Guid recordingId, string sections, CancellationToken cancellationToken)
     {
-        if (!note.AppendTranscript(recordingId, sections, clock.GetUtcNow())) return false;
+        var appended = note.AppendTranscript(recordingId, sections, clock.GetUtcNow()) switch
+        {
+            Ok<bool> changed => changed.Value,
+            Error => false,
+        };
+        if (!appended) return false;
 
         await items.SaveAsync(note, cancellationToken).ConfigureAwait(false);
         return true;

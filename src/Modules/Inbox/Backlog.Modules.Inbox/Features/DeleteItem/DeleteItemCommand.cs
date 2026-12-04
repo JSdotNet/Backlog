@@ -37,7 +37,7 @@ public sealed class DeleteItemCommandHandler(
         // restoring this change set brings the item back.
         using var change = TriageChangeSet.Begin(item.Title);
 
-        item.Delete(clock.GetUtcNow());
+        if (item.Delete(clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
 
         await items.DeleteAsync(item, cancellationToken).ConfigureAwait(false);
 
