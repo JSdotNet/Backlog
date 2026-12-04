@@ -122,7 +122,7 @@ public sealed class McpModAccessTests : IDisposable
         Assert.Equal(McpScopes.HerdrMods, McpToolScopes.ScopeOf(tool));
 
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Grant("Backlog delivery", McpTokenRetirement.DeliveryScopes), tool));
-        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Grant("Manager", McpTokenRetirement.ManagerScopes), tool));
+        // The Manager grant reaches three of them through McpManagerAccess (McpManagerAccessTests).
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Grant("Question hook", [McpScopes.NotifyAsk]), tool));
         Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Grant("Telemetry", [McpScopes.TelemetryWrite]), tool));
     }
