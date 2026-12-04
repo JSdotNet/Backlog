@@ -67,6 +67,7 @@
       "src\\Modules\\Factory\\Backlog.Modules.Factory.Abstractions\\Backlog.Modules.Factory.Abstractions.csproj",
       "src\\Modules\\Factory\\Backlog.Modules.Factory\\Backlog.Modules.Factory.csproj",
       "src\\Modules\\Factory\\Backlog.Modules.Factory.Adapters\\Backlog.Modules.Factory.Adapters.csproj",
+      "src\\Modules\\Factory\\Backlog.Modules.Factory.UI\\Backlog.Modules.Factory.UI.csproj",
       "src\\Modules\\Calendar\\Backlog.Modules.Calendar.Abstractions\\Backlog.Modules.Calendar.Abstractions.csproj",
       "src\\Modules\\Calendar\\Backlog.Modules.Calendar.Adapters\\Backlog.Modules.Calendar.Adapters.csproj",
       "src\\Modules\\Calendar\\Backlog.Modules.Calendar.UI\\Backlog.Modules.Calendar.UI.csproj",

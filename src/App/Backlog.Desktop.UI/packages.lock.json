@@ -585,6 +585,20 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
+      "backlog.modules.factory.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+        }
+      },
       "backlog.modules.inbox": {
         "type": "Project",
         "dependencies": {
@@ -726,7 +740,6 @@
       "backlog.modules.sync.adapters": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
