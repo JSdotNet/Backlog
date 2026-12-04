@@ -2160,7 +2160,7 @@ h1, h2, h3 {
     cursor: pointer;
 }
 
-/* Later's lines: the row's shape in secondary ink, pressed to open the list. */
+/* Later's lines: the row's shape in the group title's grey, a step smaller, pressed to open the list. */
 .plan-sections__later-line {
     display: flex;
     align-items: center;
@@ -2169,8 +2169,9 @@ h1, h2, h3 {
     border: 0;
     border-radius: var(--border-radius-sm);
     background: transparent;
-    color: var(--color-text-secondary);
+    color: var(--color-text-disabled);
     font: inherit;
+    font-size: var(--font-size-sm);
     text-align: start;
     cursor: pointer;
 }
