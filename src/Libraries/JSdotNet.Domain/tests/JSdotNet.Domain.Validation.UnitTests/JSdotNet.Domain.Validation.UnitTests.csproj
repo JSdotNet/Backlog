@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JSdotNet.Domain\JSdotNet.Domain.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Validation\JSdotNet.Domain.Validation.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Validation.Blazor\JSdotNet.Domain.Validation.Blazor.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
+    <!-- The sample rules need a RuleCatalog for their proofs to find them. -->
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The sample form is [ValidatableType]: the generator in this package builds its
+         metadata, which AddValidation() below registers, as an application's would. -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+</Project>

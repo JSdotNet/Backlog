@@ -434,7 +434,19 @@
         }
       },
       "backlog.sharedkernel": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
+      },
+      "jsdotnet.domain": {
         "type": "Project"
+      },
+      "jsdotnet.domain.validation": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )"
+        }
       },
       "Aspire.Azure.Messaging.WebPubSub": {
         "type": "CentralTransitive",

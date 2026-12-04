@@ -9,7 +9,6 @@ using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 

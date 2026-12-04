@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <PropertyGroup>
+    <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
+  </PropertyGroup>
+
   <!--
     The web as a technology (local ADR 0074 §1): fetching a document over HTTP and
     reading what it says, each reader returning its own model and knowing no

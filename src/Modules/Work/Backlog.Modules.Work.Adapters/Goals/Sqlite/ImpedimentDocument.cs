@@ -3,7 +3,6 @@ using System.Text.Json.Serialization;
 
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.SharedKernel.Results;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
@@ -210,7 +209,7 @@ internal sealed record HeldBackItemDocument
             Plan = item.PlanTag
         };
 
-    public Backlog.SharedKernel.Results.Result<HeldBackItem> ToItem() =>
+    public JSdotNet.Domain.Results.Result<HeldBackItem> ToItem() =>
         Kind is { } kind
             ? HeldBackItem.Of(kind, TaskId, Repository, Number, Plan)
             : GoalsErrors.HeldBackItemWithoutIdentity();

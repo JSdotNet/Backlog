@@ -6,7 +6,6 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

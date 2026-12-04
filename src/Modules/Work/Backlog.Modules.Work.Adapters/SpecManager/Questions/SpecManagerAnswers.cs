@@ -4,7 +4,6 @@ using System.Net;
 using Backlog.Modules.Work.Adapters.SpecManager.Api;
 using Backlog.Modules.Work.Adapters.SpecManager.OAuth;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

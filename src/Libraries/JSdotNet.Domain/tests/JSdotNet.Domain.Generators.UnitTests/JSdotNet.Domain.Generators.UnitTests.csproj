@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JSdotNet.Domain\JSdotNet.Domain.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
+  </ItemGroup>
+
+</Project>

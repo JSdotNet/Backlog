@@ -1,6 +1,8 @@
 using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Goals.DomainModels.Rules;
 using Backlog.SharedKernel.Domain;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Entities;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Goals.DomainModels;
 
@@ -12,8 +14,9 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 /// boundary for its own attachments: one item is attached once, and the counting rules
 /// see the whole set.
 /// <para>
-/// Its rules are <c>.devbook/domain/work/domain.goal.invariants.md#goal</c>, each with a
-/// unit test in <c>Backlog.Modules.Work.UnitTests.Goals</c>. The rule across goals — an item
+/// Its rules are <c>.devbook/domain/work/domain.goal.invariants.md#goal</c>, each a named rule in
+/// <see cref="GoalRules"/> proved by a <c>[ProofFact]</c> in <c>Backlog.Modules.Work.UnitTests.Goals</c>
+/// (local ADR 0079). The rule across goals — an item
 /// belongs to at most one — is <see cref="Services.GoalAssignment"/>'s, which is why
 /// <see cref="Attach"/> is internal: nothing else may attach without asking the others.
 /// </para>
@@ -22,13 +25,13 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 /// the attached work on every reading (<see cref="Services.GoalCounting"/>).
 /// </para>
 /// </summary>
-public sealed class Goal : IAggregateRoot
+public sealed class Goal : AggregateRoot<Guid>
 {
     private readonly List<GoalAttachment> _attachments;
 
     private Goal(Guid id, string title, string? outcome, DateOnly? dueDate, List<GoalAttachment> attachments, DateTimeOffset? createdAt, long? rank = null)
+        : base(id)
     {
-        Id = id;
         Title = title;
         Outcome = outcome;
         DueDate = dueDate;
@@ -36,8 +39,6 @@ public sealed class Goal : IAggregateRoot
         CreatedAt = createdAt;
         Rank = rank;
     }
-
-    public Guid Id { get; }
 
     public string Title { get; private set; }
 
@@ -147,12 +148,13 @@ public sealed class Goal : IAggregateRoot
     public bool Holds(GoalAttachment item) => _attachments.Contains(item);
 
     /// <summary>Attaches <paramref name="item"/>; attaching what the goal holds already
-    /// changes nothing, and keeps the day it was first attached. Whether another goal
-    /// holds it is <see cref="Services.GoalAssignment"/>'s to check.</summary>
+    /// changes nothing, and keeps the day it was first attached
+    /// (<see cref="GoalRules.ItemAttachedOnce"/>). Whether another goal holds it is
+    /// <see cref="Services.GoalAssignment"/>'s to check.</summary>
     internal void Attach(GoalAttachment item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (!Holds(item)) _attachments.Add(item);
+        if (GoalRules.ItemAttachedOnce.Check((this, item))) _attachments.Add(item);
     }
 
     /// <summary>Places the goal at <paramref name="rank"/> in the person's order. Whether
@@ -168,16 +170,16 @@ public sealed class Goal : IAggregateRoot
     }
 
     private static Result<string> CleanTitle(string? title) =>
-        string.IsNullOrWhiteSpace(title) ? GoalsErrors.GoalWithoutTitle() : title.Trim();
+        GoalRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.GoalWithoutTitle();
 
     private static Result<string?> CleanOutcome(string? outcome)
     {
         if (string.IsNullOrWhiteSpace(outcome)) return Result.Success<string?>(null);
 
         var trimmed = outcome.Trim();
-        return trimmed.AsSpan().IndexOfAny('\r', '\n') >= 0
-            ? Result.Failure<string?>(GoalsErrors.OutcomeNotOneLine())
-            : Result.Success<string?>(trimmed);
+        return GoalRules.OutcomeIsOneLine.Check(trimmed)
+            ? Result.Success<string?>(trimmed)
+            : Result.Failure<string?>(GoalsErrors.OutcomeNotOneLine());
     }
 }
 
@@ -220,6 +222,14 @@ public sealed class GoalAttachment : IEquatable<GoalAttachment>, IValueObject
 
     public DateOnly AttachedOn { get; }
 
+    /// <summary>A pull request attachment carries a repository and a positive number: a bare
+    /// number names a different pull request in every repository.</summary>
+    public static readonly Guard<(string Repository, int? Number)> PullRequestNamesItsRepository =
+        Rule.Guard<(string Repository, int? Number)>(
+            "work.goal.pull-request-names-its-repository",
+            pull => pull.Repository.Length > 0 && pull.Number is > 0,
+            "A pull request is named by its repository and a number above zero.");
+
     /// <summary>A plan by its tag; refused without one (<c>work.plan_tag_required</c>).</summary>
     public static Result<GoalAttachment> ForPlan(string? planTag, DateOnly attachedOn)
     {
@@ -241,9 +251,9 @@ public sealed class GoalAttachment : IEquatable<GoalAttachment>, IValueObject
     public static Result<GoalAttachment> ForPullRequest(string? repository, int? number, DateOnly attachedOn)
     {
         var trimmed = repository?.Trim() ?? string.Empty;
-        return trimmed.Length == 0 || number is not > 0
-            ? GoalsErrors.PullRequestWithoutRepository()
-            : new GoalAttachment(GoalAttachmentKind.PullRequest, null, null, trimmed, number, attachedOn);
+        return PullRequestNamesItsRepository.Check((trimmed, number))
+            ? new GoalAttachment(GoalAttachmentKind.PullRequest, null, null, trimmed, number, attachedOn)
+            : GoalsErrors.PullRequestWithoutRepository();
     }
 
     /// <summary>The attachment of the kind <paramref name="kind"/> names, from whichever

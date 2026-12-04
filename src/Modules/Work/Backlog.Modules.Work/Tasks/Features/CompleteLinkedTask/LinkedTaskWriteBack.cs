@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.SharedKernel.Handlers;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

@@ -6,7 +6,6 @@ using Backlog.Modules.Sync.Features.ReadAttachment;
 using Backlog.Modules.Sync.Features.StoreAttachment;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 

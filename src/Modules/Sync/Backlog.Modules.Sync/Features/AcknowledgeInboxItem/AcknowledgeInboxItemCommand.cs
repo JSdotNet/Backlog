@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Features.AcknowledgeInboxItem;
 

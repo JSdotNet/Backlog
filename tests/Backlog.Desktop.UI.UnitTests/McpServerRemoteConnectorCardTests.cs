@@ -2,7 +2,6 @@ using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Buttons;
 
 using Bunit;

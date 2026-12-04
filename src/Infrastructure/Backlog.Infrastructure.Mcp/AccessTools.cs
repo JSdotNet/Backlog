@@ -1,7 +1,6 @@
 using System.ComponentModel;
 
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 

@@ -1,0 +1,132 @@
+@using global::Backlog.UI.Components.Tasks
+@using global::JSdotNet.Domain.Results
+@using global::JSdotNet.Domain.Validation.Blazor
+@using Microsoft.AspNetCore.Components.Forms
+@implements IDisposable
+
+@*
+    The Tasks editor's planned hours: the shared PlannedHoursEditor over a
+    PlannedHoursForm (local ADR 0079). A change is validated through the form's
+    EditContext first, so a figure the task's rule refuses is said in the rule's words
+    under the lines and never handed to the save; a change the form lets through is
+    saved, and an Error the save returns goes on the same EditContext, as the message of
+    the field whose [Rule] names its code — or of the form as a whole. The editor shows
+    the EditContext's first message, and the refusal the row holds from a save made
+    elsewhere when it has none.
+*@
+<PlannedHoursEditor Blocks="@Blocks"
+                    DefaultDay="@DefaultDay"
+                    Error="@Message"
+                    OnChanged="OnChangedAsync"
+                    TestId="@TestId" />
+
+@code {
+    private readonly PlannedHoursForm _form = new();
+    private EditContext _editContext = default!;
+    private ValidationMessageStore _saveMessages = default!;
+    private IDisposable? _validation;
+    private IReadOnlyList<PlannedHoursDay> _shownBlocks = [];
+    private string? _shownRowError;
+    private int _change;
+    private int _saving;
+    private bool _adoptNext;
+
+    [Inject]
+    private IServiceProvider Services { get; set; } = default!;
+
+    /// <summary>The task's blocks, in date order.</summary>
+    [Parameter]
+    public IReadOnlyList<PlannedHoursDay> Blocks { get; set; } = [];
+
+    /// <summary>The day the add line offers until another is picked.</summary>
+    [Parameter]
+    public DateOnly DefaultDay { get; set; }
+
+    /// <summary>Why the last save made elsewhere was refused, or null.</summary>
+    [Parameter]
+    public string? RowError { get; set; }
+
+    /// <summary>Saves hours on a day, or with null hours takes the day's block away, and answers what the module made of it.</summary>
+    [Parameter, EditorRequired]
+    public Func<DateOnly, decimal?, Task<Result>> Save { get; set; } = default!;
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>The form's edit context, for a test that reads the field's messages.</summary>
+    internal EditContext EditContext => _editContext;
+
+    private string? Message => _editContext.GetValidationMessages().FirstOrDefault() ?? RowError;
+
+    protected override void OnInitialized() => StartForm();
+
+    protected override void OnParametersSet()
+    {
+        // The blocks or the row's refusal moved without this field — a save elsewhere, the
+        // row read again — so what the form last said is about a figure no longer on
+        // screen. Compared by content: the pane hands over a new list on every render.
+        var moved = !Blocks.SequenceEqual(_shownBlocks) || !string.Equals(RowError, _shownRowError, StringComparison.Ordinal);
+        _shownBlocks = Blocks;
+        _shownRowError = RowError;
+
+        // A move this field's own save made — while it runs, or on the first render after —
+        // is the one the form's message is about, so it stays.
+        var ownSave = _saving > 0 || _adoptNext;
+        if (_saving == 0) _adoptNext = false;
+
+        if (moved && !ownSave)
+        {
+            StartForm();
+        }
+    }
+
+    // A fresh EditContext is the one way to drop the validator's own messages as well as
+    // the save's.
+    private void StartForm()
+    {
+        _validation?.Dispose();
+        _editContext = new EditContext(_form);
+        _validation = _editContext.EnableDataAnnotationsValidation(Services);
+        _saveMessages = new ValidationMessageStore(_editContext);
+    }
+
+    private async Task OnChangedAsync(PlannedHoursDayChange change)
+    {
+        // The latest change speaks for the field: an earlier save that comes back after it
+        // must not put its refusal over a later success.
+        var thisChange = ++_change;
+        _saveMessages.Clear();
+        _form.On = change.On;
+        _form.Hours = change.Hours;
+
+        if (!await _editContext.ValidateAsync())
+        {
+            return;
+        }
+
+        Result saved;
+        _saving++;
+        try
+        {
+            saved = await Save(change.On, change.Hours);
+        }
+        finally
+        {
+            _saving--;
+            _adoptNext = true;
+        }
+
+        if (thisChange != _change)
+        {
+            return;
+        }
+
+        _saveMessages.Clear();
+        if (saved is Error error)
+        {
+            _saveMessages.Add(_editContext, error);
+        }
+    }
+
+    public void Dispose() => _validation?.Dispose();
+}

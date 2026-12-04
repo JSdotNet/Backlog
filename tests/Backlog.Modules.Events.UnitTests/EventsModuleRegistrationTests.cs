@@ -53,7 +53,7 @@ public sealed class EventsModuleRegistrationTests
     public async Task With_no_map_provider_an_address_gets_no_answer_and_the_map_no_tiles()
     {
         using var provider = new ServiceCollection().AddEventsModule().BuildServiceProvider();
-        var nieuwegein = Assert.IsType<Backlog.SharedKernel.Results.Ok<Address>>(Address.Create(null, null, "Nieuwegein", null).Value).Value;
+        var nieuwegein = Assert.IsType<JSdotNet.Domain.Results.Ok<Address>>(Address.Create(null, null, "Nieuwegein", null).Value).Value;
 
         var answer = await provider.GetRequiredService<IAddressGeocoder>().GeocodeAsync(nieuwegein, TestContext.Current.CancellationToken);
 

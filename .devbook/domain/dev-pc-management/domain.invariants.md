@@ -19,18 +19,22 @@ related: [.devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook
 
 ```meta
 type: invariant
+rule: dev-pc-management.machine-registry.machine-is-known-by-its-device-identity
+tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Rules.DevPcRuleProofs.A_machine_that_sent_two_records_and_this_device_echoed_back_are_one_row_each, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
 ```
 
 A machine's `MachineId` is the device identity Sync pairs on, never its name. The
 registry lists a machine once per id, this device first, and passes over a
 record whose environment id is not a device identity.
 
-Enforced at: `SessionMachineRegistry.GetMachinesAsync()`, proved by `SessionMachineRegistryTests`
+Enforced at: `SessionMachineRegistry.MachineIsKnownByItsDeviceIdentity` (`dev-pc-management.machine-registry.machine-is-known-by-its-device-identity`), in `SessionMachineRegistry.GetMachinesAsync()`
 
 ### Invariant: Per-PC choices follow the machine
 
 ```meta
 type: invariant
+rule: dev-pc-management.machine-registry.per-pc-choices-follow-the-machine
+tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Rules.DevPcRuleProofs.The_choices_kept_under_the_machines_name_are_read_under_its_id, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolMachineFolderTests]
 ```
 
 The tools pane keeps a machine's choices and last run under its `MachineId`, so a
@@ -39,7 +43,7 @@ when none exists there yet. The copy never overwrites the id's folder and
 leaves the name's folder for older builds. A copy the disk refuses reads and
 writes the name's folder instead, so no choice is lost.
 
-Enforced at: `DevToolConfiguration.AdoptLegacyPcFolder()`, proved by `DevToolMachineFolderTests`
+Enforced at: `DevToolConfiguration.PerPcChoicesFollowTheMachine` (`dev-pc-management.machine-registry.per-pc-choices-follow-the-machine`), in `DevToolConfiguration.AdoptLegacyPcFolder()`
 
 ### Invariant: All machine changes go through the registry
 

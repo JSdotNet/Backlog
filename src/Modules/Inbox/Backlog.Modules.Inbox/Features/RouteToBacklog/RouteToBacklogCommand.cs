@@ -3,7 +3,6 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.RouteToBacklog;
 
@@ -136,7 +135,7 @@ public sealed class RouteToBacklogCommandHandler(
         {
             // The repositories the entries went to: every one the item names, or —
             // for Done now — the one its single entry was made in.
-            item.RouteToBacklog(taskIds, [.. request.RepoIds], clock.GetUtcNow());
+            item.RouteToBacklog(taskIds, [.. request.RepoIds], clock.GetUtcNow()).Expect("the route it was checked for");
 
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
@@ -188,15 +187,11 @@ public sealed class RouteToBacklogCommandHandler(
     /// <summary>Why the item cannot be routed — already routed, or archived —
     /// or null when it can. Shared with the batch route, so a selection refuses
     /// an item for exactly the reasons a single route does.</summary>
-    internal static Error? Refusal(InboxItem item)
+    internal static Error? Refusal(InboxItem item) => item.CanRoute().AsInvalidTransition() switch
     {
-        if (item.IsRouted) return InboxErrors.InvalidTransition(
-            new InvalidInboxTransitionException(item.Status, "routed again").Message);
-        if (item.Status is InboxStatus.Archived) return InboxErrors.InvalidTransition(
-            new InvalidInboxTransitionException(item.Status, "routed").Message);
-
-        return null;
-    }
+        Ok => null,
+        Error refused => refused,
+    };
 
     /// <summary>The item's facts as Tasks is handed them, attachment folder
     /// included. Shared with the batch route, so an item routed in a batch

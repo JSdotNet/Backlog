@@ -2,7 +2,6 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.LinkToTask;
 
@@ -50,11 +49,7 @@ public sealed class LinkToTaskCommandHandler(
 
         try
         {
-            item.LinkToTask(command.TaskId, repoIds, clock.GetUtcNow());
-        }
-        catch (InvalidInboxTransitionException refused)
-        {
-            return Result.Failure(InboxErrors.InvalidTransition(refused.Message));
+            if (item.LinkToTask(command.TaskId, repoIds, clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
         }
         catch (ArgumentException)
         {

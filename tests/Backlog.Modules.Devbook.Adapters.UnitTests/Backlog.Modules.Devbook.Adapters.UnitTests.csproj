@@ -17,6 +17,9 @@
     <!-- The Brain's corpus profile, database location and readers (local ADR
          0040), which the Brain database suites here build and read through. -->
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): each Devbook rule's [ProofFact] runs with the
+         rule on and knocked out, and the coverage gates fail a rule without one. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

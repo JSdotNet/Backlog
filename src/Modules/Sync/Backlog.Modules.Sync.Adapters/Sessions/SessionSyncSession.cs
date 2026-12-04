@@ -1,7 +1,8 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 
@@ -42,6 +43,20 @@ public sealed record SessionSyncSummary(int Pushed, int Pulled, int Applied, Dat
 /// </summary>
 public sealed class SessionSyncSession
 {
+    /// <summary>
+    /// A session record is written only by the environment that gathered it, and a record
+    /// that arrived through sync is never pushed again
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// guard is asked of every session and activity record before it is pushed: only one of
+    /// <see cref="AgentSessionOrigin.Local"/> or <see cref="AgentSessionOrigin.Recorded"/> origin
+    /// passes.
+    /// </summary>
+    public static readonly Guard<AgentSessionOrigin> OnlyTheGatheringEnvironmentWritesASessionRecord =
+        Rule.Guard<AgentSessionOrigin>(
+            "sessions.session-log.only-the-gathering-environment-writes-a-session-record",
+            origin => origin is AgentSessionOrigin.Local or AgentSessionOrigin.Recorded,
+            origin => $"A session of {origin} origin arrived through sync, so this machine does not push it.");
+
     /// <summary>
     /// How many records go in one push.
     /// <para>
@@ -256,7 +271,7 @@ public sealed class SessionSyncSession
     /// would go out again under this machine's token, attributed to this box.
     /// </summary>
     private static bool IsOwn(AgentSessionOrigin origin) =>
-        origin is AgentSessionOrigin.Local or AgentSessionOrigin.Recorded;
+        OnlyTheGatheringEnvironmentWritesASessionRecord.Check(origin);
 
     /// <summary>A session about to go and the record built for it, kept together
     /// so the log entry and the watermark read the session while the wire reads

@@ -1,3 +1,5 @@
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 
 /// <summary>
@@ -115,6 +117,16 @@ public sealed record RoadmapGatheredLink(
     DateOnly? CreatedOn = null,
     RoadmapUnresolvedReason? UnresolvedBecause = null)
 {
+    /// <summary>
+    /// Something that registered no progress, as a devbook chapter does, never reads as
+    /// done (local ADR 0079): progress has four states, and unknown is not a fifth. The
+    /// rule allows a reading of done only from a known progress.
+    /// </summary>
+    public static readonly Guard<RoadmapProgress?> UnknownProgressIsNeverFinished = Rule.Guard<RoadmapProgress?>(
+        "work.roadmap-item-gathering.unknown-progress-is-never-finished",
+        progress => progress is not null,
+        "Nothing registered progress here, so it is not finished.");
+
     /// <summary>Whether the reference named nothing this reader can find.</summary>
     public bool Unresolved => UnresolvedBecause is not null;
 
@@ -126,7 +138,7 @@ public sealed record RoadmapGatheredLink(
 
     /// <summary>Whether its work is over. Something that registered no progress is
     /// not done — it is unknown, and unknown never counts as finished.</summary>
-    public bool IsDone => Progress is RoadmapProgress.Done;
+    public bool IsDone => Progress is { } known ? known is RoadmapProgress.Done : UnknownProgressIsNeverFinished.Check(Progress);
 }
 
 /// <summary>
@@ -187,6 +199,16 @@ public sealed record RoadmapItemRollupDto(
     /// yet.</summary>
     public static RoadmapItemRollupDto Empty { get; } = new([], []);
 
+    /// <summary>
+    /// Gathered work that registered no estimate adds nothing to the total and is counted
+    /// as unestimated instead (local ADR 0079). The rule allows a figure into the total
+    /// only when one was registered.
+    /// </summary>
+    public static readonly Guard<int?> NoEstimateIsInvented = Rule.Guard<int?>(
+        "work.roadmap-item-gathering.no-estimate-is-invented",
+        effort => effort is not null,
+        "Nothing was estimated here, so it adds nothing to the total.");
+
     /// <summary>The Brain notes gathered, never null. Each one's
     /// <see cref="RoadmapGatheredLink.Progress"/> is null: a note has no status.</summary>
     public IReadOnlyList<RoadmapGatheredLink> BrainNotes => BrainNoteLinks ?? [];
@@ -200,15 +222,15 @@ public sealed record RoadmapItemRollupDto(
     /// <summary>The sum of the story points every gathered thing registered.
     /// Things that registered none contribute nothing; <c>0</c> contributes
     /// zero.</summary>
-    public int TotalEffort => All.Where(link => link.Effort is not null).Sum(link => link.Effort!.Value);
+    public int TotalEffort => All.Where(link => NoEstimateIsInvented.Check(link.Effort)).Sum(link => link.Effort ?? 0);
 
     /// <summary>How many gathered things registered an estimate at all —
     /// <c>0</c> counts, absence does not.</summary>
-    public int EstimatedCount => All.Count(link => link.Effort is not null);
+    public int EstimatedCount => All.Count(link => NoEstimateIsInvented.Check(link.Effort));
 
     /// <summary>How many gathered things registered no estimate. The figure the
     /// total is not allowed to hide.</summary>
-    public int UnestimatedCount => All.Count(link => link.Effort is null);
+    public int UnestimatedCount => All.Count(link => !NoEstimateIsInvented.Check(link.Effort));
 
     /// <summary>The sum of the story points registered by the gathered things whose
     /// work is over — the numerator of a progress fill over
@@ -271,6 +293,23 @@ public sealed record RoadmapItemRollupDto(
 public static class RoadmapRollup
 {
     /// <summary>
+    /// A task, chapter or Brain note reached both by name and by tag is gathered once and
+    /// marked as reached both ways (local ADR 0079).
+    /// </summary>
+    public static readonly Effect SomethingReachedBothWaysIsCountedOnce =
+        Rule.Effect("work.roadmap-item-gathering.something-reached-both-ways-is-counted-once");
+
+    /// <summary>
+    /// In the order of an item's steps, a step goes only once nothing it waits on is left
+    /// (local ADR 0079). The rule allows a step whose count of steps still to go before it
+    /// is zero.
+    /// </summary>
+    public static readonly Guard<int> NothingIsPlacedBeforeWhatItWaitsOn = Rule.Guard<int>(
+        "work.roadmap-item-gathering.nothing-is-placed-before-what-it-waits-on",
+        stillWaitingOn => stillWaitingOn <= 0,
+        stillWaitingOn => $"This step still waits on {stillWaitingOn} other.");
+
+    /// <summary>
     /// De-duplicates gathered candidates on <see cref="RoadmapGatheredLink.Key"/>,
     /// keeping the first title, effort, progress and dependencies seen for a key and
     /// merging the origins of every candidate that shares it. Keys compare
@@ -295,7 +334,8 @@ public static class RoadmapRollup
             // The first title, effort, progress and dependencies win — the same
             // thing reached twice registered one of each. Only the origin can
             // genuinely differ, and two ways of reaching it read as Both.
-            byKey[candidate.Key] = existing with { Origin = Combine(existing.Origin, candidate.Origin) };
+            SomethingReachedBothWaysIsCountedOnce.Apply(byKey, (Held: existing, Reached: candidate), static (gathered, twice) =>
+                gathered[twice.Held.Key] = twice.Held with { Origin = Combine(twice.Held.Origin, twice.Reached.Origin) });
         }
 
         return [.. order.Select(key => byKey[key])];
@@ -421,7 +461,7 @@ public static class RoadmapRollup
     {
         for (var index = 0; index < emitted.Length; index++)
         {
-            if (!emitted[index] && remaining[index] <= 0) return index;
+            if (!emitted[index] && NothingIsPlacedBeforeWhatItWaitsOn.Check(remaining[index])) return index;
         }
 
         return -1;
