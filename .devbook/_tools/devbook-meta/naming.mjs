@@ -93,7 +93,7 @@ export function collectTerms(graph) {
 
 /**
  * Build the serializable term register for one scope, following the
- * derived-artifacts convention. A folder other than `domain/` writes an empty
+ * `_meta/` layout. A folder other than `domain/` writes an empty
  * register, so every `_meta/` folder has the same four files.
  */
 export function buildNamingDocument(repoRoot, scope, graph, folders) {
@@ -118,7 +118,7 @@ export function buildNamingDocument(repoRoot, scope, graph, folders) {
     };
 }
 
-/** Repo-relative output path for a scope, per the derived-artifacts convention. */
+/** Repo-relative output path for a scope, per the `_meta/` layout. */
 export function namingPathFor(scope) {
     return scope === REPO_SCOPE ? `${DEVBOOK_ROOT}/_meta/naming.json` : `${scope}/_meta/naming.json`;
 }
