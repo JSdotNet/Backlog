@@ -1,0 +1,814 @@
+/* Backlog.Modules.Devbook.Contracts.UI — the Devbook pane's shared chrome:
+   the stack, its menu, header and sections, the pane card, the empty state,
+   the chapter document and the chapter editor. Devbook's panels and the
+   Brain's mode both draw on it, and neither owns it alone, so it ships with
+   the pane's published surface. Served at
+   _content/Backlog.Modules.Devbook.Contracts.UI/devbook-pane.css and linked
+   by every host that renders the Devbook pane, after the component library's
+   components.css, whose tokens these use, and before devbook.css and
+   brain.css, whose rules reach into the stack. */
+
+.devbook-stack,
+.devbook-pane {
+    min-width: 0;
+}
+
+.devbook-pane {
+    overflow: visible;
+    padding: var(--spacing-lg);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background));
+    box-shadow: var(--shadow-md);
+}
+
+.devbook-pane__header {
+    display: grid;
+    gap: var(--spacing-xs);
+    margin-bottom: var(--spacing-md);
+}
+
+/* .devbook-pane__eyebrow was here until the Devbook panels stopped opening
+   with a "Devbook" line and a title of their own. The tab strip names the
+   section and the Devbook menu heads its column with the same word, so the
+   eyebrow labelled a pane the reader was already standing in. Nothing renders
+   the class now. */
+.devbook-pane__subtitle,
+.devbook-pane__source,
+.devbook-empty {
+    color: var(--color-text-secondary);
+}
+
+.devbook-pane h2 {
+    margin: 0;
+}
+
+.devbook-pane__subtitle,
+.devbook-empty p {
+    margin: 0;
+}
+
+/* .devbook-pane__count was here until the architecture panel gave up its own
+   summary line. The chapters are a list beside it, so a count above that list was
+   the list counting itself; the file view names the open chapter, so nothing is
+   left for a count to add. Nothing renders the class now. */
+.devbook-pane__source {
+    display: grid;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-empty {
+    display: grid;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-lg);
+    border: var(--border-width) dashed var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background);
+}
+
+@media (max-width: 72rem) {
+    .devbook-pane {
+        position: static;
+        max-height: none;
+    }
+}
+
+/* Picking a knowledge area is navigation, so it stays put; only the section
+   below it scrolls. */
+.devbook-stack {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    /* The pane's width is what lays out its body (@container devbook-stack). */
+    container-type: inline-size;
+    container-name: devbook-stack;
+}
+
+/* The section tabs and the atlas toggle on one line. The tabs take the room and
+   the toggle takes what it needs at the end; `align-items: center` is what stops
+   the pill stretching to the height of the tab row.
+
+   The strip wraps. A branch source puts the most on it — the source field, the
+   version control, the review toggle and the atlas — and in a narrow pane a
+   strip that could not wrap squeezed the tabs under their own width, so the
+   controls at the end sat on top of them. Wrapping, the tabs move to a row of
+   their own when they do not fit beside the field, and the controls after them
+   follow on the next. */
+.devbook-stack__strip {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-md);
+    min-width: 0;
+}
+
+.devbook-stack__strip > .devbook-stack__nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* The source the sections are read from, leading the strip: a search field,
+   because a repository can have hundreds of branches. It wears the update
+   toggle's shape rather than a field's: on this row it is a quiet pill beside
+   the tabs, not a form control, and a bordered input here would out-shout the
+   tabs it qualifies. A fixed width the tabs never lose to, so a long branch
+   name truncates instead of taking the row. It does not shrink either: with
+   min-width 0 a crowded strip squeezed it to an empty sliver of border and
+   padding, which read as the field having lost its text. */
+.devbook-stack__source {
+    flex: 0 0 14rem;
+    align-self: center;
+    width: 14rem;
+}
+
+/* The key boundary around the source field draws no box of its own, so the
+   field stays the strip's flex item it always was. */
+.devbook-stack__source-keys {
+    display: contents;
+}
+
+.devbook-stack__source .combobox__input {
+    width: 100%;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
+    cursor: text;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.devbook-stack__source .combobox__input:hover,
+.devbook-stack__source .combobox__input:focus {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+}
+
+.devbook-stack__source .combobox__input:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width);
+}
+
+/* Wider than the field, since a branch name is longer than the field shows, but
+   never wider than the window; a name longer still truncates rather than
+   wrapping into a second line per option. */
+.devbook-stack__source .combobox__list {
+    max-width: min(32rem, 90vw);
+}
+
+.devbook-stack__source .combobox__option {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* One row of the source list: the name, which truncates, then what the branch
+   changes — its sections' glyphs at icon-sm and how far ahead and behind it is —
+   which never does, so a long name cannot push the counts out of sight. */
+.devbook-stack__source-option {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.devbook-stack__source-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.devbook-stack__source-area {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+}
+
+.devbook-stack__source-maybe,
+.devbook-stack__source-drift {
+    flex: 0 0 auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The section tabs: the section's glyph before its name, at icon-sm, in the
+   tab's own colour so it follows the active and hover states with the text. */
+.devbook-stack__tab-title {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.devbook-stack__tab-icon {
+    flex: 0 0 auto;
+}
+
+/* The Brain inbox's to-clarify count on its own tab (artboards "Inbox — clarify
+   queue" and "Structure"): a small figure after the name, tabular so it does not
+   shift the tabs beside it as it counts down. */
+.devbook-stack__tab-count {
+    flex: 0 0 auto;
+    font-size: var(--font-size-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+/* A tab Show hidden brought back — a folder the Brain ignores, or a dot-folder
+   (local ADR 0026 §2). Dimmed below the other tabs, pressed or not, and the
+   hidden badge after its name says the same in words. */
+.devbook-stack__tab-title--hidden {
+    font-style: italic;
+    opacity: 0.7;
+}
+
+/* The first Brain collection after the areas (local ADR 0076 §3): a divider
+   before it. The strip is the shared Tabs component's, which draws no separator,
+   so the line is the title's own and decorative — the tabs either side say in
+   words what they are. */
+.devbook-stack__tab-title--group-start::before {
+    content: "";
+    align-self: stretch;
+    border-left: var(--border-width) solid var(--color-border);
+    margin-right: var(--spacing-sm);
+}
+
+/* The pane's title, on the strip and only while there can be two devbooks — on
+   the Brain, or beside the Brain | repository switch (local ADR 0027 §4). One
+   quiet word, so it names the pane without competing with the tabs. */
+.devbook-stack__title {
+    flex: 0 0 auto;
+    align-self: center;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+
+/* The Brain | repository switch: sized to its two words, never squeezing the tabs. */
+.devbook-stack__switch {
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+/* The Brain's life lens, at the far right of the strip (local ADR 0076 §1): it
+   keeps its three words whole rather than wrapping inside a segment. */
+.devbook-stack__life-lens {
+    flex: 0 0 auto;
+    align-self: center;
+    white-space: nowrap;
+}
+
+.devbook-stack__brain-badge {
+    flex: 0 0 auto;
+    align-self: center;
+}
+
+/* The strip once it carries a title (the Brain, or the switch beside a repository).
+   Title, switch, badge and path come before the tabs, and on a narrow pane they
+   leave the tabs too little width: squeezed to the width of one tab, the tab list
+   wrapped each tab onto a line of its own down the right edge. Here the tab list
+   keeps its whole row's width — up to the strip's — so when it no longer fits
+   beside the leading items the strip wraps the whole list onto a line of its own,
+   and the tabs only wrap among themselves, in rows, when even a full line is too
+   narrow. The path gives way first. The repository-only strip is untouched. */
+.devbook-stack__strip--titled {
+    flex-wrap: wrap;
+    row-gap: var(--spacing-xs);
+}
+
+.devbook-stack__strip--titled > .devbook-stack__nav {
+    flex: 1 0 auto;
+    max-width: 100%;
+}
+
+.devbook-stack__strip--titled > .devbook-stack__brain-path {
+    flex: 0 3 auto;
+    max-width: 12rem;
+}
+
+/* The Brain's folder where a repository's branch picker sits. A path is long and
+   its end is the part that names it, so it truncates with the whole path in the
+   title, under the same ceiling the picker has. */
+.devbook-stack__brain-path {
+    flex: 0 1 auto;
+    align-self: center;
+    max-width: 16rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* OneDrive's conflict copies, above the body as the update answer is: a sentence
+   the strip has no room for. The attention tone as an edge, because the person has
+   two versions of a note to reconcile; never the error tone, because nothing
+   failed. The ink stays primary: the sentence is what carries it. */
+.devbook-stack__brain-conflict {
+    margin: 0;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border-bottom: var(--border-width) solid var(--color-border);
+    border-left: var(--border-width-2) solid var(--color-warning);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.devbook-stack__repositories,
+.devbook-stack__nav {
+    flex: 0 0 auto;
+    align-items: flex-start;
+}
+
+.devbook-stack__section {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding-right: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+    scrollbar-gutter: stable;
+}
+
+.devbook-stack .devbook-pane {
+    position: static;
+    max-height: none;
+}
+
+/* --- Integrated repository Devbook stack -------------------------------- */
+
+.devbook-stack__header,
+.devbook-stack__section > .devbook-pane {
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background));
+    box-shadow: var(--shadow-md);
+}
+
+.devbook-stack__header {
+    display: grid;
+    gap: 0.375rem;
+    padding: var(--spacing-md);
+}
+
+.devbook-stack__header h2,
+.devbook-stack__header p {
+    margin: 0;
+}
+
+.devbook-stack__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.devbook-stack__nav a,
+.devbook-stack__nav-item,
+.devbook-chapter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background);
+    color: var(--color-text-link);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.devbook-stack__nav a:hover,
+.devbook-stack__nav a:focus-visible,
+.devbook-stack__nav-item:hover,
+.devbook-stack__nav-item:focus-visible,
+.devbook-stack__nav-item--active,
+.devbook-chapter:hover,
+.devbook-chapter:focus-visible {
+    border-color: var(--color-primary);
+    color: var(--color-text-primary);
+    outline: none;
+}
+
+.devbook-stack__section > .devbook-pane {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding: var(--spacing-md);
+}
+
+.devbook-stack__section > .devbook-pane--arc42 {
+    display: flex;
+    flex-direction: column;
+    max-height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* The chapter sits inside the Chapters tab, so the pane's height has to pass
+   through the tab strip's wrappers to reach the document that scrolls. As plain
+   blocks they grew to the chapter's length and the pane clipped them: no
+   scrollbar, and no way to the end of a long chapter. The panel rule skips
+   `hidden`, which a display rule would otherwise override for the tab not shown. */
+.devbook-stack__section > .devbook-pane--arc42 > .tabs {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .tabs__panels {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .tabs__panel:not([hidden]) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.devbook-stack__section > .devbook-pane--arc42 .devbook-document {
+    flex: 1 1 auto;
+    max-height: 100%;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+}
+
+.devbook-stack__body {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
+    gap: var(--spacing-md);
+    align-items: stretch;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.devbook-stack__body--without-menu {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.devbook-stack__body--without-menu .devbook-stack__section {
+    width: 100%;
+    max-width: none;
+}
+
+.devbook-stack__menu {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: start;
+    grid-auto-rows: max-content;
+    gap: var(--spacing-sm);
+    /* This no longer starts below the header alone — the app-shell footer sits
+       below it — so a cap measured off the viewport overruns the row it is in, and
+       the surface's `overflow: hidden` clips the bottom of the menu silently. The
+       row is already a sized grid track, so its own height is the honest
+       ceiling. */
+    max-height: 100%;
+    overflow: auto;
+    padding: var(--spacing-md);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-lg);
+    background: color-mix(in srgb, var(--color-background-alt) 86%, var(--color-background));
+    box-shadow: var(--shadow-sm);
+}
+
+/* The menu's column: the tree, then the scenario legend under it. The tree takes
+   what the row has and scrolls inside it, as it did when it was the column itself;
+   the legend takes only its own height, so it stays in view below the tree. */
+.devbook-stack__menu-column {
+    display: grid;
+    grid-template-rows: minmax(0, auto) auto;
+    align-content: start;
+    gap: var(--spacing-xs);
+    min-width: 0;
+    min-height: 0;
+    max-height: 100%;
+}
+
+.devbook-stack__scenario-legend {
+    padding: 0 var(--spacing-md);
+}
+
+.devbook-stack__menu-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+/* On the Brain, whose heading carries the Show hidden switch, the heading's name
+   takes the room, so the open button and the switch sit together at its end
+   rather than spread across it. Scoped to that heading: a repository's heading
+   keeps its own layout, where a long name pushes the button rather than
+   shrinking under it. */
+.devbook-stack__menu-heading:has(> .devbook-stack__show-hidden) > span:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Show hidden is a small icon toggle at the heading's end: it keeps its size
+   when the name wraps, and sits no taller than the heading's line. */
+.devbook-stack__show-hidden {
+    flex: 0 0 auto;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+}
+
+.devbook-stack__menu-message {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-stack__menu-error {
+    margin: 0;
+}
+
+@media (max-width: 900px) {
+    .devbook-stack__body {
+        grid-template-columns: 1fr;
+    }
+
+    .devbook-stack__menu {
+        position: static;
+        max-height: none;
+    }
+}
+
+/* The pane's own width, not the window's, decides whether the menu sits beside
+   the chapter (.devbook-stack is the container). At the side pane's minimum
+   (24rem) a 10rem menu beside the chapter left the note card some 9rem: its
+   title cut and its body wrapping word by word. Narrower than a menu plus a
+   readable column, the menu goes above the chapter, capped so the chapter still
+   starts on screen and scrolls on its own. */
+@container devbook-stack (max-width: 40rem) {
+    /* Only with the menu: a body without one (the atlas, a map) keeps its
+       single row filling the pane. */
+    .devbook-stack__body:not(.devbook-stack__body--without-menu) {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+    }
+
+    .devbook-stack__menu {
+        position: static;
+        max-height: 12rem;
+    }
+
+    /* A note's title is the one thing its card says it is, so in a pane this
+       narrow it wraps above its path rather than ending in an ellipsis. */
+    .devbook-pane--brain .file-view__identity:not(.file-view__identity--record) {
+        flex-wrap: wrap;
+    }
+
+    .devbook-pane--brain .file-view__name {
+        white-space: normal;
+    }
+}
+
+.devbook-document {
+    display: grid;
+    gap: var(--spacing-md);
+}
+
+.devbook-chapter__button {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.devbook-chapter__button:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+/* The chapter body and the one line that reports what happened to it. A grid so
+   the state row sits above the document rather than beside it: the indicator is
+   about the whole chapter, and a save state tucked into a corner of the prose
+   reads as belonging to whichever paragraph it landed next to. */
+.devbook-chapter-editor {
+    display: grid;
+    gap: var(--spacing-sm);
+}
+
+/* Filling the pane the panel's file view gave it, instead of being as tall as
+   the chapter's own rows.
+
+   A grid is as tall as its rows unless it is told what its rows are, so it is
+   told: the state row keeps its own size and the document takes the rest.
+   minmax(0, 1fr) rather than a bare 1fr because a grid track's automatic minimum
+   is its content — with 1fr alone the document would refuse to go below the
+   length of the chapter, and a long file would push the row open instead of
+   scrolling inside it. min-height:0 is the same bargain one level up, for this
+   box as a child of the file view's body.
+
+   Here rather than in the component library because .devbook-chapter-editor is
+   this app's class: the library styles the editor inside it and knows nothing
+   about the wrapper the panels put around one. */
+.devbook-chapter-editor--fill {
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    /* The gap goes because the row above it is usually not there. Both children
+       of the state row render nothing until there is something to say, so an
+       idle chapter has a zero-height row — and a grid gap is drawn between rows
+       whether or not the first one has any content in it, which put a strip of
+       empty space between the file view's header and the editor for the whole of
+       every chapter nobody had typed into. */
+    gap: 0;
+}
+
+/* Which leaves the state row to hold itself off the pane's edges, now that the
+   body it sits in has given up its padding — and to take up no room at all on
+   the chapters where it has nothing to say, which is most of them.
+
+   The inset goes on the children and not on the row, because the row is always
+   in the DOM. Its two components render nothing while idle, but the markup
+   between them is whitespace, so :empty is false and a padding here would draw
+   a strip of empty space under the file view's header for the whole of every
+   chapter nobody had typed into — the very gap this was withdrawing everywhere
+   else. Whitespace is not a flex item, so with the padding gone an idle row is
+   genuinely zero high, and the indicator that does appear brings its own
+   margins with it. */
+.devbook-chapter-editor--fill .devbook-chapter-editor__state {
+    padding: 0;
+}
+
+.devbook-chapter-editor--fill .devbook-chapter-editor__state > * {
+    margin: var(--spacing-xs) var(--spacing-md);
+}
+
+/* Right-aligned, following the state selectors in these same panels — a reader
+   scanning for "did that save" looks where the other status lives. Both children
+   render nothing until there is something to say, so the row is zero-height for
+   the whole of a chapter nobody has typed into. */
+.devbook-chapter-editor__state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spacing-xs);
+}
+
+@media (max-width: 72rem) {
+    .devbook-stack {
+        position: static;
+        max-height: none;
+    }
+}
+
+.devbook-stack__section--atlas {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+}
+
+/* The toggle and the "Whole devbook" button sit at the end of the section
+   strip and are deliberately quiet: text and a hairline, no fill. The map is
+   offered, not advertised. The search toggle wears the same pill for the reason
+   the version control does: three differently shaped buttons on one line would
+   read as three different kinds of thing. */
+.devbook-stack__capture-toggle,
+.devbook-stack__review-toggle,
+.devbook-stack__search-toggle,
+.devbook-stack__atlas-toggle,
+.devbook-stack__atlas-all {
+    flex: 0 0 auto;
+    align-self: center;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.devbook-stack__capture-toggle:hover,
+.devbook-stack__review-toggle:hover,
+.devbook-stack__search-toggle:hover,
+.devbook-stack__atlas-toggle:hover,
+.devbook-stack__atlas-all:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+}
+
+.devbook-stack__capture-toggle:focus-visible,
+.devbook-stack__review-toggle:focus-visible,
+.devbook-stack__search-toggle:focus-visible,
+.devbook-stack__atlas-toggle:focus-visible,
+.devbook-stack__atlas-all:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width);
+}
+
+.devbook-stack__review-toggle[aria-expanded="true"],
+.devbook-stack__search-toggle[aria-expanded="true"],
+.devbook-stack__atlas-toggle[aria-expanded="true"] {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-focus);
+}
+
+/* The version control wears the same quiet pill as the atlas toggle — it is the
+   toggle's neighbour on the strip, and two differently shaped buttons on one
+   line would read as two different kinds of thing. What it does not share is the
+   colour when there is something to pull: that is the one state on this strip
+   worth catching an eye. */
+.devbook-stack__update-toggle {
+    flex: 0 0 auto;
+    align-self: center;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    cursor: pointer;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.devbook-stack__update-toggle:hover {
+    color: var(--color-text-primary);
+    border-color: var(--color-border-strong);
+}
+
+.devbook-stack__update-toggle:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width);
+}
+
+.devbook-stack__update-toggle:disabled {
+    cursor: default;
+}
+
+/* The count sits immediately left of the button and belongs to it, so the gap
+   between the two is tighter than the strip's own. Its fill, edge and ink are
+   the shared alert tone (.badge--tone-alert); this places it and nothing more. */
+.devbook-stack__update-badge {
+    flex: 0 0 auto;
+    align-self: center;
+    margin-right: calc(-1 * var(--spacing-2xs));
+}
+
+/* One line under the strip, and none at all until somebody has asked: Alert
+   renders nothing for an empty message, so the row costs no height while the
+   version is unknown. */
+.devbook-stack__update-status {
+    margin: 0;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border-bottom: var(--border-width) solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    overflow-wrap: anywhere;
+}
+
+.devbook-stack__update-status--ok { color: var(--color-text-secondary); }
+
+.devbook-stack__update-status--available { color: var(--color-primary); }
+
+.devbook-stack__update-status--blocked { color: var(--color-error-text); }
+
+/* "Pull needed": the alert tone of .devbook/design/color-scheme.md#badge-and-chip-tones.
+   --color-warning is a surface and never an ink, so the line is filled with it
+   and keeps the primary text colour. */
+.devbook-stack__update-status--behind {
+    background: var(--color-warning);
+    color: var(--color-text-primary);
+}

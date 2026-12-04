@@ -361,7 +361,40 @@ public sealed record AgentSession(
     /// <see cref="Archived"/>.
     /// </summary>
     public string? ParentDesktopTitle { get; init; }
+
+    /// <summary>
+    /// The herdr terminal running the session and the state herdr reports for it, where a
+    /// herdr terminal on this machine runs it, else null. Read beside the desktop app's
+    /// store (<see cref="HerdrAgent"/>); local-only on the same terms as
+    /// <see cref="Archived"/>.
+    /// </summary>
+    public HerdrAgent? Herdr { get; init; }
 }
+
+/// <summary>
+/// What herdr says one of its agents is doing, in the three words the Backlog app reads
+/// it in: herdr's own <c>working</c>, <c>blocked</c> and <c>idle</c> or <c>done</c>.
+/// </summary>
+public enum HerdrAgentState
+{
+    /// <summary>herdr's <c>working</c>: the agent is taking a turn.</summary>
+    Working,
+
+    /// <summary>herdr's <c>blocked</c>: the agent waits on a person — a question, a
+    /// permission prompt or a sign-in.</summary>
+    Waiting,
+
+    /// <summary>herdr's <c>idle</c> or <c>done</c>: the agent's turn is over and the
+    /// terminal is still open.</summary>
+    Idle
+}
+
+/// <summary>
+/// One Claude Code session running in a herdr terminal on this machine.
+/// </summary>
+/// <param name="Terminal">herdr's address for the terminal, e.g. <c>t14</c>.</param>
+/// <param name="State">What herdr reports the agent is doing.</param>
+public sealed record HerdrAgent(string Terminal, HerdrAgentState State);
 
 /// <summary>
 /// How many sessions a source will describe per agent.
@@ -394,14 +427,14 @@ public static class AgentSessionLimits
     /// The cap is the right shape for a list and the wrong one for a count. A surface
     /// that asks "how many sessions ran in the last twenty-six weeks" and is answered with
     /// the newest hundred per agent reads a page size back as a total — 200 on every
-    /// machine, which is what the Dashboard showed. So a reading can be asked for
+    /// machine, which is what the Dashboard (now Insights) once showed. So a reading can be asked for
     /// everything since a horizon instead, and this is the horizon a source that keeps
     /// somebody else's records has to keep them for: a store that retained less would
     /// answer the same question short for every other machine.
     /// </para>
     /// <para>
-    /// Twenty-six weeks because that is the longest period the Dashboard offers. The
-    /// Dashboard cannot name this constant — its module may not see this one — so the
+    /// Twenty-six weeks because that is the longest period the Insights view offers.
+    /// Insights cannot name this constant — its module may not see this one — so the
     /// two are paired by this sentence and by <c>SessionInsights.Horizon</c>'s.
     /// </para>
     /// </summary>

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// (<c>.devbook/domain/work/domain.md#roadmap-item-gathering</c>).
 /// <para>
 /// Raised by the band and answered by the shell, which owns the view switch and the
-/// task list's filters — the roadmap references no Tasks module.
+/// task list's filters — the band never drives another view itself.
 /// </para>
 /// </summary>
 /// <param name="PlanTag">The plan tag with its <c>+</c>, the way a task carries it. The

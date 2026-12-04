@@ -9,8 +9,8 @@ namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers the Calendar's <see cref="ICalendarTasks"/> (local ADR 0056 §2) from
-/// Tasks' published port, <see cref="ITaskItems"/>, the way <see cref="RoadmapCalendarPlans"/>
-/// answers the plans from Roadmap's.
+/// Work's published port, <see cref="ITaskItems"/>, the way <see cref="RoadmapCalendarPlans"/>
+/// answers the plans from Work's plan ports.
 /// <para>
 /// It reads the whole list and keeps the window — acceptable at today's backlog sizes: the
 /// live, unarchived tasks due on a day of the window, and every block of planned hours on

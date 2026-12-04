@@ -27,7 +27,7 @@ namespace Backlog.Modules.Work.Plans.Extensions;
 
 /// <summary>
 /// The module's composition root. A host calls this once and gets every use case
-/// the Roadmap Planning context offers; it never registers a handler itself, and
+/// Work's plan side offers; it never registers a handler itself, and
 /// never sees the plan.
 /// <para>
 /// <see cref="IRoadmapPlanRepository"/> is deliberately not registered here — it is

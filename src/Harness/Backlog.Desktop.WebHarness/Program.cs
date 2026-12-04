@@ -245,7 +245,7 @@ builder.Services.AddTaskConnector<HarnessTaskConnector>();
 builder.Services.AddBacklogMcpServer(McpAudit.HarnessCaller).WithHttpTransport();
 // The bill for the Azure Foundry resource. When the settings are this session's
 // local seed, the query goes to the stand-in service beside the chat one — with a
-// token nothing signed, because the stand-in checks none — so the dashboard's
+// token nothing signed, because the stand-in checks none — so the Insights view's
 // Cost section has figures without an Azure sign-in. A person's own Foundry
 // configuration keeps the real client, and their real bill.
 AddAzureFoundryCostClient(builder.Services, azureFoundrySettings);

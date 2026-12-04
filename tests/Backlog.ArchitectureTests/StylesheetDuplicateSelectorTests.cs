@@ -28,6 +28,11 @@ public class StylesheetDuplicateSelectorTests
     private const string Dashboard = "src/Modules/Insights/Backlog.Modules.Insights.UI/wwwroot/dashboard.css";
     private const string DevPc = "src/Modules/DevPc/Backlog.Modules.DevPc.UI/wwwroot/devpc.css";
     private const string Inbox = "src/Modules/Inbox/Backlog.Modules.Inbox.UI/wwwroot/inbox.css";
+    private const string DevbookPane = "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/wwwroot/devbook-pane.css";
+    private const string Devbook = "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook.css";
+    private const string Brain = "src/Modules/Brain/Backlog.Modules.Brain.UI/wwwroot/brain.css";
+    private const string Sessions = "src/Modules/Sessions/Backlog.Modules.Sessions.UI/wwwroot/sessions.css";
+    private const string Tasks = "src/Modules/Work/Backlog.Modules.Work.UI/wwwroot/tasks.css";
 
     /// <summary>A duplicate this test tolerates: the selector, how many top-level
     /// rules declare it, and why it has not been folded.</summary>
@@ -63,24 +68,7 @@ public class StylesheetDuplicateSelectorTests
             new(".header-accent", 2, SharedWithSiblings),
             new(".header-accent:focus-visible", 2, SharedWithSiblings),
             new(".header-util:focus-visible", 2, SharedWithSiblings),
-            new(".sessions-panel__eyebrow", 2, SharedWithSiblings),
-            new(".sessions-panel__title", 2, SharedWithSiblings),
-            new(".sessions-panel__subtitle", 2, SharedWithSiblings),
-            new(".backlog-workspace", 2, SharedWithSiblings),
-            new(".devbook-stack", 2, SharedWithSiblings),
-            new(".devbook-pane", 2, SharedWithSiblings),
-            new(".devbook-pane__subtitle", 2, SharedWithSiblings),
-            new(".devbook-pane__source", 2, SharedWithSiblings),
-            new(".devbook-empty", 2, SharedWithSiblings),
             new(".devbook-item", 2, SharedWithSiblings),
-            new(".devbook-stack__nav", 2, SharedWithSiblings),
-            new(".tech-devbook-pane", 2, SharedWithSiblings),
-            new(".devbook-stack__header", 2, SharedWithSiblings),
-            new(".devbook-stack__section > .devbook-pane", 2, SharedWithSiblings),
-            new(".devbook-stack__section > .folder-devbook", 2, SharedWithSiblings),
-            new(".folder-devbook__documents", 2, SharedWithSiblings),
-            new(".folder-document", 2, SharedWithSiblings),
-            new(".folder-section", 4, SharedWithSiblings),
         ],
         [Components] =
         [
@@ -201,10 +189,40 @@ public class StylesheetDuplicateSelectorTests
             new(".inbox-pane__subtitle", 2, SharedWithSiblings),
             new(".inbox-pane__capture-result", 2, SharedWithSiblings),
             new(".inbox-pane__files", 2, SharedWithSiblings),
-        ]
+        ],
+        // Moved out of the desktop stylesheet with the Devbook pane's chrome (issue #759).
+        [DevbookPane] =
+        [
+            new(".devbook-stack", 2, SharedWithSiblings),
+            new(".devbook-pane", 2, SharedWithSiblings),
+            new(".devbook-pane__subtitle", 2, SharedWithSiblings),
+            new(".devbook-pane__source", 2, SharedWithSiblings),
+            new(".devbook-empty", 2, SharedWithSiblings),
+            new(".devbook-stack__nav", 2, SharedWithSiblings),
+            new(".devbook-stack__header", 2, SharedWithSiblings),
+            new(".devbook-stack__section > .devbook-pane", 2, SharedWithSiblings),
+        ],
+        // Moved out of the desktop stylesheet with the Devbook module's rules (issue #759).
+        [Devbook] =
+        [
+            new(".tech-devbook-pane", 2, SharedWithSiblings),
+            new(".devbook-stack__section > .folder-devbook", 2, SharedWithSiblings),
+            new(".folder-devbook__documents", 2, SharedWithSiblings),
+            new(".folder-document", 2, SharedWithSiblings),
+            new(".folder-section", 4, SharedWithSiblings),
+        ],
+        [Brain] = [],
+        // Moved out of the desktop stylesheet with the Sessions takeover's rules (issue #759).
+        [Sessions] =
+        [
+            new(".sessions-panel__eyebrow", 2, SharedWithSiblings),
+            new(".sessions-panel__title", 2, SharedWithSiblings),
+            new(".sessions-panel__subtitle", 2, SharedWithSiblings),
+        ],
+        [Tasks] = []
     };
 
-    public static TheoryData<string> Stylesheets => [App, Components, Capture, Roadmap, Dashboard, DevPc, Inbox];
+    public static TheoryData<string> Stylesheets => [App, Components, Capture, Roadmap, Dashboard, DevPc, Inbox, DevbookPane, Devbook, Brain, Sessions, Tasks];
 
     [Theory]
     [MemberData(nameof(Stylesheets))]
@@ -243,6 +261,30 @@ public class StylesheetDuplicateSelectorTests
             + "entry, so the duplicate cannot come back unnoticed.");
     }
 
+    public static TheoryData<string> ModuleStylesheets => [Capture, Roadmap, Dashboard, DevPc, Inbox, DevbookPane, Devbook, Brain, Sessions, Tasks];
+
+    /// <summary>A rule moved to its module's stylesheet leaves no copy behind: a
+    /// selector the desktop stylesheet still declares beside the module's is the
+    /// one an edit to the module does not find (issue #759).</summary>
+    [Theory]
+    [MemberData(nameof(ModuleStylesheets))]
+    public void No_selector_is_declared_in_both_the_desktop_stylesheet_and_a_module_stylesheet(string stylesheet)
+    {
+        var desktop = CssRules.TopLevel(Read(App))
+            .SelectMany(rule => rule.Selectors)
+            .ToHashSet(StringComparer.Ordinal);
+
+        var both = CssRules.TopLevel(Read(stylesheet))
+            .SelectMany(rule => rule.Selectors)
+            .Where(desktop.Contains)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            both.Count == 0,
+            $"{App} and {stylesheet} both declare {string.Join(", ", both)}. Keep the rule in the module's stylesheet only.");
+    }
+
     [Fact]
     public void Every_tolerated_duplicate_says_why_it_stays()
     {
@@ -261,37 +303,38 @@ public class StylesheetDuplicateSelectorTests
     /// fold.</summary>
     [Theory]
     [InlineData(App, ".shell--wide", "margin: 0; max-width: none")]
+    [InlineData(App, ".backlog-workspace", "display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; padding-bottom: var(--spacing-sm); padding-right: var(--spacing-sm)")]
     [InlineData(DevPc, ".tools-panel__title", "color: var(--color-primary); font-size: var(--font-size-lg); margin: 0")]
     [InlineData(DevPc, ".tools-panel__eyebrow", "color: var(--color-primary); font-size: var(--font-size-xs); font-weight: 700; letter-spacing: 0.08em; margin: 0; overflow-wrap: anywhere; text-transform: uppercase")]
     [InlineData(DevPc, ".tools-panel__subtitle", "color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: 0; overflow-wrap: anywhere")]
     [InlineData(DevPc, ".tools-panel__message", "color: var(--color-text-secondary); font-size: var(--font-size-sm); margin: 0; overflow-wrap: anywhere")]
-    [InlineData(App, ".design-token", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); padding: var(--spacing-md)")]
-    [InlineData(App, ".folder-section", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); display: grid; gap: var(--spacing-md); grid-template-columns: minmax(0, 1fr); overflow-x: auto; padding: var(--spacing-md)")]
-    [InlineData(App, ".devbook-stack__header", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); display: grid; gap: 0.375rem; padding: var(--spacing-md)")]
-    [InlineData(App, ".devbook-stack__section > .devbook-pane", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); max-height: none; overflow: visible; padding: var(--spacing-md); position: static")]
-    [InlineData(App, ".devbook-stack__section > .folder-devbook", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); max-height: none; overflow: visible; padding: var(--spacing-md); position: static")]
-    [InlineData(App, ".devbook-stack__section > .devbook-pane--arc42", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
-    [InlineData(App, ".devbook-stack__section > .instructions-devbook", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
-    [InlineData(App, ".devbook-stack__section > .folder-devbook--chapter", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
-    [InlineData(App, ".devbook-stack__section > .tech-devbook-pane", "max-height: 100%; min-height: 0; overflow: auto; scrollbar-gutter: stable")]
+    [InlineData(Devbook, ".design-token", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); padding: var(--spacing-md)")]
+    [InlineData(Devbook, ".folder-section", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); display: grid; gap: var(--spacing-md); grid-template-columns: minmax(0, 1fr); overflow-x: auto; padding: var(--spacing-md)")]
+    [InlineData(DevbookPane, ".devbook-stack__header", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); display: grid; gap: 0.375rem; padding: var(--spacing-md)")]
+    [InlineData(DevbookPane, ".devbook-stack__section > .devbook-pane", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); max-height: none; overflow: visible; padding: var(--spacing-md); position: static")]
+    [InlineData(Devbook, ".devbook-stack__section > .folder-devbook", "background: color-mix(in srgb, var(--color-background-alt) 82%, var(--color-background)); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-lg); box-shadow: var(--shadow-md); max-height: none; overflow: visible; padding: var(--spacing-md); position: static")]
+    [InlineData(DevbookPane, ".devbook-stack__section > .devbook-pane--arc42", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
+    [InlineData(Devbook, ".devbook-stack__section > .instructions-devbook", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
+    [InlineData(Devbook, ".devbook-stack__section > .folder-devbook--chapter", "display: flex; flex-direction: column; max-height: 100%; min-height: 0; overflow: hidden")]
+    [InlineData(Devbook, ".devbook-stack__section > .tech-devbook-pane", "max-height: 100%; min-height: 0; overflow: auto; scrollbar-gutter: stable")]
     [InlineData(App, ".repo-subpage", "align-items: center; background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); color: var(--color-text-secondary); cursor: pointer; display: flex; font: inherit; font-size: var(--font-size-sm); gap: var(--spacing-sm); justify-content: space-between; padding: var(--spacing-sm) var(--spacing-md); text-align: left; transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast); width: 100%")]
     [InlineData(App, ".repo-subpage:hover", "border-color: var(--color-border-strong); color: var(--color-text-primary)")]
     [InlineData(App, ".repo-subpage:focus-visible", "outline: var(--border-width-2) solid var(--color-border-focus); outline-offset: 2px")]
     [InlineData(App, ".repo-subpage--active", "background: rgba(242, 193, 78, 0.1); border-color: var(--color-primary); color: var(--color-text-primary)")]
-    [InlineData(App, ".instructions-layout", "display: grid; gap: var(--spacing-md); grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); min-width: 0")]
-    [InlineData(App, ".instructions-list", "display: flex; flex-direction: column; gap: var(--spacing-xs)")]
-    [InlineData(App, ".instructions-list__item", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); color: var(--color-text-secondary); cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: var(--spacing-xs); overflow-wrap: anywhere; padding: var(--spacing-sm); text-align: left")]
-    [InlineData(App, ".instructions-list__item:hover", "border-color: var(--color-border-strong); color: var(--color-text-primary)")]
-    [InlineData(App, ".instructions-list__item:focus-visible", "outline: var(--border-width-2) solid var(--color-border-focus); outline-offset: 2px")]
-    [InlineData(App, ".instructions-list__item--active", "background: rgba(242, 193, 78, 0.1); border-color: var(--color-primary); color: var(--color-text-primary)")]
-    [InlineData(App, ".instructions-list__title", "font-family: var(--font-family-mono); font-size: var(--font-size-sm); overflow-wrap: anywhere")]
-    [InlineData(App, ".instructions-list__meta", "color: var(--color-text-disabled); font-size: var(--font-size-xs)")]
-    [InlineData(App, ".instruction-doc__meta", "color: var(--color-text-disabled); font-size: var(--font-size-xs)")]
-    [InlineData(App, ".instruction-doc", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); min-width: 0")]
-    [InlineData(App, ".instruction-doc__header", "align-items: flex-start; border-bottom: var(--border-width) solid var(--color-border); display: flex; gap: var(--spacing-md); justify-content: space-between; padding: var(--spacing-sm) var(--spacing-md)")]
-    [InlineData(App, ".instruction-doc__title", "font-size: var(--font-size-base)")]
-    [InlineData(App, ".instruction-doc__header code", "color: var(--color-text-disabled); overflow-wrap: anywhere")]
-    [InlineData(App, ".instruction-doc__content", "color: var(--color-text-secondary); font-family: var(--font-family-mono); font-size: var(--font-size-sm); line-height: 1.6; margin: 0; max-height: min(72vh, 52rem); overflow: auto; padding: var(--spacing-md); white-space: pre-wrap")]
+    [InlineData(Devbook, ".instructions-layout", "display: grid; gap: var(--spacing-md); grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); min-width: 0")]
+    [InlineData(Devbook, ".instructions-list", "display: flex; flex-direction: column; gap: var(--spacing-xs)")]
+    [InlineData(Devbook, ".instructions-list__item", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); color: var(--color-text-secondary); cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: var(--spacing-xs); overflow-wrap: anywhere; padding: var(--spacing-sm); text-align: left")]
+    [InlineData(Devbook, ".instructions-list__item:hover", "border-color: var(--color-border-strong); color: var(--color-text-primary)")]
+    [InlineData(Devbook, ".instructions-list__item:focus-visible", "outline: var(--border-width-2) solid var(--color-border-focus); outline-offset: 2px")]
+    [InlineData(Devbook, ".instructions-list__item--active", "background: rgba(242, 193, 78, 0.1); border-color: var(--color-primary); color: var(--color-text-primary)")]
+    [InlineData(Devbook, ".instructions-list__title", "font-family: var(--font-family-mono); font-size: var(--font-size-sm); overflow-wrap: anywhere")]
+    [InlineData(Devbook, ".instructions-list__meta", "color: var(--color-text-disabled); font-size: var(--font-size-xs)")]
+    [InlineData(Devbook, ".instruction-doc__meta", "color: var(--color-text-disabled); font-size: var(--font-size-xs)")]
+    [InlineData(Devbook, ".instruction-doc", "background: var(--color-background); border: var(--border-width) solid var(--color-border); border-radius: var(--border-radius-md); min-width: 0")]
+    [InlineData(Devbook, ".instruction-doc__header", "align-items: flex-start; border-bottom: var(--border-width) solid var(--color-border); display: flex; gap: var(--spacing-md); justify-content: space-between; padding: var(--spacing-sm) var(--spacing-md)")]
+    [InlineData(Devbook, ".instruction-doc__title", "font-size: var(--font-size-base)")]
+    [InlineData(Devbook, ".instruction-doc__header code", "color: var(--color-text-disabled); overflow-wrap: anywhere")]
+    [InlineData(Devbook, ".instruction-doc__content", "color: var(--color-text-secondary); font-family: var(--font-family-mono); font-size: var(--font-size-sm); line-height: 1.6; margin: 0; max-height: min(72vh, 52rem); overflow: auto; padding: var(--spacing-md); white-space: pre-wrap")]
     [InlineData(Components, ".task-item__meta", "align-items: center; color: var(--color-text-secondary); display: flex; flex-wrap: wrap; font-size: var(--font-size-xs); gap: var(--spacing-sm); grid-column: 1 / -1; min-width: 0")]
     [InlineData(Components, ".split-pane__start", "grid-column: 1; min-height: 0; min-width: 0; overflow: auto")]
     [InlineData(Components, ".split-pane__separator", "grid-column: 2")]

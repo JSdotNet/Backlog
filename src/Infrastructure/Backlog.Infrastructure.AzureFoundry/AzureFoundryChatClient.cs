@@ -42,7 +42,7 @@ public sealed record AzureFoundryPlanBatchItem(
     IReadOnlyList<string> Repositories);
 
 /// <summary>The drafted plan as entry text, trimmed and unfenced — whatever the
-/// model wrapped it in, what comes back is what Tasks' import can read.</summary>
+/// model wrapped it in, what comes back is what Work's import can read.</summary>
 public sealed record AzureFoundryPlanResponse(string PlanMarkdown);
 
 /// <summary>What "Test the connection" found: one sentence, and whether it is
@@ -340,7 +340,7 @@ public sealed class AzureFoundryChatClient(HttpClient httpClient, AzureFoundrySe
     /// <summary>
     /// Takes off a code fence wrapped around the whole answer. The prompt asks
     /// for none, and a model that adds one anyway usually labels it
-    /// <c>```markdown</c>; a fenced plan would reach Tasks' import as one block
+    /// <c>```markdown</c>; a fenced plan would reach Work's import as one block
     /// the splitter is told to skip, so this is the one bit of tidying that
     /// stands between a good answer and "nothing parsed". An answer that opens
     /// with a fence and does not close with one is left alone — that fence is

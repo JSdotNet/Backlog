@@ -502,6 +502,7 @@
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Contracts.Database": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.CodeAnalysis.CSharp": "[5.12.0, )",

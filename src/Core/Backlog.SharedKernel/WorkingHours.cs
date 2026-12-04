@@ -26,7 +26,7 @@ public sealed record DayOverride(DateOnly Date, bool Worked);
 /// The person's own working week, as a personal preference rather than anything the data
 /// knows.
 /// <para>
-/// Two readers, two uses. The dashboard reads it for presentation only: agent-active time
+/// Two readers, two uses. The Insights view reads it for presentation only: agent-active time
 /// is agent-active time whether it happened at eleven in the morning or eleven at night,
 /// so its grids outline the hours meant to be worked and change no figure. The roadmap
 /// reads it as a count of hours (local ADR 0019): an effort window counts the working
@@ -43,7 +43,7 @@ public sealed record DayOverride(DateOnly Date, bool Worked);
 /// <para>
 /// The seven days are the <em>pattern</em>; <see cref="Overrides"/> are the dates that
 /// differ from it (local ADR 0019, §5). The <see cref="DayOfWeek"/> members read the
-/// pattern alone — the dashboard outlines weekdays, not dates — and the
+/// pattern alone — the Insights view outlines weekdays, not dates — and the
 /// <see cref="DateOnly"/> members read a date, its override first. A week's length,
 /// <see cref="PerWeek"/>, is the pattern's, so an override never changes a pace's unit.
 /// </para>
@@ -379,7 +379,7 @@ public sealed record WorkingHours
 /// Where the reader's working week is kept.
 /// <para>
 /// In the kernel for the reason <see cref="IAppFeatureSettings"/> is: more than one
-/// context asks the question and none of them owns the answer. The dashboard reads it to
+/// context asks the question and none of them owns the answer. The Insights view reads it to
 /// shade a grid, the roadmap counts its hours, the settings screen writes it, and none may
 /// reach through the other. What a working day <em>means</em> is the reader's business;
 /// this is only the question and the answer.

@@ -200,7 +200,7 @@ public sealed class PlanWavesTests
 
     private static IRenderedComponent<TasksPane> OpenPlan(TasksPaneHost host)
     {
-        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.ListGrouping, TaskListGrouping.Plans));
+        var pane = host.Context.Render<TasksPane>(parameters => parameters.Add(p => p.GroupsByPlan, true));
         pane.Find("[data-testid='plan-rail-plan'][data-plan='zero-trust-auth']").Click();
         pane.WaitForAssertion(() => pane.Find("[data-testid='plan-expanded-open']"));
         pane.Find("[data-testid='plan-expanded-open']").Click();
@@ -229,6 +229,26 @@ public sealed class PlanWavesTests
         Assert.Contains("plan-waves__card--waiting", waves[2].QuerySelector("[data-testid='plan-wave-card']")!.ClassName);
         Assert.Equal("Lands on plan/zero-trust-auth · Unattended, asks nothing", Text(pane.Find("[data-testid='plan-focus-run-line']")));
         Assert.NotNull(pane.Find("[data-testid='plan-focus-copy-button']"));
+    }
+
+    [Fact]
+    public async Task A_card_with_a_pull_request_shows_it_with_its_state_beside_the_card_button()
+    {
+        using var host = await HostAsync();
+        var claim = host.State.Rows.Single(row => row.PreviewTitle.StartsWith("9 - ", StringComparison.Ordinal));
+        claim.PullRequestLinks = [new EntryPullRequestLink(Backlog, 2201)];
+        claim.PullRequestStates = new Dictionary<EntryPullRequestLink, LinkedPullRequestState>
+        {
+            [claim.PullRequestLinks[0]] = LinkedPullRequestState.Draft,
+        };
+
+        var pane = OpenPlan(host);
+
+        var pr = Assert.Single(pane.FindAll("[data-testid='plan-wave-card-pull-request']"));
+        Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2201", pr.GetAttribute("href"));
+        Assert.Equal("Draft", Text(pane.Find("[data-testid='plan-wave-card-pull-request-state']")));
+        Assert.Empty(pane.FindAll("[data-testid='plan-wave-card'] [data-testid='plan-wave-card-pull-request']"));
+        Assert.Equal("2", pr.Closest("[data-testid='plan-wave']")!.GetAttribute("data-wave"));
     }
 
     [Fact]

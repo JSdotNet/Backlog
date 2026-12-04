@@ -5,7 +5,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Devbook_stack_keeps_its_scroll_layout_last_in_the_cascade()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
 
         var flexLayout = css.IndexOf(".devbook-stack {\n    display: flex;", StringComparison.Ordinal);
         var legacyStickyLayout = css.IndexOf(".devbook-stack {\n    position: sticky;", StringComparison.Ordinal);
@@ -21,16 +21,21 @@ public sealed class DevbookStackLayoutTests
     /// scrollbar of its own at 900px. The stacked Devbook scrolls as a whole instead:
     /// the surface's stack scrolls, and a body with a menu and its section grow with
     /// their content. Later in the sheet than the base rules it overrides, because a
-    /// media query adds no specificity.
+    /// media query adds no specificity: the stacking step follows the chrome's base
+    /// rules in devbook-pane.css, and the surface's rules are the shell's, in
+    /// app.css, which every host links after it.
     /// </summary>
     [Fact]
     public void Stacked_in_a_narrow_window_the_devbook_scrolls_as_a_whole()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
+        var app = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
 
         var step = css.IndexOf("@media (max-width: 900px) {\n    .devbook-stack__body {", StringComparison.Ordinal);
         Assert.True(step >= 0, "The 900px step that stacks the Devbook body should exist.");
-        var block = css[step..(css.IndexOf("\n}\n", step, StringComparison.Ordinal) + 1)];
+        var shell = app.IndexOf("@media (max-width: 900px) {\n\n    /* Stacked, the menu sits above the reader", StringComparison.Ordinal);
+        Assert.True(shell >= 0, "The shell's 900px step that scrolls the Devbook surface as a whole should exist.");
+        var block = Block(app[shell..], "@media (max-width: 900px) {");
 
         Assert.Contains("overflow-y: auto;", RuleBody(block, ".workspace-surface > .devbook-stack {"), StringComparison.Ordinal);
 
@@ -50,7 +55,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Devbook_section_tabs_do_not_stretch_to_the_pane_height()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
         var navRuleStart = css.IndexOf(".devbook-stack__repositories,", StringComparison.Ordinal);
 
         Assert.True(navRuleStart >= 0, "The Devbook section navigation rule should exist.");
@@ -74,7 +79,8 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void On_the_architecture_surface_the_open_chapter_scrolls_inside_the_pane()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookCss()));
+        var chrome = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
 
         var surface = RuleBody(css, ".devbook-stack__section > .devbook-pane--arc42 > .arc42-surface {");
         Assert.Contains("flex: 1 1 auto;", surface, StringComparison.Ordinal);
@@ -88,7 +94,7 @@ public sealed class DevbookStackLayoutTests
         Assert.Contains("overflow: hidden;", layout, StringComparison.Ordinal);
 
         // The article is the scroll box, as it is on the Chapters tab.
-        Assert.Contains("overflow: auto;", RuleBody(css, ".devbook-stack__section > .devbook-pane--arc42 .devbook-document {"), StringComparison.Ordinal);
+        Assert.Contains("overflow: auto;", RuleBody(chrome, ".devbook-stack__section > .devbook-pane--arc42 .devbook-document {"), StringComparison.Ordinal);
 
         var components = NormalizeLineEndings(File.ReadAllText(RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css")));
         var grid = RuleBody(components, ".c4-zoom-explorer__surface {\n");
@@ -111,7 +117,7 @@ public sealed class DevbookStackLayoutTests
     public void On_the_architecture_surface_the_c4_picture_fills_the_main_column()
     {
         var components = NormalizeLineEndings(File.ReadAllText(RepositoryRoot.File("src", "Core", "Backlog.UI.Components", "wwwroot", "components.css")));
-        var app = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var app = NormalizeLineEndings(File.ReadAllText(FindDevbookCss()));
 
         // The pane holding the surface is as tall as the section, so a short nav
         // and aside do not leave the picture short of the section's foot.
@@ -150,8 +156,8 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Architecture_outer_panel_clips_instead_of_owning_the_scrollbar()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
-        var ruleStart = css.IndexOf(".devbook-stack__section > .devbook-pane--arc42,", StringComparison.Ordinal);
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
+        var ruleStart = css.IndexOf(".devbook-stack__section > .devbook-pane--arc42 {", StringComparison.Ordinal);
 
         Assert.True(ruleStart >= 0, "The Architecture panel should keep its outer containment rule.");
 
@@ -169,7 +175,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Architecture_documents_own_the_knowledge_scrollbar()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
         var ruleStart = css.IndexOf(".devbook-stack__section > .devbook-pane--arc42 .devbook-document {", StringComparison.Ordinal);
 
         Assert.True(ruleStart >= 0, "Architecture documents should keep the scroll container rule.");
@@ -195,7 +201,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Architecture_tabs_hand_the_pane_height_down_to_the_document()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
 
         var tabs = RuleBody(css, ".devbook-stack__section > .devbook-pane--arc42 > .tabs {");
         Assert.Contains("display: flex;", tabs, StringComparison.Ordinal);
@@ -216,7 +222,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void A_chapter_shown_through_the_file_view_is_framed_once()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookCss()));
 
         var cardRuleStart = css.IndexOf(".design-token,\n.folder-section {", StringComparison.Ordinal);
         Assert.True(cardRuleStart >= 0, "The knowledge card rule should still exist for the documents that are lists of files rather than one file.");
@@ -234,7 +240,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Devbook_body_constrains_tall_panels_to_the_available_pane_height()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
         var ruleStart = css.IndexOf(".devbook-stack__body {", StringComparison.Ordinal);
 
         Assert.True(ruleStart >= 0, "The Devbook body layout rule should exist.");
@@ -255,7 +261,7 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void Devbook_menu_content_aligns_to_the_top()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
         var ruleStart = css.IndexOf(".devbook-stack__menu {", StringComparison.Ordinal);
 
         Assert.True(ruleStart >= 0, "The Devbook menu rule should exist.");
@@ -447,9 +453,9 @@ public sealed class DevbookStackLayoutTests
     [Fact]
     public void The_devbook_menu_is_capped_by_its_row_rather_than_the_viewport()
     {
-        var css = NormalizeLineEndings(File.ReadAllText(FindAppCss()));
+        var css = NormalizeLineEndings(File.ReadAllText(FindDevbookPaneCss()));
 
-        Assert.DoesNotContain(".side-pane-stack", css, StringComparison.Ordinal);
+        Assert.DoesNotContain(".side-pane-stack", NormalizeLineEndings(File.ReadAllText(FindAppCss())), StringComparison.Ordinal);
 
         foreach (var selector in new[] { ".devbook-stack__menu {" })
         {
@@ -532,6 +538,12 @@ public sealed class DevbookStackLayoutTests
 
     private static string FindAppCss() =>
         RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css");
+
+    private static string FindDevbookPaneCss() =>
+        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.Contracts.UI", "wwwroot", "devbook-pane.css");
+
+    private static string FindDevbookCss() =>
+        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.UI", "wwwroot", "devbook.css");
 
     private static string FindRoadmapCss() =>
         RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "wwwroot", "roadmap.css");

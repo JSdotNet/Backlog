@@ -14,8 +14,8 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// </para>
 /// <para>
 /// One rule for every reader — the layout, the keep-up projection, the roadmap's bars and
-/// the dashboard's outlook — and here rather than on the rollup, because the rollup is
-/// Tasks' answer and the hand-set day is the plan's own.
+/// the Insights outlook — and here rather than on the rollup, because the rollup is
+/// the task side's answer and the hand-set day is the plan's own.
 /// </para>
 /// </summary>
 public static class RoadmapItemCompletion

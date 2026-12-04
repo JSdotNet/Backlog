@@ -591,7 +591,7 @@ shape is stable although the destination-specific fields differ.
 - Route-specific fields are optional outside their route; consumers ignore fields
   not relevant to their own destination.
 - On the desktop the Tasks route is in-process, not an asynchronous
-  event, answered by an adapter over Tasks' published items. The port and
+  event, answered by an adapter over Work's published task items. The port and
   payload are [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters).
 - The adapter is the only place an inbox item becomes entry text
   (`.devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md`).

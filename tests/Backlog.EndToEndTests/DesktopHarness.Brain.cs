@@ -96,7 +96,8 @@ internal sealed partial class DesktopHarness
     {
         await ShowTasksAsync();
         await SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
-        await SetPressedAsync(Page.GetByTestId("myday-filter-option"), false);
+        await SetQuickViewAsync("Everything");
+        await ClearPlanRailAsync();
 
         var all = Page.Locator("#status-filter-all");
         await Interactive.RepeatAsync(

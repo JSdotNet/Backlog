@@ -24,9 +24,9 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <see cref="SessionRequests.BriefFor"/> from the kind and the id alone.
 /// </para>
 /// <para>
-/// <b>No tool here pauses or resumes the queue</b> either: that too is the person's act in
-/// the app. A dispatcher only reads it — <c>paused</c> on the list — and is refused a claim
-/// while it holds.
+/// <b>No tool here pauses or resumes the queue</b> either: that is the person's act, in the
+/// app or through a herdr mod (<see cref="QueueControlTools"/>, under <c>herdr:mods</c>). A
+/// dispatcher only reads it — <c>paused</c> on the list — and is refused a claim while it holds.
 /// </para>
 /// </summary>
 /// <param name="requests">This machine's session request queue.</param>

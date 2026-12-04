@@ -143,3 +143,10 @@ internal static class Annotations
     public static AnnotationChangeRecord Record(AnnotationChange change, Guid deviceId, long serverTimestamp) =>
         new(change, deviceId, serverTimestamp);
 }
+
+/// <summary>Devbook's answer to the annotation exchange (local ADR 0074 §2), over a test store.</summary>
+internal static class AnnotationReplicationDoubles
+{
+    public static Backlog.Modules.Devbook.Adapters.Sync.AnnotationReplication Over(InMemoryDevbookAnnotationStore store) =>
+        new(store, new Backlog.Modules.Devbook.Remarks.DevbookAnnotationReplication(store));
+}

@@ -3,7 +3,7 @@ using Backlog.Modules.Insights.Abstractions.Insights;
 namespace Backlog.Modules.Insights.Abstractions.Services;
 
 /// <summary>
-/// What the productivity half of the dashboard asks for.
+/// What the productivity half of the Insights view asks for.
 /// <para>
 /// Three methods rather than one that returns everything, and that is the
 /// independent-parts rule expressed in the contract. A single call would make the
@@ -32,7 +32,7 @@ public interface IProductivityInsights
 }
 
 /// <summary>
-/// What the sessions part of the dashboard asks for.
+/// What the sessions part of the Insights view asks for.
 /// <para>
 /// One method, because there is one part. The scope reaches it in full and is honoured
 /// in half: the window and the machine narrow the answer, the repository cannot,
@@ -60,7 +60,7 @@ public interface ISessionInsights
 }
 
 /// <summary>
-/// What the tasks section of the dashboard asks for.
+/// What the tasks section of the Insights view asks for.
 /// <para>
 /// The repository scope and the window narrow the answer; the machine cannot, because a
 /// task records no machine it was ticked off on. The parts say so rather than leaving a
@@ -83,7 +83,7 @@ public interface ITaskInsights
 }
 
 /// <summary>
-/// What the Hours worked part of the dashboard asks for (local ADR 0019, §7).
+/// What the Hours worked part of the Insights view asks for (local ADR 0019, §7).
 /// <para>
 /// The window narrows the answer; the repository and the machine cannot. A working
 /// stretch is the person's, merged over every session on every paired machine so time
@@ -106,7 +106,7 @@ public interface IHoursWorkedInsights
 }
 
 /// <summary>
-/// What the Drift at a glance part of the dashboard asks for: the devbook sync units by
+/// What the Drift at a glance part of the Insights view asks for: the devbook sync units by
 /// direction, each with its last verdict, and the drift issues still open.
 /// <para>
 /// The repository scope narrows the answer; the window and the machine cannot. A verdict
@@ -133,7 +133,7 @@ public interface IDriftInsights
 }
 
 /// <summary>
-/// What the cost half of the dashboard asks for.
+/// What the cost half of the Insights view asks for.
 /// <para>
 /// No <see cref="InsightsScope"/> anywhere, on purpose. Neither provider reports
 /// spend per repository — Anthropic groups its Claude Code report by actor and

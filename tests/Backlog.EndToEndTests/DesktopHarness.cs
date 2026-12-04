@@ -201,7 +201,7 @@ internal sealed partial class DesktopHarness
     {
         await ShowTasksAsync();
         await SetPressedAsync(Page.GetByTestId("readyinplan-filter-option"), false);
-        await SetPressedAsync(Page.GetByTestId("myday-filter-option"), true);
+        await SetQuickViewAsync("MyDay");
 
         var all = Page.Locator("#status-filter-all");
         await Interactive.RepeatAsync(
@@ -217,6 +217,34 @@ internal sealed partial class DesktopHarness
         await Page.Locator("[data-task-id]").First.WaitForAsync(new LocatorWaitForOptions { Timeout = 15_000 });
         await Task.Delay(1_000);
         await ShowCompletedAsync();
+    }
+
+    /// <summary>Picks a quick view above the list (Everything, MyDay, InTheQueue,
+    /// Waiting); picking My Day lets go of the rail item (local ADR 0072 §2).</summary>
+    private Task SetQuickViewAsync(string view)
+    {
+        var tab = Page.Locator($"[data-testid='flat-quick-view'][data-view='{view}']");
+        return Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await tab.GetAttributeAsync("aria-checked") != "true") await tab.ClickAsync();
+            },
+            async () => await tab.GetAttributeAsync("aria-checked") == "true",
+            $"the {view} quick view");
+    }
+
+    /// <summary>Lets go of whatever the plan rail has selected — it opens on Now,
+    /// across plans (local ADR 0072 §1) — so the list shows every entry.</summary>
+    private Task ClearPlanRailAsync()
+    {
+        var pressed = Page.Locator("[data-testid^='plan-rail'][aria-pressed='true']");
+        return Interactive.RepeatAsync(
+            async () =>
+            {
+                if (await pressed.CountAsync() > 0) await pressed.First.ClickAsync();
+            },
+            async () => await pressed.CountAsync() == 0,
+            "letting go of the plan rail selection");
     }
 
     private static Task SetPressedAsync(ILocator toggle, bool pressed) =>

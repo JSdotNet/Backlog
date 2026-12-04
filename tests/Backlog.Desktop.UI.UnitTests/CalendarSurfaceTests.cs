@@ -662,7 +662,8 @@ public sealed class CalendarSurfaceTests
         host.WithCalendarSurface();
 
         var list = host.Context.Render<TasksSurface>();
-        // The list opens on Plans, whose bar keeps Type in a menu.
+        // The rail's bar keeps Type in a menu; with no rail item every entry is listed.
+        await list.InvokeAsync(() => host.State.SetNowAcrossPlansFilter(false));
         list.Find("[data-testid='flat-type-menu-button']").Click();
         list.Find("[data-testid='type-filter-option'][data-type='prompt']").Click();
         await host.OpenAsync(prompt);

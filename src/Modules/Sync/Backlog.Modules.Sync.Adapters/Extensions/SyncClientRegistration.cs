@@ -3,7 +3,6 @@ using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
@@ -268,7 +267,7 @@ public static class SyncClientRegistration
         // The roadmap's first read waits for this loop's first pull (local ADR 0018).
         // Here because the loop is: a head without task replication has no pull to
         // wait for and registers none, and the roadmap reads at once. The replication
-        // port the merge and the session take is Roadmap's own, registered by
+        // port the merge and the session take is Work's plan port, registered by
         // AddRoadmapModule, and both take it as optional.
         services.TryAddSingleton<IRoadmapCatchUp, TaskSyncRoadmapCatchUp>();
 
@@ -384,7 +383,7 @@ public static class SyncClientRegistration
     /// <para>
     /// <see cref="IRepositoryDirectory"/> is deliberately <em>not</em> on that
     /// list. It is asked for with <c>GetService</c> and its absence is an ordinary
-    /// arrangement: a head that has not composed Tasks' adapters is a head where no
+    /// arrangement: a head that has not composed Work's adapters is a head where no
     /// repository has an alias yet, and a session record then carries the
     /// <c>owner/name</c> the agent recorded — which is true, where an exception at
     /// startup would only be inconvenient.
@@ -452,7 +451,7 @@ public static class SyncClientRegistration
 
         // And its twin for the activity port, on identical terms: keyed, so it
         // contributes to AddAgentActivitySource()'s composite rather than
-        // replacing the local reader, and the Dashboard's adapter sees the other
+        // replacing the local reader, and Insights' adapter sees the other
         // machines' runs and waits without a line of its own.
         services.TryAddKeyedSingleton<IAgentActivitySource, ReplicatedAgentActivitySource>(ReplicatedActivitySourceKey);
 
@@ -499,8 +498,8 @@ public static class SyncClientRegistration
     /// <para>
     /// Call it after <see cref="AddSyncClient"/> and against the same address.
     /// Opt-in for the reason the other two are: it takes an
-    /// <see cref="IDevbookAnnotationStore"/>, which is the desktop's to compose,
-    /// and an <see cref="IAnnotationSyncStateStore"/>, which
+    /// <see cref="IAnnotationReplication"/>, which Devbook's <c>AddDevbookSync</c>
+    /// composes over the desktop's annotation store, and an <see cref="IAnnotationSyncStateStore"/>, which
     /// <see cref="AddAnnotationSyncStore"/> supplies; a head with neither is not
     /// a head that forgot them. The loop is a singleton with a timer inside it,
     /// so a head that calls this must resolve <see cref="AnnotationSyncWorker"/>
@@ -561,8 +560,8 @@ public static class SyncClientRegistration
     /// replica client, the merge, the exchange and the loop that runs it.
     /// <para>
     /// Opt-in on <see cref="AddAnnotationSyncClient(IServiceCollection, Uri)"/>'s
-    /// terms: it takes an <see cref="IDevbookSubjectStateStore"/>, which is the
-    /// desktop's to compose, and an <see cref="IDevbookSubjectSyncStateStore"/>,
+    /// terms: it takes an <see cref="IDevbookSubjectReplication"/>, which Devbook's
+    /// <c>AddDevbookSync</c> composes over the desktop's subject state store, and an <see cref="IDevbookSubjectSyncStateStore"/>,
     /// which <see cref="AddDevbookSubjectSyncStore"/> supplies. The loop is a
     /// singleton with a timer inside it, so a head that calls this resolves
     /// <see cref="DevbookSubjectSyncWorker"/> once after <c>Build()</c>.

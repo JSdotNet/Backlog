@@ -10,8 +10,8 @@ using Backlog.Modules.Work.Plans;
 namespace Backlog.Modules.Work.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Roadmap Planning's <see cref="IRoadmapItemRollup"/> by reading the two
-/// contexts a roadmap item gathers from: the backlog, through
+/// Answers Work's <see cref="IRoadmapItemRollup"/> by reading the two
+/// sources a roadmap item gathers from: the backlog, through
 /// <see cref="ITaskItems"/>, and the devbook chapters, through the generated
 /// knowledge index beside the plan - the devbook database, or the committed
 /// <c>_meta/graph.json</c> where no database has been built.
@@ -21,13 +21,13 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// through <see cref="RoadmapItemRollupBuilder"/>, which owns the arithmetic.
 /// </para>
 /// <para>
-/// A third context is read only when it can add something: the AI sessions linked to a
+/// A third source is read only when it can add something: the AI sessions linked to a
 /// gathered entry, through <see cref="IAgentSessionSource"/>, to date an entry that
 /// carries no <c>started:</c> or <c>completed:</c> date of its own. When no gathered
 /// entry needs that, the sessions are not read at all.
 /// </para>
 /// <para>
-/// A fourth is this device's Brain, through Roadmap's own <see cref="IRoadmapBrainNotes"/>
+/// A fourth is this device's Brain, through Work's own <see cref="IRoadmapBrainNotes"/>
 /// (local ADR 0053): read once per gathering, so an item's <c>#brain:</c> refs resolve
 /// for the Brain's owner and its tag reaches the notes naming it. A host with no Brain
 /// passes none, and those refs read as unresolved.

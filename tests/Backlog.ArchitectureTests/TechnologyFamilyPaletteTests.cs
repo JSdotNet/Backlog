@@ -16,7 +16,9 @@ namespace Backlog.ArchitectureTests;
 /// </summary>
 public class TechnologyFamilyPaletteTests
 {
-    private const string App = "src/App/Backlog.Desktop.UI/wwwroot/app.css";
+    // The Devbook module's stylesheet: the Technology page's rules moved there out
+    // of the desktop's app.css (issue #759).
+    private const string Stylesheet = "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook.css";
 
     private const string PaneRoot = ".tech-devbook-pane";
 
@@ -37,7 +39,7 @@ public class TechnologyFamilyPaletteTests
     private static readonly Regex FamilyMark = new(@"\.tech-family--(?<slug>[a-z-]+)", RegexOptions.Compiled);
 
     private static IReadOnlyList<CssRules.Rule> Rules() =>
-        CssRules.TopLevel(File.ReadAllText(RepositoryRoot.File(App.Split('/'))));
+        CssRules.TopLevel(File.ReadAllText(RepositoryRoot.File(Stylesheet.Split('/'))));
 
     [Fact]
     public void The_family_hues_are_declared_once_on_the_pane_root_from_chart_roles_only()
@@ -54,13 +56,13 @@ public class TechnologyFamilyPaletteTests
         {
             Assert.True(
                 rule.Selectors.SequenceEqual([PaneRoot]),
-                $"{App}:{rule.Line} declares {name} on {string.Join(", ", rule.Selectors)}; the family palette lives on {PaneRoot} alone.");
+                $"{Stylesheet}:{rule.Line} declares {name} on {string.Join(", ", rule.Selectors)}; the family palette lives on {PaneRoot} alone.");
 
             var tokens = Regex.Matches(value, @"var\(\s*(--[a-z0-9-]+)").Select(match => match.Groups[1].Value).ToList();
             Assert.NotEmpty(tokens);
             Assert.All(tokens, token => Assert.True(
                 token.StartsWith("--chart-", StringComparison.Ordinal),
-                $"{App}:{rule.Line} derives {name} from {token}; a family hue derives from the chart roles only, never a semantic token."));
+                $"{Stylesheet}:{rule.Line} derives {name} from {token}; a family hue derives from the chart roles only, never a semantic token."));
         }
     }
 

@@ -3,10 +3,10 @@ namespace Backlog.Modules.Work.Abstractions.Plans;
 /// <summary>
 /// How much the plan wants an item relative to the others.
 /// <para>
-/// The same four words as the Tasks module's <c>Priority</c>, chosen
+/// The same four words as the task's <c>Priority</c>, chosen
 /// deliberately rather than by accident: two vocabularies for the same idea would
 /// make every conversation about priority start with "which kind". They stay
-/// different types owned by different contexts — Backlog ranks a work item for
+/// different types owned by Work's two aggregates — the task ranks a work item for
 /// execution, this ranks intent across projects — and neither is converted into
 /// the other. See <c>.devbook/domain/work/domain.plan.md#planning-priority</c>.
 /// </para>

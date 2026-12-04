@@ -9,7 +9,7 @@ namespace Backlog.Infrastructure.AzureFoundry;
 /// The system prompt restates the Backlog entry text grammar rather than
 /// pointing at it: the model sees nothing but these two messages, so every
 /// token the import parses has to be named here, and every token it does not
-/// parse has to be kept out. Tasks' <c>EntryTextParser</c> is the reader this
+/// parse has to be kept out. Work's <c>EntryTextParser</c> is the reader this
 /// text is written for — <c># Title</c>, one backtick-quoted metadata line,
 /// <c>+tag</c> on every entry so the plan can be recognised on a re-import
 /// (local ADR 0007; the <c>+</c> sigil is what the parser files a plan tag

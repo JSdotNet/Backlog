@@ -8,7 +8,7 @@ namespace Backlog.AzureFoundry.TestService;
 /// prompt alone, so a browser session can exercise every AI path without a
 /// key. Two modes, told apart by the system message: a question about content
 /// gets an echo of the question and the content, and a plan request gets a
-/// plan that Tasks' import can read as it stands.
+/// plan that Work's import can read as it stands.
 /// </summary>
 public static partial class LocalAzureFoundryCompletion
 {
@@ -88,7 +88,7 @@ public static partial class LocalAzureFoundryCompletion
     /// <c>AzureFoundryPlanPrompt.User</c> writes.
     /// <para>
     /// Ids are suffixed with the repository's position when there is more than
-    /// one, because an id names one entry in a plan and Tasks' import refuses a
+    /// one, because an id names one entry in a plan and Work's import refuses a
     /// document that uses one twice. With a single repository the ids are the
     /// plain <c>step-1</c> and <c>step-2</c>, which is the shape a person reads
     /// back in the browser most of the time.

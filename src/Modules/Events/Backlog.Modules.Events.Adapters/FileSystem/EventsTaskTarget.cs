@@ -9,7 +9,7 @@ using Backlog.SharedKernel.Results;
 namespace Backlog.Modules.Events.Adapters.FileSystem;
 
 /// <summary>
-/// Answers Events' <see cref="IEventTaskTarget"/> over Tasks' published <see cref="ITaskItems"/>
+/// Answers Events' <see cref="IEventTaskTarget"/> over Work's published <see cref="ITaskItems"/>
 /// and <see cref="ITaskChangeSignal"/>: the one place an event's prep or harvest task becomes entry text.
 /// <para>
 /// Here and not in either module, for the reason the Inbox's backlog target is: Events may not

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Insights.UI.Parts;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A dashboard part like any other — it fetches through its tab's insight, so it shares
+/// An Insights part like any other — it fetches through its tab's insight, so it shares
 /// that tab's cached read, and carries its own status — with one difference: the week.
 /// Moving to the week before is a derivation over what was already read, so it moves
 /// what the block draws and never what it fetches.

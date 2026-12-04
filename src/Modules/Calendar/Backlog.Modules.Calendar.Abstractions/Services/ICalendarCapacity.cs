@@ -5,8 +5,8 @@ namespace Backlog.Modules.Calendar.Abstractions.Services;
 /// ADR 0055 §2).
 /// <para>
 /// A port on the Calendar's own surface, the shape <see cref="ICalendarPlans"/> takes: an
-/// adapter in Backlog.Modules.Calendar.Adapters answers it from the Roadmap's Hours and Days off settings
-/// through Roadmap's own abstractions, read-only. Nothing the Calendar plans is handed
+/// adapter in Backlog.Modules.Calendar.Adapters answers it from Work's Hours and Days off settings
+/// through Work's own abstractions, read-only. Nothing the Calendar plans is handed
 /// back the other way — the planned hours never reach the roadmap's pace or its
 /// windows.
 /// </para>

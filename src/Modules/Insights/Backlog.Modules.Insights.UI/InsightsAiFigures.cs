@@ -7,7 +7,7 @@ using Backlog.UI.Components.Metrics;
 namespace Backlog.Modules.Insights.UI;
 
 /// <summary>
-/// The figures the dashboard's parts draw, as the lines
+/// The figures the Insights view's parts draw, as the lines
 /// <see cref="InsightsAiContentSource"/> sends ahead of the pull requests: one line
 /// per insight, named after the part that shows it.
 /// </summary>
@@ -185,7 +185,7 @@ internal static class InsightsAiFigures
     /// The Cost tab's month: what each provider has spent and where it is heading,
     /// and any it projects past its budget.
     /// <para>
-    /// The month is named on the line because spend does not take the dashboard's
+    /// The month is named on the line because spend does not take the Insights view's
     /// scope at all — no provider reports it per repository or per machine, and it is
     /// read for the calendar month whatever window is chosen. Without that, an
     /// assistant asked about "the last four weeks" would answer from a month's spend

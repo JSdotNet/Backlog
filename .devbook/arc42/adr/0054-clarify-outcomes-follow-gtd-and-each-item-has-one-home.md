@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-01
-related: [".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens"]
+related: [".devbook/domain/inbox/requirements.md#clarify-outcomes", ".devbook/domain/brain/requirements.md#para-default-gains-someday", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md", ".devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md", ".devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/domain/inbox/features.md#per-item-triage-actions", ".devbook/domain/inbox/features.md#quick-triage-shortcuts", ".devbook/domain/inbox/features.md#route-to-brain", ".devbook/domain/inbox/features.md#work-the-queue-over-mcp", ".devbook/domain/brain/domain.md#para-category", ".devbook/domain/work/domain.md#waiting-for", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens"]
 ```
 
 Every Inbox decision is one outcome of the GTD clarify step, and every item ends
@@ -92,6 +92,7 @@ flowchart TD
 
 | Home | Answers | Holds |
 | --- | --- | --- |
+| 2026-12-03 | §2, §3, §5 and §8 moved to the Inbox, Brain and Work chapters they name; the record keeps the homes, the waiting-for value, the `review` field and the MCP tool. | Local ADRs record architecture only. |
 | Inbox | What is this? | Captures until they are clarified, and deferred items until their date |
 | Brain | What do I know? | Reference, project support, ongoing standards, possibilities |
 | Backlog | What will I do? | Every commitment: tasks, plans, goals, waiting-for |
@@ -102,44 +103,13 @@ A task holds no reference material: it links to the note that explains it.
 The homes are joined by links, a note's `tasks` and `roadmap` fields (ADR 0052)
 and a task's links, never by copying text from one to another.
 
-### 2. The Inbox decisions and their keys
-
-```meta
-```
-
-| Decision | Key | GTD outcome | Ends in |
-| --- | --- | --- | --- |
-| Archive | **a** | Trash, kept findable | The Inbox archive |
-| Delete | — | Trash | Nothing |
-| To Brain | **b** | Reference | A note in the area or project the picker names |
-| Defer | **d** | Tickler | The Inbox, back on its review date |
-| Someday | **s** | Someday or maybe | A note in the Brain's `someday` area |
-| Done now | **n** | Do it now | A task created already ticked |
-| Waiting for | **w** | Delegate | A task with a waiting-for value |
-| Move to backlog | **r** | Next action | A task, optionally with a due date or in My Day |
-| Create plan | — | Project | A plan in the backlog |
-| Merge | — | Already tracked | A comment on the task |
-
-**To Brain** opens a destination picker. It lists the Brain's areas and the
-active notes in its `projects` area, and starts on the inbox area. A note filed
-into a project goes into that project's folder beside its note.
-
-**Someday** is To Brain with the `someday` area chosen, in one press.
-
-**Done now** and **Waiting for** route the item to a task, as Move to backlog
-does: the item is routed once, and a failure on the Tasks side leaves it open.
-
-### 3. The PARA default set gains `someday`
-
-```meta
-```
-
-When `CONVENTIONS.md` declares no areas, the default set is `_inbox`,
-`projects`, `areas`, `resources`, `someday` and `archive`, in that order. People
-and the journal are collections that follow the areas (ADR 0076 §3).
-`someday` holds possibilities not committed to. A Brain whose `CONVENTIONS.md`
-declares its own areas is unchanged: it gets no `someday` area unless it
-declares one.
+The decisions, their keys and the To Brain picker (former §2) and the PARA default
+set with `someday` (former §3) are Inbox and Brain rules:
+[Per-item triage actions](../../domain/inbox/features.md#per-item-triage-actions),
+[Quick-triage shortcuts](../../domain/inbox/features.md#quick-triage-shortcuts),
+[Route to Brain](../../domain/inbox/features.md#route-to-brain),
+[Clarify outcomes](../../domain/inbox/requirements.md#clarify-outcomes) and
+[PARA default gains someday](../../domain/brain/requirements.md#para-default-gains-someday).
 
 ### 4. A task may wait for someone
 
@@ -152,13 +122,8 @@ follow-up date. Entry text writes them as two named tokens on the metadata line:
 reads overdue, as a reminder does. Clearing the waiting-for returns the task to
 the person's next actions. A waiting-for is not an Impediment and creates none.
 
-### 5. Contexts are tags starting with `@`
-
-```meta
-```
-
-A context is a tag whose name starts with `@`, written `#@pc` or `#@calls`. It
-is a convention on tags, not a new field.
+Contexts, tags starting with `@` (former §5), are a tag convention of the
+[Work context](../../domain/work/domain.md#context).
 
 ### 6. A Brain note may name a review date
 
@@ -178,19 +143,8 @@ A new MCP tool beside `capture_note` captures into the Inbox, so an action an
 assistant hears reaches clarify. `capture_note` stays the way to file a note the
 person has already judged worth keeping.
 
-### 8. The weekly review walks all three homes
-
-```meta
-```
-
-- **Get clear.** The Inbox and the Brain's inbox area to zero, and the deferred
-  items due this week.
-- **Get current.** Every active plan has a ready next action, every project note
-  has a plan, waiting-for past its follow-up date, overdue due dates.
-- **Get creative.** The `someday` notes to promote or drop, and the notes whose
-  `review` date has come.
-
-This record decides what the review reads, not where it is shown.
+What the weekly review walks (former §8) is
+[The weekly review](../../domain/work/features.goals.md#the-weekly-review).
 
 ## Consequences
 

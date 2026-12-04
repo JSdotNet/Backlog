@@ -58,4 +58,4 @@ What depends on the block:
 | `Backlog.Desktop.Composition` | Registers the module |
 | `Infrastructure.Sqlite` | Stores events and series |
 | `Infrastructure.FileSystem`, `Infrastructure.Brain`, `Infrastructure.AzureMaps` | Implement the task, note and map ports |
-| `Infrastructure.Capture`, `Infrastructure.Sync`, `Infrastructure.Mcp` | Hand over, replicate and add events through the Abstractions ports |
+| `Infrastructure.Capture`, `Backlog.Modules.Sync.Adapters`, `Infrastructure.Mcp` | Hand over, replicate and add events through the Abstractions ports |

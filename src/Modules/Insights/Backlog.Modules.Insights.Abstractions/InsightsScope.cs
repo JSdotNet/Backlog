@@ -24,11 +24,11 @@ public enum InsightsPeriod
 }
 
 /// <summary>
-/// What the dashboard is currently looking at: some repositories or all of them, one
+/// What the Insights view is currently looking at: some repositories or all of them, one
 /// machine or all of them, over one of the four windows.
 /// <para>
 /// This is query state, not a preference. Nothing persists it — closing the
-/// dashboard forgets it, which is the whole reason the surface has no settings:
+/// Insights view forgets it, which is the whole reason the surface has no settings:
 /// there is no saved arrangement to get out of step with the code.
 /// </para>
 /// <para>
@@ -61,7 +61,7 @@ public sealed record InsightsScope(
     InsightsPeriod Period = InsightsPeriod.TwelveWeeks,
     string? MachineId = null)
 {
-    /// <summary>What the dashboard opens on: every repository, every machine, over a
+    /// <summary>What the Insights view opens on: every repository, every machine, over a
     /// quarter.</summary>
     public static InsightsScope Default { get; } = new();
 

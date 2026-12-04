@@ -589,7 +589,7 @@
                         <Alert Message="@_branchError" TestId="repo-devbook-branches-error" />
                     </div>
 
-                    @* The dashboard's pull-request detail is kept on
+                    @* The Insights view's pull-request detail is kept on
                        this machine because a merged pull request's
                        reviews, churn and size cannot change again.
                        That is only true while the copy matches the
@@ -605,7 +605,7 @@
                         <div class="repo-card__section" data-testid="repo-activity-cache">
                             <h4 class="devbook-folders__title">Insights activity</h4>
                             <p class="setting__note">
-                                Merged pull requests and closed issues are kept on this machine, with each pull request's review, churn and size detail, so opening the dashboard only walks the pages that changed since and fetches the pull requests it has not seen. Nothing about a merged pull request changes, so the saved copy stays right unless <code>@activeRepo.FullName</code> had its history rewritten.
+                                Merged pull requests and closed issues are kept on this machine, with each pull request's review, churn and size detail, so opening Insights only walks the pages that changed since and fetches the pull requests it has not seen. Nothing about a merged pull request changes, so the saved copy stays right unless <code>@activeRepo.FullName</code> had its history rewritten.
                             </p>
                             <p class="setting__status" data-testid="repo-activity-cache-status" role="status">
                                 @ActivityCacheStatus(activeRepo)
@@ -1018,7 +1018,7 @@
     /// <summary>
     /// Archive, as chosen on the card or from GitHub's hint. A repository with open
     /// tasks asks first what becomes of them; one with none, or a host that composes
-    /// no Tasks module, is archived at once. The store refuses the last active
+    /// no Work module, is archived at once. The store refuses the last active
     /// repository even if the disabled button were somehow pressed.
     /// </summary>
     private async Task BeginArchiveAsync(GitHubRepositoryRef repository)
@@ -1108,7 +1108,7 @@
 
     /// <summary>
     /// Move or drop, then archive when the offer came from Archive. The tasks go
-    /// first: a refusal from the Tasks module leaves the dialog open with its
+    /// first: a refusal from the Work module leaves the dialog open with its
     /// sentence and the repository as it was, rather than archived with the half
     /// of the choice that did not happen.
     /// </summary>
@@ -1154,7 +1154,7 @@
     }
 
     /// <summary>How many open tasks (Draft, Ready, In progress) name the
-    /// repository; nought for a host that composes no Tasks module.</summary>
+    /// repository; nought for a host that composes no Work module.</summary>
     private async Task<int> CountOpenTasksAsync(GitHubRepositoryRef repository)
     {
         if (Services.GetService<ITaskItems>() is not { } tasks) return 0;
@@ -1668,12 +1668,12 @@
     private bool _loadingBranches;
     private string? _branchError;
 
-    // ---- Dashboard activity detail --------------------------------------
+    // ---- Insights activity detail ---------------------------------------
 
     /// <summary>Resolved rather than injected, for the reason the Devices panel's
     /// collaborators are: it is registered by the two desktop heads and by nothing
     /// that only wants a settings screen, and a settings screen that failed to open
-    /// because a dashboard cache was absent would be the worse of the two
+    /// because an Insights cache was absent would be the worse of the two
     /// answers.</summary>
     private IPullRequestDetailCache? _activityCache;
 
@@ -1690,20 +1690,20 @@
     private readonly HashSet<string> _forgottenActivity = new(StringComparer.Ordinal);
 
     /// <summary>What the section says. Both halves state the cost plainly, because
-    /// the cost is the whole of the decision: the next dashboard read is a slow
+    /// the cost is the whole of the decision: the next Insights read is a slow
     /// one.
     /// <para>
     /// The resting half states the rule rather than the state. Nothing here reads
     /// the cache folder, so "saved detail is reused" would be a claim about disk
-    /// that this screen has not checked — and on a first run, before any dashboard
+    /// that this screen has not checked — and on a first run, before any Insights
     /// read, it would be false. A sentence describing what the app does with detail
     /// once it has it is true whether or not any has been saved yet, which is the
     /// only version of it worth putting on screen.
     /// </para></summary>
     private string ActivityCacheStatus(GitHubRepositoryRef repository) =>
         _forgottenActivity.Contains(repository.Alias)
-            ? $"Forgotten. The next dashboard read walks every page and fetches every pull request's detail in {repository.FullName} again, which takes noticeably longer than usual."
-            : $"A merged pull request's detail never changes, so it is saved after it is read and only new pull requests cost a call. Forgetting it means the next dashboard read walks every page and fetches every pull request's detail in {repository.FullName} again.";
+            ? $"Forgotten. The next time Insights opens, it walks every page and fetches every pull request's detail in {repository.FullName} again, which takes noticeably longer than usual."
+            : $"A merged pull request's detail never changes, so it is saved after it is read and only new pull requests cost a call. Forgetting it means the next time Insights opens, it walks every page and fetches every pull request's detail in {repository.FullName} again.";
 
     /// <summary>Drops one repository's saved listing and pull-request detail.
     /// Nothing else is touched — the other repositories keep theirs, and this one

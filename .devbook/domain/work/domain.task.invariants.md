@@ -97,7 +97,7 @@ tests: [unit:dotnet:Backlog.UI.Components.UnitTests.TaskPromptTests.A_task_is_re
 A task's Readiness is worked out from its `depends_on` and the tasks those ids name on every read, and is never stored on the task.
 A stored readiness would go stale the moment a predecessor was completed.
 
-Enforced at: `TaskChain.Resolve()`, a stateless function in `Backlog.UI.Components.Tasks` rather than in the Tasks module; `TaskItem` holds no readiness
+Enforced at: `TaskChain.Resolve()`, a stateless function in `Backlog.UI.Components.Tasks` rather than in the Work module; `TaskItem` holds no readiness
 
 #### Invariant: A ticked task reads done
 

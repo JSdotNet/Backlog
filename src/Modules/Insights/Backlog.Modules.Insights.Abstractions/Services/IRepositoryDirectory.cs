@@ -10,7 +10,7 @@ public sealed record InsightsRepository(string Alias, string FullName);
 /// <summary>
 /// PORT — which repositories exist.
 /// <para>
-/// The dashboard does not own the repository list and must not become a second
+/// The Insights view does not own the repository list and must not become a second
 /// place it is configured, so it asks. The adapter over Settings answers; a test
 /// answers with two fixed rows.
 /// </para>

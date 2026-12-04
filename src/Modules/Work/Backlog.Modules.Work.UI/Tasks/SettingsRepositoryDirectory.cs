@@ -106,7 +106,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
         return ToTasks(registered);
     }
 
-    /// <summary>A configured repository in Tasks' terms, its archived flag included
+    /// <summary>A configured repository in Work's terms, its archived flag included
     /// (local ADR 0029).</summary>
     private static TasksRepositoryRef ToTasks(GitHubRepositoryRef repository) =>
         new(repository.Alias, repository.Owner, repository.Name) { IsArchived = repository.Archived };

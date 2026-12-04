@@ -38,17 +38,16 @@ public partial class TasksPane
     /// selected while the list is narrowed to it, or while it is the open entry.</summary>
     private Guid? _queueSelectedEntry;
 
-    /// <summary>Whether the queue is docked beside the list: it is offered, the list is
-    /// grouped as Plans or Flat by the host, and the column is wider than 48rem. The Board
-    /// and a host that picks no grouping keep the popover.</summary>
+    /// <summary>Whether the queue is docked beside the list: it is offered, the host
+    /// groups the list by plan, and the column is wider than 48rem. The Board and a host
+    /// that offers no rail keep the popover.</summary>
     private bool QueueDocked =>
         SessionQueueOffered
-        && Layout == TasksLayout.List
-        && ListGrouping is not null
+        && PlansGrouped
         && !ListNarrow;
 
-    /// <summary>The list column's classes: the Plans grid while the rail stands beside the
-    /// rows, the queue grid while the queue is docked, both at once in Plans.</summary>
+    /// <summary>The list column's classes: the rail grid while the rail stands beside the
+    /// rows, the queue grid while the queue is docked, both at once on a wide column.</summary>
     private string BacklogListCssClass =>
         string.Join(' ', new[]
         {
@@ -58,11 +57,11 @@ public partial class TasksPane
         }.Where(name => name is not null));
 
     /// <summary>Lets go of the entry a column item narrowed the list to where no queue
-    /// says so — the Board, or a host that picks no grouping. A column folded at 48rem keeps
+    /// says so — the Board, or a host that offers no rail. A column folded at 48rem keeps
     /// it, and the bar carries its Show all instead.</summary>
     private void LetGoOfQueueFocusWhenFolded()
     {
-        if ((Layout != TasksLayout.List || ListGrouping is null) && State.QueueFocusEntry is not null)
+        if (!PlansGrouped && State.QueueFocusEntry is not null)
         {
             _queueSelectedEntry = null;
             State.SetQueueFocusEntry(null);
@@ -124,7 +123,7 @@ public partial class TasksPane
 
     /// <summary>Whether a loaded entry carries the plan <paramref name="bareTag"/>: the docked
     /// column can select such a plan on the rail even where the bar has no chip for it —
-    /// Flat lists no plan, so its bar carries none.</summary>
+    /// the bar beside the rail carries no plan chip.</summary>
     private bool PlanIsLoaded(string bareTag) =>
         State.Rows.Any(row => PlanEntryState.PlanTagOf(row) is { } tag
             && string.Equals(tag.TrimStart('+'), bareTag, StringComparison.OrdinalIgnoreCase));
@@ -145,8 +144,8 @@ public partial class TasksPane
         OnOpenSession.HasDelegate ? OnOpenSession.InvokeAsync(question.SessionId) : Task.CompletedTask;
 
     /// <summary>Whether a column item is the one the list is filtered to: an entry's while
-    /// the list is narrowed to it or it is open from the column; a plan's while Plans shows
-    /// that plan.</summary>
+    /// the list is narrowed to it or it is open from the column; a plan's while the rail
+    /// has that plan selected.</summary>
     private bool IsSessionQueueItemSelected(SessionQueueRow row) =>
         row.EntryId is { } entryId
             ? IsSessionQueueEntrySelected(entryId)
@@ -164,7 +163,7 @@ public partial class TasksPane
     /// <summary>
     /// A column item selected: the list is filtered to it (local ADR 0072 §6), and
     /// selecting it again lets go. An entry request is an entry; a plan request selects
-    /// that plan on the rail, switching Flat to Plans first, since Flat lists no plan.
+    /// that plan on the rail.
     /// </summary>
     private async Task OnSessionQueueSelectAsync(SessionQueueRow row)
     {
@@ -187,7 +186,7 @@ public partial class TasksPane
             return;
         }
 
-        await ShowSessionQueuePlanAsync(bare);
+        ShowSessionQueuePlan(bare);
     }
 
     /// <summary>A draft or a landed entry selected: the list filtered to its entry, as an
@@ -196,11 +195,10 @@ public partial class TasksPane
 
     /// <summary>
     /// Filters the list to one entry, or lets go when it already is. An entry in no plan
-    /// narrows the list to itself — in Flat, Plans switched over first, since Flat is
-    /// where the unplanned work is listed — and stays closed, so the list and the queue stay side by side: the
-    /// open entry would take the width the column needs. A plan entry is listed only under
-    /// its plan, so its plan is shown in Plans instead, Flat switched over first, and the
-    /// entry opens there to say which of the plan's rows it is.
+    /// narrows the list to itself and stays closed, so the list and the queue stay side by
+    /// side: the open entry would take the width the column needs. A plan entry is listed
+    /// under its plan, so its plan is selected on the rail instead, and the entry opens
+    /// there to say which of the plan's rows it is.
     /// </summary>
     private async Task SelectSessionQueueEntryAsync(Guid entryId)
     {
@@ -217,18 +215,15 @@ public partial class TasksPane
         if (entry is not null && PlanEntryState.PlanTagOf(entry) is { } plan)
         {
             State.SetQueueFocusEntry(null);
-            await ShowSessionQueuePlanAsync(plan.TrimStart('+'));
+            ShowSessionQueuePlan(plan.TrimStart('+'));
             await OnEntrySelectedAsync(EntryTaskId(entry));
             return;
         }
 
-        // The entries in no plan are Flat's (local ADR 0072 §3), so Plans switches over to
-        // it, as a plan entry switches Flat over to Plans above.
-        if (PlansGrouped) await OnListGroupingPickedAsync(TaskListGrouping.Flat);
         State.SetQueueFocusEntry(entryId);
 
-        // The scopes that would hide it step aside, as a followed name's do — the Flat
-        // bar's Open tab hides a landed entry — and the open entry is closed.
+        // The scopes that would hide it step aside, as a followed name's do — a rail item
+        // or a status tab may hide it — and the open entry is closed.
         if (entry is not null)
         {
             State.Reveal(entry);
@@ -236,12 +231,9 @@ public partial class TasksPane
         }
     }
 
-    /// <summary>Shows the plan <paramref name="bareTag"/> in Plans: Flat switched over first,
-    /// and the plan selected on the rail unless it already is.</summary>
-    private async Task ShowSessionQueuePlanAsync(string bareTag)
+    /// <summary>Selects the plan <paramref name="bareTag"/> on the rail, unless it already is.</summary>
+    private void ShowSessionQueuePlan(string bareTag)
     {
-        if (ListGrouping != TaskListGrouping.Plans) await OnListGroupingPickedAsync(TaskListGrouping.Plans);
-
         var tag = QueuePlanTag(bareTag);
 
         if (TagText.Kind(tag) is TagKind.Plan && !State.IsRailItemSelected(PlanRailItem.Plan, tag))

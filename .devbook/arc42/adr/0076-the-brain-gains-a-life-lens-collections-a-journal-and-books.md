@@ -89,52 +89,13 @@ flowchart LR
     N -->|"stamp, move"| A["archive/processed/"]
 ```
 
-### 1. A note's life is its field, else its folder
-
-```meta
-```
-
-A note may carry `life: work` or `life: personal` in its top `meta` block. A note
-without the field takes its life from a folder named `work` or `personal`, in any
-case, anywhere in its path. The field wins over the folder. A note with neither
-has no life and shows under All only.
-
-The Brain mode of the Devbook pane carries an **All / Work / Personal** lens. It
-filters every tab, collections included. All is the default.
-
-### 2. Lens folders stay and are not tabs
-
-```meta
-```
-
-The person's top-level `Work/` and `Personal/` folders are kept. The app never
-migrates, moves or renames them. `CONVENTIONS.md` may list them in a `## Lens`
-table, one row per folder with its life value. A folder listed there is a
-**lens folder** and is not a tab.
-
-A lens folder's first-level subfolder whose name matches an area's folder merges
-into that area's tab, its notes taking the lens folder's life. Every other note
-in a lens folder shows under the Areas tab, in a group named after the lens
-folder.
-
-### 3. Collections gather notes by type
-
-```meta
-```
-
-`CONVENTIONS.md` may declare a `## Collections` table: a name, a note `type`, and
-whether the collection is dated. Each collection is a tab after a divider that
-follows the area tabs. It lists every note of that `type` wherever it is filed. A
-dated collection lists newest first.
-
-The shipped `CONVENTIONS.md` declares four:
-
-| Collection | `type` | Dated |
-| --- | --- | --- |
-| Journal | `journal` | yes |
-| People | `person` | no |
-| Meetings | `meeting-note` | yes |
-| Books | `book` | no |
+The life lens, lens folders, collections and the Books shelf (former §1, §2, §3
+and §6) are features of the Brain context and live there:
+[Life lens](../../domain/brain/features.md#life-lens),
+[Collections](../../domain/brain/features.md#collections),
+[Books](../../domain/brain/features.md#books) and the
+[Book](../../domain/brain/domain.md#book) note. What stays here is where a note's
+properties are stored, who may write into the Brain, and how the journal travels.
 
 ### 4. Notes use the devbook `meta` block, never YAML front matter
 
@@ -156,23 +117,6 @@ press does exactly what tend-brain does: it writes a copy at the suggested home,
 then stamps the original and moves it to `archive/processed/`. The suggested home
 is the `suggested:` value tend-brain wrote. The app computes none, and a note
 without one offers no File.
-
-### 6. A book is a note with five fields
-
-```meta
-```
-
-A `book` note carries:
-
-| Field | Holds |
-| --- | --- |
-| `author` | Who wrote it |
-| `series`, `series-index` | Optional: the series and the book's place in it |
-| `status` | `read` or `wishlist` |
-| `read` | A month, `YYYY-MM`, or a list of months, for a book read more than once |
-| `rating` | 1 to 5, only when `status` is `read` |
-
-The body is the person's own note on the book. Nothing else is tracked.
 
 ### 7. A journal is one file a day, fed from the phone
 
@@ -247,22 +191,15 @@ Neutral:
 ```meta
 ```
 
-Look for tests that show these behaviours:
+Look for tests that show these behaviours; the lens, collections and shelf are
+proved by the Brain context's [requirements](../../domain/brain/requirements.md#life-lens):
 
-1. **The field wins.** A note under `Work/` with `life: personal` shows under
-   Personal and not under Work.
-2. **The folder decides otherwise.** A note under `projects/personal/` without the
-   field shows under Personal.
-3. **A lens folder is no tab.** A Brain listing `Work/` under `## Lens` has no Work
-   tab, and `Work/projects/` merges into the Projects tab.
-4. **A collection lists by type.** Every `book` note shows in Books, wherever it is
-   filed, and the lens filters it.
-5. **Front matter is not read.** A note with only `---` front matter has no fields.
-6. **File does what tend-brain does.** The copy lands at `suggested:`, and the
+1. **Front matter is not read.** A note with only `---` front matter has no fields.
+2. **File does what tend-brain does.** The copy lands at `suggested:`, and the
    original is stamped and moved to `archive/processed/`.
-7. **A journal line reaches the day's file.** A line typed on the phone is appended
+3. **A journal line reaches the day's file.** A line typed on the phone is appended
    to `journal/YYYY/MM/YYYY-MM-DD.md` on the desktop.
-8. **A task line is sent once.** Send to Inbox now makes one capture per unsent
+4. **A task line is sent once.** Send to Inbox now makes one capture per unsent
    `[ ]` line and marks it sent; a second press makes none, and nothing else in the
    file changes.
 
@@ -273,6 +210,7 @@ Look for tests that show these behaviours:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | The life lens, lens folders, collections and book fields (§1, §2, §3, §6) moved to the Brain context's [features](../../domain/brain/features.md#life-lens); the record keeps §4, §5 and §7. | Local ADRs record architecture only. |
 | 2026-12-01 | Accepted. The final check found every section built on `main` (plan merged through #2155). | The owner accepted it after the plan's final check. |
 | 2026-12-01 | §7's photos reach the Brain: a photo the phone attached under a line's time is copied into the month's `journal/YYYY/MM/att/` folder, named `YYYY-MM-DD-HHmm.<ext>` (then `-2`, `-3` for another of the same minute), and the line is appended ending `![](att/<name>)` after its tags. A photo is linked once a day; one that arrives after its line was appended stays on the Inbox item, since the file is append-only. The desktop entry reads *phone, photo*. | Plan entry brain-lens-journal-books:16 (`journal-photos`), found by the plan review. |
 | 2026-12-01 | §7's share target built: the phone's share sheet offers **Journal** beside the capture entry, and a shared text, link or photo becomes a line in today's journal. | PR #2147. |

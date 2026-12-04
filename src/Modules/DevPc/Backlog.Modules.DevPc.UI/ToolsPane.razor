@@ -9,7 +9,7 @@
     host is behind that port, and whether that host can do anything but read, is
     not something the pane knows.
 
-    The Dashboard's shape (plan +system-tools-redesign, step 2): a header that names
+    The Insights view's shape (plan +system-tools-redesign, step 2): a header that names
     the tab and says in one sentence what is outstanding on it, the controls that
     scope the whole surface beside it, then one tab per kind of row. The kind used
     to be a heading in one long scroll; fifty-odd rows of four kinds read as a
@@ -20,7 +20,7 @@
     remembered tab opens on, and the one place every kind is read at once.
 
     Every panel is Eager — rendered while another tab is shown — for the reason the
-    Dashboard gives: switching back brings back what was there, and the strip's
+    Insights view gives: switching back brings back what was there, and the strip's
     counts are the counts of rows that already exist rather than of rows a tab has
     not drawn yet. The kind toolbar is drawn in the active panel only, so its
     controls exist once.
@@ -68,7 +68,7 @@
 
 <section @key=@("tools-pane") class="tools-panel" id="tools-pane" aria-labelledby="installed-tools-title" data-testid="tools-panel">
     @* The library's section header wearing this pane's class names, in the
-       Dashboard's arrangement: eyebrow and headline on the left, the controls that
+       Insights view's arrangement: eyebrow and headline on the left, the controls that
        scope the whole surface on the right, wrapping under the sentence when the
        pane is narrow. *@
     <SectionHeader BaseClass="tools-panel__header"
@@ -91,7 +91,7 @@
                 <Spinner Size="SpinnerSize.Small" Label="Checking tools" TestId="tools-refreshing" />
             }
             @* One choice of three, so a radio group: one stop in the tab order and
-               the arrows move and select, as the Dashboard's window does. *@
+               the arrows move and select, as the Insights view's window does. *@
             <ButtonGroup Radio="true" AriaLabel="Hosts to show" CssClass="tools-panel__hosts" TestId="tools-host-filter">
                 @foreach (var host in HostFilters)
                 {
@@ -819,7 +819,7 @@
     private readonly Dictionary<string, string> _nameFilters = new(StringComparer.Ordinal);
 
     /// <summary>Where the tab and the host filter are remembered, when the host
-    /// composed anywhere. Resolved optionally, the way the Dashboard resolves its
+    /// composed anywhere. Resolved optionally, the way the Insights view resolves its
     /// clock: a host that registers none still renders the pane, and the choices
     /// then last as long as it.</summary>
     private IToolsViewPreferences? Preferences => Services.GetService(typeof(IToolsViewPreferences)) as IToolsViewPreferences;
@@ -3274,7 +3274,7 @@
 
     /// <summary>
     /// The Overview: four headline tiles across the top, then Needs you in the
-    /// main column and By kind and Last run in the side one — the Dashboard
+    /// main column and By kind and Last run in the side one — the Insights
     /// Overview's arrangement. Every figure is over the rows the host filter lets
     /// through; the Last run card is a record of what ran, which no filter changes.
     /// </summary>

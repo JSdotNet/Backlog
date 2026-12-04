@@ -8,9 +8,9 @@ using Backlog.UI.Components.Markdown;
 namespace Backlog.UI.Components.Diagrams;
 
 /// <summary>One bounded context of a context map (local ADR 0047).</summary>
-/// <param name="Id">The context's node id in the map's Mermaid fence — <c>Roadmap</c>
-/// for <c>Roadmap[Roadmap Planning]</c> — which the lines name it by.</param>
-/// <param name="Name">The node's label: <c>Roadmap Planning</c>.</param>
+/// <param name="Id">The context's node id in the map's Mermaid fence — <c>DevPc</c>
+/// for <c>DevPc[Dev PC Management]</c> — which the lines name it by.</param>
+/// <param name="Name">The node's label: <c>Dev PC Management</c>.</param>
 /// <param name="Kind">The Subdomain landscape table's type in lower case —
 /// <c>core</c>, <c>supporting</c>, <c>generic</c> — or <c>supporting</c> when the
 /// table does not list the context.</param>
@@ -716,8 +716,8 @@ public static partial class ContextMaps
         return sources.FirstOrDefault(s => Same(s.Name, name))
             ?? sources.FirstOrDefault(s => string.Equals(s.Slug, id, StringComparison.OrdinalIgnoreCase))
             ?? sources.FirstOrDefault(s => string.Equals(s.Slug, slug, StringComparison.OrdinalIgnoreCase))
-            // A folder named for the label's first word: roadmap for Roadmap Planning,
-            // monitoring for Monitoring & Dashboard.
+            // A folder named for the label's first word: release for a context
+            // labelled Release Planning, billing for Billing & Invoicing.
             ?? sources.FirstOrDefault(s => slug.StartsWith(s.Slug + "-", StringComparison.OrdinalIgnoreCase));
     }
 

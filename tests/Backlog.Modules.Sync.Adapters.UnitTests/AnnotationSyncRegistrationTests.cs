@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.Extensions;
@@ -49,9 +50,12 @@ public class AnnotationSyncRegistrationTests : IDisposable
         services.AddSingleton<IAppFeatureSettings>(new StubFeatureSettings(enabled: true));
         services.AddSingleton<IDevbookAnnotationStore>(new InMemoryDevbookAnnotationStore());
         services.AddSingleton<IDevbookAnnotationReplication>(sp => new DevbookAnnotationReplication(sp.GetRequiredService<IDevbookAnnotationStore>()));
+        // AddDevbookSync answers the subject exchange too, over the subject state store.
+        services.AddSingleton<IDevbookSubjectStateStore>(new InMemoryDevbookSubjectStateStore());
         services.AddSyncClient(SyncAddress);
         services.AddAnnotationSyncStore(_root);
         services.AddAnnotationSyncClient(SyncAddress);
+        services.AddDevbookSync();
 
         using var provider = Build(services);
 
@@ -73,6 +77,7 @@ public class AnnotationSyncRegistrationTests : IDisposable
         services.AddSingleton<IAppFeatureSettings>(new StubFeatureSettings(enabled: true));
         services.AddSyncClient(SyncAddress);
         services.AddAnnotationSyncClient(SyncAddress);
+        services.AddDevbookSync();
 
         using var provider = services.BuildServiceProvider();
 

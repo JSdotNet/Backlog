@@ -1,7 +1,7 @@
 # ADR 0046: C4 zoom navigation is the architecture surface, its links are read from devbook metadata, and its code from syntax trees
 
 ```meta
-date: 2026-11-18
+date: 2026-12-03
 related: [".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/domain/devbook/requirements.md#c4-zoom-navigation", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md", ".devbook/arc42/08-crosscutting-concepts.md#devbook-database", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/building-blocks/devbook.md"]
 c4: [backlog.desktop.devbook]
 ```
@@ -85,24 +85,10 @@ flowchart LR
 The architecture panel is always one surface; no switch turns it off. A repository
 with no C4 model shows its chapters on the surface with no picture.
 
-The surface has four parts:
-
-- **Zoom bar:** always across the top, with Landscape, Dynamic and Deployment under
-  "Also".
-- **Left navigation:** headed by a find field for elements, chapters, ADRs and TDRs.
-  Below it sit the C4 views as a tree, one line per level, then the chapters that
-  document the open view and the decision and debt records with their counts.
-- **Main area:** the open view, or a chapter, an ADR or a TDR opened in its place. A
-  press on the zoom bar returns to the view.
-- **Right panel:** the selected element's inspector, or the panel that goes with
-  the open document.
-
-The pane's own architecture menu stands down while the surface shows, because the
-surface brings its own left navigation. Chapters and records open inside the
-surface. An ADR opens beside the decision log and a TDR beside the debt list, each
-with a panel showing where it lands on the container view. A chapter opens with its
-embedded views and a panel of the views it documents, the decisions citing it and
-the debt on its elements.
+Chapters, decision records and debt records open inside the surface, beside the
+model they name. Its parts, the zoom bar, the left navigation, the main area and
+the inspector, and what each shows are the feature's:
+[C4 zoom navigation](../../domain/devbook/features.md#c4-zoom-navigation).
 
 The surface was validated against the requirements of
 [C4 zoom navigation](../../domain/devbook/requirements.md#c4-zoom-navigation) on
@@ -285,6 +271,7 @@ None.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-03 | §1: the surface's four parts and what each opens moved to the feature, which already stated them. | A record keeps the architecture only; the surface's layout is the feature's. |
 | 2026-11-18 | Lead, Status, §1 and Consequences: the surface replaced the **C4** tab, and the `c4-zoom` and `c4-diagrams` switches are retired, so the surface is always on and shows a repository with no model as its chapters alone. The surface's layout is the only layout. | The owner compared the surface with the classic tab, chose the surface, and asked for it always on. |
 | 2026-11-12 | `_c4/references.json` removed; its open question closed by the context map's existing plain link to chapter 05. | The owner retired the file; every entry it held was carried elsewhere. |
 | 2026-11-09 | §1: one architecture surface in place of the tabs while `c4-zoom` is on. §2: the links are read from the chapter files, and a chapter's views come from its embeds and the retiring `references.json`. §3: code folders come from a building block. Status brought up to date. | PR #1610 and PR #1456 changed what this record described, and it still read as the earlier shape. |

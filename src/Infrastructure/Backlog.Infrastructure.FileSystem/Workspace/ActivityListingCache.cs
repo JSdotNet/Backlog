@@ -69,7 +69,7 @@ public sealed class ActivityListingCache(Func<string> cacheRoot) : IActivityList
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
         {
             // A half-written or unreadable listing is a miss. Throwing here would
-            // fail a whole dashboard read over one file that costs one walk to
+            // fail a whole Insights read over one file that costs one walk to
             // replace.
             return null;
         }

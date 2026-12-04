@@ -181,7 +181,8 @@ public sealed class TasksSurfaceQueryTests
             Assert.Equal($"The entry {entry} is not in this backlog.", toast.Message);
         });
         Assert.Null(host.State.SelectedRow);
-        Assert.NotEmpty(surface.FindAll("[data-testid='entry-list']"));
+        // Tasks opens as ever: on the plan rail, with Now, across plans selected.
+        Assert.NotEmpty(surface.FindAll("[data-testid='plan-rail']"));
     }
 
     /// <summary>An entry asked for before the window's list has loaded — a popped-out

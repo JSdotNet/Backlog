@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// What a backlog entry looks like once it becomes a GitHub issue.
 /// <para>
 /// The connection to GitHub is a workspace concern shared with everything else
-/// that files issues; only the shape of the issue is Tasks' — the
+/// that files issues; only the shape of the issue is Work's — the
 /// title is the entry's, the body is its markdown, the labels are its tags, and
 /// a sub-item says which entry it came from. That is the whole of what lives
 /// here, which is why it is a few lines over

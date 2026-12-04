@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// How the two roadmap documents are written on the task feed (local ADR 0018):
 /// the kind token each carries, the one id each is stored under, and the title the
 /// activity log shows. The wire half of the arrangement only — what a document
-/// says, and which copy wins, is Roadmap's, behind <see cref="IRoadmapReplication"/>.
+/// says, and which copy wins, is Work's, behind <see cref="IRoadmapReplication"/>.
 /// <para>
 /// The kind tokens are literals duplicated where they are read, for the reason
 /// <see cref="TaskFeedMerge"/> gives for <c>capture</c>: the phone's

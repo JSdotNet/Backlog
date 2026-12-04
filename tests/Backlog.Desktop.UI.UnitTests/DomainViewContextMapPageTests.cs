@@ -171,6 +171,10 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var kinds = DomainViewContextPage.Kinds(view, catalog);
         Assert.False(kinds.ContainsKey("calendar"));
         Assert.True(kinds["work"].IsCore);
+        // Capture, Inbox, Work, Brain and Devbook are the core contexts (local ADR 0075 §7).
+        var parts = read.Map.Contexts.Where(context => !context.IsComposition).ToList();
+        Assert.Equal(["brain", "capture", "devbook", "inbox", "work"], parts.Where(context => context.IsCore).Select(context => context.Slug!).Order(StringComparer.Ordinal));
+        Assert.Equal(5, parts.Count(context => context.Kind == "supporting"));
         // Every card is a context folder: the change journal, a landscape row of the
         // retired context-map.md with no folder, is no element any context.md names.
         Assert.All(read.Map.Contexts, context => Assert.NotNull(context.Slug));

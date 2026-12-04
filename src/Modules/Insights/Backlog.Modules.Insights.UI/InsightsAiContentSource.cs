@@ -8,14 +8,14 @@ using Backlog.SharedKernel.Ai;
 namespace Backlog.Modules.Insights.UI;
 
 /// <summary>
-/// The Dashboard's answer to <see cref="IAiContentSource"/>: the figures every tab
+/// The Insights view's answer to <see cref="IAiContentSource"/>: the figures every tab
 /// draws, then the GitHub facts behind them — the reader's merged pull requests and
 /// closed issues in the repositories and window on screen.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The figures and the facts. This used to send the facts alone, on the reasoning
-/// that a score is the dashboard's reading of the pull requests and the assistant
+/// that a score is the Insights view's reading of the pull requests and the assistant
 /// should see what is behind it rather than a number it cannot explain. That holds
 /// for the pull requests, which still go; but it left a question about a chart —
 /// "why is my rework up", "am I on pace" — with nothing to answer from, because most
@@ -36,7 +36,7 @@ namespace Backlog.Modules.Insights.UI;
 /// before any pull request and no question's words can rank one out. The pull
 /// requests fill what is left, ranked against the question as before. A dozen
 /// short lines is a small, fixed price for every question, and it is the price of
-/// the dashboard's own figures never being the thing that was left out. The first
+/// the Insights view's own figures never being the thing that was left out. The first
 /// line counts only the pull requests and issues as entries, and the line under it
 /// says the figures are not — see <see cref="Compose"/>.
 /// </para>

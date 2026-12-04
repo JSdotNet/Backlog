@@ -72,11 +72,8 @@ public partial class TasksPane
         // that would narrow to one is set aside for as long as that holds.
         State.SetStatusFilterSuspended(StatusFilterHidden);
 
-        // Now, across plans has no control anywhere but the rail, so a view without the
-        // rail — Flat, or the Board — lets go of it rather than narrowing out of sight.
-        if (!PlansGrouped) State.SetNowAcrossPlansFilter(false);
-
-        SyncFlatScope();
+        // The rail opens on Now, across plans; a view without it lets go of its items.
+        SyncRailScope();
         LetGoOfQueueFocusWhenFolded();
         FollowPlanImpediments();
     }

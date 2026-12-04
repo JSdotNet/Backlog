@@ -2,7 +2,7 @@
 // Never edit: the next run replaces it. Include it in workspace.dsl after the containers it reopens.
 
 !element backlog.desktop {
-    devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." ".NET"
+    devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." ".NET" "Core"
     events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." ".NET" "Supporting"
     inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." ".NET" "Core"
     notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." ".NET" "Generic"

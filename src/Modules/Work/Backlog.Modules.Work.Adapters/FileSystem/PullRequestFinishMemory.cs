@@ -8,8 +8,8 @@ namespace Backlog.Modules.Work.Adapters.FileSystem;
 /// The disk half of <see cref="IPullRequestFinishMemory"/>: one small JSON file per
 /// pull request, under one folder per repository.
 /// <para>
-/// The folder and the files the task list's outcome memory kept before Repository
-/// Management took the merge itself over (local ADR 0042 §3), read as they are: their
+/// The folder and the files the task list's outcome memory kept before
+/// Repositories took the merge itself over (local ADR 0042 §3), read as they are: their
 /// <c>settledEntries</c> are this memory's whole answer. The read time and branches beside
 /// them are passed over and written back unchanged, and the outcome is written as merged —
 /// settling is only done for a merge — so no entry settled before the move is moved to

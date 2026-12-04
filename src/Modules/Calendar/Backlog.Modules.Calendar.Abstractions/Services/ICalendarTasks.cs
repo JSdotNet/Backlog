@@ -8,7 +8,7 @@ namespace Backlog.Modules.Calendar.Abstractions.Services;
 /// due date to a day, and set a day's planned hours.
 /// <para>
 /// A port on the Calendar's own surface, the shape <see cref="ICalendarPlans"/> takes: an
-/// adapter in Backlog.Modules.Calendar.Adapters answers it through Tasks' published port, so neither module
+/// adapter in Backlog.Modules.Calendar.Adapters answers it through Work's published port, so neither module
 /// references the other. Whether the tasks are shown is the Calendar's own view choice,
 /// not this port's; which tasks the window's repository scope keeps is
 /// <see cref="ICalendarWindowScope"/>'s.
