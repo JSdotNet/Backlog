@@ -169,7 +169,11 @@ public static class TaskReplicaDocuments
         // aggregate would refuse costs that reference, not the whole document.
         task.SetDevbookReferences((payload.DevbookReferences ?? [])
             .Where(reference => TaskDevbookReference.TryParse(reference, out _)));
-        task.SetEffort(payload.Effort);
+        _ = task.SetEffort(payload.Effort) switch
+        {
+            Ok => true,
+            Error refused => throw new InvalidDataException($"Task {task.Id} arrived with an effort the task refuses: {refused}"),
+        };
         task.SetImportPlanId(payload.ImportPlanId);
         task.SetImportItemId(payload.ImportItemId);
         task.SetAttachment(Attachment.From(payload.AttachmentPath));

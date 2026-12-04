@@ -372,3 +372,32 @@ test('an unplaced chapter and a missing Moves up when bullet stay advisory, as i
     assert.equal(trial.blocking.length, 0, blockingText(trial));
     assert.ok(trial.advisory >= 1, 'The devbook checker warns on a trial chapter without a Moves up when bullet.');
 });
+
+// Devbook contract 41's `rule`, ported while the installed checker predates it.
+// Once the installed checker exports RULE_FIELD it judges the field itself, so
+// these cases hold either way: a well-placed id passes, anything else blocks.
+test('an invariant chapter may name its rule', async () => {
+    const result = await checkFixture(
+        '.devbook/domain/sample/domain.order.invariants.md',
+        chapter({ type: 'invariants' }, { type: 'invariant', rule: 'ordering.order.confirm-once' })
+    );
+    assert.equal(result.blocking.length, 0, blockingText(result));
+});
+
+test('a rule that is not one rule id blocks', async () => {
+    const result = await checkFixture(
+        '.devbook/domain/sample/domain.order.invariants.md',
+        chapter({ type: 'invariants' }, { type: 'invariant', rule: 'Ordering.ConfirmOnce' })
+    );
+    assert.equal(result.blocking.length, 1, blockingText(result));
+    assert.match(blockingText(result), /not one rule id/);
+});
+
+test('a rule on a chapter that is no invariant blocks', async () => {
+    const result = await checkFixture(
+        '.devbook/domain/sample/features.md',
+        chapter({ type: 'features' }, { type: 'feature', rule: 'ordering.order.confirm-once' })
+    );
+    assert.ok(result.blocking.length >= 1, blockingText(result));
+    assert.match(blockingText(result), /`rule`/);
+});

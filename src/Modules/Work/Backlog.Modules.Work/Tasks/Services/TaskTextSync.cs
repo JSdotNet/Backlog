@@ -24,7 +24,7 @@ internal static class TaskTextSync
 
         for (var idx = existing.Count - 1; idx >= parsedItems.Count; idx--)
         {
-            entry.RemoveSubItem(existing[idx].Id);
+            Require(entry.RemoveSubItem(existing[idx].Id));
         }
 
         existing = entry.SubItems.OrderBy(s => s.Order).ToList();
@@ -40,12 +40,12 @@ internal static class TaskTextSync
                 if (!string.Equals(item.Title, parsed.Title, StringComparison.Ordinal)
                     || !string.Equals(item.Notes, parsed.Notes, StringComparison.Ordinal))
                 {
-                    entry.UpdateSubItem(item.Id, parsed.Title, parsed.Notes);
+                    Require(entry.UpdateSubItem(item.Id, parsed.Title, parsed.Notes));
                 }
 
                 if (item.Status != wantStatus)
                 {
-                    entry.SetSubItemStatus(item.Id, wantStatus);
+                    Require(entry.SetSubItemStatus(item.Id, wantStatus));
                 }
             }
             else
@@ -53,9 +53,18 @@ internal static class TaskTextSync
                 var newItem = entry.AddSubItem(parsed.Title, parsed.Notes);
                 if (parsed.Done)
                 {
-                    entry.SetSubItemStatus(newItem.Id, SubItemStatus.Done);
+                    Require(entry.SetSubItemStatus(newItem.Id, SubItemStatus.Done));
                 }
             }
         }
     }
+
+    // Every id handed to the task above was read off the task's own sub-items a moment
+    // before, so a refusal is a defect, raised as the lookup used to raise it.
+    private static void Require(Result result) =>
+        _ = result switch
+        {
+            Ok => true,
+            Error refused => throw new InvalidOperationException(refused.ToString()),
+        };
 }
