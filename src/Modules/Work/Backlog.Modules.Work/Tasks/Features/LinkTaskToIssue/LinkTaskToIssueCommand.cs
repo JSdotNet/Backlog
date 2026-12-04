@@ -39,7 +39,11 @@ public sealed class LinkTaskToIssueCommandHandler(ITaskRepository entries)
         var entry = await entries.GetAsync(command.Id, cancellationToken);
         if (entry is null) return NotFound;
 
-        entry.RequireLoadedAt(command.ExpectedUpdatedAt);
+        _ = entry.RequireLoadedAt(command.ExpectedUpdatedAt) switch
+        {
+            Ok => true,
+            Error => throw new StaleTaskWriteException(entry.Id),
+        };
 
         entry.SetRepoIds(MergedRepoIds(entry, command.RepoId));
         entry.AddProjectionRef(new ProjectionRef(command.RepoId, command.ExternalId, command.TargetType));

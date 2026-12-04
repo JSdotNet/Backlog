@@ -161,3 +161,12 @@ dotnet_diagnostic.CA2007.severity = suggestion
 [src/**.cs]
 dotnet_diagnostic.CA1848.severity = warning
 dotnet_diagnostic.CA2254.severity = warning
+
+# The Work context's tasks have moved to the JSdotNet.Domain rules (local ADR
+# 0079): a state change that returns void, or a throw of anything but an
+# ArgumentException, is an error in the Task aggregate's folder. The Work
+# project clears JSDOM002 and JSDOM003 from WarningsNotAsErrors, which would
+# otherwise keep them warnings whatever this says.
+[src/Modules/Work/Backlog.Modules.Work/Tasks/**.cs]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error

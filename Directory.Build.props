@@ -96,9 +96,15 @@
     in that module's project file (<WarningsNotAsErrors />), which hands them back
     to TreatWarningsAsErrors. A severity of error in .editorconfig alone does not:
     WarningsNotAsErrors outranks it and the build still reports a warning.
+    The RuleCatalog generator rides along: it writes a catalog only into an
+    assembly that declares a rule, which the proof kit's coverage gate reads.
   -->
   <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
     <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
                       OutputItemType="Analyzer"
                       ReferenceOutputAssembly="false"
                       PrivateAssets="all" />

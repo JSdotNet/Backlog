@@ -280,7 +280,7 @@ public sealed class CompleteLinkedTaskTests
     {
         var task = Seed(Linked());
         _connector.Refusal = "Refused";
-        _connector.DuringCompletion = task.MarkDeleted;
+        _connector.DuringCompletion = () => task.MarkDeleted();
         var writes = _tasks.Writes;
 
         await CompleteAsync(task.Id);

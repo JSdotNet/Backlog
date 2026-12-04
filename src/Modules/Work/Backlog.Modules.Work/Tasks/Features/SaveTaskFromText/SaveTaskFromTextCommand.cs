@@ -150,7 +150,11 @@ public sealed class SaveTaskFromTextCommandHandler(
         var entry = await entries.GetAsync(id, cancellationToken);
         if (entry is null) return NotFound;
 
-        entry.RequireLoadedAt(expectedUpdatedAt);
+        _ = entry.RequireLoadedAt(expectedUpdatedAt) switch
+        {
+            Ok => true,
+            Error => throw new StaleTaskWriteException(entry.Id),
+        };
 
         // Read before anything is applied, because "this save completed the
         // entry" is a statement about the step from unticked to ticked. The tick,

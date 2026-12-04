@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Work.Tasks.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Work.Tasks.DomainModels;
 
@@ -8,8 +9,14 @@ namespace Backlog.Modules.Work.Tasks.DomainModels;
 /// actionable item and the single consistency boundary for its sub-items,
 /// projections, and usage history. All mutations to owned collections and the
 /// lifecycle status go through this root.
+/// <para>
+/// Every invariant it holds is a named rule in <see cref="TaskRules"/>, and every
+/// mutator returns a <see cref="Result"/>: a refused change comes back as an
+/// <see cref="Error"/> whose code is the rule id, never as an exception
+/// (local ADR 0079).
+/// </para>
 /// </summary>
-public sealed class TaskItem : IAggregateRoot
+public sealed class TaskItem : AggregateRoot<Guid>
 {
     private readonly List<SubItem> _subItems = new();
     private readonly List<UsageEvent> _usageEvents = new();
@@ -57,11 +64,11 @@ public sealed class TaskItem : IAggregateRoot
         DateTimeOffset createdAt,
         Guid? recurrenceSourceId = null,
         Guid? sourceNotificationId = null)
+        : base(id)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Title is required.", nameof(title));
 
-        Id = id;
         Title = title;
         ContentMd = contentMd ?? string.Empty;
         Type = type;
@@ -82,8 +89,6 @@ public sealed class TaskItem : IAggregateRoot
         if (repoIds is not null) _repoIds.AddRange(repoIds);
         if (tags is not null) _tags.AddRange(tags);
     }
-
-    public Guid Id { get; }
 
     public string Title { get; private set; }
 
@@ -328,45 +333,53 @@ public sealed class TaskItem : IAggregateRoot
 
     // --- Scalar edits -------------------------------------------------------
 
-    public void Rename(string title)
+    public Result Rename(string title)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Title is required.", nameof(title));
         Title = title;
         Touch();
+        return Result.Success();
     }
 
-    public void UpdateContent(string contentMd)
+    public Result UpdateContent(string contentMd)
     {
         ContentMd = contentMd ?? string.Empty;
         Touch();
+        return Result.Success();
     }
 
-    public void ChangeType(EntryType type)
+    public Result ChangeType(EntryType type)
     {
         Type = type;
         Touch();
+        return Result.Success();
     }
 
-    public void ChangePriority(Priority priority)
+    public Result ChangePriority(Priority priority)
     {
         Priority = priority;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Sets the manual rank used to order the backlog by hand.</summary>
-    public void SetOrder(int order)
+    public Result SetOrder(int order)
     {
         Order = order;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Files the entry under an area, or clears it. Blank is stored as
     /// null so "unfiled" has exactly one representation.</summary>
-    public void SetArea(string? area)
+    public Result SetArea(string? area)
     {
-        Area = string.IsNullOrWhiteSpace(area) ? null : area.Trim();
+        Area = area;
+        TaskRules.BlankAreaIsUnfiled.Apply(this, area, static (task, given) =>
+            task.Area = string.IsNullOrWhiteSpace(given) ? null : given.Trim());
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Estimates the entry at a number of story points, or clears the
@@ -377,19 +390,22 @@ public sealed class TaskItem : IAggregateRoot
     /// non-negative number is accepted — the Fibonacci presets the UI offers are a
     /// convenience, not the rule, because a value written by hand or by an agent
     /// still has to load.</summary>
-    public void SetEffort(int? effort)
+    public Result SetEffort(int? effort)
     {
-        if (effort is < 0)
-            throw new ArgumentOutOfRangeException(nameof(effort), effort, "Effort cannot be negative.");
+        if (TaskRules.EffortIsNeverNegative.Enforce(effort) is Error refused)
+            return refused;
+
         Effort = effort;
         Touch();
+        return Result.Success();
     }
 
-    public void SetRepoIds(IEnumerable<string> repoIds)
+    public Result SetRepoIds(IEnumerable<string> repoIds)
     {
         _repoIds.Clear();
         if (repoIds is not null) _repoIds.AddRange(repoIds);
         Touch();
+        return Result.Success();
     }
 
     /// <summary>
@@ -453,24 +469,29 @@ public sealed class TaskItem : IAggregateRoot
 
     /// <summary>Files the entry under a plan, or clears it. Blank is stored as
     /// null, the same normalization <see cref="SetArea"/> applies.</summary>
-    public void SetImportPlanId(string? importPlanId)
+    public Result SetImportPlanId(string? importPlanId)
     {
-        ImportPlanId = string.IsNullOrWhiteSpace(importPlanId) ? null : importPlanId.Trim();
+        ImportPlanId = importPlanId;
+        TaskRules.PlanIdKeepsItsSigil.Apply(this, importPlanId, static (task, given) =>
+            task.ImportPlanId = string.IsNullOrWhiteSpace(given) ? null : given.Trim());
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Records the plan's local id for this entry, or clears it.</summary>
-    public void SetImportItemId(string? importItemId)
+    public Result SetImportItemId(string? importItemId)
     {
         ImportItemId = string.IsNullOrWhiteSpace(importItemId) ? null : importItemId.Trim();
         Touch();
+        return Result.Success();
     }
 
-    public void SetTags(IEnumerable<string> tags)
+    public Result SetTags(IEnumerable<string> tags)
     {
         _tags.Clear();
         if (tags is not null) _tags.AddRange(tags);
         Touch();
+        return Result.Success();
     }
 
     // --- Scheduling ---------------------------------------------------------
@@ -479,37 +500,44 @@ public sealed class TaskItem : IAggregateRoot
     // clearable: an entry losing its due date is an ordinary edit rather than an
     // exception, so null is a value here and not a missing argument.
 
-    public void SetDueOn(DateOnly? dueOn)
+    public Result SetDueOn(DateOnly? dueOn)
     {
         DueOn = dueOn;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Records the reminder as wall-clock intent. A value that arrives
     /// tagged Utc or Local is stripped back to Unspecified rather than converted:
     /// the clock reading is what was asked for, and honouring the tag would
     /// silently move the reminder.</summary>
-    public void SetReminder(DateTime? remindAt)
+    public Result SetReminder(DateTime? remindAt)
     {
         RemindAt = remindAt is { } value ? DateTime.SpecifyKind(value, DateTimeKind.Unspecified) : null;
         Touch();
+        return Result.Success();
     }
 
-    public void SetRecurrence(Recurrence? recurrence)
+    public Result SetRecurrence(Recurrence? recurrence)
     {
         Recurrence = recurrence;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Picks the entry for a day's My Day, or takes it out. A different
     /// day — or none — drops the <see cref="AgendaTime"/>, which borrowed its date
     /// from the old one: a task moved to tomorrow or taken out of My Day loses its
     /// slot. The same day keeps it.</summary>
-    public void SetInMyDayOn(DateOnly? inMyDayOn)
+    public Result SetInMyDayOn(DateOnly? inMyDayOn)
     {
-        if (InMyDayOn != inMyDayOn) AgendaTime = null;
+        TaskRules.NewMyDayDropsAgendaTime.Apply(this, inMyDayOn, static (task, day) =>
+        {
+            if (task.InMyDayOn != day) task.AgendaTime = null;
+        });
         InMyDayOn = inMyDayOn;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Places the entry at a time within its My Day, or clears the
@@ -517,18 +545,24 @@ public sealed class TaskItem : IAggregateRoot
     /// time to fall in, so it holds none — the value is dropped rather than
     /// refused, the way the parser drops what it cannot place
     /// (<c>.devbook/domain/work/domain.task.md#agenda-time</c>).</summary>
-    public void SetAgendaTime(AgendaTime? agendaTime)
+    public Result SetAgendaTime(AgendaTime? agendaTime)
     {
-        AgendaTime = InMyDayOn is null ? null : agendaTime;
+        AgendaTime = agendaTime;
+        TaskRules.AgendaTimeNeedsMyDay.Apply(this, 0, static (task, _) =>
+        {
+            if (task.InMyDayOn is null) task.AgendaTime = null;
+        });
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Ticks the entry off on a day, or unticks it. Touches nothing
     /// else on purpose — see <see cref="CompletedOn"/>.</summary>
-    public void SetCompletedOn(DateOnly? completedOn)
+    public Result SetCompletedOn(DateOnly? completedOn)
     {
         CompletedOn = completedOn;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Whether the person has ticked this entry off. The list's checkbox
@@ -538,18 +572,20 @@ public sealed class TaskItem : IAggregateRoot
     /// <summary>Records the day work started, or clears it. Written by the
     /// text-save path and storage replaying a <c>started:</c> token; the automatic
     /// stamp comes from the status changes — see <see cref="StartedOn"/>.</summary>
-    public void SetStartedOn(DateOnly? startedOn)
+    public Result SetStartedOn(DateOnly? startedOn)
     {
         StartedOn = startedOn;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Marks the entry blocked as of a day, or unblocks it with null.
     /// Touches nothing else on purpose — see <see cref="BlockedSince"/>.</summary>
-    public void SetBlockedSince(DateOnly? blockedSince)
+    public Result SetBlockedSince(DateOnly? blockedSince)
     {
         BlockedSince = blockedSince;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Whether a person has marked this entry blocked. A reading of
@@ -560,10 +596,11 @@ public sealed class TaskItem : IAggregateRoot
 
     /// <summary>Records who the entry waits on and its follow-up date, or clears the
     /// waiting-for with null. Touches nothing else — see <see cref="WaitingFor"/>.</summary>
-    public void SetWaitingFor(WaitingFor? waitingFor)
+    public Result SetWaitingFor(WaitingFor? waitingFor)
     {
         WaitingFor = waitingFor;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>
@@ -582,27 +619,29 @@ public sealed class TaskItem : IAggregateRoot
     /// do with whether the task is valid.
     /// </para>
     /// </summary>
-    public void SetAttachment(Attachment? attachment)
+    public Result SetAttachment(Attachment? attachment)
     {
         Attachment = attachment;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Records which reading of the body was asked for, or clears it back
     /// to "never said". Grouped with the scheduling setters because it behaves like
     /// them — absent by default, clearable, and load-bearing for nothing — not
     /// because it is one of them.</summary>
-    public void SetView(EntryView? view)
+    public Result SetView(EntryView? view)
     {
         View = view;
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Replaces the whole dependency list. Ids are stored as written —
     /// trimmed of surrounding space and of blanks, but never validated against
     /// anything, because an id naming no visible entry is precisely the case that
     /// must keep blocking.</summary>
-    public void SetDependsOn(IEnumerable<string>? dependsOn)
+    public Result SetDependsOn(IEnumerable<string>? dependsOn)
     {
         _dependsOn.Clear();
 
@@ -619,6 +658,7 @@ public sealed class TaskItem : IAggregateRoot
         }
 
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Replaces the whole list of Devbook references. Each is normalised
@@ -632,7 +672,7 @@ public sealed class TaskItem : IAggregateRoot
     /// to be wrong, and keeping the rest would store a list nobody asked for.
     /// Every value is read before anything is cleared for that reason.
     /// </para></summary>
-    public void SetDevbookReferences(IEnumerable<string>? references)
+    public Result SetDevbookReferences(IEnumerable<string>? references)
     {
         var normalised = (references ?? [])
             .Select(reference => TaskDevbookReference.Parse(reference).Value)
@@ -643,24 +683,29 @@ public sealed class TaskItem : IAggregateRoot
         _devbookReferences.AddRange(normalised);
 
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Replaces the whole list of planned-hours blocks. A later block on a day
     /// an earlier one names wins, so a day holds one block; the list is kept in date
     /// order. Null and empty both clear it.</summary>
-    public void SetPlannedHours(IEnumerable<PlannedHoursBlock>? blocks)
+    public Result SetPlannedHours(IEnumerable<PlannedHoursBlock>? blocks)
     {
-        var byDay = new SortedDictionary<DateOnly, PlannedHoursBlock>();
-        foreach (var block in blocks ?? [])
-        {
-            ArgumentNullException.ThrowIfNull(block);
-            byDay[block.On] = block;
-        }
+        var given = (blocks ?? []).ToList();
+        foreach (var block in given) ArgumentNullException.ThrowIfNull(block);
 
         _plannedHours.Clear();
-        _plannedHours.AddRange(byDay.Values);
+        _plannedHours.AddRange(given);
+        TaskRules.OnePlannedHoursFigureADay.Apply(_plannedHours, given, static (held, all) =>
+        {
+            var byDay = new SortedDictionary<DateOnly, PlannedHoursBlock>();
+            foreach (var block in all) byDay[block.On] = block;
+            held.Clear();
+            held.AddRange(byDay.Values);
+        });
 
         Touch();
+        return Result.Success();
     }
 
     // --- Lifecycle ----------------------------------------------------------
@@ -697,35 +742,41 @@ public sealed class TaskItem : IAggregateRoot
     /// <paramref name="today"/> is the caller's local date, stamped as
     /// <see cref="StartedOn"/> when this is the first move into progress.
     /// </para></summary>
-    public void SetStatus(EntryStatus target, DateOnly today)
+    public Result SetStatus(EntryStatus target, DateOnly today)
     {
         Status = target;
         StampStartedOnFirstInProgress(today);
         Touch();
+        return Result.Success();
     }
 
-    /// <summary>Moves the entry to <paramref name="target"/> if the transition is
-    /// permitted by the lifecycle; throws otherwise. <paramref name="today"/> is
-    /// the caller's local date, as for <see cref="SetStatus"/>.</summary>
-    public void ChangeStatus(EntryStatus target, DateOnly today)
+    /// <summary>Moves the entry to <paramref name="target"/> if the lifecycle
+    /// draws the move, and refuses it otherwise with an <see cref="Error"/> coded
+    /// <c>work.task.status-lifecycle</c>, leaving the task as it was.
+    /// <paramref name="today"/> is the caller's local date, as for
+    /// <see cref="SetStatus"/>.</summary>
+    public Result ChangeStatus(EntryStatus target, DateOnly today)
     {
-        if (target == Status) return;
-        if (!CanChangeStatusTo(target))
-            throw new InvalidStatusTransitionException(Status, target);
+        if (target == Status) return Result.Success();
+        if (TaskRules.StatusLifecycle.Enforce((Status, target)) is Error refused)
+            return refused;
+
         Status = target;
         StampStartedOnFirstInProgress(today);
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Stamps <see cref="StartedOn"/> with <paramref name="today"/> the
     /// first time the entry is in progress; a date already carried is kept.
     /// The date comes from the caller rather than a clock read here, so the rule
     /// is the aggregate's and the calendar is the host's.</summary>
-    private void StampStartedOnFirstInProgress(DateOnly today)
-    {
-        if (Status == EntryStatus.InProgress && StartedOn is null)
-            StartedOn = today;
-    }
+    private void StampStartedOnFirstInProgress(DateOnly today) =>
+        TaskRules.FirstInProgressStampsStart.Apply(this, today, static (task, day) =>
+        {
+            if (task.Status == EntryStatus.InProgress && task.StartedOn is null)
+                task.StartedOn = day;
+        });
 
     /// <summary>Marks this task deleted, leaving it behind as a tombstone rather
     /// than removing it.
@@ -747,11 +798,12 @@ public sealed class TaskItem : IAggregateRoot
     /// connector settings page's Restore deleted tasks restores every deleted task
     /// of a connected target, after asking (ADR 0020, §5).
     /// </para></summary>
-    public void MarkDeleted()
+    public Result MarkDeleted()
     {
-        if (DeletedAt is not null) return;
+        if (DeletedAt is not null) return Result.Success();
         Touch();
         DeletedAt = UpdatedAt;
+        return Result.Success();
     }
 
     /// <summary>Brings a tombstoned task back: live again, and stamped as the
@@ -769,11 +821,12 @@ public sealed class TaskItem : IAggregateRoot
     /// Restoring a live task says nothing new and leaves the stamp alone, as
     /// deleting a deleted one does.
     /// </para></summary>
-    public void Restore()
+    public Result Restore()
     {
-        if (DeletedAt is null) return;
-        Touch();
+        if (DeletedAt is null) return Result.Success();
+        TaskRules.RestoreStampsAfterTombstone.Apply(this, 0, static (task, _) => task.Touch());
         DeletedAt = null;
+        return Result.Success();
     }
 
     /// <summary>Makes this task — an earlier version of itself, rebuilt from the change
@@ -788,7 +841,7 @@ public sealed class TaskItem : IAggregateRoot
     /// </para></summary>
     /// <param name="heldUpdatedAt">The stamp the store holds now.</param>
     /// <param name="heldDeletedAt">The deletion the store holds now, or null.</param>
-    public void Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt)
+    public Result Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt)
     {
         var wasDeleted = DeletedAt is not null;
 
@@ -796,59 +849,73 @@ public sealed class TaskItem : IAggregateRoot
         DeletedAt = heldDeletedAt;
         LoadedUpdatedAt = heldUpdatedAt;
 
-        if (!wasDeleted && DeletedAt is not null)
-        {
-            Restore();
-        }
-        else if (wasDeleted && DeletedAt is null)
-        {
-            MarkDeleted();
-        }
-        else
-        {
-            Touch();
-        }
+        return !wasDeleted && DeletedAt is not null
+            ? Restore()
+            : wasDeleted && DeletedAt is null
+                ? MarkDeleted()
+                : Touched();
     }
 
     // --- Sub-items ----------------------------------------------------------
 
+    // Every change to a sub-item is applied by the task, through
+    // TaskRules.SubItemsChangeThroughTask: SubItem's constructor and setters are
+    // internal, so nothing outside this assembly can make or change one. A
+    // sub-item id the task does not hold is refused with SubItemNotFoundCode.
+
     public SubItem AddSubItem(string title, string? notes = null)
     {
         var subItem = new SubItem(Guid.NewGuid(), title, _subItems.Count, notes);
-        _subItems.Add(subItem);
+        TaskRules.SubItemsChangeThroughTask.Apply(_subItems, subItem, static (held, added) => held.Add(added));
         Touch();
         return subItem;
     }
 
-    public void RemoveSubItem(Guid subItemId)
+    public Result RemoveSubItem(Guid subItemId)
     {
-        var subItem = FindSubItem(subItemId);
-        _subItems.Remove(subItem);
-        Reindex();
+        if (FindSubItem(subItemId) is not { } subItem) return SubItemNotFound(subItemId);
+
+        TaskRules.SubItemsChangeThroughTask.Apply(this, subItem, static (task, removed) =>
+        {
+            task._subItems.Remove(removed);
+            task.Reindex();
+        });
         Touch();
+        return Result.Success();
     }
 
-    public void ToggleSubItem(Guid subItemId)
+    public Result ToggleSubItem(Guid subItemId)
     {
-        var subItem = FindSubItem(subItemId);
-        subItem.Status = subItem.Status == SubItemStatus.Done ? SubItemStatus.Pending : SubItemStatus.Done;
+        if (FindSubItem(subItemId) is not { } subItem) return SubItemNotFound(subItemId);
+
+        TaskRules.SubItemsChangeThroughTask.Apply(subItem, 0, static (step, _) =>
+            step.Status = step.Status == SubItemStatus.Done ? SubItemStatus.Pending : SubItemStatus.Done);
         Touch();
+        return Result.Success();
     }
 
-    public void SetSubItemStatus(Guid subItemId, SubItemStatus status)
+    public Result SetSubItemStatus(Guid subItemId, SubItemStatus status)
     {
-        FindSubItem(subItemId).Status = status;
+        if (FindSubItem(subItemId) is not { } subItem) return SubItemNotFound(subItemId);
+
+        TaskRules.SubItemsChangeThroughTask.Apply(subItem, status, static (step, value) => step.Status = value);
         Touch();
+        return Result.Success();
     }
 
-    public void UpdateSubItem(Guid subItemId, string title, string? notes)
+    public Result UpdateSubItem(Guid subItemId, string title, string? notes)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Sub-item title is required.", nameof(title));
-        var subItem = FindSubItem(subItemId);
-        subItem.Title = title;
-        subItem.Notes = notes;
+        if (FindSubItem(subItemId) is not { } subItem) return SubItemNotFound(subItemId);
+
+        TaskRules.SubItemsChangeThroughTask.Apply(subItem, (Title: title, Notes: notes), static (step, edit) =>
+        {
+            step.Title = edit.Title;
+            step.Notes = edit.Notes;
+        });
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Number of completed sub-items.</summary>
@@ -858,7 +925,9 @@ public sealed class TaskItem : IAggregateRoot
     public int TotalSubItemCount => _subItems.Count;
 
     /// <summary>Fraction of sub-items completed (0..1). Zero when there are none.</summary>
-    public double Progress => _subItems.Count == 0 ? 0d : (double)CompletedSubItemCount / _subItems.Count;
+    public double Progress => TaskRules.ProgressFollowsSubItems.Check(_subItems.Count)
+        ? (double)CompletedSubItemCount / _subItems.Count
+        : 0d;
 
     // --- Usage & projections ------------------------------------------------
 
@@ -880,15 +949,16 @@ public sealed class TaskItem : IAggregateRoot
     public UsageEvent RecordUsage(string action)
     {
         var usageEvent = new UsageEvent(DateTimeOffset.UtcNow, action);
-        _usageEvents.Add(usageEvent);
+        TaskRules.UsageEventsChangeThroughTask.Apply(_usageEvents, usageEvent, static (held, recorded) => held.Add(recorded));
         return usageEvent;
     }
 
-    public void AddProjectionRef(ProjectionRef projectionRef)
+    public Result AddProjectionRef(ProjectionRef projectionRef)
     {
         ArgumentNullException.ThrowIfNull(projectionRef);
-        _projectionRefs.Add(projectionRef);
+        TaskRules.ProjectionRefsChangeThroughTask.Apply(_projectionRefs, projectionRef, static (held, added) => held.Add(added));
         Touch();
+        return Result.Success();
     }
 
     /// <summary>Forgets every link to the one external artifact named — the
@@ -903,13 +973,10 @@ public sealed class TaskItem : IAggregateRoot
     {
         ArgumentNullException.ThrowIfNull(projectionRef);
 
-        var externalId = (projectionRef.ExternalId ?? string.Empty).Trim();
         var removed = _projectionRefs.RemoveAll(existing =>
-            string.Equals(existing.TargetType, projectionRef.TargetType, StringComparison.OrdinalIgnoreCase)
-            && string.Equals((existing.ExternalId ?? string.Empty).Trim(), externalId, StringComparison.OrdinalIgnoreCase)
-            && (anyRepository || string.Equals(existing.RepoId, projectionRef.RepoId, StringComparison.OrdinalIgnoreCase)));
+            !TaskRules.UnlinkRemovesTheNamedArtifact.Check((existing, projectionRef, anyRepository)));
 
-        if (removed == 0) return false;
+        if (!TaskRules.UnlinkOfNothingChangesNothing.Check(removed)) return false;
 
         Touch();
         return true;
@@ -925,20 +992,29 @@ public sealed class TaskItem : IAggregateRoot
     /// every task it read would make an idle machine win last-write-wins over real
     /// edits made elsewhere (ADR 0020, §5).
     /// </para></summary>
-    public void SetSourceRef(SourceRef? sourceRef)
+    public Result SetSourceRef(SourceRef? sourceRef)
     {
         SourceRef = sourceRef;
         Touch();
+        return Result.Success();
     }
 
     // Rehydration helpers for storage: populate owned collections without
     // re-running command-side logic.
-    public void LoadSubItem(SubItem subItem) => _subItems.Add(subItem);
+    public Result LoadSubItem(SubItem subItem)
+    {
+        _subItems.Add(subItem);
+        return Result.Success();
+    }
 
     public SubItem CreateSubItemForLoad(Guid id, string title, SubItemStatus status, string? notes, int order)
         => new(id, title, order, notes, status);
 
-    public void LoadUsageEvent(UsageEvent usageEvent) => _usageEvents.Add(usageEvent);
+    public Result LoadUsageEvent(UsageEvent usageEvent)
+    {
+        _usageEvents.Add(usageEvent);
+        return Result.Success();
+    }
 
     /// <summary>Restores the stamps a persisted task was written with, without
     /// treating the load as an edit.
@@ -951,32 +1027,44 @@ public sealed class TaskItem : IAggregateRoot
     /// here would quietly destroy the very column it had just read, and every task
     /// would look as though it had been edited the moment it was loaded.
     /// </para></summary>
-    public void LoadStamps(DateTimeOffset updatedAt, DateTimeOffset? deletedAt)
+    public Result LoadStamps(DateTimeOffset updatedAt, DateTimeOffset? deletedAt)
     {
         UpdatedAt = updatedAt;
         DeletedAt = deletedAt;
+        return Result.Success();
     }
 
     /// <summary>Records that the store now holds this task as it stands — called
     /// by storage after a read, and after a save it applied, so the same instance
     /// can be saved again. Not an edit: <see cref="UpdatedAt"/> stays where it is.
     /// See <see cref="LoadedUpdatedAt"/>.</summary>
-    public void MarkPersisted() => LoadedUpdatedAt = UpdatedAt;
+    public Result MarkPersisted()
+    {
+        LoadedUpdatedAt = UpdatedAt;
+        return Result.Success();
+    }
 
     /// <summary>Refuses a change built on another version than the one the store
     /// handed out: when <paramref name="expected"/> is set and is not
-    /// <see cref="LoadedUpdatedAt"/>, throws <see cref="StaleTaskWriteException"/>
-    /// before anything is applied. Null asks nothing.
+    /// <see cref="LoadedUpdatedAt"/>, answers a conflict coded
+    /// <see cref="StaleWriteCode"/> before anything is applied, which the use case
+    /// raises as <see cref="StaleTaskWriteException"/>. Null asks nothing.
     /// <para>
     /// What carries <see cref="LoadedUpdatedAt"/>'s guard back past the use case's own
     /// read to the caller's: checked here against the version just loaded, and the
     /// save that follows is conditional on that same version, so the check and the
     /// write cannot be split by another writer.
     /// </para></summary>
-    public void RequireLoadedAt(DateTimeOffset? expected)
-    {
-        if (expected is { } version && LoadedUpdatedAt != version) throw new StaleTaskWriteException(Id);
-    }
+    public Result RequireLoadedAt(DateTimeOffset? expected) =>
+        expected is { } version && LoadedUpdatedAt != version
+            ? Error.Conflict(StaleWriteCode, $"Task {Id} changed since the version it was read at.")
+            : Result.Success();
+
+    /// <summary>The code <see cref="RequireLoadedAt"/> refuses a stale change with.</summary>
+    public const string StaleWriteCode = "tasks.stale_write";
+
+    /// <summary>The code a sub-item mutator refuses an id the task does not hold with.</summary>
+    public const string SubItemNotFoundCode = "tasks.sub_item_not_found";
 
     // --- Internals ----------------------------------------------------------
 
@@ -997,15 +1085,20 @@ public sealed class TaskItem : IAggregateRoot
     /// lost with nothing said. An edit is later than the copy it edits, so its
     /// stamp says so whatever the clocks think.
     /// </para></summary>
-    private void Touch()
+    private void Touch() =>
+        TaskRules.EveryEditRestamps.Apply(this, DateTimeOffset.UtcNow, static (task, now) =>
+            task.UpdatedAt = now > task.UpdatedAt ? now : task.UpdatedAt.AddTicks(1));
+
+    private Result Touched()
     {
-        var now = DateTimeOffset.UtcNow;
-        UpdatedAt = now > UpdatedAt ? now : UpdatedAt.AddTicks(1);
+        Touch();
+        return Result.Success();
     }
 
-    private SubItem FindSubItem(Guid subItemId) =>
-        _subItems.FirstOrDefault(s => s.Id == subItemId)
-        ?? throw new InvalidOperationException($"Sub-item {subItemId} not found.");
+    private SubItem? FindSubItem(Guid subItemId) => _subItems.FirstOrDefault(s => s.Id == subItemId);
+
+    private static Error SubItemNotFound(Guid subItemId) =>
+        Error.NotFound(SubItemNotFoundCode, $"Sub-item {subItemId} not found.");
 
     private void Reindex()
     {

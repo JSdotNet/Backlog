@@ -347,7 +347,16 @@ public sealed partial class SyncLinkedTasksCommandHandler(
         if (from == target) return false;
 
         var startedBefore = task.StartedOn;
-        foreach (var step in PathBetween(from, target)) task.ChangeStatus(step, today);
+        foreach (var step in PathBetween(from, target))
+        {
+            // PathBetween walks only moves the lifecycle draws, so a refusal here is a
+            // path that disagrees with EntryStatusFlow: a defect, not a sync outcome.
+            _ = task.ChangeStatus(step, today) switch
+            {
+                Ok => true,
+                Error refused => throw new InvalidOperationException($"The linked task's path took a step the lifecycle refuses: {refused}"),
+            };
+        }
 
         if (target != EntryStatus.InProgress && task.StartedOn != startedBefore) task.SetStartedOn(startedBefore);
 
@@ -399,7 +408,14 @@ public sealed partial class SyncLinkedTasksCommandHandler(
 
         // Copied once, here, and never again: the person owns the body, the tags,
         // the effort and the due date from now on (ADR 0020, §4).
-        if (item.Effort is >= 0) task.SetEffort(item.Effort);
+        if (item.Effort is >= 0)
+        {
+            _ = task.SetEffort(item.Effort) switch
+            {
+                Ok => true,
+                Error refused => throw new InvalidOperationException($"A non-negative effort was refused: {refused}"),
+            };
+        }
         if (item.DueOn is { } dueOn) task.SetDueOn(dueOn);
 
         WalkTo(task, StatusFor(target, item.State, item.SourceStateName), today, finishedOn);
