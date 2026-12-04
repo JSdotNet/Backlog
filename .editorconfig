@@ -171,6 +171,14 @@ dotnet_diagnostic.CA2254.severity = warning
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
 
+# The Brain context has moved to the JSdotNet.Domain rules (local ADR 0079): a
+# state change that returns void, or a throw of anything but an ArgumentException,
+# is an error in any entity the module declares. Its projects clear JSDOM002 and
+# JSDOM003 from WarningsNotAsErrors, as the Work project does.
+[src/Modules/Brain/**.cs]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error
+
 # The Capture context has moved to the JSdotNet.Domain rules too (local ADR 0079).
 # Its rules live on the Sync handlers and precedence that enforce them, beside the
 # Capture module itself; both projects clear JSDOM002 and JSDOM003 from

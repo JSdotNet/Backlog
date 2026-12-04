@@ -1,5 +1,8 @@
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
+
+using JSdotNet.Domain.Rules;
 
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
@@ -56,6 +59,37 @@ public sealed record BrainLinkEdit(BrainLinkOutcome Outcome, string? Text, strin
 /// </summary>
 public static partial class BrainNoteLinks
 {
+    /// <summary>
+    /// A link write changes only the <c>tasks</c> or <c>roadmap</c> list of the note's top
+    /// <c>meta</c> block and leaves every other byte as it was
+    /// (<c>.devbook/domain/brain/domain.invariants.md#cross-linking</c>, local ADR 0079). The
+    /// effect is the edit put back line by line, each line with the ending it was read
+    /// with; without it every ending of the edited text would be <c>\n</c>.
+    /// </summary>
+    public static readonly Effect OnlyTheTwoListsChange =
+        Rule.Effect("brain.cross-linking.only-the-two-lists-change");
+
+    /// <summary>
+    /// A task id (in any case) or Roadmap Tag (exactly) the list already holds is not
+    /// appended again: <see cref="Append"/> answers <see cref="BrainLinkOutcome.AlreadyPresent"/>
+    /// and the text unchanged.
+    /// </summary>
+    public static readonly Guard<(IEnumerable<string> Held, string Value, StringComparer Comparer)> PresentValueIsNotAddedAgain =
+        Rule.Guard<(IEnumerable<string> Held, string Value, StringComparer Comparer)>(
+            "brain.cross-linking.present-value-is-not-added-again",
+            list => !list.Held.Contains(list.Value, list.Comparer),
+            list => $"`{list.Value}` is in the list already.");
+
+    /// <summary>
+    /// A note whose top <c>meta</c> block is missing or does not parse is not written:
+    /// <see cref="Append"/> refuses with the reason the reading gave.
+    /// </summary>
+    public static readonly Guard<string?> UnparsableBlockIsNotWritten =
+        Rule.Guard<string?>(
+            "brain.cross-linking.unparsable-block-is-not-written",
+            reason => reason is null,
+            reason => reason ?? "The note's top meta block does not parse.");
+
     /// <summary>The field's key as the <c>meta</c> block spells it.</summary>
     public static string KeyOf(BrainLinkField field) => field switch
     {
@@ -83,10 +117,10 @@ public static partial class BrainNoteLinks
 
         var lines = Split(text);
         var block = FindBlock(lines);
-        if (block.Error is { } blockError) return Refuse(blockError);
+        if (UnparsableBlockIsNotWritten.Enforce(block.Error) is Error blockError) return Refuse(blockError.Message);
 
         var parsed = ParseBlock(lines, block.Open + 1, block.Close, key);
-        if (parsed.Error is { } error) return Refuse(error);
+        if (UnparsableBlockIsNotWritten.Enforce(parsed.Error) is Error error) return Refuse(error.Message);
 
         var comparer = field == BrainLinkField.Tasks ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 
@@ -102,7 +136,7 @@ public static partial class BrainNoteLinks
 
         if (raw.Length == 0)
         {
-            if (parsed.Items.Any(i => comparer.Equals(i.Value, item))) return Unchanged(text);
+            if (!PresentValueIsNotAddedAgain.Check((parsed.Items.Select(i => i.Value), item, comparer))) return Unchanged(text);
 
             if (parsed.Items.Count == 0)
             {
@@ -124,7 +158,7 @@ public static partial class BrainNoteLinks
         if (raw[1..^1].IndexOfAny(['[', ']']) >= 0) return Refuse($"The `{key}` list on line {parsed.KeyLine + 1} holds a bracket, so where it ends is unclear.");
 
         var entries = Entries(raw[1..^1]);
-        if (entries.Any(e => comparer.Equals(e, item))) return Unchanged(text);
+        if (!PresentValueIsNotAddedAgain.Check((entries, item, comparer))) return Unchanged(text);
 
         var content = keyLine.Text;
         var close = content.LastIndexOf(']');
@@ -312,7 +346,9 @@ public static partial class BrainNoteLinks
     private static BrainLinkEdit Changed(List<BrainTextLine> lines)
     {
         var text = new StringBuilder();
-        foreach (var line in lines) text.Append(line.Text).Append(line.Ending);
+        var ownEndings = new StrongBox<bool>(false);
+        OnlyTheTwoListsChange.Apply(ownEndings, 0, static (keep, _) => keep.Value = true);
+        foreach (var line in lines) text.Append(line.Text).Append(ownEndings.Value || line.Ending.Length == 0 ? line.Ending : "\n");
         return new BrainLinkEdit(BrainLinkOutcome.Appended, text.ToString(), null);
     }
 
