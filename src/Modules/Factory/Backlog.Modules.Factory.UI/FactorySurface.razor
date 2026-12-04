@@ -39,6 +39,25 @@
                 <ToggleButton Pressed="@(_view == MapView)" OnClick="@(() => SetView(MapView))" TestId="factory-view-map">Map</ToggleButton>
                 <ToggleButton Pressed="@(_view == GridView)" OnClick="@(() => SetView(GridView))" TestId="factory-view-grid">Grid</ToggleButton>
             </ButtonGroup>
+            @if (_autonomy is not null)
+            {
+                <AppButton BaseClass="@("factory-autonomy-button" + (_selection.Kind == SelectionKind.Autonomy ? " factory-autonomy-button--open" : string.Empty))"
+                           aria-expanded="@(_selection.Kind == SelectionKind.Autonomy ? "true" : "false")"
+                           aria-controls="factory-panel"
+                           OnClick="@OpenAutonomy"
+                           TestId="factory-autonomy">
+                    Autonomy: <strong>@FactoryAutonomyText.Name(_autonomy.Level)</strong> <span aria-hidden="true">›</span>
+                </AppButton>
+            }
+            <TextField Label="Show for target" Compact="true" CssClass="factory-pane__target"
+                       Value="@_target" Placeholder="@FactoryTargetPreview.DefaultBranchName"
+                       HelpText="@(FactoryTargetPreview.IsDefault(_target) ? null : "Gates that do not apply read Skipped.")"
+                       ValueChanged="@(value => _target = value ?? string.Empty)"
+                       TestId="factory-target" />
+            @if (PreviewText is { } preview)
+            {
+                <span class="factory-pane__preview" data-testid="factory-preview">@preview</span>
+            }
             <Badge Kind="validity" Slug="@(Problems.Count == 0 ? "valid" : "problems")"
                    CssClass="@(Problems.Count == 0 ? "factory-validity factory-validity--valid" : "factory-validity factory-validity--problems")"
                    TestId="factory-validity">@ValidityText</Badge>
@@ -68,6 +87,10 @@
 
         <div class="factory-pane__body">
             <main class="factory-pane__main">
+                @if (_needs is not null)
+                {
+                    @NeedsContent
+                }
                 @if (_view == MapView)
                 {
                     @MapContent
@@ -76,8 +99,9 @@
                 {
                     @GridContent
                 }
+                @FiguresContent
             </main>
-            <aside class="factory-panel" aria-label="Settings of the selection" data-testid="factory-panel">
+            <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" data-testid="factory-panel">
                 @PanelContent
             </aside>
         </div>
@@ -129,14 +153,41 @@
         Lane,
         Route,
         Add,
+        Autonomy,
+        Ship,
     }
 
     private sealed record Selection(SelectionKind Kind, string? LaneId, string? StepId);
 
+    // Autonomy (local ADR 0079 §3): the record, the level previewed on the map, what raising to
+    // it needs, and the panel's settings as typed until the field is left.
+    private IFactoryAutonomy? Autonomy;
+    private IAutonomyLevelChanges? LevelChanges;
+    private AutonomyRecord? _autonomy;
+    private AutonomyLevel? _preview;
+    private AutonomyPreconditions? _checks;
+    private bool _checking;
+    private bool _changing;
+    private string? _autonomyMessage;
+    private IReadOnlyList<string> _autonomyProblems = [];
+    private readonly Dictionary<string, string> _autonomyDrafts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _autonomyErrors = new(StringComparer.Ordinal);
+
+    // The Show for target preview: the branch typed, empty for the default one.
+    private string _target = string.Empty;
+
+    // The Needs you strip and the four figures, read through the host.
+    private IReadOnlyList<FactoryNeed>? _needs;
+    private IDisposable? _needsWatch;
+    private FactoryFigures _figures = FactoryFigures.Unknown;
+
     protected override void OnInitialized()
     {
         Configurations = Services.GetService<IFactoryConfigurations>();
+        Autonomy = Services.GetService<IFactoryAutonomy>();
+        LevelChanges = Services.GetService<IAutonomyLevelChanges>();
         _wiring = Services.GetService<FactorySurfaceWiring>();
+        _needsWatch = _wiring?.WatchNeeds?.Invoke(() => _ = InvokeAsync(ReloadNeedsAsync));
     }
 
     protected override async Task OnParametersSetAsync()
@@ -155,12 +206,28 @@
         _fieldErrors.Clear();
         _patternMode.Clear();
         _selection = new(SelectionKind.Route, null, null);
+        _autonomy = null;
+        _preview = null;
+        _checks = null;
+        _autonomyMessage = null;
+        _autonomyProblems = [];
+        _autonomyDrafts.Clear();
+        _autonomyErrors.Clear();
+        _needs = null;
+        _figures = FactoryFigures.Unknown;
         if (_alias is null || Configurations is null) return;
 
         var configurations = Configurations;
         var alias2 = _alias;
         var by = Author;
-        _record = await Task.Run(() => configurations.Open(alias2, by));
+        var record = await Task.Run(() => configurations.Open(alias2, by));
+        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.Get(alias2)) : null;
+
+        // Another repository was picked while these were read: its own pass draws it.
+        if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
+
+        _record = record;
+        _autonomy = autonomyRecord;
         _working = _record.Draft?.Configuration ?? _record.Live.Configuration;
         _refusals = _record.Draft?.Refusals ?? [];
         _map = FactoryMap.TryParse(_working);
@@ -169,6 +236,9 @@
         {
             _selection = new(SelectionKind.Step, lane.Id, step.Id);
         }
+
+        _ = InvokeAsync(ReloadNeedsAsync);
+        _ = InvokeAsync(ReloadFiguresAsync);
     }
 
     private string Author => _wiring?.Author?.Invoke() is { Length: > 0 } author ? author : Environment.UserName;
@@ -337,6 +407,8 @@
     public void Dispose()
     {
         CancelTyping();
+        _needsWatch?.Dispose();
+        _needsWatch = null;
 
         // A pending edit is saved when the tab goes, as on leaving its field: after any save
         // still running, off the render thread, and never thrown out of Dispose.
@@ -558,19 +630,48 @@
         : step.AppliesPaths.Count > 0 ? "if " + string.Join(", ", step.AppliesPaths) + " change"
         : null;
 
+    /// <summary>The level the map draws: the one previewed, else the repository's own.</summary>
+    private AutonomyLevel ShownLevel => _preview ?? _autonomy?.Level ?? AutonomyRecord.DefaultLevel;
+
+    /// <summary>Whether the reviewer and the merge checks answer this Personal Validation at the
+    /// level shown: at Factory and Dark, unless the devbook-changes switch sends a spec lane's
+    /// change to the person. A protected area is known only once a run's change is.</summary>
+    private bool StandsIn(FactoryLane lane, FactoryStep step) =>
+        step.Kind == FactoryStepKind.PersonalValidation
+        && ShownLevel >= AutonomyLevel.Factory
+        && !(lane.Flow == FactoryMap.FlowSpec && (_autonomy?.Switches.DevbookChanges ?? true));
+
+    private string? PreviewText => _preview is { } preview && preview != _autonomy?.Level
+        ? $"Map previews {FactoryAutonomyText.Name(preview)}"
+        : null;
+
+    private string QueueWho => ShownLevel switch
+    {
+        AutonomyLevel.Manual => "You start each",
+        AutonomyLevel.Dark => "You or the scout",
+        _ => "You queue",
+    };
+
     private RenderFragment StepCard(FactoryLane lane, FactoryStep step) => __builder =>
     {
         var selected = IsSelected(lane.Id, step.Id);
-        <div class="@("factory-card" + ToneClass(step) + (selected ? " factory-card--selected" : string.Empty))" data-testid="@($"factory-step-{lane.Id}-{step.Id}")">
+        var skipped = FactoryTargetPreview.Skips(step, _target);
+        var standIn = !skipped && StandsIn(lane, step);
+        var tone = skipped ? " factory-card--skipped" : standIn ? " factory-card--fact" : ToneClass(step);
+        var who = skipped ? "Skipped" : standIn ? "Reviewer + checks" : Who(step);
+        var note = skipped
+            ? step.Kind == FactoryStepKind.PersonalValidation ? "validated when this branch goes to the default branch" : "not for " + FactoryTargetPreview.BranchOf(_target)
+            : standIn ? "stands in for you" : Note(lane, step);
+        <div class="@("factory-card" + tone + (selected ? " factory-card--selected" : string.Empty))" data-testid="@($"factory-step-{lane.Id}-{step.Id}")">
             <AppButton BaseClass="factory-card__pick"
                        aria-pressed="@(selected ? "true" : "false")"
-                       aria-label="@($"{step.Name}, {FactoryMap.LaneLabel(lane)}")"
+                       aria-label="@($"{step.Name}, {FactoryMap.LaneLabel(lane)}{(skipped ? ", skipped" : string.Empty)}")"
                        OnClick="@(() => SelectStep(lane.Id, step.Id))"
                        TestId="@($"factory-pick-{lane.Id}-{step.Id}")">
-                <span class="factory-card__who">@Who(step)</span>
+                <span class="factory-card__who" data-testid="@($"factory-who-{lane.Id}-{step.Id}")">@who</span>
                 <strong class="factory-card__name">@step.Name</strong>
             </AppButton>
-            @if (Note(lane, step) is { Length: > 0 } note)
+            @if (note is { Length: > 0 })
             {
                 <span class="factory-card__note">@note</span>
             }
@@ -598,7 +699,7 @@
         <div class="factory-map" data-testid="factory-map">
             <section class="factory-start" aria-label="Shared start">
                 <div class="factory-card factory-card--start">
-                    <span class="factory-card__who">You queue</span>
+                    <span class="factory-card__who" data-testid="factory-queue-who">@QueueWho</span>
                     <strong class="factory-card__name">Queue</strong>
                 </div>
                 @foreach (var phase in map.Start)
@@ -684,7 +785,139 @@
                 }
                 <AppButton BaseClass="factory-new-lane" OnClick="@AddLaneAsync" TestId="factory-new-lane">New lane</AppButton>
             </div>
+
+            @if (ShownLevel >= AutonomyLevel.Dark)
+            {
+                @ShipBand(map)
+            }
+            else
+            {
+                var queue = ShownLevel == AutonomyLevel.Factory && _autonomy?.AutoMerge == true;
+                <section class="factory-merge" aria-label="Merge" data-testid="factory-merge">
+                    <span class="factory-card__who">@(queue ? "Backlog" : "You")</span>
+                    <strong>@(queue ? "Merge queue" : "Merge")</strong>
+                    <span class="factory-merge__note">
+                        @(queue
+                            ? "Ready pull requests merge through the queue, inside the limits. The ship flow takes over at Dark."
+                            : "Ready pull requests wait on GitHub. The ship flow takes over at Dark.")
+                    </span>
+                </section>
+            }
         </div>
+    };
+
+    private RenderFragment ShipBand(FactoryMap map) => __builder =>
+    {
+        var steps = FactoryShipFlow.Steps(map, _autonomy?.Limits ?? new AutonomyLimits());
+        var watching = steps.Where(step => step.Watching).ToList();
+        var after = steps.Where(step => !step.Watching).ToList();
+        var days = map.ShipWatchDays ?? FactoryShipFlow.DefaultWatchDays;
+        <section class="factory-ship" aria-label="Ship flow" data-testid="factory-ship">
+            <div class="factory-ship__head">
+                <strong class="factory-ship__title">Ship flow</strong>
+                <span class="factory-ship__note">every lane, from ready for review to merged · @(days == 1 ? "1 day" : $"{days} days") at most</span>
+            </div>
+            <ol class="factory-ship__steps">
+                <li class="factory-lane__item">
+                    <div class="factory-pair" role="group" aria-label="Watching the pull request, whichever happens first">
+                        <span class="factory-pair__label">Watching the pull request, whichever happens first</span>
+                        <div class="factory-pair__cards">
+                            @foreach (var step in watching)
+                            {
+                                @ShipCard(step)
+                            }
+                        </div>
+                    </div>
+                    <span class="factory-ship__arrow" aria-hidden="true">›</span>
+                </li>
+                @for (var i = 0; i < after.Count; i++)
+                {
+                    var step = after[i];
+                    <li class="factory-lane__item">
+                        @ShipCard(step)
+                        @if (i + 1 < after.Count)
+                        {
+                            <span class="factory-ship__arrow" aria-hidden="true">›</span>
+                        }
+                    </li>
+                }
+            </ol>
+        </section>
+    };
+
+    private RenderFragment ShipCard(FactoryShipStep step) => __builder =>
+    {
+        var selected = _selection is { Kind: SelectionKind.Ship } && _selection.StepId == step.Id;
+        var backlog = step.Who == "Backlog";
+        <div class="@("factory-card" + (backlog ? " factory-card--fact" : string.Empty) + (selected ? " factory-card--selected" : string.Empty))" data-testid="@($"factory-ship-{step.Id}")">
+            <AppButton BaseClass="factory-card__pick"
+                       aria-pressed="@(selected ? "true" : "false")"
+                       aria-label="@($"{step.Name}, ship flow")"
+                       OnClick="@(() => _selection = new(SelectionKind.Ship, null, step.Id))"
+                       TestId="@($"factory-ship-pick-{step.Id}")">
+                <span class="factory-card__who">@step.Who</span>
+                <strong class="factory-card__name">@step.Name</strong>
+            </AppButton>
+            @if (step.Limit.Length > 0)
+            {
+                <span class="factory-card__note">@step.Limit</span>
+            }
+        </div>
+    };
+
+    private RenderFragment NeedsContent => __builder =>
+    {
+        var needs = _needs!;
+        <section class="factory-needs" aria-label="Needs you" data-testid="factory-needs">
+            <span class="factory-needs__lead">Needs you</span>
+            @if (needs.Count == 0)
+            {
+                <span class="factory-needs__none">Nothing waits for you here.</span>
+            }
+            @foreach (var need in needs)
+            {
+                var id = need.NotificationId;
+                <AppButton BaseClass="factory-needs__item"
+                           title="Opens the notification"
+                           OnClick="@(() => _wiring?.OpenNotification?.Invoke(id))"
+                           TestId="@($"factory-need-{id}")">
+                    <strong>@need.What</strong>
+                    @if (need.Item is { Length: > 0 } item)
+                    {
+                        <span class="factory-needs__item-detail">@item</span>
+                    }
+                </AppButton>
+            }
+        </section>
+    };
+
+    private RenderFragment FiguresContent => __builder =>
+    {
+        var limits = _autonomy?.Limits ?? new AutonomyLimits();
+        var budget = FactoryAutonomyText.Tokens(limits.DailyBudget);
+        <section class="factory-figures" aria-label="Against the limits" data-testid="factory-figures">
+            @Figure("spend", "Spend today", _figures.SpentToday, budget, value => FactoryAutonomyText.FormatTokens(value), budget is null ? "No daily budget set." : null)
+            @Figure("agents", "Agents working", _figures.AgentsWorking, limits.AgentsAtOnce, null, null)
+            @Figure("pull-requests", "Open pull requests", _figures.OpenPullRequests, limits.OpenPullRequests, null, null)
+            @Figure("failures", "Failures in a row", _figures.FailuresInARow, limits.PauseAfterFailures, null, null)
+        </section>
+    };
+
+    private static RenderFragment Figure(string id, string label, long? value, long? limit, Func<decimal, string>? format, string? caption) => __builder =>
+    {
+        if (value is { } reading)
+        {
+            <MetricMeter Label="@label" Value="@reading" Max="@(limit ?? 0)" FormatValue="@(format ?? (n => n.ToString("0", System.Globalization.CultureInfo.InvariantCulture)))"
+                         Caption="@(caption ?? string.Empty)" CssClass="factory-figure" TestId="@($"factory-figure-{id}")" />
+        }
+        else
+        {
+            <div class="factory-figure factory-figure--unknown" data-testid="@($"factory-figure-{id}")">
+                <span>@label</span>
+                <strong>@(limit is { } cap ? $"– of {(format ?? (n => n.ToString("0", System.Globalization.CultureInfo.InvariantCulture)))(cap)}" : "–")</strong>
+                <span class="factory-figure__caption">Not read here.</span>
+            </div>
+        }
     };
 
     private RenderFragment GridContent => __builder =>
@@ -772,6 +1005,12 @@
         var map = _map!;
         switch (_selection)
         {
+            case { Kind: SelectionKind.Autonomy } when _autonomy is not null:
+                @AutonomyPanel
+                break;
+            case { Kind: SelectionKind.Ship, StepId: { } shipId } when FactoryShipFlow.Steps(map, _autonomy?.Limits ?? new AutonomyLimits()).FirstOrDefault(step => step.Id == shipId) is { } ship:
+                @ShipPanel(ship)
+                break;
             case { Kind: SelectionKind.Step, LaneId: { } laneId, StepId: { } stepId } when map.Lane(laneId) is { } lane && lane.Step(stepId) is { } step:
                 @StepPanel(lane, step)
                 break;
@@ -934,6 +1173,406 @@
             }
         </div>
     };
+
+    // ----------------------------------------------------------- autonomy
+
+    private void OpenAutonomy()
+    {
+        _selection = new(SelectionKind.Autonomy, null, null);
+        _autonomyMessage = null;
+    }
+
+    private async Task PreviewAsync(AutonomyLevel level)
+    {
+        _autonomyMessage = null;
+        _preview = level == _autonomy?.Level ? null : level;
+        _checks = null;
+        if (_preview is not { } target || _autonomy is not { } record || target != record.Level + 1 || Autonomy is not { } autonomy || _alias is not { } alias)
+        {
+            // A check still out for an earlier pick no longer answers.
+            _checkVersion++;
+            _checking = false;
+            return;
+        }
+
+        // Only the newest check answers: one started for an earlier pick, or before a setting
+        // changed, is dropped when it lands.
+        var asked = ++_checkVersion;
+        _checking = true;
+        AutonomyPreconditions? checks = null;
+        try
+        {
+            checks = await autonomy.CheckAsync(alias, target);
+        }
+#pragma warning disable CA1031 // A check that fails reads as unknown: the raise itself re-checks.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            checks = null;
+        }
+
+        if (asked != _checkVersion) return;
+        _checking = false;
+        if (_preview == target && alias == _alias) _checks = checks;
+        StateHasChanged();
+    }
+
+    private int _checkVersion;
+
+    private enum LevelAction
+    {
+        Current,
+        Lower,
+        Raise,
+        NotReady,
+        OneAtATime,
+    }
+
+    private LevelAction ActionFor(AutonomyLevel shown)
+    {
+        var current = _autonomy?.Level ?? AutonomyRecord.DefaultLevel;
+        if (shown < current) return LevelAction.Lower;
+        if (shown == current) return LevelAction.Current;
+        if (shown > current + 1) return LevelAction.OneAtATime;
+        return _checks is { } checks && checks.Target == shown && checks.Missing.Count == 0 ? LevelAction.Raise : LevelAction.NotReady;
+    }
+
+    private async Task ApplyLevelAsync()
+    {
+        if (_alias is not { } alias || LevelChanges is not { } changes || _changing) return;
+
+        var shown = ShownLevel;
+        var action = ActionFor(shown);
+        if (action is not (LevelAction.Lower or LevelAction.Raise)) return;
+
+        _changing = true;
+        try
+        {
+            var by = Author;
+            var result = action == LevelAction.Lower
+                ? changes.Lower(alias, shown, by)
+                : await changes.RaiseAsync(alias, by);
+            if (alias != _alias) return;
+
+            _autonomy = result.Record;
+            if (result.Outcome is AutonomyChangeOutcome.Raised or AutonomyChangeOutcome.Lowered) _preview = null;
+            if (result.Preconditions is { } preconditions) _checks = preconditions;
+            _autonomyMessage = FactoryAutonomyText.Outcome(result);
+        }
+#pragma warning disable CA1031 // A refused change is said in the panel; the level is as it was.
+        catch (Exception exception)
+#pragma warning restore CA1031
+        {
+            _autonomyMessage = $"The level did not change: {exception.Message}";
+        }
+        finally
+        {
+            _changing = false;
+        }
+    }
+
+    private const string DailyBudgetField = "daily-budget";
+    private const string ItemCapField = "item-cap";
+    private const string AgentsField = "agents";
+    private const string PullRequestsField = "pull-requests";
+    private const string MergesField = "merges";
+    private const string FailuresField = "failures";
+    private const string SpotCheckField = "spot-check";
+    private const string ProtectedPathsField = "protected-paths";
+
+    private string AutonomyValue(string field)
+    {
+        if (_autonomyDrafts.TryGetValue(field, out var typed)) return typed;
+        var record = _autonomy!;
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        return field switch
+        {
+            DailyBudgetField => record.Limits.DailyBudget ?? string.Empty,
+            ItemCapField => record.Limits.ItemCap ?? string.Empty,
+            AgentsField => record.Limits.AgentsAtOnce.ToString(invariant),
+            PullRequestsField => record.Limits.OpenPullRequests.ToString(invariant),
+            MergesField => record.Limits.MergesPerDay.ToString(invariant),
+            FailuresField => record.Limits.PauseAfterFailures.ToString(invariant),
+            SpotCheckField => record.Switches.SpotCheckShare.ToString(invariant),
+            ProtectedPathsField => string.Join(", ", record.ProtectedPaths),
+            _ => string.Empty,
+        };
+    }
+
+    private string? AutonomyError(string field) => _autonomyErrors.TryGetValue(field, out var error) ? error : null;
+
+    private void EditAutonomy(string field, string? value) => _autonomyDrafts[field] = value ?? string.Empty;
+
+    /// <summary>Saves what the panel's fields hold once one is left: a value that does not read
+    /// is named beside its field, and nothing is saved until every field reads.</summary>
+    private void SaveAutonomyFields()
+    {
+        if (_autonomy is not { } record || _autonomyDrafts.Count == 0) return;
+
+        _autonomyErrors.Clear();
+        string? Budget(string field)
+        {
+            var text = AutonomyValue(field).Trim();
+            if (text.Length == 0) return null;
+            if (FactoryAutonomyText.Tokens(text) is null) _autonomyErrors[field] = "Write tokens, such as 2M or 300k.";
+            return text;
+        }
+
+        int Count(string field, int minimum, int maximum)
+        {
+            if (int.TryParse(AutonomyValue(field).Trim(), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var number)
+                && number >= minimum && number <= maximum)
+            {
+                return number;
+            }
+
+            _autonomyErrors[field] = $"Write a number from {minimum} to {maximum}.";
+            return minimum;
+        }
+
+        var limits = new AutonomyLimits(
+            Budget(DailyBudgetField),
+            Budget(ItemCapField),
+            Count(AgentsField, 1, 1000),
+            Count(PullRequestsField, 1, 1000),
+            Count(MergesField, 1, 1000),
+            Count(FailuresField, 1, 1000));
+        var switches = record.Switches with { SpotCheckShare = Count(SpotCheckField, 0, 100) };
+        var paths = AutonomyValue(ProtectedPathsField).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (_autonomyErrors.Count > 0) return;
+
+        // What was typed stays in the fields when the record refuses it, beside the problems.
+        if (SaveAutonomy(limits, switches, record.AutoMerge, paths)) _autonomyDrafts.Clear();
+    }
+
+    private bool SaveAutonomy(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, IReadOnlyList<string> paths)
+    {
+        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+
+        var result = autonomy.SaveSettings(alias, limits, switches, record.Reviewer, autoMerge, paths, Author);
+        _autonomy = result.Record;
+        _autonomyProblems = result.Problems;
+
+        // A setting a precondition reads may have changed what raising needs.
+        if (_preview is { } preview && preview == _autonomy.Level + 1) _ = InvokeAsync(() => PreviewAsync(preview));
+        return result.Saved;
+    }
+
+    private void SetSwitch(Func<AutonomySwitches, AutonomySwitches> change)
+    {
+        if (_autonomy is not { } record) return;
+        SaveAutonomy(record.Limits, change(record.Switches), record.AutoMerge, record.ProtectedPaths);
+    }
+
+    private void SetAutoMerge(bool on)
+    {
+        if (_autonomy is not { } record) return;
+        SaveAutonomy(record.Limits, record.Switches, on, record.ProtectedPaths);
+    }
+
+    private RenderFragment AutonomyPanel => __builder =>
+    {
+        var record = _autonomy!;
+        var shown = ShownLevel;
+        var handover = FactoryAutonomyText.Handover(shown);
+        var action = ActionFor(shown);
+        var current = FactoryAutonomyText.Name(record.Level);
+        var (label, note) = action switch
+        {
+            LevelAction.Lower => ($"Lower to {FactoryAutonomyText.Name(shown)}", "Takes effect at the next gate of every run."),
+            LevelAction.Raise => ($"Raise to {FactoryAutonomyText.Name(shown)} with Windows Hello", "Applies from the next run. A run in flight keeps its level."),
+            LevelAction.NotReady => ("Not ready to raise", _checking ? "Checking what it needs…" : "Fix what is marked missing first."),
+            LevelAction.OneAtATime => ("Raise one level at a time", $"Raise to {FactoryAutonomyText.Name(record.Level + 1)} first, and let it run clean."),
+            _ => ("Current level", "Pick another level to preview it on the map."),
+        };
+        <div class="factory-panel__section" data-testid="factory-autonomy-panel">
+            <h2 class="factory-panel__title">Autonomy</h2>
+            <ButtonGroup Radio="true" AriaLabel="Autonomy level" CssClass="factory-panel__levels" TestId="factory-levels">
+                @foreach (var level in FactoryAutonomyText.Levels)
+                {
+                    var l = level;
+                    <ToggleButton Pressed="@(shown == l)" OnClick="@(() => PreviewAsync(l))" TestId="@($"factory-level-{l.ToString().ToLowerInvariant()}")">@FactoryAutonomyText.Name(l)</ToggleButton>
+                }
+            </ButtonGroup>
+            <p class="factory-panel__hint">This repository is at @current.@(shown != record.Level ? $" The map previews {FactoryAutonomyText.Name(shown)}." : string.Empty)</p>
+            <dl class="factory-panel__handover" data-testid="factory-handover">
+                <dt>Starts work</dt><dd>@handover.Starts</dd>
+                <dt>Personal Validation</dt><dd>@handover.Answers</dd>
+                <dt>Merges</dt><dd>@handover.Merges</dd>
+            </dl>
+
+            @if (shown > record.Level && _checks is { } checks && checks.Target == shown)
+            {
+                <span class="factory-panel__label">Before it can switch on</span>
+                <ul class="factory-panel__checks" data-testid="factory-preconditions">
+                    @foreach (var check in checks.Checks)
+                    {
+                        <li class="@(check.Met ? "factory-check factory-check--met" : "factory-check factory-check--missing")">
+                            <span class="factory-check__mark" aria-hidden="true">@(check.Met ? "✓" : "✕")</span>
+                            <span>@FactoryAutonomyText.Precondition(check.Precondition, shown)<span class="sr-only">@(check.Met ? ", met" : ", missing")</span></span>
+                        </li>
+                    }
+                </ul>
+                @if (checks.Ceiling is { } ceiling)
+                {
+                    <p class="factory-panel__hint">The committed ceiling is @FactoryAutonomyText.Name(ceiling). A pull request to .devbook/config.json changes it.</p>
+                }
+            }
+
+            @if (shown >= AutonomyLevel.Factory)
+            {
+                <span class="factory-panel__label">Sent to you anyway</span>
+                <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitch(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
+                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitch(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes (spec lane)</Checkbox>
+                <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitch(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
+                <TextField Label="Spot-check share of automatic merges (%)" Compact="true" Value="@AutonomyValue(SpotCheckField)"
+                           ErrorMessage="@AutonomyError(SpotCheckField)"
+                           ValueChanged="@(value => EditAutonomy(SpotCheckField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-switch-spot-check" />
+                @if (shown == AutonomyLevel.Factory)
+                {
+                    <Checkbox Checked="@record.AutoMerge" CheckedChanged="@SetAutoMerge" TestId="factory-auto-merge">The merge queue merges ready pull requests</Checkbox>
+                }
+            }
+
+            <TextField Label="Protected paths" Value="@AutonomyValue(ProtectedPathsField)" Placeholder="infra/**, src/payments/**"
+                       HelpText="A change under one waits for you. Factory and Dark need at least one."
+                       ValueChanged="@(value => EditAutonomy(ProtectedPathsField, value))"
+                       @onfocusout="SaveAutonomyFields" TestId="factory-protected-paths" />
+
+            <span class="factory-panel__label">Limits</span>
+            <div class="factory-panel__pair">
+                <TextField Label="Daily budget" Compact="true" Value="@AutonomyValue(DailyBudgetField)" Placeholder="2M tokens"
+                           ErrorMessage="@AutonomyError(DailyBudgetField)"
+                           ValueChanged="@(value => EditAutonomy(DailyBudgetField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-daily-budget" />
+                <TextField Label="Per item" Compact="true" Value="@AutonomyValue(ItemCapField)" Placeholder="300k tokens"
+                           ErrorMessage="@AutonomyError(ItemCapField)"
+                           ValueChanged="@(value => EditAutonomy(ItemCapField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-item-cap" />
+                <TextField Label="Agents at once" Compact="true" Value="@AutonomyValue(AgentsField)"
+                           ErrorMessage="@AutonomyError(AgentsField)"
+                           ValueChanged="@(value => EditAutonomy(AgentsField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-agents" />
+                <TextField Label="Open pull requests" Compact="true" Value="@AutonomyValue(PullRequestsField)"
+                           ErrorMessage="@AutonomyError(PullRequestsField)"
+                           ValueChanged="@(value => EditAutonomy(PullRequestsField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-pull-requests" />
+                <TextField Label="Merges a day" Compact="true" Value="@AutonomyValue(MergesField)"
+                           ErrorMessage="@AutonomyError(MergesField)"
+                           ValueChanged="@(value => EditAutonomy(MergesField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-merges" />
+                <TextField Label="Pause after failures" Compact="true" Value="@AutonomyValue(FailuresField)"
+                           ErrorMessage="@AutonomyError(FailuresField)"
+                           ValueChanged="@(value => EditAutonomy(FailuresField, value))"
+                           @onfocusout="SaveAutonomyFields" TestId="factory-limit-failures" />
+            </div>
+            @foreach (var problem in _autonomyProblems)
+            {
+                <Alert Message="@problem" />
+            }
+
+            <AppButton Variant="@(action is LevelAction.Lower or LevelAction.Raise ? ButtonVariant.Primary : ButtonVariant.Secondary)"
+                       Disabled="@(LevelChanges is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
+                       OnClick="@ApplyLevelAsync" TestId="factory-apply-level">@label</AppButton>
+            <p class="factory-panel__hint" data-testid="factory-apply-note">@note</p>
+            @if (_autonomyMessage is { } message)
+            {
+                <p class="factory-panel__what" role="status" data-testid="factory-autonomy-message">@message</p>
+            }
+        </div>
+    };
+
+    private RenderFragment ShipPanel(FactoryShipStep step) => __builder =>
+    {
+        var key = "ship/" + step.Id + "/limit";
+        <div class="factory-panel__section" data-testid="factory-ship-panel">
+            <span class="factory-panel__context">Ship flow, at Dark</span>
+            <h2 class="factory-panel__title">@step.Name</h2>
+            <p class="factory-panel__what">@step.What</p>
+            <p class="factory-panel__hint">@(step.Who == "Backlog" ? "Backlog does this step." : "Runs " + step.Who + ".")</p>
+            @if (step.TakesBudget)
+            {
+                <TextField Label="Limit, then it stops and a notification asks you"
+                           Value="@(_limitDrafts.TryGetValue(key, out var typed) ? typed : (_map?.ShipBudget(step.Id) ?? FactoryShipFlow.DefaultBudget).ToString(System.Globalization.CultureInfo.InvariantCulture))"
+                           HelpText="Rounds it may take."
+                           ErrorMessage="@(_fieldErrors.TryGetValue(key, out var error) ? error : null)"
+                           ValueChanged="@(value => EditShipBudget(step, value))"
+                           @onfocusout="FlushAsync" TestId="factory-ship-limit" />
+            }
+            else if (step.Id == "merge-queue")
+            {
+                <p class="factory-panel__hint">Merges a day are set with the autonomy limits.</p>
+            }
+        </div>
+    };
+
+    private void EditShipBudget(FactoryShipStep step, string? text)
+    {
+        if (_map is null) return;
+        var key = "ship/" + step.Id + "/limit";
+        _limitDrafts[key] = text ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            _fieldErrors.Remove(key);
+            ApplyTyped(_map.SetShipBudget(step.Id, null));
+            return;
+        }
+
+        if (!int.TryParse(text.Trim().Split(' ')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var rounds) || rounds < 1)
+        {
+            _fieldErrors[key] = "Write a number of rounds, 1 or more.";
+            return;
+        }
+
+        _fieldErrors.Remove(key);
+        ApplyTyped(_map.SetShipBudget(step.Id, rounds));
+    }
+
+    // ------------------------------------------------- needs and figures
+
+    private async Task ReloadNeedsAsync()
+    {
+        if (_alias is not { } alias || _wiring?.NeedsYou is not { } read) return;
+
+        IReadOnlyList<FactoryNeed> needs;
+        try
+        {
+            needs = await read(alias, CancellationToken.None);
+        }
+#pragma warning disable CA1031 // A strip that cannot be read keeps what it showed.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return;
+        }
+
+        if (alias != _alias) return;
+        _needs = needs;
+        StateHasChanged();
+    }
+
+    private async Task ReloadFiguresAsync()
+    {
+        if (_alias is not { } alias || _wiring?.Figures is not { } read) return;
+
+        FactoryFigures figures;
+        try
+        {
+            figures = await read(alias, CancellationToken.None);
+        }
+#pragma warning disable CA1031 // A figure that cannot be read draws as unknown.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            return;
+        }
+
+        if (alias != _alias) return;
+        _figures = figures;
+        StateHasChanged();
+    }
 
     private RenderFragment AddPanel(FactoryLane lane, FactoryStep after) => __builder =>
     {
