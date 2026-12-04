@@ -9,6 +9,9 @@ public interface ISequencerRunStore
 
     /// <summary>Writes the run whole, replacing what was kept.</summary>
     void Save(SequencerRun run);
+
+    /// <summary>Every run the store keeps that is not done — what the parked-run watch reads.</summary>
+    IReadOnlyList<SequencerRun> ListOpen();
 }
 
 /// <summary>The branches a run's worktree points at.</summary>

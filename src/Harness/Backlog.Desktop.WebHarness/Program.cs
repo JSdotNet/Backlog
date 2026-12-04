@@ -371,6 +371,9 @@ app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>(
 // And the run subject watch, as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
+// And the parked-run watch, as the desktop head starts it.
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Notifications.Services.NotificationsStartup>().Start();

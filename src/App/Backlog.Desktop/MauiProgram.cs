@@ -456,6 +456,10 @@ public static partial class MauiProgram
         // pull request merged or closed, or its sessions are all archived, while the app runs.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
+        // And the parked-run watch: a run parked on a fact gate is resumed by a queued session
+        // request once its fact clears (local ADR 0079 §6), while the app runs.
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.
         // Registered for presses before the first window, so a press that launched the app is
