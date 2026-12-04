@@ -8,6 +8,8 @@ using Backlog.SharedKernel.Mcp;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
@@ -25,6 +27,20 @@ namespace Backlog.Modules.Sessions;
 /// </summary>
 public sealed partial class QuestionRelay : IQuestionRelay
 {
+    /// <summary>
+    /// An answer reaches the hook or a delivery only when the device it came from is one of
+    /// the owner's paired devices now
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#question-relay</c>, local ADR 0079):
+    /// asked of the device's standing in <see cref="HandleAnswerAsync"/>. A revoked or
+    /// unknown device's answer is dropped and audited; one that cannot be checked throws
+    /// before it is asked, so the answer is replayed.
+    /// </summary>
+    internal static readonly Guard<DeviceStanding> OnlyAPairedDevicesAnswerReachesTheSession =
+        Rule.Guard<DeviceStanding>(
+            "sessions.question-relay.only-a-paired-devices-answer-reaches-the-session",
+            standing => standing == DeviceStanding.Paired,
+            standing => $"The answer came from a {standing} device.");
+
     private readonly IWaitingQuestionStore _store;
     private readonly IPresence? _presence;
     private readonly Func<TimeSpan> _notifyAfter;
@@ -449,7 +465,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
         if (_devices?.Invoke() is not { } devices) return true;
 
         var standing = await devices.StandingOfAsync(answer.FromDeviceId, cancellationToken).ConfigureAwait(false);
-        if (standing == DeviceStanding.Paired) return true;
+        if (OnlyAPairedDevicesAnswerReachesTheSession.Check(standing)) return true;
 
         AnswerFromUnpairedDeviceDropped(
             _logger,

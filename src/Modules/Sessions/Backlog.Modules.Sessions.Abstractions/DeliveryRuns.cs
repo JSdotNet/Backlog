@@ -889,6 +889,27 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
 /// </summary>
 public static class SessionRows
 {
+    // The Run Attachment rules (.devbook/domain/sessions/domain.invariants.md
+    // #run-attachment, local ADR 0079), each applied in Of().
+
+    /// <summary>A run that names the sessions that drove it joins the first of them the
+    /// list holds, and is never attached by its worktree. The effect is that join.</summary>
+    public static readonly Effect ARunThatNamesItsSessionsJoinsByIdentity =
+        Rule.Effect("sessions.run-attachment.a-run-that-names-its-sessions-joins-by-identity");
+
+    /// <summary>A run naming no session joins a session in its worktree only when the
+    /// session's activity window overlaps the run's: asked of each candidate.</summary>
+    public static readonly Guard<(AgentSession Session, DeliveryRun Run)> ARunThatNamesNoSessionJoinsByPlaceAndTime =
+        Rule.Guard<(AgentSession Session, DeliveryRun Run)>(
+            "sessions.run-attachment.a-run-that-names-no-session-joins-by-place-and-time",
+            pair => Overlaps(pair.Session, pair.Run),
+            pair => $"Session '{pair.Session.Id}' was not active while run '{pair.Run.Id}' was open.");
+
+    /// <summary>A run that joins no session becomes a row of its own, or joins its
+    /// schedule's row, and is never left out. The effect is that keeping.</summary>
+    public static readonly Effect ARunThatMatchesNothingIsNeverDropped =
+        Rule.Effect("sessions.run-attachment.a-run-that-matches-nothing-is-never-dropped");
+
     public static IReadOnlyList<SessionRow> Of(IReadOnlyList<AgentSession> sessions, IReadOnlyList<DeliveryRun> runs)
     {
         ArgumentNullException.ThrowIfNull(sessions);
@@ -924,21 +945,28 @@ public static class SessionRows
 
         foreach (var run in runs.OrderByDescending(run => run.UpdatedAt))
         {
-            var owner = run.SessionIds.Select(id => byId.GetValueOrDefault(id)).FirstOrDefault(session => session is not null)
+            var named = new StrongBox<AgentSession?>();
+            ARunThatNamesItsSessionsJoinsByIdentity.Apply(named, (run, byId), static (joined, of) =>
+                joined.Value = of.run.SessionIds.Select(id => of.byId.GetValueOrDefault(id)).FirstOrDefault(session => session is not null));
+
+            var owner = named.Value
                 ?? (run.SessionIds.Count == 0 && bySession.TryGetValue(run.Worktree, out var candidates)
-                    ? candidates.Where(session => Overlaps(session, run)).OrderBy(session => Distance(session, run)).FirstOrDefault()
+                    ? candidates.Where(session => ARunThatNamesNoSessionJoinsByPlaceAndTime.Check((session, run))).OrderBy(session => Distance(session, run)).FirstOrDefault()
                     : null);
 
             if (owner is null)
             {
-                if (run.Scheduled && !string.IsNullOrWhiteSpace(run.Schedule))
+                ARunThatMatchesNothingIsNeverDropped.Apply((alone, scheduled), run, static (kept, stray) =>
                 {
-                    scheduled.Add(run);
-                }
-                else
-                {
-                    alone.Add(new SessionRow(null, [run]));
-                }
+                    if (stray.Scheduled && !string.IsNullOrWhiteSpace(stray.Schedule))
+                    {
+                        kept.scheduled.Add(stray);
+                    }
+                    else
+                    {
+                        kept.alone.Add(new SessionRow(null, [stray]));
+                    }
+                });
 
                 continue;
             }

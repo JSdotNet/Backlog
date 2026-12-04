@@ -672,6 +672,19 @@ public enum AgentSessionView
 public static class AgentSessionViews
 {
     /// <summary>
+    /// The Open view admits a row on its session's desktop record alone: the archived
+    /// flag false, whatever its <c>Session State</c>
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-view</c>, local ADR 0079).
+    /// Asked in <see cref="IsOpen"/>; <see cref="IsLive(AgentSessionState)"/> reads state
+    /// alone.
+    /// </summary>
+    public static readonly Guard<AgentSession> OpenAdmitsOnTheDesktopRecordNeverOnState =
+        Rule.Guard<AgentSession>(
+            "sessions.session-view.open-admits-on-the-desktop-record-never-on-state",
+            session => session.Archived is false,
+            session => $"The Claude desktop app does not hold session '{session.Id}' open.");
+
+    /// <summary>
     /// The rows this view admits, in the order they were given. Ordering is the
     /// grouping's job; a filter that also sorted would be a second answer to what
     /// "most recently active first" means.
@@ -729,7 +742,7 @@ public static class AgentSessionViews
     {
         ArgumentNullException.ThrowIfNull(session);
 
-        return session.Archived is false;
+        return OpenAdmitsOnTheDesktopRecordNeverOnState.Check(session);
     }
 
     /// <summary>What a view is called on screen. Here rather than in the pane, for
@@ -780,6 +793,18 @@ public sealed record AgentSessionEnvironment(string Id, string Name);
 public static class AgentSessionEnvironments
 {
     /// <summary>
+    /// Narrowing by environment keys on the <c>EnvironmentId</c>, never on the display name
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-grouping</c>, local ADR
+    /// 0079): asked of each row in <see cref="On"/>. The Environment grouping in
+    /// <see cref="AgentSessionGroups"/> keys on the same id.
+    /// </summary>
+    public static readonly Guard<(SessionRow Row, string EnvironmentId)> AnEnvironmentIsToldApartByItsId =
+        Rule.Guard<(SessionRow Row, string EnvironmentId)>(
+            "sessions.session-grouping.an-environment-is-told-apart-by-its-id",
+            pair => string.Equals(pair.Row.EnvironmentId, pair.EnvironmentId, StringComparison.Ordinal),
+            pair => $"Row '{pair.Row.Id}' is on environment '{pair.Row.EnvironmentId}', not '{pair.EnvironmentId}'.");
+
+    /// <summary>
     /// Every environment these sessions name, in the order a grouping by environment
     /// draws its sections: by name, then by id. Read off <see cref="AgentSessionGroups"/>
     /// deliberately, so a filter option and the section heading it corresponds to are
@@ -815,7 +840,7 @@ public static class AgentSessionEnvironments
         // filter, the same way AgentSessionView.All is.
         if (string.IsNullOrWhiteSpace(environmentId)) return rows;
 
-        return [.. rows.Where(row => string.Equals(row.EnvironmentId, environmentId, StringComparison.Ordinal))];
+        return [.. rows.Where(row => AnEnvironmentIsToldApartByItsId.Check((row, environmentId)))];
     }
 }
 
@@ -870,6 +895,27 @@ public sealed record AgentSessionGroup(string? Name, IReadOnlyList<SessionRow> R
 /// </summary>
 public static class AgentSessionGroups
 {
+    // The Session Grouping rules (.devbook/domain/sessions/domain.invariants.md
+    // #session-grouping, local ADR 0079).
+
+    /// <summary>Every row handed to a grouping comes out in exactly one section: the
+    /// Repository grouping closes with a <see cref="NoRepository"/> section rather than
+    /// leave those rows out. The effect is that closing section, in <see cref="Of(IReadOnlyList{SessionRow}, AgentSessionGrouping, DateTimeOffset, TimeZoneInfo)"/>.</summary>
+    public static readonly Effect GroupingNeverRemovesARow =
+        Rule.Effect("sessions.session-grouping.grouping-never-removes-a-row");
+
+    /// <summary>Under When, a live row sits in Live now before anything else is asked of
+    /// it, so a standing session leaves Standing only while it runs. The effect is that
+    /// placing, in the When grouping.</summary>
+    public static readonly Effect AStandingSessionLeavesStandingOnlyWhileItRuns =
+        Rule.Effect("sessions.session-grouping.a-standing-session-leaves-standing-only-while-it-runs");
+
+    /// <summary>Under When, a row's day and today are both read in the reader's zone, from
+    /// the moment the list was read that the caller hands in. The effect is that reading,
+    /// in the When grouping.</summary>
+    public static readonly Effect ARowsDayIsReadAgainstTheMomentTheListWasRead =
+        Rule.Effect("sessions.session-grouping.a-rows-day-is-read-against-the-moment-the-list-was-read");
+
     /// <summary>
     /// Sections in a stable order, each ordered most recently active first.
     /// <para>
@@ -949,17 +995,7 @@ public static class AgentSessionGroups
             // rows that name no repository close the list in a section of their
             // own — last, because they are the ones a reader is least likely to be
             // looking for, and kept, because grouping never hides a row.
-            AgentSessionGrouping.Repository =>
-            [
-                .. ordered
-                    .Where(row => row.Repository is not null)
-                    .GroupBy(row => row.Repository!, StringComparer.OrdinalIgnoreCase)
-                    .Select(group => new AgentSessionGroup(group.First().Repository, [.. group], group.First().Repository))
-                    .OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase),
-                .. ordered.Any(row => row.Repository is null)
-                    ? [new AgentSessionGroup(NoRepository, [.. ordered.Where(row => row.Repository is null)])]
-                    : Array.Empty<AgentSessionGroup>()
-            ],
+            AgentSessionGrouping.Repository => ByRepository(ordered),
             AgentSessionGrouping.Plan => ByPlan(ordered),
 
             // In the order SessionPurpose declares, which is the order the filter offers.
@@ -1123,9 +1159,38 @@ public static class AgentSessionGroups
         ("older", "Older")
     ];
 
+    private static IReadOnlyList<AgentSessionGroup> ByRepository(IReadOnlyList<SessionRow> ordered)
+    {
+        var sections = new List<AgentSessionGroup>(
+            ordered
+                .Where(row => row.Repository is not null)
+                .GroupBy(row => row.Repository!, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new AgentSessionGroup(group.First().Repository, [.. group], group.First().Repository))
+                .OrderBy(group => group.Name, StringComparer.OrdinalIgnoreCase));
+
+        GroupingNeverRemovesARow.Apply(sections, ordered, static (kept, rows) =>
+        {
+            if (rows.Any(row => row.Repository is null))
+                kept.Add(new AgentSessionGroup(NoRepository, [.. rows.Where(row => row.Repository is null)]));
+        });
+
+        return sections;
+    }
+
+    /// <summary>The day <paramref name="at"/> falls on: in the reader's
+    /// <paramref name="zone"/>, by <see cref="ARowsDayIsReadAgainstTheMomentTheListWasRead"/>.</summary>
+    private static DateOnly DayOf(DateTimeOffset at, TimeZoneInfo zone)
+    {
+        var day = new StrongBox<DateTime>(at.UtcDateTime.Date);
+        ARowsDayIsReadAgainstTheMomentTheListWasRead.Apply(day, (at, zone), static (read, moment) =>
+            read.Value = TimeZoneInfo.ConvertTime(moment.at, moment.zone).Date);
+
+        return DateOnly.FromDateTime(day.Value);
+    }
+
     private static IReadOnlyList<AgentSessionGroup> ByWhen(IReadOnlyList<SessionRow> ordered, DateTimeOffset now, TimeZoneInfo zone)
     {
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).Date);
+        var today = DayOf(now, zone);
 
         // Live is the session's state and not its day: a session stalled since
         // yesterday is still the one a reader opening this list is looking for. A
@@ -1133,10 +1198,14 @@ public static class AgentSessionGroups
         // until it is archived, and sits in Live now only while it runs.
         string Bucket(SessionRow row)
         {
-            if (AgentSessionViews.IsLive(row.State)) return "live";
+            var live = new StrongBox<bool>();
+            AStandingSessionLeavesStandingOnlyWhileItRuns.Apply(live, row.State, static (placed, state) =>
+                placed.Value = AgentSessionViews.IsLive(state));
+
+            if (live.Value) return "live";
             if (SessionTitles.IsStanding(SessionTitles.Of(row).Purpose)) return StandingKey;
 
-            var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(row.LastActivityAt, zone).Date);
+            var day = DayOf(row.LastActivityAt, zone);
             var daysAgo = today.DayNumber - day.DayNumber;
 
             return daysAgo switch
