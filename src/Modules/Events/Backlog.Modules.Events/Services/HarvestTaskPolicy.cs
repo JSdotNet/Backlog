@@ -226,14 +226,17 @@ internal sealed partial class HarvestTaskPolicy(
             // place, so putting the Talk link back cannot be refused.
             foreach (var (_, talk, brain) in moved)
             {
-                switch (harvested.ReplaceNoteLink(brain, talk))
+                _ = harvested.ReplaceNoteLink(brain, talk) switch
                 {
-                    case Ok:
-                        break;
-                    case Error refused:
-                        LogTalkLinkNotRestored(_log, refused.Code, harvested.Id);
-                        break;
-                }
+                    Ok => true,
+                    Error refused => NotRestored(refused),
+                };
+            }
+
+            bool NotRestored(Error refused)
+            {
+                LogTalkLinkNotRestored(_log, refused.Code, harvested.Id);
+                return false;
             }
 
             LogTalkLinksNotSaved(_log, ex, harvested.Id);
