@@ -24,6 +24,13 @@ public sealed record SequencerWaitOptions(TimeSpan MaxWait, TimeSpan Poll, TimeS
 /// <para>
 /// Nothing here writes an autonomy level: the record is read, and a run's level can only fall.
 /// </para>
+/// <para>
+/// The gates (§5): Personal Validation and <c>approval</c> take the person's answer on the run's
+/// record; a notification <c>inform</c> is sent as the run passes it; an <c>ask</c> becomes a
+/// waiting question; a fact gate holds until its fact clears, and at its <c>timeout</c> parks the
+/// run and asks the person whether to continue anyway. A parked run whose fact clears — or whose
+/// person says continue — is resumed by a queued session request (§6).
+/// </para>
 /// </summary>
 public sealed class FactorySequencing(
     IFactoryConfigurations configurations,
@@ -34,8 +41,15 @@ public sealed class FactorySequencing(
     IEntryStatusMover entries,
     IStandInReviewer reviewer,
     TimeProvider? clock = null,
-    SequencerWaitOptions? wait = null)
+    SequencerWaitOptions? wait = null,
+    IGateFacts? gateFacts = null,
+    IGateNotices? notices = null,
+    IRunResumer? resumer = null)
 {
+    private readonly IGateFacts _facts = gateFacts ?? new UnreadableGateFacts();
+    private readonly IGateNotices _notices = notices ?? new SilentGateNotices();
+    private readonly IRunResumer _resumer = resumer ?? new NoRunResumer();
+
     /// <summary>The stage a block reports under, by its phase id, as the flows name them.</summary>
     private static readonly Dictionary<string, string> StageNames = new(StringComparer.Ordinal)
     {
@@ -65,6 +79,10 @@ public sealed class FactorySequencing(
     /// <summary>The last stand-in review per gate arrival, so a wait that polls every second
     /// asks the reviewer at most once per <see cref="SequencerWaitOptions.ReviewEvery"/>.</summary>
     private readonly ConcurrentDictionary<string, (DateTimeOffset At, StandInReview? Review)> _reviews = new(StringComparer.Ordinal);
+
+    /// <summary>The last fact reading per gate visit, so a wait that polls every second reads the
+    /// fact at most once per <see cref="SequencerWaitOptions.ReviewEvery"/>.</summary>
+    private readonly ConcurrentDictionary<string, (DateTimeOffset At, FactReading Reading)> _factReadings = new(StringComparer.Ordinal);
 
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly SequencerWaitOptions _wait = wait ?? SequencerWaitOptions.Default;
@@ -182,8 +200,8 @@ public sealed class FactorySequencing(
     /// <c>complete_step</c>: records the block's outcome and takes the edge — after Scope into
     /// the lane <paramref name="kind"/> picks (or the kind the run recorded), past a gate whose
     /// condition does not match, which it records with why — moves the entry to the
-    /// configuration's <c>entry.onStart</c> once, and answers the next step with every gate it
-    /// passed over as <c>skipped</c>.
+    /// configuration's <c>entry.onStart</c> once, sends every <c>inform</c> it passed, and answers
+    /// the next step with every gate it passed over as <c>skipped</c>.
     /// </summary>
     public async Task<JsonObject> CompleteStepAsync(
         string runId,
@@ -196,6 +214,24 @@ public sealed class FactorySequencing(
         ArgumentException.ThrowIfNullOrWhiteSpace(step);
         ArgumentException.ThrowIfNullOrWhiteSpace(outcome);
 
+        var (answer, informs) = await CompleteAsync(runId, step, outcome, kind, cancellationToken).ConfigureAwait(false);
+
+        // An inform holds nothing: it is sent once the run has moved past it, outside the lock.
+        foreach (var notice in informs)
+        {
+            await BestEffortAsync(() => _notices.InformAsync(notice, cancellationToken)).ConfigureAwait(false);
+        }
+
+        return answer;
+    }
+
+    private async Task<(JsonObject Answer, IReadOnlyList<GateNotice> Informs)> CompleteAsync(
+        string runId,
+        string step,
+        string outcome,
+        string? kind,
+        CancellationToken cancellationToken)
+    {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -219,6 +255,7 @@ public sealed class FactorySequencing(
             var changed = await workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken).ConfigureAwait(false);
             var facts = new GateFacts(run.TargetBranch, run.DefaultBranch, changed);
 
+            var informedBefore = run.Informed.Count;
             var skipped = LaneWalker.Complete(run, configuration, step, outcome, kind, facts, _clock.GetUtcNow());
 
             if (!run.EntryMoved && run.EntryId is { } entryId && configuration["entry"]?["onStart"]?.GetValue<string>() is { } onStart)
@@ -229,7 +266,13 @@ public sealed class FactorySequencing(
             }
 
             runs.Save(run);
-            return await AnswerAsync(run, skipped, resumed: null, cancellationToken).ConfigureAwait(false);
+
+            var informs = run.Informed
+                .Skip(informedBefore)
+                .Select(informed => Notice(run, informed, InformGate(configuration, run, informed), "notification inform", fallback: $"The run passed {informed}."))
+                .ToList();
+
+            return (await AnswerAsync(run, skipped, resumed: null, cancellationToken).ConfigureAwait(false), informs);
         }
         finally
         {
@@ -281,6 +324,9 @@ public sealed class FactorySequencing(
             throw new SequencerRefusal("sequencer.unknown_decision", $"'{decision}' is not a decision: approve, revise or decline.");
         }
 
+        string? moot = null;
+        JsonObject answer;
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -288,9 +334,9 @@ public sealed class FactorySequencing(
             var gateObject = RequireGate(run, gate);
             var kind = LaneWalker.GateKind(gateObject);
 
-            if (kind is not (SequencerSteps.PersonalValidation or "approval"))
+            if (kind is not (SequencerSteps.PersonalValidation or SequencerSteps.Approval or SequencerSteps.NotificationAsk))
             {
-                // A notification ask is held by a later change; until then wait_gate parks it.
+                // A fact gate is never decided: only its fact clears it (§5).
                 throw new SequencerRefusal("sequencer.not_a_decision", $"The gate '{gate}' is a {kind} gate, which Backlog does not take a decision on.");
             }
 
@@ -298,6 +344,7 @@ public sealed class FactorySequencing(
 
             var recorded = new GateDecision(decision, note, null, null, SequencerSteps.BySession, null, null, _clock.GetUtcNow());
             run.Decisions[gate] = recorded;
+            run.GateQuestions.Remove(gate, out moot);
             runs.Save(run);
 
             if (kind == SequencerSteps.PersonalValidation && decision != SequencerSteps.Revise)
@@ -310,41 +357,67 @@ public sealed class FactorySequencing(
                     cancellationToken).ConfigureAwait(false);
             }
 
-            return DecisionAnswer(gate, recorded);
+            answer = DecisionAnswer(gate, recorded);
         }
         finally
         {
             _gate.Release();
         }
+
+        // The waiting question an ask raised is moot once the chat answered it.
+        if (moot is not null) await BestEffortAsync(() => _notices.CloseAsync(moot, "Answered in the session.", cancellationToken)).ConfigureAwait(false);
+
+        return answer;
     }
 
     /// <summary>One look at the gate's answers; null when none has come.</summary>
     private async Task<JsonObject?> TryAnswerGateAsync(string runId, string gate, CancellationToken cancellationToken)
     {
         SequencerRun run;
+        JsonObject gateObject;
+        string kind;
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             run = Require(runId);
-            var gateObject = RequireGate(run, gate);
-            var kind = LaneWalker.GateKind(gateObject);
+            gateObject = RequireGate(run, gate);
+            kind = LaneWalker.GateKind(gateObject);
 
-            if (run.Decisions.TryGetValue(gate, out var held)) return DecisionAnswer(gate, held);
-
-            if (kind is not (SequencerSteps.PersonalValidation or "approval"))
+            // A parked fact gate is looked at again: its fact, or the person, may clear it.
+            if (run.Decisions.TryGetValue(gate, out var held) && !(held.Decision == SequencerSteps.Parked && FactGates.Is(kind)))
             {
-                // A notification ask and the fact gates are held at run time by a later change;
-                // until then the run parks, as an unattended gate does, rather than waiting on
-                // something nothing watches.
+                return DecisionAnswer(gate, held);
+            }
+
+            if (kind is not (SequencerSteps.PersonalValidation or SequencerSteps.Approval or SequencerSteps.NotificationAsk) && !FactGates.Is(kind))
+            {
+                // A kind the contract does not define holds nothing Backlog watches, so the run
+                // parks, as an unattended gate does, rather than waiting on nothing.
                 var parked = new GateDecision(
                     SequencerSteps.Parked,
-                    $"Backlog does not hold {kind} gates yet, so the run parks here.",
+                    $"Backlog holds no {kind} gate, so the run parks here.",
                     null, null, null, null, null, _clock.GetUtcNow());
                 run.Decisions[gate] = parked;
                 runs.Save(run);
                 return DecisionAnswer(gate, parked);
             }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        // The waiting question and the facts are read through other contexts, outside the lock.
+        if (kind == SequencerSteps.NotificationAsk) return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);
+        if (FactGates.Is(kind)) return await FactAnswerAsync(run, gate, gateObject, kind, byWatch: false, cancellationToken).ConfigureAwait(false);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            run = Require(runId);
+            if (run.Done || run.Current != gate) return null;
+            if (run.Decisions.TryGetValue(gate, out var answered)) return DecisionAnswer(gate, answered);
 
             // Both decision gates take the person's answer on the run's record (§5); only
             // Personal Validation has a stand-in.
@@ -377,6 +450,364 @@ public sealed class FactorySequencing(
             _gate.Release();
         }
     }
+
+    /// <summary>
+    /// An <c>ask</c> (§5): the first look asks the waiting question, routed by presence (ADR
+    /// 0041); each later look reads its reply, which answers the gate as the person's. Null while
+    /// nobody has answered — through the question or <c>decide_gate</c>.
+    /// </summary>
+    private async Task<JsonObject?> AskAnswerAsync(SequencerRun run, string gate, JsonObject gateObject, CancellationToken cancellationToken)
+    {
+        if (!run.GateQuestions.TryGetValue(gate, out var question))
+        {
+            var notice = Notice(run, gate, gateObject, SequencerSteps.NotificationAsk, fallback: $"The run stands at {gate}. Should it continue?");
+            var asked = await BestEffortAsync(() => _notices.AskAsync(notice, cancellationToken)).ConfigureAwait(false);
+            if (asked is null) return null;
+
+            JsonObject? held = null;
+            var kept = false;
+
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var current = Require(run.RunId);
+                if (StillAt(current, run, gate))
+                {
+                    if (current.Decisions.TryGetValue(gate, out var answered)) held = DecisionAnswer(gate, answered);
+
+                    // Two waits may ask at once; the question kept first is the one read.
+                    else if (current.GateQuestions.TryAdd(gate, asked))
+                    {
+                        runs.Save(current);
+                        kept = true;
+                    }
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            // A question nobody will read — the other wait's, or one the run moved past — is withdrawn.
+            if (!kept) await BestEffortAsync(() => _notices.CloseAsync(asked, "The run no longer waits on it.", cancellationToken)).ConfigureAwait(false);
+
+            return held;
+        }
+
+        if (await BestEffortAsync(() => _notices.ReadReplyAsync(question, cancellationToken)).ConfigureAwait(false) is not { } reply) return null;
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var current = Require(run.RunId);
+            if (!StillAt(current, run, gate)) return null;
+            if (current.Decisions.TryGetValue(gate, out var held)) return DecisionAnswer(gate, held);
+
+            return Record(current, gate, new GateDecision(reply.Decision, reply.Note, null, null, SequencerSteps.ByPerson, null, null, _clock.GetUtcNow()));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// A fact gate (§5): reads the fact, and answers <c>cleared</c> once it holds no more. While
+    /// it holds and the gate's <c>timeout</c> since the run reached it has run out, the run parks
+    /// and a question asks the person whether to continue anyway — asked again at a later look
+    /// when it could not be asked. A parked gate is cleared by its fact or by the person's
+    /// Continue; a fact never counts as anyone's approval. Null while the fact holds inside its
+    /// timeout. <paramref name="byWatch"/> marks a clear the parked-run watch made, which owes the
+    /// run a resume session; a session's own wait never does, as that session is the resume.
+    /// </summary>
+    private async Task<JsonObject?> FactAnswerAsync(SequencerRun run, string gate, JsonObject gateObject, string kind, bool byWatch, CancellationToken cancellationToken)
+    {
+        var reading = await ReadFactAsync(run, kind, gateObject, fresh: byWatch, cancellationToken).ConfigureAwait(false);
+
+        var parkedQuestion = run.Decisions.TryGetValue(gate, out var wasHeld) && wasHeld.Decision == SequencerSteps.Parked
+            ? run.GateQuestions.GetValueOrDefault(gate)
+            : null;
+
+        var continueAnyway = !reading.Cleared && parkedQuestion is not null
+            && await BestEffortAsync(() => _notices.ReadContinueAsync(parkedQuestion, cancellationToken)).ConfigureAwait(false) == true;
+
+        JsonObject answer;
+        string? moot = null;
+        GateNotice? askToContinue = null;
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var current = Require(run.RunId);
+            if (!StillAt(current, run, gate)) return null;
+
+            var held = current.Decisions.GetValueOrDefault(gate);
+
+            // Answered meanwhile — by another wait, or the watch: that answer stands, and a clear
+            // this look did not make owes nobody a resume.
+            if (held is not null && held.Decision != SequencerSteps.Parked) return byWatch ? null : DecisionAnswer(gate, held);
+
+            var now = _clock.GetUtcNow();
+
+            if (reading.Cleared || continueAnyway)
+            {
+                var cleared = reading.Cleared
+                    ? new GateDecision(SequencerSteps.Cleared, reading.Reason, null, null, null, null, null, now)
+                    : new GateDecision(SequencerSteps.Cleared, $"The person chose to continue anyway. {reading.Reason}", null, null, SequencerSteps.ByPerson, null, null, now);
+
+                // Continue answered the question; a fact that cleared on its own makes it moot.
+                if (current.GateQuestions.Remove(gate, out var question) && reading.Cleared) moot = question;
+                if (byWatch && held is not null) current.ResumeDue = true;
+                answer = Record(current, gate, cleared);
+            }
+            else if (held is not null)
+            {
+                // A parked gate whose question could not be asked is asked at this look.
+                if (!current.GateQuestions.ContainsKey(gate)) askToContinue = ParkedNotice(current, gate, kind, held);
+                answer = DecisionAnswer(gate, held);
+            }
+            else if (Timeout(gateObject) is { } timeout && current.GateReachedAt is { } reached && now - reached >= timeout)
+            {
+                var parked = new GateDecision(
+                    SequencerSteps.Parked,
+                    $"The {kind} gate held past its timeout of {timeout}: {reading.Reason}",
+                    null, null, null, null, null, now);
+                answer = Record(current, gate, parked);
+                askToContinue = ParkedNotice(current, gate, kind, parked);
+            }
+            else
+            {
+                return null;
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (moot is not null) await BestEffortAsync(() => _notices.CloseAsync(moot, "The fact cleared.", cancellationToken)).ConfigureAwait(false);
+
+        if (askToContinue is not null
+            && await BestEffortAsync(() => _notices.AskToContinueAsync(askToContinue, cancellationToken)).ConfigureAwait(false) is { } asked)
+        {
+            var kept = false;
+
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var current = Require(run.RunId);
+                if (StillAt(current, run, gate) && current.GateQuestions.TryAdd(gate, asked))
+                {
+                    runs.Save(current);
+                    kept = true;
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+
+            if (!kept) await BestEffortAsync(() => _notices.CloseAsync(asked, "The run no longer waits on it.", cancellationToken)).ConfigureAwait(false);
+        }
+
+        return answer;
+    }
+
+    private static GateNotice ParkedNotice(SequencerRun run, string gate, string kind, GateDecision parked) =>
+        new(run.RunId, run.Worktree, run.Repository, run.EntryId, gate, kind, parked.Note ?? $"The {kind} gate parked the run.", run.GateReachedAt);
+
+    /// <summary>
+    /// The parked-run watch (§6): looks again at every run parked on a fact gate, clears one
+    /// whose fact cleared — or whose person said continue — and queues the session that resumes
+    /// it, once per gate visit. A resume the queue could not take yet is asked again at the next
+    /// look; one it refuses for good is noted on the run. One run that cannot be read never stops
+    /// the others. Answers how many sessions it queued.
+    /// </summary>
+    public async Task<int> ResumeClearedAsync(CancellationToken cancellationToken = default)
+    {
+        var queued = 0;
+
+        foreach (var open in runs.ListOpen())
+        {
+            try
+            {
+                if (await ResumeAsync(open, cancellationToken).ConfigureAwait(false)) queued++;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                // A run whose file went, or that cannot be written, waits for the next look.
+            }
+        }
+
+        return queued;
+    }
+
+    private async Task<bool> ResumeAsync(SequencerRun open, CancellationToken cancellationToken)
+    {
+        if (open.Lane is null || open.ResumeQueuedAt is not null || !open.Decisions.TryGetValue(open.Current, out var held)) return false;
+
+        if (held.Decision == SequencerSteps.Parked)
+        {
+            JsonObject gateObject;
+            try
+            {
+                gateObject = RequireGate(open, open.Current);
+            }
+            catch (SequencerRefusal)
+            {
+                return false;
+            }
+
+            var kind = LaneWalker.GateKind(gateObject);
+            if (!FactGates.Is(kind)) return false;
+
+            if ((await FactAnswerAsync(open, open.Current, gateObject, kind, byWatch: true, cancellationToken).ConfigureAwait(false))?[SequencerSteps.Cleared] is null)
+            {
+                return false;
+            }
+        }
+        else if (!(held.Decision == SequencerSteps.Cleared && open.ResumeDue))
+        {
+            return false;
+        }
+
+        ResumeOutcome outcome;
+        if (open.EntryId is not { } entryId)
+        {
+            outcome = ResumeOutcome.Refused("The run pinned no entry, so no session can resume it.");
+        }
+        else
+        {
+            try
+            {
+                outcome = await _resumer.QueueResumeAsync(open.Repository, entryId, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                outcome = ResumeOutcome.Later($"The resume could not be queued: {exception.Message}");
+            }
+        }
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var current = Require(open.RunId);
+            if (!StillAt(current, open, open.Current) || !current.ResumeDue) return false;
+
+            current.ResumeNote = outcome.Note;
+            if (outcome.Queued) current.ResumeQueuedAt = _clock.GetUtcNow();
+            if (!outcome.TryAgain) current.ResumeDue = false;
+
+            runs.Save(current);
+            return outcome.Queued;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>The fact, read at most once per <see cref="SequencerWaitOptions.ReviewEvery"/>
+    /// for one gate visit while a session waits on it — every second would read GitHub and every
+    /// task as often — and always afresh for the watch.</summary>
+    private async Task<FactReading> ReadFactAsync(SequencerRun run, string kind, JsonObject gateObject, bool fresh, CancellationToken cancellationToken)
+    {
+        var key = $"{run.RunId}@{run.GateReachedAt:O}";
+        var now = _clock.GetUtcNow();
+        if (!fresh && _factReadings.TryGetValue(key, out var last) && now - last.At < _wait.ReviewEvery) return last.Reading;
+
+        var reading = await ReadFactOnceAsync(run, kind, gateObject, cancellationToken).ConfigureAwait(false);
+        _factReadings[key] = (now, reading);
+        return reading;
+    }
+
+    private async Task<FactReading> ReadFactOnceAsync(SequencerRun run, string kind, JsonObject gateObject, CancellationToken cancellationToken)
+    {
+        var request = new FactGateRequest(
+            kind,
+            run.RunId,
+            run.Repository,
+            run.Worktree,
+            run.EntryId,
+            gateObject["approvingReview"] is JsonValue value && value.TryGetValue<bool>(out var approving) && approving);
+
+        return await BestEffortAsync(() => _facts.ReadAsync(request, cancellationToken)).ConfigureAwait(false)
+            ?? FactReading.Holds($"The {kind} fact could not be read.");
+    }
+
+    /// <summary>The gate's <c>timeout</c>, an ISO 8601 duration such as <c>P3D</c>, or null when
+    /// it has none or it does not read — the gate then holds until its fact clears.</summary>
+    internal static TimeSpan? Timeout(JsonObject gate)
+    {
+        ArgumentNullException.ThrowIfNull(gate);
+
+        if (gate["timeout"] is not JsonValue value || !value.TryGetValue<string>(out var text) || string.IsNullOrWhiteSpace(text)) return null;
+
+        try
+        {
+            return System.Xml.XmlConvert.ToTimeSpan(text.Trim());
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+        catch (OverflowException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether <paramref name="current"/> still stands at <paramref name="gate"/> on the
+    /// same visit <paramref name="seen"/> did.</summary>
+    private static bool StillAt(SequencerRun current, SequencerRun seen, string gate) =>
+        !current.Done && current.Current == gate && current.GateReachedAt == seen.GateReachedAt;
+
+    private static GateNotice Notice(SequencerRun run, string step, JsonObject? gateObject, string kind, string fallback)
+    {
+        var text = Words(gateObject?["text"]) ?? Words(gateObject?["prompt"]) ?? fallback;
+        return new GateNotice(run.RunId, run.Worktree, run.Repository, run.EntryId, step, kind, text, run.GateReachedAt);
+    }
+
+    private static string? Words(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrWhiteSpace(text) ? text : null;
+
+    /// <summary>The gate an <c>inform</c> step holds, or null when it cannot be read.</summary>
+    private static JsonObject? InformGate(JsonObject configuration, SequencerRun run, string step) =>
+        run.Lane is not null && LaneWalker.Lane(configuration, run.Lane)["steps"]?[step] is JsonObject found ? LaneWalker.Gate(found) : null;
+
+    /// <summary>Runs a call into another context that must never stop the run: a failure reads
+    /// as nothing.</summary>
+    private static async Task<T?> BestEffortAsync<T>(Func<Task<T>> call)
+    {
+        try
+        {
+            return await call().ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            return default;
+        }
+    }
+
+    private static async Task BestEffortAsync(Func<Task> call) =>
+        _ = await BestEffortAsync(async () =>
+        {
+            await call().ConfigureAwait(false);
+            return true;
+        }).ConfigureAwait(false);
+
 
     private JsonObject Record(SequencerRun run, string gate, GateDecision decision)
     {

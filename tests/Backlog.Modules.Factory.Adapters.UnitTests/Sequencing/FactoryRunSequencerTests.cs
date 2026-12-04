@@ -84,6 +84,8 @@ public sealed class FactoryRunSequencerTests
         public SequencerRun? Find(string runId) => null;
 
         public void Save(SequencerRun run) { }
+
+        public IReadOnlyList<SequencerRun> ListOpen() => [];
     }
 
     private sealed class NoWorkspace : IRunWorkspace
