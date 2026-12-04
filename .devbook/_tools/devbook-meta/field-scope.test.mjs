@@ -144,6 +144,37 @@ const dump = (issues) => JSON.stringify(issues, null, 2);
     );
 }
 
+// `rule` names the code rule that enforces one invariant, so it belongs to
+// `type: invariant` alone: on a requirement it is an error, and outside
+// `domain/` no folder knows the field, so it is reported as unrecognized.
+{
+    const issues = validateDocument(
+        ".devbook/domain/ordering/requirements.md",
+        `# Requirements\n\n${fence("type: requirements\n")}\n## Refunds\n\n` +
+            `${fence("type: requirements\nrelated: [.devbook/domain/ordering/features.md#refunds]\n")}\n` +
+            `### Requirement: A refund is confirmed\n\n${fence("type: requirement\nrule: ordering.refund.confirmed\n")}\nProse.\n`
+    );
+
+    check(
+        Boolean(find(issues, "error", '`rule` on a chapter of type "requirement"')),
+        "`rule` on a requirement is an error",
+        dump(issues)
+    );
+}
+{
+    const issues = validateDocument(
+        ".devbook/arc42/08-crosscutting-concepts.md",
+        `# Crosscutting Concepts\n\n${fence("date: 2026-12-04\n")}\n## Rules\n\n` +
+            `${fence("rule: work.task.status-lifecycle\n")}\nProse.\n`
+    );
+
+    check(
+        Boolean(find(issues, "warning", "unrecognized field `rule` for the arc42 folder")),
+        "`rule` outside `domain/` is reported",
+        dump(issues)
+    );
+}
+
 // `role` is the authorization role an actor holds — the fourth beat of a
 // `user` chapter made addressable — so it belongs to the three actor kinds in
 // `actors.md` and to nothing else: a role on a feature would restate an

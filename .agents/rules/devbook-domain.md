@@ -489,6 +489,9 @@ Adding a context or a file needs no declaration anywhere; just regenerate
     belongs to requirements. A scenario an older chapter still carries is left
     alone and never required.
   - `tests` on an invariant chapter are `unit`.
+  - `rule` names the code rule that enforces the invariant, by its id
+    `<context>.<aggregate>.<rule>`, per `devbook-chapter-metadata.md`; omit it
+    while no named rule does.
   - The rules an owned Entity or Value Object enforces are chapters here too,
     under the aggregate that owns it; `Enforced at:` names the type.
   - The rules a **shared** Value Object or Enum enforces sit under the

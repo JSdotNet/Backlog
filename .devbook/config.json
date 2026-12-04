@@ -104,11 +104,11 @@
   ],
   "components": {
     "delivery": {
-      "pluginVersion": "1.37.0"
+      "pluginVersion": "1.40.0"
     },
     "devbook": {
-      "pluginVersion": "1.38.0",
-      "contractVersion": 39,
+      "pluginVersion": "1.40.0",
+      "contractVersion": 41,
       "adopted": [
         "arc42",
         "domain",
@@ -118,18 +118,18 @@
       ],
       "materialized": {
         ".agents/rules/devbook-ai.md": {
-          "from": "1.38.0",
-          "hash": "sha256:78762199c1eacc79d68e7496b12e0000a79a7c19d2af3acce04b72c62e8ba3c5",
+          "from": "1.40.0",
+          "hash": "sha256:95c5aa32a1d7c00f03bea6cc4fe6252da0f5dadfc099e225dac51e99e39c8de3",
           "managed": true
         },
         ".agents/rules/devbook-arc42.md": {
-          "from": "1.38.0",
-          "hash": "sha256:aca5fbef3da1700cc290a57a1c489979aca0d47217b422d949507586dca5442d",
+          "from": "1.40.0",
+          "hash": "sha256:96d49253a3c3d7ea0ddee9c2bc78d44fecba62ca9453083d601e3ead135b891d",
           "managed": true
         },
         ".agents/rules/devbook-chapter-metadata.md": {
-          "from": "1.38.0",
-          "hash": "sha256:cfb3aa9ef4c1c6cb6a135c723d524b752b43add51302c81f06af4b03dd336304",
+          "from": "1.40.0",
+          "hash": "sha256:9fefc19b136101bb9b1f8899e0bd811e3bc413f1ed2466cc314094914e4c0641",
           "managed": true
         },
         ".agents/rules/devbook-design.md": {
@@ -138,24 +138,39 @@
           "managed": true
         },
         ".agents/rules/devbook-domain.md": {
-          "from": "1.38.0",
-          "hash": "sha256:83e6bbf390b7d4891349e4342e41fce06005ba9122b08687058d09020053b35d",
+          "from": "1.40.0",
+          "hash": "sha256:e213f2828c980156a40879c35a85fb5f5e6209a64ecf50da5376b1cda70b7328",
           "managed": true
         },
         ".agents/rules/devbook-naming.md": {
-          "from": "1.34.0",
-          "hash": "sha256:cbca88f6f0dc1eb321af14974b59e83b4077173611e608cf83adf065962180ea",
+          "from": "1.40.0",
+          "hash": "sha256:d5c173366c77a20425822aeeeda3246727aca0240949e815d761693dcb99a47a",
           "managed": true
         },
         ".agents/rules/devbook-tech.md": {
-          "from": "1.38.0",
-          "hash": "sha256:593f1113dcfa0e6d55177ce886680fbaa70154fef4fb71a29a033b055a3b9469",
+          "from": "1.40.0",
+          "hash": "sha256:839862e4265b9489f394e98be558367d8e8fe8940713606934e05fd226c58b2f",
           "managed": true
         },
         ".agents/rules/devbook-writing.md": {
           "from": "1.38.0",
           "hash": "sha256:5bc45f1648017ab9b0705111dd7779a4a31315f8e92554a698c24135a79ccff4",
           "managed": true
+        },
+        ".agents/skills/c4-code.md": {
+          "from": "1.40.0",
+          "hash": "sha256:df3c1c3a925d53eed0d72171bb54f8c00354f3fe95196393aa0f527c5654114d",
+          "managed": false
+        },
+        ".agents/skills/c4-components.md": {
+          "from": "1.40.0",
+          "hash": "sha256:d9ec10423e4949a086947f5eb006a581142f387f31d9ad85b8b699be0a62312f",
+          "managed": false
+        },
+        ".agents/skills/c4-containers.md": {
+          "from": "1.40.0",
+          "hash": "sha256:c57ef3e80b38334bb1cbd2970ebdee6e1ef6f554a13df8161b4bfd23bc5f1a35",
+          "managed": false
         },
         ".agents/skills/capture.md": {
           "from": "1.7.0",
@@ -212,6 +227,21 @@
           "hash": "sha256:48255aa0bd1faa50fe969784ecee8dc6ae244fcad351827ba7f7a29afd4d5d82",
           "managed": true
         },
+        ".claude/skills/c4-code/SKILL.md": {
+          "from": "1.40.0",
+          "hash": "sha256:b5eceb67d19908afc0b5b60a289c6be1d7f36f8e5c1aa1496f3b9cd24e2ea430",
+          "managed": true
+        },
+        ".claude/skills/c4-components/SKILL.md": {
+          "from": "1.40.0",
+          "hash": "sha256:41fdca85fdcc0e423cf9e2e32dd98218d44527be9183ea8a104eaa63ed9e0ff7",
+          "managed": true
+        },
+        ".claude/skills/c4-containers/SKILL.md": {
+          "from": "1.40.0",
+          "hash": "sha256:3f08791fb2baced8afc273abd76ea7727634c39910f0d9f03d0bee9ae7d20e73",
+          "managed": true
+        },
         ".claude/skills/capture/SKILL.md": {
           "from": "1.19.0",
           "hash": "sha256:d020c2185bbec3e32bf1f9d80fa31fc886d7526dce91a3e47028fe34474c6439",
@@ -233,8 +263,8 @@
           "managed": false
         },
         ".devbook/_tools/devbook-meta": {
-          "from": "1.38.0",
-          "hash": "sha256:2267ac5e62a5435e5394ee4fc4884d8709db64df2fb88686fbc3bf3ff3b5d2c3",
+          "from": "1.40.0",
+          "hash": "sha256:2df41163aee5c62f27ae4da5feb5b1d436e65a3313a3f2be991296648287aa75",
           "managed": true
         },
         ".devbook/_tools/devbook-tech": {
@@ -290,6 +320,21 @@
         ".github/instructions/devbook-writing.instructions.md": {
           "from": "1.35.0",
           "hash": "sha256:a7b3ac803077367412bfc5c30008ea32acb7b72c4b748d51df7be536f24cf093",
+          "managed": true
+        },
+        ".github/skills/c4-code/SKILL.md": {
+          "from": "1.40.0",
+          "hash": "sha256:b5eceb67d19908afc0b5b60a289c6be1d7f36f8e5c1aa1496f3b9cd24e2ea430",
+          "managed": true
+        },
+        ".github/skills/c4-components/SKILL.md": {
+          "from": "1.40.0",
+          "hash": "sha256:41fdca85fdcc0e423cf9e2e32dd98218d44527be9183ea8a104eaa63ed9e0ff7",
+          "managed": true
+        },
+        ".github/skills/c4-containers/SKILL.md": {
+          "from": "1.40.0",
+          "hash": "sha256:3f08791fb2baced8afc273abd76ea7727634c39910f0d9f03d0bee9ae7d20e73",
           "managed": true
         },
         ".github/skills/capture/SKILL.md": {
@@ -411,6 +456,14 @@
         {
           "id": "039-context-map-joins-c4",
           "applied": "2026-11-30"
+        },
+        {
+          "id": "039-no-derived-index",
+          "applied": "2026-12-04"
+        },
+        {
+          "id": "040-c4-procedures",
+          "applied": "2026-12-04"
         }
       ],
       "procedures": {
@@ -418,12 +471,14 @@
           "run",
           "capture",
           "diagnose",
-          "estimate"
+          "estimate",
+          "c4-containers",
+          "c4-components",
+          "c4-code"
         ]
       }
     },
     "schedule": {
-      "pluginVersion": "1.34.0",
       "enabled": [
         "issue-sweep",
         "merge-review",
@@ -434,13 +489,13 @@
         "package-update",
         "tech-update",
         "weekly-update",
-        "change-report"
+        "change-report",
+        "c4-update",
+        "devbook-update",
+        "security-review",
+        "weekly-retro"
       ],
-      "overrides": {
-        "devbook-validate": {
-          "cron": "0 3 * * 0"
-        }
-      }
+      "overrides": {}
     }
   }
 }

@@ -66,8 +66,3 @@ moving it to another file renames it too. See
 Use kebab-case for files and folders (`.devbook/domain/order-management/`,
 `technology-graph.md`). Keep any casing that an external tool requires, such as
 `README.md`.
-
-## Reference
-
-- The rule for `_meta/` — placement, naming, and envelope rules for generated artifacts,
-  delivered by the layered plugin that commits the index, where a repository has adopted it.
