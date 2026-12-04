@@ -39,7 +39,19 @@
          carry the server-side module along. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.AzureFoundry\Backlog.Infrastructure.AzureFoundry.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
+    <!-- A rule's refusal as the errors dictionary of a 400 validation problem (local ADR 0079). -->
+    <ProjectReference Include="..\..\..\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Validation\JSdotNet.Domain.Validation.csproj" />
   </ItemGroup>
+
+  <!--
+    The Sync context's rules the service holds at its edge — the push caps, the devbook subject
+    states it would not store, and a cursor's owner — sit on JSdotNet.Domain (local ADR 0079), so
+    JSDOM002 and JSDOM003 leave the solution-wide WarningsNotAsErrors here and the root
+    .editorconfig raises them to error for this project.
+  -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
+  </PropertyGroup>
 
   <ItemGroup>
     <!-- Validating the device tokens this service issued, and issuing them.

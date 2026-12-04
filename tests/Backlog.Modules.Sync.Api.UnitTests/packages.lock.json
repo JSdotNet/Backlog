@@ -1105,6 +1105,7 @@
           "Backlog.Infrastructure.AzureFoundry": "[1.0.0, )",
           "Backlog.Modules.Sync": "[1.0.0, )",
           "Backlog.Modules.Sync.Api.Adapters": "[1.0.0, )",
+          "JSdotNet.Domain.Validation": "[1.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.0, )",
           "Microsoft.IdentityModel.JsonWebTokens": "[8.23.0, )",
@@ -1176,6 +1177,20 @@
       },
       "jsdotnet.domain": {
         "type": "Project"
+      },
+      "jsdotnet.domain.testing": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )",
+          "xunit.v3.extensibility.core": "[4.0.3, )"
+        }
+      },
+      "jsdotnet.domain.validation": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )",
+          "Microsoft.Extensions.Validation": "[11.0.0, )"
+        }
       },
       "Aspire.Azure.Messaging.WebPubSub": {
         "type": "CentralTransitive",

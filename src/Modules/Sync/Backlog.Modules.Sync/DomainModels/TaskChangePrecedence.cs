@@ -78,14 +78,23 @@ public static class TaskChangePrecedence
             return inbound.DeletedAt is not null;
         }
 
-        if (inbound.UpdatedAt != stored.UpdatedAt)
-        {
-            return inbound.UpdatedAt > stored.UpdatedAt;
-        }
-
-        // Same stamp: only a deletion of the very version held says anything new.
-        return inbound.DeletedAt is not null && stored.DeletedAt is null;
+        return LaterStampWins.Check(new ReplicaVersion(inbound.UpdatedAt, inbound.DeletedAt is not null, stored.UpdatedAt, stored.DeletedAt is not null));
     }
+
+    /// <summary>
+    /// The later stamp wins, and a tombstone wins a tie (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a pushed copy replaces the stored one only
+    /// when its device stamp is later, or the stamps tie and it is the stored live copy's
+    /// tombstone. An identical pair is the same version twice and writes nothing. Shared with
+    /// <see cref="AnnotationChangePrecedence"/>, which holds the same rule over annotations.
+    /// </summary>
+    public static readonly Guard<ReplicaVersion> LaterStampWins = Rule.Guard<ReplicaVersion>(
+        "sync.change-precedence.later-stamp-wins",
+        pair => pair.InboundStamp != pair.StoredStamp
+            ? pair.InboundStamp > pair.StoredStamp
+            // Same stamp: only a deletion of the very version held says anything new.
+            : pair.InboundIsTombstone && !pair.StoredIsTombstone,
+        "The pushed copy is not later than the one stored.");
 
     private static bool IsCapture(TaskChange change) =>
         string.Equals(change.Task.Type, CaptureType, StringComparison.Ordinal);

@@ -4,6 +4,7 @@ using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.PullDevbookSubjects;
 using Backlog.Modules.Sync.Features.PushDevbookSubjects;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
@@ -54,21 +55,21 @@ internal static class DevbookSubjectSyncEndpoints
     {
         var changes = request.Subjects ?? [];
 
-        if (changes.Count > SyncRequestLimits.MaximumPushDevbookSubjects)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((changes.Count, SyncRequestLimits.MaximumPushDevbookSubjects)))
         {
             // Refused whole rather than trimmed, so a device is never told 200
             // for states nobody stored.
-            return SyncResults.From(
+            return SyncResults.ValidationProblem(
                 context,
-                Result.Failure<PushDevbookSubjectsResponse>(Error.Validation(
+                Error.Validation(
                     SyncErrorCodes.DevbookSubjectBatchTooLarge,
-                    $"A push may carry at most {SyncRequestLimits.MaximumPushDevbookSubjects} devbook subject changes; this one carried {changes.Count}.")),
-                Results.Ok);
+                    $"A push may carry at most {SyncRequestLimits.MaximumPushDevbookSubjects} devbook subject changes; this one carried {changes.Count}."),
+                "subjects");
         }
 
         if (OutOfBounds(changes) is { } refusal)
         {
-            return SyncResults.From(context, Result.Failure<PushDevbookSubjectsResponse>(refusal), Results.Ok);
+            return SyncResults.ValidationProblem(context, refusal, "subjects");
         }
 
         var result = await handler.Handle(
@@ -93,6 +94,20 @@ internal static class DevbookSubjectSyncEndpoints
     }
 
     /// <summary>
+    /// A devbook subject state the service would not store refuses its whole push (local ADR
+    /// 0079; <c>.devbook/domain/sync/domain.invariants.md</c>), by
+    /// <see cref="DevbookSubjectRecordLimits.WhyRefused"/>. The push answers a violation with
+    /// <see cref="SyncErrorCodes.DevbookSubjectInvalid"/>, the code the desktop already reads,
+    /// as a 400 that names the field and never echoes its value.
+    /// </summary>
+    internal static readonly Guard<DevbookSubjectChange> StateTheServiceWouldStore = Rule.Guard<DevbookSubjectChange>(
+        "sync.change-precedence.devbook-subject-unstorable-refuses-push",
+        change => DevbookSubjectRecordLimits.WhyRefused(change) is null,
+        change => DevbookSubjectRecordLimits.WhyRefused(change) ?? Unstorable);
+
+    private const string Unstorable = "The service would not store this subject state.";
+
+    /// <summary>
     /// The first change this service will not store, by
     /// <see cref="DevbookSubjectRecordLimits.WhyRefused"/> — the rule the desktop
     /// runs before it pushes — or null. The whole batch is refused rather than
@@ -103,9 +118,11 @@ internal static class DevbookSubjectSyncEndpoints
     {
         foreach (var change in changes)
         {
-            if (DevbookSubjectRecordLimits.WhyRefused(change) is { } reason)
+            if (!StateTheServiceWouldStore.Check(change))
             {
-                return Error.Validation(SyncErrorCodes.DevbookSubjectInvalid, reason);
+                return Error.Validation(
+                    SyncErrorCodes.DevbookSubjectInvalid,
+                    DevbookSubjectRecordLimits.WhyRefused(change) ?? Unstorable);
             }
         }
 
