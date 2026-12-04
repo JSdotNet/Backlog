@@ -302,7 +302,7 @@ although neither is saved yet and so neither has a real `task_id`:
 | An agenda time is a time of day | `at:` takes a local 24-hour time, and `for:` a positive whole number of minutes followed by `m`. |
 | An agenda time needs a start and a day | `for:` without `at:` is invalid; `at:` without `for:` means 30 minutes; both need a `myday:` date. |
 | An agenda time is written beside its day | The canonical line writes `at:` and `for:` straight after `myday:` and nowhere else. |
-| An agenda time is set on the desktop | The desktop editor writes and clears `at:` and `for:`; the phone only reads them. |
+| An agenda time is set on the desktop, or by the phone's quick add | The desktop editor writes and clears `at:` and `for:`. The phone sets one only when its quick add puts a task on today's My Day at a time the words name, and clears one only by moving the task to another day. |
 | A path is taken as written | `files:` takes a path, and the parser has no opinion about it. |
 | One attached place, and never a list | `files:` appears at most once; the last one on the line wins. |
 | A local id bridges an unsaved batch | `id:` names an entry before it has a real `task_id`, so a sibling's `after:` can resolve. |
@@ -349,8 +349,12 @@ although neither is saved yet and so neither has a real `task_id`:
     at 30 minutes.
   - Writing `myday:` with the same date keeps the pair; any other date, or none,
     removes it.
-- **An agenda time is set on the desktop:** the phone never sets them. Moving a
-  task to tomorrow on the phone drops them, as any change to `myday:` does.
+- **An agenda time is set on the desktop, or by the phone's quick add:** words
+  typed into Today's quick add that name a clock time, such as `call Sam at 3pm`,
+  add the task to today's My Day with that start and the default 30 minutes, per
+  `.devbook/domain/work/domain.task.md#agenda-time`. The phone edits no agenda
+  time on an existing task. Moving a task to tomorrow on the phone drops it, as
+  any change to `myday:` does.
 - **A path is taken as written:** separators, drive letters and spaces all
   survive. Nothing is checked against the disk. A path is meaningful on the
   machine that wrote it. An entry read elsewhere may name a place that is not

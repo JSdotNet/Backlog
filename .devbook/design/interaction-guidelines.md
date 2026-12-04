@@ -1089,7 +1089,7 @@ as takeovers, and a link or the Brain badge opens the Devbook the same way
 
 ```meta
 related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/events/features.md#events-on-the-phone"]
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_given_a_glyph_draws_it_above_its_word_hidden_so_the_word_stays_its_name, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_without_a_glyph_is_its_word_alone, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_shows_its_glyph_alone_and_is_still_named_by_its_word, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_is_lit_on_its_route_like_any_other, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_without_a_glyph_falls_back_to_its_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.StandupScreenTests.Every_tab_leads_with_its_glyph_and_stand_up_wears_the_target, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_shows_once_the_phone_holds_a_notification, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_is_lit_on_the_notifications_screen_and_its_details, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_shows_last_once_the_phone_holds_an_event, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_follows_notifications_when_both_are_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_bar_holds_six_tabs_when_stand_up_notifications_and_events_are_all_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_journal_tab_follows_inbox_and_opens_on_today]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_given_a_glyph_draws_it_above_its_word_hidden_so_the_word_stays_its_name, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.A_tab_without_a_glyph_is_its_word_alone, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_shows_its_glyph_alone_and_is_still_named_by_its_word, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_is_lit_on_its_route_like_any_other, unit:dotnet:Backlog.UI.Components.UnitTests.ShellTests.An_icon_only_tab_without_a_glyph_falls_back_to_its_word, unit:dotnet:Backlog.Mobile.UI.UnitTests.StandupScreenTests.Every_tab_leads_with_its_glyph_and_stand_up_wears_the_target, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_shows_once_the_phone_holds_a_notification, unit:dotnet:Backlog.Mobile.UI.UnitTests.NotificationScreenTests.The_tab_is_lit_on_the_notifications_screen_and_its_details, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_shows_last_once_the_phone_holds_an_event, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_tab_follows_notifications_when_both_are_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.The_bar_holds_five_tabs_when_stand_up_notifications_and_events_are_all_held, unit:dotnet:Backlog.Mobile.UI.UnitTests.ShellNavigationTests.A_paired_phone_opens_on_today_with_two_tabs_and_today_lit]
 ```
 
 The phone's shell has no header navigation. Its destinations are a row of tabs
@@ -1097,14 +1097,12 @@ along the bottom, where a thumb already is:
 
 - **Today**
 - **Inbox**
-- **Journal**, on every paired phone, opening on today's journal
-  (`.devbook/domain/inbox/features.md#journal-on-the-phone`)
 - **Notifications**, once the phone holds a notification, icon-only
 - **Stand-up**, once a desktop has sent the stand-up
 - **Events**, once the phone holds a knowledge event
 
-The phone has no Notes tab. Notes and meetings are listed in the Inbox, per
-`#phone-inbox`.
+The phone has no Notes or Journal tab. Notes, meetings and today's journal are
+in the Inbox, per `#phone-inbox`.
 
 Each is a route of its own, so the bar is a nav of links, not a tablist. The tabs
 are the phone's views, so they lead with a glyph as the desktop's views do
@@ -1115,7 +1113,8 @@ are the phone's views, so they lead with a glyph as the desktop's views do
 | Five at most | The bar MUST hold no more than five tabs. A sixth destination goes to the app bar or into a page. |
 | Every word whole | Each shown word MUST fit its column whole at `font-size-sm`, in the lit tab's weight, on a 360px screen. |
 | Every tab or none | Each tab MUST lead with a decorative glyph, or none may. |
-| Glyph above the word | The glyph sits above the tab's word, at `icon-md` (20px), in the word's ink. |
+| Glyph above the word | The glyph of a worded tab sits above its word, at `icon-md` (20px), in the word's ink. |
+| The bell fills its column | The icon-only tab's glyph MUST be drawn at `icon-lg` (32px), centred in the height its siblings' glyph and word take together. |
 | The word is the name | The glyph MUST be hidden from assistive technology, so each tab is announced by its word. |
 | Icon-only keeps its name | A tab that shows its glyph alone MUST keep its word as a visually hidden name and as its tooltip. |
 | The target holds | Every tab stays at least 48px tall with its glyph, past the 44px minimum in `accessibility.md#target-sizes-and-text`. |
@@ -1123,11 +1122,8 @@ are the phone's views, so they lead with a glyph as the desktop's views do
 
 - **Five at most:** Material 3's navigation bar and Apple's tab bar both stop at
   five. At 360px five tabs leave each word 68px, and six leave 56px, where
-  Stand-up no longer fits. Since Journal joined the bar, a phone that holds a
-  stand-up, a notification and an event draws six: Today, Inbox, Journal,
-  Notifications, Stand-up and Events. That breaks this rule and is a known gap
-  until two destinations merge or one moves to the app bar; the ellipsis in
-  `app.css` cuts Stand-up meanwhile. Any two of the three draw five.
+  Stand-up no longer fits. A phone that holds a stand-up, a notification and an
+  event draws all five: Today, Inbox, Notifications, Stand-up and Events.
 - **Every word whole:** a word MUST NOT be shortened or set smaller to fit, because
   `font-size-sm` is the floor. Notifications fits no column of a bar of more than
   four tabs, which is why its tab is icon-only. The ellipsis in `app.css` stays as
@@ -1135,16 +1131,14 @@ are the phone's views, so they lead with a glyph as the desktop's views do
   no layout may rely on it.
 - **Every tab or none:** one tab with a picture beside tabs without reads as the
   one that is different. The glyphs are a sun for Today (the My Day glyph), an
-  inbox tray for Inbox, a scroll (Lucide `scroll-text`) for Journal and a target
-  (Lucide `target`) for Stand-up. Notifications
+  inbox tray for Inbox and a target (Lucide `target`) for Stand-up. Notifications
   takes a bell (Lucide `bell`) and Events a calendar (Lucide `calendar`). Stand-up
   and Notifications match the desktop's Goals and Notifications options.
 - **Glyph above the word:** the lit tab's glyph lights with its word. The word
   stays, because a glyph alone is not a name. See
   `accessibility.md#iconography-accessibility`.
 - **Icon-only keeps its name:**
-  - Notifications is the one icon-only tab. Its bell sits on the line of its
-    siblings' glyphs, not centred in the tab, so the glyph row reads straight.
+  - Notifications is the one icon-only tab.
   - Its word stays in the link as visually hidden text, so the tab is announced
     and found as **Notifications**, as `accessibility.md#iconography-accessibility`
     asks of every icon-only control. A long press or hover shows it as the tooltip.
@@ -1152,66 +1146,95 @@ are the phone's views, so they lead with a glyph as the desktop's views do
     It is lit on the notification list and on any notification's detail.
   - The library's `NavItem` marks it `IconOnly`. Without a glyph the flag falls
     back to the word.
+- **The bell fills its column:** with no word under it, a 20px bell would leave
+  its column half empty beside tabs whose glyph and word stand 20px plus a line.
+  At 32px it fills the column as they fill theirs, and it stays shorter than
+  them, so it never sets the bar's height.
 
-Review surface: storybook → *App shell* → **Tab bar with glyphs**, which shows the
-five-tab maximum, and **Tab bar with an icon-only tab**, which shows Notifications.
+Review surface: storybook → *App shell* → **Tab bar with glyphs**, which draws four
+worded tabs (Today, Inbox, Stand-up and Events), and **Tab bar with an icon-only
+tab**, which draws all five with Notifications.
 
 ## Phone Inbox
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#phone-tab-bar", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#task-rows", ".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/inbox/features.md"]
+related: [".devbook/design/interaction-guidelines.md#phone-tab-bar", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#task-rows", ".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/domain/inbox/features.md", ".devbook/domain/inbox/features.md#journal-on-the-phone", ".devbook/domain/inbox/features.md#notes-on-the-phone"]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.The_header_is_the_date_line_and_the_field_shows_the_time_now_and_names_its_controls, unit:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Today_s_lines_are_read_only_newest_first_and_carry_their_marks, unit:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.The_journal_chip_narrows_the_stream_to_today_s_lines, unit:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Earlier_days_waiting_captures_fold_into_a_tray_that_presses_captures, unit:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.The_kind_chips_are_one_group_with_exactly_one_pressed_and_one_tab_stop, unit:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.Captures_notes_and_meetings_share_one_list_each_marked_with_its_kind, unit:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.There_is_no_add_bar_and_the_journal_field_offers_the_editor, unit:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.Expand_opens_the_editor_as_a_new_journal_entry_carrying_the_typed_words, unit:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.A_new_meeting_address_opens_a_meeting_with_its_recording_running_and_the_inbox_lists_it]
 ```
 
 ```text
-[ All | Captures | Notes | Meetings ]
-[   (n) Note        ][   (m) Meeting     ]   <- half the row each
- (c) Buy filters          <- kind mark leads every row
+ Friday 4 December                              (refresh)
+[ 14:05  What's happening?__________  (expand) ]
+[        ____________________________ (dictate)]   <- journal field
+[        ____________________________   (^)    ]
+[ All | Journal | Captures | Notes | Meetings ]
+[ 2 from earlier days waiting for the desktop ]     <- tray, on All only
+ 13:40  Called the plumber                          <- journal line, inert
+ (c) Buy filters                                    <- kind mark leads every row
  (n) Release plan
  (m) Weekly sync
-   Note    -> notes/new                (empty editor, title typed there)
-   Meeting -> notes/new?kind=meeting   (already recording)
+   expand  -> notes/new                (editor, Journal type, the typed words)
+   notes/new?kind=meeting              (a meeting already recording)
 ```
 
-The phone Inbox is one list of every Inbox Item the phone holds. It shows the
-captures this phone made and the synced notes and meetings. Each row's kind is
-its Content Kind, and the screen shows the kind's name. Triage stays on the
-desktop.
+The phone Inbox is today's stream of every Inbox Item the phone holds: today's
+journal lines, today's captures this phone made, and the synced notes and
+meetings that changed today, newest first. Each row's kind is its Content Kind,
+and the screen shows the kind's name. Triage stays on the desktop.
 
 | Rule | Requirement |
 |---|---|
-| One filter, fused | The kind filter MUST be one fused group of four chips: All, Captures, Notes, Meetings. |
+| The date heads the page | The header MUST be the date line alone, with the refresh control; sync state shows once, in the app bar. |
+| One field, for the journal | The page MUST hold one text field, today's journal field, under the date: the time now in front of it, and dictate, expand and send (↑) beside it. |
+| Enter sends a line | Enter MUST send the line, stamped with the time now, into today's journal; Shift+Enter starts a new line. |
+| Expand opens the editor | The field's expand control MUST open the note editor as a new entry of the Journal type, carrying the words typed so far. |
+| Bare field tools | The field's tools, and Today's quick-add tools, MUST be bare icons: no ring and no fill, the pressed one in `color-primary`. Only send keeps its fill. |
+| One filter, fused | The kind filter MUST be one fused group of five chips: All, Journal, Captures, Notes, Meetings. |
 | Exactly one on | Exactly one chip is pressed; All is the default. |
-| Every row is marked | Every row MUST lead its metadata line with its kind mark, on every filter. |
-| Two buttons, no menu | The page MUST offer **Note** and **Meeting** as two standalone buttons side by side, each half the row, and no `+` or menu. |
-| The title is typed in the editor | The Inbox MUST hold no text field: a note's or meeting's title is typed in the editor the button opens. |
-| Captures come from elsewhere | A capture comes from a share from another app, the launcher's **Capture** shortcut or Today's capture link, never from the Inbox page. |
-| A meeting starts recording | **Meeting** MUST open a new meeting that is already recording. |
+| Every row is marked | Every capture, note and meeting row MUST lead its metadata line with its kind mark, on every filter. |
+| Journal lines are inert | A journal line MUST show its time, its words and the marks it carries, and offer nothing to press. |
+| Earlier captures fold into a tray | On All only, the captures of earlier days the desktop has not taken in MUST fold into one tray row above the stream; a tap on it presses Captures. |
+| No add buttons | The page MUST offer no **Note** or **Meeting** button, no `+` and no menu. |
+| Captures come from elsewhere | A capture comes from a share from another app, the launcher's **Capture** shortcut, Focus, or the editor's Capture type, never from a button on the Inbox. |
+| A meeting starts recording | `notes/new?kind=meeting` MUST open a new meeting that is already recording; in the editor, a meeting records from its **Record** tool. |
 | `/notes` is the Notes filter | The `/notes` route MUST open the Inbox with the Notes chip pressed. |
 | Back closes the sheet | With a sheet or dialog open, Android Back MUST close it and leave the page where it is. |
 
+- **One field, for the journal:** a line jotted down is the commonest thing
+  done on the phone, so it gets the field and the top of the page. Which of the
+  other kinds a thought becomes is chosen in the editor, not by a button here.
+- **Enter sends a line:** the line is written on the phone first and heads the
+  stream at once. Unsent words wait while another tab is open, for today only.
+  The Journal widget opens the page with the focus in the field.
+- **Expand opens the editor:** the editor's type switch turns the words into a
+  capture, a note or a meeting instead, per
+  `.devbook/domain/inbox/features.md#notes-on-the-phone`.
+- **Bare field tools:** a ring or fill on each tool would draw four buttons
+  around three lines of text, and the field would read as a toolbar. Each tool
+  keeps the 44px target and its name, per
+  `accessibility.md#target-sizes-and-text`. Send keeps `color-primary` as its
+  fill because it is the field's one commit.
 - **One filter, fused:** the chips are one set, drawn as the desktop's view
   switch is, per `#group-shape-says-cardinality`. The group is one
   `role="group"` named "Kind" and one tab stop, moved by the arrows as
   `accessibility.md#roving-button-groups` says. Each chip carries
   `aria-pressed` and keeps the 44px target.
-- **Exactly one on:** a press on the pressed chip leaves it on. The four do not
-  combine, so the Ctrl rule of the header's scope chips does not apply.
+- **Exactly one on:** a press on the pressed chip leaves it on. The five do not
+  combine, so the Ctrl rule of the header's scope chips does not apply. The
+  Journal chip narrows the stream to today's lines. The Captures, Notes and
+  Meetings chips list every item of their kind, not today's alone.
 - **Every row is marked:** the mark follows `#task-rows`. The glyph stands
   alone, and its word is the tooltip and a visually-hidden span. A mark
   that showed only on All would leave the reader unsure what a filtered list holds.
-- **Two buttons, no menu:** a note and a meeting are each one tap away, on
-  targets half the row wide, rather than a small `+` and a menu of two. The
-  pair is one `role="group"` named "New", drawn loose per
-  `#group-shape-says-cardinality`, since neither is a state. Each leads with
-  its kind's glyph, hidden from assistive technology, so it is announced by
-  its word.
-- **The title is typed in the editor:** a one-line field beside the buttons
-  would ask which of three things a line becomes. Note opens `notes/new` and
-  Meeting `notes/new?kind=meeting`.
-- **Captures come from elsewhere:** the Inbox lists captures but does not make
-  them; the capture sheet and a share are where a thought is set down.
-- **A meeting starts recording:** the person meets the recording controls at
-  once and does not press record a second time.
+- **Journal lines are inert:** a line is marked as a task or a life line on the
+  desktop, which owns the journal; the phone only writes it.
+- **Earlier captures fold into a tray:** an old capture still on its way is not
+  today's news, and mixing it into the stream would bury today. The tray names
+  how many wait and their titles on one row.
+- **Captures come from elsewhere:** the capture sheet, a share and the editor's
+  Capture type are where a thought is set down for triage; the Inbox lists it.
+- **A meeting starts recording:** opened by its address, the person meets the
+  recording controls at once and does not press record a second time.
 - **Back closes the sheet:** a sheet or dialog opens without a navigation, so
   the history does not know it is there. Back is offered to the topmost open
   layer first, which takes it as Escape; with nothing open, Back walks the

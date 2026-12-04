@@ -184,7 +184,7 @@ sequenceDiagram
 related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/tech/cloud.md#gpt-4o-transcribe"]
 ```
 
-A meeting is an Inbox item of content kind `meeting`: the phone's Inbox **+** menu opens a new one already recording. Its recording reaches the desktop as one more of its files, and the desktop turns it into text in its body. A note that is given a recording later stays a note and is transcribed the same way. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0048 decides the recording, local ADR 0049 the transcription; both are built.
+A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files, and the desktop turns it into text in its body. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0048 decides the recording, local ADR 0049 the transcription; both are built.
 
 ```mermaid
 sequenceDiagram
@@ -271,8 +271,8 @@ sequenceDiagram
     participant Outbox as SQLite Outbox
     participant Sync as Sync Service
 
-    ME->>Tasks: Add "Buy a charger"
-    Tasks->>Outbox: INSERT outbox (id v7, kind=task, TaskChange with InMyDayOn=today)
+    ME->>Tasks: Add "Call Kim at 3pm"
+    Tasks->>Outbox: INSERT outbox (id v7, kind=task, TaskChange with InMyDayOn=today, AgendaAt 15:00)
     Tasks->>View: UPSERT row (server stamp 0)
     Tasks-->>ME: In My Day at once, marked waiting
 
@@ -321,9 +321,9 @@ sequenceDiagram
 - **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0032).
 - **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0073 §10), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
 - **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
-- **Other rows group by agenda time** against the phone's clock into Now, Agenda and Anytime today (`.devbook/domain/work/features.md#my-day`); a carried row has none and sits in Anytime today.
+- **Other rows are one open list.** Timed tasks come first by agenda start, then the untimed in My Day order, with Done today below (`.devbook/domain/work/features.md#my-day`). A carried row has no agenda time and sits with the untimed.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
-- **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0005).
+- **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. When the words name a clock time ("Call Kim at 3pm"), quick add takes it out of the title and sets `AgendaAt` to it and `AgendaMinutes` to 30 ([Agenda time](../domain/work/domain.task.md#agenda-time)). It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0005).
 - **At once, then replaced.** The `task_view` row is written at queue time with server stamp 0, marked waiting. The pull after delivery brings back the replica's copy, which replaces it.
 - **An edit is a whole document.** The later `UpdatedAt` wins whole (ADR 0005), so the phone cannot send one field. It takes the row from `task_view`, applies the edit, stamps `UpdatedAt` now and queues the whole `TaskChange` as kind `task`. If the phone's clock is behind the row's stamp, the edit is stamped one millisecond past it. An edit that changes nothing queues nothing. The edits are:
   - Done, which ticks as the desktop's checkbox does;
@@ -601,14 +601,14 @@ ADR 0050 records the decision. The scenario is built.
 ```mermaid
 sequenceDiagram
     actor ME
-    participant Phone as Phone (note page)
+    participant Phone as Phone (event page)
     participant Outbox as SQLite Outbox
     participant Sync as Sync Service
     participant Merge as Desktop task sync<br/>(TaskFeedMerge)
     participant Events as Events<br/>(IEventAttachmentRequests)
     participant Worker as KnowledgeEventSyncWorker
 
-    ME->>Phone: Attach the note to an event
+    ME->>Phone: Pick a note or meeting the event does not list, Attach
     Phone->>Outbox: Entry (kind=event-attachment-request: event id, note id, note title)
     Outbox->>+Sync: POST /api/sync/tasks (same request id each attempt)
     Sync-->>-Outbox: 200, entry deleted
@@ -623,12 +623,16 @@ sequenceDiagram
     Merge->>Sync: Next task push: the request's tombstone
     Worker->>Sync: POST /api/sync/knowledge-events (the changed event)
     Phone->>Sync: GET /api/sync/knowledge-events?since=cursor
-    Phone-->>ME: The note reads attached to the event
+    Phone-->>ME: The event lists the note, and the note reads "Attached to" it
 ```
 
-- **No document answers the request.** The note reads attached once the pulled
-  event carries its Talk Note Link. Until then the note's Event section shows the
-  outbox state of the request.
+- **The event page starts it.** It offers the notes and meetings the phone holds
+  that the event does not list yet. A skipped event offers none, and the note
+  page only shows where it stands.
+- **No document answers the request.** The event lists the note once the pulled
+  event carries its Talk Note Link. Until then the event page and the note's
+  Event section both show the outbox state of the request: waiting, parked,
+  refused or sent. A note waiting or sent is not offered again.
 - **Every answer but one retires the request.** Attached, already attached and
   incomplete each queue a tombstone, so a second desktop or a second tap links
   nothing twice.

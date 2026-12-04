@@ -909,16 +909,28 @@ The system SHALL show a Brain note linked to an event on the phone by its title 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.Attaching_a_note_queues_one_request_waits_then_reads_attached_once_the_desktop_links_it, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_from_the_phone_goes_to_events_and_its_tombstone_waits_for_the_push, integration:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_attaches_a_talk_note_the_phone_asked_for_while_the_events_area_is_on, integration:dotnet:Backlog.Modules.Events.UnitTests.EventAttachmentRequestsTests.Attached_twice_the_event_holds_one_link_and_is_not_saved_again, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_met_while_the_events_area_is_off_is_applied_once_the_area_is_on_again, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_held_while_the_events_area_is_off_survives_a_restart_and_is_applied_once_the_area_is_on, integration:dotnet:Backlog.Modules.Events.UnitTests.EventAttachmentRequestsTests.A_request_for_a_removed_event_is_retired_unapplied, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_for_a_removed_event_is_retired_unapplied]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.Attaching_a_note_from_its_event_queues_one_request_waits_then_lists_it_once_the_desktop_links_it, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_note_waiting_or_sent_is_not_offered_again_and_its_notice_survives_a_revisit, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_skipped_event_offers_no_note_to_attach, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_note_attached_to_two_events_shows_each_request_on_its_own_event, integration:dotnet:Backlog.Mobile.UI.UnitTests.EventScreenTests.A_request_the_outbox_parked_says_why_on_the_event_and_goes_on_a_tap, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_from_the_phone_goes_to_events_and_its_tombstone_waits_for_the_push, integration:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_attaches_a_talk_note_the_phone_asked_for_while_the_events_area_is_on, integration:dotnet:Backlog.Modules.Events.UnitTests.EventAttachmentRequestsTests.Attached_twice_the_event_holds_one_link_and_is_not_saved_again, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_met_while_the_events_area_is_off_is_applied_once_the_area_is_on_again, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_held_while_the_events_area_is_off_survives_a_restart_and_is_applied_once_the_area_is_on, integration:dotnet:Backlog.Modules.Events.UnitTests.EventAttachmentRequestsTests.A_request_for_a_removed_event_is_retired_unapplied, integration:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.EventAttachmentRequestSyncTests.A_request_for_a_removed_event_is_retired_unapplied]
 ```
 
-The system SHALL attach a Talk note chosen on the phone to the event once one of the person's desktops applies the request.
+The system SHALL attach a Talk note chosen on an event's page on the phone to that event once one of the person's desktops applies the request.
 
 #### Scenario: A note from the keynote
 
 - **Given** a Going event and a Talk note "Keynote" in the phone Inbox
-- **When** the person attaches the note to the event and a desktop syncs
+- **When** the person opens the event on the phone, attaches "Keynote" and a desktop syncs
 - **Then** the event links "Keynote" on every device
+
+#### Scenario: Not offered twice
+
+- **Given** the person attached "Keynote" from the event's page and the request is waiting or sent
+- **When** the person comes back to the event
+- **Then** the page does not offer "Keynote" again and still says where its request stands
+
+#### Scenario: A skipped event
+
+- **Given** a Skipped event and a Talk note "Keynote" on the phone
+- **When** the person opens the event on the phone
+- **Then** the page offers no note to attach
 
 #### Scenario: Attached twice
 
@@ -952,7 +964,7 @@ The system SHALL show no Events screen on the phone while the `events` flag a de
 
 - **Given** a phone that holds events and shows the Events tab
 - **When** the person turns the `events` flag off on a desktop, and the phone syncs
-- **Then** the Events tab and the Talk note's event section leave the phone, and the events stay stored
+- **Then** the Events tab and the event pages leave the phone, and the events stay stored
 
 #### Scenario: The latest switch wins
 

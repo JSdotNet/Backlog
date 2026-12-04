@@ -37,16 +37,20 @@ related: [.devbook/domain/capture/requirements.md#one-tap-entry]
 
 Rapid title + body capture with optional tags and source context.
 
-On the phone, one tap on the capture button opens the capture sheet at
-`/capture`: a sheet up from the bottom edge, over the screen it was opened from.
-It asks where the thought goes, and the hint over the text field, the field's
+On the phone, the capture sheet opens at `/capture` from the launcher's
+**Capture** shortcut and from Focus: a sheet up from the bottom edge, over the
+screen it was opened from. The address names that screen as `capture?from=…`,
+and Today when it names none. In
+the app, the editor's Capture type
+([Notes on the phone](../inbox/features.md#notes-on-the-phone)) makes a capture.
+The sheet asks where the thought goes, and the hint over the text field, the field's
 prompt and the one save button follow the choice:
 
 | Destination | Save button | Line after a save | Dictation and photos | What a save creates |
 | --- | --- | --- | --- | --- |
 | **Inbox** (the default) | `Add to inbox` | `Added to inbox — capture another` | both | An ordinary capture, the same one a share from another app sends. |
 | **Note** | `Save note` | `Note saved — capture another` | both | A note the phone keeps and edits (see [Notes on the phone](../inbox/features.md#notes-on-the-phone)). |
-| **Today** | `Add to today` | `Added to today — capture another` | text only | A task picked for today, as My Day's add does (see [My Day](../work/features.md#my-day)). |
+| **Today** | `Add to today` | `Added to today — capture another` | text only | A task picked for today, with no agenda time (see [My Day](../work/features.md#my-day)). |
 
 [A save leaves the sheet open](requirements.md#requirement-a-save-leaves-the-sheet-open-for-the-next-thought),
 with the line from the table, so several thoughts in a row need no reopening. Opened from Focus, a save goes back
@@ -121,7 +125,7 @@ stateDiagram-v2
 ```
 
 Every capture is kept on the phone before it is sent, so a missing signal never
-loses one. It appears in the Inbox list at once, marked `Waiting`, and
+loses one. It appears in the Inbox at once, marked `Waiting`, and
 captures leave in the order they were made. A failed send is retried on its own a
 few times, with growing waits, before it reads `Waiting — tap to retry`. The
 status line says how many captures are waiting. A capture reads `Sent` the moment
@@ -131,8 +135,10 @@ even when that pull was asked before it landed, or fails.
 Resending after a lost answer delivers a capture once: the service answers with the
 capture it already holds.
 
-The Inbox tab says how many captures wait to be sorted, as `3 items to sort`,
-over a field that adds one more. Each row in its list shows:
+The Inbox tab shows today's captures in its stream, the earlier days' still
+waiting in one tray row above it, and every one of them on the Captures chip
+([Notes on the phone](../inbox/features.md#notes-on-the-phone)). Each capture
+row shows:
 
 - when the capture was made;
 - a glyph and a word for what kind of thing it is;
@@ -142,7 +148,7 @@ over a field that adds one more. Each row in its list shows:
 A tap opens the whole capture with its source, tags and person, in a sheet that
 edits or deletes it
 ([Edit and delete a capture on the phone](../inbox/features.md#edit-and-delete-a-capture-on-the-phone)).
-The list holds only this phone's captures, and each leaves it once the desktop
+The Inbox holds only this phone's captures, and each leaves it once the desktop
 decides it. The phone never triages, so a row offers no decide or dismiss action:
 see [Triage stays on the desktop](../inbox/features.md#triage-stays-on-the-desktop).
 The list refreshes on a pull down, on the refresh button and on returning to the
@@ -185,10 +191,12 @@ retried on its own. A note saved without a title is named after the first line o
 its body. With no body, it is "Photo · <date>" when a picture is attached, else the
 first file's name.
 
-While the phone holds a knowledge event, the note's page offers to attach the note to
-one: see Events' [Attach a Talk note](../events/features.md#attach-a-talk-note).
+A knowledge event's page on the phone attaches the note to that event: see
+Events' [Attach a Talk note](../events/features.md#attach-a-talk-note). The note
+itself only reads which events it is attached to, and where a request to attach
+it stands.
 
-A recording made in the note is one more of its files: see
+A recording made in a meeting is one more of its files: see
 [Meeting recording](#meeting-recording).
 
 ### Meeting recording
@@ -202,27 +210,28 @@ A meeting recorded on the phone, kept going with the screen off, and sent to the
 desktop as a file on its item. It uses the editor the [talk note](#talk-note)
 describes. It records on the Android phone only.
 
-A recording starts in one of two ways:
+Only a [Meeting](../inbox/domain.md#meeting), an item of kind `meeting`,
+records. A recording starts in one of two ways:
 
-- **Meeting** in the phone Inbox's **+** menu opens a new
-  [Meeting](../inbox/domain.md#meeting), an item of kind `meeting`, already
+- **Record** on the editor's Meeting type, which makes the meeting when it is
+  new ([Notes on the phone](../inbox/features.md#notes-on-the-phone)).
+- The address `/notes/new?kind=meeting`, which opens a new meeting already
   recording.
-- **Record** in an open [note](../inbox/domain.md#note) adds a recording to it,
-  the way a slide photo is added. The note stays of kind `note`.
 
-**Record** sits in the note editor's toolbar beside **Dictate** and **Photo**.
-The first press asks for the microphone, and on Android 13 and later for
+**Record** sits in the editor's toolbar beside **Dictate** and **Photo**, on the
+Meeting type only. A note keeps its type once it exists, so a note is never
+recorded into. The first press asks for the microphone, and on Android 13 and later for
 notifications. While it records, two places show the timer with **Pause** and
 **Stop**:
 
-- a recording bar in the note;
+- a recording bar in the meeting;
 - an ongoing notification, which keeps the recording going with the phone in a
   pocket.
 
-Typing and photos keep working while it records, and land on the same note.
-**Stop** attaches the file to the note as "Recording · <duration>", with its type
+Typing and photos keep working while it records, and land on the same meeting.
+**Stop** attaches the file to the meeting as "Recording · <duration>", with its type
 and size, and it plays back in place. Cloud sync takes AAC audio as a note file
-beside pictures, PDFs, text and Office files. The note then syncs as it does today, the
+beside pictures, PDFs, text and Office files. The meeting then syncs as a note does, the
 file first; the desktop's Inbox item shows it with a player.
 
 There is no consent prompt. The ongoing notification and Android's own

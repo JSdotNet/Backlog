@@ -20,33 +20,42 @@ related: [.devbook/domain/work/features.md#my-day, .devbook/domain/work/context.
 
 > A carried task is defined under [My Day](domain.md#my-day).
 
-### Requirement: Today places each task by its agenda time
+### Requirement: Today is one open list
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.My_Day_is_one_open_list_timed_by_start_then_untimed_with_done_below, integration:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.The_screen_names_the_day_and_with_nothing_picked_still_offers_the_add_field]
 ```
 
-The phone's Today SHALL show today's open My Day task whose block contains the current time as the Now card, other open timed tasks with their blocks under Agenda, and untimed ones under Anytime today.
+The phone's Today SHALL show today's open My Day tasks as one list with no headings, the timed ones first by their start, each with its block, then the untimed ones in My Day order, with the tasks ticked off today under Done today below it.
 
 #### Scenario: Two timed tasks and untimed ones
 
-- **Given** the desktop gave two tasks in today's My Day the blocks 10:00–12:00 and 12:15–12:45, the first has the steps "Step one", "Step two" and "Step three" with none ticked off, other tasks in today's My Day have no agenda time, and it is 10:30
+- **Given** the desktop gave two tasks in today's My Day the blocks 12:15–12:45 and 10:00–12:00, other tasks in today's My Day have no agenda time, and it is 10:30
 - **When** the phone opens Today after its next pull
-- **Then** the Now card shows the first task reading "Now · until 12:00", "Step 1 of 3" and "Next: Step one", Agenda shows the second task with "12:15–12:45", and the untimed tasks are under Anytime today
+- **Then** the open list shows the 10:00–12:00 task, then the 12:15–12:45 task, then the untimed tasks in My Day order
+- **And** no card, Now, Agenda or Anytime heading shows
 
-### Requirement: Between blocks the card shows the next block
+### Requirement: Quick add reads a time in the words
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.Enter_adds_the_words_as_a_task_for_today_at_the_time_they_name_and_clears_the_field, integration:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.Words_with_no_time_add_an_untimed_task_and_blank_words_or_other_keys_add_nothing, unit:dotnet:Backlog.Mobile.UI.UnitTests.QuickAddTextTests.Each_accepted_time_form_gives_its_start, unit:dotnet:Backlog.Mobile.UI.UnitTests.QuickAddTextTests.A_day_word_stays_in_the_title_and_the_time_is_for_today, unit:dotnet:Backlog.Mobile.UI.UnitTests.QuickAddTextTests.A_time_with_nothing_else_is_kept_as_the_title_with_no_start, unit:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionTests.A_task_added_with_a_time_is_queued_with_todays_agenda_block]
 ```
 
-The phone's Today SHALL show the next open timed task to start as the card, labelled with its start time, when no open task's block contains the current time.
+Today's quick add SHALL add the words as a task in today's My Day and, when they name a clock time, take the time out of the title and give the task that start today as its agenda time, 30 minutes long.
 
-#### Scenario: The Now task is ticked off
+#### Scenario: A task with a time
 
-- **Given** Today shows the task of block 10:00–12:00 as the Now card, a task with the block 12:15–12:45 under Agenda, and it is 10:30
-- **When** the reader ticks the Now task off
-- **Then** the card shows the second task, reading "Next · 12:15"
+- **Given** Today open on the phone
+- **When** the reader types "Call Kim at 3pm" and presses Enter
+- **Then** today's My Day holds "Call Kim" with the block 15:00–15:30, the field is empty, and the desktop shows the block after it syncs
+
+#### Scenario: A day word and no time
+
+- **Given** Today open on the phone
+- **When** the reader types "Send the deck Friday" and presses Enter
+- **Then** today's My Day holds the untimed task "Send the deck Friday"
 
 ### Requirement: A tick on the phone is the desktop's tick
 
@@ -58,7 +67,7 @@ The system SHALL write a phone tick or untick on a task in today's My Day the wa
 
 #### Scenario: Ticking a task off
 
-- **Given** a task under Anytime today on the phone
+- **Given** an untimed task in Today's open list on the phone
 - **When** the reader ticks it off on the phone and the desktop syncs
 - **Then** the phone shows it under Done today and the desktop shows it ticked off under Completed
 
@@ -66,7 +75,7 @@ The system SHALL write a phone tick or untick on a task in today's My Day the wa
 
 - **Given** a task the reader ticked off on the phone today, shown under Done today
 - **When** the reader unticks it on the phone and the desktop syncs
-- **Then** the phone shows it under Anytime today again and the desktop shows it open and unticked, with the status the tick left it in
+- **Then** the phone shows it in Today's open list again and the desktop shows it open and unticked, with the status the tick left it in
 
 ### Requirement: A repeating task ticked on the phone gets one next occurrence
 
@@ -180,7 +189,7 @@ With Clear My Day overnight off, the system SHALL keep an unfinished task picked
 
 - **Given** Clear My Day overnight is off and an open task was picked for yesterday
 - **When** the desktop opens the Tasks pane and the phone opens Today after its next pull
-- **Then** the desktop counts the task in My Day and shows it under the My Day filter, and the phone shows it under Anytime today
+- **Then** the desktop counts the task in My Day and shows it under the My Day filter, and the phone shows it in Today's open list, untimed
 
 #### Scenario: The same task with the switch on
 
@@ -246,7 +255,7 @@ The system SHALL show no agenda time for a carried task, on the desktop or the p
 
 - **Given** Clear My Day overnight is off and an open task was picked for yesterday with the block 10:00–11:00
 - **When** the phone opens Today and the desktop shows the task's row and detail pane
-- **Then** the phone shows the task under Anytime today without a block and offers no Focus, and the desktop row shows no block and the detail pane shows no agenda control
+- **Then** the phone shows the task in Today's open list, untimed and without a block, and offers no Focus, and the desktop row shows no block and the detail pane shows no agenda control
 
 ### Requirement: A change to the switch reaches every paired device
 
@@ -352,16 +361,16 @@ The desktop's My Day SHALL show a plan in it with its progress and run state and
 ```meta
 type: requirement
 related: [.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push]
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_plan_on_today_is_one_line_above_the_tasks_without_its_entries, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_day_with_only_a_plan_shows_the_plan_and_not_the_empty_state, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.The_run_state_reads_off_the_open_entries, unit:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.The_roadmap_plan_is_kept_with_its_page_and_puts_its_plans_on_Today]
+tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_plan_on_today_is_one_line_heading_the_open_list_without_its_entries, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayScreenTests.A_day_with_only_a_plan_shows_the_plan_and_not_the_empty_state, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.The_run_state_reads_off_the_open_entries, unit:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.The_roadmap_plan_is_kept_with_its_page_and_puts_its_plans_on_Today]
 ```
 
-The phone's Today SHALL show each plan in today's My Day as one line above the task groups, with its name, its entries done of its total and its run state, without its entries.
+The phone's Today SHALL show each plan in today's My Day as one line heading the open list, with its name, its entries done of its total and its run state, without its entries.
 
 #### Scenario: A plan and tasks on Today
 
 - **Given** the plan `+zero-trust-auth` and three tasks are in today's My Day
 - **When** the phone opens Today after its next pull
-- **Then** Today shows the plan as one line and none of its entries, and the tasks in their groups
+- **Then** Today shows the plan as one line and none of its entries, and the tasks below it
 
 #### Scenario: Only a plan on Today
 
