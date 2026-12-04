@@ -48,10 +48,10 @@ public sealed class InboxItemTests
         Assert.Equal(RoutingDomain.Tasks, item.Routing.Domain);
         Assert.Equal(Later, item.Routing.RoutedAt);
 
-        var refused = Assert.Throws<InvalidInboxTransitionException>(
-            () => item.RouteToBacklog([Guid.CreateVersion7()], [], Later.AddMinutes(1)));
+        var refused = item.RouteToBacklog([Guid.CreateVersion7()], [], Later.AddMinutes(1));
 
-        Assert.Equal(InboxStatus.Triaged, refused.From);
+        Assert.True(refused is Error { Code: "inbox.item.routed-once" });
+        Assert.Equal(InboxStatus.Triaged, item.Status);
         Assert.Equal([first], item.Routing.TaskIds);
     }
 
@@ -90,7 +90,7 @@ public sealed class InboxItemTests
         var item = Items.Manual();
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
 
-        Assert.Throws<InvalidInboxTransitionException>(() => item.Archive(Later));
+        Assert.True(item.Archive(Later) is Error { Code: "inbox.item.routed-item-never-archived" });
 
         Assert.Equal(InboxStatus.Triaged, item.Status);
     }
@@ -101,8 +101,7 @@ public sealed class InboxItemTests
         var item = Items.Manual();
         item.Archive(Items.Noon);
 
-        Assert.Throws<InvalidInboxTransitionException>(
-            () => item.RouteToBacklog([Guid.CreateVersion7()], [], Later));
+        Assert.True(item.RouteToBacklog([Guid.CreateVersion7()], [], Later) is Error { Code: "inbox.item.archived-item-never-routed" });
 
         Assert.False(item.IsRouted);
     }
@@ -112,8 +111,8 @@ public sealed class InboxItemTests
     {
         var item = Items.Manual();
 
-        Assert.Throws<ArgumentException>(
-            () => item.SetTags([new InboxTag("deploy", false), new InboxTag("@bob", false)]));
+        Assert.True(item.SetTags([new InboxTag("deploy", false), new InboxTag("@bob", false)])
+            is Error { Code: "inbox.item.person-is-never-a-tag" });
 
         Assert.Empty(item.Tags);
     }
@@ -130,7 +129,7 @@ public sealed class InboxItemTests
     {
         var item = Items.Manual();
 
-        Assert.Throws<ArgumentException>(() => item.SetTags([new InboxTag(name, false)]));
+        Assert.True(item.SetTags([new InboxTag(name, false)]) is Error { Code: "inbox.item.person-is-never-a-tag" });
 
         Assert.Empty(item.Tags);
     }

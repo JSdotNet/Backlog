@@ -197,7 +197,7 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
 
                 // The repositories it went to, which are the panel's choice when the
                 // person made one — the routing records where the entries are.
-                item.RouteToBacklog(routed.TaskIds, repositories[item.Id], now);
+                item.RouteToBacklog(routed.TaskIds, repositories[item.Id], now).Expect("the route the batch checked");
 
                 try
                 {
@@ -273,13 +273,9 @@ public sealed partial class RouteBatchToBacklogCommandHandler(
                 continue;
             }
 
-            try
+            if (item.Archive(now, kept).AsInvalidTransition() is Error refused)
             {
-                item.Archive(now, kept);
-            }
-            catch (InvalidInboxTransitionException refused)
-            {
-                failed.Add((at, new InboxBatchFailureDto(item.Id, InboxErrors.InvalidTransition(refused.Message))));
+                failed.Add((at, new InboxBatchFailureDto(item.Id, refused)));
                 continue;
             }
 

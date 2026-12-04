@@ -41,7 +41,7 @@ public sealed class ReturnToInboxCommandHandler(
         if (item.Routing is not { } routing)
         {
             return Result.Failure(InboxErrors.InvalidTransition(
-                new InvalidInboxTransitionException(item.Status, "returned from the backlog").Message));
+                $"An item that is {item.Status.ToString().ToLowerInvariant()} cannot be returned from the backlog."));
         }
 
         // The entries taken back and the item reopened are one change set.
@@ -59,7 +59,7 @@ public sealed class ReturnToInboxCommandHandler(
             if (deleted is Error) return deleted;
         }
 
-        item.ReturnFromBacklog(clock.GetUtcNow());
+        item.ReturnFromBacklog(clock.GetUtcNow()).Expect("the return of a routed item");
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
         return Result.Success();
