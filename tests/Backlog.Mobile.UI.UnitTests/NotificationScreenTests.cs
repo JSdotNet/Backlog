@@ -59,7 +59,7 @@ public sealed class NotificationScreenTests
         var app = host.Open("");
 
         app.WaitForAssertion(() => Assert.Contains("Notifications", Tabs(app)));
-        Assert.Equal(["Today", "Inbox", "Journal", "Notifications"], Tabs(app));
+        Assert.Equal(["Today", "Inbox", "Notifications"], Tabs(app));
 
         var tab = app.Find("[data-testid='tab-bar-notifications']");
         Assert.Equal("notifications", tab.GetAttribute("href"));
@@ -67,6 +67,8 @@ public sealed class NotificationScreenTests
         Assert.Equal("Notifications", tab.QuerySelector(".sr-only")!.TextContent);
         Assert.Null(tab.QuerySelector(".tab-bar__label"));
         Assert.Equal("true", tab.QuerySelector(".tab-bar__icon .bell-icon")!.GetAttribute("aria-hidden"));
+        // With no word under it, the bell is drawn at icon-lg rather than its siblings' icon-md.
+        Assert.Equal("32", tab.QuerySelector(".tab-bar__icon .bell-icon")!.GetAttribute("width"));
 
         Assert.Empty(app.FindAll("[data-testid='app-notifications']"));
         Assert.Equal(
@@ -86,7 +88,7 @@ public sealed class NotificationScreenTests
         var app = host.Open("");
 
         app.WaitForAssertion(() => Assert.True(service.Pulls > 0));
-        Assert.Equal(["Today", "Inbox", "Journal"], Tabs(app));
+        Assert.Equal(["Today", "Inbox"], Tabs(app));
         Assert.Empty(app.FindAll("[data-testid='tab-bar-notifications']"));
     }
 

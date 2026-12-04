@@ -175,14 +175,28 @@ public sealed class NoteViewProjection : IDisposable
     /// files carry its id; a blank title is "Meeting · 7 Oct 2026", so the row has a
     /// name while nothing is typed yet.
     /// </summary>
-    public async Task<NoteViewRow> CreateMeetingAsync(string? title, CancellationToken cancellationToken = default)
+    public Task<NoteViewRow> CreateMeetingAsync(string? title, CancellationToken cancellationToken = default) =>
+        CreateMeetingAsync(title, body: null, attachments: null, cancellationToken);
+
+    /// <summary>
+    /// Creates a meeting as <see cref="CreateMeetingAsync(string?, CancellationToken)"/>
+    /// does, written with <paramref name="body"/> and <paramref name="attachments"/> in
+    /// the same write: the editor's Meeting type saves its words as one entry, so a
+    /// failure leaves no empty meeting behind to be made again on the retry.
+    /// </summary>
+    public async Task<NoteViewRow> CreateMeetingAsync(
+        string? title,
+        string? body,
+        IReadOnlyList<AttachmentMetadata>? attachments,
+        CancellationToken cancellationToken = default)
     {
         var named = string.IsNullOrWhiteSpace(title)
             ? string.Create(CultureInfo.InvariantCulture, $"Meeting · {DateOnly.FromDateTime(_clock.GetLocalNow().DateTime):d MMM yyyy}")
             : title.Trim();
-        var change = NewNote(Guid.CreateVersion7(), named, string.Empty, [], _clock.GetUtcNow(), NoteFold.MeetingKind);
+        var files = attachments ?? [];
+        var change = NewNote(Guid.CreateVersion7(), named, Clean(body), files, _clock.GetUtcNow(), NoteFold.MeetingKind);
 
-        var row = await WriteAsync(_ => (change, []), cancellationToken);
+        var row = await WriteAsync(_ => (change, [.. files.Select(file => file.Id)]), cancellationToken);
 
         return row!;
     }

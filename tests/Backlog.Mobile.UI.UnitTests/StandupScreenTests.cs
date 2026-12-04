@@ -21,7 +21,7 @@ public sealed class StandupScreenTests
         var app = host.Open("");
 
         app.WaitForAssertion(() => Assert.Equal(2, tasks.Pulls));
-        Assert.Equal(["Today", "Inbox", "Journal"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim()));
+        Assert.Equal(["Today", "Inbox"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim()));
     }
 
     [Fact]
@@ -32,9 +32,9 @@ public sealed class StandupScreenTests
         var app = host.Open("");
 
         app.WaitForAssertion(() => Assert.Equal(
-            ["Today", "Inbox", "Journal", "Stand-up"],
+            ["Today", "Inbox", "Stand-up"],
             app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim())));
-        Assert.Equal(["", "inbox", "journal", "standup"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.GetAttribute("href")));
+        Assert.Equal(["", "inbox", "standup"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.GetAttribute("href")));
     }
 
     /// <summary>
@@ -48,9 +48,9 @@ public sealed class StandupScreenTests
 
         var app = host.Open("");
 
-        app.WaitForAssertion(() => Assert.Equal(4, app.FindAll("[data-testid='tab-bar'] a").Count));
+        app.WaitForAssertion(() => Assert.Equal(3, app.FindAll("[data-testid='tab-bar'] a").Count));
         Assert.Equal(
-            ["sun-icon", "inbox-icon", "scroll-text-icon", "target-icon"],
+            ["sun-icon", "inbox-icon", "target-icon"],
             app.FindAll("[data-testid='tab-bar'] a .tab-bar__icon svg").Select(glyph => glyph.GetAttribute("class")));
         Assert.All(
             app.FindAll("[data-testid='tab-bar'] a .tab-bar__icon svg"),
@@ -64,13 +64,13 @@ public sealed class StandupScreenTests
         tasks.State = InboxServiceState.Unreachable;
         using var host = ShellHost.Paired(clock: Clock(), tasks: tasks);
         var app = host.Open("");
-        app.WaitForAssertion(() => Assert.True(tasks.Pulls == 0 && app.FindAll("[data-testid='tab-bar'] a").Count == 3));
+        app.WaitForAssertion(() => Assert.True(tasks.Pulls == 0 && app.FindAll("[data-testid='tab-bar'] a").Count == 2));
 
         tasks.State = InboxServiceState.Answering;
         await app.InvokeAsync(() => host.Service<Backlog.Mobile.UI.Services.AppLifecycle>().Resume());
 
         app.WaitForAssertion(() => Assert.Equal(
-            ["Today", "Inbox", "Journal", "Stand-up"],
+            ["Today", "Inbox", "Stand-up"],
             app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim())));
     }
 

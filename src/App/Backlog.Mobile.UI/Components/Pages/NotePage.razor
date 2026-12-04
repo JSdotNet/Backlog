@@ -7,6 +7,9 @@
 @using Backlog.Mobile.UI.Recordings
 @using Backlog.Mobile.UI.TalkNotes
 @inject NoteViewProjection Notes
+@inject NewEntrySave Entries
+@inject JournalDrafts Drafts
+@inject SharedContentCapture SharedCapture
 @inject EventViewProjection EventView
 @inject EventNoteAttachments EventAttachments
 @inject DeviceOutbox Outbox
@@ -56,12 +59,27 @@
     not stop it, the bar is back when the note opens again, and Stop attaches the
     file as "Recording · <duration>" through the note's own outbox path.
 
-    /notes/new?kind=meeting, the Inbox's Meeting button, opens a new meeting
+    /notes/new?kind=meeting opens a new meeting
     (.devbook/domain/inbox/domain.md#meeting): created at once and recorded into
-    straight away. A note recorded into later stays a note.
+    straight away.
+
+    Above the body a type switch says what the words become: Journal, Capture, Note
+    or Meeting. A new entry opens on Journal (or on the type ?kind= names); an item
+    already on the phone opens on its own type, and the switch only shows it. The
+    tools follow the type, offering only what this editor backs: Journal has
+    Dictate and Photo; Capture Dictate, Photo and Files; Note Dictate, Photo, Files
+    and the event picker; Meeting Record, Dictate, Photo and the event picker.
+    A Note or a Meeting saves itself as above, but choosing a type is not an edit:
+    the switch never saves, so the type stays free until the entry exists. A Journal line or a capture is one
+    act rather than a document, so it has no title and is not saved as it is typed:
+    its send tile writes it through NewEntrySave — a stamped line in today's journal,
+    or an Inbox capture — and returns to the Inbox. A new entry opened on Journal
+    carries the Inbox journal field's unsent words (JournalDrafts) and keeps them in
+    step until it is saved as something, so the Inbox's expand control hands the
+    typed text over and nothing is written twice.
 *@
 
-<PageTitle>@(string.IsNullOrWhiteSpace(_draft.Title) ? "Note" : _draft.Title)</PageTitle>
+<PageTitle>@(IsOneShot || string.IsNullOrWhiteSpace(_draft.Title) ? TypeLabel(_type) : _draft.Title)</PageTitle>
 
 @if (_missing)
 {
@@ -79,7 +97,21 @@ else
                 Body="@_draft.Body" BodyChanged="OnBodyChanged"
                 When="@When" State="_state" Waiting="@_waiting" OnBlur="FlushAsync"
                 BackHref="inbox" BackLabel="Inbox"
+                ShowTitle="@(!IsOneShot)" BodyLabel="@BodyLabel" BodyPlaceholder="@BodyPlaceholder"
                 CssClass="note-page" TestId="note-editor">
+        <AboveBody>
+            @* One choice, so one tab stop the arrows move. An item already on the phone
+               keeps its type: the switch says which, and the others are disabled. So
+               does one being created, whose type the create has already taken. *@
+            <ButtonGroup Radio="true" AriaLabel="Type" CssClass="note-page__types" TestId="note-type">
+                @foreach (var type in Types)
+                {
+                    <ToggleButton Pressed="@(_type == type)" PressedChanged="_ => ChooseType(type)"
+                                  Disabled="@(TypeLocked && _type != type)"
+                                  CssClass="note-page__type" TestId="@($"note-type-{Slug(type)}")">@TypeLabel(type)</ToggleButton>
+                }
+            </ButtonGroup>
+        </AboveBody>
         <Tools>
             @* One row of tiles pinned above the tab bar, each a glyph over a short
                word so five fit across 360px. A tile whose word is shorter than what
@@ -95,14 +127,17 @@ else
                           TestId="note-speech-toggle">
                 <MicIcon Size="20" />Dictate
             </ToggleButton>
-            @* One recording at a time, on any note: while one runs, its controls are
-               on its bar, and Record stays disabled everywhere. *@
-            <AppButton Disabled="@(_recordSupported != true || Recording.NoteId is not null)"
-                       Busy="_recordStarting" BusyLabel="Starting the recording"
-                       OnClick="RecordAsync" TestId="note-record">
-                <Icon><CircleDotIcon Size="20" /></Icon>
-                <ChildContent>Record</ChildContent>
-            </AppButton>
+            @* A meeting's own: one recording at a time, so while one runs its controls
+               are on its bar, and Record stays disabled everywhere. *@
+            @if (_type == NewEntryType.Meeting)
+            {
+                <AppButton Disabled="@(_recordSupported != true || Recording.NoteId is not null)"
+                           Busy="_recordStarting" BusyLabel="Starting the recording"
+                           OnClick="RecordAsync" TestId="note-record">
+                    <Icon><CircleDotIcon Size="20" /></Icon>
+                    <ChildContent>Record</ChildContent>
+                </AppButton>
+            }
             @if (_canTakePhoto)
             {
                 <AppButton Disabled="_picking" OnClick="() => PickAsync(Picker.TakePhotoAsync)"
@@ -116,11 +151,24 @@ else
                 <Icon><ImageIcon Size="20" /></Icon>
                 <ChildContent>Pictures</ChildContent>
             </AppButton>
-            <AppButton Disabled="_picking" OnClick="() => PickAsync(Picker.PickFilesAsync)"
-                       aria-label="Choose files" title="Choose files" TestId="note-choose-files">
-                <Icon><PaperclipIcon Size="20" /></Icon>
-                <ChildContent>Files</ChildContent>
-            </AppButton>
+            @if (_type is NewEntryType.Capture or NewEntryType.Note)
+            {
+                <AppButton Disabled="_picking" OnClick="() => PickAsync(Picker.PickFilesAsync)"
+                           aria-label="Choose files" title="Choose files" TestId="note-choose-files">
+                    <Icon><PaperclipIcon Size="20" /></Icon>
+                    <ChildContent>Files</ChildContent>
+                </AppButton>
+            }
+            @if (IsOneShot)
+            {
+                @* The one act a line or a capture has: written, then back to the Inbox. *@
+                <AppButton Variant="ButtonVariant.Primary" Disabled="@(_draft.Body.Trim().Length == 0)"
+                           Busy="_committing" BusyLabel="Sending"
+                           OnClick="CommitAsync" aria-label="@SendLabel" title="@SendLabel" TestId="note-send">
+                    <Icon><ChevronUpIcon Size="20" /></Icon>
+                    <ChildContent>@(_type == NewEntryType.Journal ? "Add" : "Send")</ChildContent>
+                </AppButton>
+            }
         </Tools>
         <ChildContent>
             @if (Picker is WebAttachmentPicker web)
@@ -165,7 +213,7 @@ else
                        Role="status" BaseClass="capture__notice" TestId="note-refused-notice" />
             }
 
-            @if (_row is not null && (_attachedTo.Count > 0 || _standing is not null || _eventChoices.Count > 0))
+            @if (_row is not null && _type is (NewEntryType.Note or NewEntryType.Meeting) && (_attachedTo.Count > 0 || _standing is not null || _eventChoices.Count > 0))
             {
                 <section class="note-page__event" aria-labelledby="note-event-title" data-testid="note-event">
                     <h2 class="note-page__event-title" id="note-event-title">Event</h2>
@@ -279,13 +327,71 @@ else
     [Parameter]
     public Guid? Id { get; set; }
 
-    /// <summary><c>meeting</c> on <c>/notes/new?kind=meeting</c>, the address of
-    /// the Inbox's Meeting button: the page opens a new meeting with its recording
-    /// already running (.devbook/domain/inbox/features.md#meetings).</summary>
+    /// <summary>The type a new entry opens on: <c>journal</c> (also the default),
+    /// <c>capture</c>, <c>note</c> or <c>meeting</c>. <c>meeting</c> opens a new meeting
+    /// with its recording already running (.devbook/domain/inbox/features.md#meetings).</summary>
     [SupplyParameterFromQuery(Name = "kind")]
     public string? Kind { get; set; }
 
+    /// <summary>The address of a new entry, on Journal.</summary>
+    public const string NewEntryRoute = "notes/new";
+
+    private static readonly NewEntryType[] Types = [NewEntryType.Journal, NewEntryType.Capture, NewEntryType.Note, NewEntryType.Meeting];
+
+    private NewEntryType _type = NewEntryType.Journal;
+
+    /// <summary>Set while a new entry's words are the Inbox journal field's unsent ones,
+    /// kept in step with them until the entry is saved as something.</summary>
+    private bool _carriesJournal;
+
+    private bool _committing;
+
+    /// <summary>Set while the first save is creating the item: the create has already
+    /// taken the type, so the switch is locked as it is once the item exists.</summary>
+    private bool _creating;
+
+    /// <summary>The type is the item's own once it exists or is being created.</summary>
+    private bool TypeLocked => _row is not null || _creating;
+
     private bool OpensNewMeeting => Id is null && string.Equals(Kind, NoteFold.MeetingKind, StringComparison.Ordinal);
+
+    /// <summary>A new Journal line or capture: one act, written by its send tile rather
+    /// than saved as it is typed.</summary>
+    private bool IsOneShot => _row is null && _type is (NewEntryType.Journal or NewEntryType.Capture);
+
+    private JournalDraft JournalDraft => Drafts.For(DateOnly.FromDateTime(Clock.GetLocalNow().DateTime));
+
+    private string SendLabel => _type == NewEntryType.Journal ? "Add to journal" : "Send to Inbox";
+
+    private string BodyLabel => _type switch
+    {
+        NewEntryType.Journal => "Journal line",
+        NewEntryType.Capture => "Capture",
+        NewEntryType.Meeting => "Meeting notes",
+        _ => "Note",
+    };
+
+    private string BodyPlaceholder => _type switch
+    {
+        NewEntryType.Journal => "What's happening?",
+        NewEntryType.Capture => "What's on your mind?",
+        _ => "Write — Markdown works",
+    };
+
+    private static string TypeLabel(NewEntryType type) => type.ToString();
+
+    private static string Slug(NewEntryType type) => type.ToString().ToLowerInvariant();
+
+    private static NewEntryType TypeOf(NoteViewRow row) =>
+        row.IsMeeting ? NewEntryType.Meeting : row.IsJournal ? NewEntryType.Journal : NewEntryType.Note;
+
+    private static NewEntryType TypeFrom(string? kind) => kind?.ToLowerInvariant() switch
+    {
+        "capture" => NewEntryType.Capture,
+        "note" => NewEntryType.Note,
+        NoteFold.MeetingKind => NewEntryType.Meeting,
+        _ => NewEntryType.Journal,
+    };
 
     private string? When => _row is { } row
         ? TimeZoneInfo.ConvertTime(row.UpdatedAt, Clock.LocalTimeZone).ToString("ddd d MMM · HH:mm", CultureInfo.InvariantCulture)
@@ -359,17 +465,28 @@ else
         _state = SaveState.Idle;
         _eventChoice = null;
         _sentTo = null;
+        _carriesJournal = false;
 
         if (Id is { } noteId)
         {
             if (Notes.Find(noteId) is { } row)
             {
                 Load(row);
+                _type = TypeOf(row);
                 _state = SaveState.Saved;
             }
             else
             {
                 _missing = true;
+            }
+        }
+        else
+        {
+            _type = TypeFrom(Kind);
+            if (_type == NewEntryType.Journal)
+            {
+                _draft.Body = JournalDraft.Text;
+                _carriesJournal = true;
             }
         }
 
@@ -429,7 +546,8 @@ else
             {
                 if (_row is null)
                 {
-                    var created = await Notes.CreateMeetingAsync(_draft.Title);
+                    BeginCreate();
+                    var created = await Notes.CreateMeetingAsync(_draft.Title, _draft.Body, attachments: null);
                     Load(created);
                     _state = SaveState.Saved;
                     RefreshWaiting();
@@ -439,6 +557,7 @@ else
             }
             finally
             {
+                _creating = false;
                 _saveGate.Release();
             }
 
@@ -655,13 +774,101 @@ else
     private void OnBodyChanged(string value)
     {
         _draft.Body = value ?? string.Empty;
+        KeepJournalDraft();
         ScheduleSave();
     }
 
+    /// <summary>Keeps the Inbox journal field's unsent words in step with a new entry
+    /// that carries them, so leaving unsaved hands them back to the field.</summary>
+    private void KeepJournalDraft()
+    {
+        if (_carriesJournal && _row is null) JournalDraft.Text = _draft.Body;
+    }
+
+    /// <summary>Locks the type switch for a create about to run, and draws it locked now:
+    /// a save set off by the timer is no event, so nothing else would until it lands.
+    /// Called under the save gate; its holder clears the flag when it lets go.</summary>
+    private void BeginCreate()
+    {
+        if (_row is not null) return;
+
+        _creating = true;
+        if (!_disposed) StateHasChanged();
+    }
+
+    /// <summary>The words were saved as something: the journal field no longer holds them.</summary>
+    private void ReleaseJournalDraft()
+    {
+        if (!_carriesJournal) return;
+
+        _carriesJournal = false;
+        JournalDraft.Text = string.Empty;
+    }
+
+    /// <summary>
+    /// Turns a new entry to another type. Words, files and title stay. Choosing is not
+    /// an edit, so it starts no save wait: a save would create the item and lock the
+    /// type mid-choice. A Note or a Meeting with something in it is only marked pending,
+    /// so the next edit saves it as usual and leaving or the background writes it as
+    /// the type it was left on; a line or a capture drops a pending save, since neither
+    /// is saved as it is typed.
+    /// </summary>
+    private void ChooseType(NewEntryType type)
+    {
+        if (TypeLocked || type == _type) return;
+
+        _type = type;
+        _error = null;
+        _debounce?.Dispose();
+        _debounce = null;
+        _dirty = !IsOneShot && _draft.HasContent;
+        _state = SaveState.Idle;
+    }
+
+    /// <summary>
+    /// Writes a new Journal line or capture through <see cref="NewEntrySave"/>, with the
+    /// files on the strip, then returns to the Inbox where it is listed. A write that
+    /// fails keeps the words and the files and says why.
+    /// </summary>
+    private async Task CommitAsync()
+    {
+        if (_committing || !IsOneShot || _draft.Body.Trim().Length == 0) return;
+
+        _committing = true;
+        _error = null;
+        var type = _type;
+        var files = _draft.Accepted;
+
+        try
+        {
+            await Entries.SaveAsync(type, _draft.Body, files);
+
+            foreach (var file in files) _draft.Attachments.Remove(file);
+            _draft.Body = string.Empty;
+            ReleaseJournalDraft();
+            if (type == NewEntryType.Capture) SharedCapture.ClearStatus();
+
+            if (!_disposed) Navigation.NavigateTo("inbox", replace: true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = type == NewEntryType.Journal
+                ? $"Couldn't add the line: {ex.Message}"
+                : $"Couldn't send the capture: {ex.Message}";
+        }
+        finally
+        {
+            _committing = false;
+        }
+    }
+
     /// <summary>Restarts the wait on every keystroke: the note is written once
-    /// typing has stopped for <see cref="SaveDelay"/>.</summary>
+    /// typing has stopped for <see cref="SaveDelay"/>. A line or a capture waits
+    /// for its send tile instead.</summary>
     private void ScheduleSave()
     {
+        if (IsOneShot) return;
+
         _dirty = true;
         if (_row is not null || _draft.HasContent) _state = SaveState.Saving;
         if (_disposed) return;
@@ -707,11 +914,13 @@ else
             if (!_dirty) return;
             _dirty = false;
 
-            if (_row is null && !_draft.HasContent)
+            if (IsOneShot || (_row is null && !_draft.HasContent))
             {
                 _state = SaveState.Idle;
                 return;
             }
+
+            BeginCreate();
 
             var picked = _draft.Accepted;
             foreach (var file in picked)
@@ -726,7 +935,9 @@ else
 
             var saved = _row is { } current
                 ? await Notes.EditAsync(current.Id, _draft.Title, _draft.Body, added)
-                : await Notes.CreateAsync(_draft.Title, _draft.Body, added);
+                : _type == NewEntryType.Meeting
+                    ? await Notes.CreateMeetingAsync(_draft.Title, _draft.Body, added)
+                    : await Notes.CreateAsync(_draft.Title, _draft.Body, added);
 
             if (generation != _generation) return;
 
@@ -746,6 +957,7 @@ else
             }
 
             var first = _row?.Id != saved.Id;
+            if (first) ReleaseJournalDraft();
             _row = saved;
             _error = null;
             _state = _dirty ? SaveState.Saving : SaveState.Saved;
@@ -767,6 +979,7 @@ else
         }
         finally
         {
+            _creating = false;
             _saveGate.Release();
         }
 
@@ -823,7 +1036,7 @@ else
             }
         }
 
-        if (_draft.Accepted.Count == 0) return;
+        if (_draft.Accepted.Count == 0 || IsOneShot) return;
 
         _dirty = true;
         _state = SaveState.Saving;
@@ -898,9 +1111,13 @@ else
             if (_row is null)
             {
                 var generation = _generation;
-                var created = await Notes.CreateAsync(_draft.Title, _draft.Body);
+                BeginCreate();
+                var created = _type == NewEntryType.Meeting
+                    ? await Notes.CreateMeetingAsync(_draft.Title)
+                    : await Notes.CreateAsync(_draft.Title, _draft.Body);
                 if (generation != _generation) return null;
 
+                ReleaseJournalDraft();
                 _row = created;
                 _state = SaveState.Saved;
                 RefreshWaiting();
@@ -911,6 +1128,7 @@ else
         }
         finally
         {
+            _creating = false;
             _saveGate.Release();
         }
     }
@@ -977,6 +1195,7 @@ else
             _speechStatus = null;
             var existing = _draft.Body.TrimEnd();
             _draft.Body = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+            KeepJournalDraft();
 
             // Words heard after the page closed are still the person's: saved
             // now, with no page left to wait a second on.

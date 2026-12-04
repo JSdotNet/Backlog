@@ -339,6 +339,24 @@
         });
     };
 
+    // A multi-line field whose plain Enter sends: Shift+Enter still starts a new line,
+    // and an Enter that ends an IME composition is the composition's. The host's own
+    // keydown handler does the sending; this only keeps the plain Enter from also
+    // writing a newline into the field. A preventDefault bound in Razor would be
+    // decided by state the previous key set, one key late, so the key is read here.
+    // Armed once per element, like backlogGuardTab: the listener dies with it.
+    window.backlogEnterSends = (id) => {
+        const element = document.getElementById(id);
+        if (!element || element.dataset.backlogEnterSends !== undefined) return;
+
+        element.dataset.backlogEnterSends = '';
+        element.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+
+            event.preventDefault();
+        });
+    };
+
     /*
         Hold the focus inside a region while it is open, and give it back when it
         closes.

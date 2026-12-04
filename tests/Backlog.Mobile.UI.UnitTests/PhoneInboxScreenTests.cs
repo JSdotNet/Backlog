@@ -1,4 +1,5 @@
 using Backlog.Mobile.UI.Components;
+using Backlog.Mobile.UI.Components.Pages;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
@@ -10,7 +11,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// The phone Inbox as one list (.devbook/domain/inbox/requirements.md#notes-on-the-phone,
 /// #meetings-on-the-phone; .devbook/design/interaction-guidelines.md#phone-inbox): the
 /// captures this phone made beside the notes and meetings, each row marked with its kind,
-/// four kind chips of which exactly one is pressed, and an add bar of Note and Meeting —
+/// five kind chips of which exactly one is pressed, and an add bar of Note and Meeting —
 /// Meeting opening a new meeting already recording.
 /// </summary>
 public sealed class PhoneInboxScreenTests
@@ -30,7 +31,7 @@ public sealed class PhoneInboxScreenTests
         Assert.Equal(["Meeting", "Note"], app.FindAll("[data-testid='note-row-kind'] .sr-only").Select(word => word.TextContent));
         Assert.Equal("Meeting", app.Find("[data-testid='note-row-kind']").GetAttribute("title"));
         Assert.NotNull(app.Find("[data-testid='inbox-row-kind'] .capture-kind-marker"));
-        Assert.Equal(["Today", "Inbox", "Journal"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim()));
+        Assert.Equal(["Today", "Inbox"], app.FindAll("[data-testid='tab-bar'] a").Select(tab => tab.TextContent.Trim()));
     }
 
     [Fact]
@@ -44,9 +45,9 @@ public sealed class PhoneInboxScreenTests
         Assert.Equal("group", group.GetAttribute("role"));
         Assert.Equal("Kind", group.GetAttribute("aria-label"));
         Assert.True(group.HasAttribute("data-roving-buttons"));
-        Assert.Equal(["All", "Captures", "Notes", "Meetings"], group.QuerySelectorAll("button").Select(chip => chip.TextContent.Trim()));
-        Assert.Equal(["true", "false", "false", "false"], group.QuerySelectorAll("button").Select(chip => chip.GetAttribute("aria-pressed")));
-        Assert.Equal(["0", "-1", "-1", "-1"], group.QuerySelectorAll("button").Select(chip => chip.GetAttribute("tabindex")));
+        Assert.Equal(["All", "Journal", "Captures", "Notes", "Meetings"], group.QuerySelectorAll("button").Select(chip => chip.TextContent.Trim()));
+        Assert.Equal(["true", "false", "false", "false", "false"], group.QuerySelectorAll("button").Select(chip => chip.GetAttribute("aria-pressed")));
+        Assert.Equal(["0", "-1", "-1", "-1", "-1"], group.QuerySelectorAll("button").Select(chip => chip.GetAttribute("tabindex")));
 
         app.Find("[data-testid='inbox-kind-meetings']").Click();
         app.WaitForAssertion(() => Assert.Equal(["Weekly sync"], app.FindAll("[data-testid='note-row-title']").Select(title => title.TextContent)));
@@ -59,7 +60,7 @@ public sealed class PhoneInboxScreenTests
         // The stop the page drew stays put: components.js moves it on the arrows, and a
         // render that moved it too could leave the group with two.
         Assert.Equal(
-            ["0", "-1", "-1", "-1"],
+            ["0", "-1", "-1", "-1", "-1"],
             app.Find("[data-testid='inbox-kinds']").QuerySelectorAll("button").Select(chip => chip.GetAttribute("tabindex")));
 
         app.Find("[data-testid='inbox-kind-captures']").Click();
@@ -70,23 +71,24 @@ public sealed class PhoneInboxScreenTests
         app.WaitForAssertion(() => Assert.Equal(3, app.FindAll("[data-testid='inbox-list'] > li").Count));
     }
 
-    /// <summary>The add bar is two standalone buttons in one group named New, each with
-    /// its word — no text field, no + menu, and no search over the list.</summary>
+    /// <summary>No add bar: a note, a meeting or a capture starts from the journal field's
+    /// expand control, whose editor chooses the type. The one text field on the page is
+    /// today's journal field.</summary>
     [Fact]
-    public void The_add_bar_is_a_note_and_a_meeting_button_with_no_field_menu_or_search()
+    public void There_is_no_add_bar_and_the_journal_field_offers_the_editor()
     {
         var (host, app) = Open();
         using var disposing = host;
         app.WaitForAssertion(() => Assert.Equal(3, app.FindAll("[data-testid='inbox-list'] > li").Count));
 
-        var group = app.Find(".inbox-new");
-        Assert.Equal("group", group.GetAttribute("role"));
-        Assert.Equal("New", group.GetAttribute("aria-label"));
-        Assert.Equal(["Note", "Meeting"], group.QuerySelectorAll("button").Select(button => button.TextContent.Trim()));
-        Assert.Equal(["inbox-new-note", "inbox-new-meeting"], group.QuerySelectorAll("button").Select(button => button.GetAttribute("data-testid")));
-        Assert.All(group.QuerySelectorAll("button"), button => Assert.NotNull(button.QuerySelector("svg")));
+        Assert.Empty(app.FindAll(".inbox-new"));
+        Assert.Empty(app.FindAll("[data-testid='inbox-new-note']"));
+        Assert.Empty(app.FindAll("[data-testid='inbox-new-meeting']"));
+        var expand = app.Find("[data-testid='inbox-journal'] [data-testid='inbox-journal-expand']");
+        Assert.Equal("Open in the editor", expand.GetAttribute("aria-label"));
 
-        Assert.Empty(app.FindAll("input, textarea"));
+        Assert.Empty(app.FindAll("input"));
+        Assert.Equal("inbox-journal-field", Assert.Single(app.FindAll("textarea")).GetAttribute("id"));
         Assert.Empty(app.FindAll("[data-testid='inbox-search']"));
         Assert.Empty(app.FindAll("[data-testid='capture-field']"));
         Assert.Empty(app.FindAll("[data-testid='capture-submit']"));
@@ -94,30 +96,31 @@ public sealed class PhoneInboxScreenTests
     }
 
     [Fact]
-    public void Note_opens_an_empty_editor()
+    public void Expand_opens_the_editor_as_a_new_journal_entry_carrying_the_typed_words()
     {
         var (host, app) = Open();
         using var disposing = host;
+        app.Find("[data-testid='inbox-journal-field']").Input("Kim says the venue moved");
 
-        app.Find("[data-testid='inbox-new-note']").Click();
+        app.Find("[data-testid='inbox-journal-expand']").Click();
 
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-editor']")));
-        Assert.EndsWith("/notes/new", host.Navigation.Uri, StringComparison.Ordinal);
+        Assert.EndsWith("/" + NotePage.NewEntryRoute, host.Navigation.Uri, StringComparison.Ordinal);
+        Assert.Equal("true", app.Find("[data-testid='note-type-journal']").GetAttribute("aria-checked"));
+        Assert.Equal("Kim says the venue moved", app.Find("[data-testid='note-editor-body'] textarea").GetAttribute("value"));
         Assert.Empty(host.MeetingRecorder.Started);
     }
 
     [Fact]
-    public void Meeting_opens_a_new_meeting_with_its_recording_running_and_the_inbox_lists_it()
+    public void A_new_meeting_address_opens_a_meeting_with_its_recording_running_and_the_inbox_lists_it()
     {
         var (host, app) = Open();
         using var disposing = host;
-        var addresses = new List<string>();
-        host.Navigation.LocationChanged += (_, e) => addresses.Add(e.Location);
 
-        app.Find("[data-testid='inbox-new-meeting']").Click();
+        host.Navigation.NavigateTo("notes/new?kind=meeting");
 
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
-        Assert.EndsWith("/" + Components.Pages.Inbox.NewMeetingRoute, addresses[0], StringComparison.Ordinal);
+        Assert.Equal("true", app.Find("[data-testid='note-type-meeting']").GetAttribute("aria-checked"));
         var meeting = Assert.Single(host.Service<NoteViewProjection>().Notes(), note => note.IsMeeting && note.Title.StartsWith("Meeting · ", StringComparison.Ordinal));
         Assert.Equal(meeting.Id, Assert.Single(host.MeetingRecorder.Started));
 
@@ -155,7 +158,7 @@ public sealed class PhoneInboxScreenTests
     {
         var clock = new FakeTimeProvider(Now);
         using var host = ShellHost.Paired(clock: clock);
-        var app = host.Open("notes/new");
+        var app = host.Open("notes/new?kind=note");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-editor']")));
 
         app.Find("[data-testid='note-editor-body'] textarea").Input("Offsite ideas");

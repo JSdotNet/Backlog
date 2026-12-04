@@ -225,7 +225,16 @@ public sealed class TaskViewProjection : IDisposable
     /// in today's list the moment this returns, with or without a network. The
     /// next pull replaces the row with the replica's own copy.
     /// </summary>
-    public async Task<TaskViewRow> AddAsync(string title, CancellationToken cancellationToken = default)
+    public Task<TaskViewRow> AddAsync(string title, CancellationToken cancellationToken = default) =>
+        AddAsync(title, at: null, cancellationToken);
+
+    /// <summary>
+    /// Adds a task picked for today, as <see cref="AddAsync(string, CancellationToken)"/>
+    /// does, placed in today's My Day at <paramref name="at"/> when it is given — Today's
+    /// quick add, the one place the phone sets an agenda time. The block is written
+    /// beside today's date in the same document, so the desktop folds both at once.
+    /// </summary>
+    public async Task<TaskViewRow> AddAsync(string title, AgendaTime? at, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
@@ -237,7 +246,7 @@ public sealed class TaskViewProjection : IDisposable
         {
             // Ranked under the gate, so two adds — or an add and a pull folding
             // in — never read the same last rank.
-            var change = NewTask(title.Trim(), _clock.GetUtcNow(), Today, NextOrder());
+            var change = NewTask(title.Trim(), _clock.GetUtcNow(), Today, NextOrder(), at);
             row = new TaskViewRow(change.Id, change.UpdatedAt, DeletedAt: null, ServerTimestamp: 0, change.Task);
 
             await _outbox.EnqueueAsync(TaskOutboxKind.Token, change.Id, TaskOutboxKind.Write(change), cancellationToken);
@@ -320,11 +329,11 @@ public sealed class TaskViewProjection : IDisposable
     /// The task the phone creates: a new version-7 id, the typed title, and the
     /// Work module's defaults for a new entry — a <c>task</c>, <c>draft</c>,
     /// <c>medium</c> — picked for <paramref name="today"/>, because adding it here
-    /// is picking it, and ranked <paramref name="order"/>. Everything else is
-    /// empty: the body, the repositories and the schedule are the desktop's to
-    /// give it.
+    /// is picking it, and ranked <paramref name="order"/>, at <paramref name="at"/> in
+    /// that day when quick add read a time. Everything else is empty: the body, the
+    /// repositories and the rest of the schedule are the desktop's to give it.
     /// </summary>
-    public static TaskChange NewTask(string title, DateTimeOffset now, DateOnly today, int order = 0)
+    public static TaskChange NewTask(string title, DateTimeOffset now, DateOnly today, int order = 0, AgendaTime? at = null)
     {
         var payload = new TaskPayload(
             Title: title,
@@ -351,7 +360,9 @@ public sealed class TaskViewProjection : IDisposable
             DependsOn: [],
             SubItems: [],
             UsageEvents: [],
-            ProjectionRefs: []);
+            ProjectionRefs: [],
+            AgendaAt: at?.StartToken,
+            AgendaMinutes: at?.DurationMinutes);
 
         return new TaskChange(Guid.CreateVersion7(), now, DeletedAt: null, payload);
     }

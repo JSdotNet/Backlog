@@ -155,8 +155,9 @@ internal sealed class ShellHost : IDisposable
         ITaskViewStore? taskView = null,
         IAppUpdateService? updates = null,
         ScriptedNotificationService? notifications = null,
-        ScriptedEventService? events = null) =>
-        new(TestDevices.Paired(), pair: null, inbox, store, clock, tasks, taskView, updates, notifications, events);
+        ScriptedEventService? events = null,
+        Action<IServiceCollection>? configure = null) =>
+        new(TestDevices.Paired(), pair: null, inbox, store, clock, tasks, taskView, updates, notifications, events, configure);
 
     /// <summary>A phone paired onto its key — a credential with no secret — on a host
     /// that cannot open that key, the way an Android Keystore key lost to a

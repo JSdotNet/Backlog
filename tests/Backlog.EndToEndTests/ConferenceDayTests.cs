@@ -143,10 +143,10 @@ public sealed class ConferenceDayTests
             await phone.CloseCaptureAsync();
             foreach (var task in new[] { nowTask, laterTask, tickTask, moveTask })
             {
-                await Expect(phone.Anytime.GetByTestId("task-row").Filter(new() { HasText = task })).ToBeVisibleAsync();
+                await Expect(phone.OpenToday.GetByTestId("task-row").Filter(new() { HasText = task })).ToBeVisibleAsync();
             }
 
-            await evidence.ScreenshotAsync(phone.Page, "phone-today-anytime");
+            await evidence.ScreenshotAsync(phone.Page, "phone-today-open");
 
             await phone.GoToAsync("Inbox");
             await Expect(phone.InboxRow(inboxCapture)).ToHaveAttributeAsync("data-state", "sent", new() { Timeout = 30_000 });
@@ -179,10 +179,8 @@ public sealed class ConferenceDayTests
 
             // 3. On the desktop, give the first task two steps and a block that
             //    holds the current time, and the second a block later on. The
-            //    phone shows the first as Now and the second under Agenda.
-            //    The Now card is the open timed task whose block holds the time
-            //    and starts first, and the shared workspace's My Day may hold
-            //    other runs' blocks. So the block starts as early as it can while
+            //    phone lists both in the one open list by their start, each with
+            //    its block as its meta. The block starts as early as it can while
             //    still holding the time for ten more minutes: the first quarter
             //    hour after now less 110 minutes, or midnight in the first two
             //    hours of the day, where an earlier start would wrap to yesterday.
@@ -208,15 +206,14 @@ public sealed class ConferenceDayTests
             await OnPhoneEventuallyAsync(
                 "",
                 "Today",
-                async () => await ShowsAsync(phone.NowCard.GetByTestId("today-card-title"))
-                            && (await phone.NowCard.GetByTestId("today-card-title").InnerTextAsync()).Contains(nowTask, StringComparison.Ordinal)
-                            && await ShowsAsync(phone.Agenda.GetByTestId("task-row").Filter(new() { HasText = laterTask })),
-                "the phone's Today to show the block as Now and the later one under Agenda");
-            await Expect(phone.NowCard.GetByTestId("today-card-kicker")).ToContainTextAsync("Now");
-            await Expect(phone.NowCard.GetByTestId("today-card-next")).ToContainTextAsync(stepOne);
-            await Expect(phone.Agenda.GetByTestId("task-row").Filter(new() { HasText = laterTask }).GetByTestId("task-row-meta"))
+                async () => await ShowsAsync(phone.OpenToday.GetByTestId("task-row").Filter(new() { HasText = nowTask }).GetByTestId("task-row-meta"))
+                            && await ShowsAsync(phone.OpenToday.GetByTestId("task-row").Filter(new() { HasText = laterTask }).GetByTestId("task-row-meta")),
+                "the phone's Today to show both blocks in its open list");
+            await Expect(phone.OpenToday.GetByTestId("task-row").Filter(new() { HasText = nowTask }).GetByTestId("task-row-meta"))
+                .ToContainTextAsync($"{blockStart:HH:mm}–{blockStart.AddMinutes(120):HH:mm}");
+            await Expect(phone.OpenToday.GetByTestId("task-row").Filter(new() { HasText = laterTask }).GetByTestId("task-row-meta"))
                 .ToContainTextAsync($"{laterStart:HH:mm}–{laterStart.AddMinutes(30):HH:mm}");
-            await evidence.ScreenshotAsync(phone.Page, "phone-today-now-and-agenda");
+            await evidence.ScreenshotAsync(phone.Page, "phone-today-timed-blocks");
 
             // 4. Tick a task and a step on the phone; the desktop has both.
             await phone.TickAsync(tickTask);
@@ -313,7 +310,7 @@ public sealed class ConferenceDayTests
             await OnPhoneEventuallyAsync(
                 "inbox?kind=notes",
                 "Inbox",
-                async () => await ShowsAsync(phone.Page.GetByTestId("inbox-count")) && await phone.NoteRow(note).CountAsync() == 0,
+                async () => await ShowsAsync(phone.Page.GetByTestId("inbox-date")) && await phone.NoteRow(note).CountAsync() == 0,
                 "the archived note to leave the phone Inbox");
             await evidence.ScreenshotAsync(phone.Page, "phone-archived-note-gone");
 

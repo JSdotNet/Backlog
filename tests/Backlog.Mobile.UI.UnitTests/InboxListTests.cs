@@ -237,10 +237,10 @@ public sealed class InboxListTests
         Assert.Contains("team", app.Find("[data-testid='inbox-sheet-tags']").TextContent);
     }
 
-    /// <summary>The tab is the phone's own captures, counted in the header, and
-    /// offers nothing that would triage one: that stays on the desktop.</summary>
+    /// <summary>The tab is the phone's own captures, and offers nothing that would
+    /// triage one: that stays on the desktop.</summary>
     [Fact]
-    public void The_header_counts_the_phones_own_captures_and_no_row_offers_triage()
+    public void The_list_holds_the_phones_own_captures_and_no_row_offers_triage()
     {
         var inbox = new ScriptedInboxService(
             new InboxItem(Guid.CreateVersion7(), "Ask about the offsite", "mobile", Now.AddMinutes(-3)),
@@ -252,7 +252,6 @@ public sealed class InboxListTests
 
         app.WaitForAssertion(() => Assert.Equal(2, app.FindAll("[data-testid='inbox-row']").Count));
 
-        Assert.Equal("2 items to sort", app.Find("[data-testid='inbox-count']").TextContent);
         Assert.Equal(
             ["Ask about the offsite", "Renew the domain"],
             app.FindAll("[data-testid='inbox-row-title']").Select(title => title.TextContent));
@@ -265,25 +264,14 @@ public sealed class InboxListTests
     }
 
     [Fact]
-    public void An_empty_inbox_says_nothing_is_left_to_sort()
+    public void An_empty_inbox_says_it_is_clear()
     {
         using var host = ShellHost.Paired(new ScriptedInboxService(), clock: new FakeTimeProvider(Now));
         var app = host.Open();
 
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-empty']")));
 
-        Assert.Equal("Nothing to sort", app.Find("[data-testid='inbox-count']").TextContent);
         Assert.Contains("Inbox clear", app.Find("[data-testid='inbox-empty']").TextContent, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void One_capture_is_one_item_to_sort()
-    {
-        var inbox = new ScriptedInboxService { State = InboxServiceState.Unreachable };
-        using var host = ShellHost.Paired(inbox, clock: new FakeTimeProvider(Now));
-        var app = CaptureOffline(host, "Ask the speaker for the slides");
-
-        Assert.Equal("1 item to sort", app.Find("[data-testid='inbox-count']").TextContent);
     }
 
     // --- Editing and deleting a capture ------------------------------------------

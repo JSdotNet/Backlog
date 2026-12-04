@@ -10,7 +10,8 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// (.devbook/domain/inbox/features.md#share-to-journal): shared text or a link becomes a
 /// <c>- HH:MM</c> line in today's journal note, a shared photo is attached to it under
 /// the line's time and the line reads its file name, and the write is kept on the phone
-/// first, as the Journal composer's is. The capture entry is left as it was.
+/// first, as the Inbox's journal field's is. The app then lands on the Inbox, where the
+/// line heads today's stream. The capture entry is left as it was.
 /// </summary>
 public sealed class JournalShareTargetTests
 {
@@ -20,7 +21,7 @@ public sealed class JournalShareTargetTests
     private static readonly DateOnly Today = new(2026, 11, 30);
 
     [Fact]
-    public void A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_journal()
+    public void A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_inbox()
     {
         var tasks = new ScriptedTaskService();
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
@@ -28,11 +29,11 @@ public sealed class JournalShareTargetTests
 
         host.Share.ShareToJournal("https://youtu.be/abc123", "How to fold a fitted sheet");
 
-        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='journal-entry']")));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='inbox-line']")));
         var journal = host.Service<NoteViewProjection>().Journal(Today);
         Assert.NotNull(journal);
         Assert.Equal("- 09:12 How to fold a fitted sheet https://youtu.be/abc123", journal.Body);
-        Assert.EndsWith("/journal", host.Navigation.Uri, StringComparison.Ordinal);
+        Assert.EndsWith("/inbox", host.Navigation.Uri, StringComparison.Ordinal);
 
         // A journal line is no capture: nothing reaches the Inbox.
         Assert.Equal(0, host.Inbox.Created);
@@ -47,7 +48,7 @@ public sealed class JournalShareTargetTests
         host.Share.ShareToJournal("Read the quarterly report");
         var app = host.Open();
 
-        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='journal-entry']")));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='inbox-line']")));
         Assert.Equal("- 09:12 Read the quarterly report", host.Service<NoteViewProjection>().Journal(Today)!.Body);
     }
 
@@ -59,12 +60,12 @@ public sealed class JournalShareTargetTests
         var app = host.Open();
 
         host.Share.ShareToJournal("https://example.test/one");
-        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='journal-entry']")));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='inbox-line']")));
 
         clock.Advance(TimeSpan.FromMinutes(23));
         host.Share.ShareToJournal("https://example.test/two");
 
-        app.WaitForAssertion(() => Assert.Equal(2, app.FindAll("[data-testid='journal-entry']").Count));
+        app.WaitForAssertion(() => Assert.Equal(2, app.FindAll("[data-testid='inbox-line']").Count));
         Assert.Equal(
             "- 09:12 https://example.test/one\n- 09:35 https://example.test/two",
             host.Service<NoteViewProjection>().Journal(Today)!.Body);
@@ -79,7 +80,7 @@ public sealed class JournalShareTargetTests
         var photo = host.Picker.File("IMG_2041.jpg", "image/jpeg", File.ReadAllBytes(TestFolders.Fixture("slide-photo.jpg")));
         host.Share.ShareToJournal(text: null, photo: photo);
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='journal-entry-photo']")));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-line-photo']")));
         var journal = host.Service<NoteViewProjection>().Journal(Today)!;
         Assert.Equal("- 09:12 IMG_2041.jpg", journal.Body);
         Assert.Equal("09-12 IMG_2041.jpg", Assert.Single(journal.Attachments).Name);
@@ -127,10 +128,10 @@ public sealed class JournalShareTargetTests
 
         host.Share.ShareToJournal("Jotted on the train");
 
-        app.WaitForAssertion(() => Assert.Equal("Waiting to sync", app.Find("[data-testid='journal-sync']").TextContent));
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='inbox-line']")));
         var journal = host.Service<NoteViewProjection>().Journal(Today)!;
         Assert.Equal("- 09:12 Jotted on the train", journal.Body);
-        Assert.NotEmpty(host.Outbox.Entries);
+        app.WaitForAssertion(() => Assert.True(NoteOutboxKind.Holds(host.Outbox, journal.Id)));
     }
 
     [Fact]

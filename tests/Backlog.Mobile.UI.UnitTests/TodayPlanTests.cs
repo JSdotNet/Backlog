@@ -1,13 +1,11 @@
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// The Today screen's grouping on its own: which task the card shows, and where
-/// every other task picked for today lands
-/// (<c>.devbook/domain/tasks/features.md#my-day</c>).
+/// The Today screen's order on its own: one open list, the timed tasks first by their
+/// start and the rest after them in My Day order, then the ticked tasks under Done
+/// today (<c>.devbook/domain/work/features.md#my-day</c>).
 /// </summary>
 public sealed class TodayPlanTests
 {
@@ -15,49 +13,50 @@ public sealed class TodayPlanTests
     private static readonly DateOnly Today = new(2026, 10, 7);
 
     [Fact]
-    public void Overlapping_blocks_put_the_earlier_start_on_the_card()
+    public void Timed_tasks_come_first_by_start_then_untimed_tasks_in_My_Day_order()
     {
-        var early = Row("Early", "10:00", 60);
-        var late = Row("Late", "10:15", 30);
+        var untimedFirst = Row("Untimed first");
+        var late = Row("Late", "15:00", 30);
+        var untimedSecond = Row("Untimed second");
+        var early = Row("Early", "09:30", 60);
 
-        var plan = TodayPlan.For([late, early], new TimeOnly(10, 20));
+        var plan = TodayPlan.For([untimedFirst, late, untimedSecond, early], Today);
 
-        Assert.Equal("Early", plan.Card!.Task.Task.Title);
-        Assert.True(plan.Card.IsNow);
-        Assert.Equal(["Late"], plan.Agenda.Select(row => row.Task.Title));
+        Assert.Equal(["Early", "Late", "Untimed first", "Untimed second"], plan.Open.Select(row => row.Task.Title));
     }
 
     [Fact]
-    public void A_block_is_current_from_its_start_and_over_at_its_end()
+    public void Tasks_starting_together_keep_their_My_Day_order()
     {
-        var block = new AgendaTime(new TimeOnly(10, 45), 45);
+        var first = Row("First", "10:00", 60);
+        var second = Row("Second", "10:00", 15);
 
-        Assert.False(TodayPlan.Contains(block, new TimeOnly(10, 44)));
-        Assert.True(TodayPlan.Contains(block, new TimeOnly(10, 45)));
-        Assert.True(TodayPlan.Contains(block, new TimeOnly(11, 29)));
-        Assert.False(TodayPlan.Contains(block, new TimeOnly(11, 30)));
-    }
+        var plan = TodayPlan.For([first, second], Today);
 
-    [Fact]
-    public void A_block_running_past_midnight_is_current_until_the_day_ends()
-    {
-        var late = new AgendaTime(new TimeOnly(23, 30), 60);
-
-        Assert.True(TodayPlan.Contains(late, new TimeOnly(23, 59)));
-        Assert.False(TodayPlan.Contains(late, new TimeOnly(0, 15)));
+        Assert.Equal(["First", "Second"], plan.Open.Select(row => row.Task.Title));
     }
 
     [Fact]
     public void A_ticked_task_is_done_whatever_its_status_and_an_unticked_done_task_is_open()
     {
-        var ticked = Row("Ticked", completedOn: Today, status: "in_progress");
+        var ticked = Row("Ticked", "09:00", 30, completedOn: Today, status: "in_progress");
         var unticked = Row("Unticked", status: "done");
 
-        var plan = TodayPlan.For([ticked, unticked], new TimeOnly(9, 0));
+        var plan = TodayPlan.For([ticked, unticked], Today);
 
         Assert.Equal(["Ticked"], plan.Done.Select(row => row.Task.Title));
-        Assert.Equal(["Unticked"], plan.Anytime.Select(row => row.Task.Title));
+        Assert.Equal(["Unticked"], plan.Open.Select(row => row.Task.Title));
         Assert.Equal(2, plan.Total);
+    }
+
+    [Fact]
+    public void An_empty_day_plans_nothing()
+    {
+        var plan = TodayPlan.For([], Today);
+
+        Assert.Empty(plan.Open);
+        Assert.Empty(plan.Done);
+        Assert.Equal(0, plan.Total);
     }
 
     private static TaskViewRow Row(string title, string? at = null, int? minutes = null, DateOnly? completedOn = null, string status = "ready")

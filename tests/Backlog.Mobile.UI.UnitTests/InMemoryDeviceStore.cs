@@ -82,6 +82,7 @@ internal static class TestOutbox
         services.AddSingleton<INoteViewStore>(new InMemoryNoteViewStore());
         services.AddSingleton<NoteViewProjection>();
         services.AddSingleton<IOutboxKind, NoteOutboxKind>();
+        services.AddSingleton<Backlog.Mobile.UI.Services.NewEntrySave>();
         services.TryAddSingleton(_ => new RecordingFiles(Path.Combine(TestFolders.Create(), "notes", "recordings")));
         services.AddSingleton<RecordingRecovery>();
         services.TryAddSingleton<IGoalsViewStore>(new InMemoryGoalsViewStore());

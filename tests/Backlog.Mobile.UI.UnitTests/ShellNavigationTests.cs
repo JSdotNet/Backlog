@@ -14,7 +14,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 public sealed class ShellNavigationTests
 {
     [Fact]
-    public void A_paired_phone_opens_on_today_with_three_tabs_and_today_lit()
+    public void A_paired_phone_opens_on_today_with_two_tabs_and_today_lit()
     {
         using var host = ShellHost.Paired();
 
@@ -23,8 +23,8 @@ public sealed class ShellNavigationTests
         app.WaitForAssertion(() => Assert.Equal("Today", app.Find("h1").TextContent));
 
         var tabs = app.FindAll("[data-testid='tab-bar'] a");
-        Assert.Equal(["Today", "Inbox", "Journal"], tabs.Select(tab => tab.TextContent.Trim()));
-        Assert.Equal(["", "inbox", "journal"], tabs.Select(tab => tab.GetAttribute("href")));
+        Assert.Equal(["Today", "Inbox"], tabs.Select(tab => tab.TextContent.Trim()));
+        Assert.Equal(["", "inbox"], tabs.Select(tab => tab.GetAttribute("href")));
         Assert.Contains("tab-bar__tab--active", app.Find("[data-testid='tab-bar-today']").ClassList);
         Assert.DoesNotContain("tab-bar__tab--active", app.Find("[data-testid='tab-bar-inbox']").ClassList);
 
@@ -46,7 +46,7 @@ public sealed class ShellNavigationTests
         host.Navigation.NavigateTo(route);
 
         app.WaitForAssertion(() => Assert.Equal("Inbox", app.Find("h1").TextContent));
-        Assert.NotNull(app.Find("[data-testid='inbox-new-note']"));
+        Assert.NotNull(app.Find("[data-testid='inbox-journal-field']"));
         Assert.Equal("true", app.Find($"[data-testid='{pressed}']").GetAttribute("aria-pressed"));
         Assert.Contains("tab-bar__tab--active", app.Find("[data-testid='tab-bar-inbox']").ClassList);
         Assert.DoesNotContain("tab-bar__tab--active", app.Find("[data-testid='tab-bar-today']").ClassList);
@@ -62,7 +62,7 @@ public sealed class ShellNavigationTests
         using var host = ShellHost.Paired();
         var app = host.Open();
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-new-note']")));
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-journal-field']")));
 
         host.Navigation.NavigateTo("no-such-page");
 

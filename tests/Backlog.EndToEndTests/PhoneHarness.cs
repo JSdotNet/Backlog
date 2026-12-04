@@ -83,11 +83,12 @@ internal sealed class PhoneHarness
 
     public ILocator CaptureSheet => Page.GetByTestId("capture-sheet");
 
-    /// <summary>Opens the capture sheet from Today's round button.</summary>
+    /// <summary>Opens the capture sheet at its own address, the way the launcher's
+    /// Capture shortcut does, over Today. Today has no capture button any more.</summary>
     public async Task OpenCaptureAsync()
     {
-        await GoToAsync("Today");
-        await Interactive.ClickAsync(Page.GetByTestId("today-capture"), CaptureSheet);
+        await Page.GotoAsync(new Uri(_baseUrl, "capture").ToString());
+        await CaptureSheet.WaitForAsync();
     }
 
     /// <summary>
@@ -140,16 +141,12 @@ internal sealed class PhoneHarness
 
     // ---- Today ----
 
-    public ILocator NowCard => Page.GetByTestId("today-card");
-
-    public ILocator Agenda => Page.GetByTestId("today-agenda");
-
-    public ILocator Anytime => Page.GetByTestId("today-anytime");
+    /// <summary>Today's one open list: the plans, then timed tasks by start, then the rest.</summary>
+    public ILocator OpenToday => Page.GetByTestId("today-open");
 
     public ILocator DoneToday => Page.GetByTestId("today-done");
 
-    /// <summary>A row in one of Today's groups. The task on the card is not a
-    /// row: it is <see cref="NowCard"/>.</summary>
+    /// <summary>A task row on Today, open or done.</summary>
     public ILocator TaskRow(string title) => Page.GetByTestId("task-row").Filter(new LocatorFilterOptions { HasText = title });
 
     public Task RefreshTodayAsync() => Page.GetByTestId("tasks-refresh").ClickAsync();
@@ -167,10 +164,10 @@ internal sealed class PhoneHarness
             $"ticking off {title}");
     }
 
-    /// <summary>Opens a task's own page from Today — from the card or a row.</summary>
+    /// <summary>Opens a task's own page from its row on Today.</summary>
     public Task OpenTaskAsync(string title) =>
         Interactive.ClickAsync(
-            Page.Locator("[data-testid=today-card-open], [data-testid=task-row-open]").Filter(new LocatorFilterOptions { HasText = title }).First,
+            Page.GetByTestId("task-row-open").Filter(new LocatorFilterOptions { HasText = title }).First,
             Page.GetByTestId("task-detail-title").Filter(new LocatorFilterOptions { HasText = title }));
 
     public ILocator Step(string title) =>
@@ -201,12 +198,14 @@ internal sealed class PhoneHarness
     /// kept the note, and <c>data-waiting</c> says whether sync has it yet.</summary>
     public ILocator NoteSave => Page.GetByTestId("note-editor-save");
 
-    /// <summary>Starts a note with the Inbox's Note button, and types it. The editor
-    /// saves on its own after a pause; the caller waits for that on <see cref="NoteSave"/>.</summary>
+    /// <summary>Starts a note from the Inbox journal field's expand control, turns the new
+    /// entry to Note on the type switch, and types it. The editor saves on its own after a
+    /// pause; the caller waits for that on <see cref="NoteSave"/>.</summary>
     public async Task WriteNoteAsync(string title, string body)
     {
         await GoToAsync("Inbox");
-        await Interactive.ClickAsync(Page.GetByTestId("inbox-new-note"), Page.GetByTestId("note-editor"));
+        await Interactive.ClickAsync(Page.GetByTestId("inbox-journal-expand"), Page.GetByTestId("note-editor"));
+        await Interactive.ClickAsync(Page.GetByTestId("note-type-note"), Page.GetByTestId("note-editor-title"));
         await Interactive.FillAsync(Page.GetByTestId("note-editor-title").Locator("input"), title);
         await Interactive.FillAsync(Page.GetByTestId("note-editor-body").Locator("textarea"), body);
     }

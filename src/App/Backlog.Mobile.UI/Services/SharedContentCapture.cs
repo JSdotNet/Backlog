@@ -29,12 +29,9 @@ namespace Backlog.Mobile.UI.Services;
 public sealed class SharedContentCapture : IDisposable
 {
     /// <summary>The Inbox tab's address, relative to the base. The app opens on
-    /// Today, so a share lands here rather than on the root.</summary>
+    /// Today, so a share lands here rather than on the root — a share made through
+    /// the Journal target too, whose line heads the Inbox's stream of today.</summary>
     private const string InboxRoute = "inbox";
-
-    /// <summary>The Journal tab's address, relative to the base, where a share made
-    /// through the Journal target lands on today.</summary>
-    private const string JournalRoute = "journal";
 
     private readonly ISharedContentReceiver _receiver;
     private readonly DeviceOutbox _outbox;
@@ -176,11 +173,12 @@ public sealed class SharedContentCapture : IDisposable
     /// <summary>
     /// Writes a share made through the <b>Journal</b> target into today's journal note
     /// (.devbook/domain/inbox/features.md#share-to-journal): its text or link as a
-    /// <c>- HH:MM</c> line, through the same write the Journal composer's send makes, so
+    /// <c>- HH:MM</c> line, through the same write the Inbox's journal field makes, so
     /// it is kept on the phone first and syncs when it can. A photo is staged and
     /// attached to the note under the line's time, as a composer photo is; with no words
     /// of its own the line reads the photo's file name. The line carries no life tag and
-    /// is no task: the share sheet has no composer to set either.
+    /// is no task: the share sheet has no composer to set either. The app then lands on
+    /// the Inbox, where the line heads today's stream.
     /// </summary>
     private async Task JournalAsync(SharedContent content)
     {
@@ -207,7 +205,7 @@ public sealed class SharedContentCapture : IDisposable
             }
 
             var words = content.Draft.Length > 0 ? content.Draft : content.Photo?.Name;
-            // day: null is today: a share always lands on today, whichever day the Journal shows.
+            // day: null is today: a share always lands on today's journal.
             if (await _notes.AppendJournalLineAsync(day: null, words, life: null, isTask: false, prepared is null ? null : [prepared]) is null)
             {
                 Release(prepared);
@@ -215,7 +213,7 @@ public sealed class SharedContentCapture : IDisposable
             }
 
             Status = null;
-            Show(JournalRoute);
+            ShowInbox();
             Changed?.Invoke();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

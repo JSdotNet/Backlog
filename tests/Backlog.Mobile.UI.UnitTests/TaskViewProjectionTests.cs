@@ -263,8 +263,43 @@ public sealed class TaskViewProjectionTests : IDisposable
         Assert.Null(rows["Anytime"].AgendaTime);
     }
 
-    /// <summary>The phone reads an agenda time and never sets one, so the task it
-    /// adds carries none.</summary>
+    /// <summary>Quick add on Today: a task typed with a time is queued with that
+    /// start and the default 30 minutes, beside today's My Day date, and shows the
+    /// block at once.</summary>
+    [Fact]
+    public async Task A_task_added_with_a_time_is_queued_with_todays_agenda_block()
+    {
+        _service.State = InboxServiceState.Unreachable;
+
+        var row = await _view.AddAsync("Call Kim", new AgendaTime(new TimeOnly(15, 0)), TestContext.Current.CancellationToken);
+        await _outbox.WhenIdleAsync();
+
+        var queued = TaskOutboxKind.Read(Assert.Single(_outbox.Entries)).Task;
+        Assert.Equal(Today, queued.InMyDayOn);
+        Assert.Equal("15:00", queued.AgendaAt);
+        Assert.Equal(30, queued.AgendaMinutes);
+
+        var shown = Assert.Single(_view.MyDay(Today));
+        Assert.Equal(row.Id, shown.Id);
+        Assert.Equal(new TimeOnly(15, 0), shown.AgendaTimeOn(Today)!.Start);
+        Assert.Equal(new TimeOnly(15, 30), shown.AgendaTimeOn(Today)!.End);
+    }
+
+    /// <summary>The desktop reads the time off the entry text beside the My Day date;
+    /// a start alone writes no <c>for:</c>, the default being implied.</summary>
+    [Fact]
+    public async Task A_task_added_with_a_time_writes_the_at_token_beside_its_My_Day_date()
+    {
+        _service.State = InboxServiceState.Unreachable;
+
+        var row = await _view.AddAsync("Call Kim", new AgendaTime(new TimeOnly(15, 0)), TestContext.Current.CancellationToken);
+
+        var text = TaskEntryRewrite.ToEntryText(row.Task);
+        Assert.Contains("`myday:2026-09-26` `at:15:00`", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("for:", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>A task added without a time carries none.</summary>
     [Fact]
     public void The_task_the_phone_adds_carries_no_agenda_time()
     {
