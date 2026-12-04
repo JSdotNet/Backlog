@@ -12,19 +12,31 @@ namespace JSdotNet.Domain.Testing.UnitTests;
 /// </summary>
 internal static class ProofHarness
 {
-    public static async Task<IReadOnlyList<IXunitTestCase>> DiscoverAsync(string method)
+    /// <summary>
+    /// Discovers one fixture test's cases. Its rule-off case records into
+    /// <paramref name="report"/>, or into a report that writes nothing, never into the file the
+    /// real run writes: the fixture's failing verdicts are not this project's.
+    /// </summary>
+    public static async Task<IReadOnlyList<IXunitTestCase>> DiscoverAsync(string method, ProofReport? report = null)
     {
         var testMethod = TestMethod(method);
         var attribute = testMethod.Method.GetCustomAttribute<ProofFactAttribute>()!;
-        return [.. await new ProofFactDiscoverer().Discover(new DiscoveryOptions(), testMethod, attribute)];
+        IReadOnlyList<IXunitTestCase> cases = [.. await new ProofFactDiscoverer().Discover(new DiscoveryOptions(), testMethod, attribute)];
+
+        foreach (var proof in cases.OfType<ProofTestCase>())
+        {
+            proof.Report = report ?? new ProofReport(path: null);
+        }
+
+        return cases;
     }
 
     /// <summary>Runs every case of one fixture test, each from fresh shared state.</summary>
-    public static async Task<IReadOnlyList<CaseReport>> RunAsync(string method)
+    public static async Task<IReadOnlyList<CaseReport>> RunAsync(string method, ProofReport? report = null)
     {
         var reports = new List<CaseReport>();
 
-        foreach (var testCase in await DiscoverAsync(method))
+        foreach (var testCase in await DiscoverAsync(method, report))
         {
             Counter.ResetNumbering();
             reports.Add(await RunAsync(testCase));

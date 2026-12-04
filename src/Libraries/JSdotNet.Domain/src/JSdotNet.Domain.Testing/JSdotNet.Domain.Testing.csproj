@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The kit's tests run rule-off cases by hand and point them at a report of their own. -->
+    <InternalsVisibleTo Include="JSdotNet.Domain.Testing.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\JSdotNet.Domain\JSdotNet.Domain.csproj" />
   </ItemGroup>
 

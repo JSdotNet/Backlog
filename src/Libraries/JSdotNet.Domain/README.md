@@ -91,6 +91,13 @@ public sealed class WorkRulesAreProved() : RuleCoverageGate(typeof(TaskItem).Ass
 knockout counts its evaluations; an effect's seam is a flag, so its knockout cannot count, and an
 effect proof is never reported MISWIRED.
 
+Each rule-off case also records its verdict in `TestResults/rule-proofs.json` in its test
+project's output folder, rewritten whole as each case finishes: one row per rule id with the
+worst verdict its proving tests reached, and each test's name, verdict and duration. A rule-off
+case's duration covers both its runs, and the cases run one at a time, so `ruleOffSeconds` is
+what the proofs add to a test run. Backlog's pull request workflow merges these files into a
+table on the job summary and keeps them as the `rule-proofs` artifact.
+
 ## Where it lives
 
 The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first
