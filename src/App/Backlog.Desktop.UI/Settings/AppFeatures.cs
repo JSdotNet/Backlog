@@ -1,4 +1,4 @@
-﻿using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
@@ -133,7 +133,7 @@ public static class AppFeatures
         new(
             FactoryFeatures.Factory,
             "Factory",
-            "Offer the Factory tab: the lanes a delivery run follows for the selected repository, drawn as a map or a grid, with the gates between their steps. Every edit saves at once; one that breaks the factory contract stays a draft and runs keep the last valid version.",
+            "Offer the Factory tab, the lanes a delivery run follows for the selected repository drawn as a map or a grid with the gates between their steps, and let Backlog decide that order and hold those gates: the delivery-backlog plugin's sequencer tools answer on the MCP server. Every edit saves at once; one that breaks the factory contract stays a draft and runs keep the last valid version. Off, every run follows the delivery engine's built-in order.",
             EnabledByDefault: false,
             Status: AppFeatureStatus.Dev),
         new(

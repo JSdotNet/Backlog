@@ -1,17 +1,16 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// The feature key the Factory owns (<c>.devbook/arc42/08-crosscutting-concepts.md#feature-enablement</c>,
-/// local ADR 0079 §2).
-/// <para>
-/// One key, per device like every flag, off by default: off, the Factory tab is left out of the
-/// shell, and the sequencer tools leave the endpoint. Its status — Dev — is authored in the
-/// settings catalog with every other feature's. The value is persisted in each device's feature
-/// settings, so it never changes.
-/// </para>
+/// The Factory's feature keys (local ADR 0079 §2). The key's display name, description and
+/// default live with the Shell's catalog that renders it, as every other context's do.
 /// </summary>
 public static class FactoryFeatures
 {
-    /// <summary>The Factory tab and the sequencer it answers.</summary>
+    /// <summary>
+    /// The Factory: its tab, and the <c>delivery.sequencer@1</c> tools. Off by default. Off, the
+    /// Factory tab is left out of the shell, the sequencer tools leave the MCP endpoint (ADR 0012
+    /// §7), the <c>delivery-backlog</c> proxy answers <c>none</c>, and every run follows the
+    /// engine's built-in order.
+    /// </summary>
     public const string Factory = "factory";
 }

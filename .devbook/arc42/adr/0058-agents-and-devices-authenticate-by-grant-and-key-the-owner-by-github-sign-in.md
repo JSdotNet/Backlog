@@ -251,7 +251,9 @@ The **Backlog delivery** grant holds the Delivery flow preset and `devbook:write
 `mcpServer.grants.manager`, and only the dispatch-sessions Manager uses it. An install
 migrated before then gets both changes once, on its next start. The delivery grant gains
 its two scopes only while it still holds exactly the preset, and loses none. A revoked
-grant is never made or changed again.
+grant is never made or changed again. Local ADR 0079 §4 adds `factory:sequence` to the
+delivery grant the same way: a grant still holding the preset, or the preset with those two
+scopes, gains it once.
 
 The Dev PC `backlog` row carries `${BACKLOG_MCP_HEADERS_HELPER}`, not a token. When the
 row registers, the desktop app fills it with the installed headers helper and `--grant`
@@ -278,6 +280,7 @@ old name a grant, a token or a request still carries reads as its new one.
 | `devbook:write` | `resolve_annotation`, `devbook_post_note`, `devbook_resolve_note`, `devbook_set_state` to `draft` | coding agents |
 | `devbook:decide` | approve, accept, a decided or declined state | never an agent (§7) |
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
+| `factory:sequence` | `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` (local ADR 0079 §4) | the Backlog delivery grant alone; never delegated, never on the Unauthenticated row |
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close`; a call with images also needs `runs:write` (ADR 0039 §8) | coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | coding agents |
 | `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041) | the Manager grant alone, never the delivery grant (§3) |
@@ -574,6 +577,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-04 | §3 and §4: local ADR 0079 §4's `factory:sequence` row is built. The delivery grant gains it once on the next start; it is non-delegable and locked on the Unauthenticated row, since `decide_gate` records a person's answer. | Plan `factory-configuration`, item `sequencer-tools`. |
 | 2026-12-01 | §4: local ADR 0039 §8's second scope is built. The call filter asks `runs:write` of a `notify` or `ask` call that names images, in any case of the argument's name. | Flow-code run `run-mx3wgfus-z4ahro`. |
 | 2026-11-30 | Amended by local ADR 0039 §8, accepted: §4, because a `notify` or `ask` call with images needs `runs:write` beside `notify:ask`. | An image is read off the person's disk and uploaded, which a grant that only asks must not do. |
 | 2026-11-27 | §2: registering or pairing on a host whose key store cannot open or make the key is refused (`sync.device_key_unavailable`), with nothing sent, instead of falling back to a registration credential. | The fallback brought back, without a word, the credential §2 retires. The person chose refusal in the plan `zero-trust-auth` final check. |
