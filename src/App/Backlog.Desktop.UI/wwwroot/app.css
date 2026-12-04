@@ -2231,6 +2231,26 @@ h1, h2, h3 {
     flex: none;
 }
 
+/* A plan row's pull request column: one width on every row, the badge at its start,
+   so the Done badges before it line up whatever the number's length — and a row
+   with no pull request keeps the same room (TasksPane's empty .plan-sections__work). */
+.plan-sections__row-wrap > .plan-sections__work {
+    min-inline-size: 5.5rem;
+    justify-content: flex-start;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The plan's pull request badge: the state is the badge's own tone
+   (IntegrationLink StateAsInk, components.css .integration-link--state-*). Before a
+   read has said the state it keeps the primary ink every work link has. */
+.plan-sections__pull {
+    min-width: 0;
+}
+
+.plan-sections__pull.integration-link--link:not(.integration-link--stateful) {
+    color: var(--color-primary);
+}
+
 /* Later's waiting entries, one block per wave: a quiet heading in the group title's
    voice but not its capitals, so it reads as part of Later rather than a fourth group. */
 .plan-sections__wave {
