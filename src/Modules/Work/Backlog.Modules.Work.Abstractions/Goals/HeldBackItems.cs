@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Goals;
 
@@ -15,9 +16,35 @@ namespace Backlog.Modules.Work.Abstractions.Goals;
 /// A repository and a plan tag compare without regard to case, a plan tag without its sigil,
 /// whatever spelling each source keeps.
 /// </para>
+/// <para>
+/// The Stand-up Reading's rules (<c>.devbook/domain/work/domain.impediment.invariants.md#stand-up-reading</c>)
+/// are the three named rules below, each proved by a <c>[ProofFact]</c> (local ADR 0079).
+/// </para>
 /// </summary>
 public static class HeldBackItems
 {
+    /// <summary>An open impediment reads Ready to resolve only when every item it holds back is
+    /// settled; one that is not, or that cannot be read, keeps it from reading so.</summary>
+    public static readonly Guard<(ImpedimentDto Impediment, IReadOnlyList<GoalsTaskDto> Tasks, IReadOnlyList<LinkedPullRequestDto> PullRequests)> ReadyNeedsEveryItemSettled =
+        Rule.Guard<(ImpedimentDto Impediment, IReadOnlyList<GoalsTaskDto> Tasks, IReadOnlyList<LinkedPullRequestDto> PullRequests)>(
+            "work.impediment.ready-needs-every-item-settled",
+            reading => reading.Impediment.HoldsBack.All(item => Settled(item, reading.Tasks, reading.PullRequests)),
+            reading => $"{reading.Impediment.Title} holds back an item that is not settled.");
+
+    /// <summary>An impediment that holds back no item never reads Ready to resolve: with nothing
+    /// linked, nothing can tell that it is out of the way. Checked against how many it holds back.</summary>
+    public static readonly Guard<int> HoldingBackNothingIsNeverReady = Rule.Guard<int>(
+        "work.impediment.holding-back-nothing-is-never-ready",
+        held => held > 0,
+        "An impediment that holds back nothing is never ready to resolve.");
+
+    /// <summary>Only an impediment that is not Resolved reads Ready to resolve. Checked against
+    /// whether it is open.</summary>
+    public static readonly Guard<bool> ResolvedIsNeverReady = Rule.Guard<bool>(
+        "work.impediment.resolved-is-never-ready",
+        open => open,
+        "A resolved impediment is never ready to resolve.");
+
     /// <summary>
     /// Whether the work <paramref name="item"/> names is over: a task Done or Archived; a pull
     /// request Merged or Closed, read from a repository that is not archived; a plan that
@@ -46,9 +73,9 @@ public static class HeldBackItems
     {
         ArgumentNullException.ThrowIfNull(impediment);
 
-        return impediment.IsOpen
-            && impediment.HoldsBack.Count > 0
-            && impediment.HoldsBack.All(item => Settled(item, tasks, pullRequests));
+        return ResolvedIsNeverReady.Check(impediment.IsOpen)
+            && HoldingBackNothingIsNeverReady.Check(impediment.HoldsBack.Count)
+            && ReadyNeedsEveryItemSettled.Check((impediment, tasks, pullRequests));
     }
 
     /// <summary>Whether holding <paramref name="item"/> back holds a goal back: it is a task
