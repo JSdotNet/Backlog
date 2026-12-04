@@ -128,7 +128,8 @@ public static class McpScopePolicies
     /// route <see cref="McpScopes.TelemetryWrite"/>, the hook telemetry route
     /// <see cref="McpScopes.RunsWrite"/>, the schedule-run report route
     /// <see cref="McpScopes.RunsWrite"/> too, the wait route <see cref="McpScopes.SessionsDispatch"/>,
-    /// the hook script <see cref="McpScopes.NotifyAsk"/>, <c>/mcp</c> <see cref="Caller"/>, and
+    /// the hook script <see cref="McpScopes.NotifyAsk"/>, the Changes mod's note route
+    /// <see cref="McpScopes.HerdrMods"/>, <c>/mcp</c> <see cref="Caller"/>, and
     /// any other path <see cref="Fallback"/>. A path matches itself or its trailing-slash
     /// spelling, without regard to case, as ASP.NET routes it.
     /// </summary>
@@ -144,6 +145,7 @@ public static class McpScopePolicies
         if (Is(ScheduleRunReportEndpoint.RoutePath)) return PolicyName(McpScopes.RunsWrite);
         if (Is(SessionRequestWaitEndpoint.RoutePath)) return PolicyName(McpScopes.SessionsDispatch);
         if (Is(AskBacklogHook.RoutePath)) return PolicyName(McpScopes.NotifyAsk);
+        if (Is(ChangeNoteEndpoint.RoutePath)) return PolicyName(McpScopes.HerdrMods);
 
         return Fallback;
     }
