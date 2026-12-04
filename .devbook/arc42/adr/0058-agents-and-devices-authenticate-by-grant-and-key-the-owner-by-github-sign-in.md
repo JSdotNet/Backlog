@@ -280,11 +280,11 @@ old name a grant, a token or a request still carries reads as its new one.
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close`; a call with images also needs `runs:write` (ADR 0039 §8) | coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | coding agents |
-| `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041) | the Manager grant alone, never the delivery grant (§3) |
+| `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041); on a grant token, also `list_needs_you`, `answer_question` and `start_session` for a project manager (ADR 0079 §2) | the Manager grant alone, never the delivery grant (§3) |
 | `telemetry:write` | the OTLP logs route (ADR 0024) | the telemetry exporter |
 | `inbox:capture` | `capture_to_inbox` | personal assistants, the remote connector (§8) |
 | `agents:grant` | `list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent` | none (§5) |
-| `herdr:mods` | `list_needs_you`, `answer_question`, `start_session`, `set_dispatch_paused`, and the fixed list of other tools below | the Herdr mods grant alone |
+| `herdr:mods` | `list_needs_you`, `answer_question`, `start_session`, `set_dispatch_paused`, and the fixed list of other tools below | the Herdr mods grant; the Manager grant's token reaches the first three |
 
 *Built 2026-11-12 by entry 8 (`scope-policies`).* ADR 0012 §1 records how. The table is
 per tool, not per group, because a flag's group can hold reads and writes. Tools the table
@@ -592,6 +592,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-04 | §4: a grant token holding `sessions:dispatch` — the Manager grant — also calls `list_needs_you`, `answer_question` and `start_session`; a static principal (the `BACKLOG_MCP_TOKEN` escape hatch) and the tokenless caller still cannot. | Local ADR 0079 §2–§3's project manager queues and answers under the Manager grant until a grant can be bound to one repository. Plan `herdr-ide` entry 24. |
 | 2026-12-03 | §4 and §7: the `herdr:mods` scope and the Herdr mods grant the app makes on start. The grant admits four tools of its own — the needs-you list, answering a question as this desktop, Start session and the dispatch pause — and a fixed list of reads and `devbook_post_note`, nothing wider. | herdr mods read and answer through the listener. Plan `herdr-ide` entry 4. |
 | 2026-12-01 | §4: local ADR 0039 §8's second scope is built. The call filter asks `runs:write` of a `notify` or `ask` call that names images, in any case of the argument's name. | Flow-code run `run-mx3wgfus-z4ahro`. |
 | 2026-11-30 | Amended by local ADR 0039 §8, accepted: §4, because a `notify` or `ask` call with images needs `runs:write` beside `notify:ask`. | An image is read off the person's disk and uploaded, which a grant that only asks must not do. |

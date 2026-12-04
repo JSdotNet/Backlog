@@ -159,7 +159,8 @@ public static class McpScopePolicies
 
     /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> with
     /// <paramref name="arguments"/>: the tool's own policy — or, for a herdr mods grant, a tool
-    /// <see cref="McpModAccess"/> admits — and then the policy of the scope an argument needs
+    /// <see cref="McpModAccess"/> admits, and for a Manager grant one <see cref="McpManagerAccess"/>
+    /// admits — and then the policy of the scope an argument needs
     /// beyond it (<see cref="McpToolScopes.ArgumentScopeOf"/>) — <c>images</c> on <c>notify</c>
     /// or <c>ask</c> needs <see cref="McpScopes.RunsWrite"/> (local ADR 0039 §8).</summary>
     public static async Task<bool> AuthorizeToolAsync(
@@ -172,9 +173,9 @@ public static class McpScopePolicies
 
         if (NeedsGrantToken(user, toolName)) return false;
 
-        // A herdr mods grant passes its tool list in place of the tool's own policy, never in
-        // place of the scope an argument needs beyond it.
-        if (!McpModAccess.Admits(user, toolName))
+        // A herdr mods grant passes its tool list, and a Manager grant its three tools, in place
+        // of the tool's own policy, never in place of the scope an argument needs beyond it.
+        if (!McpModAccess.Admits(user, toolName) && !McpManagerAccess.Admits(user, toolName))
         {
             var result = await authorization.AuthorizeAsync(user ?? Anonymous(), ToolPolicy(toolName)).ConfigureAwait(false);
             if (!result.Succeeded) return false;
