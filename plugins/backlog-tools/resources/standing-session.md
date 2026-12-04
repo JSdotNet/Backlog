@@ -10,6 +10,7 @@ A skill a person starts as `/loop /<plugin>:<name>`, from `backlog-tools` or a p
 | Skill | Title | Kind |
 | --- | --- | --- |
 | `dispatch-sessions` | `📡 SESSION DISPATCHER` | `dispatcher` |
+| `orchestrator` | `🛰️ ORCHESTRATOR` | `dispatcher` |
 | `tend-brain` | `🧠 BRAIN TENDER` | `brain-tender` |
 | `track-goals` | `🎯 GOAL TRACKER` | — |
 
