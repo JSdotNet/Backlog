@@ -1,17 +1,31 @@
 using System.Collections.Frozen;
 using System.Security.Claims;
+using System.Text.Json;
 
+using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The three tools a grant holding <see cref="McpScopes.SessionsDispatch"/> — the app's Manager
-/// grant — may call beyond its scopes (local ADR 0079 §2–§3): a project manager reads the
-/// questions waiting on the person (<c>list_needs_you</c>), answers the ones its repository's
-/// plan and chapters settle (<c>answer_question</c>), and queues a session request for a ready
-/// entry (<c>start_session</c>). Each tool's own scope stays <see cref="McpScopes.HerdrMods"/>, so
-/// the delivery, Question hook and Telemetry grants still cannot reach them.
+/// The four tools the app's own Manager grant may call beyond its scopes (local ADR 0079 §2–§3):
+/// a project manager reads the questions waiting on the person (<c>list_needs_you</c>) and its
+/// repository's sessions (<c>list_sessions</c>), answers the questions its repository's plan and
+/// chapters settle (<c>answer_question</c>), and queues a session request for a ready entry
+/// (<c>start_session</c>). Each tool's own scope stays as it was — <see cref="McpScopes.HerdrMods"/>,
+/// or <see cref="McpScopes.RunsWrite"/> for <c>list_sessions</c> — so no other grant gains them.
+/// <para>
+/// <b>Only the grant the app made.</b> <c>sessions:dispatch</c> can be granted to any agent, so
+/// holding it is not enough: the token's grant must be the one <see cref="McpTokenRetirement"/>
+/// makes on start, named <see cref="McpTokenRetirement.ManagerGrantName"/> — which
+/// <see cref="McpGrantTokens"/> marks with <see cref="AppGrantClaim"/> — never a person-made,
+/// delegated, static or tokenless caller.
+/// </para>
+/// <para>
+/// <b>Only a session's own question.</b> <c>answer_question</c> under this grant answers a
+/// question a Claude session asked about itself (<see cref="MayAnswer"/>): a delivery run's
+/// gate, a device pairing or any other context's question stays the person's.
+/// </para>
 /// <para>
 /// ADR 0079 §2 gives a project manager a grant of its own, bound to its repository. Grants carry
 /// no repository today, so the project manager runs its calls under the Manager grant and keeps
@@ -20,23 +34,56 @@ namespace Backlog.Desktop.UI.Mcp;
 /// </summary>
 public static class McpManagerAccess
 {
-    /// <summary>The tools a Manager grant reaches beyond its scopes.</summary>
+    /// <summary>The claim a grant token carries when the app made its grant itself
+    /// (<see cref="McpTokenRetirement.CreatedBy"/>, not delegated): the grant's name.</summary>
+    public const string AppGrantClaim = "backlog_app_grant";
+
+    /// <summary>The tools the Manager grant reaches beyond its scopes.</summary>
     public static IReadOnlySet<string> Tools { get; } = new[]
     {
-        "list_needs_you", "answer_question", "start_session",
+        "list_needs_you", "answer_question", "start_session", "list_sessions",
     }.ToFrozenSet(StringComparer.Ordinal);
 
-    /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> on its
-    /// <see cref="McpScopes.SessionsDispatch"/> scope alone: a caller that presented a grant
-    /// token — never a static principal such as the <c>BACKLOG_MCP_TOKEN</c> escape hatch or the
-    /// tokenless caller of local ADR 0059, which must not answer the person's questions — holding
-    /// that scope, and the tool is one of <see cref="Tools"/>, spelled exactly. False says only
-    /// that this list does not admit the call; the tool's own policy may still.</summary>
+    /// <summary>The tool whose call is also checked against the question it answers.</summary>
+    public const string AnswerQuestion = "answer_question";
+
+    /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> as the app's
+    /// Manager grant: a grant token whose grant the app made under
+    /// <see cref="McpTokenRetirement.ManagerGrantName"/>, still holding
+    /// <see cref="McpScopes.SessionsDispatch"/>, and the tool is one of <see cref="Tools"/>,
+    /// spelled exactly. False says only that this list does not admit the call; the tool's own
+    /// policy may still.</summary>
     public static bool Admits(ClaimsPrincipal? user, string? toolName) =>
         toolName is not null
         && Tools.Contains(toolName)
         && McpScopePolicies.CallerOf(user) is not null
         && !McpScopePolicies.IsUnauthenticated(user)
         && !string.Equals(user!.Identity?.AuthenticationType, McpScopePolicies.StaticAuthenticationType, StringComparison.Ordinal)
+        && string.Equals(user.FindFirst(AppGrantClaim)?.Value, McpTokenRetirement.ManagerGrantName, StringComparison.Ordinal)
         && McpScopePolicies.ScopesOf(user).Contains(McpScopes.SessionsDispatch);
+
+    /// <summary>Whether the Manager grant may answer <paramref name="question"/>: an open
+    /// question a Claude session asked about itself — source <c>sessions</c>, subject
+    /// <c>sessions/session/&lt;transcript id&gt;</c>, the question relay's (local ADR 0041).</summary>
+    public static bool MayAnswer(NotificationView? question) =>
+        question is { IsOpen: true, AnswerSpec: not null }
+        && string.Equals(question.Source.Context, "sessions", StringComparison.Ordinal)
+        && question.Subject is { Context: "sessions", Type: "session" } subject
+        && !string.IsNullOrWhiteSpace(subject.Id);
+
+    /// <summary>Whether the <c>answer_question</c> call in <paramref name="arguments"/> answers a
+    /// question <see cref="MayAnswer"/> allows, read from <paramref name="centre"/>. No centre, no
+    /// id, or a question it does not hold → false.</summary>
+    public static async Task<bool> MayAnswerAsync(
+        INotificationCentre? centre,
+        IDictionary<string, JsonElement>? arguments,
+        CancellationToken cancellationToken = default)
+    {
+        if (centre is null || arguments is null) return false;
+        if (!arguments.TryGetValue("notificationId", out var raw) || raw.ValueKind != JsonValueKind.String) return false;
+        if (!Guid.TryParse(raw.GetString(), out var id)) return false;
+
+        var held = await centre.ListAsync(cancellationToken).ConfigureAwait(false);
+        return MayAnswer(held.FirstOrDefault(view => view.Id == id));
+    }
 }

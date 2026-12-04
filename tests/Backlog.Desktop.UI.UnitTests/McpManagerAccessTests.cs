@@ -1,8 +1,12 @@
 using System.Security.Claims;
+using System.Text.Json;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
+using Backlog.SharedKernel.Results;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,15 +33,15 @@ public sealed class McpManagerAccessTests : IDisposable
         .GetRequiredService<IAuthorizationService>();
 
     /// <summary>Written out rather than read off <see cref="McpManagerAccess"/>.</summary>
-    public static TheoryData<string> ManagerTools => ["list_needs_you", "answer_question", "start_session"];
+    public static TheoryData<string> ManagerTools => ["list_needs_you", "answer_question", "start_session", "list_sessions"];
 
     /// <summary>The herdr-mods tools the Manager grant stays without.</summary>
     public static TheoryData<string> StillRefused => ["set_dispatch_paused", "get_agent_limits", "set_kill_switch", "resume_repository", "devbook_post_note"];
 
     [Fact]
-    public void The_list_is_the_three_tools_pinned_here_and_each_is_served()
+    public void The_list_is_the_four_tools_pinned_here_and_each_is_served()
     {
-        Assert.Equal(["answer_question", "list_needs_you", "start_session"], McpManagerAccess.Tools.Order(StringComparer.Ordinal));
+        Assert.Equal(["answer_question", "list_needs_you", "list_sessions", "start_session"], McpManagerAccess.Tools.Order(StringComparer.Ordinal));
         Assert.All(McpManagerAccess.Tools, tool => Assert.Contains(tool, McpToolScopes.All.Keys));
     }
 
@@ -63,9 +67,17 @@ public sealed class McpManagerAccessTests : IDisposable
     [MemberData(nameof(ManagerTools))]
     public async Task No_caller_without_a_manager_grant_token_is_admitted(string tool)
     {
-        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Static("Backlog delivery", McpTokenRetirement.DeliveryScopes), tool));
-        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, McpScopePolicies.SharedTokenCaller, tool));
-        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, McpScopePolicies.Unauthenticated(McpScopes.UnauthenticatedOfferable), tool));
+        // This list admits none of them; a tool's own scope still may (list_sessions' runs:write is
+        // the delivery grant's and offerable to an unauthenticated caller, as it always was).
+        Assert.False(McpManagerAccess.Admits(Static("Backlog delivery", McpTokenRetirement.DeliveryScopes), tool));
+        Assert.False(McpManagerAccess.Admits(McpScopePolicies.SharedTokenCaller, tool));
+        Assert.False(McpManagerAccess.Admits(McpScopePolicies.Unauthenticated(McpScopes.UnauthenticatedOfferable), tool));
+        if (tool != "list_sessions")
+        {
+            Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, Static("Backlog delivery", McpTokenRetirement.DeliveryScopes), tool));
+            Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, McpScopePolicies.SharedTokenCaller, tool));
+            Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, McpScopePolicies.Unauthenticated(McpScopes.UnauthenticatedOfferable), tool));
+        }
 
         // A static principal holding sessions:dispatch is not a grant token.
         var staticManager = Static("Manager", McpTokenRetirement.ManagerScopes);
@@ -80,6 +92,49 @@ public sealed class McpManagerAccessTests : IDisposable
 
         Assert.False(McpManagerAccess.Admits(anonymous, "answer_question"));
         Assert.False(McpManagerAccess.Admits(null, "answer_question"));
+    }
+
+    /// <summary><c>sessions:dispatch</c> can be granted to any agent: a Manager-role grant the
+    /// person made — named Manager or not — and one an agent delegated are not the app's.</summary>
+    [Theory]
+    [InlineData("Manager", "the person", null)]
+    [InlineData("My dispatcher", "the person", null)]
+    [InlineData("Manager", McpTokenRetirement.CreatedBy, "g_granter00000000000")]
+    public async Task Only_the_grant_the_app_made_is_admitted(string name, string createdBy, string? grantedBy)
+    {
+        var other = await GrantTokenAsync(name, createdBy, grantedBy);
+
+        Assert.False(McpManagerAccess.Admits(other, "answer_question"));
+        Assert.False(await McpScopePolicies.AuthorizeToolAsync(Authorization, other, "answer_question"));
+    }
+
+    [Fact]
+    public void Only_an_open_question_a_session_asked_about_itself_may_be_answered()
+    {
+        Assert.True(McpManagerAccess.MayAnswer(Question()));
+
+        Assert.False(McpManagerAccess.MayAnswer(null));
+        Assert.False(McpManagerAccess.MayAnswer(Question() with { State = NotificationState.Answered }));
+        Assert.False(McpManagerAccess.MayAnswer(Question() with { AnswerSpec = null }));
+        Assert.False(McpManagerAccess.MayAnswer(Question(source: "sync")));
+        Assert.False(McpManagerAccess.MayAnswer(Question(subject: new NotificationSubject("sessions", "run", "run-1"))));
+        Assert.False(McpManagerAccess.MayAnswer(Question(subject: new NotificationSubject("sync", "pairing", "d-1"))));
+        Assert.False(McpManagerAccess.MayAnswer(Question(keepNull: true)));
+    }
+
+    [Fact]
+    public async Task The_answer_call_is_checked_against_the_question_the_centre_holds()
+    {
+        var mine = Question();
+        var gate = Question(subject: new NotificationSubject("sessions", "run", "run-1"));
+        var centre = new ListedCentre([mine, gate]);
+        var ct = TestContext.Current.CancellationToken;
+
+        Assert.True(await McpManagerAccess.MayAnswerAsync(centre, Arguments(mine.Id), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(centre, Arguments(gate.Id), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(centre, Arguments(Guid.NewGuid()), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(null, Arguments(mine.Id), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(centre, new Dictionary<string, JsonElement>(), ct));
     }
 
     [Fact]
@@ -97,16 +152,56 @@ public sealed class McpManagerAccessTests : IDisposable
 
     /// <summary>The principal the broker puts on a call carrying a token minted for the Manager
     /// grant, as <see cref="McpTokenRetirement"/> makes it.</summary>
-    private async Task<ClaimsPrincipal> ManagerGrantAsync()
+    private Task<ClaimsPrincipal> ManagerGrantAsync() =>
+        GrantTokenAsync(McpTokenRetirement.ManagerGrantName, McpTokenRetirement.CreatedBy, grantedBy: null);
+
+    /// <summary>A validated token's principal for a grant holding the Manager scopes, made by
+    /// <paramref name="createdBy"/> and, when given, granted by another agent.</summary>
+    private async Task<ClaimsPrincipal> GrantTokenAsync(string name, string createdBy, string? grantedBy)
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
         var store = new FailableMcpGrantStore(new FileMcpGrantStore(_root.Combine(FileMcpGrantStore.FileName)));
-        var grant = store.Create(McpTokenRetirement.ManagerGrantName, McpTokenRetirement.ManagerScopes, McpTokenRetirement.CreatedBy);
-        var tokens = new McpGrantTokens(store, clock);
+        var grant = store.Create(name, McpTokenRetirement.ManagerScopes, createdBy);
+        if (grantedBy is not null)
+        {
+            // A granter holding agents:grant, so the delegated grant still mints.
+            var granter = store.Create("Granter", [.. McpTokenRetirement.ManagerScopes, McpScopes.AgentsGrant], "the person");
+            grant = store.Delegate(grant.Id, McpTokenRetirement.ManagerScopes, granter.Id, clock.GetUtcNow().AddHours(1))!;
+        }
 
+        var tokens = new McpGrantTokens(store, clock);
         var minted = tokens.Mint(grant.Id);
         var validated = await tokens.ValidateAsync(minted.Token!.Value, TestContext.Current.CancellationToken);
 
         return validated.Principal!;
+    }
+
+    private static Dictionary<string, JsonElement> Arguments(Guid id) =>
+        new() { ["notificationId"] = JsonSerializer.SerializeToElement(id.ToString()) };
+
+    private static readonly NotificationSubject SessionSubject = new("sessions", "session", "11111111-1111-4111-8111-111111111111");
+
+    private static NotificationView Question(string source = "sessions", NotificationSubject? subject = null, bool keepNull = false) =>
+        new(
+            Guid.NewGuid(), Guid.NewGuid(), new NotificationSource(source, "question-relay"),
+            subject ?? (keepNull ? null : SessionSubject),
+            NotificationKind.Question, NotificationSeverity.Info, "Which folder?", "", "",
+            new AnswerSpec([new AnswerChoice("a", "A")]), null, false,
+            new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero), NotificationState.Open, null, null, null);
+
+    /// <summary>A centre that lists what it was given and nothing else.</summary>
+    private sealed class ListedCentre(IReadOnlyList<NotificationView> views) : INotificationCentre
+    {
+        public DeviceIdentity ThisDevice => throw new NotSupportedException();
+
+        public event EventHandler<NotificationChanged>? Changed { add { } remove { } }
+
+        public Task<IReadOnlyList<NotificationView>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(views);
+
+        public Task<Result<NotificationAnswer>> AnswerAsync(Guid notificationId, IReadOnlyList<string> choiceIds, string? text, string? note = null, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

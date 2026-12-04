@@ -22,14 +22,20 @@ Proposed, 2026-12-04, by the flow-spec run `run-mx8gnku7-6vsh0f` that drafts it,
 app ([Agent Limits](../../domain/sessions/domain.md#agent-limits)) — the budget, cap and kill
 switch on Settings, *Agent limits*, the failure pause and its Resume, the hold on every claim and
 on the wait, the limits and `stop` in a dispatcher's check-in, and the budget meter, Stop all
-agents and the paused repositories in the `backlog-topbar` and `backlog-queue` herdr mods. §2–§3's
-project manager is the `backlog-herdr` plugin's `project-manager` skill, which heads its
-repository's group in the `backlog-projects` herdr mod: it queues, answers and passes questions
-on, and holds to Backlog's kill switch and pauses. Not yet built: §2's grant of its own, bound to
-one repository — the project manager calls under the Manager grant, which the app admits to
-`list_needs_you`, `answer_question` and `start_session` — and §3's first route — a session's
-question still reaches the person by presence as it reaches the project manager. The `backlog-herdr`
-plugin's `orchestrator` skill is the dispatcher of ADR 0038 alone.
+agents and the paused repositories in the `backlog-topbar` and `backlog-queue` herdr mods. §1 is
+in the `backlog-herdr` plugin's `orchestrator` skill: it starts no request and no fixer the kill
+switch, the day's budget, an entry's cap or a repository's pause holds, delivers and routes
+nothing while the kill switch is on, reports each session it dispatched against its request and
+records it with the repository, answers the questions a project manager passes up through its
+inbox from Backlog's own figures or sends them on to the person, and ends each tick with a short
+report in its own tab. §2–§3's project manager is the plugin's `project-manager` skill, which
+heads its repository's group in the `backlog-projects` herdr mod: it queues, answers its own
+sessions' questions, passes questions up through the orchestrator's inbox, and holds to the kill
+switch and the pauses. Not yet built: §2's grant of its own, bound to one repository — the
+project manager calls under the app's Manager grant, which the app admits to `list_needs_you`,
+`list_sessions`, `start_session`, and `answer_question` for a session's own question — and §3's
+first route — a session's question still reaches the person by presence as it reaches the
+project manager.
 
 A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §1 and
 §4 and ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy
@@ -251,5 +257,6 @@ Negative:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-04 | Proposed: the orchestrator is the dispatcher and routes and reports across projects; one project manager per repository plans from goals and arc42 1, 2 and 10, queues requests, steers and answers first; Backlog holds a daily budget, a per-item cap, a three-failure pause and one kill switch. Amends ADR 0038 §1 and §4 and ADR 0041 §1. | Plan `herdr-ide`, item `adr-orchestration`: the herdr IDE runs long-running agents that plan and steer, and they need limits the person sets. |
-| 2026-12-04 | Partly built: §2–§3's project manager, the `project-manager` skill under `/loop`, one pinned herdr tab per repository at the head of its group in the Projects mod. It queues the first ready prompt entry whose dependencies are done through `start_session`, answers what the entry, its plan and chapters 1, 2 and 10 settle through `answer_question`, passes a question naming Backlog's limits or another repository to the orchestrator's tab, and leaves every gate to the person. It calls under the Manager grant, which the app now admits to those two tools and `list_needs_you` on a grant token, never a static or tokenless caller. | Plan `herdr-ide`, item `project-manager-skill`: the repository-bound grant needs grants that name a repository, which none does yet. |
+| 2026-12-04 | Partly built: §2–§3's project manager, the `project-manager` skill under `/loop`, one pinned herdr tab per repository at the head of its group in the Projects mod. It queues the first ready prompt entry whose dependencies are done through `start_session`, answers what the entry, its plan and chapters 1, 2 and 10 settle through `answer_question`, passes a question naming Backlog's limits or another repository up through the orchestrator's inbox, and leaves every gate to the person. It calls under the app's own Manager grant, which the app now admits to `list_needs_you`, `list_sessions` and `start_session`, and to `answer_question` for an open question a Claude session asked about itself — never a gate, a pairing or another context's question, and never for a grant a person or an agent made. | Plan `herdr-ide`, item `project-manager-skill`: the repository-bound grant needs grants that name a repository, which none does yet. |
 | 2026-12-04 | Partly built: §4–§6 in the app and the herdr top bar and queue. The day is the UTC day; the spend is the uncached tokens `list_run_usage` reports; a claim and the wait refuse a held request as well as the check-in reporting it. | Plan `herdr-ide`, item `budget-killswitch`. |
+| 2026-12-04 | §1 built in the herdr `orchestrator` skill: it checks the limits before every request and fixer it starts, stops delivering and routing with the kill switch, and reports each tick. A project manager passes a question up as a file in the orchestrator's inbox, answered in place; the orchestrator never sends to a session itself. | Plan `herdr-ide`, item `orchestrator-routing`. |
