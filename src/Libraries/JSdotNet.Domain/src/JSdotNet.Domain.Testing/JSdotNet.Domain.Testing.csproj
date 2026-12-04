@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The proof kit (local ADR 0079 §4): [ProofFact] runs a test with its rule on and with the
+    rule knocked out, and reports a verdict per rule; RuleCoverageGate fails a rule nobody
+    proves. It writes the rules' private fields through UnsafeAccessor, so shipped code keeps
+    no switch. Packable, but not published yet, like JSdotNet.Domain.
+  -->
+  <PropertyGroup>
+    <RootNamespace>JSdotNet.Domain.Testing</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>JSdotNet.Domain.Testing</PackageId>
+    <Description>Proves JSdotNet.Domain rules in xUnit v3: a [ProofFact] test runs with its rule on and knocked out, and a coverage gate fails a rule without a proof.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JSdotNet.Domain\JSdotNet.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+</Project>

@@ -31,6 +31,53 @@ public Result ChangeStatus(EntryStatus target)
 }
 ```
 
+The package carries a source generator that writes a `RuleCatalog` into every assembly declaring
+a rule as a static field or property: each rule's id, declaring type and member. A rule it cannot
+list (an id that is not a constant, a generic declaring type, an instance member) or an id declared
+twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project that references `JSdotNet.Domain` by
+`ProjectReference` adds `src/JSdotNet.Domain.Generators` as an `Analyzer` reference itself;
+analyzers do not flow across project references.
+
+## Proving the rules
+
+`JSdotNet.Domain.Testing` proves a rule load-bearing in the ordinary xUnit v3 run, with no
+mutation tool (Backlog local ADR 0079 §4). A `[ProofFact("<rule-id>")]` test runs as two cases,
+both with the trait `proves` set to the id:
+
+- `[rule on]` — the test as written.
+- `[proof: rule off]` — the test with the rule knocked out, in the `Rule knockouts` collection,
+  which never runs in parallel. It runs the test with the rule on first, then off, and reports a
+  verdict as its result message. Only PROVEN passes.
+
+| Rule on | Rule off | Verdict |
+| --- | --- | --- |
+| passes | fails on an assertion, the rule evaluated | PROVEN |
+| passes | passes | VACUOUS |
+| fails | — | BROKEN |
+| passes | fails, the rule never evaluated | MISWIRED |
+| passes | fails on an unexpected exception | INCONCLUSIVE |
+
+```csharp
+[ProofFact("work.task.status-lifecycle")]
+public void Should_RefuseTheMove_When_DoneGoesBackToDraft()
+{
+    var task = Tasks.InStatus(EntryStatus.Done);
+
+    var result = task.ChangeStatus(EntryStatus.Draft);
+
+    Assert.True(result is Error { Code: "work.task.status-lifecycle" });
+    Assert.Equal(EntryStatus.Done, task.Status);
+}
+
+// Fails while a rule the domain assembly declares has no [ProofFact] here.
+public sealed class WorkRulesAreProved() : RuleCoverageGate(typeof(TaskItem).Assembly);
+```
+
+`RuleKnockout.Disable(rule)` is the knockout itself: it writes the rule's private field through
+`UnsafeAccessor` and restores it when disposed, so shipped code keeps no switch. A guard's
+knockout counts its evaluations; an effect's seam is a flag, so its knockout cannot count, and an
+effect proof is never reported MISWIRED.
+
 ## Where it lives
 
 The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first

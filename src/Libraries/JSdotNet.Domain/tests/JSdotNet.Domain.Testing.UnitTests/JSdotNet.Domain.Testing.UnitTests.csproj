@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\JSdotNet.Domain\JSdotNet.Domain.csproj" />
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
+    <!-- The sample aggregate declares rules, so this assembly gets a generated RuleCatalog.
+         Analyzers do not flow across project references; a package consumer gets it from
+         the JSdotNet.Domain package instead. -->
+    <ProjectReference Include="..\..\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

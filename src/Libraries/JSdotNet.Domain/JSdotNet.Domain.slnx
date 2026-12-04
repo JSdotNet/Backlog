@@ -7,10 +7,14 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/JSdotNet.Domain/JSdotNet.Domain.csproj" />
+    <Project Path="src/JSdotNet.Domain.Generators/JSdotNet.Domain.Generators.csproj" />
+    <Project Path="src/JSdotNet.Domain.Testing/JSdotNet.Domain.Testing.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/JSdotNet.Domain.ArchitectureTests/JSdotNet.Domain.ArchitectureTests.csproj" />
+    <Project Path="tests/JSdotNet.Domain.Generators.UnitTests/JSdotNet.Domain.Generators.UnitTests.csproj" />
+    <Project Path="tests/JSdotNet.Domain.Testing.UnitTests/JSdotNet.Domain.Testing.UnitTests.csproj" />
     <Project Path="tests/JSdotNet.Domain.UnitTests/JSdotNet.Domain.UnitTests.csproj" />
   </Folder>
 </Solution>
