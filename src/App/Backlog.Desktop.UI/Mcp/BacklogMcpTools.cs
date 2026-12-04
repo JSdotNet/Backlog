@@ -2,6 +2,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Brain.Adapters.Mcp;
 using Backlog.Modules.Devbook.Adapters.Mcp;
 using Backlog.Modules.Events.Adapters.Mcp;
+using Backlog.Modules.Factory.Adapters.Mcp;
 using Backlog.Modules.Work.Adapters.Goals.Mcp;
 using Backlog.Modules.Inbox.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Mcp;
@@ -42,6 +43,7 @@ public static class BacklogMcpTools
         GoalsMcpTools.Tools,
         InboxMcpTools.Tools,
         EventsMcpTools.Tools,
+        FactoryMcpTools.Tools,
     ];
 
     /// <summary>The composed catalog: <see cref="Sets"/> and the channel's own groups.</summary>

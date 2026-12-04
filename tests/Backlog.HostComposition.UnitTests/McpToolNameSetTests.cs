@@ -51,6 +51,9 @@ public class McpToolNameSetTests
         "list_goals", "read_iterations", "create_goal", "update_goal", "attach_to_goal", "detach_from_goal",
         "delete_goal",
 
+        // Factory: the sequencer, behind the factory flag (start_run is the surface's).
+        "get_configuration", "next_step", "complete_step", "wait_gate", "decide_gate",
+
         // Inbox and Events.
         "list_inbox_items", "read_inbox_item", "archive_inbox_item", "capture_to_inbox",
         "add_knowledge_event",
