@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
@@ -63,13 +64,14 @@ public sealed partial class RefreshConnectorTokenCommandHandler(
             return ConnectorTokenGrants.InvalidGrant("The refresh token is not one this service issued.");
         }
 
-        if (presented.IsSpent)
+        if (!ConnectorRefreshToken.SpentTokenRevokesFamily.Check(!presented.IsSpent))
         {
             return await Replayed(presented.FamilyId, cancellationToken);
         }
 
         var now = clock.GetUtcNow();
-        if (presented.HasExpired(now) || presented.ClientGeneration != client.Generation)
+        if (presented.HasExpired(now)
+            || !ConnectorClient.GenerationOutlivesNothingEarlier.Check((presented.ClientGeneration, client.Generation)))
         {
             return ConnectorTokenGrants.InvalidGrant("The refresh token has expired or was revoked.");
         }
@@ -98,7 +100,7 @@ public sealed partial class RefreshConnectorTokenCommandHandler(
 
         // Lost the race to another caller holding the same token, or the family was revoked
         // meanwhile: that is a replay too, and nothing was issued.
-        if (!await refreshTokens.TryRotate(presentedHash, replacement.Stored, cancellationToken))
+        if (!ConnectorRefreshToken.SpentTokenRevokesFamily.Check(await refreshTokens.TryRotate(presentedHash, replacement.Stored, cancellationToken)))
         {
             return await Replayed(presented.FamilyId, cancellationToken);
         }

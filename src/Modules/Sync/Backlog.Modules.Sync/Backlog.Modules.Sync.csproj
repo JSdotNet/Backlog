@@ -19,7 +19,7 @@
   </PropertyGroup>
 
   <!--
-    The Capture context's rules live here, on the handlers and the precedence that
+    The Capture and Sync contexts' rules live here, on the handlers and the precedence that
     enforce them (local ADR 0079), so JSDOM002 and JSDOM003 leave the solution-wide
     WarningsNotAsErrors and the root .editorconfig raises them to error for this
     project. No type here derives from Entity<TId> yet, so they report nothing today.

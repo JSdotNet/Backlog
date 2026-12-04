@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Services;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Api.Security;
 
@@ -57,6 +58,18 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
     /// without anything else changing.</summary>
     private static byte[] CursorKey(byte[] signingKey) => HMACSHA256.HashData(signingKey, Purpose);
 
+    /// <summary>
+    /// A cursor carries its owner (local ADR 0079; <c>.devbook/domain/sync/domain.invariants.md</c>):
+    /// the owner a verified cursor names is the caller's, so the <see cref="SyncCursor"/> this
+    /// codec hands back is the caller's own. <see cref="Verify"/> answers a violation with
+    /// <see cref="SyncErrorCodes.SyncCursorNotYours"/>, the code the clients already read.
+    /// </summary>
+    internal static readonly Guard<(string Named, OwnerId Caller)> CursorCarriesItsOwner =
+        Rule.Guard<(string Named, OwnerId Caller)>(
+            "sync.cursor.carries-its-owner",
+            cursor => string.Equals(cursor.Named, cursor.Caller.ToString(), StringComparison.Ordinal),
+            "That cursor belongs to another owner.");
+
     public string Mint(OwnerId owner, string continuation)
     {
         var payload = JsonSerializer.SerializeToUtf8Bytes(
@@ -81,7 +94,7 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
         // Only after the signature checks out, and only ever against the caller
         // the token named: an owner id out of the cursor is data the client
         // handed us, and it decides nothing on its own.
-        return payload.Owner == caller.ToString()
+        return CursorCarriesItsOwner.Check((payload.Owner, caller))
             ? new SyncCursor(caller, payload.Continuation)
             : NotYours;
     }
@@ -119,7 +132,7 @@ internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? tim
         // length mismatch, which an equality check would leak on its own.
         // Every accepted key, so a cursor minted just before a rotation still
         // reads while the previous key's window is open, as a token does.
-        if (!keys.Accepted().Any(key => CryptographicOperations.FixedTimeEquals(HMACSHA256.HashData(CursorKey(key), body), signature)))
+        if (!keys.Accepted().Any(key => Sha256CredentialHasher.SecretComparedInConstantTime.Check((signature, HMACSHA256.HashData(CursorKey(key), body)))))
         {
             return false;
         }

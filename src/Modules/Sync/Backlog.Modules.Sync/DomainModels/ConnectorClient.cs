@@ -1,4 +1,5 @@
 using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.DomainModels;
 
@@ -21,6 +22,18 @@ public sealed record ConnectorClient(
     DateTimeOffset? LastUsedAt,
     int Generation) : IAggregateRoot
 {
+    /// <summary>
+    /// A client generation outlives nothing issued under an earlier one (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a code, refresh token or access token is
+    /// taken only while the generation it carries is the client's current one. The token
+    /// endpoint answers a violation with <c>invalid_grant</c>, and <c>/mcp</c> fails the token.
+    /// </summary>
+    public static readonly Guard<(int Issued, int Current)> GenerationOutlivesNothingEarlier =
+        Rule.Guard<(int Issued, int Current)>(
+            "sync.connector-client.generation-outlives-nothing-earlier",
+            generations => generations.Issued == generations.Current,
+            generations => $"Issued under generation {generations.Issued}; the client is at {generations.Current}.");
+
     /// <summary>A client nobody has made a secret for yet.</summary>
     public static ConnectorClient Unregistered(string clientId) => new(clientId, null, null, null, 0);
 

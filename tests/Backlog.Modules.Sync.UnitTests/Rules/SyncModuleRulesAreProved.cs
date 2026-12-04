@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.UnitTests.Rules;
 
 /// <summary>
 /// The coverage gate (local ADR 0079 §4): it fails while a rule the Sync module declares has no
-/// <c>[ProofFact]</c> in this project. Today those are the Capture context's rules, declared on
-/// the handlers and the precedence that enforce them.
+/// <c>[ProofFact]</c> in this project: the Capture context's rules and the Sync context's own,
+/// declared on the handlers, value objects and precedences that enforce them.
 /// </summary>
 public sealed class SyncModuleRulesAreProved() : RuleCoverageGate(typeof(TaskChangePrecedence).Assembly);

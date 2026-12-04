@@ -190,3 +190,11 @@ dotnet_diagnostic.JSDOM003.severity = error
 [src/Modules/Capture/Backlog.Modules.Capture/**.cs]
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
+
+# The Sync context has moved to the JSdotNet.Domain rules (local ADR 0079). Its rules sit on
+# the Sync module types that enforce them, already raised above for Capture, and on the
+# sync service's edge; the service project clears JSDOM002 and JSDOM003 from
+# WarningsNotAsErrors.
+[src/Modules/Sync/Backlog.Modules.Sync.Api/**.cs]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error

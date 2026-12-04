@@ -60,17 +60,17 @@ internal static class TaskSyncEndpoints
     {
         var changes = request.Tasks ?? [];
 
-        if (changes.Count > SyncRequestLimits.MaximumPushTasks)
+        if (!SyncRequestLimits.PushOverTheCapRefusedWhole.Check((changes.Count, SyncRequestLimits.MaximumPushTasks)))
         {
             // Refused whole rather than trimmed to the cap: storing the first 500
             // of 600 and answering 200 would leave the device believing the other
             // hundred were stored, and its watermark would move past them.
-            return SyncResults.From(
+            return SyncResults.ValidationProblem(
                 context,
-                Result.Failure<PushTasksResponse>(Error.Validation(
+                Error.Validation(
                     SyncErrorCodes.PushBatchTooLarge,
-                    $"A push may carry at most {SyncRequestLimits.MaximumPushTasks} task changes; this one carried {changes.Count}.")),
-                Results.Ok);
+                    $"A push may carry at most {SyncRequestLimits.MaximumPushTasks} task changes; this one carried {changes.Count}."),
+                "tasks");
         }
 
         var result = await handler.Handle(

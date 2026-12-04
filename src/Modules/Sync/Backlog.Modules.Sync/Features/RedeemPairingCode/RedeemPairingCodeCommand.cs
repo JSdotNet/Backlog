@@ -4,6 +4,7 @@ using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features.RedeemPairingCode;
 
@@ -43,6 +44,18 @@ public sealed class RedeemPairingCodeCommandHandler(
     TimeProvider clock)
     : ICommandHandler<RedeemPairingCodeCommand, Result<DeviceRegistrationResponse>>
 {
+    /// <summary>
+    /// A pairing code is burned before its device is added (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a code already redeemed, and one whose
+    /// burn another redemption won in <see cref="IPairingCodeStore.TryBurn"/>, add no device. The
+    /// handler answers a violation with <see cref="SyncErrorCodes.PairingCodeUsed"/>, the code the
+    /// clients already read.
+    /// </summary>
+    public static readonly Guard<bool> CodeBurnedBeforeDeviceAdded = Rule.Guard<bool>(
+        "sync.pairing-code.burned-before-device-added",
+        unspent => unspent,
+        "That pairing code has already paired a device. Codes work once.");
+
     public async Task<Result<DeviceRegistrationResponse>> Handle(
         RedeemPairingCodeCommand command,
         CancellationToken cancellationToken = default)
@@ -89,7 +102,7 @@ public sealed class RedeemPairingCodeCommandHandler(
                     "That pairing code is not one this service issued. Ask the paired device for a new one.");
             }
 
-            if (code.Redeemed)
+            if (!CodeBurnedBeforeDeviceAdded.Check(!code.Redeemed))
             {
                 return Error.Conflict(
                     SyncErrorCodes.PairingCodeUsed,
@@ -105,7 +118,7 @@ public sealed class RedeemPairingCodeCommandHandler(
 
             // Burn before registering: two devices racing on one code both pass the
             // checks above, and only the one that wins the burn may have a device.
-            if (!await codes.TryBurn(codeHash, cancellationToken))
+            if (!CodeBurnedBeforeDeviceAdded.Check(await codes.TryBurn(codeHash, cancellationToken)))
             {
                 return Error.Conflict(
                     SyncErrorCodes.PairingCodeUsed,
