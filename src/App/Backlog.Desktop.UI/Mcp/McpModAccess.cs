@@ -36,7 +36,7 @@ public static class McpModAccess
         "list_session_requests", "list_deliveries",
         "list_sessions",
         "list_runs", "get_run",
-        "read_knowledge_chapter", "list_knowledge_contexts", "devbook_list_notes", "list_annotations",
+        "read_knowledge_chapter", "list_knowledge_contexts", "list_knowledge_chapters", "devbook_list_notes", "list_annotations",
         "list_needs_you",
     }.ToFrozenSet(StringComparer.Ordinal);
 

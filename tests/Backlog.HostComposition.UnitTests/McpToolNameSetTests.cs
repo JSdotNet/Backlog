@@ -32,7 +32,7 @@ public class McpToolNameSetTests
 
         // Devbook: chapters and notes, the Brain's capture and reviews, the decision
         // operations and the sync directions.
-        "list_knowledge_contexts", "read_knowledge_chapter", "list_annotations", "resolve_annotation",
+        "list_knowledge_contexts", "list_knowledge_chapters", "read_knowledge_chapter", "list_annotations", "resolve_annotation",
         "capture_note", "list_brain_reviews",
         "devbook_get_state", "devbook_set_state", "devbook_list_notes", "devbook_post_note", "devbook_resolve_note",
         "list_sync_directions",

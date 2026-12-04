@@ -29,7 +29,7 @@ public sealed class McpModAccessTests : IDisposable
         .BuildServiceProvider()
         .GetRequiredService<IAuthorizationService>();
 
-    /// <summary>The 21 tools the grant may call, written out rather than read off
+    /// <summary>The 22 tools the grant may call, written out rather than read off
     /// <see cref="McpModAccess"/>: a test that compared the list with itself would assert nothing.</summary>
     private static readonly string[] Allowed =
     [
@@ -39,7 +39,7 @@ public sealed class McpModAccessTests : IDisposable
         "list_session_requests", "list_deliveries",
         "list_sessions",
         "list_runs", "get_run",
-        "read_knowledge_chapter", "list_knowledge_contexts", "devbook_list_notes", "list_annotations",
+        "read_knowledge_chapter", "list_knowledge_contexts", "list_knowledge_chapters", "devbook_list_notes", "list_annotations",
         "list_needs_you",
         "devbook_post_note", "answer_question", "start_session", "set_dispatch_paused",
     ];
@@ -67,7 +67,7 @@ public sealed class McpModAccessTests : IDisposable
     public void The_list_is_the_one_pinned_here_and_every_name_is_served()
     {
         Assert.Equal(Allowed.Order(StringComparer.Ordinal), McpModAccess.Tools.Order(StringComparer.Ordinal));
-        Assert.Equal(21, McpModAccess.Tools.Count);
+        Assert.Equal(22, McpModAccess.Tools.Count);
         Assert.Empty(McpModAccess.ReadTools.Intersect(McpModAccess.WriteTools));
         Assert.All(Allowed, tool => Assert.Contains(tool, McpToolScopes.All.Keys));
     }
