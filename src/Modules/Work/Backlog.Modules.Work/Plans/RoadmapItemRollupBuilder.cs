@@ -3,6 +3,8 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.SharedKernel;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Work.Plans;
 
 /// <summary>
@@ -26,6 +28,34 @@ namespace Backlog.Modules.Work.Plans;
 /// </summary>
 public static class RoadmapItemRollupBuilder
 {
+    /// <summary>
+    /// A gathered thing carries as its dependencies only the other things this same item
+    /// gathered (local ADR 0079); a wait on work outside the item is no edge the item draws.
+    /// </summary>
+    public static readonly Guard<(string Key, bool Gathered)> AWaitOnWorkTheItemDidNotGatherIsDropped =
+        Rule.Guard<(string Key, bool Gathered)>(
+            "work.roadmap-item-gathering.a-wait-on-work-the-item-did-not-gather-is-dropped",
+            wait => wait.Gathered,
+            wait => $"{wait.Key} is not gathered by this item.");
+
+    /// <summary>
+    /// A gathered entry's own dates win over its sessions': a linked session supplies only a
+    /// date the entry lacks (local ADR 0079). The rule allows a session to fill an empty date.
+    /// </summary>
+    public static readonly Guard<DateOnly?> AnEntrysOwnDatesWinOverItsSessions = Rule.Guard<DateOnly?>(
+        "work.roadmap-item-gathering.an-entrys-own-dates-win-over-its-sessions",
+        own => own is null,
+        own => $"The entry already records {own:d MMM yyyy}.");
+
+    /// <summary>
+    /// A linked session dates the end of an entry only when the entry's work is over
+    /// (local ADR 0079): a session ending says nothing about open work being finished.
+    /// </summary>
+    public static readonly Guard<EntryStatus> ASessionNeverEndsOpenWork = Rule.Guard<EntryStatus>(
+        "work.roadmap-item-gathering.a-session-never-ends-open-work",
+        IsOver,
+        status => $"The entry is {status}, so its work is not over.");
+
     /// <param name="item">The roadmap item to gather for.</param>
     /// <param name="backlog">Every backlog entry.</param>
     /// <param name="knowledge">Every knowledge node.</param>
@@ -218,8 +248,11 @@ public static class RoadmapItemRollupBuilder
             .ToList();
         if (worked.Count == 0) return (startedOn, completedOn);
 
-        startedOn ??= LocalDay(worked.Min(session => session.EarliestAt));
-        if (IsOver(entry.Status)) completedOn ??= LocalDay(worked.Max(session => session.LastActivityAt));
+        if (AnEntrysOwnDatesWinOverItsSessions.Check(startedOn)) startedOn = LocalDay(worked.Min(session => session.EarliestAt));
+        if (ASessionNeverEndsOpenWork.Check(entry.Status) && AnEntrysOwnDatesWinOverItsSessions.Check(completedOn))
+        {
+            completedOn = LocalDay(worked.Max(session => session.LastActivityAt));
+        }
 
         return (startedOn, completedOn);
     }
@@ -263,7 +296,7 @@ public static class RoadmapItemRollupBuilder
 
         var resolved = DependencyResolution.ResolveAll(declared, candidates, entry.ImportPlanId, entry.Tags);
 
-        return [.. resolved.Where(keys.Contains)];
+        return [.. resolved.Where(key => AWaitOnWorkTheItemDidNotGatherIsDropped.Check((key, keys.Contains(key))))];
     }
 
     private static IEnumerable<RoadmapGatheredLink> KnowledgeCandidates(

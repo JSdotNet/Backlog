@@ -160,7 +160,7 @@ public class CompleteItemTests
             .Handle(new CompleteItemCommand(id, Day(11)), TestContext.Current.CancellationToken);
 
         Assert.IsType<Error>(result.Value);
-        Assert.Equal("roadmap.completed_in_future", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("work.plan.a-completion-day-is-not-after-today", Assert.IsType<Error>(result.Value).Code);
         Assert.Equal(0, _plans.Saves);
         Assert.Null(_plans.Plan.Items.Single().CompletedOn);
     }

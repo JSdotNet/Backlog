@@ -30,7 +30,7 @@ public class PlannedWindowTests
         var created = PlannedWindow.Create(new DateOnly(2026, 1, 9), new DateOnly(2026, 1, 5));
 
         Assert.IsType<Error>(created.Value);
-        Assert.Equal("roadmap.invalid_window", Assert.IsType<Error>(created.Value).Code);
+        Assert.Equal("work.plan.a-window-does-not-end-before-it-starts", Assert.IsType<Error>(created.Value).Code);
     }
 
     [Fact]
