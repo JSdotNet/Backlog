@@ -13,6 +13,9 @@ public static class FactoryConfigurationIds
     /// <summary>The record kind of the lanes.</summary>
     public const string ConfigurationKind = "configuration";
 
+    /// <summary>The record kind of the autonomy record.</summary>
+    public const string AutonomyKind = "autonomy";
+
     /// <summary>
     /// The first sixteen bytes of SHA-256 over the UTF-8 of <c>factory\n&lt;alias&gt;\n&lt;kind&gt;</c>,
     /// the alias as <see cref="AliasKey"/> folds it, stamped as a version-5-shaped GUID.
