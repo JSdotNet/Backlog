@@ -2,7 +2,8 @@
 
   <!--
     Central Package Management for this folder alone. JSdotNet.Domain itself
-    takes no package; everything here is for the tests. The versions match the
+    takes no package; its analyzers take Roslyn, which never flows to a
+    consumer, and the rest is for the tests. The versions match the
     repository the folder incubates in, but are declared here so the folder
     builds without it. JSdotNet.Domain.ArchitectureTests fails a project that
     references a package this file does not declare.
@@ -11,6 +12,15 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
+
+  <!--
+    The analyzers build against the compiler of Visual Studio 17.14 and the .NET 9.0.300
+    SDK, so every newer compiler can load them. The analyzer tests override it with the
+    compiler of the SDK in global.json, which reads the C# 15 Result union.
+  -->
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />

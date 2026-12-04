@@ -14,6 +14,19 @@ Domain building blocks for .NET applications:
   `static` lambda, so the hot path allocates no closure. A rule id is
   `<context>.<aggregate>.<rule>` in kebab case, as `work.task.status-lifecycle`.
 
+- Analyzers, shipped in the package under `analyzers/dotnet/cs` and on as soon as it is taken:
+
+  | Id | Severity | Reports |
+  | --- | --- | --- |
+  | `JSDOM001` | error | A constant rule id passed to `Rule.Guard` or `Rule.Effect` that is not `<context>.<aggregate>.<rule>` in kebab case, and every rule whose id another rule in the compilation also uses |
+  | `JSDOM002` | warning | A public instance method of an `Entity<TId>` or `AggregateRoot<TId>` subtype that changes its state — assigns a member, raises a domain event, or adds to or removes from a collection it holds — and returns `void` instead of `Result` or `Result<T>` |
+  | `JSDOM003` | warning | A `throw` in an `Entity<TId>` or `AggregateRoot<TId>` subtype of anything but `ArgumentException` and its subtypes; a rethrow and a throw helper such as `ArgumentNullException.ThrowIfNull` are not reported |
+
+  Raise the warnings for code that has moved to the rules with
+  `dotnet_diagnostic.JSDOM002.severity = error` in its `.editorconfig`. A build that lists them in
+  `WarningsNotAsErrors` keeps them warnings whatever `.editorconfig` says; clear that list for the
+  project instead.
+
 ```csharp
 public static readonly Guard<(EntryStatus From, EntryStatus To)> StatusLifecycle =
     Rule.Guard<(EntryStatus From, EntryStatus To)>(

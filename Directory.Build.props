@@ -86,6 +86,28 @@
     <Using Include="JSdotNet.Domain.Results" />
   </ItemGroup>
 
+  <!--
+    The JSdotNet.Domain analyzers (local ADR 0079) run on the same projects. A
+    package consumer gets them from the package; a project reference carries no
+    analyzer, and none flows through Backlog.SharedKernel, so each project names
+    them. JSDOM001 is an error. JSDOM002 and JSDOM003 stay warnings solution-wide,
+    so TreatWarningsAsErrors does not raise them. A context that has moved to the
+    rules raises them to error for its own module by clearing WarningsNotAsErrors
+    in that module's project file (<WarningsNotAsErrors />), which hands them back
+    to TreatWarningsAsErrors. A severity of error in .editorconfig alone does not:
+    WarningsNotAsErrors outranks it and the build still reports a warning.
+  -->
+  <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);JSDOM002;JSDOM003</WarningsNotAsErrors>
+  </PropertyGroup>
+
   <PropertyGroup>
     <Company>JSdotNet</Company>
     <Product>Backlog</Product>
