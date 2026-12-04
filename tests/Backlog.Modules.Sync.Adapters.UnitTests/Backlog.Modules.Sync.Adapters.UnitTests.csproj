@@ -10,6 +10,9 @@
          ended on another device closes its notifications because the merge writes
          through this store, and only the real one shows that. -->
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): the Devbook rules the sync sessions keep are
+         proved here, and the coverage gate fails a rule of this assembly without a proof. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
