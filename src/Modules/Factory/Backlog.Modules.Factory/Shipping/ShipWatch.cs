@@ -68,10 +68,30 @@ public sealed class ShipWatch
 
     /// <summary>Whether the watch still looks at the pull request.</summary>
     public bool IsWatching => Stopped is null && Ended is null;
+
+    /// <summary>
+    /// Whether <c>pr-merge-ready</c> scored <paramref name="head"/> ready: the last time it ran
+    /// on that head it reported <c>merge-ready</c>. What the merge queue merges on (local ADR
+    /// 0079 §7).
+    /// </summary>
+    public bool MergeReadyOn(string? head) =>
+        Steps.LastOrDefault(step => step.Block == ShipEvents.Blocks[ShipEvents.Ready] && ShipHeads.Same(step.Head, head)) is { Outcome: ShipEvents.MergeReady };
+}
+
+/// <summary>How the ship flow and the merge queue compare head commits.</summary>
+public static class ShipHeads
+{
+    /// <summary>Two heads are the same when one is the other's prefix — a short SHA names the
+    /// commit a full one does — compared without regard to case, and at least seven long.</summary>
+    public static bool Same(string? a, string? b) =>
+        !string.IsNullOrWhiteSpace(a)
+        && !string.IsNullOrWhiteSpace(b)
+        && (a.StartsWith(b, StringComparison.OrdinalIgnoreCase) || b.StartsWith(a, StringComparison.OrdinalIgnoreCase))
+        && Math.Min(a.Length, b.Length) >= 7;
 }
 
 /// <summary>A ship request queued and not yet answered.</summary>
-/// <param name="Event"><c>checks</c>, <c>branch</c> or <c>comments</c>.</param>
+/// <param name="Event"><c>checks</c>, <c>branch</c>, <c>comments</c> or <c>ready</c>.</param>
 /// <param name="Block">The block its brief runs.</param>
 /// <param name="Head">The head commit the event saw.</param>
 /// <param name="QueuedAt">When it was queued.</param>
@@ -80,8 +100,8 @@ public sealed record ShipPending(string Event, string Block, string Head, DateTi
 /// <summary>One outcome a ship block reported with <c>complete_step</c>.</summary>
 public sealed record ShipStep(string Event, string Block, string Head, string Outcome, string? Output, DateTimeOffset At);
 
-/// <summary>The ship flow's three events, the block each runs, and the outcomes each block
-/// reports (devbook's engine contract, <b>Ship blocks</b>).</summary>
+/// <summary>The ship flow's events, the block each runs, and the outcomes each block reports
+/// (devbook's engine contract, <b>Ship blocks</b>).</summary>
 public static class ShipEvents
 {
     /// <summary>A required check failed.</summary>
@@ -93,12 +113,20 @@ public static class ShipEvents
     /// <summary>Someone the repository trusts commented.</summary>
     public const string Comments = "comments";
 
+    /// <summary>Nothing blocks a cleared head with green checks that <c>pr-merge-ready</c> has
+    /// not scored yet: the score the merge queue waits on (local ADR 0079 §7).</summary>
+    public const string Ready = "ready";
+
+    /// <summary>The outcome by which <c>pr-merge-ready</c> scores a head ready to merge.</summary>
+    public const string MergeReady = "merge-ready";
+
     /// <summary>The block each event runs.</summary>
     public static IReadOnlyDictionary<string, string> Blocks { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         [Checks] = "fix-pr-checks",
         [Branch] = "update-pr-branch",
         [Comments] = "pr-merge-ready",
+        [Ready] = "pr-merge-ready",
     };
 
     /// <summary>Each block's closed outcome set; any block may also end <c>blocked</c>.</summary>
@@ -119,6 +147,7 @@ public static class ShipEvents
         Checks => "failing checks",
         Branch => "branch updates",
         Comments => "review comments",
+        Ready => "merge readiness",
         _ => @event,
     };
 }
@@ -146,6 +175,7 @@ public sealed record ShipLimits(IReadOnlyDictionary<string, int> Budgets, int Wa
             [ShipEvents.Checks] = DefaultBudget,
             [ShipEvents.Branch] = DefaultBudget,
             [ShipEvents.Comments] = DefaultBudget,
+            [ShipEvents.Ready] = DefaultBudget,
         },
         MostDays);
 

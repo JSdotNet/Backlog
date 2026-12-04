@@ -197,7 +197,7 @@ graph TB
       Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
       Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
       DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
-      Factory["Backlog.Modules.Factory\n(factory contract checker,\nversioned configurations, drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow)"]
+      Factory["Backlog.Modules.Factory\n(factory contract checker,\nversioned configurations, drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow, merge queue)"]
     end
 
     subgraph "Background workers"
@@ -211,7 +211,7 @@ graph TB
       DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
-      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations and\nfactory-autonomy, factory-runs,\nfactory-ship folders,\nconfiguration exchange,\nsequencer MCP tools, ship watch)"]
+      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations and\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, configuration exchange,\nsequencer MCP tools, ship watch)"]
       CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
@@ -258,7 +258,7 @@ graph TB
   FactoryInfra --> FileSystem
   FactoryInfra -->|"ceiling, checks, protection\n(default branch)"| GitHubInfra
   FactoryInfra -->|"run record, approval\n(IDeliverySurfaceLifecycle),\nship requests (ISessionRequestStore)"| Sessions
-  FactoryInfra -->|"ship flow: IPullRequests,\nIPullRequestReviewActivity"| RepoMgmt
+  FactoryInfra -->|"ship flow, merge queue: IPullRequests,\nIPullRequestReviewActivity,\nIBranchChecks, IPullRequestReverts"| RepoMgmt
 
   Work --> Sqlite
   Work -->|"pace, view choices, project notes\n(Work.Adapters/FileSystem)"| FileSystem

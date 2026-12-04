@@ -7,8 +7,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters;
 
 /// <summary>
-/// Drives the ship flow (local ADR 0079 §6): every <see cref="Interval"/>, while the
-/// <c>factory</c> flag is on, one <see cref="ShipFlow.TickAsync"/> over the sequenced runs.
+/// Drives the ship flow (local ADR 0079 §6) and the merge queue (§7): every <see cref="Interval"/>,
+/// while the <c>factory</c> flag is on, one <see cref="ShipFlow.TickAsync"/> over the sequenced
+/// runs, then one <see cref="MergeQueue.TickAsync"/>.
 /// <para>
 /// A plain singleton the head resolves once at startup, as <c>RunSubjectWatch</c> is: neither
 /// desktop head has a generic host to start an <c>IHostedService</c>. A tick that finds the
@@ -26,6 +27,7 @@ public sealed partial class ShipWatchTimer : IDisposable
     public static readonly TimeSpan ReadBound = TimeSpan.FromMinutes(2);
 
     private readonly ShipFlow _flow;
+    private readonly MergeQueue? _queue;
     private readonly IAppFeatureSettings? _features;
     private readonly ILogger _logger;
     private readonly TimeProvider _clock;
@@ -35,15 +37,18 @@ public sealed partial class ShipWatchTimer : IDisposable
 
     /// <param name="flow">The ship flow.</param>
     /// <param name="features">The feature switches; null reads the flag as off.</param>
-    public ShipWatchTimer(ShipFlow flow, IAppFeatureSettings? features, TimeProvider? clock = null, ILogger<ShipWatchTimer>? logger = null)
+    /// <param name="queue">The merge queue, or null on a host that merges nothing.</param>
+    public ShipWatchTimer(ShipFlow flow, IAppFeatureSettings? features, TimeProvider? clock = null, ILogger<ShipWatchTimer>? logger = null, MergeQueue? queue = null)
     {
         ArgumentNullException.ThrowIfNull(flow);
 
         _flow = flow;
+        _queue = queue;
         _features = features;
         _logger = (ILogger?)logger ?? NullLogger.Instance;
         _clock = clock ?? TimeProvider.System;
         _flow.Failed += (runId, exception) => RunFailed(_logger, exception, runId);
+        if (_queue is not null) _queue.Failed += (what, exception) => MergeFailed(_logger, exception, what);
         _timer = _clock.CreateTimer(_ => Tick(), null, Interval, Interval);
     }
 
@@ -72,11 +77,19 @@ public sealed partial class ShipWatchTimer : IDisposable
     {
         if (_features?.IsEnabled(FactoryFeatures.Factory) != true) return;
 
+        await LookAsync(_flow.TickAsync).ConfigureAwait(false);
+        if (_queue is not null) await LookAsync(_queue.TickAsync).ConfigureAwait(false);
+    }
+
+    /// <summary>One look, in its own <see cref="ReadBound"/>: a slow ship flow never cancels the
+    /// merge queue's look.</summary>
+    private async Task LookAsync(Func<CancellationToken, Task> look)
+    {
         using var bound = new CancellationTokenSource(ReadBound, _clock);
 
         try
         {
-            await _flow.TickAsync(bound.Token).ConfigureAwait(false);
+            await look(bound.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException exception) when (bound.IsCancellationRequested)
         {
@@ -96,4 +109,7 @@ public sealed partial class ShipWatchTimer : IDisposable
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The ship flow could not look at run {RunId}; it looks again next time")]
     private static partial void RunFailed(ILogger logger, Exception exception, string runId);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The merge queue could not act on {What}; it looks again next time")]
+    private static partial void MergeFailed(ILogger logger, Exception exception, string what);
 }

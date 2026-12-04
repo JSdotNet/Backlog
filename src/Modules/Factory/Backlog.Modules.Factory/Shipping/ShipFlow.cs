@@ -18,7 +18,8 @@ namespace Backlog.Modules.Factory.Shipping;
 /// — or a block cannot go on, the flow stops and a notice asks the person.
 /// <para>
 /// It never merges: what it leaves for the merge queue is <see cref="ShipWatch.ClearedHead"/>, the
-/// head the reviewer and every merge check passed.
+/// head the reviewer and every merge check passed, once <c>pr-merge-ready</c> scored it ready —
+/// the <see cref="ShipEvents.Ready"/> event asks for that score when nothing else blocks.
 /// </para>
 /// </summary>
 public sealed partial class ShipFlow(
@@ -31,7 +32,8 @@ public sealed partial class ShipFlow(
     IShipPullRequests pullRequests,
     IShipSessionQueue queue,
     IShipNotices notices,
-    TimeProvider? clock = null)
+    TimeProvider? clock = null,
+    IRepositoryPauses? pauses = null)
 {
     /// <summary>How long a queued event may go unanswered before the flow looks again: a session
     /// that never reported spent its round all the same.</summary>
@@ -98,7 +100,7 @@ public sealed partial class ShipFlow(
                 return Stale(watch, head, "No ship event waits on this pull request.");
             }
 
-            if (!SameHead(pending.Head, head))
+            if (!ShipHeads.Same(pending.Head, head))
             {
                 return Stale(watch, head, $"The event waits on head {pending.Head}, not {head}: a newer event carries the newer head.");
             }
@@ -150,7 +152,7 @@ public sealed partial class ShipFlow(
         {
             var (watch, _) = RequireWatch(repository, pullRequest);
 
-            if (watch.Pending is not { } pending || !SameHead(pending.Head, head) || !string.Equals(Block(step), pending.Block, StringComparison.Ordinal))
+            if (watch.Pending is not { } pending || !ShipHeads.Same(pending.Head, head) || !string.Equals(Block(step), pending.Block, StringComparison.Ordinal))
             {
                 throw new SequencerRefusal(
                     "sequencer.ship_stale",
@@ -284,7 +286,7 @@ public sealed partial class ShipFlow(
         if (watch.Pending is { } pending)
         {
             // A push answers the event; a session that never reported spent its round.
-            if (SameHead(pending.Head, pull.Head) && now - pending.QueuedAt < PendingFor)
+            if (ShipHeads.Same(pending.Head, pull.Head) && now - pending.QueuedAt < PendingFor)
             {
                 watches.Save(watch);
                 return;
@@ -299,9 +301,22 @@ public sealed partial class ShipFlow(
             return;
         }
 
-        if (pull.ChecksGreen && !SameHead(watch.ClearedHead, pull.Head))
+        if (pull.ChecksGreen && !ShipHeads.Same(watch.ClearedHead, pull.Head))
         {
             await ReviewAgainAsync(run, watch, pull.Head, now, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        // Nothing blocks a cleared head with green checks: pr-merge-ready scores it, once per
+        // head, and the merge queue merges what it scored ready (local ADR 0079 §7). A repository
+        // the queue paused merges nothing, so nothing is scored there until it resumes.
+        if (pull.ChecksGreen
+            && pauses?.Find(watch.Repository) is null
+            && !watch.MergeReadyOn(pull.Head)
+            && !watch.Handled.Contains(HandledKey(ShipEvents.Ready, pull.Head))
+            && !(watch.ChecksSettleAt > now))
+        {
+            await QueueAsync(run, watch, limits, ShipEvents.Ready, pull.Head, null, now, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -479,14 +494,6 @@ public sealed partial class ShipFlow(
         var colon = step.LastIndexOf(':');
         return (colon >= 0 ? step[(colon + 1)..] : step).Trim();
     }
-
-    /// <summary>Two heads are the same when one is the other's prefix — a short SHA names the
-    /// commit a full one does — compared without regard to case.</summary>
-    private static bool SameHead(string? a, string? b) =>
-        !string.IsNullOrWhiteSpace(a)
-        && !string.IsNullOrWhiteSpace(b)
-        && (a.StartsWith(b, StringComparison.OrdinalIgnoreCase) || b.StartsWith(a, StringComparison.OrdinalIgnoreCase))
-        && Math.Min(a.Length, b.Length) >= 7;
 
     private static string HandledKey(string @event, string head) => $"{@event}@{head.ToLowerInvariant()}";
 

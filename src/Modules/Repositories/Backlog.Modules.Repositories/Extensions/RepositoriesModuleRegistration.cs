@@ -29,6 +29,8 @@ public static class RepositoriesModuleRegistration
         services.TryAddSingleton<IRegisteredRepositories, NoRegisteredRepositories>();
         services.TryAddSingleton<ISettledPullRequestStore, InMemorySettledPullRequests>();
         services.TryAddSingleton<IPullRequestReviewActivity, NoPullRequestReviewActivity>();
+        services.TryAddSingleton<IBranchChecks, NoBranchChecks>();
+        services.TryAddSingleton<IPullRequestReverts, NoPullRequestReverts>();
         services.TryAddSingleton<IPullRequests>(sp => new PullRequests(
             sp.GetRequiredService<IPullRequestSource>(),
             sp.GetRequiredService<IRegisteredRepositories>(),
