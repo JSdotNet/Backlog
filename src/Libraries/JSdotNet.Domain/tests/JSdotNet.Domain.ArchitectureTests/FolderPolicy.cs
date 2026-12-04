@@ -68,7 +68,8 @@ internal static class FolderPolicy
             }
 
             if (kind == "ProjectReference"
-                && Path.GetFileNameWithoutExtension((string?)element.Attribute("Include") ?? string.Empty)
+                // MSBuild writes either separator; Linux reads only '/' as one.
+                && Path.GetFileNameWithoutExtension(((string?)element.Attribute("Include") ?? string.Empty).Replace('\\', '/'))
                     .StartsWith("Backlog.", StringComparison.OrdinalIgnoreCase))
             {
                 yield return $"{name}: references the Backlog project '{element.Attribute("Include")!.Value}'.";
