@@ -39,13 +39,4 @@
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
   </ItemGroup>
 
-  <!--
-    The Sessions context's rules sit on JSdotNet.Domain (local ADR 0079): JSDOM002 and
-    JSDOM003 leave the solution-wide WarningsNotAsErrors here, and the root .editorconfig
-    raises them to error for the whole Sessions module.
-  -->
-  <PropertyGroup>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
-  </PropertyGroup>
-
 </Project>

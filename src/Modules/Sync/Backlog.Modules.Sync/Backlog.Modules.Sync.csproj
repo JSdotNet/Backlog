@@ -18,16 +18,6 @@
     <RootNamespace>Backlog.Modules.Sync</RootNamespace>
   </PropertyGroup>
 
-  <!--
-    The Capture and Sync contexts' rules live here, on the handlers and the precedence that
-    enforce them (local ADR 0079), so JSDOM002 and JSDOM003 leave the solution-wide
-    WarningsNotAsErrors and the root .editorconfig raises them to error for this
-    project. No type here derives from Entity<TId> yet, so they report nothing today.
-  -->
-  <PropertyGroup>
-    <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>
-  </PropertyGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
