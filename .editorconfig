@@ -190,3 +190,11 @@ dotnet_diagnostic.JSDOM003.severity = error
 [src/Modules/Capture/Backlog.Modules.Capture/**.cs]
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
+
+# The Dev PC Management context has moved to the JSdotNet.Domain rules too (local ADR
+# 0079). It declares no aggregate, so its two rules sit on the registry and the
+# configuration that enforce them; its projects clear JSDOM002 and JSDOM003 from
+# WarningsNotAsErrors.
+[src/Modules/DevPc/**.cs]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error
