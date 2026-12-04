@@ -44,6 +44,9 @@ internal sealed class VerdictMessageBus(
     /// <summary>What to add to the run's failure count once the result has been replaced.</summary>
     public int FailedAdjustment { get; private set; }
 
+    /// <summary>The verdict the rule-off run earned, once it has a result.</summary>
+    public ProofVerdict? Verdict { get; private set; }
+
     public bool QueueMessage(IMessageSinkMessage message) => inner.QueueMessage(message switch
     {
         ITestPassed passed => Judge(passed, ProofRunOutcome.Passed, failure: null),
@@ -73,6 +76,8 @@ internal sealed class VerdictMessageBus(
         var description = unreachable is not null
             ? ProofJudge.Describe(verdict, ruleId, evaluations, unreachable)
             : ProofJudge.Describe(verdict, ruleId, evaluations, verdict == ProofVerdict.Broken ? ruleOn.Failure : failure);
+
+        Verdict = verdict;
 
         var failedBefore = ruleOff != ProofRunOutcome.Passed;
         var failsNow = verdict != ProofVerdict.Proven;

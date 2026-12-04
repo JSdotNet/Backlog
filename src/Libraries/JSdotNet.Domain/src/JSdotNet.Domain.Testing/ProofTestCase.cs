@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Xunit.Sdk;
 using Xunit.v3;
 
@@ -88,6 +89,8 @@ public sealed class ProofTestCase : XunitTestCase, ISelfExecutingXunitTestCase
         ExecutionScheduler scheduler,
         FixtureMappingManager methodFixtureMappings)
     {
+        var stopwatch = Stopwatch.StartNew();
+
         // Rule on: only the outcome matters, so its messages stop here.
         using var ruleOn = new OutcomeMessageBus();
         await XunitRunnerHelper.RunXunitTestCase(
@@ -103,8 +106,21 @@ public sealed class ProofTestCase : XunitTestCase, ISelfExecutingXunitTestCase
             constructorArguments, methodFixtureMappings);
 
         summary.Failed += ruleOff.FailedAdjustment;
+
+        if (ruleOff.Verdict is { } verdict)
+        {
+            Report.Record(new ProofRecord(
+                RuleId, $"{TestMethod.TestClass.TestClassName}.{TestMethod.MethodName}", verdict, stopwatch.Elapsed));
+        }
+
         return summary;
     }
+
+    /// <summary>
+    /// Where the case records its verdict: <see cref="ProofReport.Default"/>, unless a test of
+    /// the kit itself runs the case and keeps its verdicts out of the real report.
+    /// </summary>
+    internal ProofReport Report { get; set; } = ProofReport.Default;
 
     // The knockout, or why the rule could not be knocked out: then the rule-off run still
     // runs, and reports MISWIRED with the reason, rather than leaving the case without a result.
