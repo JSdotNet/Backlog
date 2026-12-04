@@ -196,10 +196,11 @@ graph TB
       Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
       Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
       DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
+      Factory["Backlog.Modules.Factory\n(factory contract checker,\nversioned configurations, drafts)"]
     end
 
     subgraph "Background workers"
-      SyncWorkers["TaskSyncWorker, SessionSyncWorker,\nAnnotationSyncWorker, NotificationSyncWorker,\nDevbookSubjectSyncWorker, KnowledgeEventSyncWorker"]
+      SyncWorkers["TaskSyncWorker, SessionSyncWorker,\nAnnotationSyncWorker, NotificationSyncWorker,\nDevbookSubjectSyncWorker, KnowledgeEventSyncWorker,\nFactoryConfigurationSyncWorker"]
       BackupWorker["BackupWorker"]
       McpWorker["McpServerWorker"]
     end
@@ -209,6 +210,7 @@ graph TB
       DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
+      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations folder,\nconfiguration exchange)"]
       CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
@@ -250,6 +252,8 @@ graph TB
   BrainUI -->|IDevbookPaneMode| DevbookContractsUI
   BrainUI & BrainInfra -->|reads the Brain database| DevbookDb
   DevbookInfra -->|builds| DevbookDb
+  FactoryInfra -->|implements store port| Factory
+  FactoryInfra --> FileSystem
 
   Work --> Sqlite
   Work -->|"pace, view choices, project notes\n(Work.Adapters/FileSystem)"| FileSystem

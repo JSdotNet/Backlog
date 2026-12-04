@@ -74,6 +74,9 @@
     <ProjectReference Include="..\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <!-- The Factory (local ADR 0079 §1): AddFactory registers its configuration store under
+         the storage folder, the module over it, and its half of the factory exchange. -->
+    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
   </ItemGroup>
 
 </Project>

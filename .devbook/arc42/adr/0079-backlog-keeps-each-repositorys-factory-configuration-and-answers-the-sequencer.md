@@ -20,7 +20,10 @@ merge queue merges, never an agent.
 ```
 
 Proposed, 2026-12-04, by the unattended flow-spec run of the `backlog-decision` item of plan
-`factory-configuration`; not yet built. It answers devbook's decision
+`factory-configuration`. §1's store is built — the Factory context's versioned configuration
+per repository, its checker held to devbook's conformance vectors, and its exchange through the
+`factoryConfigurations` container (item `configuration-store`); the autonomy record, the
+surface, the tools and the sequencer are not yet built. It answers devbook's decision
 `JSdotNet/devbook:.devbook/arc42/adr/sequencer.md`, merged in JSdotNet/devbook#445, and the
 contract that decision ships, `plugins/delivery-backlog/resources/factory-contract.md`. It
 amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
@@ -255,3 +258,4 @@ Neutral:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-04 | Proposed: the Factory context keeps one versioned configuration and an autonomy record per repository, replicated as ADR 0044 §7; the `factory` surface and flag; raising only by click with Windows Hello, under the committed ceiling; `factory:sequence` on the delivery grant; gates mapped onto the question, the waiting question and pull-request state; two click-free session starts (amends ADR 0038); the Dark merge queue with its two-hour watch and revert. | Devbook's sequencer decision named Backlog its first provider (plan `factory-configuration`, item `backlog-decision`). |
+| 2026-12-04 | §1's configuration store built: `Backlog.Modules.Factory` and its adapters, a seed stamped at the floor so it never outranks a saved version, a configuration bounded by its escaped size so 40 versions stay inside one Cosmos document. | Plan `factory-configuration`, item `configuration-store`. |

@@ -18,6 +18,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.Events.Adapters;
+using Backlog.Modules.Factory.Adapters;
 using Backlog.Modules.Work.Adapters.Goals;
 using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Modules.Work.Adapters;
@@ -369,6 +370,8 @@ public static partial class DesktopCompositionRegistration
         // Devbook subject state's progress sits beside the annotation progress, in its
         // own file: the folder is the per-installation one, the feed is separate.
         services.AddDevbookSubjectSyncStore(options.AnnotationSyncFolder);
+        // And each repository's factory configuration feed's (local ADR 0079 §1), in its own file.
+        services.AddFactoryConfigurationSyncStore(options.AnnotationSyncFolder);
         // And the knowledge event feed's (local ADR 0050 §2), beside them in its own file.
         services.AddKnowledgeEventSyncStore(options.AnnotationSyncFolder);
         services.AddNotificationSyncStore(options.NotificationSyncFolder ?? options.AnnotationSyncFolder);
@@ -718,6 +721,9 @@ public static partial class DesktopCompositionRegistration
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
         services.AddDevbookSubjectSyncClient(SyncServiceAddress);
+        // And each repository's factory configuration (local ADR 0079 §1): the lanes saved on
+        // one desktop reach this person's others on the same switch, the later save winning whole.
+        services.AddFactoryConfigurationSyncClient(SyncServiceAddress);
         // And knowledge events and their series (local ADR 0050 §2): each desktop pushes what
         // it saved and takes the later copy of what another saved, and the phone reads the
         // same feed. Answers to the sync switch and to the events switch.
@@ -900,6 +906,12 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton<IJournalledDocumentStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
         services.AddSingleton<IDevbookSubjectStateStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
         services.AddSingleton<IDevbookSyncDirectionStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
+
+        // Each repository's factory configuration (local ADR 0079 §1): a store of the
+        // Factory's own, one JSON file per repository under the storage folder, following the
+        // root as the subject states above do; the module over it; and its half of the factory
+        // exchange, which AddFactoryConfigurationSyncClient's loop reads through.
+        services.AddFactory(sp => () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory);
 
         // The one-time import of what a repository's default branch still writes
         // into its Markdown — a subject's status, an open annotation fence — into

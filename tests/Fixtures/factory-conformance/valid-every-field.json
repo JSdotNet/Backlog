@@ -1,0 +1,394 @@
+{
+  "description": "Implement and Review together, conditional and fact gates, an inform notification, a dependency lane split off, who-and-how on steps, the ship flow, and the autonomy record.",
+  "valid": true,
+  "configuration": {
+    "start": [
+      "update-base",
+      "scope"
+    ],
+    "lanes": {
+      "feature": {
+        "name": "Feature",
+        "flow": "flow-code",
+        "kinds": [
+          "feature",
+          "create",
+          "refactor",
+          "config",
+          "project"
+        ],
+        "first": "spec-approval",
+        "steps": {
+          "spec-approval": {
+            "gate": {
+              "kind": "approval",
+              "purpose": "approval",
+              "show": "artifact",
+              "appliesWhen": {
+                "target": "default-branch"
+              }
+            },
+            "next": {
+              "approve": "plan",
+              "revise": "scope",
+              "decline": "summary"
+            }
+          },
+          "plan": {
+            "phase": "phase-plan",
+            "when": {
+              "kinds": [
+                "create"
+              ]
+            },
+            "next": {
+              "planned": "implement",
+              "revise-scope": "scope",
+              "skipped": "implement"
+            }
+          },
+          "implement": {
+            "phase": "phase-implement",
+            "withReview": "together",
+            "agent": "csharp-coding:coding",
+            "effort": "high",
+            "next": {
+              "built": "review",
+              "revise-scope": "scope"
+            }
+          },
+          "review": {
+            "phase": "phase-review",
+            "budget": 3,
+            "next": {
+              "clean": "build-test",
+              "next-slice": "implement",
+              "blockers": "implement"
+            }
+          },
+          "build-test": {
+            "phase": "phase-build-test",
+            "model": "sonnet",
+            "effort": "low",
+            "next": {
+              "green": "verify",
+              "red": "verify"
+            }
+          },
+          "verify": {
+            "phase": "phase-verify",
+            "agent": "qa:qa",
+            "mcp": [
+              "aspire"
+            ],
+            "app": null,
+            "next": "spec-check"
+          },
+          "spec-check": {
+            "phase": "phase-spec-check",
+            "skill": "devbook:verify-change",
+            "next": "ready"
+          },
+          "ready": {
+            "check": "ready",
+            "budget": 2,
+            "next": {
+              "ready": "personal-validation",
+              "missing": "implement"
+            }
+          },
+          "personal-validation": {
+            "gate": "personal-validation",
+            "next": {
+              "approve": "create-pr",
+              "revise": "implement",
+              "decline": "summary"
+            }
+          },
+          "create-pr": {
+            "phase": "phase-create-pr",
+            "next": "report-back"
+          },
+          "report-back": {
+            "phase": "phase-report-back",
+            "targets": [
+              "origin"
+            ],
+            "next": "summary"
+          },
+          "summary": {
+            "phase": "phase-summary",
+            "next": null
+          }
+        }
+      },
+      "bug": {
+        "name": "Bug",
+        "flow": "flow-code",
+        "kinds": [
+          "defect"
+        ],
+        "first": "dependencies",
+        "steps": {
+          "dependencies": {
+            "gate": {
+              "kind": "dependencies",
+              "timeout": "P3D"
+            },
+            "next": {
+              "cleared": "implement",
+              "parked": "implement"
+            }
+          },
+          "implement": {
+            "phase": "phase-implement",
+            "withReview": "in-turns",
+            "next": {
+              "built": "review",
+              "revise-scope": "scope"
+            }
+          },
+          "review": {
+            "phase": "phase-review",
+            "budget": 3,
+            "next": {
+              "clean": "build-test",
+              "next-slice": "implement",
+              "blockers": "implement"
+            }
+          },
+          "build-test": {
+            "phase": "phase-build-test",
+            "next": "verify"
+          },
+          "verify": {
+            "phase": "phase-verify",
+            "next": "spec-check"
+          },
+          "spec-check": {
+            "phase": "phase-spec-check",
+            "next": "ready"
+          },
+          "ready": {
+            "check": "ready",
+            "budget": 2,
+            "next": {
+              "ready": "personal-validation",
+              "missing": "implement"
+            }
+          },
+          "personal-validation": {
+            "gate": "personal-validation",
+            "next": {
+              "approve": "create-pr",
+              "revise": "implement",
+              "decline": "summary"
+            },
+            "appliesWhen": {
+              "target": "default-branch"
+            }
+          },
+          "create-pr": {
+            "phase": "phase-create-pr",
+            "next": "pr-checks"
+          },
+          "report-back": {
+            "phase": "phase-report-back",
+            "next": "summary"
+          },
+          "summary": {
+            "phase": "phase-summary",
+            "next": null
+          },
+          "pr-checks": {
+            "gate": {
+              "kind": "pr-checks",
+              "timeout": "P1D",
+              "approvingReview": true,
+              "appliesWhen": {
+                "target": "main, release/*",
+                "paths": [
+                  "src/payments/**"
+                ]
+              }
+            },
+            "next": {
+              "cleared": "pr-ready",
+              "parked": "pr-ready"
+            }
+          },
+          "pr-ready": {
+            "gate": {
+              "kind": "notification",
+              "mode": "inform",
+              "text": "Pull request ready for review"
+            },
+            "next": "report-back"
+          }
+        }
+      },
+      "spec": {
+        "name": "Spec",
+        "flow": "flow-spec",
+        "kinds": [
+          "arc42",
+          "domain",
+          "tech",
+          "design",
+          "ai"
+        ],
+        "first": "drafting",
+        "steps": {
+          "drafting": {
+            "phase": "phase-drafting",
+            "next": {
+              "drafted": "check-review",
+              "revise-scope": "scope"
+            }
+          },
+          "check-review": {
+            "phase": "phase-check-review",
+            "next": "ready"
+          },
+          "ready": {
+            "check": "ready",
+            "budget": 2,
+            "next": {
+              "ready": "personal-validation",
+              "missing": "drafting"
+            }
+          },
+          "personal-validation": {
+            "gate": "personal-validation",
+            "next": {
+              "approve": "create-pr",
+              "revise": "drafting",
+              "decline": "summary"
+            }
+          },
+          "create-pr": {
+            "phase": "phase-create-pr",
+            "next": "report-back"
+          },
+          "report-back": {
+            "phase": "phase-report-back",
+            "next": "summary"
+          },
+          "summary": {
+            "phase": "phase-summary",
+            "next": null
+          }
+        }
+      },
+      "dependency": {
+        "name": "Dependency",
+        "flow": "flow-code",
+        "kinds": [
+          "dependency"
+        ],
+        "first": "implement",
+        "steps": {
+          "implement": {
+            "phase": "phase-implement",
+            "withReview": "in-turns",
+            "next": {
+              "built": "review",
+              "revise-scope": "scope"
+            }
+          },
+          "review": {
+            "phase": "phase-review",
+            "budget": 3,
+            "next": {
+              "clean": "build-test",
+              "next-slice": "implement",
+              "blockers": "implement"
+            }
+          },
+          "build-test": {
+            "phase": "phase-build-test",
+            "next": "verify"
+          },
+          "verify": {
+            "phase": "phase-verify",
+            "next": "spec-check"
+          },
+          "spec-check": {
+            "phase": "phase-spec-check",
+            "next": "ready"
+          },
+          "ready": {
+            "check": "ready",
+            "budget": 2,
+            "next": {
+              "ready": "personal-validation",
+              "missing": "implement"
+            }
+          },
+          "personal-validation": {
+            "gate": "personal-validation",
+            "next": {
+              "approve": "create-pr",
+              "revise": "implement",
+              "decline": "summary"
+            }
+          },
+          "create-pr": {
+            "phase": "phase-create-pr",
+            "next": "report-back"
+          },
+          "report-back": {
+            "phase": "phase-report-back",
+            "next": "summary"
+          },
+          "summary": {
+            "phase": "phase-summary",
+            "next": null
+          }
+        }
+      }
+    },
+    "entry": {
+      "onStart": "in-progress"
+    },
+    "ship": {
+      "checks": {
+        "skill": "delivery:fix-pr-checks",
+        "budget": 3
+      },
+      "branch": {
+        "skill": "delivery:update-pr-branch",
+        "budget": 3
+      },
+      "comments": {
+        "budget": 3
+      },
+      "mergeReady": {
+        "skill": "delivery:pr-merge-ready"
+      },
+      "watchDays": 7
+    },
+    "autonomy": {
+      "level": "factory",
+      "limits": {
+        "dailyBudget": "2M tokens",
+        "itemCap": "300k tokens",
+        "agentsAtOnce": 5,
+        "openPullRequests": 5,
+        "mergesPerDay": 5,
+        "pauseAfterFailures": 3
+      },
+      "switches": {
+        "protectedAreas": true,
+        "devbookChanges": true,
+        "specApproval": true,
+        "spotCheck": "10%"
+      },
+      "reviewer": {
+        "provider": "other-than-builder",
+        "ifUnavailable": "wait"
+      },
+      "autoMerge": false
+    }
+  }
+}
