@@ -9,7 +9,7 @@ namespace Backlog.Modules.Events.Abstractions;
 /// <paramref name="Lookup"/> and <paramref name="Point"/> are not read: the event decides them.
 /// An address that differs from the one held is Not looked up yet and is sent to the geocoder;
 /// an unchanged one keeps its lookup and point. Send null for no address, never one whose parts
-/// are all blank (<c>address.empty</c>).
+/// are all blank (<c>events.knowledge-event.address-has-a-part</c>).
 /// </para>
 /// </summary>
 public sealed record PlaceDto(

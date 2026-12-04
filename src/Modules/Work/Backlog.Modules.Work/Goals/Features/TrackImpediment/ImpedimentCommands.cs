@@ -68,17 +68,20 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
                 if (refused is { } failed) return failed;
             }
 
-            impediment.EditNote(command.Request.Note);
-
-            return await changes.AddAsync(impediment, cancellationToken).ConfigureAwait(false);
+            return impediment.EditNote(command.Request.Note) switch
+            {
+                Ok => await changes.AddAsync(impediment, cancellationToken).ConfigureAwait(false),
+                Error error => error,
+            };
         }
 
         // Null when the item is held back, so the loop goes on.
-        static Error? HeldBack(Impediment impediment, HeldBackItem held)
-        {
-            impediment.HoldBack(held);
-            return null;
-        }
+        static Error? HeldBack(Impediment impediment, HeldBackItem held) =>
+            impediment.HoldBack(held) switch
+            {
+                Ok => null,
+                Error error => error,
+            };
     }
 
     public Task<Result<ImpedimentDto>> Handle(MoveImpedimentCommand command, CancellationToken cancellationToken = default)
@@ -93,11 +96,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
         ArgumentNullException.ThrowIfNull(command);
         return changes.ChangeAsync(
             command.ImpedimentId,
-            impediment =>
-            {
-                impediment.SetCheckAgain(command.CheckAgain);
-                return Result.Success();
-            },
+            impediment => impediment.SetCheckAgain(command.CheckAgain),
             cancellationToken);
     }
 
@@ -106,11 +105,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
         ArgumentNullException.ThrowIfNull(command);
         return changes.ChangeAsync(
             command.ImpedimentId,
-            impediment =>
-            {
-                impediment.EditNote(command.Note);
-                return Result.Success();
-            },
+            impediment => impediment.EditNote(command.Note),
             cancellationToken);
     }
 
@@ -122,11 +117,7 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
         {
             Ok<HeldBackItem>(var item) => await changes.ChangeAsync(
                 command.ImpedimentId,
-                impediment =>
-                {
-                    impediment.HoldBack(item);
-                    return Result.Success();
-                },
+                impediment => impediment.HoldBack(item),
                 cancellationToken).ConfigureAwait(false),
             Error error => error,
         };
@@ -164,12 +155,10 @@ public sealed class ImpedimentCommandHandler(ImpedimentChanges changes, TimeProv
                         return moved;
 
                     case ImpedimentEditKind.CheckAgain:
-                        impediment.SetCheckAgain(edit.CheckAgain);
-                        return Result.Success();
+                        return impediment.SetCheckAgain(edit.CheckAgain);
 
                     default:
-                        impediment.EditNote(edit.Note);
-                        return Result.Success();
+                        return impediment.EditNote(edit.Note);
                 }
             },
             cancellationToken).ConfigureAwait(false);

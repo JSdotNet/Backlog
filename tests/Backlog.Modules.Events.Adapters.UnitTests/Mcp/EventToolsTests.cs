@@ -148,7 +148,7 @@ public class EventToolsTests
     {
         var refused = await Assert.ThrowsAsync<McpException>(() => Tools().AddAsync("Techorama", costCurrency: "EUR", cancellationToken: Cancel));
 
-        Assert.Contains("cost.invalid", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("events.knowledge-event.cost-not-negative-with-currency", refused.Message, StringComparison.Ordinal);
         Assert.Empty(_pane.Added);
     }
 
@@ -163,12 +163,14 @@ public class EventToolsTests
     [Fact]
     public async Task A_refusal_from_the_module_reaches_the_caller_with_its_code()
     {
-        _pane.RefuseWith = EventsErrors.DatesOutOfOrder();
+        _pane.RefuseWith = Error.Validation(
+            "events.knowledge-event.end-not-before-start",
+            "An event ends on or after its start, and an end needs a start.");
 
         var refused = await Assert.ThrowsAsync<McpException>(() => Tools().AddAsync(
             "NDC Oslo", start: "2027-06-09", end: "2027-06-07", cancellationToken: Cancel));
 
-        Assert.Contains("knowledge_event.dates_out_of_order", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("events.knowledge-event.end-not-before-start", refused.Message, StringComparison.Ordinal);
     }
 
     /// <summary>The Events pane's port at the boundary: it records each add and answers the
