@@ -1,5 +1,6 @@
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Events.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Events.DomainModels;
 
@@ -9,25 +10,26 @@ namespace Backlog.Modules.Events.DomainModels;
 /// consistency boundary for its decision and its harvest.
 /// <para>
 /// Its rules are <c>.devbook/domain/events/domain.invariants.md#knowledge-event</c>, each with a
-/// unit test in <c>Backlog.Modules.Events.UnitTests</c>.
+/// unit test in <c>Backlog.Modules.Events.UnitTests</c>. Each is a named rule in
+/// <see cref="KnowledgeEventRules"/> or on the value object that holds it, and every mutator
+/// returns a <see cref="Result"/>: a refused change comes back as an <see cref="Error"/> whose
+/// code is the rule id, never as an exception (local ADR 0079).
 /// </para>
 /// </summary>
-public sealed class KnowledgeEvent : IAggregateRoot
+public sealed class KnowledgeEvent : AggregateRoot<Guid>
 {
     private readonly List<KeyDate> _keyDates;
     private readonly List<NoteLink> _notes;
     private readonly List<EventTaskLink> _tasks;
 
     private KnowledgeEvent(Guid id, string title, List<KeyDate> keyDates, List<NoteLink> notes, List<EventTaskLink> tasks)
+        : base(id)
     {
-        Id = id;
         Title = title;
         _keyDates = keyDates;
         _notes = notes;
         _tasks = tasks;
     }
-
-    public Guid Id { get; }
 
     /// <summary>The only field a new event needs; never empty.</summary>
     public string Title { get; private set; }
@@ -78,11 +80,11 @@ public sealed class KnowledgeEvent : IAggregateRoot
     public bool IsRemoved { get; private set; }
 
     /// <summary>A new Spotted event with only a title, trimmed. Refused for a blank title
-    /// (<c>knowledge_event.title_missing</c>).</summary>
+    /// (<see cref="KnowledgeEventRules.HasATitle"/>).</summary>
     public static Result<KnowledgeEvent> Create(Guid id, string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0) return EventsErrors.TitleMissing();
+        if (KnowledgeEventRules.HasATitle.Enforce(trimmed) is Error refused) return refused;
 
         return new KnowledgeEvent(id, trimmed, [], [], []);
     }
@@ -136,26 +138,36 @@ public sealed class KnowledgeEvent : IAggregateRoot
         };
     }
 
-    /// <summary>Names the Event Series this is an edition of, or clears it.</summary>
-    public void SetSeries(Guid? series) => Series = series;
+    /// <summary>Names the Event Series this is an edition of, or clears it. No rule refuses it.</summary>
+    public Result SetSeries(Guid? series)
+    {
+        Series = series;
+        return Result.Success();
+    }
 
     /// <summary>
     /// Sets where the event happens, or clears it. A place whose address differs from the one the
-    /// event held is Not looked up yet with no point, whatever lookup it came with; one whose
-    /// address is unchanged keeps the event's lookup and point
-    /// (<c>.devbook/domain/events/domain.invariants.md#invariant-a-changed-address-is-not-looked-up-yet</c>).
+    /// event held is Not looked up yet with no point, whatever lookup it came with
+    /// (<see cref="KnowledgeEventRules.ChangedAddressIsNotLookedUp"/>); one whose address is
+    /// unchanged keeps the event's lookup and point. No rule refuses it.
     /// </summary>
-    public void SetPlace(Place? place)
+    public Result SetPlace(Place? place)
     {
-        if (place?.Address is not { } address)
+        var current = Place;
+        Place = place;
+        if (place?.Address is not { } address) return Result.Success();
+
+        if (current is { Address: { } held, Lookup: { } lookup } && held == address)
         {
-            Place = place;
-            return;
+            Place = place.WithLookup(lookup, current.Point);
+        }
+        else
+        {
+            KnowledgeEventRules.ChangedAddressIsNotLookedUp.Apply(this, place, static (knowledgeEvent, changed) =>
+                knowledgeEvent.Place = changed.WithLookup(AddressLookup.NotLookedUpYet, point: null));
         }
 
-        Place = Place is { Address: { } held, Lookup: { } lookup } current && held == address
-            ? place.WithLookup(lookup, current.Point)
-            : place.WithLookup(AddressLookup.NotLookedUpYet, point: null);
+        return Result.Success();
     }
 
     /// <summary>
@@ -163,12 +175,13 @@ public sealed class KnowledgeEvent : IAggregateRoot
     /// <paramref name="point"/>, Address not found, or Not looked up yet when no answer came back
     /// (local ADR 0061 §5). An answer for an address the event no longer holds — changed, cleared,
     /// or gone online while the lookup ran — is ignored, so a point never lands on another
-    /// address; that is a success that changes nothing. So is an answer that would move the
-    /// lookup back: ADR 0061 §5 lets Placed leave only by the address changing, and Address not
-    /// found only by a match, so a late answer that did not place a Placed address, or one that
-    /// got nothing back for an address not found, keeps what the event holds. Refused for a
-    /// point on an answer that is not Placed or a Placed answer without one
-    /// (<c>place.lookup_mismatch</c>).
+    /// address (<see cref="KnowledgeEventRules.LookupLandsOnItsAddress"/>); that is a success that
+    /// changes nothing. So is an answer that would move the lookup back
+    /// (<see cref="KnowledgeEventRules.LookupNeverMovesBack"/>): ADR 0061 §5 lets Placed leave only
+    /// by the address changing, and Address not found only by a match, so a late answer that did
+    /// not place a Placed address, or one that got nothing back for an address not found, keeps
+    /// what the event holds. Refused for a point on an answer that is not Placed or a Placed
+    /// answer without one (<see cref="Place.PointWhenPlaced"/>).
     /// </summary>
     public Result RecordLookup(Address address, AddressLookup lookup, MapPoint? point)
     {
@@ -176,27 +189,35 @@ public sealed class KnowledgeEvent : IAggregateRoot
         if (!Enum.IsDefined(lookup))
             throw new ArgumentOutOfRangeException(nameof(lookup), lookup, "An address is placed, not found, or not looked up yet.");
 
-        if ((lookup == AddressLookup.Placed) != (point is not null)) return Result.Failure(EventsErrors.PlaceLookupMismatch());
+        if (Place.PointWhenPlaced.Enforce((address, lookup, point)) is Error mismatch) return mismatch;
 
-        if (Place is { Address: { } held, Lookup: { } current } place && held == address && !MovesBack(current, lookup))
+        if (Place is { Lookup: { } current } place
+            && KnowledgeEventRules.LookupLandsOnItsAddress.Check((place.Address, address))
+            && KnowledgeEventRules.LookupNeverMovesBack.Check((current, lookup)))
+        {
             Place = place.WithLookup(lookup, point);
+        }
 
         return Result.Success();
     }
 
-    /// <summary>Whether <paramref name="answer"/> would take the lookup back a step: a Placed
-    /// address answered as anything but Placed, or one not found answered with nothing.</summary>
-    private static bool MovesBack(AddressLookup held, AddressLookup answer) =>
-        (held, answer) is (AddressLookup.Placed, not AddressLookup.Placed) or (AddressLookup.NotFound, AddressLookup.NotLookedUpYet);
+    /// <summary>Sets the edition's page, trimmed; a blank one clears it. No rule refuses it.</summary>
+    public Result SetLink(string? link)
+    {
+        Link = Blank(link);
+        return Result.Success();
+    }
 
-    /// <summary>Sets the edition's page, trimmed; a blank one clears it.</summary>
-    public void SetLink(string? link) => Link = Blank(link);
+    /// <summary>Sets what the person wants to learn, trimmed; a blank one clears it. No rule refuses it.</summary>
+    public Result SetWhatToLearn(string? whatToLearn)
+    {
+        WhatToLearn = Blank(whatToLearn);
+        return Result.Success();
+    }
 
-    /// <summary>Sets what the person wants to learn, trimmed; a blank one clears it.</summary>
-    public void SetWhatToLearn(string? whatToLearn) => WhatToLearn = Blank(whatToLearn);
-
-    /// <summary>Replaces the key dates, in the order given; none clears them.</summary>
-    public void SetKeyDates(IEnumerable<KeyDate> keyDates)
+    /// <summary>Replaces the key dates, in the order given; none clears them. No rule refuses it:
+    /// each key date held its own rule when it was made.</summary>
+    public Result SetKeyDates(IEnumerable<KeyDate> keyDates)
     {
         ArgumentNullException.ThrowIfNull(keyDates);
 
@@ -205,26 +226,33 @@ public sealed class KnowledgeEvent : IAggregateRoot
 
         _keyDates.Clear();
         _keyDates.AddRange(replacement);
+        return Result.Success();
     }
 
-    /// <summary>Sets whether the person holds a ticket, or clears it.</summary>
-    public void SetTicket(TicketState? ticket)
+    /// <summary>Sets whether the person holds a ticket, or clears it. No rule refuses it.</summary>
+    public Result SetTicket(TicketState? ticket)
     {
         if (ticket is { } state && !Enum.IsDefined(state))
             throw new ArgumentOutOfRangeException(nameof(ticket), ticket, "A ticket is not bought, bought, or not needed.");
 
         Ticket = ticket;
+        return Result.Success();
     }
 
-    /// <summary>Sets what going costs, or clears it.</summary>
-    public void SetCost(Cost? cost) => Cost = cost;
+    /// <summary>Sets what going costs, or clears it. No rule refuses it: the cost held its own
+    /// rule when it was made.</summary>
+    public Result SetCost(Cost? cost)
+    {
+        Cost = cost;
+        return Result.Success();
+    }
 
     /// <summary>Changes the title, trimmed. Refused for a blank one
-    /// (<c>knowledge_event.title_missing</c>).</summary>
+    /// (<see cref="KnowledgeEventRules.HasATitle"/>).</summary>
     public Result Rename(string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0) return Result.Failure(EventsErrors.TitleMissing());
+        if (KnowledgeEventRules.HasATitle.Enforce(trimmed) is Error refused) return refused;
 
         Title = trimmed;
         return Result.Success();
@@ -233,20 +261,18 @@ public sealed class KnowledgeEvent : IAggregateRoot
     /// <summary>
     /// Sets the start, the end and where they came from, or clears all three. Refused, in this
     /// order, for an end with no start or an end on an earlier calendar day than the start
-    /// (<c>knowledge_event.dates_out_of_order</c>) — times on the same day are not compared — and
-    /// for a start with no source or a source with no dates
-    /// (<c>knowledge_event.date_source_mismatch</c>).
+    /// (<see cref="KnowledgeEventRules.EndNotBeforeStart"/>) — times on the same day are not
+    /// compared — and for a start with no source or a source with no dates
+    /// (<see cref="KnowledgeEventRules.DatesNameTheirSource"/>).
     /// </summary>
     public Result SetDates(EventDate? start, EventDate? end, DateSource? source)
     {
         if (source is { } named && !Enum.IsDefined(named))
             throw new ArgumentOutOfRangeException(nameof(source), source, "Dates are typed or read from the event page.");
 
-        if (end is not null && (start is null || end.Date < start.Date))
-            return Result.Failure(EventsErrors.DatesOutOfOrder());
+        if (KnowledgeEventRules.EndNotBeforeStart.Enforce((start, end)) is Error outOfOrder) return outOfOrder;
 
-        if ((start is null) != (source is null))
-            return Result.Failure(EventsErrors.DateSourceMismatch());
+        if (KnowledgeEventRules.DatesNameTheirSource.Enforce((start, source)) is Error mismatch) return mismatch;
 
         Start = start;
         End = end;
@@ -257,19 +283,18 @@ public sealed class KnowledgeEvent : IAggregateRoot
     /// <summary>
     /// Moves the event to a later state on the path Spotted, Considering, Going, Attended,
     /// Harvested, skipping states on the way if need be. Refused from Harvested or Skipped
-    /// (<c>knowledge_event.state_final</c>), and for the same or an earlier state
-    /// (<c>knowledge_event.state_backward</c>). Skipped is no later state on that path:
-    /// <see cref="Skip"/> is the only way in.
+    /// (<see cref="KnowledgeEventRules.HarvestedAndSkippedAreFinal"/>), and for the same or an
+    /// earlier state (<see cref="KnowledgeEventRules.StateMovesOnlyForward"/>). Skipped is no
+    /// later state on that path: <see cref="Skip"/> is the only way in.
     /// </summary>
     public Result MoveTo(KnowledgeEventState target)
     {
         if (!Enum.IsDefined(target))
             throw new ArgumentOutOfRangeException(nameof(target), target, "A knowledge event moves to one of its six states.");
 
-        if (IsFinal(State)) return Result.Failure(EventsErrors.StateFinal(State));
+        if (KnowledgeEventRules.HarvestedAndSkippedAreFinal.Enforce(State) is Error final) return final;
 
-        if (PathPosition(target) is not { } to || to <= PathPosition(State))
-            return Result.Failure(EventsErrors.StateBackward(State, target));
+        if (KnowledgeEventRules.StateMovesOnlyForward.Enforce((State, target)) is Error backward) return backward;
 
         State = target;
         return Result.Success();
@@ -278,19 +303,19 @@ public sealed class KnowledgeEvent : IAggregateRoot
     /// <summary>
     /// Decides against the event, or records that it was called off, for
     /// <paramref name="reason"/>, trimmed: from Spotted, Considering or Going. Refused from
-    /// Harvested or Skipped (<c>knowledge_event.state_final</c>), from Attended
-    /// (<c>knowledge_event.cannot_skip</c>), and for a blank reason
-    /// (<c>knowledge_event.skip_reason_missing</c>). A refusal leaves the event as it was.
+    /// Harvested or Skipped (<see cref="KnowledgeEventRules.HarvestedAndSkippedAreFinal"/>), from
+    /// Attended (<see cref="KnowledgeEventRules.SkippedOnlyBeforeAttended"/>), and for a blank
+    /// reason (<see cref="KnowledgeEventRules.SkippedHasAReason"/>). A refusal leaves the event as
+    /// it was.
     /// </summary>
     public Result Skip(string reason)
     {
-        if (IsFinal(State)) return Result.Failure(EventsErrors.StateFinal(State));
+        if (KnowledgeEventRules.HarvestedAndSkippedAreFinal.Enforce(State) is Error final) return final;
 
-        if (State is not (KnowledgeEventState.Spotted or KnowledgeEventState.Considering or KnowledgeEventState.Going))
-            return Result.Failure(EventsErrors.CannotSkip(State));
+        if (KnowledgeEventRules.SkippedOnlyBeforeAttended.Enforce(State) is Error tooLate) return tooLate;
 
         var trimmed = reason?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0) return Result.Failure(EventsErrors.SkipReasonMissing());
+        if (KnowledgeEventRules.SkippedHasAReason.Enforce(trimmed) is Error noReason) return noReason;
 
         State = KnowledgeEventState.Skipped;
         SkipReason = new SkipReason(trimmed);
@@ -299,13 +324,13 @@ public sealed class KnowledgeEvent : IAggregateRoot
 
     /// <summary>
     /// Removes an event added by mistake, from any state. Refused while one of its task links
-    /// has the purpose Harvest (<c>knowledge_event.has_harvest_task</c>), leaving the event as
-    /// it was; removing a removed event changes nothing. The event stays stored, marked
-    /// removed, so the removal reaches the other devices like any other write.
+    /// has the purpose Harvest (<see cref="KnowledgeEventRules.RemovedOnlyWithoutHarvestTask"/>),
+    /// leaving the event as it was; removing a removed event changes nothing. The event stays
+    /// stored, marked removed, so the removal reaches the other devices like any other write.
     /// </summary>
     public Result Remove()
     {
-        if (HoldsHarvestTask) return Result.Failure(EventsErrors.HasHarvestTask());
+        if (KnowledgeEventRules.RemovedOnlyWithoutHarvestTask.Enforce(HoldsHarvestTask) is Error kept) return kept;
 
         IsRemoved = true;
         return Result.Success();
@@ -314,12 +339,11 @@ public sealed class KnowledgeEvent : IAggregateRoot
     /// <summary>
     /// Writes whether the event was worth it, trimmed, or clears it for a blank one. Refused, a
     /// clear included, until the event is Attended or Harvested
-    /// (<c>knowledge_event.verdict_too_early</c>).
+    /// (<see cref="KnowledgeEventRules.VerdictWaitsForTheEvent"/>).
     /// </summary>
     public Result SetVerdict(string? verdict)
     {
-        if (State is not (KnowledgeEventState.Attended or KnowledgeEventState.Harvested))
-            return Result.Failure(EventsErrors.VerdictTooEarly(State));
+        if (KnowledgeEventRules.VerdictWaitsForTheEvent.Enforce(State) is Error tooEarly) return tooEarly;
 
         Verdict = string.IsNullOrWhiteSpace(verdict) ? null : new Verdict(verdict.Trim());
         return Result.Success();
@@ -327,26 +351,25 @@ public sealed class KnowledgeEvent : IAggregateRoot
 
     /// <summary>Links <paramref name="taskId"/> as the event's one harvest task. The same task
     /// again changes nothing; a different one while a harvest task is linked is refused
-    /// (<c>knowledge_event.harvest_task_exists</c>).</summary>
+    /// (<see cref="KnowledgeEventRules.AtMostOneHarvestTask"/>).</summary>
     public Result LinkHarvestTask(string taskId) => LinkTask(EventTaskLink.Create(taskId, TaskPurpose.Harvest));
 
     /// <summary>
-    /// Links a task. A task already linked, by id, is held once: linking it again changes
-    /// nothing and succeeds, which is what makes linking twice harmless — except that a task
-    /// held for another purpose becomes the harvest task when it is linked as one and the event
-    /// holds none yet. A second harvest task is refused
-    /// (<c>knowledge_event.harvest_task_exists</c>).
+    /// Links a task. A task already linked, by id, is held once
+    /// (<see cref="KnowledgeEventRules.NoteOrTaskLinkedOnce"/>): linking it again changes nothing
+    /// and succeeds, which is what makes linking twice harmless — except that a task held for
+    /// another purpose becomes the harvest task when it is linked as one and the event holds none
+    /// yet. A second harvest task is refused (<see cref="KnowledgeEventRules.AtMostOneHarvestTask"/>).
     /// </summary>
     public Result LinkTask(EventTaskLink link)
     {
         ArgumentNullException.ThrowIfNull(link);
 
         var held = _tasks.FindIndex(task => task.Equals(link));
-        if (held >= 0 && (link.Purpose != TaskPurpose.Harvest || _tasks[held].Purpose == TaskPurpose.Harvest))
-            return Result.Success();
+        var becomesHarvest = held >= 0 && link.Purpose == TaskPurpose.Harvest && _tasks[held].Purpose != TaskPurpose.Harvest;
+        if (!KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && !becomesHarvest)) return Result.Success();
 
-        if (link.Purpose == TaskPurpose.Harvest && HoldsHarvestTask)
-            return Result.Failure(EventsErrors.HarvestTaskExists());
+        if (KnowledgeEventRules.AtMostOneHarvestTask.Enforce((HoldsHarvestTask, link.Purpose)) is Error second) return second;
 
         if (held >= 0) _tasks[held] = link;
         else _tasks.Add(link);
@@ -354,20 +377,22 @@ public sealed class KnowledgeEvent : IAggregateRoot
     }
 
     /// <summary>Links a note. A note already linked — the same kind and reference, whatever its
-    /// title — changes nothing, so applying an attachment request twice is harmless.</summary>
+    /// title — changes nothing (<see cref="KnowledgeEventRules.NoteOrTaskLinkedOnce"/>), so
+    /// applying an attachment request twice is harmless.</summary>
     public Result LinkNote(NoteLink link)
     {
         ArgumentNullException.ThrowIfNull(link);
 
-        if (!_notes.Contains(link)) _notes.Add(link);
+        if (KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(_notes.Contains(link))) _notes.Add(link);
         return Result.Success();
     }
 
     /// <summary>
     /// Points a link at another note, in the same place in the list: how a Brain note that
-    /// moved is linked again. A replacement the event already links is kept once, so the old
-    /// link just goes. Refused when the event does not link <paramref name="linked"/>
-    /// (<c>note_link.not_linked</c>).
+    /// moved is linked again. A replacement the event already links is kept once
+    /// (<see cref="KnowledgeEventRules.NoteOrTaskLinkedOnce"/>), so the old link just goes.
+    /// Refused when the event does not link <paramref name="linked"/>
+    /// (<see cref="KnowledgeEventRules.OnlyALinkedNoteIsReplaced"/>).
     /// </summary>
     public Result ReplaceNoteLink(NoteLink linked, NoteLink replacement)
     {
@@ -375,36 +400,24 @@ public sealed class KnowledgeEvent : IAggregateRoot
         ArgumentNullException.ThrowIfNull(replacement);
 
         var at = _notes.IndexOf(linked);
-        if (at < 0) return Result.Failure(EventsErrors.NoteNotLinked());
+        if (KnowledgeEventRules.OnlyALinkedNoteIsReplaced.Enforce(at >= 0) is Error notLinked) return notLinked;
 
         var held = _notes.IndexOf(replacement);
-        if (held >= 0 && held != at) _notes.RemoveAt(at);
-        else _notes[at] = replacement;
+        if (KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && held != at)) _notes[at] = replacement;
+        else _notes.RemoveAt(at);
 
         return Result.Success();
     }
 
-    /// <summary>Removes a note link. A note the event does not link changes nothing.</summary>
-    public void UnlinkNote(NoteLink link)
+    /// <summary>Removes a note link. A note the event does not link changes nothing; no rule
+    /// refuses it.</summary>
+    public Result UnlinkNote(NoteLink link)
     {
         ArgumentNullException.ThrowIfNull(link);
 
         _notes.Remove(link);
+        return Result.Success();
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-
-    private static bool IsFinal(KnowledgeEventState state) =>
-        state is KnowledgeEventState.Harvested or KnowledgeEventState.Skipped;
-
-    /// <summary>Where a state sits on the forward path, or null for Skipped, which is off it.</summary>
-    private static int? PathPosition(KnowledgeEventState state) => state switch
-    {
-        KnowledgeEventState.Spotted => 0,
-        KnowledgeEventState.Considering => 1,
-        KnowledgeEventState.Going => 2,
-        KnowledgeEventState.Attended => 3,
-        KnowledgeEventState.Harvested => 4,
-        KnowledgeEventState.Skipped => null
-    };
 }
