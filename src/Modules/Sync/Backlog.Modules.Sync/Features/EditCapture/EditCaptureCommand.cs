@@ -5,6 +5,7 @@ using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Features.ListInbox;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features.EditCapture;
 
@@ -42,6 +43,20 @@ public sealed record EditCaptureCommand(OwnerScope Scope, Guid Id, string Title,
 public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider clock)
     : ICommandHandler<EditCaptureCommand, Result<InboxItem>>
 {
+    /// <summary>
+    /// An edit changes only a waiting capture: the held document has to be a live capture
+    /// (local ADR 0079; <c>.devbook/domain/capture/domain.invariants.md</c>). The replica looks it
+    /// up under the caller's owner, so another owner's document never reaches the rule. The
+    /// handler answers a violation with <see cref="SyncErrorCodes.InboxItemNotFound"/>, the code
+    /// the clients already read; that the edit replaces the title and body alone is the
+    /// <c>with</c> below.
+    /// </summary>
+    public static readonly Guard<TaskChange> EditChangesOnlyAWaitingCapture = Rule.Guard<TaskChange>(
+        "capture.capture.edit-changes-only-a-waiting-capture",
+        held => held.DeletedAt is null
+            && string.Equals(held.Task.Type, CaptureInboxItemCommandHandler.CaptureType, StringComparison.Ordinal),
+        held => $"{held.Id:D} is not a capture waiting for the desktop.");
+
     public async Task<Result<InboxItem>> Handle(
         EditCaptureCommand command,
         CancellationToken cancellationToken = default)
@@ -50,9 +65,7 @@ public sealed class EditCaptureCommandHandler(ITaskReplica replica, TimeProvider
 
         var found = await replica.Find(command.Scope.OwnerId, command.Id, cancellationToken);
 
-        if (found is null
-            || found.Change.DeletedAt is not null
-            || !string.Equals(found.Change.Task.Type, CaptureInboxItemCommandHandler.CaptureType, StringComparison.Ordinal))
+        if (found is null || !EditChangesOnlyAWaitingCapture.Check(found.Change))
         {
             return NotWaiting();
         }

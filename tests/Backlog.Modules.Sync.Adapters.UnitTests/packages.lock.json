@@ -581,6 +581,13 @@
       "jsdotnet.domain": {
         "type": "Project"
       },
+      "jsdotnet.domain.testing": {
+        "type": "Project",
+        "dependencies": {
+          "JSdotNet.Domain": "[1.0.0, )",
+          "xunit.v3.extensibility.core": "[4.0.3, )"
+        }
+      },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",
         "requested": "[5.12.0, )",
