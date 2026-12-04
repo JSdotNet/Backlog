@@ -19,19 +19,21 @@ related: [.devbook/domain/repositories/domain.md#repository-registry]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.Archiving_and_unarchiving_change_nothing_but_the_flag, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.Every_other_mutator_keeps_the_flag, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_re_typed_repositories_list_keeps_the_flag]
+rule: repositories.repository-registry.archiving-keeps-identity-and-settings
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.Archiving_sets_the_flag_and_keeps_the_rest_of_the_row, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.Archiving_and_unarchiving_change_nothing_but_the_flag, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.Every_other_mutator_keeps_the_flag, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_re_typed_repositories_list_keeps_the_flag]
 ```
 
 Archiving or unarchiving a repository changes only whether it is [archived](domain.md#archived-repository): its `RepositoryId`, alias, clone directory, colour, account, token, devbook folder settings and pull request labels stay as they were.
 Unarchive restores everything only because Archive never touched it.
 
-Enforced at: SetRepositoryArchived() (GitHubSettingsStore)
+Enforced at: `GitHubSettingsStore.ArchivingKeepsIdentityAndSettings` (`repositories.repository-registry.archiving-keeps-identity-and-settings`), in `GitHubSettingsStore.SetRepositoryArchived()`, which changes the flag of the one row and nothing else
 
 ### Invariant: The last active repository cannot be archived
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_last_active_repository_cannot_be_removed_dropped_or_merged_away_while_others_are_archived, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryArchiveTests.The_last_active_repository_cannot_be_archived_and_says_one_must_stay_active]
+rule: repositories.repository-registry.last-active-repository-stays
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.Archiving_the_last_active_repository_is_refused_and_leaves_it_active, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_last_active_repository_cannot_be_removed_dropped_or_merged_away_while_others_are_archived, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryArchiveTests.The_last_active_repository_cannot_be_archived_and_says_one_must_stay_active]
 ```
 
 A registry that holds at least one repository holds at least one [active repository](domain.md#active-repository).
@@ -40,36 +42,39 @@ Each is refused with "One repository must stay active." (`GitHubSettingsStore.La
 Removing every repository is allowed, because an empty registry has nothing to fall back to.
 The default repository and every single-repository setup need a repository to fall back to.
 
-Enforced at: SetRepositoryArchived(), RemoveRepository(), SetRepositories() and the merge in RenameRepository() (GitHubSettingsStore)
+Enforced at: `GitHubSettingsStore.LastActiveRepositoryStays` (`repositories.repository-registry.last-active-repository-stays`), in `SetRepositoryArchived()`, `RemoveRepository()`, `SetRepositories()` and the merge in `RenameRepository()`, each refusing with the guard's message, `GitHubSettingsStore.LastActiveRepository`
 
 ### Invariant: The default repository is the first active one
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_default_repository_skips_an_archived_first_entry, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests.The_active_repositories_leave_the_archived_ones_out, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_unscoped_question_falls_back_to_the_first_active_repository]
+rule: repositories.repository-registry.default-repository-is-first-active
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.An_archived_first_entry_is_skipped_for_the_default, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_default_repository_skips_an_archived_first_entry, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests.The_active_repositories_leave_the_archived_ones_out, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_unscoped_question_falls_back_to_the_first_active_repository]
 ```
 
 The default repository is the first repository in the registry's order that is not archived, never an archived one.
 
-Enforced at: GitHubSettings, wherever it answers the default repository
+Enforced at: `GitHubSettings.DefaultRepositoryIsFirstActive` (`repositories.repository-registry.default-repository-is-first-active`), which `GitHubSettings.DefaultRepository` asks of each row in the registry's order
 
 ### Invariant: A rename or merge keeps the repository archived
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_rename_keeps_an_archived_repository_archived, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_merge_keeps_the_repository_it_keeps_archived_as_it_was, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_merge_of_an_archived_row_into_an_active_one_leaves_it_active]
+rule: repositories.repository-registry.rename-keeps-archived
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.A_renamed_archived_repository_stays_archived, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_rename_keeps_an_archived_repository_archived, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_merge_keeps_the_repository_it_keeps_archived_as_it_was, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.A_merge_of_an_archived_row_into_an_active_one_leaves_it_active]
 ```
 
 A rename leaves an archived repository archived, and a merge leaves the repository it keeps archived or active as it was.
 
-Enforced at: RenameRepository() (GitHubSettingsStore)
+Enforced at: `GitHubSettingsStore.RenameKeepsArchived` (`repositories.repository-registry.rename-keeps-archived`), in `GitHubSettingsStore.RenameRepository()`, which gives the renamed row the flag it had; a merge keeps the kept row as it is configured
 
 ### Invariant: A rename relabels only an alias that is still its old name
 
 ```meta
 type: invariant
 related: [.devbook/domain/repositories/domain.md#repository-alias, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_relabels_a_repository_whose_alias_is_its_old_name_and_records_the_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_keeps_a_custom_alias_and_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_change_of_owner_or_of_case_alone_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_onto_a_name_another_repository_answers_to_takes_the_owner_name_form, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_merge_moves_the_renamed_alias_to_the_kept_one_even_when_it_was_custom]
+rule: repositories.repository-registry.rename-relabels-only-an-old-name-alias
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.A_rename_keeps_an_alias_somebody_chose, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_relabels_a_repository_whose_alias_is_its_old_name_and_records_the_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_keeps_a_custom_alias_and_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_change_of_owner_or_of_case_alone_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_onto_a_name_another_repository_answers_to_takes_the_owner_name_form, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_merge_moves_the_renamed_alias_to_the_kept_one_even_when_it_was_custom]
 ```
 
 A rename that is not a merge relabels a repository only when its [alias](domain.md#repository-alias) equals the alias its old name normalizes to, the one it took when registered without one of its own.
@@ -77,7 +82,7 @@ The new alias is the new name's, or the `owner-name` form, then a counter, when 
 An alias the person chose stays, and a change of owner alone or of case alone relabels nothing, because the normalized name does not change.
 A merge always moves the renamed row's alias to the kept row's, custom or not.
 
-Enforced at: RenameRepository() (GitHubSettingsStore), with UniqueAlias() (GitHubSettings)
+Enforced at: `GitHubSettingsStore.RenameRelabelsOnlyAnOldNameAlias` (`repositories.repository-registry.rename-relabels-only-an-old-name-alias`), in `GitHubSettingsStore.RenameRepository()`, with `GitHubSettings.UniqueAlias()`
 
 ### Invariant: Only a registered repository is scored
 
