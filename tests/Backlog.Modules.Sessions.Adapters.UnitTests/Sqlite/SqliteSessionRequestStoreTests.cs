@@ -54,6 +54,22 @@ public sealed class SqliteSessionRequestStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_ship_request_comes_back_whole_and_a_second_for_the_same_head_is_the_open_one()
+    {
+        var store = Store();
+        var entryId = Guid.NewGuid();
+        var target = new ShipRequestTarget("update-pr-branch", 2280, "0a1b2c3d4e5f");
+        var request = SessionRequests.ForShip(entryId, target, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon);
+
+        await store.RequestAsync(request, Ct);
+        var again = await store.RequestAsync(SessionRequests.ForShip(entryId, target, "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon), Ct);
+
+        Assert.Equal(request, await store.GetAsync(request.Id, Ct));
+        Assert.Equal(request.Id, again.Id);
+        Assert.Single(await store.ListAsync(cancellationToken: Ct));
+    }
+
+    [Fact]
     public async Task A_second_ask_for_an_entry_with_an_open_request_returns_the_open_one_and_stores_nothing()
     {
         var store = Store();

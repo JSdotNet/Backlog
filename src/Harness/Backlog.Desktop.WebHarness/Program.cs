@@ -371,6 +371,9 @@ app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>(
 // And the run subject watch, as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
 
+// And the ship flow's watch (local ADR 0079 §6), as the desktop head starts it.
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+
 // And the parked-run watch, as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
 

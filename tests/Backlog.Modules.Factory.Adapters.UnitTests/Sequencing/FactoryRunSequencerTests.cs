@@ -85,6 +85,8 @@ public sealed class FactoryRunSequencerTests
 
         public void Save(SequencerRun run) { }
 
+        public IReadOnlyList<SequencerRun> List() => [];
+
         public IReadOnlyList<SequencerRun> ListOpen() => [];
     }
 

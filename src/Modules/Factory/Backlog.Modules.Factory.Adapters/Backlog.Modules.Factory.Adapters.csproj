@@ -22,9 +22,16 @@
                    ParkedRunWatch: the fact gates read through Work and Repositories, an inform,
                    an ask and a parked gate's question through Notifications and the question
                    relay, and the watch that resumes a parked run once its fact cleared
-      Sessions/    SessionRequestResumer: the resume request queued for a parked run (§6)
+      Sessions/    SessionRequestResumer: the resume request queued for a parked run (§6), and
+                   SessionShipQueue: a ship request queued for a run a session request started
       Mcp/         SequencerTools: five delivery.sequencer@1 tools behind factory and
-                   factory:sequence (local ADR 0079 §4)
+                   factory:sequence (local ADR 0079 §4); next_step and complete_step also take a
+                   ship brief (§6)
+      FileSystem/  ShipWatchStore, one JSON file per watched run in factory-ship/
+      Repositories/ RepositoryShipPullRequests: the watched pull request through Repositories'
+                   contract and its trusted review activity
+      Notifications/ ShipStopNotices: the alert a stopped ship flow raises
+      ShipWatchTimer: the ship flow's look every three minutes, behind factory
     The module sees none of this project, so the edge runs from here to the module and never
     back.
   -->
@@ -52,9 +59,11 @@
     <!-- Work's published surface, through which a run moves its entry and the dependencies,
          impediments and iterations a fact gate watches are read. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Notifications' published surface: an inform, and the question a parked gate asks (Gates/). -->
+    <!-- Notifications' published surface: an inform, the question a parked gate asks (Gates/),
+         and the alert a stopped ship flow raises (Notifications/, ADR 0079 §6). -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0042 §2). -->
+    <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0042 §2),
+         and its trusted review activity, which the ship flow watches (Repositories/). -->
     <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
   </ItemGroup>
 

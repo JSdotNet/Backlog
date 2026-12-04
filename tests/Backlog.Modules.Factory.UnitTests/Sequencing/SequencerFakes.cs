@@ -57,6 +57,8 @@ internal sealed class InMemoryRunStore : ISequencerRunStore
         Saves++;
     }
 
+    public IReadOnlyList<SequencerRun> List() => [.. _runs.Values.Select(json => JsonSerializer.Deserialize<SequencerRun>(json)!)];
+
     public IReadOnlyList<SequencerRun> ListOpen() =>
         [.. _runs.Values.Select(json => JsonSerializer.Deserialize<SequencerRun>(json)!).Where(run => !run.Done)];
 }
