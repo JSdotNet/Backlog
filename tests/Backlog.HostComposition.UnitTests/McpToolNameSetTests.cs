@@ -47,6 +47,7 @@ public class McpToolNameSetTests
         "claim_session_request", "mark_session_request", "list_session_requests",
         "claim_delivery", "mark_delivery", "list_deliveries",
         "set_dispatch_paused",
+        "get_agent_limits", "set_kill_switch", "resume_repository",
         "check_in",
 
         // Goals: impediments and goals.

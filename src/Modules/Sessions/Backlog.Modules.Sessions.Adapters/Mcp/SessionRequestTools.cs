@@ -35,6 +35,9 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <param name="questions">This machine's waiting questions, whose answer deliveries the
 /// delivery tools claim and mark (local ADR 0041, Amends); null where the host composed no
 /// relay, and then the delivery tools refuse.</param>
+/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6): a
+/// request they hold is refused a claim, and the list carries the kill switch and the paused
+/// repositories; null where the host reads none, and then nothing is held.</param>
 /// <param name="sessions">The session list, read for the desktop id each delivery is sent
 /// to; null where the host composed none.</param>
 /// <remarks>
@@ -47,7 +50,8 @@ public sealed class SessionRequestTools(
     ISessionRequestStore requests,
     TimeProvider? clock = null,
     IWaitingQuestionStore? questions = null,
-    IAgentSessionSource? sessions = null)
+    IAgentSessionSource? sessions = null,
+    IAgentLimitsReader? limits = null)
 {
     internal const string ClaimSessionRequest = "claim_session_request";
     internal const string MarkSessionRequest = "mark_session_request";
@@ -71,8 +75,9 @@ public sealed class SessionRequestTools(
     [Description(
         "Claims one Requested session request for this dispatcher under a 2-minute lease, so no other dispatcher "
         + "starts it. Answers claimed:false with the reason when it was taken already - leave that request alone - "
-        + "or when the person paused the queue ('The session queue is paused.'), which starts nothing until resumed. "
-        + "Start the session with the brief the answer carries, in its cloneFolder, then call mark_session_request "
+        + "or when the person paused the queue ('The session queue is paused.'), which starts nothing until resumed - "
+        + "or when Backlog's limits hold it: the kill switch, its repository paused after three failed sessions in a "
+        + "row, the daily token budget spent, or its entry's per-item cap spent. Start the session with the brief the answer carries, in its cloneFolder, then call mark_session_request "
         + "before the lease runs out. Not idempotent: a second claim of the same request is refused.")]
     public async Task<SessionRequestClaimPayload> ClaimSessionRequestAsync(
         [Description("The request's id, as the wait route or list_session_requests gave it.")]
@@ -84,6 +89,12 @@ public sealed class SessionRequestTools(
         CancellationToken cancellationToken = default)
     {
         var who = Required(dispatcher, nameof(dispatcher));
+
+        if (await HoldAsync(id, cancellationToken).ConfigureAwait(false) is { } hold)
+        {
+            return new SessionRequestClaimPayload(false, hold.Refusal, SessionRequestPayload.From(hold.Request, _clock.GetUtcNow()));
+        }
+
         var outcome = await requests.ClaimAsync(id, who, cancellationToken).ConfigureAwait(false);
         var request = Found(id, outcome);
         var now = _clock.GetUtcNow();
@@ -137,7 +148,8 @@ public sealed class SessionRequestTools(
         "This machine's session requests in queue order - the order the person set in the app, requests never "
         + "moved oldest first - each with its state, clone folder and brief - every one, or only those in one state - "
         + "and paused: true while the person has paused the queue, when every claim is refused and nothing should be "
-        + "started. For a dispatcher that restarts: what it claimed or started before. Read-only.")]
+        + "started; killSwitch: true while every orchestrating agent is stopped; and pausedRepositories, those paused "
+        + "after three failed sessions in a row, whose requests are refused a claim until the person resumes them. For a dispatcher that restarts: what it claimed or started before. Read-only.")]
     public async Task<SessionRequestsPayload> ListSessionRequestsAsync(
         [Description("Optional. Only requests reading as this state now: requested, claimed, started, linked or cancelled. A claim whose lease ran out reads as requested.")]
         string? state = null,
@@ -161,13 +173,61 @@ public sealed class SessionRequestTools(
 
         var listed = await requests.ListAsync(only, cancellationToken).ConfigureAwait(false);
         var paused = await requests.IsPausedAsync(cancellationToken).ConfigureAwait(false);
+        var (reading, _) = await ReadLimitsAsync(cancellationToken).ConfigureAwait(false);
         var now = _clock.GetUtcNow();
 
         return new SessionRequestsPayload(
             paused,
             only is { } narrowed ? SessionRequestPayload.WireName(narrowed) : null,
             listed.Count,
-            [.. listed.Select(request => SessionRequestPayload.From(request, now))]);
+            [.. listed.Select(request => SessionRequestPayload.From(request, now))],
+            reading?.Settings.KillSwitch ?? false,
+            [.. (reading?.Paused ?? []).Select(pause => new PausedRepositoryPayload(pause.Repository, pause.FailuresInRow, pause.Since))]);
+    }
+
+    /// <summary>Why Backlog's limits hold the Requested request <paramref name="id"/>, with the
+    /// request, or null: nothing holds it, it is not Requested — the claim's own refusal says
+    /// why — or no limits are read.</summary>
+    private async Task<(SessionRequest Request, string Refusal)?> HoldAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (limits is null) return null;
+
+        if (await requests.GetAsync(id, cancellationToken).ConfigureAwait(false) is not { } request) return null;
+
+        if (request.StateAt(_clock.GetUtcNow()) != SessionRequestState.Requested) return null;
+
+        var (reading, unreadable) = await ReadLimitsAsync(cancellationToken).ConfigureAwait(false);
+
+        if (unreadable) return (request, AgentLimits.UnreadableRefusal);
+
+        return reading?.HoldOf(request) is { } refusal ? (request, refusal) : null;
+    }
+
+    /// <summary>Why no answer is delivered now, or null: the kill switch is on, or the settings
+    /// that hold it cannot be read (local ADR 0079 §6: the agents deliver nothing).</summary>
+    private async Task<string?> StoppedAsync(CancellationToken cancellationToken)
+    {
+        var (reading, unreadable) = await ReadLimitsAsync(cancellationToken).ConfigureAwait(false);
+
+        return unreadable ? AgentLimits.UnreadableRefusal
+            : reading?.Settings.KillSwitch == true ? AgentLimits.KillSwitchRefusal
+            : null;
+    }
+
+    /// <summary>Backlog's limits, null where no reader is composed, and whether the read failed:
+    /// a hold fails closed, a list reports what it could read.</summary>
+    private async Task<(AgentLimitsReading? Reading, bool Unreadable)> ReadLimitsAsync(CancellationToken cancellationToken)
+    {
+        if (limits is null) return (null, false);
+
+        try
+        {
+            return (await limits.ReadAsync(cancellationToken).ConfigureAwait(false), false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return (null, true);
+        }
     }
 
     [McpServerTool(Name = ClaimDelivery, Title = "Claim an answer delivery", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
@@ -175,7 +235,8 @@ public sealed class SessionRequestTools(
         "Claims one Pending answer delivery for this dispatcher under a 2-minute lease, so no other dispatcher "
         + "sends it. Answers claimed:false with the reason when it was taken or delivered already - leave it alone. "
         + "Send 'You asked: <question>. The answer from Backlog: <answer>' to its desktopSessionId, then call "
-        + "mark_delivery before the lease runs out. Asking again while holding it answers claimed:true.")]
+        + "mark_delivery before the lease runs out. Asking again while holding it answers claimed:true. "
+        + "While Backlog's kill switch is on it answers claimed:false with the reason: deliver nothing.")]
     public async Task<DeliveryClaimPayload> ClaimDeliveryAsync(
         [Description("The delivery's id, as the wait route or list_deliveries gave it.")]
         Guid id,
@@ -188,6 +249,13 @@ public sealed class SessionRequestTools(
         var who = Required(dispatcher, nameof(dispatcher));
         var store = Questions();
         var now = _clock.GetUtcNow();
+
+        if (await StoppedAsync(cancellationToken).ConfigureAwait(false) is { } stopped
+            && await store.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } waiting)
+        {
+            return new DeliveryClaimPayload(false, stopped, await DeliveryAsync(waiting, now, cancellationToken).ConfigureAwait(false));
+        }
+
         var outcome = await store.ChangeAsync(id, question => WaitingQuestions.ClaimDelivery(question, who, now), cancellationToken).ConfigureAwait(false);
         var question = Found(id, outcome);
 

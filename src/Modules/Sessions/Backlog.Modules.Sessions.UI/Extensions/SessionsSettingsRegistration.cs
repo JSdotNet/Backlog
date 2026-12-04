@@ -48,6 +48,18 @@ public static class SessionsSettingsRegistration
         // ISettingsBadgeSource asks: the shell holds it while the screen is open.
         services.TryAddSingleton<ModelPriceBadgeSource>();
 
+        // Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6): the daily token
+        // budget and the per-item cap, the kill switch and the paused repositories. Behind
+        // session-requests, the key that lets anything be dispatched for them to hold back.
+        services.AddSingleton(new SettingsSection(
+            "agent-limits",
+            "Agent limits",
+            Order + 2,
+            typeof(AgentLimitsSettingsPage),
+            SessionFeatures.SessionRequests,
+            SettingsGroup.Ai,
+            CardTitles: [AgentLimitsSettingsPage.BudgetCardTitle, AgentLimitsSettingsPage.KillSwitchCardTitle, AgentLimitsSettingsPage.PausedCardTitle]));
+
         return services;
     }
 }

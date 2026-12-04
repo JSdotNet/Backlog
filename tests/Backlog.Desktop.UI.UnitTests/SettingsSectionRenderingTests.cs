@@ -509,6 +509,7 @@ public sealed class SettingsSectionRenderingTests
                 (SettingsGroup.Ai, "AI providers"),
                 (SettingsGroup.Ai, "Claude Code"),
                 (SettingsGroup.Ai, "Model prices"),
+                (SettingsGroup.Ai, "Agent limits"),
                 (SettingsGroup.ProductAreas, "Events"),
                 (SettingsGroup.ProductAreas, "Insights"),
                 (SettingsGroup.ProductAreas, "Working week"),

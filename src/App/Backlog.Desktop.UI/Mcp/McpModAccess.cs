@@ -9,14 +9,16 @@ namespace Backlog.Desktop.UI.Mcp;
 /// The fixed tool list a herdr mods grant (<see cref="McpScopes.HerdrMods"/>) may call (local ADR
 /// 0058 §4): the reads a herdr mod draws — entries, plans with their progress, goals, the session
 /// queue and the answers waiting delivery, the sessions, the delivery runs and the devbook's
-/// chapters and notes — and the few writes it offers: a Devbook note, answering a question,
-/// starting a session and pausing the dispatch queue. Nothing else: every other tool, every route
+/// chapters and notes, and Backlog's limits on the orchestrating agents — and the few writes it
+/// offers: a Devbook note, answering a question, starting a session, pausing the dispatch queue,
+/// the kill switch and resuming a paused repository (local ADR 0079 §5–§6). Nothing else: every other tool, every route
 /// but <c>/mcp</c> itself and <c>request_access</c> are refused to that grant.
 /// <para>
 /// The names are string literals because the modules keep their tool-name constants internal; a
 /// name here that no module serves is a failing test (<c>McpModAccessTests</c>), not a hole. The
 /// tools whose own scope is <see cref="McpScopes.HerdrMods"/> — <c>list_needs_you</c>,
-/// <c>answer_question</c>, <c>start_session</c>, <c>set_dispatch_paused</c> — pass their scope's
+/// <c>answer_question</c>, <c>start_session</c>, <c>set_dispatch_paused</c>, <c>get_agent_limits</c>,
+/// <c>set_kill_switch</c>, <c>resume_repository</c> — pass their scope's
 /// policy anyway; they are listed so this one list says what the grant can do.
 /// </para>
 /// <para>
@@ -38,12 +40,14 @@ public static class McpModAccess
         "list_runs", "get_run",
         "read_knowledge_chapter", "list_knowledge_contexts", "list_knowledge_chapters", "devbook_list_notes", "list_annotations",
         "list_needs_you",
+        "get_agent_limits",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>The tools a herdr mod writes through.</summary>
     public static IReadOnlySet<string> WriteTools { get; } = new[]
     {
         "devbook_post_note", "answer_question", "start_session", "set_dispatch_paused",
+        "set_kill_switch", "resume_repository",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary><see cref="ReadTools"/> and <see cref="WriteTools"/>.</summary>
