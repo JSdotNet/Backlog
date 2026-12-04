@@ -81,7 +81,8 @@ public static class McpScopes
     public const string AgentsGrant = "agents:grant";
 
     /// <summary>The herdr mods' grant: admits the fixed tool list <c>McpModAccess</c> names in the
-    /// desktop host, plus the tools whose own scope it is, and no route but <c>/mcp</c>. Never
+    /// desktop host, plus the tools whose own scope it is, and no route but <c>/mcp</c> and the
+    /// Changes mod's <c>/change-notes</c>, which requires it. Never
     /// delegated, never offered to a tokenless caller, and never one that may ask for more.</summary>
     public const string HerdrMods = "herdr:mods";
 
