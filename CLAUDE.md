@@ -61,9 +61,9 @@ the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 | --- | --- | --- |
 | `plugins/backlog-tools` | the twelve skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
-| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, and `orchestrator`, the herdr dispatcher | herdr, beside `backlog-tools` |
+| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, and `execute-plan`, which runs a plan through child sessions of its herdr tab | herdr, beside `backlog-tools` |
 
-Each README says what it holds. None of their fifteen skills, nor their hooks, changes the
+Each README says what it holds. None of their sixteen skills, nor their hooks, changes the
 paragraph above; the plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`)
 only read the calls an `execute-plan` run makes. `import-plan` and `import-inbox` are user-invoked
 (`disable-model-invocation: true`) and one-shot: each writes an import file for the Backlog
@@ -74,7 +74,8 @@ the gate — the matching flow — rather than adding an execution path beside i
 entry of a plan to a nested session — or, where the host refuses to start one, a
 background sub-agent that parks at the gate — that runs it through `run-plan-item`, so every entry
 still passes the gate and its own Personal Validation, moved onto a draft pull request: a run is
-always unattended.
+always unattended. `backlog-herdr`'s `execute-plan` is the same for herdr: each entry session is a
+child of the plan's herdr tab (`hc run --bg`), briefed from the same shared assets.
 `final-check` is user-invoked: run once a plan has landed, it reviews what each entry
 implemented against the session's specification and runs the build and tests, and that review
 changes nothing; the gaps the person then accepts are fixed in that session through the gate, so
@@ -246,6 +247,8 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
 - `plugins/backlog-herdr/skills/orchestrator/SKILL.md` — the herdr dispatcher: the same
   session requests and answers as `dispatch-sessions`, each session a herdr tab in its own
   worktree; started by the person under `/loop`, no flow.
+- `plugins/backlog-herdr/skills/execute-plan/SKILL.md` — runs a whole plan in herdr, each
+  prompt entry a child session of the plan's tab in its own worktree; user-invoked only.
 - `plugins/backlog-tools/skills/weekly-review/SKILL.md` — runs the GTD weekly review over the
   Inbox, the Brain and the backlog and reports what to clarify, chase, plan or drop; no flow.
 - `plugins/backlog-tools/skills/weekly-cost-analysis/SKILL.md` — reports what the delivery runs
