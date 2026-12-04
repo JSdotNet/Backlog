@@ -178,6 +178,12 @@
     <PackageVersion Include="Microsoft.Extensions.Options.DataAnnotations" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="11.0.1" />
     <PackageVersion Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <!--
+      The form layer of the Tasks editor (local ADR 0079): Components.Forms brings the
+      library in, but without its source generator, so a project whose forms are
+      [ValidatableType] references it directly. Keep it on the ASP.NET Core version above.
+    -->
+    <PackageVersion Include="Microsoft.Extensions.Validation" Version="11.0.0" />
 
     <!--
       The screen lock and unlock events the desktop head's presence reads (local ADR 0041).

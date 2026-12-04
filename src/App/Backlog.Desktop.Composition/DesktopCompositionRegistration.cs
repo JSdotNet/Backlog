@@ -486,6 +486,9 @@ public static partial class DesktopCompositionRegistration
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
+        // The Tasks editor's forms (local ADR 0079): registered from Work.UI, the assembly
+        // whose [ValidatableType] forms the validation generator built metadata for.
+        services.AddWorkValidation();
         services.AddCalendarSurface();
         services.AddRoadmapSurface();
         services.AddGoalsSurface();

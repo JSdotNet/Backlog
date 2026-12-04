@@ -98,6 +98,49 @@ case's duration covers both its runs, and the cases run one at a time, so `ruleO
 what the proofs add to a test run. Backlog's pull request workflow merges these files into a
 table on the job summary and keeps them as the `rule-proofs` artifact.
 
+## Surfacing a rule on a form
+
+`JSdotNet.Domain.Validation` puts a guard on a form or command through `Microsoft.Extensions.Validation`,
+so the form shows the aggregate's own rule before the save, with no second copy of its logic:
+
+```csharp
+[ValidatableType]
+public sealed class BookingForm
+{
+    [Rule<StayIsANightOrMoreOnForm>]   // maps the form onto the guard and asks it
+    public int? Nights { get; set; }
+}
+
+public sealed class StayIsANightOrMoreOnForm : RuleAdapter<BookingForm, int>
+{
+    protected override Guard<int> Guard => BookingRules.StayIsANightOrMore;
+
+    protected override bool TryMap(BookingForm form, out int nights)
+    {
+        nights = form.Nights.GetValueOrDefault();
+        return form.Nights is not null;   // nothing to judge yet
+    }
+}
+```
+
+- `RuleValidationAttribute` and `AsyncRuleValidationAttribute` (on `AsyncValidationAttribute`, for
+  a policy that needs I/O) carry the rule id and fail with the rule's `Error`, as a
+  `ValidationResult` on the member. An async rule answers only asynchronous validation: its
+  synchronous `IsValid` throws, so a form that carries one is validated with
+  `EditContext.ValidateAsync`, never `Validate`. `ErrorMessage` is the rule id, the key an `IStringLocalizer`
+  looks a translation up by; with none, the message is the rule's own.
+- `error.ToValidationResult(memberName)` and `result.ToValidationProblem(memberName)` turn an
+  `Error` the aggregate returned into the same shapes, so a caller sees one format whichever layer
+  caught it.
+- `JSdotNet.Domain.Validation.Blazor` adds `store.Add(editContext, error)` to a
+  `ValidationMessageStore`: the message goes on the field whose `[Rule]` carries the error's code,
+  or on the form as a whole when none does.
+
+Validation is opt-in, and a form the source generator built no metadata for is skipped without a
+word. Prove each surfaced rule a second time at the boundary: a `[ProofFact]` that runs
+`EditContext.ValidateAsync` over the services `AddValidation()` registers fails with the rule off
+only when the form really asked it.
+
 ## Where it lives
 
 The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first

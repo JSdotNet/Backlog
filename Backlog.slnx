@@ -43,11 +43,14 @@
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain/JSdotNet.Domain.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Generators/JSdotNet.Domain.Generators.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Testing/JSdotNet.Domain.Testing.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Validation.Blazor/JSdotNet.Domain.Validation.Blazor.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Validation/JSdotNet.Domain.Validation.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Analyzers.UnitTests/JSdotNet.Domain.Analyzers.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.ArchitectureTests/JSdotNet.Domain.ArchitectureTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Generators.UnitTests/JSdotNet.Domain.Generators.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Testing.UnitTests/JSdotNet.Domain.Testing.UnitTests.csproj" />
     <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests/JSdotNet.Domain.UnitTests.csproj" />
+    <Project Path="src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Validation.UnitTests/JSdotNet.Domain.Validation.UnitTests.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
   <Folder Name="/src/Modules/Brain/">

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Services;
@@ -21,9 +22,11 @@ public sealed record SetPlannedHoursCommand(Guid Id, IReadOnlyList<PlannedHoursD
 public sealed class SetPlannedHoursCommandHandler(ITaskRepository entries)
     : ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>
 {
-    /// <summary>The code a refused figure fails with. Displayed rather than branched
-    /// on, so it is not one of <c>TaskEntryErrorCodes</c>.</summary>
-    public const string InvalidHoursCode = "entry.invalid_planned_hours";
+    /// <summary>The code a refused figure fails with: the id of the rule it broke, so the
+    /// editor's planned-hours form puts the message on the field that carries the rule
+    /// (local ADR 0079). Displayed rather than branched on, so it is not one of
+    /// <c>TaskEntryErrorCodes</c>.</summary>
+    public static string InvalidHoursCode => PlannedHoursRules.WithinADay.Id;
 
     public static readonly Error NotFound = Error.NotFound(
         "entry.not_found",

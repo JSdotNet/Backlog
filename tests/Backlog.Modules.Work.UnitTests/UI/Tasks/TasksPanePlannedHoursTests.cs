@@ -1,5 +1,6 @@
 using System.Globalization;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.UI.Components.Tasks;
 using Bunit;
 
 namespace Backlog.Modules.Work.UI.UnitTests;
@@ -69,5 +70,86 @@ public sealed class TasksPanePlannedHoursTests
         Assert.NotNull(row.PlannedHoursError);
         Assert.Contains("at most 24", row.PlannedHoursError, StringComparison.Ordinal);
         Assert.Empty(await StoredAsync(host, row));
+    }
+
+    /// <summary>The planned-hours form's own rule (local ADR 0079): a figure the task's
+    /// <c>work.task.planned-hours-within-a-day</c> refuses is said beside the field in the
+    /// rule's words, and never reaches the save — the store holds nothing and the band
+    /// never moved.</summary>
+    [Fact]
+    public async Task A_figure_the_rule_refuses_is_said_beside_the_field_and_never_saved()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Refactor sync\n`task` `!ready`\n");
+        await host.OpenAsync(row);
+        var pane = host.Render();
+        var bandBefore = host.State.SaveStateLabel;
+
+        await ChangeAsync(pane, new PlannedHoursDayChange(Day, 30m));
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            "Planned hours of 30 are not more than 0 and at most 24.",
+            pane.Find("[data-testid='entry-planned-hours-editor-error']").TextContent));
+        Assert.Equal(
+            ["Planned hours of 30 are not more than 0 and at most 24."],
+            FieldMessages(pane, nameof(PlannedHoursForm.Hours)));
+        Assert.Equal(bandBefore, host.State.SaveStateLabel);
+        Assert.Empty(await StoredAsync(host, row));
+    }
+
+    /// <summary>A refusal the form said is about a figure on screen; once the hours move
+    /// without the field — a save made elsewhere — it is no longer said.</summary>
+    [Fact]
+    public async Task A_refusal_the_form_said_goes_when_the_hours_move_elsewhere()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Refactor sync\n`task` `!ready`\n");
+        await host.OpenAsync(row);
+        var pane = host.Render();
+        await ChangeAsync(pane, new PlannedHoursDayChange(Day, 30m));
+        pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='entry-planned-hours-editor-error']")));
+
+        await pane.InvokeAsync(() => host.State.SetPlannedHoursAsync(row, Day, 2m));
+        pane.Render();
+
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='entry-planned-hours-editor-error']")));
+        Assert.Equal([new PlannedHoursDto(Day, 2m)], row.PlannedHours);
+    }
+
+    /// <summary>A save the form let through but the module refused: the save's
+    /// <c>Error</c> goes on the form, so it is said beside the field, and the band reads
+    /// that it could not save — never Saved.</summary>
+    [Fact]
+    public async Task An_error_the_save_returns_is_said_beside_the_field_and_the_band_does_not_say_saved()
+    {
+        using var host = await TasksPaneHost.CreateAsync();
+        var row = await host.WriteEntryAsync("# Refactor sync\n`task` `!ready`\n");
+        await host.OpenAsync(row);
+        var pane = host.Render();
+        Assert.True(await host.EntriesElsewhere().DeleteAsync(row.Id!.Value, TestContext.Current.CancellationToken) is Ok);
+
+        await ChangeAsync(pane, new PlannedHoursDayChange(Day, 4m));
+
+        pane.WaitForAssertion(() => Assert.Equal(
+            "That entry no longer exists.",
+            pane.Find("[data-testid='entry-planned-hours-editor-error']").TextContent));
+        Assert.Equal(["That entry no longer exists."], pane.FindComponent<PlannedHoursField>().Instance.EditContext.GetValidationMessages());
+        Assert.NotEqual("Saved", host.State.SaveStateLabel);
+        Assert.Equal("Couldn't save", host.State.SaveStateLabel);
+    }
+
+    // The editor hands its change to the field exactly as a committed figure does; driven
+    // here so the figure reaches the field's form rather than the editor's own parsing,
+    // which keeps a typed 30 from ever being a change.
+    private static Task ChangeAsync(IRenderedComponent<TasksPane> pane, PlannedHoursDayChange change)
+    {
+        var editor = pane.FindComponent<PlannedHoursEditor>();
+        return pane.InvokeAsync(() => editor.Instance.OnChanged.InvokeAsync(change));
+    }
+
+    private static IEnumerable<string> FieldMessages(IRenderedComponent<TasksPane> pane, string field)
+    {
+        var editContext = pane.FindComponent<PlannedHoursField>().Instance.EditContext;
+        return editContext.GetValidationMessages(editContext.Field(field));
     }
 }
