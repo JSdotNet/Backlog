@@ -5,6 +5,9 @@
       FileSystem/  FactoryConfigurationStore, one JSON file per repository in
                    factory-configurations/ under the storage folder — outside git and outside
                    every other context's store
+      FileSystem/  FactoryAutonomyStore, one JSON file per repository in factory-autonomy/
+      GitHub/      GitHubAutonomyRepositoryFacts: the committed ceiling, required checks and
+                   branch protection read from the default branch, what a raise depends on
       Sync/        FactoryConfigurationReplication, the Factory's answer to the factory
                    configuration exchange's port: valid versions go out, a later record from
                    another device comes in, a draft never leaves
@@ -24,7 +27,8 @@
     <ProjectReference Include="..\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
     <!-- The factory configuration exchange's wire shape and port (local ADR 0074 §2). -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
-    <!-- CachePaths, which makes an alias safe as a file name. -->
+    <!-- CachePaths, which makes an alias safe as a file name. It also brings
+         Infrastructure.GitHub, whose default-branch safeguards a raise reads (GitHub/). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 

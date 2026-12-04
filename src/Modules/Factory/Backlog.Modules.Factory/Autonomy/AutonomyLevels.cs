@@ -1,0 +1,80 @@
+using System.Text.Json;
+using Backlog.Modules.Factory.Abstractions;
+
+namespace Backlog.Modules.Factory.Autonomy;
+
+/// <summary>
+/// The autonomy levels as devbook's contract spells them — <c>manual</c>, <c>assisted</c>,
+/// <c>factory</c>, <c>dark</c> — and the committed ceiling a repository's
+/// <c>.devbook/config.json</c> carries (local ADR 0079 §3).
+/// </summary>
+public static class AutonomyLevels
+{
+    /// <summary>The policy key the ceiling is committed under.</summary>
+    public const string CeilingPolicyKey = "autonomy.ceiling";
+
+    /// <summary>Where the ceiling is committed, relative to the repository root.</summary>
+    public const string ConfigPath = ".devbook/config.json";
+
+    /// <summary>The ceiling a repository that commits none has.</summary>
+    public const AutonomyLevel DefaultCeiling = AutonomyLevel.Assisted;
+
+    /// <summary>The level's name as the contract spells it.</summary>
+    public static string Name(AutonomyLevel level) => level switch
+    {
+        AutonomyLevel.Manual => "manual",
+        AutonomyLevel.Assisted => "assisted",
+        AutonomyLevel.Factory => "factory",
+        AutonomyLevel.Dark => "dark",
+        _ => throw new ArgumentOutOfRangeException(nameof(level), level, null),
+    };
+
+    /// <summary>The level a contract name spells, or null for anything else — case matters,
+    /// as it does to devbook's checker.</summary>
+    public static AutonomyLevel? Parse(string? name) => name switch
+    {
+        "manual" => AutonomyLevel.Manual,
+        "assisted" => AutonomyLevel.Assisted,
+        "factory" => AutonomyLevel.Factory,
+        "dark" => AutonomyLevel.Dark,
+        _ => null,
+    };
+
+    /// <summary>The level a run applies: the lower of the repository's level and its
+    /// ceiling.</summary>
+    public static AutonomyLevel Effective(AutonomyLevel level, AutonomyLevel ceiling) =>
+        level <= ceiling ? level : ceiling;
+
+    /// <summary>
+    /// The ceiling <c>.devbook/config.json</c>'s text commits: <c>policy["autonomy.ceiling"]</c>.
+    /// A missing file (null), a file that is not a JSON object, no <c>policy</c>, no key, or a
+    /// value devbook's checker would refuse all read <see cref="DefaultCeiling"/> — never
+    /// higher, so a damaged file can only hold a repository down.
+    /// </summary>
+    public static AutonomyLevel ReadCeiling(string? configJson)
+    {
+        if (string.IsNullOrWhiteSpace(configJson)) return DefaultCeiling;
+
+        try
+        {
+            using var document = JsonDocument.Parse(configJson, new JsonDocumentOptions
+            {
+                AllowTrailingCommas = false,
+                CommentHandling = JsonCommentHandling.Disallow,
+            });
+
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                && document.RootElement.TryGetProperty("policy", out var policy)
+                && policy.ValueKind == JsonValueKind.Object
+                && policy.TryGetProperty(CeilingPolicyKey, out var ceiling)
+                && ceiling.ValueKind == JsonValueKind.String
+                && Parse(ceiling.GetString()) is { } level
+                    ? level
+                    : DefaultCeiling;
+        }
+        catch (JsonException)
+        {
+            return DefaultCeiling;
+        }
+    }
+}
