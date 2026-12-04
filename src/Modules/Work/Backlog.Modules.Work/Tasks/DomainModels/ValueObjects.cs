@@ -174,11 +174,27 @@ public sealed record PlannedHoursBlock
     /// than <see cref="MaxHours"/>.</summary>
     public static PlannedHoursBlock? TryCreate(DateOnly on, decimal hours)
     {
+        var kept = Quarters(hours);
+        // The rule sits in Abstractions, where the editor's planned-hours form asks it too.
+        return PlannedHoursRules.WithinADay.Check(kept) ? new PlannedHoursBlock(on, kept) : null;
+    }
+
+    /// <summary>Why <see cref="TryCreate"/> made no block of <paramref name="hours"/>: the
+    /// rule's own error, coded with its id and worded in its message, for the figure the
+    /// block would have kept.</summary>
+    public static Error Refusal(decimal hours) =>
+        PlannedHoursRules.WithinADay.Enforce(Quarters(hours)) switch
+        {
+            Error refused => refused,
+            Ok => throw new ArgumentOutOfRangeException(nameof(hours), hours, "The rule keeps these hours; there is no refusal to word.")
+        };
+
+    private static decimal Quarters(decimal hours)
+    {
         var kept = new StrongBox<decimal>(hours);
         InQuarters.Apply(kept, 0, static (figure, _) =>
             figure.Value = Math.Round(figure.Value * 4m, MidpointRounding.AwayFromZero) / 4m);
-        // The rule sits in Abstractions, where the editor's planned-hours form asks it too.
-        return PlannedHoursRules.WithinADay.Check(kept.Value) ? new PlannedHoursBlock(on, kept.Value) : null;
+        return kept.Value;
     }
 
     /// <summary>As <see cref="TryCreate"/>, refusing a value out of range with an

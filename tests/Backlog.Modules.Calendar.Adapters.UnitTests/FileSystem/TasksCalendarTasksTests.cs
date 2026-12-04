@@ -245,12 +245,12 @@ public sealed class TasksCalendarTasksTests
     public async Task A_refused_figure_comes_back_in_words()
     {
         var task = Entry("Refactor sync");
-        var items = new FakeTaskItems(task) { Refusal = Error.Validation("entry.invalid_planned_hours", "25h is not a number of hours to plan.") };
+        var items = new FakeTaskItems(task) { Refusal = Error.Validation(PlannedHoursRules.WithinADay.Id, "Planned hours of 25 are not more than 0 and at most 24.") };
         using var calendar = new TasksCalendarTasks(items);
 
         var refusal = await calendar.SetPlannedHoursAsync(task.Id, Monday, 25m, Ct);
 
-        Assert.Equal("25h is not a number of hours to plan.", refusal);
+        Assert.Equal("Planned hours of 25 are not more than 0 and at most 24.", refusal);
     }
 
     [Fact]

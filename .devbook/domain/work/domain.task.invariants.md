@@ -303,11 +303,11 @@ related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.
 ```meta
 type: invariant
 rule: work.task.planned-hours-within-a-day
-tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskValueRuleProofs.A_figure_of_none_or_more_than_a_day_is_refused, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskFormRuleProofs.The_planned_hours_form_refuses_a_figure_of_more_than_a_day, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_the_rule_refuses_is_said_beside_the_field_and_never_saved]
+tests: [unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskValueRuleProofs.A_figure_of_none_or_more_than_a_day_is_refused, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.Rules.TaskFormRuleProofs.The_planned_hours_form_refuses_a_figure_of_more_than_a_day, unit:dotnet:Backlog.Modules.Work.Tasks.UnitTests.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_the_rule_refuses_is_said_beside_the_field_and_never_saved, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_typed_out_of_range_is_said_at_the_field_in_the_rules_words]
 ```
 
 A [Planned Hours](domain.md#planned-hours) figure is more than zero and at most 24 hours; a figure outside that range is refused and the task's figures stay as they were.
-The Tasks editor's planned-hours form says the rule's refusal beside the field before the save, and a save refused with the rule's id puts its message on the same field.
+The Tasks editor's planned-hours form says the rule's refusal beside the field before the save — a figure typed out of range reaches it, as the shared editor leaves the range to its host — and a save refused with the rule's id carries the rule's own message and puts it on the same field.
 
 Enforced at: `PlannedHoursRules.WithinADay` (`work.task.planned-hours-within-a-day`), in `PlannedHoursBlock.TryCreate()`, which `Create()` calls; `TaskItem` holds only blocks that were created; surfaced on `PlannedHoursForm.Hours` as `[Rule<PlannedHoursWithinADayOnForm>]`
 

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.DomainModels;
@@ -56,9 +55,7 @@ public sealed class SetPlannedHoursCommandHandler(ITaskRepository entries)
         return entry.ToDto();
     }
 
-    private static Error InvalidHours(PlannedHoursDto block) => Error.Validation(
-        InvalidHoursCode,
-        string.Create(
-            CultureInfo.CurrentCulture,
-            $"{block.Hours}h on {block.On:d} is not a number of hours to plan — give more than 0 and at most {PlannedHoursBlock.MaxHours}."));
+    // In the rule's own words, as the editor's planned-hours form says it: one rule, one
+    // sentence (local ADR 0079).
+    private static Error InvalidHours(PlannedHoursDto block) => PlannedHoursBlock.Refusal(block.Hours);
 }

@@ -39,7 +39,20 @@ public static class CalendarHours
     /// "h" after the number is allowed. Rounded to quarters of an hour, as the task keeps
     /// it.
     /// </summary>
-    public static decimal? Parse(string? typed)
+    public static decimal? Parse(string? typed) =>
+        Read(typed) is { } hours && InRange(hours) ? hours : null;
+
+    /// <summary>More than zero and at most <see cref="MaxHours"/>: a figure
+    /// <see cref="Parse"/> keeps.</summary>
+    public static bool InRange(decimal hours) => hours is > 0m and <= MaxHours;
+
+    /// <summary>
+    /// The number a typed figure is, rounded to quarters of an hour as <see cref="Parse"/>
+    /// rounds it, or null when it is no number at all — whether or not the figure is in
+    /// range. For a host that judges the range itself, in its own words: the Tasks
+    /// editor's planned-hours form asks the task's rule (local ADR 0079).
+    /// </summary>
+    public static decimal? Read(string? typed)
     {
         if (string.IsNullOrWhiteSpace(typed)) return null;
 
@@ -53,10 +66,13 @@ public static class CalendarHours
             return null;
         }
 
+        // A figure far out of range is out of range unrounded; times four it could
+        // overflow.
+        if (Math.Abs(hours) > MaxHours * 4m) return hours;
+
         // Quarters of an hour, as the task keeps them, so a figure that would round to
-        // nothing is refused here rather than by the store.
-        var quarters = Math.Round(hours * 4m, MidpointRounding.AwayFromZero) / 4m;
-        return quarters is > 0m and <= MaxHours ? quarters : null;
+        // nothing is judged as the nothing it rounds to.
+        return Math.Round(hours * 4m, MidpointRounding.AwayFromZero) / 4m;
     }
 }
 
@@ -65,5 +81,6 @@ public static class CalendarHours
 public sealed record PlannedHoursDay(DateOnly On, decimal Hours);
 
 /// <summary>Hours set or changed on a day, or — for a null <see cref="Hours"/> — the
-/// day's block taken away.</summary>
+/// day's block taken away. <see cref="Hours"/> may be out of range (none, less, or more
+/// than a day): the host judges the range and words its refusal.</summary>
 public sealed record PlannedHoursDayChange(DateOnly On, decimal? Hours);
