@@ -197,3 +197,10 @@ dotnet_diagnostic.JSDOM003.severity = error
 [src/Modules/Capture/Backlog.Modules.Capture/**.cs]
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
+
+# The Devbook context has moved to the same rules (local ADR 0079): its
+# projects clear JSDOM002 and JSDOM003 from WarningsNotAsErrors, so a Devbook
+# Entity<TId> or AggregateRoot<TId> is held to them from its first line.
+[src/Modules/Devbook/**.cs]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error
