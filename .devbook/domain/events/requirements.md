@@ -165,7 +165,7 @@ The system SHALL add the event an assistant's `add_knowledge_event` call describ
 
 - **Given** no series named "NDC"
 - **When** an assistant adds an event in the series "NDC" whose end comes before its start
-- **Then** the call is refused with `knowledge_event.dates_out_of_order`, and neither the event nor the series "NDC" exists
+- **Then** the call is refused with `events.knowledge-event.end-not-before-start`, and neither the event nor the series "NDC" exists
 
 #### Scenario: A series joined in another casing
 

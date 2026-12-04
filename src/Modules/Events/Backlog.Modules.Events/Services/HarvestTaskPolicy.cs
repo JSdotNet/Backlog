@@ -1,8 +1,11 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
+
+using JSdotNet.Domain.Rules;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,6 +38,10 @@ namespace Backlog.Modules.Events.Services;
 /// notes. It never changes an event's state, and it raises no notification: the task is the
 /// reminder. Scoped, for the task target it holds.
 /// </para>
+/// <para>
+/// Each of its rules is a named rule of this service, not of an aggregate (local ADR 0079), and
+/// none refuses a caller: each is checked or applied, so a knockout shows what it guards.
+/// </para>
 /// </summary>
 internal sealed partial class HarvestTaskPolicy(
     IKnowledgeEventRepository events,
@@ -43,6 +50,35 @@ internal sealed partial class HarvestTaskPolicy(
     KnowledgeEventSaved? saved = null,
     IEventTalkNotes? talkNotes = null)
 {
+    /// <summary>
+    /// Only a Going event, not removed, whose last day — the end, else the start — is before the
+    /// desktop's local date is due its harvest task; an event with no dates is never due.
+    /// </summary>
+    public static readonly Guard<(bool Removed, KnowledgeEventState State, DateOnly? LastDay, DateOnly Today)> DueOnlyWhenGoingPastItsEnd =
+        Rule.Guard<(bool Removed, KnowledgeEventState State, DateOnly? LastDay, DateOnly Today)>(
+            "events.harvest-task-policy.due-only-when-going-past-its-end",
+            due => !due.Removed && due.State == KnowledgeEventState.Going && due.LastDay is { } last && last < due.Today,
+            "Only a Going event whose last day has passed is due its harvest task.");
+
+    /// <summary>
+    /// An event's harvest task is filed only under the id derived from the event's id
+    /// (<see cref="HarvestTaskId"/>), so two desktops file and link the same task and a task held
+    /// under that id, live or deleted, is linked rather than filed again.
+    /// </summary>
+    public static readonly Effect FiledUnderTheDerivedId = Rule.Effect("events.harvest-task-policy.filed-under-the-derived-id");
+
+    /// <summary>Marking an event Harvested completes the task its Harvest link names, and no other.</summary>
+    public static readonly Guard<TaskPurpose> HarvestedCompletesOnlyItsHarvestTask = Rule.Guard<TaskPurpose>(
+        "events.harvest-task-policy.harvested-completes-only-its-harvest-task",
+        purpose => purpose == TaskPurpose.Harvest,
+        purpose => $"A {purpose} task is not the event's harvest task, so harvesting leaves it alone.");
+
+    /// <summary>A Talk note leaves the Inbox only once the event's Brain link to its copy is saved.</summary>
+    public static readonly Guard<bool> TalkNoteLeavesInboxOnceLinked = Rule.Guard<bool>(
+        "events.harvest-task-policy.talk-note-leaves-inbox-once-linked",
+        brainLinkSaved => brainLinkSaved,
+        "The Brain links were not saved, so the Talk notes stay in the Inbox.");
+
     private const string TitlePrefix = "Harvest ";
 
     /// <summary>Prefixed onto the event's id before it is hashed, so the harvest task's id cannot
@@ -116,7 +152,8 @@ internal sealed partial class HarvestTaskPolicy(
 
     private async Task<Result> CompleteHarvestTaskAsync(KnowledgeEvent harvested, CancellationToken cancellationToken)
     {
-        if (harvested.Tasks.FirstOrDefault(task => task.Purpose == TaskPurpose.Harvest) is not { } link) return Result.Success();
+        if (harvested.Tasks.FirstOrDefault(task => HarvestedCompletesOnlyItsHarvestTask.Check(task.Purpose)) is not { } link)
+            return Result.Success();
 
         try
         {
@@ -173,6 +210,7 @@ internal sealed partial class HarvestTaskPolicy(
 
         if (moved.Count == 0) return;
 
+        var linksSaved = true;
         try
         {
             await events.SaveAsync(harvested, CancellationToken.None).ConfigureAwait(false);
@@ -184,11 +222,28 @@ internal sealed partial class HarvestTaskPolicy(
         {
             // The notes are in the Brain and still in the Inbox: nothing is lost. The event, in
             // the store and as the pane reads it now, keeps its Talk links, and the person can
-            // link the Brain copies by hand.
-            foreach (var (_, talk, brain) in moved) _ = harvested.ReplaceNoteLink(brain, talk);
+            // link the Brain copies by hand. Each Brain link was just put in its Talk link's
+            // place, so putting the Talk link back cannot be refused.
+            foreach (var (_, talk, brain) in moved)
+            {
+                _ = harvested.ReplaceNoteLink(brain, talk) switch
+                {
+                    Ok => true,
+                    Error refused => NotRestored(refused),
+                };
+            }
+
+            bool NotRestored(Error refused)
+            {
+                LogTalkLinkNotRestored(_log, refused.Code, harvested.Id);
+                return false;
+            }
+
             LogTalkLinksNotSaved(_log, ex, harvested.Id);
-            return;
+            linksSaved = false;
         }
+
+        if (!TalkNoteLeavesInboxOnceLinked.Check(linksSaved)) return;
 
         foreach (var (noteId, _, _) in moved)
         {
@@ -219,7 +274,11 @@ internal sealed partial class HarvestTaskPolicy(
     /// </summary>
     private async Task<bool> FileOneAsync(KnowledgeEvent due, DateOnly today, CancellationToken cancellationToken)
     {
-        var taskId = HarvestTaskId(due.Id).ToString("D");
+        // A fresh id unless the rule derives it from the event: with the rule knocked out, each
+        // desktop and each check would file a task of its own.
+        var derived = new StrongBox<string>(Guid.NewGuid().ToString("D"));
+        FiledUnderTheDerivedId.Apply(derived, due.Id, static (id, eventId) => id.Value = HarvestTaskId(eventId).ToString("D"));
+        var taskId = derived.Value!;
 
         var filed = await tasks.FileOnceAsync(taskId, TitlePrefix + due.Title, cancellationToken).ConfigureAwait(false);
         if (filed is not Ok<bool>(var filedNow)) return false;
@@ -239,9 +298,10 @@ internal sealed partial class HarvestTaskPolicy(
 
     /// <summary>Not removed, Going, and its last day — the end, else the start — is before
     /// <paramref name="today"/>. An event with no dates is never due. The store already leaves
-    /// a removed event out; the policy holds its own rule rather than lean on that.</summary>
+    /// a removed event out; the policy holds its own rule rather than lean on that
+    /// (<see cref="DueOnlyWhenGoingPastItsEnd"/>).</summary>
     private static bool IsDue(KnowledgeEvent e, DateOnly today) =>
-        !e.IsRemoved && e.State == KnowledgeEventState.Going && (e.End ?? e.Start) is { } last && last.Date < today;
+        DueOnlyWhenGoingPastItsEnd.Check((e.IsRemoved, e.State, (e.End ?? e.Start)?.Date, today));
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Filing the harvest task of event {EventId} threw; the next check tries again.")]
     private static partial void LogFilingThrew(ILogger logger, Exception exception, Guid eventId);
@@ -254,6 +314,9 @@ internal sealed partial class HarvestTaskPolicy(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "The Brain links of harvested event {EventId} were not saved; its Talk notes stay in the Inbox.")]
     private static partial void LogTalkLinksNotSaved(ILogger logger, Exception exception, Guid eventId);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A Talk link of harvested event {EventId} could not be put back ({Code}).")]
+    private static partial void LogTalkLinkNotRestored(ILogger logger, string code, Guid eventId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Talk note {NoteId} of event {EventId} is in the Brain but was not archived in the Inbox.")]
     private static partial void LogTalkNoteNotArchived(ILogger logger, Exception? exception, Guid noteId, Guid eventId);

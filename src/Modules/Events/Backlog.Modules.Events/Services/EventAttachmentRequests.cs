@@ -32,7 +32,10 @@ internal sealed class EventAttachmentRequests(IKnowledgeEventRepository events, 
         var link = attachment.ToNoteLink();
         if (knowledgeEvent.Notes.Contains(link)) return EventAttachmentOutcome.AlreadyAttached;
 
-        knowledgeEvent.LinkNote(link);
+        // Nothing refuses a link, so an Error here is a rule this answer does not know yet:
+        // the request is left for a later pass rather than called incomplete.
+        if (knowledgeEvent.LinkNote(link) is Error) return EventAttachmentOutcome.UnknownEvent;
+
         await events.SaveAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false);
 
         // The desktop's answer to the phone travels on the knowledge event feed, so it is
