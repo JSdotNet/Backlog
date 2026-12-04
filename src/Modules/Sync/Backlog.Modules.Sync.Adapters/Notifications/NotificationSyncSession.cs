@@ -6,6 +6,8 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
+using JSdotNet.Domain.Rules;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -62,6 +64,32 @@ public sealed record NotificationSyncSummary(int Pushed, int Accepted, int Rejec
 /// </summary>
 public sealed partial class NotificationSyncSession
 {
+    /// <summary>
+    /// A reply, an acknowledgement included, is accepted only from a device under the same owner
+    /// as the notification (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, local
+    /// ADR 0079). Asked of every reply before the owner's gate takes it, as the owner's second
+    /// check after the service's partition (ADR 0039 §2); a refusal is answered with
+    /// <c>reply.foreign_owner</c>, the code the phone and the extension already read.
+    /// </summary>
+    public static readonly Guard<(Guid ReplyOwner, Guid Owner)> ReplyComesFromTheSameOwner =
+        Rule.Guard<(Guid ReplyOwner, Guid Owner)>(
+            "notifications.reply.comes-from-the-same-owner",
+            pair => pair.ReplyOwner == pair.Owner,
+            "The reply comes from a device under another owner.");
+
+    /// <summary>
+    /// A reply to an open notification is accepted only from a device that is one of the owner's
+    /// paired devices now (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, ADR
+    /// 0058 Phase 2, local ADR 0079). Asked of the sender's standing before the owner's gate
+    /// takes the reply; a refusal is answered with <c>reply.unpaired_device</c>, the code the
+    /// phone and the extension already read, and audited as a dropped answer.
+    /// </summary>
+    public static readonly Guard<DeviceStanding> ReplyComesFromADevicePairedNow =
+        Rule.Guard<DeviceStanding>(
+            "notifications.reply.comes-from-a-device-paired-now",
+            standing => standing == DeviceStanding.Paired,
+            standing => $"The reply comes from a device that is not paired now ({standing}).");
+
     /// <summary>How many notifications go in one push — half the service's cap, since one
     /// may weigh 64 KB.</summary>
     internal const int PushBatchSize = 50;
@@ -591,7 +619,7 @@ public sealed partial class NotificationSyncSession
                 {
                     Result<NotificationAnswer> outcome;
 
-                    if (record.OwnerId != me.OwnerId)
+                    if (!ReplyComesFromTheSameOwner.Check((record.OwnerId, me.OwnerId)))
                     {
                         outcome = Result.Failure<NotificationAnswer>(NotificationsErrors.ReplyForeignOwner());
                     }
@@ -691,7 +719,7 @@ public sealed partial class NotificationSyncSession
             standings[record.FromDeviceId] = standing;
         }
 
-        if (standing == DeviceStanding.Paired) return true;
+        if (ReplyComesFromADevicePairedNow.Check(standing)) return true;
 
         LogReplyFromUnpairedDevice(_log, record.Reply.NotificationId, DroppedAnswerAudit.DeviceLabel(standing), record.FromDeviceId);
 
