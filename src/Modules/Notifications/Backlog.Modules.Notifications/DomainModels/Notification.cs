@@ -1,8 +1,10 @@
 using System.Text;
 
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Notifications.DomainModels.Rules;
 using Backlog.SharedKernel.Storage;
+
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Notifications.DomainModels;
 
@@ -30,8 +32,14 @@ namespace Backlog.Modules.Notifications.DomainModels;
 /// <see cref="OwnerInstanceId"/> (<c>notification.not_owner</c>): one writer per document is
 /// what lets the replica carry it without merge rules.
 /// </para>
+/// <para>
+/// Every invariant it holds is a named rule in <see cref="NotificationRules"/> or
+/// <see cref="ReplyRules"/>, each proved by a knockout test, and every change returns a
+/// <see cref="Result"/> (local ADR 0079). A refusal keeps the code the chapter publishes, which
+/// sources and viewers match on.
+/// </para>
 /// </summary>
-public sealed class Notification : IAggregateRoot
+public sealed class Notification : AggregateRoot<Guid>
 {
     /// <summary>The most characters a title holds.</summary>
     public const int MaxTitleLength = 80;
@@ -59,11 +67,11 @@ public sealed class Notification : IAggregateRoot
         NotificationOrigin? origin,
         IReadOnlyList<NotificationAction>? actions = null,
         IReadOnlyList<NotificationImage>? images = null)
+        : base(id)
     {
         Origin = origin;
         Actions = actions ?? [];
         Images = images ?? [];
-        Id = id;
         OwnerInstanceId = ownerInstanceId;
         Source = source;
         Subject = subject;
@@ -77,8 +85,6 @@ public sealed class Notification : IAggregateRoot
         IsPrivate = isPrivate;
         CreatedAt = createdAt;
     }
-
-    public Guid Id { get; }
 
     /// <summary>The device that published it, its only writer.</summary>
     public Guid OwnerInstanceId { get; }
@@ -148,8 +154,8 @@ public sealed class Notification : IAggregateRoot
     {
         ArgumentNullException.ThrowIfNull(draft);
 
-        if (!Enum.IsDefined(draft.Kind)) return NotificationsErrors.UnknownKind();
-        if (!Enum.IsDefined(draft.Severity)) return NotificationsErrors.UnknownSeverity();
+        if (!NotificationRules.KindAndSeverityAreKnown.Check((draft.Kind, draft.Severity)))
+            return Enum.IsDefined(draft.Kind) ? NotificationsErrors.UnknownSeverity() : NotificationsErrors.UnknownKind();
 
         if (draft.Source is null || string.IsNullOrWhiteSpace(draft.Source.Context) || string.IsNullOrWhiteSpace(draft.Source.Key))
             return NotificationsErrors.SourceRequired();
@@ -158,28 +164,30 @@ public sealed class Notification : IAggregateRoot
             && (string.IsNullOrWhiteSpace(named.Context) || string.IsNullOrWhiteSpace(named.Type) || string.IsNullOrWhiteSpace(named.Id)))
             return NotificationsErrors.SubjectIncomplete();
 
-        if (draft.Kind == NotificationKind.Question)
+        if (!NotificationRules.QuestionHasAnswerSpecAndSubject.Check((draft.Kind, draft.Answer is not null, draft.Subject is not null)))
         {
-            if (draft.Answer is null || draft.Subject is null) return NotificationsErrors.QuestionIncomplete();
+            return draft.Kind == NotificationKind.Question
+                ? NotificationsErrors.QuestionIncomplete()
+                : NotificationsErrors.AlertWithAnswerSpec();
+        }
 
-            var shape = AnswerSpecRules.Validate(draft.Answer);
-            if (shape is Error shapeError) return shapeError;
-        }
-        else if (draft.Answer is not null)
-        {
-            return NotificationsErrors.AlertWithAnswerSpec();
-        }
+        if (draft.Kind == NotificationKind.Question && draft.Answer is not null && AnswerSpecRules.Validate(draft.Answer) is Error shapeError)
+            return shapeError;
 
         var title = draft.Title?.Trim() ?? string.Empty;
         if (title.Length == 0 || !NotificationText.IsOneLine(title))
             return NotificationsErrors.TitleRequired();
-        if (title.Length > MaxTitleLength) return NotificationsErrors.ContentTooLong("title", MaxTitleLength, "characters");
 
         var summary = draft.Summary?.Trim() ?? string.Empty;
-        if (summary.Length > MaxSummaryLength) return NotificationsErrors.ContentTooLong("summary", MaxSummaryLength, "characters");
-
         var body = draft.BodyMarkdown ?? string.Empty;
-        if (Encoding.UTF8.GetByteCount(body) > MaxBodyBytes) return NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown");
+        var bodyBytes = Encoding.UTF8.GetByteCount(body);
+
+        if (!NotificationRules.ContentStaysWithinBounds.Check((title.Length, summary.Length, bodyBytes)))
+        {
+            return title.Length > MaxTitleLength ? NotificationsErrors.ContentTooLong("title", MaxTitleLength, "characters")
+                : summary.Length > MaxSummaryLength ? NotificationsErrors.ContentTooLong("summary", MaxSummaryLength, "characters")
+                : NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown");
+        }
 
         var origin = Checked(draft.Origin);
         return origin switch
@@ -226,103 +234,51 @@ public sealed class Notification : IAggregateRoot
     }
     /// <summary>
     /// The draft's screenshots, as named; empty when it has none. Refused
-    /// (<c>notification.image_invalid</c>) for more than <see cref="NotificationImage.MaxImages"/>,
-    /// a type off <see cref="NotificationImage.ContentTypes"/>, an empty file or one over
-    /// <see cref="NotificationImage.MaxBytes"/>, a name that is not allowed
-    /// (<see cref="NotificationImage.IsAllowedName"/>), and a path that is not fully qualified. The file itself is not looked at: publishing reads nothing.
+    /// (<c>notification.image_invalid</c>) when <see cref="NotificationRules.AtMostSixScreenshots"/>
+    /// does not hold. The file itself is not looked at: publishing reads nothing.
     /// </summary>
     private static Result<IReadOnlyList<NotificationImage>> Checked(IReadOnlyList<NotificationImage>? images)
     {
         if (images is null || images.Count == 0) return Result.Success<IReadOnlyList<NotificationImage>>([]);
 
-        if (images.Count > NotificationImage.MaxImages)
-            return NotificationsErrors.ImageInvalid($"A notification opens with at most {NotificationImage.MaxImages} screenshots.");
-
-        foreach (var image in images)
-        {
-            if (image is null) return NotificationsErrors.ImageInvalid("A screenshot is named.");
-
-            if (!NotificationImage.IsAllowedName(image.Name))
-                return NotificationsErrors.ImageInvalid($"A screenshot's name is one line of 1 to {NotificationImage.MaxNameLength} characters.");
-            if (!NotificationImage.IsAllowedType(image.ContentType))
-                return NotificationsErrors.ImageInvalid("A screenshot is a png, jpeg or webp.");
-            if (image.SizeBytes is <= 0 or > NotificationImage.MaxBytes)
-                return NotificationsErrors.ImageInvalid("A screenshot weighs at most 5 MB.");
-            if (string.IsNullOrWhiteSpace(image.Path) || !System.IO.Path.IsPathFullyQualified(image.Path))
-                return NotificationsErrors.ImageInvalid("A screenshot names the file it is by its full path.");
-        }
+        if (!NotificationRules.AtMostSixScreenshots.Check(images))
+            return NotificationContent.ImagesProblem(images) ?? NotificationsErrors.ImageInvalid("The screenshots are out of bounds.");
 
         // The same file named twice is one screenshot; the first naming stands. Two spellings
         // are the same file by this file system's own rule for case.
-        return Result.Success<IReadOnlyList<NotificationImage>>([.. images.DistinctBy(image => image.Path, LocalPaths.Comparer)]);
+        return Result.Success<IReadOnlyList<NotificationImage>>([.. images.DistinctBy(image => image?.Path ?? string.Empty, LocalPaths.Comparer)]);
     }
 
     /// <summary>
     /// The draft's actions, each label trimmed; empty when it has none. Refused
-    /// (<c>notification.action_invalid</c>, <c>notification.content_too_long</c>) on a question, for
-    /// more than <see cref="NotificationAction.MaxActions"/>, a blank or multi-line label, a label past
-    /// its bound, and a link that is not a <c>backlog://window/…</c> link.
+    /// (<c>notification.action_invalid</c>, <c>notification.content_too_long</c>) when
+    /// <see cref="NotificationRules.OnlyAnAlertCarriesActions"/> does not hold.
     /// </summary>
     private static Result<IReadOnlyList<NotificationAction>> Checked(IReadOnlyList<NotificationAction>? actions, NotificationKind kind)
     {
         if (actions is null || actions.Count == 0) return Result.Success<IReadOnlyList<NotificationAction>>([]);
 
-        if (kind != NotificationKind.Alert) return NotificationsErrors.ActionInvalid("Only an alert offers actions; a question's answers are its controls.");
-        if (actions.Count > NotificationAction.MaxActions)
-            return NotificationsErrors.ActionInvalid($"An alert offers at most {NotificationAction.MaxActions} actions.");
+        if (!NotificationRules.OnlyAnAlertCarriesActions.Check((actions, kind)))
+            return NotificationContent.ActionsProblem(actions, kind) ?? NotificationsErrors.ActionInvalid("The actions are out of bounds.");
 
-        var checkedActions = new List<NotificationAction>(actions.Count);
-
-        foreach (var action in actions)
-        {
-            var label = action?.Label?.Trim() ?? string.Empty;
-            if (label.Length == 0 || !NotificationText.IsOneLine(label))
-                return NotificationsErrors.ActionInvalid("An action's label is one line of text.");
-            if (label.Length > NotificationAction.MaxLabelLength)
-                return NotificationsErrors.ContentTooLong("action's label", NotificationAction.MaxLabelLength, "characters");
-            if (!NotificationAction.IsActionLink(action!.Link))
-                return NotificationsErrors.ActionInvalid("An action's link is a backlog://window/ link.");
-
-            checkedActions.Add(new NotificationAction(label, action.Link.Trim()));
-        }
-
-        return Result.Success<IReadOnlyList<NotificationAction>>(checkedActions);
+        return Result.Success<IReadOnlyList<NotificationAction>>(
+            [.. actions.Select(action => new NotificationAction(action?.Label?.Trim() ?? string.Empty, action?.Link?.Trim() ?? string.Empty))]);
     }
 
     /// <summary>
     /// The draft's origin, trimmed, with blank parts dropped; or null when it has none. Refused
-    /// (<c>notification.origin_invalid</c>, <c>notification.content_too_long</c>) for one without a
-    /// system, a part that runs over a line or past its bound, or a link that is not an absolute
-    /// <c>http</c> or <c>https</c> address.
+    /// (<c>notification.origin_invalid</c>, <c>notification.content_too_long</c>) when
+    /// <see cref="NotificationRules.OriginStaysWithinBounds"/> does not hold.
     /// </summary>
     private static Result<NotificationOrigin?> Checked(NotificationOrigin? origin)
     {
         if (origin is null) return Result.Success<NotificationOrigin?>(null);
 
-        var system = origin.System?.Trim() ?? string.Empty;
-        if (system.Length == 0) return NotificationsErrors.OriginInvalid("An origin names the system that raised it.");
-
-        var parts = new (string Field, string? Text, int Limit)[]
-        {
-            ("origin's system", system, NotificationOrigin.MaxSystemLength),
-            ("origin's place", origin.Place, NotificationOrigin.MaxPlaceLength),
-            ("origin's asked-by", origin.AskedBy, NotificationOrigin.MaxAskedByLength),
-            ("origin's via", origin.Via, NotificationOrigin.MaxViaLength)
-        };
-
-        foreach (var (field, text, limit) in parts)
-        {
-            var trimmed = text?.Trim() ?? string.Empty;
-            if (!NotificationText.IsOneLine(trimmed))
-                return NotificationsErrors.OriginInvalid($"The {field} is one line.");
-            if (trimmed.Length > limit) return NotificationsErrors.ContentTooLong(field, limit, "characters");
-        }
-
-        if (!string.IsNullOrWhiteSpace(origin.OpenLink) && !NotificationOrigin.IsOpenLink(origin.OpenLink))
-            return NotificationsErrors.OriginInvalid("An origin's link is an absolute http or https address.");
+        if (!NotificationRules.OriginStaysWithinBounds.Check(origin))
+            return NotificationContent.OriginProblem(origin) ?? NotificationsErrors.OriginInvalid("The origin is out of bounds.");
 
         return Result.Success<NotificationOrigin?>(new NotificationOrigin(
-            system,
+            origin.System?.Trim() ?? string.Empty,
             Blank(origin.Place),
             Blank(origin.AskedBy),
             Blank(origin.Via),
@@ -368,9 +324,8 @@ public sealed class Notification : IAggregateRoot
     /// (<c>notification.wrong_kind</c>) and for one already settled.</summary>
     public Result Acknowledge(Guid actingInstanceId, DateTimeOffset at)
     {
-        if (actingInstanceId != OwnerInstanceId) return Result.Failure(NotificationsErrors.NotOwner());
-        if (Kind != NotificationKind.Alert) return Result.Failure(NotificationsErrors.WrongKind(Kind));
-        if (!IsOpen) return Result.Failure(NotificationsErrors.AlreadySettled(State));
+        if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
+        if (RefusedMove(NotificationState.Acknowledged) is { } refused) return Result.Failure(refused);
 
         State = NotificationState.Acknowledged;
         SettledAt = at;
@@ -391,26 +346,24 @@ public sealed class Notification : IAggregateRoot
     {
         ArgumentNullException.ThrowIfNull(reply);
 
-        if (actingInstanceId != OwnerInstanceId) return NotificationsErrors.NotOwner();
+        if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return NotificationsErrors.NotOwner();
         if (reply.NotificationId != Id) return NotificationsErrors.ReplyInvalid("The reply answers another notification.");
         if (reply.OwnerInstanceId != OwnerInstanceId) return NotificationsErrors.ReplyWrongInstance();
         if (Kind != NotificationKind.Question || AnswerSpec is null) return NotificationsErrors.WrongKind(Kind);
 
-        switch (State)
-        {
-            case NotificationState.Answered:
-                return NotificationsErrors.AlreadyAnswered();
-            case NotificationState.Closed or NotificationState.Acknowledged:
-                return NotificationsErrors.ReplyClosed();
-            case NotificationState.Open:
-                break;
-        }
+        if (!NotificationRules.QuestionHasAtMostOneAnswer.Check(State)) return NotificationsErrors.AlreadyAnswered();
+        if (!ReplyRules.ClosedQuestionTakesNoReply.Check(State)) return NotificationsErrors.ReplyClosed();
+        if (RefusedMove(NotificationState.Answered) is { } refused) return refused;
 
-        if (AnswerSpec.AnswerOn == AnswerOn.Owner && reply.FromDeviceId != OwnerInstanceId)
+        if (!ReplyRules.OwnerOnlyQuestionTakesOwnersReply.Check((AnswerSpec.AnswerOn, reply.FromDeviceId, OwnerInstanceId)))
             return NotificationsErrors.ReplyOwnerOnly();
 
-        var fits = ReplyValidation.Validate(AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note);
-        if (fits is Error fitsError) return fitsError;
+        if (!ReplyRules.FitsTheAnswerSpec.Check((AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note)))
+        {
+            return ReplyValidation.Validate(AnswerSpec, reply.ChoiceIds, reply.Text, reply.Note) is Error fitsError
+                ? fitsError
+                : NotificationsErrors.ReplyInvalid("The reply does not fit the question.");
+        }
 
         var answer = new NotificationAnswer(
             Id,
@@ -432,8 +385,8 @@ public sealed class Notification : IAggregateRoot
     /// settled (<c>notification.already_settled</c>).</summary>
     public Result Close(Guid actingInstanceId, string? reason, DateTimeOffset at)
     {
-        if (actingInstanceId != OwnerInstanceId) return Result.Failure(NotificationsErrors.NotOwner());
-        if (!IsOpen) return Result.Failure(NotificationsErrors.AlreadySettled(State));
+        if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
+        if (RefusedMove(NotificationState.Closed) is { } refused) return Result.Failure(refused);
 
         State = NotificationState.Closed;
         SettledAt = at;
@@ -454,15 +407,31 @@ public sealed class Notification : IAggregateRoot
     {
         ArgumentNullException.ThrowIfNull(subject);
 
-        if (actingInstanceId != OwnerInstanceId) return Result.Failure(NotificationsErrors.NotOwner());
+        if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
         if (!IsAbout(subject)) return Result.Failure(NotificationsErrors.OtherSubject());
 
         return Close(actingInstanceId, reason, at);
     }
 
-    /// <summary>Records that the source's handler took the answer, so the replay skips it.</summary>
-    public void MarkAnswerDelivered(DateTimeOffset at)
+    /// <summary>Records that the source's handler took the answer, so the replay skips it. A
+    /// notification with no answer, or one already handed over, keeps what it had.</summary>
+    public Result MarkAnswerDelivered(DateTimeOffset at)
     {
         if (Answer is not null && AnswerDeliveredAt is null) AnswerDeliveredAt = at;
+        return Result.Success();
+    }
+
+    /// <summary>Why moving to <paramref name="target"/> is refused by
+    /// <see cref="NotificationRules.StateMovesOnceFromOpen"/>, or null: the wrong kind for that
+    /// move (<c>notification.wrong_kind</c>), or a notification already settled
+    /// (<c>notification.already_settled</c>).</summary>
+    private Error? RefusedMove(NotificationState target)
+    {
+        if (NotificationRules.StateMovesOnceFromOpen.Check((Kind, State, target))) return null;
+
+        var wrongKind = (target == NotificationState.Acknowledged && Kind != NotificationKind.Alert)
+            || (target == NotificationState.Answered && Kind != NotificationKind.Question);
+
+        return wrongKind ? NotificationsErrors.WrongKind(Kind) : NotificationsErrors.AlreadySettled(State);
     }
 }

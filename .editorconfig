@@ -170,3 +170,10 @@ dotnet_diagnostic.CA2254.severity = warning
 [src/Modules/Work/Backlog.Modules.Work/Tasks/**.cs]
 dotnet_diagnostic.JSDOM002.severity = error
 dotnet_diagnostic.JSDOM003.severity = error
+
+# The Notifications context has moved to the JSdotNet.Domain rules (local ADR
+# 0079): JSDOM002 and JSDOM003 are errors for the Notification aggregate's
+# project, which clears them from WarningsNotAsErrors.
+[src/Modules/Notifications/Backlog.Modules.Notifications/**.cs]
+dotnet_diagnostic.JSDOM002.severity = error
+dotnet_diagnostic.JSDOM003.severity = error
