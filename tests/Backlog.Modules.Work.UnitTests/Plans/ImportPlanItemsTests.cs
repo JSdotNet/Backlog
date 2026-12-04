@@ -473,7 +473,7 @@ public class ImportPlanItemsTests
         ]);
 
         Assert.IsType<Error>(result.Value);
-        Assert.Equal("roadmap.cyclic_dependency", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("work.plan.a-cycle-is-refused", Assert.IsType<Error>(result.Value).Code);
         // Not half-applied: none of the three was created, not even the one with no
         // part in the cycle.
         Assert.Equal(["Untouched"], _plans.Current.Items.Select(item => item.Title));

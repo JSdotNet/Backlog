@@ -53,7 +53,7 @@ public class PlanDependencyTests
         var added = plan.AddDependency(item.Id, item.Id);
 
         Assert.IsType<Error>(added.Value);
-        Assert.Equal("roadmap.self_dependency", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("work.plan.nothing-waits-for-itself", Assert.IsType<Error>(added.Value).Code);
         Assert.Empty(item.Dependencies.All);
     }
 
@@ -68,7 +68,7 @@ public class PlanDependencyTests
         var added = plan.AddDependency(design.Id, build.Id);
 
         Assert.IsType<Error>(added.Value);
-        Assert.Equal("roadmap.cyclic_dependency", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("work.plan.a-cycle-is-refused", Assert.IsType<Error>(added.Value).Code);
         Assert.Equal(ErrorType.Conflict, Assert.IsType<Error>(added.Value).Type);
         Assert.Empty(design.Dependencies.All);
         Assert.Equal(1, build.Dependencies.Count);
@@ -92,7 +92,7 @@ public class PlanDependencyTests
         var added = plan.AddDependency(first.Id, fourth.Id);
 
         Assert.IsType<Error>(added.Value);
-        Assert.Equal("roadmap.cyclic_dependency", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("work.plan.a-cycle-is-refused", Assert.IsType<Error>(added.Value).Code);
         Assert.Empty(first.Dependencies.All);
     }
 
@@ -108,7 +108,7 @@ public class PlanDependencyTests
         var added = plan.AddDependency(work.Id, release.Id);
 
         Assert.IsType<Error>(added.Value);
-        Assert.Equal("roadmap.cyclic_dependency", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("work.plan.a-cycle-is-refused", Assert.IsType<Error>(added.Value).Code);
     }
 
     [Fact]
@@ -137,7 +137,7 @@ public class PlanDependencyTests
         var added = plan.AddDependency(item.Id, Guid.NewGuid());
 
         Assert.IsType<Error>(added.Value);
-        Assert.Equal("roadmap.node_not_found", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("work.plan.a-dependency-names-a-node", Assert.IsType<Error>(added.Value).Code);
         Assert.Empty(item.Dependencies.All);
     }
 

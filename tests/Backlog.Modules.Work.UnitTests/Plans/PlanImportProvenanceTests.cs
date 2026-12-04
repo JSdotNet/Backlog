@@ -81,7 +81,7 @@ public class PlanImportProvenanceTests
         var placed = plan.PlaceByImport(item.Id, PlannedWindow.Of(Monday, Monday), ImportPlacement.Effort);
 
         Assert.IsType<Error>(placed.Value);
-        Assert.Equal("roadmap.placed_by_hand", Assert.IsType<Error>(placed.Value).Code);
+        Assert.Equal("work.plan.the-importer-never-moves-a-window-a-person-placed", Assert.IsType<Error>(placed.Value).Code);
         Assert.Equal(chosen, item.Window);
     }
 

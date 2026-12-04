@@ -36,10 +36,10 @@
   </PropertyGroup>
 
   <!--
-    The Task aggregate has moved to the JSdotNet.Domain rules (local ADR 0079), so
-    JSDOM002 and JSDOM003 leave the solution-wide WarningsNotAsErrors here and the
-    root .editorconfig raises them to error for Tasks/. No other type in this
-    project derives from Entity<TId> yet, so they report nothing elsewhere.
+    The Task, Goal, Impediment and Plan aggregates have moved to the JSdotNet.Domain
+    rules (local ADR 0079), so JSDOM002 and JSDOM003 leave the solution-wide
+    WarningsNotAsErrors here and the root .editorconfig raises them to error for
+    each moved aggregate's folder.
   -->
   <PropertyGroup>
     <WarningsNotAsErrors>$(WarningsNotAsErrors.Replace('JSDOM002', '').Replace('JSDOM003', ''))</WarningsNotAsErrors>

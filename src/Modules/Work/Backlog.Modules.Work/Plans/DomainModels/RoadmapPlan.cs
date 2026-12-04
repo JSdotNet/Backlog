@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Plans;
+using Backlog.Modules.Work.Plans.DomainModels.Rules;
 using Backlog.Modules.Work.Plans.Services;
-using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
@@ -27,14 +28,23 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// <para>
 /// A plan with nothing in it is a valid plan: a first run, or everything delivered.
 /// </para>
+/// <para>
+/// Its rules are named in <see cref="RoadmapPlanRules"/> (local ADR 0079), each refusal
+/// coded by the rule's id. There is one plan per workspace, so its id is
+/// <see cref="WorkspacePlanId"/>.
+/// </para>
 /// </summary>
-public sealed class RoadmapPlan : IAggregateRoot
+public sealed class RoadmapPlan : AggregateRoot<string>
 {
+    /// <summary>The id of the one plan a workspace holds.</summary>
+    public const string WorkspacePlanId = "workspace";
+
     private readonly List<RoadmapItem> _items;
     private readonly List<Milestone> _milestones;
     private BandColours _bandColours;
 
     private RoadmapPlan(List<RoadmapItem> items, List<Milestone> milestones, BandColours bandColours)
+        : base(WorkspacePlanId)
     {
         _items = items;
         _milestones = milestones;
@@ -68,7 +78,7 @@ public sealed class RoadmapPlan : IAggregateRoot
         foreach (var dependencies in loadedItems.Select(item => item.Dependencies)
                      .Concat(loadedMilestones.Select(milestone => milestone.Dependencies)))
         {
-            foreach (var dangling in dependencies.All.Where(id => !known.Contains(id)).ToList())
+            foreach (var dangling in dependencies.All.Where(id => !RoadmapPlanRules.ADependencyNamesANode.Check((id, known.Contains(id)))).ToList())
             {
                 dependencies.Remove(dangling);
             }
@@ -248,7 +258,10 @@ public sealed class RoadmapPlan : IAggregateRoot
 
         Result<IReadOnlyList<RoadmapItem>> PutOn(IReadOnlyList<RoadmapItem> items)
         {
-            foreach (var item in items) item.PutOnMyDay(on);
+            foreach (var item in items)
+            {
+                RoadmapPlanRules.EveryItemCarryingTheTagTakesTheDate.Apply(item, on, static (tagged, day) => tagged.PutOnMyDay(day));
+            }
 
             return Result.Success(items);
         }
@@ -384,7 +397,14 @@ public sealed class RoadmapPlan : IAggregateRoot
 
         var item = FindItem(itemId);
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
-        if (item.PlacedByImport is null) return Result.Failure<RoadmapItem>(RoadmapErrors.PlacedByHand(item.Title));
+        // A conflict with what a person decided, not bad input, so it keeps the conflict type.
+        var placedBy = (item.PlacedByImport, item.Title);
+        if (!RoadmapPlanRules.TheImporterNeverMovesAWindowAPersonPlaced.Check(placedBy))
+        {
+            return Result.Failure<RoadmapItem>(Error.Conflict(
+                RoadmapPlanRules.TheImporterNeverMovesAWindowAPersonPlaced.Id,
+                $"'{item.Title}' has been moved by hand since it was imported, so an import keeps its dates."));
+        }
 
         item.PlaceByImport(window, placement);
         return Result.Success(item);
@@ -514,15 +534,30 @@ public sealed class RoadmapPlan : IAggregateRoot
     /// </summary>
     public Result AddDependency(Guid nodeId, Guid dependsOnId)
     {
+        // The node being edited is looked up as every other operation looks one up; what it
+        // names is the rule's question.
         var dependencies = DependenciesOf(nodeId);
         if (dependencies is null) return Result.Failure(RoadmapErrors.NodeNotFound(nodeId));
-        if (DependenciesOf(dependsOnId) is null) return Result.Failure(RoadmapErrors.NodeNotFound(dependsOnId));
-        if (nodeId == dependsOnId) return Result.Failure(RoadmapErrors.SelfDependency());
-        if (dependencies.Contains(dependsOnId)) return Result.Success();
-
-        if (PlanSequencing.WouldCycle(Nodes(), nodeId, dependsOnId))
+        if (!RoadmapPlanRules.ADependencyNamesANode.Check((dependsOnId, DependenciesOf(dependsOnId) is not null)))
         {
-            return Result.Failure(RoadmapErrors.CyclicDependency(TitleOf(nodeId), TitleOf(dependsOnId)));
+            // Nothing to wait on is something the plan does not hold, so the refusal keeps the
+            // not-found type.
+            return Result.Failure(Error.NotFound(
+                RoadmapPlanRules.ADependencyNamesANode.Id,
+                $"There is nothing in this plan with id {dependsOnId}, so nothing can depend on it."));
+        }
+
+        if (RoadmapPlanRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId)) is Error itself) return itself;
+        if (!RoadmapPlanRules.ADependencyDeclaredTwiceIsOne.Check((dependencies, dependsOnId))) return Result.Success();
+
+        // A cycle is a conflict with the plan's current state rather than bad input: the
+        // same edge would have been fine before the others were added.
+        if (!RoadmapPlanRules.ACycleIsRefused.Check((Nodes(), nodeId, dependsOnId)))
+        {
+            return Result.Failure(Error.Conflict(
+                RoadmapPlanRules.ACycleIsRefused.Id,
+                $"'{TitleOf(nodeId)}' already has to land before '{TitleOf(dependsOnId)}', so this would make each wait for the other. "
+                + "The plan has been left as it was."));
         }
 
         dependencies.Add(dependsOnId);
