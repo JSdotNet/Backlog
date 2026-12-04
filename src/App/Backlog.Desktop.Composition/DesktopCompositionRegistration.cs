@@ -56,6 +56,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
+using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Abstractions;
@@ -485,7 +486,7 @@ public static partial class DesktopCompositionRegistration
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
         // layers it reads (local ADR 0056), the Roadmap, Goals — and the takeovers: the
-        // Inbox, the Devbook, Events, Sessions, Insights, the notification centre,
+        // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre,
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
@@ -498,6 +499,7 @@ public static partial class DesktopCompositionRegistration
         services.AddDevbookSurface();
         services.AddInboxSurface();
         services.AddEventsSurface();
+        services.AddFactorySurface();
         services.AddWeeklyReviewSurface();
         services.AddSessionsSurface();
         services.AddPullRequestsSurface();

@@ -10,6 +10,7 @@ using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.UI;
+using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Notifications.UI;
@@ -40,6 +41,7 @@ internal static class ShellSurfaceTestServices
         services.AddChangesSurface();
         services.AddDevbookSurface();
         services.AddInboxSurface();
+        services.AddFactorySurface();
         services.AddEventsSurface();
         services.AddWeeklyReviewSurface();
         services.AddSessionsSurface();

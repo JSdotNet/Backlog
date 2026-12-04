@@ -86,6 +86,7 @@
     <Project Path="src/Modules/Factory/Backlog.Modules.Factory.Abstractions/Backlog.Modules.Factory.Abstractions.csproj" />
     <Project Path="src/Modules/Factory/Backlog.Modules.Factory.Adapters/Backlog.Modules.Factory.Adapters.csproj" />
     <Project Path="src/Modules/Factory/Backlog.Modules.Factory/Backlog.Modules.Factory.csproj" />
+    <Project Path="src/Modules/Factory/Backlog.Modules.Factory.UI/Backlog.Modules.Factory.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Inbox/">
     <Project Path="src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions/Backlog.Modules.Inbox.Abstractions.csproj" />

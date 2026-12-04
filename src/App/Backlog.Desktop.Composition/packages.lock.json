@@ -361,6 +361,7 @@
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Events.Adapters": "[1.0.0, )",
           "Backlog.Modules.Factory.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Factory.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Adapters": "[1.0.0, )",
           "Backlog.Modules.Inbox.UI": "[1.0.0, )",
@@ -702,6 +703,14 @@
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
         }
       },
       "backlog.modules.inbox": {
