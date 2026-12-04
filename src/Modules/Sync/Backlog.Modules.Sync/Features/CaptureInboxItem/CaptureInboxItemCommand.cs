@@ -1,9 +1,11 @@
+using System.Runtime.CompilerServices;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.ListInbox;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features.CaptureInboxItem;
 
@@ -109,6 +111,23 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
     /// "unset" — medium is the neutral one.</summary>
     private const string MediumPriority = "medium";
 
+    /// <summary>
+    /// A capture names only attachments already stored for its owner, each with the size and
+    /// SHA-256 the capture claims (local ADR 0079; <c>.devbook/domain/capture/domain.invariants.md</c>).
+    /// The handler answers a violation with <see cref="SyncErrorCodes.CaptureAttachmentMissing"/>,
+    /// the code the clients already read, naming every id the rule refused.
+    /// </summary>
+    public static readonly Guard<(AttachmentMetadata Named, StoredAttachment? Stored)> AttachmentsNamedAreStored =
+        Rule.Guard<(AttachmentMetadata Named, StoredAttachment? Stored)>(
+            "capture.capture.attachments-named-are-stored",
+            pair => pair.Stored is { } stored
+                && stored.SizeBytes == pair.Named.SizeBytes
+                && string.Equals(stored.Sha256, pair.Named.Sha256, StringComparison.OrdinalIgnoreCase),
+            pair => $"Attachment {pair.Named.Id:D} is not stored with the size and SHA-256 the capture claims.");
+
+    /// <summary>A capture carries its attachments' metadata onto its document, and never their bytes.</summary>
+    public static readonly Effect MetadataTravels = Rule.Effect("capture.capture.metadata-travels-bytes-do-not");
+
     public async Task<Result<CaptureOutcome>> Handle(
         CaptureInboxItemCommand command,
         CancellationToken cancellationToken = default)
@@ -139,6 +158,10 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
 
         var now = clock.GetUtcNow();
         var id = command.Id ?? Guid.CreateVersion7();
+
+        // The document holds AttachmentMetadata only, which has no field for a byte.
+        var carried = new StrongBox<IReadOnlyList<AttachmentMetadata>?>();
+        MetadataTravels.Apply(carried, named, static (document, metadata) => document.Value = metadata);
 
         var change = new TaskChange(
             id,
@@ -172,7 +195,7 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
                 SubItems: [],
                 UsageEvents: [],
                 ProjectionRefs: [],
-                Attachments: named));
+                Attachments: carried.Value));
 
         await replica.Upsert(command.Scope, [change], cancellationToken);
 
@@ -192,9 +215,7 @@ public sealed class CaptureInboxItemCommandHandler(ITaskReplica replica, IAttach
         {
             var stored = await attachments.Find(owner, attachment.Id, cancellationToken);
 
-            if (stored is null
-                || stored.SizeBytes != attachment.SizeBytes
-                || !string.Equals(stored.Sha256, attachment.Sha256, StringComparison.OrdinalIgnoreCase))
+            if (!AttachmentsNamedAreStored.Check((attachment, stored)))
             {
                 missing.Add(attachment.Id);
             }
