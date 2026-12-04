@@ -1,0 +1,346 @@
+@*
+    The Agent limits page on the settings screen (local ADR 0079 §4–§6): what the person sets
+    for the agents that orchestrate sessions on this machine. Three cards:
+
+    - Token budget: the daily budget and the per-item cap, beside the tokens today's runs
+      spent - the uncached figure list_run_usage reports. Commits on change, with no save
+      button, the rule the rest of the settings screen follows; a figure that is not a whole
+      number above zero is refused with a message and nothing is saved. Empty is none.
+    - Kill switch: Stop all agents, or Release them. Running sessions finish their turn.
+    - Paused repositories: each repository paused after three failed sessions in a row, with
+      Resume. No agent resumes one.
+
+    The same settings a herdr mod reaches under the Herdr mods grant (get_agent_limits,
+    set_kill_switch, resume_repository); both write the one row in backlog.db.
+*@
+@namespace Backlog.Modules.Sessions.UI
+@using System.Globalization
+@using global::Backlog.UI.Components.Inputs
+@using global::Backlog.UI.Components.Settings
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+
+<SettingsHeadline>@Headline(_reading)</SettingsHeadline>
+
+@if (_store is null)
+{
+    <SettingsCard Title="@BudgetCardTitle" Id="agent-budget-title" TestId="agent-budget-settings">
+        <p class="setting__note" data-testid="agent-limits-unavailable">This host keeps no agent limits.</p>
+    </SettingsCard>
+}
+else
+{
+    <SettingsCard Title="@BudgetCardTitle"
+                  Id="agent-budget-title"
+                  Description="The tokens the orchestrator may start sessions on, per day and per entry."
+                  TestId="agent-budget-settings">
+        <p class="setting__body">
+            Before every start the orchestrator checks both. Once today's runs spent the daily budget,
+            no session starts until tomorrow (UTC) or until you raise it; once one entry's runs spent
+            the per-item cap, that entry gets no further session. A reached limit stops no running
+            session. Spend is the uncached tokens the runs recorded - input, cache writes and output.
+        </p>
+
+        <label class="setting__label" for="agent-budget-daily">Daily budget, tokens</label>
+        <TextField Bare="true"
+                   id="agent-budget-daily"
+                   InputCssClass="setting__input"
+                   AriaLabel="Daily budget, tokens"
+                   Placeholder="None"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   data-testid="agent-budget-daily"
+                   Value="@_daily"
+                   @onchange="ChangeDaily" />
+
+        <label class="setting__label" for="agent-budget-cap">Per-item cap, tokens</label>
+        <TextField Bare="true"
+                   id="agent-budget-cap"
+                   InputCssClass="setting__input"
+                   AriaLabel="Per-item cap, tokens"
+                   Placeholder="None"
+                   inputmode="numeric"
+                   autocomplete="off"
+                   data-testid="agent-budget-cap"
+                   Value="@_cap"
+                   @onchange="ChangeCap" />
+
+        <p class="setting__note" data-testid="agent-budget-spent">@SpentLine(_reading)</p>
+
+        <p class="setting__status" role="status" data-testid="agent-budget-status">
+            @if (_error is not null)
+            {
+                <span class="setting__status--error">@_error</span>
+            }
+            else if (_saved)
+            {
+                <span>Saved.</span>
+            }
+        </p>
+    </SettingsCard>
+
+    <SettingsCard Title="@KillSwitchCardTitle"
+                  Id="agent-kill-switch-title"
+                  Description="Stops the orchestrator and every project manager at their next check-in."
+                  TestId="agent-kill-switch-settings">
+        <Action>
+            @if (_reading?.Settings.KillSwitch == true)
+            {
+                <AppButton Variant="ButtonVariant.Secondary" TestId="agent-kill-switch-release" OnClick="() => SetKillSwitchAsync(false)">Release agents</AppButton>
+            }
+            else
+            {
+                <AppButton Variant="ButtonVariant.Danger" TestId="agent-kill-switch-stop" OnClick="() => SetKillSwitchAsync(true)">Stop all agents</AppButton>
+            }
+        </Action>
+        <ChildContent>
+            <p class="setting__body" data-testid="agent-kill-switch-state">@KillSwitchLine(_reading)</p>
+            @if (_killSwitchError is not null)
+            {
+                <p class="setting__status" role="status" data-testid="agent-kill-switch-status"><span class="setting__status--error">@_killSwitchError</span></p>
+            }
+        </ChildContent>
+    </SettingsCard>
+
+    <SettingsCard Title="@PausedCardTitle"
+                  Id="agent-paused-title"
+                  Description="A repository pauses after three failed sessions in a row, until you resume it."
+                  TestId="agent-paused-settings">
+        @if (_reading is null || _reading.Paused.Count == 0)
+        {
+            <p class="setting__note" data-testid="agent-paused-empty">No repository is paused.</p>
+        }
+        else
+        {
+            <ul class="setting__group" data-testid="agent-paused">
+                @foreach (var pause in _reading.Paused)
+                {
+                    var repository = pause.Repository;
+
+                    <li class="setting__actions" data-testid="agent-paused-row">
+                        <span>@repository - @pause.FailuresInRow failed sessions in a row</span>
+                        <AppButton Variant="ButtonVariant.Secondary" TestId="agent-paused-resume" OnClick="() => ResumeAsync(repository)">Resume</AppButton>
+                    </li>
+                }
+            </ul>
+        }
+        @if (_resumeError is not null)
+        {
+            <p class="setting__status" role="status" data-testid="agent-paused-status"><span class="setting__status--error">@_resumeError</span></p>
+        }
+    </SettingsCard>
+}
+
+@code {
+    /// <summary>The page's cards - what its <c>SettingsSection.CardTitles</c> declares.</summary>
+    public const string BudgetCardTitle = "Token budget";
+
+    /// <inheritdoc cref="BudgetCardTitle"/>
+    public const string KillSwitchCardTitle = "Kill switch";
+
+    /// <inheritdoc cref="BudgetCardTitle"/>
+    public const string PausedCardTitle = "Paused repositories";
+
+    /// <summary>The sentence the frame shows over the page.</summary>
+    public static string Headline(AgentLimitsReading? reading) => reading switch
+    {
+        null => "Backlog's limits on the agents that start sessions.",
+        { Settings.KillSwitch: true } => "Every orchestrating agent is stopped.",
+        { Paused.Count: > 0 } paused => paused.Paused.Count == 1
+            ? "1 repository is paused after failed sessions."
+            : $"{paused.Paused.Count.ToString(CultureInfo.InvariantCulture)} repositories are paused after failed sessions.",
+        { BudgetReached: true } => "Today's token budget is spent: no session starts.",
+        _ => "The agents start sessions inside your limits."
+    };
+
+    /// <summary>Today's spend beside the budget, as the card says it.</summary>
+    public static string SpentLine(AgentLimitsReading? reading)
+    {
+        if (reading is null) return string.Empty;
+
+        var day = $"Today ({reading.Day:yyyy-MM-dd}, UTC)";
+        var budget = reading.Settings.DailyBudgetTokens;
+
+        return (reading.SpentTodayTokens, budget) switch
+        {
+            ({ } spent, { } of) => $"{day}: {Tokens(spent)} tokens of {Tokens(of)} spent.",
+            ({ } spent, null) => $"{day}: {Tokens(spent)} tokens spent; no daily budget.",
+            (null, { } of) => $"{day}: no run has recorded tokens yet; the budget is {Tokens(of)}.",
+            _ => $"{day}: no run has recorded tokens yet; no daily budget."
+        };
+    }
+
+    /// <summary>The kill switch's state, as the card says it.</summary>
+    public static string KillSwitchLine(AgentLimitsReading? reading) => reading?.Settings switch
+    {
+        { KillSwitch: true, KillSwitchSetAt: { } at } => $"On since {at.ToLocalTime():yyyy-MM-dd HH:mm}: nothing is started, queued, steered or delivered; running sessions finish their turn.",
+        { KillSwitch: true } => "On: nothing is started, queued, steered or delivered; running sessions finish their turn.",
+        _ => "Off: the agents run inside the budget and the pauses."
+    };
+
+    /// <summary>Digits, or digits in thousands groups split by one separator kind.</summary>
+    private static readonly System.Text.RegularExpressions.Regex Grouped = new(
+        @"^(\d+|\d{1,3}(,\d{3})+|\d{1,3}(\.\d{3})+|\d{1,3}( \d{3})+|\d{1,3}(_\d{3})+)$",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static string Tokens(long tokens) => tokens.ToString("N0", CultureInfo.InvariantCulture);
+
+    private IAgentLimitStore? _store;
+
+    private AgentLimitsReading? _reading;
+
+    private string? _daily;
+
+    private string? _cap;
+
+    private string? _error;
+
+    private bool _saved;
+
+    private string? _killSwitchError;
+
+    private string? _resumeError;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _store = Services.GetService<IAgentLimitStore>();
+
+        if (_store is null) return;
+
+        await ReadAsync();
+
+        _daily = _reading?.Settings.DailyBudgetTokens?.ToString(CultureInfo.InvariantCulture);
+        _cap = _reading?.Settings.ItemCapTokens?.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            _reading = Services.GetService<IAgentLimitsReader>() is { } reader
+                ? await reader.ReadAsync()
+                : AgentLimits.Read(await _store!.GetAsync(), [], [], [], (Services.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow());
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _error = $"The agent limits could not be read: {exception.Message}";
+        }
+    }
+
+    private Task ChangeDaily(ChangeEventArgs change)
+    {
+        _daily = change.Value?.ToString();
+
+        return SaveBudgetAsync();
+    }
+
+    private Task ChangeCap(ChangeEventArgs change)
+    {
+        _cap = change.Value?.ToString();
+
+        return SaveBudgetAsync();
+    }
+
+    private async Task SaveBudgetAsync()
+    {
+        _saved = false;
+
+        if (_store is null) return;
+
+        if (Parse(_daily, "The daily budget", out var daily) is { } dailyError)
+        {
+            _error = dailyError;
+            return;
+        }
+
+        if (Parse(_cap, "The per-item cap", out var cap) is { } capError)
+        {
+            _error = capError;
+            return;
+        }
+
+        try
+        {
+            await _store.SetBudgetAsync(daily, cap);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _error = $"The budget could not be saved: {exception.Message}";
+            return;
+        }
+
+        _error = null;
+        _saved = true;
+        await ReadAsync();
+    }
+
+    private async Task SetKillSwitchAsync(bool on)
+    {
+        if (_store is null) return;
+
+        try
+        {
+            await _store.SetKillSwitchAsync(on);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _killSwitchError = $"The kill switch could not be {(on ? "set" : "cleared")}: {exception.Message}";
+            return;
+        }
+
+        _killSwitchError = null;
+
+        await ReadAsync();
+    }
+
+    private async Task ResumeAsync(string repository)
+    {
+        if (_store is null) return;
+
+        try
+        {
+            await _store.ResumeRepositoryAsync(repository);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _resumeError = $"{repository} could not be resumed: {exception.Message}";
+            return;
+        }
+
+        _resumeError = null;
+
+        await ReadAsync();
+    }
+
+    /// <summary>A figure as typed: empty is none, otherwise a whole number of tokens above
+    /// zero, thousands separated by a comma, a point, a space or an underscore if the person
+    /// likes — in groups of three, so "1.5" is refused rather than read as 15. Null when it
+    /// reads; why not, otherwise.</summary>
+    internal static string? Parse(string? typed, string name, out long? tokens)
+    {
+        tokens = null;
+        var text = (typed ?? string.Empty).Trim();
+
+        if (text.Length == 0) return null;
+
+        if (!Grouped.IsMatch(text))
+        {
+            return $"{name} is not a number of tokens: write a whole number above zero, such as 5000000, or leave it empty for none. Nothing was saved.";
+        }
+
+        var digits = text.Replace(",", "", StringComparison.Ordinal)
+            .Replace(".", "", StringComparison.Ordinal)
+            .Replace("_", "", StringComparison.Ordinal)
+            .Replace(" ", "", StringComparison.Ordinal);
+
+        if (!long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value) || value <= 0)
+        {
+            return $"{name} is not a number of tokens: write a whole number above zero, such as 5000000, or leave it empty for none. Nothing was saved.";
+        }
+
+        tokens = value;
+
+        return null;
+    }
+}

@@ -109,6 +109,17 @@ public static class SessionsMcpTools
         [QueueControlTools.SetDispatchPaused]);
 
     /// <summary>
+    /// <c>get_agent_limits</c>, <c>set_kill_switch</c> and <c>resume_repository</c>, the herdr
+    /// mods' read of Backlog's limits and the person's two acts on them (local ADR 0079 §4–§6),
+    /// behind <c>session-requests</c> like the queue control beside them. Under <c>herdr:mods</c>:
+    /// a dispatcher reads the limits in its <c>check_in</c> answer and sets none.
+    /// </summary>
+    public static McpToolGroup AgentLimits { get; } = new(
+        SessionFeatures.SessionRequests,
+        typeof(AgentLimitTools),
+        [AgentLimitTools.GetAgentLimits, AgentLimitTools.SetKillSwitch, AgentLimitTools.ResumeRepository]);
+
+    /// <summary>
     /// <c>check_in</c>, the loop sessions' two-way check-in (local ADR 0051 §3), behind
     /// <c>sessions</c>. Not on <see cref="SessionRequests"/>, whose key is off by default: the
     /// Brain tender checks in with no queue at all.
@@ -120,7 +131,7 @@ public static class SessionsMcpTools
 
     /// <summary>Sessions' groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [Sessions, Surface, Usage, Schedules, SessionRequests, QueueControl, Loops],
+        [Sessions, Surface, Usage, Schedules, SessionRequests, QueueControl, AgentLimits, Loops],
         BuildScopes(),
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -129,6 +140,8 @@ public static class SessionsMcpTools
             [SessionRequestTools.ClaimDelivery] = SessionRequestsPolled,
             [SessionRequestTools.MarkDelivery] = SessionRequestsPolled,
             [QueueControlTools.SetDispatchPaused] = SessionRequestsPolled,
+            [AgentLimitTools.SetKillSwitch] = SessionRequestsPolled,
+            [AgentLimitTools.ResumeRepository] = SessionRequestsPolled,
 
             [SurfaceTools.StartRun] = SessionsNotRefreshedYet,
             [SurfaceTools.RecordPrompt] = SessionsNotRefreshedYet,
@@ -161,6 +174,8 @@ public static class SessionsMcpTools
         foreach (var tool in SessionRequests.ToolNames) scopes.Add(tool, McpScopes.SessionsDispatch);
 
         scopes.Add(QueueControlTools.SetDispatchPaused, McpScopes.HerdrMods);
+
+        foreach (var tool in AgentLimits.ToolNames) scopes.Add(tool, McpScopes.HerdrMods);
 
         return scopes;
     }

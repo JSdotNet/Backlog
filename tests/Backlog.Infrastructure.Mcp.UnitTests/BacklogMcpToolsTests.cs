@@ -129,6 +129,12 @@ public class BacklogMcpToolsTests
                 "list_needs_you",
                 "answer_question",
 
+                // Backlog's limits on the orchestrating agents and the person's kill switch
+                // and Resume, under the same grant (local ADR 0079 §4-§6).
+                "get_agent_limits",
+                "set_kill_switch",
+                "resume_repository",
+
                 // The loop sessions' two-way check-in (local ADR 0051 §3).
                 "check_in",
 
@@ -260,7 +266,7 @@ public class BacklogMcpToolsTests
         // the questions waiting on the person are the notifications. Each is its own group
         // because its own scope, herdr:mods, and its own class.
         Assert.Equal(
-            [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl],
+            [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, SessionsMcpTools.AgentLimits],
             byKey[SessionFeatures.SessionRequests]);
         Assert.Equal(
             [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou],
@@ -398,7 +404,9 @@ public class BacklogMcpToolsTests
             LoopTools.CheckIn,
             NeedsYouTools.AnswerQuestion,
             EntrySessionTools.StartSession,
-            QueueControlTools.SetDispatchPaused
+            QueueControlTools.SetDispatchPaused,
+            AgentLimitTools.SetKillSwitch,
+            AgentLimitTools.ResumeRepository
         ];
 
         string[] destructive = [GoalTools.DeleteGoal, GrantTools.RevokeAgent];
@@ -435,7 +443,11 @@ public class BacklogMcpToolsTests
             NotificationTools.GetAnswer,
             LoopTools.CheckIn,
             // Pausing a paused queue, or resuming a running one, changes nothing.
-            QueueControlTools.SetDispatchPaused
+            QueueControlTools.SetDispatchPaused,
+            // Setting the kill switch to what it is, or resuming a repository again, changes
+            // nothing but the resume time.
+            AgentLimitTools.SetKillSwitch,
+            AgentLimitTools.ResumeRepository
         ];
 
         var seen = new List<string>();

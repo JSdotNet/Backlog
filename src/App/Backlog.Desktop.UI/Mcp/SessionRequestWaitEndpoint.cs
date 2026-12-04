@@ -110,6 +110,10 @@ public static class SessionRequestWaitEndpoint
     /// because the flag is off is no contact — the queue is not there to be served — and
     /// one whose caller went away is recorded by its arrival alone. Null where the host
     /// keeps no record.</param>
+    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6):
+    /// a request they hold — the kill switch, its repository paused, the day's budget or its
+    /// entry's cap spent — is not handed out, so the dispatcher is never sent to a claim that
+    /// would be refused. Null where the host reads none, and then nothing is held.</param>
     public static async Task<Reply> WaitAsync(
         ISessionRequestStore requests,
         IAppFeatureSettings features,
@@ -121,7 +125,8 @@ public static class SessionRequestWaitEndpoint
         IAgentSessionSource? sessions = null,
         string? sessionId = null,
         ILoopRegister? loops = null,
-        DispatcherContact? contact = null)
+        DispatcherContact? contact = null,
+        IAgentLimitsReader? limits = null)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(features);
@@ -133,7 +138,7 @@ public static class SessionRequestWaitEndpoint
 
         using (contact?.Hold())
         {
-            reply = await HoldAsync(requests, features, clock, cancellationToken, hold, pollInterval, questions, sessions, sessionId, loops).ConfigureAwait(false);
+            reply = await HoldAsync(requests, features, clock, cancellationToken, hold, pollInterval, questions, sessions, sessionId, loops, limits).ConfigureAwait(false);
         }
 
         if (reply.StatusCode != 404) contact?.Heard();
@@ -152,7 +157,8 @@ public static class SessionRequestWaitEndpoint
         IWaitingQuestionStore? questions,
         IAgentSessionSource? sessions,
         string? sessionId,
-        ILoopRegister? loops)
+        ILoopRegister? loops,
+        IAgentLimitsReader? limits)
     {
         var interval = pollInterval ?? PollInterval;
         var deadline = clock.GetUtcNow() + (hold ?? Hold);
@@ -174,11 +180,17 @@ public static class SessionRequestWaitEndpoint
         {
             if (!features.IsEnabled(SessionFeatures.SessionRequests)) return new Reply(404, []);
 
-            byte[]? body;
+            byte[]? body = null;
+
+            // Backlog's limits, read on every poll while a reader is composed (its heavy inputs
+            // are cached). The kill switch, or settings that cannot be read, hand out nothing:
+            // no delivery and no request (local ADR 0079 §6).
+            var (reading, stopped, limitsFailure) = await LimitsAsync(limits, cancellationToken).ConfigureAwait(false);
+            keptFailure ??= limitsFailure;
 
             try
             {
-                body = await NextDeliveryAsync(questions, desktop, clock, cancellationToken).ConfigureAwait(false);
+                if (!stopped) body = await NextDeliveryAsync(questions, desktop, clock, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception failure) when (failure is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -190,9 +202,12 @@ public static class SessionRequestWaitEndpoint
 
             try
             {
-                body ??= await requests.NextAsync(cancellationToken).ConfigureAwait(false) is { } next
-                    ? RequestItem(SessionRequestPayload.From(next, clock.GetUtcNow()))
-                    : null;
+                if (!stopped)
+                {
+                    body ??= await NextRequestAsync(requests, reading, clock, cancellationToken).ConfigureAwait(false) is { } next
+                        ? RequestItem(SessionRequestPayload.From(next, clock.GetUtcNow()))
+                        : null;
+                }
             }
             catch (Exception failure) when (failure is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
             {
@@ -207,6 +222,45 @@ public static class SessionRequestWaitEndpoint
 
             await Task.Delay(left < interval ? left : interval, clock, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Backlog's limits, null where no reader is composed, and whether the wait hands
+    /// out nothing: the kill switch is on, or the reader failed — the person's settings, the
+    /// kill switch among them, could not be read, so the wait fails closed.</summary>
+    private static async Task<(AgentLimitsReading? Reading, bool Stopped, Exception? Failure)> LimitsAsync(IAgentLimitsReader? limits, CancellationToken cancellationToken)
+    {
+        if (limits is null) return (null, false, null);
+
+        try
+        {
+            var reading = await limits.ReadAsync(cancellationToken).ConfigureAwait(false);
+
+            return (reading, reading.Settings.KillSwitch, null);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            return (null, true, failure);
+        }
+    }
+
+    /// <summary>
+    /// The request to hand out: the head of the queue (<see cref="ISessionRequestStore.NextAsync"/>,
+    /// none while the queue is paused), or, when Backlog's limits hold it, the first Requested
+    /// one in queue order they do not hold.
+    /// </summary>
+    private static async Task<SessionRequest?> NextRequestAsync(
+        ISessionRequestStore requests,
+        AgentLimitsReading? reading,
+        TimeProvider clock,
+        CancellationToken cancellationToken)
+    {
+        var next = await requests.NextAsync(cancellationToken).ConfigureAwait(false);
+
+        if (next is null || reading is null || reading.HoldOf(next) is null) return next;
+
+        var waiting = SessionRequests.Waiting(await requests.ListAsync(null, cancellationToken).ConfigureAwait(false), clock.GetUtcNow());
+
+        return waiting.FirstOrDefault(request => reading.HoldOf(request) is null);
     }
 
     /// <summary>The wait recorded as <paramref name="sessionId"/>'s check-in, when the call

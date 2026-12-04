@@ -18,9 +18,13 @@ per-item cap, a repository paused after three failed sessions in a row, and one 
 ```
 
 Proposed, 2026-12-04, by the flow-spec run `run-mx8gnku7-6vsh0f` that drafts it, the
-`adr-orchestration` item of the `herdr-ide` plan, run unattended. Not yet built: the
-`backlog-herdr` plugin's `orchestrator` skill is the dispatcher of ADR 0038 alone, and no project
-manager, budget, failure pause or kill switch exists.
+`adr-orchestration` item of the `herdr-ide` plan, run unattended. Partly built: §4–§6 are in the
+app ([Agent Limits](../../domain/sessions/domain.md#agent-limits)) — the budget, cap and kill
+switch on Settings, *Agent limits*, the failure pause and its Resume, the hold on every claim and
+on the wait, the limits and `stop` in a dispatcher's check-in, and the budget meter, Stop all
+agents and the paused repositories in the `backlog-topbar` and `backlog-queue` herdr mods. Not
+yet built: the `backlog-herdr` plugin's `orchestrator` skill is the dispatcher of ADR 0038 alone,
+and no project manager exists.
 
 A **local** decision. Every bare ADR number below means the local one. It amends ADR 0038 §1 and
 §4 and ADR 0041 §1, as [Amends](#amends) names them; the rest of both records stands. Autonomy
@@ -242,3 +246,4 @@ Negative:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-04 | Proposed: the orchestrator is the dispatcher and routes and reports across projects; one project manager per repository plans from goals and arc42 1, 2 and 10, queues requests, steers and answers first; Backlog holds a daily budget, a per-item cap, a three-failure pause and one kill switch. Amends ADR 0038 §1 and §4 and ADR 0041 §1. | Plan `herdr-ide`, item `adr-orchestration`: the herdr IDE runs long-running agents that plan and steer, and they need limits the person sets. |
+| 2026-12-04 | Partly built: §4–§6 in the app and the herdr top bar and queue. The day is the UTC day; the spend is the uncached tokens `list_run_usage` reports; a claim and the wait refuse a held request as well as the check-in reporting it. | Plan `herdr-ide`, item `budget-killswitch`. |

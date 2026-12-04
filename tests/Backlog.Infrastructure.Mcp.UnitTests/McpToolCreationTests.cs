@@ -62,7 +62,8 @@ public class McpToolCreationTests
         GoalTools.ReadIterations,
         SessionRequestTools.ListSessionRequests,
         SessionRequestTools.ListDeliveries,
-        NeedsYouTools.ListNeedsYou
+        NeedsYouTools.ListNeedsYou,
+        AgentLimitTools.GetAgentLimits
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
@@ -178,11 +179,13 @@ public class McpToolCreationTests
                 ScheduleTools.ReportScheduleRun,
                 AccessTools.RequestAccess,
                 DevbookTools.ResolveAnnotation,
+                AgentLimitTools.ResumeRepository,
                 GrantTools.RevokeAgent,
                 TrackerTools.SetBlocked,
                 TrackerTools.SetDevbookReferences,
                 QueueControlTools.SetDispatchPaused,
                 ImpedimentTools.SetImpedimentState,
+                AgentLimitTools.SetKillSwitch,
                 SurfaceTools.SetRunContext,
                 SurfaceTools.StartRun,
                 EntrySessionTools.StartSession,

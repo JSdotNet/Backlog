@@ -1382,6 +1382,51 @@ launch from the app is a later one. The context records a dispatcher only as the
 made and, anonymously, as [Dispatcher Contact](#dispatcher-contact): when any dispatcher
 last waited on the route.
 
+## Agent Limits
+
+```meta
+type: aggregate
+aliases: [AgentLimitSettings, AgentLimitsReading, daily budget, per-item cap, failure pause, kill switch]
+related: [.devbook/arc42/adr/0079-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md, .devbook/domain/sessions/domain.invariants.md#agent-limits, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/domain.md#loop-register]
+```
+
+What the person allows the orchestrating agents on this machine, and how much of it is left
+(local [ADR 0079](../../arc42/adr/0079-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)
+§4–§6). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
+mods grant; no agent sets any of them:
+
+- a **daily budget**, in tokens, and a **per-item cap**, in tokens — each a whole number above
+  zero, or none;
+- the **kill switch**, on or off, and when it was set;
+- a **resume** per repository: when the person last lifted its failure pause.
+
+They are this machine's, kept in `backlog.db` (`SqliteAgentLimitStore`), and do not replicate.
+
+**The reading** (`AgentLimitsReading`) sets them beside the evidence the context already holds:
+
+- **Today's spend** — the uncached tokens (input, cache writes and output) of the
+  [Delivery Runs](#delivery-run) placed on the current UTC day, the figure `list_run_usage`
+  reports. A day no run recorded usage on has no spend, not zero.
+- **An entry's spend** — the same tokens of every run whose references name the entry, on any day.
+- **The paused repositories** — each repository whose last three dispatched
+  [Session Requests](#session-request), in the order they were asked, failed. A request fails
+  when its session's run finished `blocked`, or its session ended without finishing a run; it
+  lands when the run finished `done` or `parked`, which resets the count; a cancelled request, or
+  one whose session is still running, counts neither way. Only requests asked after the
+  repository's last resume count.
+
+**What it holds.** A Requested request is held, first match wins: by the kill switch; by its
+repository's pause; by the daily budget once today's spend reached it; by the per-item cap once
+its entry's spend reached it. A held request is not claimed and not handed out by the wait; a
+reached limit stops no running session. A dispatcher's `check_in` answer carries the reading,
+and while the kill switch is on its command is `stop` and no answer delivery is handed out or
+claimed. Settings that cannot be read hold every request and delivery, so a failed read never
+lets the kill switch lapse.
+
+`AgentLimitsReader` reads the settings on every call and keeps the runs, requests and sessions it
+read for 15 seconds, so a dispatcher that checks in or claims often does not reread every run
+file.
+
 ## Question Relay
 
 ```meta

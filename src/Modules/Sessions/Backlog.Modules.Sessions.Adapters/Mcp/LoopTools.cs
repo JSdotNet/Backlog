@@ -33,13 +33,17 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// dispatcher's waiting work; null where the host composed no relay.</param>
 /// <param name="capacity">Measures a dispatcher's room; null where the host measures none,
 /// and then the answer carries no capacity and the loop's own word decides Holding.</param>
+/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6):
+/// a dispatcher's answer carries them, a request they hold is no waiting work, and the kill
+/// switch answers <c>stop</c>; null where the host reads none, and then nothing is held.</param>
 [McpServerToolType]
 public sealed class LoopTools(
     ILoopRegister register,
     TimeProvider? clock = null,
     ISessionRequestStore? requests = null,
     IWaitingQuestionStore? questions = null,
-    ICapacityReader? capacity = null)
+    ICapacityReader? capacity = null,
+    IAgentLimitsReader? limits = null)
 {
     internal const string CheckIn = "check_in";
 
@@ -56,7 +60,11 @@ public sealed class LoopTools(
         + "a dispatcher the session requests and answer deliveries waiting, and capacity: the room Backlog measured "
         + "against the limits - hasRoom, heldBy (the limits reached: sessions, usage, cpu, memory), workingSessions, "
         + "planUsagePercent, cpuPercent, freeMemoryGb (null where Backlog could not measure it) and the limits - or "
-        + "null where this host measures none. Repeating a check-in records the same thing again.")]
+        + "null where this host measures none. A dispatcher's answer also carries limits: Backlog's daily token budget "
+        + "beside today's spend (budget.reached: start nothing), the per-item cap with entriesAtCap among the waiting "
+        + "requests (start none of them), pausedRepositories (start none of their requests) and killSwitch - while it "
+        + "is on the command is 'stop'. A request the limits hold is not counted as waiting. Repeating a check-in "
+        + "records the same thing again.")]
     public async Task<LoopCheckInPayload> CheckInAsync(
         [Description("'dispatcher' for dispatch-sessions, 'brain-tender' for tend-brain.")]
         string kind,
@@ -108,10 +116,15 @@ public sealed class LoopTools(
         LoopWaitingPayload? waiting = null;
         int? workWaiting = null;
         CapacityReading? reading = null;
+        AgentLimitsPayload? heldBack = null;
 
         if (loopKind == LoopKind.Dispatcher)
         {
-            workWaiting = await WaitingRequestsAsync(now, cancellationToken).ConfigureAwait(false);
+            var limitsReading = await LimitsAsync(cancellationToken).ConfigureAwait(false);
+            var queued = await WaitingRequestsAsync(now, limitsReading, cancellationToken).ConfigureAwait(false);
+
+            workWaiting = queued?.Count;
+            heldBack = limitsReading is null ? null : AgentLimitsPayload.From(limitsReading, queued?.Entries);
             waiting = new LoopWaitingPayload(
                 workWaiting ?? 0,
                 await PendingDeliveriesAsync(now, cancellationToken).ConfigureAwait(false) ?? 0);
@@ -126,13 +139,33 @@ public sealed class LoopTools(
         };
         var loop = await register.CheckInAsync(checkIn, cancellationToken).ConfigureAwait(false);
 
-        return LoopCheckInPayload.From(loop, waiting);
+        return LoopCheckInPayload.From(loop, waiting, heldBack);
+    }
+
+    /// <summary>Backlog's limits, or null where no reader is composed or it fails: a limit
+    /// that cannot be read holds nothing back, and costs the loop no check-in.</summary>
+    private async Task<AgentLimitsReading?> LimitsAsync(CancellationToken cancellationToken)
+    {
+        if (limits is null) return null;
+
+        try
+        {
+            return await limits.ReadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return null;
+        }
     }
 
     /// <summary>The session requests waiting for a dispatcher — those reading Requested, none
-    /// while the queue is paused (<see cref="SessionRequests.WaitingWork"/>) — or null where no
-    /// queue is composed or it cannot be read.</summary>
-    private async Task<int?> WaitingRequestsAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    /// while the queue is paused (<see cref="SessionRequests.WaitingWork"/>), none the limits
+    /// hold (<see cref="AgentLimitsReading.HoldOf"/>) — with the entries the Requested ones
+    /// run, or null where no queue is composed or it cannot be read.</summary>
+    private async Task<(int Count, IReadOnlyList<Guid> Entries)?> WaitingRequestsAsync(
+        DateTimeOffset now,
+        AgentLimitsReading? limitsReading,
+        CancellationToken cancellationToken)
     {
         if (requests is null) return null;
 
@@ -140,8 +173,12 @@ public sealed class LoopTools(
         {
             var held = await requests.ListAsync(null, cancellationToken).ConfigureAwait(false);
             var paused = await requests.IsPausedAsync(cancellationToken).ConfigureAwait(false);
+            var waiting = SessionRequests.Waiting(held, now);
+            IReadOnlyList<Guid> entries = [.. waiting.Select(request => request.EntryId).OfType<Guid>()];
 
-            return SessionRequests.WaitingWork(held, paused, now);
+            if (limitsReading is null) return (SessionRequests.WaitingWork(held, paused, now), entries);
+
+            return (paused ? 0 : waiting.Count(request => limitsReading.HoldOf(request) is null), entries);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -226,23 +263,32 @@ public sealed record LoopCheckInPayload(
     DateTimeOffset CheckedInAt,
     DateTimeOffset StalledAfter,
     LoopWaitingPayload? Waiting,
-    LoopCapacityPayload? Capacity = null)
+    LoopCapacityPayload? Capacity = null,
+    AgentLimitsPayload? Limits = null)
 {
+    /// <summary>The command the kill switch answers: the orchestrating agent stops.</summary>
+    public const string KillSwitchCommand = "stop";
+
     /// <summary>The answer for <paramref name="loop"/> as it now stands: its capacity is the
-    /// reading kept with its latest check-in.</summary>
-    public static LoopCheckInPayload From(LoopSession loop, LoopWaitingPayload? waiting)
+    /// reading kept with its latest check-in. While <paramref name="limits"/> has the kill
+    /// switch on, the command is <c>stop</c> whatever the person set on the loop itself
+    /// (local ADR 0079 §6).</summary>
+    public static LoopCheckInPayload From(LoopSession loop, LoopWaitingPayload? waiting, AgentLimitsPayload? limits = null)
     {
         ArgumentNullException.ThrowIfNull(loop);
+
+        var stopped = limits is { KillSwitch: true };
 
         return new LoopCheckInPayload(
             loop.SessionId,
             WireName(loop.CheckIn.Kind),
-            loop.Command == LoopCommand.None ? null : SessionRequestPayload.WireName(loop.Command),
-            loop.CommandSetAt,
+            stopped ? KillSwitchCommand : loop.Command == LoopCommand.None ? null : SessionRequestPayload.WireName(loop.Command),
+            stopped ? limits!.KillSwitchSetAt : loop.CommandSetAt,
             loop.CheckIn.At,
             LoopSessions.StalledAfter(loop.CheckIn),
             waiting,
-            loop.CheckIn.Reading is { } reading ? LoopCapacityPayload.From(reading) : null);
+            loop.CheckIn.Reading is { } reading ? LoopCapacityPayload.From(reading) : null,
+            limits);
     }
 
     /// <summary>A loop kind as the wire spells it.</summary>

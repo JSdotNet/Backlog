@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The herdr mods' grant on the MCP listener (local ADR 0058 §4): a grant holding
 /// <c>herdr:mods</c> alone calls the fixed tool list <see cref="McpModAccess"/> names and nothing
 /// else — every other tool the catalog serves, <c>request_access</c> and every route but
-/// <c>/mcp</c> are refused — and the four tools it brought are refused to every other grant the
+/// <c>/mcp</c> are refused — and the seven tools it brought are refused to every other grant the
 /// app makes, to the shared-token escape hatch and to the tokenless caller.
 /// </summary>
 public sealed class McpModAccessTests : IDisposable
@@ -29,7 +29,7 @@ public sealed class McpModAccessTests : IDisposable
         .BuildServiceProvider()
         .GetRequiredService<IAuthorizationService>();
 
-    /// <summary>The 22 tools the grant may call, written out rather than read off
+    /// <summary>The 25 tools the grant may call, written out rather than read off
     /// <see cref="McpModAccess"/>: a test that compared the list with itself would assert nothing.</summary>
     private static readonly string[] Allowed =
     [
@@ -42,10 +42,11 @@ public sealed class McpModAccessTests : IDisposable
         "read_knowledge_chapter", "list_knowledge_contexts", "list_knowledge_chapters", "devbook_list_notes", "list_annotations",
         "list_needs_you",
         "devbook_post_note", "answer_question", "start_session", "set_dispatch_paused",
+        "get_agent_limits", "set_kill_switch", "resume_repository",
     ];
 
-    /// <summary>The four tools the grant brought, each under its own scope.</summary>
-    private static readonly string[] HerdrModsTools = ["list_needs_you", "answer_question", "start_session", "set_dispatch_paused"];
+    /// <summary>The seven tools the grant brought, each under its own scope.</summary>
+    private static readonly string[] HerdrModsTools = ["list_needs_you", "answer_question", "start_session", "set_dispatch_paused", "get_agent_limits", "set_kill_switch", "resume_repository"];
 
     public static TheoryData<string> AllowedTools => [.. Allowed];
 
@@ -67,7 +68,7 @@ public sealed class McpModAccessTests : IDisposable
     public void The_list_is_the_one_pinned_here_and_every_name_is_served()
     {
         Assert.Equal(Allowed.Order(StringComparer.Ordinal), McpModAccess.Tools.Order(StringComparer.Ordinal));
-        Assert.Equal(22, McpModAccess.Tools.Count);
+        Assert.Equal(25, McpModAccess.Tools.Count);
         Assert.Empty(McpModAccess.ReadTools.Intersect(McpModAccess.WriteTools));
         Assert.All(Allowed, tool => Assert.Contains(tool, McpToolScopes.All.Keys));
     }

@@ -516,7 +516,8 @@ app.MapGet(SessionRequestWaitEndpoint.RoutePath, async context =>
             sessions: context.RequestServices.GetService<IAgentSessionSource>(),
             sessionId: context.Request.Query["sessionId"].ToString(),
             loops: context.RequestServices.GetService<ILoopRegister>(),
-            contact: context.RequestServices.GetService<DispatcherContact>());
+            contact: context.RequestServices.GetService<DispatcherContact>(),
+            limits: context.RequestServices.GetService<IAgentLimitsReader>());
     }
     catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
     {

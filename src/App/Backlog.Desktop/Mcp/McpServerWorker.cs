@@ -690,7 +690,8 @@ public sealed partial class McpServerWorker : IDisposable
                     sessions: context.RequestServices.GetService<IAgentSessionSource>(),
                     sessionId: context.Request.Query["sessionId"].ToString(),
                     loops: context.RequestServices.GetService<ILoopRegister>(),
-                    contact: context.RequestServices.GetService<DispatcherContact>()).ConfigureAwait(false);
+                    contact: context.RequestServices.GetService<DispatcherContact>(),
+                    limits: context.RequestServices.GetService<IAgentLimitsReader>()).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
             {
