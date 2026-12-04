@@ -54,6 +54,7 @@ public class BacklogMcpToolsTests
                 "get_planned_work",
                 "get_roadmap",
                 "list_knowledge_contexts",
+                "list_knowledge_chapters",
                 "read_knowledge_chapter",
                 "list_annotations",
                 "resolve_annotation",
@@ -506,6 +507,7 @@ public class BacklogMcpToolsTests
         string[] openWorld =
         [
             DevbookTools.ListKnowledgeContexts,
+            DevbookTools.ListKnowledgeChapters,
             DevbookTools.ReadKnowledgeChapter,
             TrackerTools.SetDevbookReferences,
             TrackerTools.ListDevbookReferences,
