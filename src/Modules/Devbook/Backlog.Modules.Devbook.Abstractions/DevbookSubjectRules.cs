@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 
 namespace Backlog.Modules.Devbook.Abstractions;
 
@@ -46,25 +48,20 @@ public static partial class DevbookSubjectRules
         ArgumentNullException.ThrowIfNull(subject);
         ArgumentNullException.ThrowIfNull(by);
 
-        if (subject.Kind == DevbookSubjectKind.Proposal && state is Approved or Accepted)
+        if (DevbookSubjectStateRules.StateInKindsRow.Enforce((subject, state)) is Error refused)
         {
-            return DevbookSubjectOutcome.Refuse(
-                DevbookSubjectRefusal.BadState,
-                $"A proposal reaches '{state}' through devbook_{(state == Approved ? "approve" : "accept")}, not set_state.");
+            return DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, refused.Message);
         }
 
-        if (!subject.States.Contains(state ?? string.Empty, StringComparer.Ordinal))
+        var next = new StrongBox<DevbookSubjectState>(
+            Start(current, repositoryAlias, subject, at) with { State = state ?? string.Empty, By = by, At = at, UpdatedAt = at });
+
+        DevbookSubjectStateRules.LeavingAStepWithdrawsDecisions.Apply(next, subject, static (set, of) =>
         {
-            return DevbookSubjectOutcome.Refuse(
-                DevbookSubjectRefusal.BadState,
-                $"'{state}' is no state of a {Name(subject.Kind)}; it is one of {string.Join(", ", subject.States)}.");
-        }
+            if (of.Kind == DevbookSubjectKind.Proposal) set.Value = set.Value! with { Approval = null, Acceptance = null };
+        });
 
-        var next = Start(current, repositoryAlias, subject, at) with { State = state!, By = by, At = at, UpdatedAt = at };
-
-        return DevbookSubjectOutcome.Done(subject.Kind == DevbookSubjectKind.Proposal
-            ? next with { Approval = null, Acceptance = null }
-            : next);
+        return DevbookSubjectOutcome.Done(next.Value!);
     }
 
     /// <summary>Approves a proposal at a fingerprint of the change. Approving
@@ -85,15 +82,20 @@ public static partial class DevbookSubjectRules
 
         var decision = new DevbookSubjectDecision(by, at, fingerprint);
 
-        return DevbookSubjectOutcome.Done(Start(current, repositoryAlias, subject, at) with
+        var next = new StrongBox<DevbookSubjectState>(Start(current, repositoryAlias, subject, at) with
         {
             State = Approved,
             By = by,
             At = at,
             Approval = decision,
-            Acceptance = null,
             UpdatedAt = at
         });
+
+        // The acceptance stood on the approval this one replaces.
+        DevbookSubjectStateRules.LeavingAStepWithdrawsDecisions.Apply(next, 0, static (approved, _) =>
+            approved.Value = approved.Value! with { Acceptance = null });
+
+        return DevbookSubjectOutcome.Done(next.Value!);
     }
 
     /// <summary>Accepts a proposal, standing on an approval at the same
@@ -113,19 +115,14 @@ public static partial class DevbookSubjectRules
 
         if (Refusal(subject, fingerprint, "accept") is { } refused) return refused;
 
-        if (current?.Approval is not { } approval)
-        {
-            return DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.NotApproved, $"'{subject.Key}' has no approval to accept.");
-        }
-
-        if (!string.Equals(approval.Fingerprint, fingerprint, StringComparison.Ordinal))
+        if (DevbookSubjectStateRules.AcceptanceStandsOnApproval.Enforce((subject, current?.Approval, fingerprint)) is Error notAccepted)
         {
             return DevbookSubjectOutcome.Refuse(
-                DevbookSubjectRefusal.FingerprintMismatch,
-                $"'{subject.Key}' was approved at {approval.Fingerprint}, not {fingerprint}.");
+                current?.Approval is null ? DevbookSubjectRefusal.NotApproved : DevbookSubjectRefusal.FingerprintMismatch,
+                notAccepted.Message);
         }
 
-        return DevbookSubjectOutcome.Done(current with
+        return DevbookSubjectOutcome.Done(Start(current, repositoryAlias, subject, at) with
         {
             State = Accepted,
             By = by,
@@ -150,7 +147,7 @@ public static partial class DevbookSubjectRules
     {
         ArgumentNullException.ThrowIfNull(arriving);
 
-        return held is null || arriving.UpdatedAt > held.UpdatedAt;
+        return DevbookSubjectStateRules.LaterVersionWins.Check((arriving, held));
     }
 
     /// <summary>
@@ -207,18 +204,11 @@ public static partial class DevbookSubjectRules
     /// <summary>What approve and accept refuse before they look at any state.</summary>
     private static DevbookSubjectOutcome? Refusal(DevbookSubject subject, string fingerprint, string operation)
     {
-        if (subject.Kind != DevbookSubjectKind.Proposal)
+        return DevbookSubjectStateRules.DecisionsTakeAProposalAlone.Enforce((subject, fingerprint, operation)) switch
         {
-            return DevbookSubjectOutcome.Refuse(
-                DevbookSubjectRefusal.BadState,
-                $"Only a proposal can be {operation}d; this is a {Name(subject.Kind)}.");
-        }
-
-        return IsFingerprint(fingerprint)
-            ? null
-            : DevbookSubjectOutcome.Refuse(
-                DevbookSubjectRefusal.BadState,
-                $"'{fingerprint}' is no fingerprint: one is 'sha256:' and eight lowercase hex characters.");
+            Error refused => DevbookSubjectOutcome.Refuse(DevbookSubjectRefusal.BadState, refused.Message),
+            Ok => null,
+        };
     }
 
     /// <summary>The state an operation starts from: what the store keeps, or a
@@ -238,13 +228,6 @@ public static partial class DevbookSubjectRules
             Acceptance: null,
             UpdatedAt: at);
     }
-
-    private static string Name(DevbookSubjectKind kind) => kind switch
-    {
-        DevbookSubjectKind.Proposal => "proposal",
-        DevbookSubjectKind.Decision => "decision record",
-        DevbookSubjectKind.Debt => "debt record",
-    };
 
     // \z rather than $: a value with a trailing newline is not a fingerprint.
     [GeneratedRegex(@"^sha256:[0-9a-f]{8}\z", RegexOptions.CultureInvariant)]

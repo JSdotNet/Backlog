@@ -40,9 +40,9 @@ public sealed class EventTools(IEventsPane events, TimeProvider? clock = null)
         + "Typed. Only the title is required. A series is named by its name: an existing series (matched without regard "
         + "to case) is joined, and an unknown name starts a new series. Calling this twice adds two events. Answers the "
         + "new event's id, title, state, series and dates. Refused, with nothing written, for a blank title "
-        + "(knowledge_event.title_missing), an end before the start or an end with no start "
-        + "(knowledge_event.dates_out_of_order), a venue and online together (place.invalid), a negative cost or one "
-        + "with no currency or no amount (cost.invalid), a series name two series share (event_series.ambiguous), a "
+        + "(events.knowledge-event.has-a-title), an end before the start or an end with no start "
+        + "(events.knowledge-event.end-not-before-start), a venue and online together (events.knowledge-event.place-is-venue-or-online), a negative cost or one "
+        + "with no currency or no amount (events.knowledge-event.cost-not-negative-with-currency), a series name two series share (event_series.ambiguous), a "
         + "date that is not ISO 8601 (events.date_unreadable) and an unknown ticket word (events.unknown_ticket).")]
     public async Task<KnowledgeEventPayload> AddAsync(
         [Description("The event's title, as the person would say it, e.g. Techorama Belgium 2027.")]
@@ -144,7 +144,7 @@ public sealed class EventTools(IEventsPane events, TimeProvider? clock = null)
                 $"'{word}' is no ticket state: not_bought, bought, or not_needed."));
     }
 
-    /// <summary>Online, a venue, both — handed on for the module's <c>place.invalid</c> — or null
+    /// <summary>Online, a venue, both — handed on for the module's <c>events.knowledge-event.place-is-venue-or-online</c> — or null
     /// for neither.</summary>
     private static PlaceDto? PlaceOf(bool? online, string? venue) =>
         online is true || !string.IsNullOrWhiteSpace(venue)
@@ -152,7 +152,7 @@ public sealed class EventTools(IEventsPane events, TimeProvider? clock = null)
             : null;
 
     /// <summary>An amount and its currency. An amount with no currency is handed on for the
-    /// module's <c>cost.invalid</c>; a currency with no amount is no cost a request can carry,
+    /// module's <c>events.knowledge-event.cost-not-negative-with-currency</c>; a currency with no amount is no cost a request can carry,
     /// so it is refused here in the module's words.</summary>
     private static Result<CostDto?> CostOf(decimal? amount, string? currency)
     {

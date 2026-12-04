@@ -159,7 +159,7 @@ public sealed class EventsPaneLookupTests : EventsPaneFixture
 
         var refused = await Pane.SetPlaceAsync(id, AtAddress(new AddressDto(" ", null, null, "")), Token);
 
-        Assert.Equal("address.empty", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.address-has-a-part", Assert.IsType<Error>(refused.Value).Code);
         Assert.Empty(Geocoder.Sent);
     }
 

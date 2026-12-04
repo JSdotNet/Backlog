@@ -1,5 +1,7 @@
+using System.Runtime.CompilerServices;
 using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Work.Goals.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Work.Goals.DomainModels;
 
@@ -7,8 +9,9 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 /// Something outside the person's own work that holds it back, tracked until it is
 /// resolved (<c>.devbook/domain/work/domain.impediment.md#impediment</c>, local ADR 0035 §5).
 /// <para>
-/// Its rules are <c>.devbook/domain/work/domain.impediment.invariants.md#impediment</c>, each with
-/// a unit test in <c>Backlog.Modules.Work.UnitTests.Goals</c>: a title, a start in New, moves
+/// Its rules are <c>.devbook/domain/work/domain.impediment.invariants.md#impediment</c>, each a
+/// named rule in <see cref="ImpedimentRules"/> proved by a <c>[ProofFact]</c> in
+/// <c>Backlog.Modules.Work.UnitTests.Goals</c> (local ADR 0079): a title, a start in New, moves
 /// forward only with Escalated the one state a move may skip, any open state to Resolved,
 /// Resolved for good, every move recorded with days that never go backwards, and each item
 /// held back once, linking and unlinking leaving the state and history alone.
@@ -19,7 +22,7 @@ namespace Backlog.Modules.Work.Goals.DomainModels;
 /// stored here.
 /// </para>
 /// </summary>
-public sealed class Impediment : IAggregateRoot
+public sealed class Impediment : AggregateRoot<Guid>
 {
     private readonly List<ImpedimentStateChange> _history;
     private readonly List<HeldBackItem> _holdsBack;
@@ -34,8 +37,8 @@ public sealed class Impediment : IAggregateRoot
         List<ImpedimentStateChange> history,
         List<HeldBackItem> holdsBack,
         DateTimeOffset? createdAt)
+        : base(id)
     {
-        Id = id;
         Title = title;
         ReportedTo = reportedTo;
         HandledBy = handledBy;
@@ -45,8 +48,6 @@ public sealed class Impediment : IAggregateRoot
         _holdsBack = holdsBack;
         CreatedAt = createdAt;
     }
-
-    public Guid Id { get; }
 
     public string Title { get; private set; }
 
@@ -93,18 +94,17 @@ public sealed class Impediment : IAggregateRoot
     {
         return CleanTitle(title) switch
         {
-            Ok<string>(var clean) => new Impediment(
-                id,
-                clean,
-                null,
-                null,
-                null,
-                null,
-                [new ImpedimentStateChange(ImpedimentState.New, raisedOn, null)],
-                [],
-                createdAt),
+            Ok<string>(var clean) => New(clean),
             Error error => error,
         };
+
+        Impediment New(string clean)
+        {
+            List<ImpedimentStateChange> history = [];
+            ImpedimentRules.StartsNew.Apply(history, raisedOn, static (steps, day) =>
+                steps.Add(new ImpedimentStateChange(ImpedimentState.New, day, null)));
+            return new Impediment(id, clean, null, null, null, null, history, [], createdAt);
+        }
     }
 
     /// <summary>Rehydration from storage. Trusted, as every stored aggregate is: the rules
@@ -164,11 +164,15 @@ public sealed class Impediment : IAggregateRoot
     /// </summary>
     public Result MoveTo(ImpedimentState state, DateOnly on, string? with = null)
     {
-        if (!IsOpen) return Result.Failure(GoalsErrors.ImpedimentResolved());
-        if (!ImpedimentMoves.Allows(State, state)) return Result.Failure(GoalsErrors.ImpedimentMoveNotAllowed(State, state));
+        if (!ImpedimentRules.ResolvedStaysResolved.Check(State)) return Result.Failure(GoalsErrors.ImpedimentResolved());
+
+        var resolving = new StrongBox<bool>(false);
+        ImpedimentRules.AnyOpenMayBeResolved.Apply(resolving, state, static (skip, target) => skip.Value = target == ImpedimentState.Resolved);
+        if (!resolving.Value && !ImpedimentRules.MovesForward.Check((State, state)))
+            return Result.Failure(GoalsErrors.ImpedimentMoveNotAllowed(State, state));
 
         var last = _history[^1].On;
-        if (on < last) return Result.Failure(GoalsErrors.ImpedimentMoveBeforeLastStep(last));
+        if (!ImpedimentRules.EveryMoveIsRecorded.Check((last, on))) return Result.Failure(GoalsErrors.ImpedimentMoveBeforeLastStep(last));
 
         var who = Clean(with);
         _history.Add(new ImpedimentStateChange(state, on, who));
@@ -186,35 +190,49 @@ public sealed class Impediment : IAggregateRoot
         return Result.Success();
     }
 
-    /// <summary>Sets the day to look at it again, or clears it with null.</summary>
-    public void SetCheckAgain(DateOnly? checkAgain) => CheckAgain = checkAgain;
+    /// <summary>Sets the day to look at it again, or clears it with null. No rule refuses it.</summary>
+    public Result SetCheckAgain(DateOnly? checkAgain)
+    {
+        CheckAgain = checkAgain;
+        return Result.Success();
+    }
 
-    /// <summary>Replaces the note, or clears it with null or blank text.</summary>
-    public void EditNote(string? note) => Note = Clean(note);
+    /// <summary>Replaces the note, or clears it with null or blank text. No rule refuses it.</summary>
+    public Result EditNote(string? note)
+    {
+        Note = Clean(note);
+        return Result.Success();
+    }
 
     /// <summary>Links an item it holds back; linking one it holds back already, by kind and
-    /// identity, changes nothing. Adds no step to the history.</summary>
-    public void HoldBack(HeldBackItem item)
+    /// identity, changes nothing (<see cref="ImpedimentRules.HoldsBackAnItemOnce"/>). Adds no
+    /// step to the history. No rule refuses it.</summary>
+    public Result HoldBack(HeldBackItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        if (!_holdsBack.Contains(item)) _holdsBack.Add(item);
+        if (ImpedimentRules.HoldsBackAnItemOnce.Check((this, item))) _holdsBack.Add(item);
+        return Result.Success();
     }
 
     /// <summary>Unlinks an item, answering whether it held it back; one it does not hold
-    /// back changes nothing. Adds no step to the history.</summary>
+    /// back changes nothing (<see cref="ImpedimentRules.ReleaseOfNothingChangesNothing"/>).
+    /// Adds no step to the history.</summary>
     public bool Release(HeldBackItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        return _holdsBack.Remove(item);
+        if (!ImpedimentRules.ReleaseOfNothingChangesNothing.Check(Holds(item))) return false;
+
+        _holdsBack.Remove(item);
+        return true;
     }
 
     /// <summary>Whether it holds back <paramref name="item"/>.</summary>
     public bool Holds(HeldBackItem item) => _holdsBack.Contains(item);
 
     private static Result<string> CleanTitle(string? title) =>
-        string.IsNullOrWhiteSpace(title) ? GoalsErrors.ImpedimentWithoutTitle() : title.Trim();
+        ImpedimentRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.ImpedimentWithoutTitle();
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

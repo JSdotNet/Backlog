@@ -20,9 +20,6 @@ public static partial class EventsErrors
     public static Error AddressMissing() =>
         Error.Validation("address.missing", "The event has no address to look up.");
 
-    public static Error NoteNotLinked() =>
-        Error.Conflict("note_link.not_linked", "The event does not link that note.");
-
     public static Error NotePathMissing() =>
         Error.Validation("note_link.path_missing", "A Brain note is named by its path in the Brain.");
 

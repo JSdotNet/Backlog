@@ -1,5 +1,5 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Events.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Events.DomainModels;
 
@@ -10,20 +10,19 @@ namespace Backlog.Modules.Events.DomainModels;
 /// series by id, so editing a series never rewrites its editions. A series watches nothing.
 /// <para>
 /// Its rule is <c>.devbook/domain/events/domain.invariants.md#event-series</c>: a name that is not
-/// empty, with a unit test in <c>Backlog.Modules.Events.UnitTests</c>.
+/// empty (<see cref="EventSeriesRules.HasAName"/>), with a unit test in
+/// <c>Backlog.Modules.Events.UnitTests</c>.
 /// </para>
 /// </summary>
-public sealed class EventSeries : IAggregateRoot
+public sealed class EventSeries : AggregateRoot<Guid>
 {
     private EventSeries(Guid id, string name, string? organiser, string? link)
+        : base(id)
     {
-        Id = id;
         Name = name;
         Organiser = organiser;
         Link = link;
     }
-
-    public Guid Id { get; }
 
     /// <summary>Never empty.</summary>
     public string Name { get; private set; }
@@ -35,11 +34,11 @@ public sealed class EventSeries : IAggregateRoot
     public string? Link { get; }
 
     /// <summary>A new series, its texts trimmed and a blank organiser or link read as none.
-    /// Refused for a blank name (<c>event_series.name_missing</c>).</summary>
+    /// Refused for a blank name (<see cref="EventSeriesRules.HasAName"/>).</summary>
     public static Result<EventSeries> Create(Guid id, string name, string? organiser, string? link)
     {
         var trimmed = name?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0) return EventsErrors.SeriesNameMissing();
+        if (EventSeriesRules.HasAName.Enforce(trimmed) is Error refused) return refused;
 
         return new EventSeries(id, trimmed, Blank(organiser), Blank(link));
     }
@@ -50,11 +49,11 @@ public sealed class EventSeries : IAggregateRoot
         new(id, name, Blank(organiser), Blank(link));
 
     /// <summary>Changes the name, trimmed. Refused for a blank one
-    /// (<c>event_series.name_missing</c>).</summary>
+    /// (<see cref="EventSeriesRules.HasAName"/>).</summary>
     public Result Rename(string name)
     {
         var trimmed = name?.Trim() ?? string.Empty;
-        if (trimmed.Length == 0) return Result.Failure(EventsErrors.SeriesNameMissing());
+        if (EventSeriesRules.HasAName.Enforce(trimmed) is Error refused) return refused;
 
         Name = trimmed;
         return Result.Success();
