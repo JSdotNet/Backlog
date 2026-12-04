@@ -82,6 +82,23 @@ public sealed class SequencerRun
     /// <summary>When the run reached the gate it stands at, or null when it stands at none.</summary>
     public DateTimeOffset? GateReachedAt { get; set; }
 
+    /// <summary>The question a gate raised for its current visit, by step id: an <c>ask</c>'s
+    /// waiting question, or the question a fact gate parked with. Cleared with the gate's answer
+    /// when the run reaches the gate again.</summary>
+    public Dictionary<string, string> GateQuestions { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>Whether the parked-run watch cleared the gate the run parked at and owes it a
+    /// resume session — kept until one is queued or refused for good.</summary>
+    public bool ResumeDue { get; set; }
+
+    /// <summary>When the Factory queued the session that resumes the run from a parked gate whose
+    /// fact cleared, or null while it queued none.</summary>
+    public DateTimeOffset? ResumeQueuedAt { get; set; }
+
+    /// <summary>Why the Factory queued no resume session for a gate that cleared on a parked run,
+    /// or null.</summary>
+    public string? ResumeNote { get; set; }
+
     /// <summary>Whether the run already moved its entry to the configuration's
     /// <c>entry.onStart</c> status.</summary>
     public bool EntryMoved { get; set; }
@@ -133,6 +150,15 @@ public static class SequencerSteps
 
     /// <summary>The Personal Validation gate.</summary>
     public const string PersonalValidation = "personal-validation";
+
+    /// <summary>The <c>approval</c> gate, answered as Personal Validation is.</summary>
+    public const string Approval = "approval";
+
+    /// <summary>A notification gate that asks and holds, as <see cref="LaneWalker.GateKind"/> names it.</summary>
+    public const string NotificationAsk = "notification ask";
+
+    /// <summary>A notification gate that informs and holds nothing.</summary>
+    public const string NotificationInform = "notification inform";
 
     /// <summary>A person answered, through the question or at the desktop.</summary>
     public const string ByPerson = "person";

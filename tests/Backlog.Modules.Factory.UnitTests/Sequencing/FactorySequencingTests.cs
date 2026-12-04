@@ -423,7 +423,7 @@ public sealed class FactorySequencingTests
     }
 
     [Fact]
-    public async Task A_fact_gate_parks_the_run_and_nobody_can_decide_it()
+    public async Task A_fact_gate_on_a_host_that_reads_no_facts_holds_until_its_timeout_then_parks()
     {
         _configurations.Hold(Alias, SequencerFixtures.EveryField);
         await StartAsync();
@@ -434,6 +434,9 @@ public sealed class FactorySequencingTests
         Assert.Equal("sequencer.not_a_decision", (await Assert.ThrowsAsync<SequencerRefusal>(() =>
             _sequencing.DecideGateAsync("run-1", "dependencies", "approve", null, Cancellation))).Code);
 
+        Assert.True((await _sequencing.WaitGateAsync("run-1", "dependencies", Cancellation))["pending"]!.GetValue<bool>());
+
+        _time.Advance(TimeSpan.FromDays(3));
         var waited = await _sequencing.WaitGateAsync("run-1", "dependencies", Cancellation);
 
         Assert.True(waited["parked"]!.GetValue<bool>());

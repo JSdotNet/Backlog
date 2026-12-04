@@ -58,6 +58,9 @@ internal sealed class InMemoryRunStore : ISequencerRunStore
     }
 
     public IReadOnlyList<SequencerRun> List() => [.. _runs.Values.Select(json => JsonSerializer.Deserialize<SequencerRun>(json)!)];
+
+    public IReadOnlyList<SequencerRun> ListOpen() =>
+        [.. _runs.Values.Select(json => JsonSerializer.Deserialize<SequencerRun>(json)!).Where(run => !run.Done)];
 }
 
 /// <summary>A worktree whose branches, change set and stack config the test sets.</summary>

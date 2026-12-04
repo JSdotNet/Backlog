@@ -10,13 +10,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The session queue a ship request lands in (Sessions/). -->
-    <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
+    <!-- FakeTimeProvider, for the use case run over the real store. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- FakeTimeProvider, for the use case run over the real store. -->
-    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- The queue a parked run's resume request (Gates/) and a ship request (Sessions/) join. -->
+    <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
   </ItemGroup>
 
 </Project>

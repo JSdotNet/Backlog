@@ -120,8 +120,11 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         + "followUpEntryId, by }: decision approve, revise or decline — the Personal Validation question's Approve and "
         + "Approve + follow-up read approve, Revise revise, Reject decline — and by person, session or stand-in (with "
         + "provider and model). At an effective factory or dark level the reviewer and every merge check answer Personal "
-        + "Validation unless a switch sends it to the person. { pending: true } means nothing answered yet: call again. "
-        + "{ parked: true } means park the run.")]
+        + "Validation unless a switch sends it to the person. A notification ask is answered by the person's reply to its "
+        + "waiting question. A fact gate (dependencies, no-impediment, pr-checks, in-iteration) answers { cleared: true, "
+        + "note } once its fact clears, or { parked: true, note } once its timeout ran out — then park the run: Backlog "
+        + "asks the person and queues a session to resume it when the fact clears. { pending: true } means nothing "
+        + "answered yet: call again.")]
     public Task<JsonObject> WaitGateAsync(
         [Description("The run id start_run answered with.")]
         string runId,
@@ -133,8 +136,9 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
     /// <summary><c>decide_gate</c>.</summary>
     [McpServerTool(Name = DecideGate, Title = "Record a gate answer given in chat", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
-        "Records the person's answer given in the session's chat on the gate the run stands at, by: session, so the "
-        + "notification shows it decided. The first answer wins: a gate already answered keeps its answer, which this "
+        "Records the person's answer given in the session's chat on the decision gate or notification ask the run "
+        + "stands at, by: session, so the notification shows it decided; a fact gate takes no decision. The first "
+        + "answer wins: a gate already answered keeps its answer, which this "
         + "returns. Never record a reviewer's or your own judgement here — only the person's words.")]
     public Task<JsonObject> DecideGateAsync(
         [Description("The run id start_run answered with.")]

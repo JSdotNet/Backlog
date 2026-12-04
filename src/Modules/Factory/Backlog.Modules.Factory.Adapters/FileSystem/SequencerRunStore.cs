@@ -104,5 +104,30 @@ public sealed class SequencerRunStore : ISequencerRunStore
         }
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<SequencerRun> ListOpen()
+    {
+        lock (_gate)
+        {
+            var folder = Path.Combine(_rootDirectory(), FolderName);
+            if (!Directory.Exists(folder)) return [];
+
+            var open = new List<SequencerRun>();
+            foreach (var path in Directory.EnumerateFiles(folder, "*.json"))
+            {
+                try
+                {
+                    if (JsonSerializer.Deserialize<SequencerRun>(File.ReadAllText(path), JsonOptions) is { Done: false } run) open.Add(run);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
+                {
+                    // A file another host is writing, or one this build cannot read, is skipped.
+                }
+            }
+
+            return open;
+        }
+    }
+
     private string PathFor(string runId) => Path.Combine(_rootDirectory(), FolderName, CachePaths.Safe(runId) + ".json");
 }

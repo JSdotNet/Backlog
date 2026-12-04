@@ -295,7 +295,7 @@ public static class LaneWalker
             {
                 var kind = GateKind(gate);
 
-                if (kind == "notification inform")
+                if (kind == SequencerSteps.NotificationInform)
                 {
                     run.Informed.Add(stepId);
                     stepId = PassingEdge(step, stepId, "sent");
@@ -316,6 +316,10 @@ public static class LaneWalker
 
                 run.Current = stepId;
                 run.Decisions.Remove(stepId);
+                run.GateQuestions.Remove(stepId);
+                run.ResumeDue = false;
+                run.ResumeQueuedAt = null;
+                run.ResumeNote = null;
                 run.GateReachedAt = now;
                 return;
             }
@@ -384,7 +388,7 @@ public static class LaneWalker
     /// one target a string <c>next</c> names.</summary>
     private static string? PassingEdge(JsonObject step, string stepId, string outcome) => Edge(step, stepId, outcome);
 
-    private static bool IsFactGate(string kind) => kind is "dependencies" or "no-impediment" or "pr-checks" or "in-iteration";
+    private static bool IsFactGate(string kind) => FactGates.Is(kind);
 
     private static string? Together(JsonObject configuration, SequencerRun run, string stepId, JsonObject step)
     {

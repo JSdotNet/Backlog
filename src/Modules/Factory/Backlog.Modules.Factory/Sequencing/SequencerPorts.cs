@@ -12,6 +12,9 @@ public interface ISequencerRunStore
 
     /// <summary>Every run the Factory sequences — what the ship flow looks over.</summary>
     IReadOnlyList<SequencerRun> List();
+
+    /// <summary>Every run the store keeps that is not done — what the parked-run watch reads.</summary>
+    IReadOnlyList<SequencerRun> ListOpen();
 }
 
 /// <summary>The branches a run's worktree points at.</summary>
