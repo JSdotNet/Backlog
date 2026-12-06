@@ -1,7 +1,7 @@
 # ADR 0044: A devbook subject's workflow state lives in Backlog's own store, outside git, and replicates through its own container
 
 ```meta
-date: 2026-11-24
+date: 2026-12-07
 related: [".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/devbook/domain.md#remark", ".devbook/domain/devbook/context.md#devbook-status", ".devbook/domain/devbook/features.md#rendered-devbook-documents", ".devbook/domain/devbook/requirements.md#requirement-decision-state-is-shown-beside-the-status", ".devbook/domain/devbook/requirements.md#requirement-leaving-a-decision-step-takes-its-record-with-it", ".devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook", ".devbook/domain/sync/context.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
@@ -106,6 +106,12 @@ record's key is its repository path, with forward slashes. A decision record als
 carries its pull request number. `DevbookSubjects.Classify` decides whether a
 chapter path is a decision record under `adr/` or a debt record under `tdr/`, so the
 panel and the MCP tools agree.
+
+**Amended 2026-12-07 by local ADR 0077 §3.** `Classify` also takes the repository's
+review folders. A Markdown file directly in a folder named `adr` inside a review folder
+is a decision record, and one directly in `tdr` a debt record, with the same index and
+`adr/guidelines/` exclusions. Its key stays its repository path, so a record that a
+section and a review folder both show has one state.
 
 `DevbookSubjectState` holds the state, who set it and when, and for a proposal its
 `Approval` and `Acceptance`. Each decision is a `DevbookSubjectDecision` of who,
@@ -445,6 +451,7 @@ Built, and held by these tests:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-07 | §1 gained a dated note: `Classify` recognises decision and debt records directly in an `adr/` or `tdr/` folder inside a review folder, keyed by their repository path. | Local ADR 0077 §3 amends it, accepted once pull request #2317 built it. |
 | 2026-11-24 | §3 names `ReadChange` again. Commit `ef9d9f92a` brought `DevbookFingerprint.ReadChange` back, and `DevbookChangeFolders.Fingerprint` reads a change from disk through it. The decision is unchanged. | The human-only Approve and Accept in the Proposals tab need the change's fingerprint as its files stand now. |
 | 2026-11-11 | Built §6's 2026-11-11 amendment, entry 2 (`human-only-decisions`): the Proposals tab in the Instructions area carries Approve and Accept over `DevbookProposalDecision`, `devbook_set_state` refuses all but `draft`, and MCP writes are stamped `agent via MCP`. | Plan `zero-trust-auth`. |
 | 2026-11-11 | Amended §6 by local ADR 0058: `devbook_approve` and `devbook_accept` leave MCP for buttons in the devbook view, `devbook_set_state` over MCP accepts `draft` only, and other MCP decision writes are stamped "agent via MCP". Not built yet. | Plan `zero-trust-auth`: an agent could approve its own change under the person's name. |

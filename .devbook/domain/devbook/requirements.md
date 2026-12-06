@@ -128,13 +128,19 @@ type: requirement
 related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
 ```
 
-The system SHALL keep the remarks and state of a review folder's file under one key: the name a devbook section gives the file when a section also reads it, and otherwise its path inside the repository.
+The system SHALL keep the remarks of a review folder's file under one key, the name a devbook section gives the file when a section also reads it and otherwise its path inside the repository, and a record's state under its path inside the repository, so both read the same from either tab.
 
 #### Scenario: A section points into the review folder
 
 - **Given** `app-defaults` lists the review folder `defaults`, and its architecture section points at `defaults/arc42`
 - **When** the reader leaves a remark on `defaults/arc42/adr/0001-tokens.md` in the review folder's tab
 - **Then** the same remark shows on that record in the architecture area
+
+#### Scenario: A record's state from either tab
+
+- **Given** `app-defaults` lists the review folder `defaults`, and its architecture section points at `defaults/arc42`
+- **When** the reader sets the state of the debt record `defaults/arc42/tdr/0001-tokens.md` in the review folder's tab
+- **Then** the architecture area shows the same state on that record
 
 #### Scenario: No section reads the file
 
