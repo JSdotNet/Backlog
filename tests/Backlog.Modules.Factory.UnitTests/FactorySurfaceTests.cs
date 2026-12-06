@@ -68,6 +68,48 @@ public sealed class FactorySurfaceTests : IDisposable
     }
 
     [Fact]
+    public void While_the_record_is_opening_the_tab_shows_loading_and_never_unreadable()
+    {
+        var opening = new OpeningConfigurations(_configurations);
+        _context.Services.AddSingleton<IFactoryConfigurations>(opening);
+
+        var cut = _context.Render<FactorySurface>();
+
+        Assert.True(opening.WaitUntilEntered());
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-loading']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-unreadable']"));
+
+        opening.Release();
+
+        cut.WaitForElement("[data-testid='factory-map']");
+        Assert.Empty(cut.FindAll("[data-testid='factory-loading']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-unreadable']"));
+    }
+
+    [Fact]
+    public void A_loaded_record_whose_text_is_no_configuration_is_unreadable_only_once_open_returns()
+    {
+        _configurations.Open(Repository, "Tester");
+        _store.Update(Repository, held => held! with
+        {
+            Versions = [.. held.Versions, held.Live with { Number = held.Live.Number + 1, Configuration = "this is not a factory configuration" }],
+        });
+        var opening = new OpeningConfigurations(_configurations);
+        _context.Services.AddSingleton<IFactoryConfigurations>(opening);
+
+        var cut = _context.Render<FactorySurface>();
+
+        Assert.True(opening.WaitUntilEntered());
+        Assert.NotNull(cut.WaitForElement("[data-testid='factory-loading']"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-unreadable']"));
+
+        opening.Release();
+
+        cut.WaitForElement("[data-testid='factory-unreadable']");
+        Assert.Empty(cut.FindAll("[data-testid='factory-loading']"));
+    }
+
+    [Fact]
     public void The_first_open_seeds_the_default_lanes_and_draws_them_valid()
     {
         var cut = RenderTab();
@@ -231,5 +273,30 @@ public sealed class FactorySurfaceTests : IDisposable
 
         Assert.Equal("1 problem", cut.WaitForElement("[data-testid='factory-validity']").TextContent.Trim());
         Assert.Contains("Bug lane, Review goes back without a limit.", cut.WaitForElement("[data-testid='factory-problems']").TextContent, StringComparison.Ordinal);
+    }
+
+    /// <summary>The real use case, with <see cref="Open"/> held until the test releases it, so
+    /// the tab can be looked at while the record is still being read.</summary>
+    private sealed class OpeningConfigurations(IFactoryConfigurations inner) : IFactoryConfigurations
+    {
+        private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool WaitUntilEntered() => _entered.Task.Wait(TimeSpan.FromSeconds(5));
+
+        public void Release() => _release.TrySetResult();
+
+        public FactoryConfigurationRecord? Get(string repositoryAlias) => inner.Get(repositoryAlias);
+
+        public FactoryConfigurationRecord Open(string repositoryAlias, string by)
+        {
+            _entered.TrySetResult();
+            _release.Task.Wait(TimeSpan.FromSeconds(10));
+            return inner.Open(repositoryAlias, by);
+        }
+
+        public FactorySaveResult Save(string repositoryAlias, string configuration, string by) => inner.Save(repositoryAlias, configuration, by);
+
+        public FactorySaveResult Revert(string repositoryAlias, int version, string by) => inner.Revert(repositoryAlias, version, by);
     }
 }

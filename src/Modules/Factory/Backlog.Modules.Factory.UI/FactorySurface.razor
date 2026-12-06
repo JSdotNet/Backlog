@@ -24,6 +24,12 @@
                     Description="This window has no factory store to read the lanes from."
                     TestId="factory-unavailable" />
     }
+    else if (_record is null)
+    {
+        @* The record is still being opened (on a first open, seeded and written), so there is
+           nothing to draw yet and nothing to call unreadable either. *@
+        <Spinner Label="Loading the Factory map" TestId="factory-loading" />
+    }
     else if (_map is null)
     {
         <EmptyState Title="This configuration cannot be drawn"
