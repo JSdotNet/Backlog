@@ -2203,6 +2203,7 @@ h1, h2, h3 {
 .plan-sections__row-repo,
 .plan-waves__repo {
     flex: none;
+    width: fit-content;
     max-width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -2213,8 +2214,6 @@ h1, h2, h3 {
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
-
-.plan-waves__repo { align-self: flex-start; }
 
 .plan-sections__row-meta,
 .plan-sections__row-state,
