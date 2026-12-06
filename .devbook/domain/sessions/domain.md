@@ -1387,11 +1387,11 @@ last waited on the route.
 ```meta
 type: aggregate
 aliases: [AgentLimitSettings, AgentLimitsReading, daily budget, per-item cap, failure pause, kill switch]
-related: [.devbook/arc42/adr/0079-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md, .devbook/domain/sessions/domain.invariants.md#agent-limits, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/domain.md#loop-register]
+related: [.devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md, .devbook/domain/sessions/domain.invariants.md#agent-limits, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/domain.md#loop-register]
 ```
 
 What the person allows the orchestrating agents on this machine, and how much of it is left
-(local [ADR 0079](../../arc42/adr/0079-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)
+(local [ADR 0080](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)
 §4–§6). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
 mods grant; no agent sets any of them:
 

@@ -5,8 +5,8 @@
 // Cytoscape.js `elements` JSON, which most graph libraries consume natively or
 // map from trivially.
 //
-// Consumed by the `build.mjs` CLI and by the devbook-graph canvas, so
-// the CLI output and the live view can never disagree.
+// Consumed by the `build.mjs` CLI and by any viewer that imports it, so
+// the CLI output and a live view can never disagree.
 
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
@@ -25,6 +25,7 @@ import {
     isUnitRoot,
     parseFeed,
     RATING_FIELD,
+    RULE_FIELD,
     DEVBOOK_FOLDER_NAMES,
     DEVBOOK_ROOT,
     CHANGES_ROOT,
@@ -317,7 +318,18 @@ export { DEVBOOK_FOLDER_NAMES, DEVBOOK_ROOT, CHANGES_ROOT };
 // element in `c4`. A `context-map` file, a `bounded-context` chapter, and a
 // `deployment` field are errors naming `039-context-map-joins-c4`, which moves
 // them, and the pairing check between the map and `context.md` is gone.
-export const CONTRACT_VERSION = 39;
+//
+// 40 changes no chapter: devbook ships no C4 generator, and each generated
+// level is a repository procedure — `c4-containers`, `c4-components`,
+// `c4-code` — in `procedures.adopted`. `040-c4-procedures` writes the recipe
+// and adopts the procedure for every level a repository already generated.
+//
+// 41 lets a `type: invariant` chapter name the code rule that enforces it in
+// `rule`, one id `<context>.<aggregate>.<rule>`, carried on the node. The
+// field is reported on any other chapter and on a file-level block. An added
+// field with a safe default: a corpus written under 40 validates unchanged and
+// no migration is owed.
+export const CONTRACT_VERSION = 41;
 
 // The oldest contract a reconcile still carries forward. A migration lives
 // for the major version it ships in: a major release raises this to the
@@ -440,6 +452,8 @@ const ATTRIBUTE_FIELDS = [
     "category",
     // What a debt record costs while it stands, on its top-level block.
     "severity",
+    // The code rule an invariant names, by id: no chapter, so no edge.
+    RULE_FIELD,
 ];
 
 // Non-reference fields whose authored form may be a scalar or a bracket list,
@@ -1135,7 +1149,7 @@ export function projectScope(graph, scope) {
 
 /**
  * Build the serializable index document for one scope, following the
- * derived-artifacts convention.
+ * `_meta/` layout.
  *
  * Pass a pre-built graph to project several scopes without re-reading disk.
  * `folders` is the set of devbook folders this repository actually adopts,

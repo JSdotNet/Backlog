@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Agent limits settings page (local ADR 0079 §4–§6): the budget and cap saved as typed and
+/// The Agent limits settings page (local ADR 0080 §4–§6): the budget and cap saved as typed and
 /// a figure that is not a whole number refused with nothing saved; Stop all agents sets the kill
 /// switch and Release clears it; a paused repository listed with its Resume.
 /// </summary>

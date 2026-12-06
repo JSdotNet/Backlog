@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.SharedKernel.Domain;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -260,6 +264,75 @@ public sealed record WaitingQuestionOutcome(WaitingQuestion? Question, string? R
 /// </summary>
 public static class WaitingQuestions
 {
+    /// <summary>
+    /// A session that would read Running or Stalled reads Waiting while it holds a Waiting
+    /// Question in InSession or Notified, and a Finished session never reads Waiting
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// effect is that reading, in <see cref="StateWith"/>.
+    /// </summary>
+    public static readonly Effect AnOpenWaitingQuestionMakesALiveSessionWaiting =
+        Rule.Effect("sessions.session-log.an-open-waiting-question-makes-a-live-session-waiting");
+
+    // The Question Relay's rules (.devbook/domain/sessions/domain.invariants.md
+    // #question-relay, local ADR 0079). Each refusal keeps the wording it always had: the
+    // relay, the delivery tools and the dispatch skill relay it as it is.
+
+    /// <summary>A Waiting Question's route is set from the person's Presence when it is
+    /// asked: away, it is routed to Backlog and due at once. The effect is that routing, in
+    /// <see cref="Ask"/>; nothing else writes a route.</summary>
+    public static readonly Effect PresencePicksTheRouteOnce =
+        Rule.Effect("sessions.question-relay.presence-picks-the-route-once");
+
+    /// <summary>Only an InSession question is published or postponed, so a Notified one
+    /// never returns to InSession; asked in <see cref="Notify"/> and <see cref="Postpone"/>.</summary>
+    public static readonly Guard<WaitingQuestionState> PresenceNeverTakesAQuestionBack =
+        Rule.Guard<WaitingQuestionState>(
+            "sessions.question-relay.presence-never-takes-a-question-back",
+            state => state == WaitingQuestionState.InSession,
+            state => $"The question is {state}, and only an InSession question is published.");
+
+    /// <summary>A second ask for the same session and tool use answers the question already
+    /// registered. The effect is the lookup in <see cref="DuplicateOf"/>.</summary>
+    public static readonly Effect OneWaitingQuestionPerToolUse =
+        Rule.Effect("sessions.question-relay.one-waiting-question-per-tool-use");
+
+    /// <summary>An Answered or Closed question changes no further: <see cref="Close"/>
+    /// refuses it.</summary>
+    public static readonly Guard<WaitingQuestion> AnsweredAndClosedAreFinal =
+        Rule.Guard<WaitingQuestion>(
+            "sessions.question-relay.answered-and-closed-are-final",
+            question => question.IsOpen,
+            question => $"The question is {question.State}, which is final.");
+
+    /// <summary>A question answered in the session moves to Answered with its answers and
+    /// gets no delivery. The effect is that close, in <see cref="Close"/>.</summary>
+    public static readonly Effect AnAnswerInTheSessionClosesTheQuestionEverywhere =
+        Rule.Effect("sessions.question-relay.an-answer-in-the-session-closes-the-question-everywhere");
+
+    /// <summary>A delivery holds the question as the session asked it and the answer the
+    /// owner accepted. The effect is that text, in <see cref="DeliveryText"/>.</summary>
+    public static readonly Effect ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer =
+        Rule.Effect("sessions.question-relay.a-delivery-carries-only-the-stored-question-and-the-accepted-answer");
+
+    /// <summary>A delivery is claimed only while it reads Pending, so one dispatcher holds
+    /// it at a time; asked in <see cref="ClaimDelivery"/>.</summary>
+    public static readonly Guard<AnswerDeliveryState?> OnlyOneManagerHoldsADelivery =
+        Rule.Guard<AnswerDeliveryState?>(
+            "sessions.question-relay.only-one-manager-holds-a-delivery",
+            state => state == AnswerDeliveryState.Pending,
+            state => state is null
+                ? "The question has no delivery."
+                : $"The delivery is {state}, and only a Pending delivery can be claimed.");
+
+    /// <summary>A delivery is handed out only for a session the Claude desktop app holds
+    /// open: one whose target names a desktop session. Asked by the dispatch wait route
+    /// through <see cref="FirstDeliverable"/>.</summary>
+    public static readonly Guard<SessionTarget> DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen =
+        Rule.Guard<SessionTarget>(
+            "sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open",
+            target => target.DesktopSessionId is not null,
+            target => $"The Claude desktop app holds no open session for '{target.SessionId}'.");
+
     /// <summary>The most questions one dialog holds.</summary>
     public const int MaxQuestions = 4;
 
@@ -298,22 +371,29 @@ public static class WaitingQuestions
         if (Problem(kind, questions) is { } problem) throw new ArgumentException(problem, nameof(questions));
         if (notifyAfter < TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(notifyAfter));
 
-        return new WaitingQuestion(
+        var asked = new StrongBox<WaitingQuestion>(new WaitingQuestion(
             Guid.NewGuid(),
             session,
             toolUse,
             kind,
-            isAway ? WaitingQuestionRoute.Backlog : WaitingQuestionRoute.Session,
+            WaitingQuestionRoute.Session,
             WaitingQuestionState.InSession,
             [.. questions],
             NotificationIds: [],
             Answers: [.. questions.Select(_ => (RelayAnswer?)null)],
             AskedAt: now,
-            EscalateAt: isAway ? now : now + notifyAfter,
+            EscalateAt: now + notifyAfter,
             HookPolledAt: null,
             Delivery: null,
             CloseReason: null,
-            EndedAt: null);
+            EndedAt: null));
+
+        PresencePicksTheRouteOnce.Apply(asked, isAway, static (question, away) =>
+        {
+            if (away) question.Value = question.Value! with { Route = WaitingQuestionRoute.Backlog, EscalateAt = question.Value.AskedAt };
+        });
+
+        return asked.Value!;
     }
 
     /// <summary>Why <paramref name="questions"/> cannot be asked as <paramref name="kind"/>,
@@ -363,12 +443,16 @@ public static class WaitingQuestions
 
         if (candidate.ToolUseId is null) return null;
 
-        return held
-            .Where(question =>
-                string.Equals(question.SessionId, candidate.SessionId, StringComparison.Ordinal)
-                && string.Equals(question.ToolUseId, candidate.ToolUseId, StringComparison.Ordinal))
-            .OrderBy(question => question.AskedAt)
-            .FirstOrDefault();
+        var registered = new StrongBox<WaitingQuestion?>();
+        OneWaitingQuestionPerToolUse.Apply(registered, (candidate, held), static (found, ask) =>
+            found.Value = ask.held
+                .Where(question =>
+                    string.Equals(question.SessionId, ask.candidate.SessionId, StringComparison.Ordinal)
+                    && string.Equals(question.ToolUseId, ask.candidate.ToolUseId, StringComparison.Ordinal))
+                .OrderBy(question => question.AskedAt)
+                .FirstOrDefault());
+
+        return registered.Value;
     }
 
     /// <summary>InSession → Notified, with one published notification per question.
@@ -378,8 +462,8 @@ public static class WaitingQuestions
         ArgumentNullException.ThrowIfNull(question);
         ArgumentNullException.ThrowIfNull(notificationIds);
 
-        if (question.State != WaitingQuestionState.InSession)
-            return WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, and only an InSession question is published.");
+        if (PresenceNeverTakesAQuestionBack.Enforce(question.State) is Error notInSession)
+            return WaitingQuestionOutcome.Refused(question, notInSession.Message);
 
         if (notificationIds.Count != question.Questions.Count)
             return WaitingQuestionOutcome.Refused(question, "A waiting question is published as one notification per question.");
@@ -445,31 +529,30 @@ public static class WaitingQuestions
 
         if (!Enum.IsDefined(reason)) throw new ArgumentOutOfRangeException(nameof(reason));
 
-        if (!question.IsOpen)
-            return WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, which is final.");
+        if (AnsweredAndClosedAreFinal.Enforce(question) is Error final)
+            return WaitingQuestionOutcome.Refused(question, final.Message);
 
-        if (reason == WaitingQuestionCloseReason.AnsweredInSession)
+        if (reason == WaitingQuestionCloseReason.AnsweredInSession
+            && (answers is null || answers.Count != question.Questions.Count || answers.Any(given => given is null)))
         {
-            if (answers is null || answers.Count != question.Questions.Count || answers.Any(given => given is null))
-                return WaitingQuestionOutcome.Refused(question, "An answer in the session gives one answer per question.");
-
-            return WaitingQuestionOutcome.Done(question with
-            {
-                State = WaitingQuestionState.Answered,
-                Answers = [.. answers],
-                Delivery = null,
-                CloseReason = reason,
-                EndedAt = now
-            });
+            return WaitingQuestionOutcome.Refused(question, "An answer in the session gives one answer per question.");
         }
 
-        return WaitingQuestionOutcome.Done(question with
+        var closed = new StrongBox<WaitingQuestion>(question with
         {
             State = WaitingQuestionState.Closed,
             Delivery = null,
             CloseReason = reason,
             EndedAt = now
         });
+
+        if (reason == WaitingQuestionCloseReason.AnsweredInSession)
+        {
+            AnAnswerInTheSessionClosesTheQuestionEverywhere.Apply(closed, answers!, static (ended, given) =>
+                ended.Value = ended.Value! with { State = WaitingQuestionState.Answered, Answers = [.. given] });
+        }
+
+        return WaitingQuestionOutcome.Done(closed.Value!);
     }
 
     /// <summary>
@@ -482,7 +565,7 @@ public static class WaitingQuestions
     {
         ArgumentNullException.ThrowIfNull(question);
 
-        return question.State == WaitingQuestionState.InSession
+        return PresenceNeverTakesAQuestionBack.Check(question.State)
             ? WaitingQuestionOutcome.Done(question with { EscalateAt = until })
             : WaitingQuestionOutcome.Refused(question, $"The question is {question.State}, and only an InSession question waits to be published.");
     }
@@ -535,11 +618,9 @@ public static class WaitingQuestions
         var who = Required(dispatcher, nameof(dispatcher));
         var state = question.DeliveryAt(now);
 
-        if (state != AnswerDeliveryState.Pending)
+        if (OnlyOneManagerHoldsADelivery.Enforce(state) is Error notPending)
         {
-            return WaitingQuestionOutcome.Refused(question, state is null
-                ? "The question has no delivery."
-                : $"The delivery is {state}, and only a Pending delivery can be claimed.");
+            return WaitingQuestionOutcome.Refused(question, notPending.Message);
         }
 
         if (!question.DeliveryIsDueAt(now))
@@ -612,12 +693,37 @@ public static class WaitingQuestions
         ];
     }
 
+    /// <summary>The first of the <paramref name="due"/> deliveries whose session the Claude
+    /// desktop app holds open, by the targets <paramref name="targets"/> resolved for their
+    /// session ids, or null. The dispatch wait route hands it out before any session
+    /// request.</summary>
+    public static WaitingQuestion? FirstDeliverable(
+        IReadOnlyList<WaitingQuestion> due,
+        IReadOnlyDictionary<string, SessionTarget> targets)
+    {
+        ArgumentNullException.ThrowIfNull(due);
+        ArgumentNullException.ThrowIfNull(targets);
+
+        return due.FirstOrDefault(question =>
+            targets.TryGetValue(question.SessionId, out var target)
+            && DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen.Check(target));
+    }
+
     /// <summary>The question and the answer a delivery carries, as the Manager's message
     /// quotes them: one question and its answer as they are, several numbered one per line.</summary>
     public static (string Question, string Answer) DeliveryText(WaitingQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
 
+        var text = new StrongBox<(string Question, string Answer)>((string.Empty, string.Empty));
+        ADeliveryCarriesOnlyTheStoredQuestionAndTheAcceptedAnswer.Apply(text, question, static (carried, stored) =>
+            carried.Value = StoredText(stored));
+
+        return text.Value;
+    }
+
+    private static (string Question, string Answer) StoredText(WaitingQuestion question)
+    {
         if (question.Questions.Count == 1)
             return (question.Questions[0].Question.Trim(), question.Answers.FirstOrDefault()?.Display ?? string.Empty);
 
@@ -686,10 +792,16 @@ public static class WaitingQuestions
     /// <summary>A live session's state with its open waiting questions read in: Running or
     /// Stalled become Waiting while it holds one, and Finished stays Finished
     /// (<c>domain.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting</c>).</summary>
-    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion) =>
-        holdsOpenQuestion && state is AgentSessionState.Running or AgentSessionState.Stalled
-            ? AgentSessionState.Waiting
-            : state;
+    public static AgentSessionState StateWith(AgentSessionState state, bool holdsOpenQuestion)
+    {
+        var read = new StrongBox<AgentSessionState>(state);
+        AnOpenWaitingQuestionMakesALiveSessionWaiting.Apply(read, holdsOpenQuestion, static (session, holds) =>
+        {
+            if (holds && session.Value is AgentSessionState.Running or AgentSessionState.Stalled) session.Value = AgentSessionState.Waiting;
+        });
+
+        return read.Value;
+    }
 
     private static string Required(string? value, string name)
     {

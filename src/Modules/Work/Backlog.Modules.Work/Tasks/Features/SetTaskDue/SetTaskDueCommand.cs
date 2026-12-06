@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.Features.SetTaskDue;
 

@@ -5,7 +5,6 @@ using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.Modules.Work.Goals.Features.AttachWork;
 using Backlog.Modules.Work.Goals.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Goals.Features.ListGoals;
 

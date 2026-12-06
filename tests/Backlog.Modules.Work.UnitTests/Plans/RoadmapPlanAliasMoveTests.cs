@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Plans.DomainModels;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Plans.UnitTests;
 

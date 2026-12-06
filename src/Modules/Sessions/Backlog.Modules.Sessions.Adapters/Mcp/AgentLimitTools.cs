@@ -3,14 +3,14 @@ using System.Globalization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Results;
 
 using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
 
 /// <summary>
-/// Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6) for the herdr mods'
+/// Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6) for the herdr mods'
 /// grant (<c>herdr:mods</c>, local ADR 0058 §4): <c>get_agent_limits</c> reads the budget
 /// beside today's spend, the kill switch and the paused repositories — what the top bar's
 /// meter draws — and <c>set_kill_switch</c> and <c>resume_repository</c> are the person's two
@@ -79,7 +79,7 @@ public sealed class AgentLimitTools(IAgentLimitStore store, IAgentLimitsReader r
 }
 
 /// <summary>Backlog's limits on the orchestrating agents, as the wire carries them (local ADR
-/// 0079 §4–§6).</summary>
+/// 0080 §4–§6).</summary>
 /// <param name="KillSwitch">Whether the kill switch is on: start, queue, steer, deliver and
 /// answer nothing.</param>
 /// <param name="KillSwitchSetAt">When it was turned on, or null.</param>
@@ -118,7 +118,7 @@ public sealed record AgentLimitsPayload(
     }
 }
 
-/// <summary>The daily budget and the per-item cap beside the spend (local ADR 0079 §4).</summary>
+/// <summary>The daily budget and the per-item cap beside the spend (local ADR 0080 §4).</summary>
 /// <param name="Day">The UTC day the spend is counted for, <c>yyyy-MM-dd</c>.</param>
 /// <param name="DailyTokens">The daily budget in tokens; null for none.</param>
 /// <param name="SpentTodayTokens">The uncached tokens today's runs recorded — the figure
@@ -134,7 +134,7 @@ public sealed record AgentBudgetPayload(
     bool Reached,
     long? ItemCapTokens);
 
-/// <summary>A repository paused after three failed sessions in a row (local ADR 0079 §5).</summary>
+/// <summary>A repository paused after three failed sessions in a row (local ADR 0080 §5).</summary>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="FailuresInRow">The failed sessions in a row.</param>
 /// <param name="Since">When the last of them was requested.</param>

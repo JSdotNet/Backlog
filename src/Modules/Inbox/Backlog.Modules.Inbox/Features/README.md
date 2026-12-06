@@ -12,7 +12,7 @@ Features/
 Rules for a slice, the same ones `Backlog.Modules.Work/Tasks/Features/README.md`
 states:
 
-- It returns `Result` / `Result<T>` from `Backlog.SharedKernel.Results`. Failures a
+- It returns `Result` / `Result<T>` from `JSdotNet.Domain.Results`. Failures a
   caller can be expected to handle are values, not exceptions; the codes live in
   `Backlog.Modules.Inbox.Abstractions.InboxErrors`.
 - It talks to the outside world only through ports: the two repository ports

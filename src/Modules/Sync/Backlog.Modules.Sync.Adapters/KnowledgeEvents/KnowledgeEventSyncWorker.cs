@@ -3,7 +3,6 @@ using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

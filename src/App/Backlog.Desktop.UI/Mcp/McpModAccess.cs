@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// queue and the answers waiting delivery, the sessions, the delivery runs and the devbook's
 /// chapters and notes, and Backlog's limits on the orchestrating agents — and the few writes it
 /// offers: a Devbook note, answering a question, starting a session, pausing the dispatch queue,
-/// the kill switch and resuming a paused repository (local ADR 0079 §5–§6). Nothing else: every other tool, every route
+/// the kill switch and resuming a paused repository (local ADR 0080 §5–§6). Nothing else: every other tool, every route
 /// but <c>/mcp</c> itself and <c>request_access</c> are refused to that grant.
 /// <para>
 /// The names are string literals because the modules keep their tool-name constants internal; a

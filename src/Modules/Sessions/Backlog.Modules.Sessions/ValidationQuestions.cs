@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 using Backlog.SharedKernel.Storage;
 using Microsoft.Extensions.Logging;
 

@@ -8,7 +8,7 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 
 /// <summary>
-/// Backlog's limits over MCP (local ADR 0079 §4–§6): <c>get_agent_limits</c> reads the budget
+/// Backlog's limits over MCP (local ADR 0080 §4–§6): <c>get_agent_limits</c> reads the budget
 /// beside today's spend; <c>set_kill_switch</c> and <c>resume_repository</c> are the person's acts
 /// and answer the limits read back. A dispatcher reads them in <c>check_in</c> and is refused a
 /// claim they hold; its wait leaves out what they hold.

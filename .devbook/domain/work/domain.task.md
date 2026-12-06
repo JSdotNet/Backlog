@@ -311,7 +311,7 @@ rather than the completion date.
 ```meta
 type: value-object
 aliases: [agenda_time, AgendaTime, at, for]
-related: [.devbook/domain/work/domain.md#my-day, .devbook/domain/work/features.md#my-day, .devbook/design/content-editing.md#scheduling-and-dependency-tokens]
+related: [.devbook/domain/work/domain.md#my-day, .devbook/domain/work/features.md#my-day, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/domain/work/requirements.md#requirement-quick-add-reads-a-time-in-the-words]
 ```
 
 Where a task sits in its My Day: a `start`, a local wall-clock time of day in
@@ -339,8 +339,10 @@ The agenda time crosses the sync task feed as two plain values beside
 `in_my_day_on`: the start as `HH:MM` and the duration in minutes. Both are absent
 on a task with no slot, as in a document from a build that never sent them. The phone's `task_view` row reads them off the document.
 
-Only the desktop sets an agenda time. The phone reads it for the Now and
-Agenda groups and Focus, as [My Day](features.md#my-day) describes, and
+The desktop sets, changes and clears an agenda time. The phone sets one only
+when Today's quick add reads a clock time in the words of a task it adds to
+today's My Day: that start, 30 minutes long. It reads the agenda time to order
+Today's open list and for Focus, as [My Day](features.md#my-day) describes, and
 clears one only by moving a task to tomorrow.
 
 ### Attachment

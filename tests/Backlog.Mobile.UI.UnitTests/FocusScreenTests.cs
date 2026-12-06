@@ -440,15 +440,18 @@ public sealed class FocusScreenTests
     }
 
     [Fact]
-    public void Todays_card_opens_Focus()
+    public void A_timed_task_on_Today_reaches_Focus_through_its_own_page()
     {
         var tasks = new ScriptedTaskService(Timed(Sample()));
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now), tasks: tasks);
         var app = host.Open("");
 
-        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='today-card-focus']")));
+        // Today has no card any more: the row opens the task, and the task's page offers Focus.
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='today-open'] [data-testid='task-row-open']")));
+        host.Navigation.NavigateTo(app.Find("[data-testid='today-open'] [data-testid='task-row-open']").GetAttribute("href")!);
 
-        host.Navigation.NavigateTo(app.Find("[data-testid='today-card-focus']").GetAttribute("href")!);
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='task-detail-focus']")));
+        host.Navigation.NavigateTo(app.Find("[data-testid='task-detail-focus']").GetAttribute("href")!);
 
         app.WaitForAssertion(() => Assert.Equal("30:00", app.Find("[data-testid='focus-time']").TextContent));
     }

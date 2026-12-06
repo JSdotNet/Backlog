@@ -2,6 +2,8 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Backlog.SharedKernel.Domain;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -91,6 +93,28 @@ public sealed record SessionTitleReading(
 /// </summary>
 public static class SessionTitles
 {
+    /// <summary>
+    /// A row shows its title less the prefix the reading recognised, and every other surface
+    /// keeps the whole title (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// local ADR 0079). The effect is <see cref="SessionTitleReading.Shown"/> taking the
+    /// title less its prefix in <see cref="Read"/>; <see cref="SessionTitleReading.Raw"/> is
+    /// the whole title whatever it does.
+    /// </summary>
+    public static readonly Effect ARowShowsItsTitleLessItsPrefix =
+        Rule.Effect("sessions.session-log.a-row-shows-its-title-less-its-prefix");
+
+    /// <summary>A row whose session is a desktop scheduled task's run, and a schedule's row,
+    /// read as Scheduled before their title is read. The effect is that reading, in
+    /// <see cref="Of"/>.</summary>
+    public static readonly Effect AScheduledRowIsScheduledWhateverItsTitleSays =
+        Rule.Effect("sessions.session-log.a-scheduled-row-is-scheduled-whatever-its-title-says");
+
+    /// <summary>Two plan tags name one plan when they match ignoring case, with one leading
+    /// <c>+</c> lifted from either. The effect is that comparison, in
+    /// <see cref="SameTag"/>; without it two tags match only as written.</summary>
+    public static readonly Effect PlanTagsMatchIgnoringCaseAndTheLeadingPlus =
+        Rule.Effect("sessions.session-log.plan-tags-match-ignoring-case-and-the-leading-plus");
+
     private static readonly (string Prefix, SessionPurpose Purpose, PlanState? State)[] Prefixes =
     [
         ("ARTIFACT:", SessionPurpose.Artifact, null),
@@ -127,6 +151,15 @@ public static class SessionTitles
 
     /// <summary>Reads one title.</summary>
     public static SessionTitleReading Read(string? title)
+    {
+        var reading = ReadWhole(title);
+        var shown = new StrongBox<string>(reading.Raw);
+        ARowShowsItsTitleLessItsPrefix.Apply(shown, reading.Shown, static (row, lessPrefix) => row.Value = lessPrefix);
+
+        return reading with { Shown = shown.Value! };
+    }
+
+    private static SessionTitleReading ReadWhole(string? title)
     {
         var raw = title ?? string.Empty;
         var text = raw.Trim();
@@ -179,9 +212,15 @@ public static class SessionTitles
         ArgumentNullException.ThrowIfNull(row);
 
         return Readings.GetValue(row, static row =>
-            !string.IsNullOrWhiteSpace(row.Session?.ScheduledTask) || row.Schedule is not null
+        {
+            var scheduled = new StrongBox<bool>();
+            AScheduledRowIsScheduledWhateverItsTitleSays.Apply(scheduled, row, static (reads, of) =>
+                reads.Value = !string.IsNullOrWhiteSpace(of.Session?.ScheduledTask) || of.Schedule is not null);
+
+            return scheduled.Value
                 ? new(SessionPurpose.Scheduled, null, null, null, row.Title, row.Title)
-                : WithParent(Read(row.Title), row.Session?.ParentDesktopTitle));
+                : WithParent(Read(row.Title), row.Session?.ParentDesktopTitle);
+        });
     }
 
     private static SessionTitleReading WithParent(SessionTitleReading reading, string? parentTitle)
@@ -199,9 +238,16 @@ public static class SessionTitles
 
     /// <summary>Whether two tags name one plan: case-blind, with one leading <c>+</c>
     /// lifted from either.</summary>
-    public static bool SameTag(string? left, string? right) =>
-        left is not null && right is not null
-        && string.Equals(Bare(left), Bare(right), StringComparison.OrdinalIgnoreCase);
+    public static bool SameTag(string? left, string? right)
+    {
+        if (left is null || right is null) return false;
+
+        var compared = new StrongBox<(string Left, string Right, StringComparison Comparison)>((left, right, StringComparison.Ordinal));
+        PlanTagsMatchIgnoringCaseAndTheLeadingPlus.Apply(compared, (left, right), static (tags, written) =>
+            tags.Value = (Bare(written.left), Bare(written.right), StringComparison.OrdinalIgnoreCase));
+
+        return string.Equals(compared.Value.Left, compared.Value.Right, compared.Value.Comparison);
+    }
 
     /// <summary>A tag without its surrounding space and one leading <c>+</c>.</summary>
     public static string Bare(string tag)
@@ -274,6 +320,15 @@ public sealed record SessionPlan(string Tag, PlanState? State);
 /// <summary>The plans a reading names, and narrowing rows to one plan or one state.</summary>
 public static class SessionPlans
 {
+    /// <summary>
+    /// A plan's state is read off the whole reading: <see cref="InState"/> takes the plans
+    /// its caller read off every row, so a narrowing applied first never changes it
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-view</c>, local ADR 0079).
+    /// The effect is that reading.
+    /// </summary>
+    public static readonly Effect APlansStateIsReadOffTheWholeReading =
+        Rule.Effect("sessions.session-view.a-plans-state-is-read-off-the-whole-reading");
+
     /// <summary>Every tag these rows carry, case-blind, ordered by tag, each with
     /// its plan's state.</summary>
     public static IReadOnlyList<SessionPlan> Of(IReadOnlyList<SessionRow> rows)
@@ -318,7 +373,10 @@ public static class SessionPlans
 
         if (state is not { } wanted) return rows;
 
-        var states = (plans ?? Of(rows))
+        var read = new StrongBox<IReadOnlyList<SessionPlan>?>();
+        APlansStateIsReadOffTheWholeReading.Apply(read, plans, static (whole, given) => whole.Value = given);
+
+        var states = (read.Value ?? Of(rows))
             .GroupBy(plan => plan.Tag, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(plan => plan.Key, plan => plan.First().State, StringComparer.OrdinalIgnoreCase);
 

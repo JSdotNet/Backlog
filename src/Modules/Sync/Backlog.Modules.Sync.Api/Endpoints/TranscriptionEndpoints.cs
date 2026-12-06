@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.TranscribeDictation;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;

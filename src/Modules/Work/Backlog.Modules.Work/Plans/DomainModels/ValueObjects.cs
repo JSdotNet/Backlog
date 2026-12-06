@@ -1,9 +1,10 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 
-using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.SharedKernel.Domain;
-using Backlog.SharedKernel.Results;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
@@ -18,6 +19,16 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// </summary>
 public sealed record PlannedWindow : IValueObject
 {
+    /// <summary>A window ends on or after the day it starts (local ADR 0079).</summary>
+    public static readonly Guard<(DateOnly Start, DateOnly End)> AWindowDoesNotEndBeforeItStarts =
+        Rule.Guard<(DateOnly Start, DateOnly End)>(
+            "work.plan.a-window-does-not-end-before-it-starts",
+            dates => dates.End >= dates.Start,
+            dates => $"Planned work cannot end before it starts — {dates.End:d MMM yyyy} is before {dates.Start:d MMM yyyy}.");
+
+    /// <summary>Both days of a window count, so a single-day window is one day long rather than none.</summary>
+    public static readonly Effect AWindowCountsBothItsDays = Rule.Effect("work.plan.a-window-counts-both-its-days");
+
     private PlannedWindow(DateOnly start, DateOnly end)
     {
         Start = start;
@@ -32,7 +43,15 @@ public sealed record PlannedWindow : IValueObject
 
     /// <summary>How many days it covers, counting both ends. Never less than
     /// one.</summary>
-    public int Days => End.DayNumber - Start.DayNumber + 1;
+    public int Days
+    {
+        get
+        {
+            var days = new StrongBox<int>(End.DayNumber - Start.DayNumber);
+            AWindowCountsBothItsDays.Apply(days, 0, static (count, _) => count.Value++);
+            return days.Value;
+        }
+    }
 
     /// <summary>
     /// A window, or the reason those two dates are not one.
@@ -43,15 +62,17 @@ public sealed record PlannedWindow : IValueObject
     /// </para>
     /// </summary>
     public static Result<PlannedWindow> Create(DateOnly start, DateOnly end) =>
-        end < start
-            ? Result.Failure<PlannedWindow>(RoadmapErrors.InvalidWindow(start, end))
-            : Result.Success(new PlannedWindow(start, end));
+        AWindowDoesNotEndBeforeItStarts.Enforce((start, end)) switch
+        {
+            Error refused => Result.Failure<PlannedWindow>(refused),
+            _ => Result.Success(new PlannedWindow(start, end)),
+        };
 
     /// <summary>The same window, for a caller that has already established the
     /// dates are ordered — rehydrating something previously stored, or moving a
     /// window whose length is being carried.</summary>
     public static PlannedWindow Of(DateOnly start, DateOnly end) =>
-        new(start, end <= start ? start : end);
+        new(start, AWindowDoesNotEndBeforeItStarts.Check((start, end)) ? end : start);
 
     public bool Contains(DateOnly day) => day >= Start && day <= End;
 }
@@ -75,6 +96,15 @@ public sealed record PlannedWindow : IValueObject
 /// </summary>
 public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
 {
+    /// <summary>Each alias is held once, trimmed and lower-cased, in one order whatever order it was typed in (local ADR 0079).</summary>
+    public static readonly Effect ScopeAliasesAreNormalizedAndDistinct = Rule.Effect("work.plan.scope-aliases-are-normalized-and-distinct");
+
+    /// <summary>A blank alias names no repository, so a scope of none or only blank ones is unfiled.</summary>
+    public static readonly Guard<string> AnEmptyScopeIsUnfiled = Rule.Guard<string>(
+        "work.plan.an-empty-scope-is-unfiled",
+        alias => !string.IsNullOrWhiteSpace(alias),
+        "A blank alias names no repository.");
+
     private readonly string[] _aliases;
 
     private RepositoryScope(string[] aliases) => _aliases = aliases;
@@ -95,12 +125,10 @@ public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
     {
         if (aliases is null) return Unfiled;
 
-        var normalized = aliases
-            .Select(Normalize)
-            .Where(alias => alias.Length > 0)
-            .Distinct(StringComparer.Ordinal)
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        var held = new StrongBox<IEnumerable<string>>(aliases.Select(alias => alias ?? string.Empty));
+        ScopeAliasesAreNormalizedAndDistinct.Apply(held, 0, static (typed, _) =>
+            typed.Value = typed.Value!.Select(Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
+        var normalized = held.Value!.Where(AnEmptyScopeIsUnfiled.Check).ToArray();
 
         return normalized.Length == 0 ? Unfiled : new RepositoryScope(normalized);
     }
@@ -144,6 +172,12 @@ public sealed class RepositoryScope : IEquatable<RepositoryScope>, IValueObject
 /// </summary>
 public sealed record PlanningLane : IValueObject
 {
+    /// <summary>A blank lane is the default lane, and any other name is kept as written, trimmed (local ADR 0079).</summary>
+    public static readonly Guard<string?> ABlankLaneIsTheDefaultLane = Rule.Guard<string?>(
+        "work.plan.a-blank-lane-is-the-default-lane",
+        name => !string.IsNullOrWhiteSpace(name),
+        "A blank lane is the default lane.");
+
     /// <summary>What the lane is called when nobody has said.</summary>
     public const string DefaultName = "Planned";
 
@@ -156,7 +190,7 @@ public sealed record PlanningLane : IValueObject
     public bool IsDefault => string.Equals(Name, DefaultName, StringComparison.Ordinal);
 
     public static PlanningLane Of(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? Default : new PlanningLane(name.Trim());
+        ABlankLaneIsTheDefaultLane.Check(name) ? new PlanningLane((name ?? string.Empty).Trim()) : Default;
 
     public override string ToString() => Name;
 }
@@ -193,6 +227,18 @@ public sealed record PlanningTag
     /// point at rather than a dangling <c>roadmap:</c> with no value.</summary>
     public const string Fallback = "item";
 
+    /// <summary>A tag is lowercase kebab-case: only letters and digits are kept, and every other run becomes one hyphen (local ADR 0079).</summary>
+    public static readonly Guard<char> ATagIsLowercaseKebabCase = Rule.Guard<char>(
+        "work.plan.a-tag-is-lowercase-kebab-case",
+        char.IsLetterOrDigit,
+        ch => $"'{ch}' is not a letter or digit, so it separates the words of a tag.");
+
+    /// <summary>A title the slug rule reduces to nothing gets the tag <see cref="Fallback"/>.</summary>
+    public static readonly Guard<string> ATitleThatSlugifiesToNothingGetsTheTagItem = Rule.Guard<string>(
+        "work.plan.a-title-that-slugifies-to-nothing-gets-the-tag-item",
+        slug => slug.Length > 0,
+        "A tag is never empty.");
+
     private PlanningTag(string value) => Value = value;
 
     public string Value { get; }
@@ -215,7 +261,7 @@ public sealed record PlanningTag
     /// </summary>
     private static string Slugify(string? value)
     {
-        if (string.IsNullOrWhiteSpace(value)) return Fallback;
+        if (string.IsNullOrWhiteSpace(value)) return NeverEmpty(string.Empty);
 
         // Decompose so an accented letter becomes its base plus a combining mark, then
         // drop the marks: "Café" folds to "cafe" rather than losing the whole word.
@@ -228,7 +274,7 @@ public sealed record PlanningTag
         {
             if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
 
-            if (char.IsLetterOrDigit(ch))
+            if (ATagIsLowercaseKebabCase.Check(ch))
             {
                 if (pendingHyphen && builder.Length > 0) builder.Append('-');
                 pendingHyphen = false;
@@ -242,9 +288,11 @@ public sealed record PlanningTag
             }
         }
 
-        var slug = builder.ToString();
-        return slug.Length == 0 ? Fallback : slug;
+        return NeverEmpty(builder.ToString());
     }
+
+    private static string NeverEmpty(string slug) =>
+        ATitleThatSlugifiesToNothingGetsTheTagItem.Check(slug) ? slug : Fallback;
 
     public override string ToString() => Value;
 }

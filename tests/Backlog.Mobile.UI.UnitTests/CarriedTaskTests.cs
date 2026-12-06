@@ -6,8 +6,8 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// <summary>
 /// A task carried over into today with Clear My Day overnight off
 /// (.devbook/arc42/adr/0032, Verification 7): it is in My Day, but its agenda slot
-/// belonged to the day it was picked for, so today it has none — it sits in Anytime
-/// today, with no block on the card.
+/// belonged to the day it was picked for, so today it has none — it sits among the
+/// untimed tasks on Today, with no time shown.
 /// </summary>
 public sealed class CarriedTaskTests
 {
@@ -49,17 +49,15 @@ public sealed class CarriedTaskTests
     }
 
     [Fact]
-    public void A_carried_timed_task_is_planned_as_anytime_not_on_the_card()
+    public void A_carried_timed_task_shows_no_time_and_sits_among_the_untimed()
     {
         var carried = Row("Carried standup", Yesterday, "10:00", 60);
+        var untimed = Row("Anytime", Today);
         var today = Row("Review", Today, "11:00", 30);
 
-        var plan = TodayPlan.For([carried, today], Today, new TimeOnly(10, 15));
+        var plan = TodayPlan.For([carried, untimed, today], Today);
 
-        Assert.Equal("Review", plan.Card!.Task.Task.Title);
-        Assert.False(plan.Card.IsNow);
-        Assert.Empty(plan.Agenda);
-        Assert.Equal(["Carried standup"], plan.Anytime.Select(row => row.Task.Title));
+        Assert.Equal(["Review", "Carried standup", "Anytime"], plan.Open.Select(row => row.Task.Title));
     }
 
     [Fact]
@@ -67,10 +65,10 @@ public sealed class CarriedTaskTests
     {
         var carried = Row("Carried", Yesterday, "10:00", 60, completedOn: Today, status: "done");
 
-        var plan = TodayPlan.For([carried], Today, new TimeOnly(9, 0));
+        var plan = TodayPlan.For([carried], Today);
 
         Assert.Equal(["Carried"], plan.Done.Select(row => row.Task.Title));
-        Assert.Null(plan.Card);
+        Assert.Empty(plan.Open);
     }
 
     private static TaskViewRow Row(string title, DateOnly pickedFor, string? at = null, int? minutes = null, DateOnly? completedOn = null, string status = "ready")

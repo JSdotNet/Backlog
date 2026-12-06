@@ -459,6 +459,24 @@ h1, h2, h3 {
     text-decoration: none;
 }
 
+/* Changes, above Settings in the gear menu: a button that opens a view, drawn as
+   the link below it is. It stretches across the panel as the link does, and keeps
+   no bottom pull, since Settings still follows it. */
+.header-menu__link--view {
+    width: calc(100% + 2 * var(--spacing-md));
+    margin-bottom: 0;
+    border-inline: 0;
+    border-bottom: 0;
+    background: none;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.header-menu__link--view[aria-current="page"] {
+    font-weight: var(--font-weight-semibold);
+}
+
 .header-menu__link:hover {
     color: var(--color-text-link);
     text-decoration: underline;
@@ -2142,7 +2160,7 @@ h1, h2, h3 {
     cursor: pointer;
 }
 
-/* Later's lines: the row's shape in secondary ink, pressed to open the list. */
+/* Later's lines: the row's shape in the group title's grey, a step smaller, pressed to open the list. */
 .plan-sections__later-line {
     display: flex;
     align-items: center;
@@ -2151,8 +2169,9 @@ h1, h2, h3 {
     border: 0;
     border-radius: var(--border-radius-sm);
     background: transparent;
-    color: var(--color-text-secondary);
+    color: var(--color-text-disabled);
     font: inherit;
+    font-size: var(--font-size-sm);
     text-align: start;
     cursor: pointer;
 }
@@ -2211,6 +2230,26 @@ h1, h2, h3 {
 
 .plan-sections__work {
     flex: none;
+}
+
+/* A plan row's pull request column: one width on every row, the badge at its start,
+   so the Done badges before it line up whatever the number's length — and a row
+   with no pull request keeps the same room (TasksPane's empty .plan-sections__work). */
+.plan-sections__row-wrap > .plan-sections__work {
+    min-inline-size: 5.5rem;
+    justify-content: flex-start;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The plan's pull request badge: the state is the badge's own tone
+   (IntegrationLink StateAsInk, components.css .integration-link--state-*). Before a
+   read has said the state it keeps the primary ink every work link has. */
+.plan-sections__pull {
+    min-width: 0;
+}
+
+.plan-sections__pull.integration-link--link:not(.integration-link--stateful) {
+    color: var(--color-primary);
 }
 
 /* Later's waiting entries, one block per wave: a quiet heading in the group title's

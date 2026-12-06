@@ -19,6 +19,14 @@ namespace Backlog.Mobile.UI.Events;
 /// </summary>
 public sealed class EventNoteAttachments(DeviceOutbox outbox, TimeProvider clock)
 {
+    /// <summary>Every note this app asked to attach to an event since it started, oldest first.
+    /// Kept because once a request has left the outbox nothing on the phone says it was sent
+    /// until a desktop has applied it and pushed the event back. Held in memory only: after a
+    /// restart a sent request is no longer told, and attaching the note again asks once more.</summary>
+    private readonly List<(Guid EventId, Guid NoteId)> _requested = [];
+
+    private readonly Lock _requestedLock = new();
+
     /// <summary>Raised when a request is queued, leaves the outbox, or parks there — the
     /// outbox's own signal. May be raised off the render thread.</summary>
     public event Action? Changed
@@ -39,6 +47,8 @@ public sealed class EventNoteAttachments(DeviceOutbox outbox, TimeProvider clock
     {
         if (eventId == Guid.Empty) throw new ArgumentException("An attachment names the event.", nameof(eventId));
         if (noteId == Guid.Empty) throw new ArgumentException("An attachment names the note.", nameof(noteId));
+
+        Remember(eventId, noteId);
 
         if (Waiting().LastOrDefault(waiting => !waiting.Entry.Refused
             && waiting.Request.EventId == eventId && waiting.Request.NoteId == noteId) is { } same)
@@ -62,6 +72,39 @@ public sealed class EventNoteAttachments(DeviceOutbox outbox, TimeProvider clock
         Waiting().LastOrDefault(waiting => waiting.Request.NoteId == noteId) is { } latest
             ? new PendingEventAttachment(latest.Request.EventId, latest.Entry)
             : null;
+
+    /// <summary>The notes this app asked to attach to the event <paramref name="eventId"/> since it
+    /// started, oldest first, whether their request is still on the phone or has left it.</summary>
+    public IReadOnlyList<Guid> RequestedNotesFor(Guid eventId)
+    {
+        lock (_requestedLock)
+        {
+            return [.. _requested.Where(requested => requested.EventId == eventId).Select(requested => requested.NoteId)];
+        }
+    }
+
+    /// <summary>The notes with an attachment request to the event <paramref name="eventId"/> still
+    /// on the phone, each with the outbox entry carrying its latest one. A note may be attached to
+    /// several events, so a later request naming another event leaves this one standing.</summary>
+    public IReadOnlyDictionary<Guid, OutboxEntry> PendingNotesFor(Guid eventId)
+    {
+        var latest = new Dictionary<Guid, OutboxEntry>();
+        foreach (var waiting in Waiting().Where(waiting => waiting.Request.EventId == eventId))
+        {
+            latest[waiting.Request.NoteId] = waiting.Entry;
+        }
+
+        return latest;
+    }
+
+    private void Remember(Guid eventId, Guid noteId)
+    {
+        lock (_requestedLock)
+        {
+            _requested.Remove((eventId, noteId));
+            _requested.Add((eventId, noteId));
+        }
+    }
 
     /// <summary>Every attachment request still on the phone, oldest first, with its entry. An
     /// entry this build cannot read is passed over; the outbox still sends or parks it on its own.</summary>

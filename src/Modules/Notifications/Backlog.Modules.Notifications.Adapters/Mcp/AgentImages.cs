@@ -2,7 +2,6 @@ using System.Text;
 
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Notifications.Adapters.Mcp;

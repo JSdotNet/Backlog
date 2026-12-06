@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.SharedKernel.Domain;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -75,12 +79,28 @@ public sealed record SessionRequest(
     DateTimeOffset CreatedAt,
     int? Rank = null) : IEntity
 {
+    /// <summary>
+    /// A request still Claimed when its lease ends reads as Requested to every reader, so
+    /// the next dispatcher may claim it
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-request-queue</c>, local ADR
+    /// 0079). The effect is that reading, in <see cref="StateAt"/>.
+    /// </summary>
+    public static readonly Effect ALapsedClaimReturnsTheRequestToRequested =
+        Rule.Effect("sessions.session-request-queue.a-lapsed-claim-returns-the-request-to-requested");
+
     /// <summary>The state the request reads as at <paramref name="now"/>: a claim whose
     /// lease has ended reads as Requested.</summary>
-    public SessionRequestState StateAt(DateTimeOffset now) =>
-        State == SessionRequestState.Claimed && (LeaseEndsAt is not { } end || end <= now)
-            ? SessionRequestState.Requested
-            : State;
+    public SessionRequestState StateAt(DateTimeOffset now)
+    {
+        var read = new StrongBox<SessionRequestState>(State);
+        ALapsedClaimReturnsTheRequestToRequested.Apply(read, (LeaseEndsAt, now), static (state, lease) =>
+        {
+            if (state.Value == SessionRequestState.Claimed && (lease.LeaseEndsAt is not { } end || end <= lease.now))
+                state.Value = SessionRequestState.Requested;
+        });
+
+        return read.Value;
+    }
 
     /// <summary>Whether the request is still waiting to be answered at
     /// <paramref name="now"/> — Requested, Claimed or Started — and so is the one a
@@ -151,6 +171,49 @@ public static class SessionRequests
     /// set serves the write: none is raised, the Tasks pane polls the queue.</summary>
     public const string PolledNotice =
         "None raised: TasksSessionRequests polls the queue every 5 seconds and raises on a difference: the Tasks session queue and row offers, Roadmap plan requests";
+
+    // The Session Request Queue's rules (.devbook/domain/sessions/domain.invariants.md
+    // #session-request-queue, local ADR 0079). Each refusal keeps the wording it always
+    // had: the session-request tools and the dispatch skill relay it as it is.
+
+    /// <summary>A second ask for an entry or plan with a request in Requested, Claimed or
+    /// Started answers that request and queues nothing. The effect is the lookup in
+    /// <see cref="OpenDuplicateOf"/>.</summary>
+    public static readonly Effect OneOpenRequestPerEntryOrPlan =
+        Rule.Effect("sessions.session-request-queue.one-open-request-per-entry-or-plan");
+
+    /// <summary>A claim succeeds only on a request that reads Requested, in
+    /// <see cref="Claim"/>.</summary>
+    public static readonly Guard<SessionRequestState> OnlyARequestedRequestCanBeClaimed =
+        Rule.Guard<SessionRequestState>(
+            "sessions.session-request-queue.only-a-requested-request-can-be-claimed",
+            state => state == SessionRequestState.Requested,
+            state => $"The request is {state}, and only a Requested request can be claimed.");
+
+    /// <summary>A move succeeds only on a request that reads Requested, in
+    /// <see cref="Move"/>.</summary>
+    public static readonly Guard<SessionRequestState> OnlyARequestedRequestMoves =
+        Rule.Guard<SessionRequestState>(
+            "sessions.session-request-queue.only-a-requested-request-moves",
+            state => state == SessionRequestState.Requested,
+            state => $"The request is {state}, and only a Requested request can be moved.");
+
+    /// <summary>While the queue is paused every claim on a Requested request is refused
+    /// with <see cref="PausedRefusal"/>, in <see cref="Claim"/>.</summary>
+    public static readonly Guard<bool> APausedQueueHandsOutNoRequest =
+        Rule.Guard<bool>(
+            "sessions.session-request-queue.a-paused-queue-hands-out-no-request",
+            paused => !paused,
+            PausedRefusal);
+
+    /// <summary>A Linked or Cancelled request changes no further, so it cannot be
+    /// cancelled, in <see cref="Cancel"/>; <see cref="Claim"/>, <see cref="Report"/> and
+    /// <see cref="Link"/> answer only the states before them.</summary>
+    public static readonly Guard<SessionRequestState> LinkedAndCancelledAreFinal =
+        Rule.Guard<SessionRequestState>(
+            "sessions.session-request-queue.linked-and-cancelled-are-final",
+            state => state is not (SessionRequestState.Linked or SessionRequestState.Cancelled),
+            state => $"The request is {state}, and only a Requested, Claimed or Started request can be cancelled.");
 
     /// <summary>How long a claim holds a request before it reads as Requested again.</summary>
     public static readonly TimeSpan Lease = TimeSpan.FromMinutes(2);
@@ -237,12 +300,12 @@ public static class SessionRequests
         var who = Required(dispatcher, nameof(dispatcher));
         var state = request.StateAt(now);
 
-        if (state != SessionRequestState.Requested)
+        if (OnlyARequestedRequestCanBeClaimed.Enforce(state) is Error notRequested)
         {
-            return SessionRequestOutcome.Refused(request, $"The request is {state}, and only a Requested request can be claimed.");
+            return SessionRequestOutcome.Refused(request, notRequested.Message);
         }
 
-        if (paused) return SessionRequestOutcome.Refused(request, PausedRefusal);
+        if (APausedQueueHandsOutNoRequest.Enforce(paused) is Error isPaused) return SessionRequestOutcome.Refused(request, isPaused.Message);
 
         return SessionRequestOutcome.Done(request with
         {
@@ -331,9 +394,9 @@ public static class SessionRequests
 
         var state = request.StateAt(now);
 
-        if (state is not (SessionRequestState.Requested or SessionRequestState.Claimed or SessionRequestState.Started))
+        if (LinkedAndCancelledAreFinal.Enforce(state) is Error final)
         {
-            return SessionRequestOutcome.Refused(request, $"The request is {state}, and only a Requested, Claimed or Started request can be cancelled.");
+            return SessionRequestOutcome.Refused(request, final.Message);
         }
 
         return SessionRequestOutcome.Done(Unclaimed(request) with { State = SessionRequestState.Cancelled });
@@ -347,10 +410,14 @@ public static class SessionRequests
         ArgumentNullException.ThrowIfNull(candidate);
         ArgumentNullException.ThrowIfNull(held);
 
-        return held
-            .Where(request => request.IsOpenAt(now) && request.HasSameTargetAs(candidate))
-            .OrderBy(request => request.CreatedAt)
-            .FirstOrDefault();
+        var open = new StrongBox<SessionRequest?>();
+        OneOpenRequestPerEntryOrPlan.Apply(open, (candidate, held, now), static (found, ask) =>
+            found.Value = ask.held
+                .Where(request => request.IsOpenAt(ask.now) && request.HasSameTargetAs(ask.candidate))
+                .OrderBy(request => request.CreatedAt)
+                .FirstOrDefault());
+
+        return open.Value;
     }
 
     /// <summary>The Requested requests among <paramref name="held"/>, a lapsed claim
@@ -427,11 +494,9 @@ public static class SessionRequests
 
         var state = moving.StateAt(now);
 
-        if (state != SessionRequestState.Requested)
+        if (OnlyARequestedRequestMoves.Enforce(state) is Error notRequested)
         {
-            return new SessionQueueMove(
-                SessionRequestOutcome.Refused(moving, $"The request is {state}, and only a Requested request can be moved."),
-                []);
+            return new SessionQueueMove(SessionRequestOutcome.Refused(moving, notRequested.Message), []);
         }
 
         // Every open request is ranked, not only the Requested ones: a Claimed or Started

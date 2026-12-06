@@ -64,7 +64,48 @@ try {
         "utf8"
     );
 
-    const { problems, edges } = await buildGraph(repoRoot);
+    // `rule` names the code rule that enforces one invariant. Legal on an
+    // invariant with a well-formed id; an error with a malformed id, on any
+    // other chapter type, and on a file-level block. Contract 41.
+    await writeFile(
+        path.join(repoRoot, ".devbook", "domain", "ordering", "domain.invariants.md"),
+        `# Invariants\n\n${fence("type: invariants\nrule: ordering.order.whole-file\n")}\n## Order\n\n` +
+            `${fence("type: invariants\nrelated: [.devbook/domain/ordering/domain.md#order]\nrule: ordering.order.on-a-grouping\n")}\n` +
+            `### Invariant: An order is confirmed once\n\n` +
+            `${fence("type: invariant\nrule: ordering.order.confirm-once\n")}\n` +
+            `An order cannot be confirmed twice.\n\nEnforced at: Confirm()\n\n` +
+            `### Invariant: An order has a line\n\n` +
+            `${fence("type: invariant\nrule: Ordering.Order\n")}\n` +
+            `An order has at least one line.\n\nEnforced at: constructor\n`,
+        "utf8"
+    );
+
+    const { problems, edges, nodes } = await buildGraph(repoRoot);
+
+    check(
+        nodes.some((n) => n.id === ".devbook/domain/ordering/domain.invariants.md#invariant-an-order-is-confirmed-once" && n.rule === "ordering.order.confirm-once")
+            && !problems.some((p) => p.message.includes("#invariant-an-order-is-confirmed-once") || p.message.includes("An order is confirmed once")),
+        "a well-formed `rule` on an invariant is clean and carried on its node",
+        JSON.stringify({ problems, nodes: nodes.filter((n) => n.rule != null) }, null, 2)
+    );
+
+    check(
+        Boolean(find(problems, "error", 'has `rule` "Ordering.Order", which is not one rule id')),
+        "a malformed `rule` is an error on the gate path",
+        JSON.stringify(problems, null, 2)
+    );
+
+    check(
+        Boolean(find(problems, "error", '`rule` on a chapter of type "invariants"')),
+        "`rule` on a chapter that is not an invariant is an error on the gate path",
+        JSON.stringify(problems, null, 2)
+    );
+
+    check(
+        Boolean(find(problems, "error", "has `rule` on the file-level block")),
+        "`rule` on a file-level block is an error on the gate path",
+        JSON.stringify(problems, null, 2)
+    );
 
     check(
         Boolean(find(problems, "error", 'has `rating` "nonsense-rung"')),
@@ -93,8 +134,8 @@ try {
     // The severity split is what keeps the gate usable: a structural heading
     // must never fail a pull request, and a bad rung must always fail one.
     check(
-        problems.filter((p) => p.severity === "error").length === 2,
-        "only the two real violations carry error severity",
+        problems.filter((p) => p.severity === "error").length === 5,
+        "only the five real violations carry error severity",
         JSON.stringify(problems.filter((p) => p.severity === "error"), null, 2)
     );
 } finally {

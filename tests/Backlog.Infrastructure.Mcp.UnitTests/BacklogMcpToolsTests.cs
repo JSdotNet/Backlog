@@ -130,7 +130,7 @@ public class BacklogMcpToolsTests
                 "answer_question",
 
                 // Backlog's limits on the orchestrating agents and the person's kill switch
-                // and Resume, under the same grant (local ADR 0079 §4-§6).
+                // and Resume, under the same grant (local ADR 0080 §4-§6).
                 "get_agent_limits",
                 "set_kill_switch",
                 "resume_repository",

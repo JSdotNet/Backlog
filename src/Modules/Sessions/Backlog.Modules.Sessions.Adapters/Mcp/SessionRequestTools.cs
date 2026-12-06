@@ -2,7 +2,6 @@ using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 
@@ -35,7 +34,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <param name="questions">This machine's waiting questions, whose answer deliveries the
 /// delivery tools claim and mark (local ADR 0041, Amends); null where the host composed no
 /// relay, and then the delivery tools refuse.</param>
-/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6): a
+/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6): a
 /// request they hold is refused a claim, and the list carries the kill switch and the paused
 /// repositories; null where the host reads none, and then nothing is held.</param>
 /// <param name="sessions">The session list, read for the desktop id each delivery is sent
@@ -204,7 +203,7 @@ public sealed class SessionRequestTools(
     }
 
     /// <summary>Why no answer is delivered now, or null: the kill switch is on, or the settings
-    /// that hold it cannot be read (local ADR 0079 §6: the agents deliver nothing).</summary>
+    /// that hold it cannot be read (local ADR 0080 §6: the agents deliver nothing).</summary>
     private async Task<string?> StoppedAsync(CancellationToken cancellationToken)
     {
         var (reading, unreadable) = await ReadLimitsAsync(cancellationToken).ConfigureAwait(false);

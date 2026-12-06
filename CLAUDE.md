@@ -107,7 +107,7 @@ beside the gate.
 its own worktree whose whole prompt is the same fixed brief, so it too is no flow and adds no path
 beside the gate.
 `project-manager` (`backlog-herdr`) is started by the person once per repository, as
-`/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0079 §2), and changes no
+`/loop /backlog-herdr:project-manager` in a pinned herdr tab (local ADR 0080 §2), and changes no
 file: it queues a session request for a ready entry — which the orchestrator starts on the same
 fixed brief — and answers its own sessions' waiting questions through Backlog, never a gate, so it
 is no flow and adds no path beside the gate.

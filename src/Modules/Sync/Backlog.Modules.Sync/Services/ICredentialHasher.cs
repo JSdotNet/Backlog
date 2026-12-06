@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Services;
 
@@ -45,6 +46,19 @@ public interface ICredentialHasher
 /// </summary>
 public sealed class Sha256CredentialHasher : ICredentialHasher
 {
+    /// <summary>
+    /// A presented secret is compared in constant time (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a registration credential against its
+    /// stored hash here, and a cursor against its signature in the sync service's cursor codec.
+    /// The callers answer a violation with the codes the clients already read,
+    /// <c>device.credential_invalid</c> and <c>sync.cursor_malformed</c>.
+    /// </summary>
+    public static readonly Guard<(byte[] Presented, byte[] Expected)> SecretComparedInConstantTime =
+        Rule.Guard<(byte[] Presented, byte[] Expected)>(
+            "sync.device.secret-compared-in-constant-time",
+            secrets => CryptographicOperations.FixedTimeEquals(secrets.Presented, secrets.Expected),
+            "The presented secret is not the one on file.");
+
     public string Hash(string secret)
     {
         ArgumentNullException.ThrowIfNull(secret);
@@ -59,8 +73,8 @@ public sealed class Sha256CredentialHasher : ICredentialHasher
             return false;
         }
 
-        return CryptographicOperations.FixedTimeEquals(
+        return SecretComparedInConstantTime.Check((
             Encoding.UTF8.GetBytes(Hash(secret)),
-            Encoding.UTF8.GetBytes(expectedHash));
+            Encoding.UTF8.GetBytes(expectedHash)));
     }
 }

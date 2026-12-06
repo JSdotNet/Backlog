@@ -1,7 +1,6 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -208,7 +207,8 @@ internal sealed partial class EventsPane(
 
         async Task<Result<KnowledgeEventDto>> SavedAsync(KnowledgeEvent added)
         {
-            added.SetSeries(seriesId);
+            if (added.SetSeries(seriesId) is Error refused) return refused;
+
             await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
             saved?.Raise();
             return await ReadAsync(added, cancellationToken).ConfigureAwait(false);
@@ -252,13 +252,14 @@ internal sealed partial class EventsPane(
             {
                 if (seriesNamed is { } named)
                 {
+                    // Nothing refuses a series, so this is checked before the new one is saved.
+                    if (added.SetSeries(named.Series.Id) is Error refused) return refused;
+
                     if (named.IsNew)
                     {
                         await series.SaveAsync(named.Series, cancellationToken).ConfigureAwait(false);
                         startedSeries = true;
                     }
-
-                    added.SetSeries(named.Series.Id);
                 }
 
                 await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
@@ -416,18 +417,10 @@ internal sealed partial class EventsPane(
     private readonly List<Task> _queued = [];
 
     public Task<Result<KnowledgeEventDto>> SetLinkAsync(Guid id, string? link, CancellationToken cancellationToken = default) =>
-        ChangeAsync(id, e =>
-        {
-            e.SetLink(link);
-            return Result.Success();
-        }, cancellationToken);
+        ChangeAsync(id, e => e.SetLink(link), cancellationToken);
 
     public Task<Result<KnowledgeEventDto>> SetWhatToLearnAsync(Guid id, string? whatToLearn, CancellationToken cancellationToken = default) =>
-        ChangeAsync(id, e =>
-        {
-            e.SetWhatToLearn(whatToLearn);
-            return Result.Success();
-        }, cancellationToken);
+        ChangeAsync(id, e => e.SetWhatToLearn(whatToLearn), cancellationToken);
 
     public Task<Result<KnowledgeEventDto>> SetKeyDatesAsync(Guid id, IReadOnlyList<KeyDateDto> keyDates, CancellationToken cancellationToken = default)
     {
@@ -447,8 +440,7 @@ internal sealed partial class EventsPane(
                 if (refused is { } failed) return failed;
             }
 
-            e.SetKeyDates(made);
-            return Result.Success();
+            return e.SetKeyDates(made);
 
             // Null when the date was made, so the loop goes on.
             Error? Added(KeyDate madeOne)
@@ -460,11 +452,7 @@ internal sealed partial class EventsPane(
     }
 
     public Task<Result<KnowledgeEventDto>> SetTicketAsync(Guid id, TicketState? ticket, CancellationToken cancellationToken = default) =>
-        ChangeAsync(id, e =>
-        {
-            e.SetTicket(ticket);
-            return Result.Success();
-        }, cancellationToken);
+        ChangeAsync(id, e => e.SetTicket(ticket), cancellationToken);
 
     public Task<Result<KnowledgeEventDto>> SetCostAsync(Guid id, CostDto? cost, CancellationToken cancellationToken = default) =>
         ChangeAsync(id, e => ApplyCost(e, cost), cancellationToken);
@@ -502,11 +490,7 @@ internal sealed partial class EventsPane(
         if (seriesId is { } named && await series.GetAsync(named, cancellationToken).ConfigureAwait(false) is null)
             return EventsErrors.SeriesNotFound(named);
 
-        return await ChangeAsync(id, e =>
-        {
-            e.SetSeries(seriesId);
-            return Result.Success();
-        }, cancellationToken).ConfigureAwait(false);
+        return await ChangeAsync(id, e => e.SetSeries(seriesId), cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Result<KnowledgeEventDto>> LinkBrainNoteAsync(Guid id, string path, string? title = null, CancellationToken cancellationToken = default)
@@ -531,11 +515,7 @@ internal sealed partial class EventsPane(
         var named = kind == NoteLinkKind.Brain ? NotePath(reference) : reference?.Trim();
         if (string.IsNullOrEmpty(named)) return Task.FromResult<Result<KnowledgeEventDto>>(EventsErrors.NotePathMissing());
 
-        return ChangeAsync(id, e =>
-        {
-            e.UnlinkNote(NoteLink.Create(kind, named, null));
-            return Result.Success();
-        }, cancellationToken);
+        return ChangeAsync(id, e => e.UnlinkNote(NoteLink.Create(kind, named, null)), cancellationToken);
     }
 
     public async Task<Result<KnowledgeEventDto>> AddPrepTaskAsync(Guid id, string title, CancellationToken cancellationToken = default)
@@ -939,10 +919,13 @@ internal sealed partial class EventsPane(
         var costed = ApplyCost(e, request.Cost);
         if (costed is Error) return costed;
 
-        e.SetLink(request.Link);
-        e.SetWhatToLearn(request.WhatToLearn);
-        e.SetTicket(request.Ticket);
-        return Result.Success();
+        var linked = e.SetLink(request.Link);
+        if (linked is Error) return linked;
+
+        var learning = e.SetWhatToLearn(request.WhatToLearn);
+        if (learning is Error) return learning;
+
+        return e.SetTicket(request.Ticket);
     }
 
     /// <summary>Sets the dates the person typed, with date source Typed, or clears them with a
@@ -972,11 +955,7 @@ internal sealed partial class EventsPane(
     /// of one it already held.</summary>
     private static Result ApplyPlace(KnowledgeEvent e, PlaceDto? place)
     {
-        if (place is null)
-        {
-            e.SetPlace(null);
-            return Result.Success();
-        }
+        if (place is null) return e.SetPlace(null);
 
         if (place.Address is not { } parts) return Placed(address: null);
 
@@ -992,39 +971,23 @@ internal sealed partial class EventsPane(
             var made = Place.Create(place.Venue, place.IsOnline, address, address is null ? null : AddressLookup.NotLookedUpYet, point: null);
             return made switch
             {
-                Ok<Place>(var placed) => Set(placed),
+                Ok<Place>(var placed) => e.SetPlace(placed),
                 Error error => error,
             };
-        }
-
-        Result Set(Place placed)
-        {
-            e.SetPlace(placed);
-            return Result.Success();
         }
     }
 
     /// <summary>Sets the cost, or clears it with null.</summary>
     private static Result ApplyCost(KnowledgeEvent e, CostDto? cost)
     {
-        if (cost is null)
-        {
-            e.SetCost(null);
-            return Result.Success();
-        }
+        if (cost is null) return e.SetCost(null);
 
         var made = Cost.Create(cost.Amount, cost.Currency);
         return made switch
         {
-            Ok<Cost>(var priced) => Set(priced),
+            Ok<Cost>(var priced) => e.SetCost(priced),
             Error error => error,
         };
-
-        Result Set(Cost priced)
-        {
-            e.SetCost(priced);
-            return Result.Success();
-        }
     }
 
     /// <summary>The series a new event names by <paramref name="name"/>: the one series with that

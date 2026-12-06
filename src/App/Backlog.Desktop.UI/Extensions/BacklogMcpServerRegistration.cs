@@ -288,7 +288,7 @@ public static class BacklogMcpServerRegistration
             }
 
             // The Manager grant answers only a question a Claude session asked about itself
-            // (local ADR 0079 §3): a gate, a pairing or another context's question stays the person's.
+            // (local ADR 0080 §3): a gate, a pairing or another context's question stays the person's.
             if (string.Equals(name, McpManagerAccess.AnswerQuestion, StringComparison.Ordinal)
                 && !McpModAccess.Admits(request.User, name)
                 && McpManagerAccess.Admits(request.User, name)

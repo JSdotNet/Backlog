@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
 
 /// <summary>
-/// The agent limits in <c>backlog.db</c> (local ADR 0079 §4–§6): nothing set until the person
+/// The agent limits in <c>backlog.db</c> (local ADR 0080 §4–§6): nothing set until the person
 /// sets it, the budget and cap kept as set and cleared to none, the kill switch on with when and
 /// off again, a resume per repository whatever its case — all surviving a fresh store over the
 /// same file.

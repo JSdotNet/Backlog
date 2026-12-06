@@ -9,7 +9,6 @@ using Backlog.Modules.Sync.Features.PullNotifications;
 using Backlog.Modules.Sync.Features.PushNotifications;
 using Backlog.Modules.Sync.Features.RegisterPushInstallation;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 

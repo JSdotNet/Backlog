@@ -26,7 +26,7 @@ public sealed class NoteRecordingScreenTests
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.MeetingRecorder.Supported = false;
 
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         // Asked after the first render, as Dictate is. Record starts disabled, so the
         // assertion that counts is the one after the host has answered.
@@ -41,7 +41,7 @@ public sealed class NoteRecordingScreenTests
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
 
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         app.WaitForAssertion(() => Assert.False(app.Find("[data-testid='note-record']").HasAttribute("disabled")));
         var tools = app.Find("[data-testid='note-editor-tools']");
@@ -55,7 +55,7 @@ public sealed class NoteRecordingScreenTests
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
 
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         app.WaitForAssertion(() => Assert.False(app.Find("[data-testid='note-record']").HasAttribute("disabled")));
         Assert.Contains("note-page", app.Find("[data-testid='note-editor']").ClassList);
@@ -79,15 +79,14 @@ public sealed class NoteRecordingScreenTests
         Assert.Equal("Dictate", tools.QuerySelector("[data-testid='note-speech-toggle']")!.TextContent.Trim());
         Assert.Equal("Choose pictures", tools.QuerySelector("[data-testid='note-choose-pictures']")!.GetAttribute("aria-label"));
         Assert.Equal("Pictures", tools.QuerySelector("[data-testid='note-choose-pictures']")!.TextContent.Trim());
-        Assert.Equal("Choose files", tools.QuerySelector("[data-testid='note-choose-files']")!.GetAttribute("aria-label"));
-        Assert.Equal("Files", tools.QuerySelector("[data-testid='note-choose-files']")!.TextContent.Trim());
+        Assert.Null(tools.QuerySelector("[data-testid='note-choose-files']"));
     }
 
     [Fact]
     public void Recording_shows_the_bar_pause_turns_to_resume_and_stop_attaches_the_recording()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call));
         var app = OpenNote(host, call.Id);
         host.MeetingRecorder.Elapsed = TimeSpan.FromSeconds(83);
@@ -129,7 +128,7 @@ public sealed class NoteRecordingScreenTests
     public void Record_on_a_new_note_creates_the_note_first_and_records_into_it()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         PressRecord(app);
 
@@ -148,7 +147,7 @@ public sealed class NoteRecordingScreenTests
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.JSInterop.Setup<string?>("backlogAudio.open", _ => true).SetResult("blob:recording");
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         PressRecord(app);
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
@@ -173,7 +172,7 @@ public sealed class NoteRecordingScreenTests
     public void A_delivered_recording_keeps_its_tile_without_a_player()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
         PressRecord(app);
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
         app.Find("[data-testid='note-recording-stop']").Click();
@@ -182,7 +181,7 @@ public sealed class NoteRecordingScreenTests
 
         // Delivered: the service holds the bytes now, and the phone let its copy go.
         host.Service<TalkNoteFiles>().Release(Assert.Single(note.Attachments).Id);
-        host.Navigation.NavigateTo("notes");
+        host.Navigation.NavigateTo("inbox?kind=meetings");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
         host.Navigation.NavigateTo($"notes/{note.Id}");
 
@@ -197,7 +196,7 @@ public sealed class NoteRecordingScreenTests
         const string denied = "Microphone access was denied. Allow it for this site and try again.";
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.MeetingRecorder.StartAnswer = MeetingRecorderResult.Failed(denied);
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         PressRecord(app);
 
@@ -210,7 +209,7 @@ public sealed class NoteRecordingScreenTests
     public void Typing_while_recording_still_saves_and_the_recording_is_kept_beside_it()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         var tasks = new ScriptedTaskService(call);
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
         var app = OpenNote(host, call.Id);
@@ -238,14 +237,14 @@ public sealed class NoteRecordingScreenTests
     public void Leaving_the_note_keeps_the_recording_going_and_the_bar_is_back_on_return()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call));
         var app = OpenNote(host, call.Id);
 
         PressRecord(app);
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
 
-        host.Navigation.NavigateTo("notes");
+        host.Navigation.NavigateTo("inbox?kind=meetings");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
 
         var session = host.Service<NoteRecordingSession>();
@@ -264,7 +263,7 @@ public sealed class NoteRecordingScreenTests
     {
         const string full = "The recording could not be saved. The disk may be full.";
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call));
         var app = OpenNote(host, call.Id);
 
@@ -288,8 +287,8 @@ public sealed class NoteRecordingScreenTests
     public void While_one_note_records_record_is_disabled_on_every_other_note()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
-        var other = Note("Books to read", "Shape Up.", Now.AddHours(-2));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
+        var other = Meeting("Books to read", "Shape Up.", Now.AddHours(-2));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call, other));
         var app = OpenNote(host, call.Id);
 
@@ -311,14 +310,14 @@ public sealed class NoteRecordingScreenTests
     public async Task A_recording_that_ticks_after_the_page_is_gone_disturbs_nothing()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call));
         var app = OpenNote(host, call.Id);
 
         PressRecord(app);
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
 
-        host.Navigation.NavigateTo("notes");
+        host.Navigation.NavigateTo("inbox?kind=meetings");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
 
         // The disposed Note page and its bar both hear these; neither may draw.
@@ -337,14 +336,14 @@ public sealed class NoteRecordingScreenTests
     {
         const string full = "The recording could not be saved. The disk may be full.";
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call));
         var app = OpenNote(host, call.Id);
 
         PressRecord(app);
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-recording']")));
 
-        host.Navigation.NavigateTo("notes");
+        host.Navigation.NavigateTo("inbox?kind=meetings");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
 
         var session = host.Service<NoteRecordingSession>();
@@ -368,7 +367,7 @@ public sealed class NoteRecordingScreenTests
     public void A_phone_call_pauses_the_bar_and_says_why()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         using var host = ShellHost.Paired(clock: clock, tasks: new ScriptedTaskService(call));
         var app = OpenNote(host, call.Id);
 
@@ -390,7 +389,7 @@ public sealed class NoteRecordingScreenTests
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.FreeSpace.Available = 120L * 1024 * 1024;
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenNewMeeting(host);
 
         PressRecord(app);
 
@@ -404,7 +403,7 @@ public sealed class NoteRecordingScreenTests
     public async Task A_note_deleted_elsewhere_says_where_its_recording_went()
     {
         var clock = new FakeTimeProvider(Now);
-        var call = Note("Planning call", "Agenda.", Now.AddHours(-1));
+        var call = Meeting("Planning call", "Agenda.", Now.AddHours(-1));
         var tasks = new ScriptedTaskService(call);
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
         var app = OpenNote(host, call.Id);
@@ -431,17 +430,22 @@ public sealed class NoteRecordingScreenTests
         app.Find("[data-testid='note-record']").Click();
     }
 
-    private static IRenderedComponent<Routes> OpenEditor(ShellHost host, string route)
+    /// <summary>A new entry turned to Meeting on the type switch: Record is a meeting's
+    /// tool, and the switch starts no recording of its own, as ?kind=meeting does.</summary>
+    private static IRenderedComponent<Routes> OpenNewMeeting(ShellHost host)
     {
-        var app = host.Open(route);
+        var app = host.Open("notes/new");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-editor']")));
+        app.Find("[data-testid='note-type-meeting']").Click();
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-record']")));
+        Assert.Empty(host.MeetingRecorder.Started);
         return app;
     }
 
-    /// <summary>Opens a note the pull brought, the way a person reaches it: from the list.</summary>
+    /// <summary>Opens a meeting the pull brought, the way a person reaches it: from the list.</summary>
     private static IRenderedComponent<Routes> OpenNote(ShellHost host, Guid id)
     {
-        var app = host.Open("notes");
+        var app = host.Open("inbox?kind=meetings");
         app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='note-row']")));
 
         host.Navigation.NavigateTo($"notes/{id}");
@@ -449,6 +453,7 @@ public sealed class NoteRecordingScreenTests
         return app;
     }
 
-    private static TaskChange Note(string title, string body, DateTimeOffset at) =>
-        NoteViewProjection.NewNote(Guid.CreateVersion7(), title, body, [], at);
+    /// <summary>A meeting the pull brought: Record is a meeting's tool.</summary>
+    private static TaskChange Meeting(string title, string body, DateTimeOffset at) =>
+        NoteViewProjection.NewNote(Guid.CreateVersion7(), title, body, [], at, NoteFold.MeetingKind);
 }

@@ -3,7 +3,6 @@ using System.Runtime.ExceptionServices;
 
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Tests;
 

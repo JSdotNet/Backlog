@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Infrastructure.Claude.Transcripts;
 using Backlog.Modules.Sessions.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters;
 
@@ -38,6 +41,21 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </summary>
 internal sealed class ClaudeSessionReader
 {
+    /// <summary>
+    /// Within one reading, when several records describe one session, the one the agent wrote
+    /// most recently describes it (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// local ADR 0079). The effect is the most recently written live file speaking for its
+    /// session; <c>ClaudeTranscripts.Newest()</c> keeps the same rule for transcripts.
+    /// </summary>
+    internal static readonly Effect TheLatestRecordDescribesTheSession =
+        Rule.Effect("sessions.session-log.the-latest-record-describes-the-session");
+
+    /// <summary>A list reading describes every Claude session the desktop app holds open,
+    /// however far down the newest sessions it sits. The effect is the open transcripts set
+    /// apart before the room the limit leaves is worked out, in <see cref="ReadAsync"/>.</summary>
+    internal static readonly Effect AnOpenSessionIsNeverDroppedByTheSessionLimit =
+        Rule.Effect("sessions.session-log.an-open-session-is-never-dropped-by-the-session-limit");
+
     /// <summary>What a transcript that was not opened is taken to state: nothing.</summary>
     private static readonly TranscriptFacts Unread = new(string.Empty, null, null);
 
@@ -136,11 +154,16 @@ internal sealed class ClaudeSessionReader
         // and the desktop app keeps sessions there for weeks after they stop being among
         // the newest hundred. They are read beside the cap rather than inside it, so the
         // room is computed over the rest and the newest hundred stay the newest hundred.
-        var exempt = query.IsNewest
-            ? history.Where(transcript => desktop.IsOpen(Path.GetFileNameWithoutExtension(transcript.Name))).ToList()
-            : [];
+        var open = new StrongBox<List<FileInfo>>([]);
+        if (query.IsNewest)
+        {
+            AnOpenSessionIsNeverDroppedByTheSessionLimit.Apply(open, (history, desktop), static (exempt, read) =>
+                exempt.Value = [.. read.history.Where(transcript => read.desktop.IsOpen(Path.GetFileNameWithoutExtension(transcript.Name)))]);
+        }
+
+        var exempt = open.Value!;
         var capped = history.Except(exempt).OrderByDescending(file => file.LastWriteTimeUtc).ToList();
-        var room = query.IsNewest ? Math.Max(0, AgentSessionLimits.PerAgent - live.Count) : capped.Count;
+        var room = query.CapOf(Math.Max(0, AgentSessionLimits.PerAgent - live.Count)) ?? capped.Count;
 
         // The open sessions older than the newest one the cap dropped: the ones listed
         // only because they are open. Any open session newer than that is among the
@@ -274,7 +297,9 @@ internal sealed class ClaudeSessionReader
 
         if (!folder.Exists) return sessions;
 
-        foreach (var file in folder.EnumerateFiles("*.json"))
+        // In name order, so which of two files claiming one session is met first does not
+        // depend on the directory walk.
+        foreach (var file in folder.EnumerateFiles("*.json").OrderBy(file => file.Name, StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -315,7 +340,18 @@ internal sealed class ClaudeSessionReader
         // actually running.
         return [.. sessions
             .GroupBy(session => session.Id, StringComparer.OrdinalIgnoreCase)
-            .Select(duplicates => duplicates.MaxBy(session => session.LastActivityAt)!)];
+            .Select(Latest)];
+    }
+
+    /// <summary>The one of a session's live files that speaks for it: the most recently
+    /// written, where the rule holds.</summary>
+    private static AgentSession Latest(IEnumerable<AgentSession> duplicates)
+    {
+        var claims = duplicates.ToList();
+        var latest = new StrongBox<AgentSession>(claims[0]);
+        TheLatestRecordDescribesTheSession.Apply(latest, claims, static (speaks, all) => speaks.Value = all.MaxBy(session => session.LastActivityAt)!);
+
+        return latest.Value!;
     }
 
     /// <summary>

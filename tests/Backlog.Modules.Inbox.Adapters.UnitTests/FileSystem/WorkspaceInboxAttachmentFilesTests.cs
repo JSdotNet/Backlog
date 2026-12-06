@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 
 using Backlog.Modules.Inbox.Adapters.FileSystem;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem;
 

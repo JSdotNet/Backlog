@@ -162,10 +162,10 @@ public sealed record SessionRequestMarkPayload(string Outcome, bool Marked, stri
 /// <param name="Paused">Whether the person has paused the queue. While it is, every claim
 /// is refused and the wait route hands out no request, so a dispatcher ends its turn.</param>
 /// <param name="State">The state the list was narrowed to, or null for every request.</param>
-/// <param name="KillSwitch">Whether the kill switch is on (local ADR 0079 §6): every claim is
+/// <param name="KillSwitch">Whether the kill switch is on (local ADR 0080 §6): every claim is
 /// refused until the person clears it.</param>
 /// <param name="PausedRepositories">The repositories paused after three failed sessions in a
-/// row (local ADR 0079 §5): a claim of one of their requests is refused until the person
+/// row (local ADR 0080 §5): a claim of one of their requests is refused until the person
 /// resumes it. Empty when none is, or the host reads no limits.</param>
 public sealed record SessionRequestsPayload(
     bool Paused,

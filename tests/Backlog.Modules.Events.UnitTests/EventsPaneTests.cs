@@ -1,5 +1,4 @@
 using Backlog.Modules.Events.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -29,7 +28,7 @@ public sealed class EventsPaneTests : EventsPaneFixture
     {
         var added = await Pane.AddAsync("  ", cancellationToken: Token);
 
-        Assert.Equal("knowledge_event.title_missing", Assert.IsType<Error>(added.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(added.Value).Code);
         Assert.Empty(await Pane.ListAsync(Token));
         Assert.Equal(0, Store.Saves);
     }

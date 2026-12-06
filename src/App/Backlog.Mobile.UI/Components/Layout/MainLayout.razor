@@ -36,7 +36,7 @@
     There is no Notes tab: notes and meetings are listed in the Inbox
     (.devbook/design/interaction-guidelines.md#phone-inbox).
 
-    The Stand-up tab sits after Journal, and Notifications when that shows, once a desktop has sent the
+    The Stand-up tab sits after Inbox, and Notifications when that shows, once a desktop has sent the
     stand-up, which the phone reads as holding a stand-up context
     (GoalsViewProjection.HoldsStandUp).
     The layout pulls Goals once it is drawn, again when the app comes back to
@@ -57,14 +57,15 @@
     action is the way back a phone has: pairing again, through the status line's
     own forget dialog, which says what becomes of anything still waiting.
 
-    The Journal tab follows Inbox on every paired phone and opens on today's journal
-    (.devbook/domain/inbox/features.md#journal-on-the-phone).
+    There is no Journal tab either: today's journal is written and read at the top of
+    the Inbox, and the old journal addresses open the Inbox (JournalRedirect).
 
-    The Notifications tab follows Journal once the phone holds a notification
+    The Notifications tab follows Inbox once the phone holds a notification
     (NotificationViewProjection.HoldsAny): a desktop pushes them only with its
     notifications feature on, so a phone whose desktops have it off never shows
-    the tab. It is icon-only - the bell, with the word as its hidden name and
-    tooltip - because "Notifications" fits no column of a bar of more than four.
+    the tab. It is icon-only - the bell, drawn larger than its siblings' glyphs, with
+    the word as its hidden name and tooltip - because "Notifications" fits no column
+    of a bar of five.
     The layout pulls the notification feed with Goals — once drawn, on every
     return to the front and on a new pairing — so a question reaches the phone,
     and the tab appears, on whichever tab it is (local ADR 0039;
@@ -76,7 +77,7 @@
     that launched the app before anything was drawn. A tap on the Capture shortcut of the
     launcher icon (CaptureOpenRequests) is followed the same way, to the capture sheet over
     the Inbox, and a tap on the Journal widget of the home screen (JournalComposeRequests)
-    to the Journal tab on today with its composer focused
+    to the Inbox with its journal field focused
     (.devbook/domain/inbox/features.md#journal-widget).
 
     The Events tab sits last, after Stand-up, once the phone holds a knowledge
@@ -140,34 +141,30 @@
     // Every tab leads with a glyph, or none would: a bar where one tab has a
     // picture and the rest do not reads as that one being different. The glyphs
     // are drawn at icon-md and hidden from assistive technology, so each tab's
-    // name stays its word, Notifications' too, though only its glyph shows
+    // name stays its word, Notifications' too, though only its glyph shows - at
+    // icon-lg, since no word sits under it (components.css, .tab-bar__tab--icon)
     // (.devbook/design/interaction-guidelines.md#phone-tab-bar).
     private static readonly RenderFragment TodayGlyph = @<SunIcon Size="20" />;
     private static readonly RenderFragment InboxGlyph = @<InboxIcon Size="20" />;
-    private static readonly RenderFragment JournalGlyph = @<ScrollTextIcon Size="20" />;
     private static readonly RenderFragment StandUpGlyph = @<TargetIcon Size="20" />;
-    private static readonly RenderFragment NotificationsGlyph = @<BellIcon Size="20" />;
+    private static readonly RenderFragment NotificationsGlyph = @<BellIcon Size="32" />;
     private static readonly RenderFragment EventsGlyph = @<CalendarIcon Size="20" />;
 
     private static readonly NavItem NotificationsTab = new("notifications", "Notifications", Icon: NotificationsGlyph, IconOnly: true);
     private static readonly NavItem EventsTab = new("events", "Events", Icon: EventsGlyph);
 
-    // No Notes tab: notes and meetings are listed in the Inbox
-    // (.devbook/design/interaction-guidelines.md#phone-inbox). The Journal tab follows
-    // Inbox on every phone: a line is jotted there, and it opens on today
-    // (.devbook/domain/inbox/features.md#journal-on-the-phone).
+    // No Notes tab and no Journal tab: notes, meetings and today's journal are all
+    // in the Inbox (.devbook/design/interaction-guidelines.md#phone-inbox).
     private static readonly IReadOnlyList<NavItem> TabsWithoutStandUp =
     [
         new("", "Today", Match: true, Icon: TodayGlyph),
-        new("inbox", "Inbox", Icon: InboxGlyph),
-        new("journal", "Journal", Icon: JournalGlyph)
+        new("inbox", "Inbox", Icon: InboxGlyph)
     ];
 
     private static readonly IReadOnlyList<NavItem> TabsWithStandUp =
     [
         new("", "Today", Match: true, Icon: TodayGlyph),
         new("inbox", "Inbox", Icon: InboxGlyph),
-        new("journal", "Journal", Icon: JournalGlyph),
         new("standup", "Stand-up", Icon: StandUpGlyph)
     ];
 
@@ -193,10 +190,10 @@
             // Last: after the stand-up, events are what a person looks ahead to.
             if (EventView.IsOffered) tabs = [.. tabs, EventsTab];
 
-            // After Inbox and Journal: what reached the phone, and a question waiting is
-            // the tab a person comes back for. The bar holds six at most: Today, Inbox,
-            // Journal, Notifications, Stand-up and Events.
-            return Notifications.HoldsAny ? [.. tabs.Take(3), NotificationsTab, .. tabs.Skip(3)] : tabs;
+            // After Inbox: what reached the phone, and a question waiting is the tab a
+            // person comes back for. The bar holds five at most: Today, Inbox,
+            // Notifications, Stand-up and Events.
+            return Notifications.HoldsAny ? [.. tabs.Take(2), NotificationsTab, .. tabs.Skip(2)] : tabs;
         }
     }
 
@@ -252,7 +249,7 @@
     private void OnCaptureRequested() => _ = InvokeAsync(() => Navigation.NavigateTo("capture?from=inbox"));
 
     // Raised on the platform's main thread by the Android head.
-    private void OnJournalComposeRequested() => _ = InvokeAsync(() => Navigation.NavigateTo(Backlog.Mobile.UI.Components.Pages.Journal.ComposeHref));
+    private void OnJournalComposeRequested() => _ = InvokeAsync(() => Navigation.NavigateTo(Backlog.Mobile.UI.Components.Pages.Inbox.ComposeHref));
 
     /// <summary>
     /// Started after the first render rather than on initialisation: the browser

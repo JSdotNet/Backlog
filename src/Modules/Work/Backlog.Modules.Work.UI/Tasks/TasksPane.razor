@@ -5348,12 +5348,12 @@
                        Calendar's blocks, edited here too. The entry's own field, so it
                        waits for the first save as the Devbook references do. *@
                     <TaskActionGroup Label="Planned hours" TestId="entry-planned-hours">
-                        <PlannedHoursEditor @key="row.Key"
-                                            Blocks="@PlannedHoursOf(row)"
-                                            DefaultDay="@Today"
-                                            Error="@row.PlannedHoursError"
-                                            OnChanged="change => State.SetPlannedHoursAsync(row, change.On, change.Hours)"
-                                            TestId="entry-planned-hours-editor" />
+                        <PlannedHoursField @key="row.Key"
+                                           Blocks="@PlannedHoursOf(row)"
+                                           DefaultDay="@Today"
+                                           RowError="@row.PlannedHoursError"
+                                           Save="(on, hours) => State.SetPlannedHoursAsync(row, on, hours)"
+                                           TestId="entry-planned-hours-editor" />
                     </TaskActionGroup>
                 }
             </Trailing>
@@ -7156,7 +7156,8 @@
                                     <IntegrationLink Link="@branchLink"
                                                      ShowTitle="false"
                                                      AriaLabel="@branchLink.Title"
-                                                     CssClass="entry-doc__work-link"
+                                                     StateAsInk="true"
+                                                     CssClass="plan-sections__pull"
                                                      TestId="plan-expanded-pull-request"
                                                      StateTestId="plan-expanded-pull-request-state"
                                                      ChecksTestId="plan-expanded-pull-request-checks"
@@ -7516,6 +7517,12 @@
             {
                 @RenderPlanRowPullRequests(entry.Row)
             }
+            else
+            {
+                @* The pull request column's room, kept on a row without one, so every
+                   row's Done badge stands at the same place. *@
+                <span class="plan-sections__work" aria-hidden="true"></span>
+            }
             @if (section == PlanSection.Now && entry.Row.SessionLinks.Count > 0 && OnOpenSession.HasDelegate)
             {
                 var link = entry.Row.SessionLinks[^1];
@@ -7549,7 +7556,8 @@
             <IntegrationLink Link="@latestLink"
                              ShowTitle="false"
                              AriaLabel="@latestLink.Title"
-                             CssClass="entry-doc__work-link"
+                             StateAsInk="true"
+                             CssClass="plan-sections__pull"
                              TestId="@testId"
                              StateTestId="@($"{testId}-state")"
                              ChecksTestId="@($"{testId}-checks")"
@@ -7564,19 +7572,19 @@
         </span>;
     }
 
-    /// <summary>A plan row's or wave card's pull request as the row link draws it, with
-    /// its state as the link's chip — Open, Draft, Merged or Closed — once a read said it:
-    /// a plan row has no issue badge beside it saying where the work stands. The chip is
-    /// the state's one carrier: the link keeps the plain ink rather than
-    /// <see cref="WorkLinkClass"/>'s state and verdict tones, and the verdict's words
-    /// still lead its tooltip.</summary>
+    /// <summary>A plan row's or wave card's pull request as one badge, its state — Open,
+    /// Draft, Merged or Closed — once a read said it, drawn as the badge's own tone
+    /// (<see cref="IntegrationLink.StateAsInk"/>) rather than as a chip beside it: a plan
+    /// row has no issue badge saying where the work stands, and one pill per row keeps the
+    /// column narrow enough to line up. The state's word rides in the tooltip, the
+    /// accessible name and an sr-only span, so the tone is never its only carrier.</summary>
     private IntegrationLinkRef PlanPullRequestLink(EntryRow row, EntryPullRequestLink pr) =>
         row.PullRequestStates.TryGetValue(pr, out var state)
             ? Link(row, pr) with { ArtifactState = ArtifactStateOf(state) }
             : Link(row, pr);
 
     /// <summary>The plan branch's own pull request as the heading draws it: the plan
-    /// row's link, chip and checks marks, over what <see cref="IBranchPullRequests"/>
+    /// row's state-toned badge and checks marks, over what <see cref="IBranchPullRequests"/>
     /// found. Its checks show only while it is open or a draft, as a row's do.</summary>
     private IntegrationLinkRef PlanBranchPullRequestLink(BranchPullRequest found)
     {

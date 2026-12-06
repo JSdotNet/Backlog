@@ -33,7 +33,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(TimeSpan.FromSeconds(50), SessionRequestWaitEndpoint.Hold);
     }
 
-    /// <summary>Backlog's limits (local ADR 0079 §5): a request in a paused repository is not
+    /// <summary>Backlog's limits (local ADR 0080 §5): a request in a paused repository is not
     /// handed out, and the next one in queue order that nothing holds is.</summary>
     [Fact]
     public async Task A_request_the_limits_hold_is_passed_over_for_the_next_one_they_do_not()
@@ -51,7 +51,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(other.Id, json.RootElement.GetProperty("id").GetGuid());
     }
 
-    /// <summary>The kill switch (local ADR 0079 §6) holds every request: the call is held and
+    /// <summary>The kill switch (local ADR 0080 §6) holds every request: the call is held and
     /// answered <c>204</c>, so a dispatcher is never sent to a claim that would be refused.</summary>
     [Fact]
     public async Task Nothing_is_handed_out_while_the_kill_switch_is_on()
@@ -66,7 +66,7 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
     }
 
-    /// <summary>Limits that cannot be read hand out nothing (local ADR 0079 §6): the kill switch
+    /// <summary>Limits that cannot be read hand out nothing (local ADR 0080 §6): the kill switch
     /// is among them, so the wait fails closed and keeps the failure for the log.</summary>
     [Fact]
     public async Task Nothing_is_handed_out_while_the_limits_cannot_be_read()
@@ -82,7 +82,7 @@ public class SessionRequestWaitEndpointTests
         Assert.NotNull(reply.Failure);
     }
 
-    /// <summary>The kill switch stops deliveries too (local ADR 0079 §6: the agents deliver nothing).</summary>
+    /// <summary>The kill switch stops deliveries too (local ADR 0080 §6: the agents deliver nothing).</summary>
     [Fact]
     public async Task No_answer_delivery_is_handed_out_while_the_kill_switch_is_on()
     {

@@ -19,13 +19,14 @@ related: [.devbook/domain/work/domain.md#plan-sequencing]
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.OverlappingDatesAcrossADependency_AreReportedNotRefused, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ReschedulingDoesNotDragTheDependentWorkAlong, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanEditingTests.EditingDatesIntoAContradiction_IsAllowedAndReported]
+rule: work.plan-sequencing.a-contradiction-is-reported-never-corrected
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Work_opening_before_what_it_waits_on_closes_is_accepted_and_reported, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.OverlappingDatesAcrossADependency_AreReportedNotRefused, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ReschedulingDoesNotDragTheDependentWorkAlong, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanEditingTests.EditingDatesIntoAContradiction_IsAllowedAndReported]
 ```
 
 A change that makes work open on or before the close of what it waits on is accepted, and the contradiction is reported, never refused or repaired.
 A plan may be temporarily wrong, because that is how a person finds out a date does not fit.
 
-Enforced at: `PlanSequencing.Contradictions()`, a pure query over the nodes; `AddDependency()`, `Reschedule()` and `UpdateItem()` accept the change that makes one
+Enforced at: `PlanSequencing.AContradictionIsReportedNeverCorrected` (`work.plan-sequencing.a-contradiction-is-reported-never-corrected`), in `PlanSequencing.Contradictions()`, a pure query over the nodes; `AddDependency()`, `Reschedule()` and `UpdateItem()` accept the change that makes one
 
 ## Roadmap Item Gathering
 
@@ -51,24 +52,26 @@ Enforced at: `RoadmapItemRollupDto.TotalEffort`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoTotalsTests.Null_ContributesNothing_ButRaisesTheUnestimatedCount
+rule: work.roadmap-item-gathering.no-estimate-is-invented
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.Unestimated_work_adds_nothing_to_the_total_and_is_counted_as_unestimated, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoTotalsTests.Null_ContributesNothing_ButRaisesTheUnestimatedCount]
 ```
 
 Gathered work that registered no estimate adds nothing to the total, and is counted as unestimated instead.
 
-Enforced at: `RoadmapItemRollupDto.UnestimatedCount`
+Enforced at: `RoadmapItemRollupDto.NoEstimateIsInvented` (`work.roadmap-item-gathering.no-estimate-is-invented`), in `RoadmapItemRollupDto.UnestimatedCount`, `EstimatedCount` and `TotalEffort`
 
 ### Invariant: Something reached both ways is counted once
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.TheSameThingReachedBothWays_isCountedOnce_andWearsBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.Keys_compareCaseInsensitively_soOneThingIsNotTwo, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntryBothLinkedAndTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AChapterBothReferencedAndRoadmapTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderBrainTests.GatheringByTag_ReachesEveryNoteNamingTheTag_CaseInsensitively_OnceEach]
+rule: work.roadmap-item-gathering.something-reached-both-ways-is-counted-once
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.Something_reached_by_name_and_by_tag_is_gathered_once_and_wears_both, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.TheSameThingReachedBothWays_isCountedOnce_andWearsBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupMergeTests.Keys_compareCaseInsensitively_soOneThingIsNotTwo, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntryBothLinkedAndTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AChapterBothReferencedAndRoadmapTagged_IsCountedOnce_WearingBoth, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderBrainTests.GatheringByTag_ReachesEveryNoteNamingTheTag_CaseInsensitively_OnceEach]
 ```
 
 A task, chapter or Brain note an item reaches both by name and by tag appears once in what it gathers, marked as reached both ways.
 A person deciding whether a link is safe to remove needs to see that the tag still holds the work.
 
-Enforced at: `RoadmapRollup.Merge()`, keyed without regard to case; `RoadmapItemRollupBuilder` reads each entry once and marks it reached both ways
+Enforced at: `RoadmapRollup.SomethingReachedBothWaysIsCountedOnce` (`work.roadmap-item-gathering.something-reached-both-ways-is-counted-once`), in `RoadmapRollup.Merge()`, keyed without regard to case; `RoadmapItemRollupBuilder` reads each entry once and marks it reached both ways
 
 ### Invariant: A plan tag matches with or without its sigil
 
@@ -86,25 +89,27 @@ Enforced at: `RoadmapItemRollupBuilder.CarriesPlanTag()`, which lifts only a lea
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.SomethingThatRegisteredNoProgress_IsNotDone, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AKnowledgeChapter_RegistersNoProgress]
+rule: work.roadmap-item-gathering.unknown-progress-is-never-finished
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.Something_that_registered_no_progress_is_not_done, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupDtoProgressTests.SomethingThatRegisteredNoProgress_IsNotDone, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AKnowledgeChapter_RegistersNoProgress]
 ```
 
 A gathered thing that registered no progress, as a devbook chapter does, carries none and never reads as done.
 Progress has four states, and unknown is not a fifth.
 
-Enforced at: `RoadmapGatheredLink.IsDone`, true only for `RoadmapProgress.Done`
+Enforced at: `RoadmapGatheredLink.UnknownProgressIsNeverFinished` (`work.roadmap-item-gathering.unknown-progress-is-never-finished`), in `RoadmapGatheredLink.IsDone`, true only for `RoadmapProgress.Done`
 
 ### Invariant: A wait on work the item did not gather is dropped
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.ADependencyOnSomethingTheItemDidNotGather_IsNotCarried, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.ADependencyOnSomethingAbsent_OrdersNothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupWaveTests.AWaitOnSomethingNotGathered_CountsAsNothing]
+rule: work.roadmap-item-gathering.a-wait-on-work-the-item-did-not-gather-is-dropped
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.A_dependency_on_something_the_item_did_not_gather_is_not_carried, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.ADependencyOnSomethingTheItemDidNotGather_IsNotCarried, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.ADependencyOnSomethingAbsent_OrdersNothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupWaveTests.AWaitOnSomethingNotGathered_CountsAsNothing]
 ```
 
 A gathered thing carries as its dependencies only the other things this same item gathered.
 A wait on work outside the item still blocks that work, but it is not an edge between two things the item can draw.
 
-Enforced at: `RoadmapItemRollupBuilder.GatheredDependencies()`; `RoadmapRollup.InDependencyOrder()` ignores a key that is not in the list
+Enforced at: `RoadmapItemRollupBuilder.AWaitOnWorkTheItemDidNotGatherIsDropped` (`work.roadmap-item-gathering.a-wait-on-work-the-item-did-not-gather-is-dropped`), in `RoadmapItemRollupBuilder.GatheredDependencies()`; `RoadmapRollup.InDependencyOrder()` ignores a key that is not in the list
 
 ### Invariant: Finished effort counts registered estimates only
 
@@ -122,35 +127,38 @@ Enforced at: `RoadmapItemRollupDto.DoneEffort` and `RoadmapItemRollupDto.DoneCou
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntrysOwnDates_WinOverItsSessions
+rule: work.roadmap-item-gathering.an-entrys-own-dates-win-over-its-sessions
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.A_start_the_entry_recorded_wins_over_its_sessions, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnEntrysOwnDates_WinOverItsSessions]
 ```
 
 A gathered entry's start and end come from the dates the task recorded on it, and a linked AI session supplies only a date the entry lacks.
 
-Enforced at: `RoadmapItemRollupBuilder.Dates()`
+Enforced at: `RoadmapItemRollupBuilder.AnEntrysOwnDatesWinOverItsSessions` (`work.roadmap-item-gathering.an-entrys-own-dates-win-over-its-sessions`), in `RoadmapItemRollupBuilder.Dates()`
 
 ### Invariant: A session never ends open work
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnUndatedEntry_WithLinkedSessions_StartsWithTheFirstSession, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.NeedsSessionDates_OnlyForAnEntryWithSessionsAndAMissingDate]
+rule: work.roadmap-item-gathering.a-session-never-ends-open-work
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.A_session_that_ended_does_not_end_open_work, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.AnUndatedEntry_WithLinkedSessions_StartsWithTheFirstSession, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemRollupBuilderTests.NeedsSessionDates_OnlyForAnEntryWithSessionsAndAMissingDate]
 ```
 
 A linked session dates the end of an entry only when the entry's work is over.
 A session ending says nothing about open work being finished.
 
-Enforced at: `RoadmapItemRollupBuilder.Dates()` and `NeedsSessionDates()`
+Enforced at: `RoadmapItemRollupBuilder.ASessionNeverEndsOpenWork` (`work.roadmap-item-gathering.a-session-never-ends-open-work`), in `RoadmapItemRollupBuilder.Dates()`; `NeedsSessionDates()` asks for a session's dates only for an entry missing one
 
 ### Invariant: Nothing is placed before what it waits on
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.AStepComesAfterTheOneItWaitsOn_WhateverOrderItArrivedIn, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.AChain_ComesOutInChainOrder, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.EveryStepComesBackExactlyOnce]
+rule: work.roadmap-item-gathering.nothing-is-placed-before-what-it-waits-on
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.A_step_comes_after_the_one_it_waits_on_whatever_order_it_arrived_in, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.AStepComesAfterTheOneItWaitsOn_WhateverOrderItArrivedIn, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.AChain_ComesOutInChainOrder, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapRollupOrderTests.EveryStepComesBackExactlyOnce]
 ```
 
 In the order of an item's steps, every step comes after each gathered step it waits on.
 
-Enforced at: `RoadmapRollup.InDependencyOrder()`
+Enforced at: `RoadmapRollup.NothingIsPlacedBeforeWhatItWaitsOn` (`work.roadmap-item-gathering.nothing-is-placed-before-what-it-waits-on`), in `RoadmapRollup.InDependencyOrder()`
 
 ### Invariant: Steps equally free keep the order they were gathered in
 
@@ -247,12 +255,13 @@ Enforced at: `RoadmapPlan.PutPlanOnMyDay()`
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PutPlanOnMyDayTests.A_shared_tag_is_one_plan_so_every_item_carrying_it_takes_the_date
+rule: work.plan.every-item-carrying-the-tag-takes-the-date
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Putting_a_plan_on_my_day_dates_every_item_that_carries_its_tag, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PutPlanOnMyDayTests.A_shared_tag_is_one_plan_so_every_item_carrying_it_takes_the_date]
 ```
 
 Putting a plan on My Day dates every Roadmap Item that carries its tag, because a shared tag is one plan.
 
-Enforced at: `RoadmapPlan.PutPlanOnMyDay()`
+Enforced at: `RoadmapPlanRules.EveryItemCarryingTheTagTakesTheDate` (`work.plan.every-item-carrying-the-tag-takes-the-date`), in `RoadmapPlan.PutPlanOnMyDay()`
 
 ## Iteration
 
@@ -269,48 +278,58 @@ related: [.devbook/domain/work/domain.md#shared-value-objects, .devbook/domain/w
 
 ```meta
 type: invariant
+rule: work.iteration.one-of-four-lengths
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.A_length_that_is_none_of_the_four_is_refused]
 ```
 
-An iteration's length is Day, Week, Two weeks or Month (`work.length_not_allowed`).
+An iteration's length is Day, Week, Two weeks or Month; a window of any other length is refused.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.OneOfFourLengths` (`work.iteration.one-of-four-lengths`), in `Iterations.Current()` and the step behind `Previous()` and `Following()`, which throw an `ArgumentOutOfRangeException` naming the rule: an undefined length is a caller's bug
 
 ### Invariant: A week runs Monday to Friday
 
 ```meta
 type: invariant
+rule: work.iteration.week-runs-monday-to-friday
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.A_Saturday_reads_the_Monday_to_Friday_after_it_as_next, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Week_on_a_Saturday_reads_the_week_before_and_the_week_after, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Week_on_a_Wednesday_reads_its_own_week_as_next]
 ```
 
 A Week window starts on a Monday and ends on the Friday after it.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.WeekRunsMondayToFriday` (`work.iteration.week-runs-monday-to-friday`), in `Iterations.Current()`
 
 ### Invariant: Two-week windows keep to their start
 
 ```meta
 type: invariant
+rule: work.iteration.two-weeks-keep-to-their-start
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.Two_weeks_count_whole_fortnights_from_a_midweek_start, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Two_weeks_keep_to_the_start_date, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Two_weeks_count_back_from_a_start_after_today, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Two_weeks_without_a_start_count_from_the_Monday_of_this_week]
 ```
 
-A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; without a start there is no such window (`work.two_weeks_without_start`).
+A Two weeks window starts on the two-week start or a whole number of fourteen days from it, and lasts fourteen days; until a start is chosen it counts from the Monday of the current week.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.TwoWeeksKeepToTheirStart` (`work.iteration.two-weeks-keep-to-their-start`), in `Iterations.Current()`
 
 ### Invariant: A month is a calendar month
 
 ```meta
 type: invariant
+rule: work.iteration.month-is-a-calendar-month
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.A_day_mid_month_reads_its_calendar_month, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Month_reads_the_calendar_month, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Month_in_January_reads_December_of_the_year_before_as_last]
 ```
 
 A Month window starts on the first day of a calendar month and ends on its last day.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.MonthIsACalendarMonth` (`work.iteration.month-is-a-calendar-month`), in `Iterations.Current()`
 
 ### Invariant: Last comes just before next
 
 ```meta
 type: invariant
+rule: work.iteration.last-comes-just-before-next
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.IterationRuleProofs.Last_is_the_week_directly_before_next, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Day_on_a_Monday_reads_the_Friday_before_and_the_Monday, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Day_steps_over_a_blocked_date, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.Following_steps_one_window_forward, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.IterationsTests.History_reads_four_windows_ending_with_last_oldest_first]
 ```
 
 The last window is the window of the same length directly before the next window, and no window of that length lies between them.
 
-Enforced at: `Iteration`
+Enforced at: `IterationRules.LastComesJustBeforeNext` (`work.iteration.last-comes-just-before-next`), in `Iterations.Previous()` and `Iterations.Following()`

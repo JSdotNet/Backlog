@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// What the person set for the agents that orchestrate sessions on this machine (local ADR
-/// 0079 §4–§6): the daily token budget, the per-item cap, the kill switch, and when they last
+/// 0080 §4–§6): the daily token budget, the per-item cap, the kill switch, and when they last
 /// resumed each repository a failure pause held. One row for the machine; nothing replicates it.
 /// </summary>
 /// <param name="DailyBudgetTokens">The tokens the day's sessions may spend before no session
@@ -28,7 +28,7 @@ public sealed record AgentLimitSettings(
         new(null, null, false, null, new Dictionary<string, DateTimeOffset>(StringComparer.OrdinalIgnoreCase));
 }
 
-/// <summary>What came of one dispatched session, as the failure pause counts it (local ADR 0079 §5).</summary>
+/// <summary>What came of one dispatched session, as the failure pause counts it (local ADR 0080 §5).</summary>
 public enum DispatchedSessionOutcome
 {
     /// <summary>Not over yet, or nothing tells: counts neither way.</summary>
@@ -45,7 +45,7 @@ public enum DispatchedSessionOutcome
     Cancelled
 }
 
-/// <summary>A repository the failure pause holds (local ADR 0079 §5).</summary>
+/// <summary>A repository the failure pause holds (local ADR 0080 §5).</summary>
 /// <param name="Repository">The repository, as <c>owner/name</c>.</param>
 /// <param name="FailuresInRow">The dispatched sessions that failed in a row; at least
 /// <see cref="AgentLimits.FailuresToPause"/>.</param>
@@ -53,7 +53,7 @@ public enum DispatchedSessionOutcome
 public sealed record PausedRepository(string Repository, int FailuresInRow, DateTimeOffset Since) : IValueObject;
 
 /// <summary>
-/// Backlog's limits as they stand (local ADR 0079 §4–§6,
+/// Backlog's limits as they stand (local ADR 0080 §4–§6,
 /// <c>.devbook/domain/sessions/domain.md#agent-limits</c>): the budget beside the day's spend,
 /// the cap beside each entry's spend, the kill switch and the paused repositories. A spend
 /// nothing recorded is null and holds nothing back.
@@ -122,7 +122,7 @@ public sealed record AgentLimitsReading(
 }
 
 /// <summary>
-/// The rules of Backlog's limits (local ADR 0079 §4–§6), as pure functions of the runs, the
+/// The rules of Backlog's limits (local ADR 0080 §4–§6), as pure functions of the runs, the
 /// sessions, the requests and the clock.
 /// </summary>
 public static class AgentLimits
@@ -256,7 +256,7 @@ public static class AgentLimits
     }
 
     /// <summary>
-    /// The repositories the failure pause holds (local ADR 0079 §5): per repository, the
+    /// The repositories the failure pause holds (local ADR 0080 §5): per repository, the
     /// dispatched requests — Started or Linked, with a session — requested after the person
     /// last resumed it, oldest first; the failures since the last one that landed, an
     /// undecided or cancelled one passed over; paused at <see cref="FailuresToPause"/>.
@@ -341,7 +341,7 @@ public static class AgentLimits
 }
 
 /// <summary>
-/// PORT — what the person set for the orchestrating agents (local ADR 0079 §4–§6): one row on
+/// PORT — what the person set for the orchestrating agents (local ADR 0080 §4–§6): one row on
 /// this machine. Only the person writes it, in the app's Settings or through a herdr mod under
 /// the Herdr mods grant; no dispatcher tool does.
 /// </summary>

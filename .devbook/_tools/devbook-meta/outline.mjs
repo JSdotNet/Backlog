@@ -350,7 +350,7 @@ async function readDirectory(repoRoot, relDir, problems) {
 
 /**
  * Build the serializable outline document for one scope, following the
- * derived-artifacts convention.
+ * `_meta/` layout.
  *
  * `folders` is the set of devbook folders this repository actually adopts.
  */
@@ -392,7 +392,7 @@ export async function buildOutlineDocument(repoRoot, scope = REPO_SCOPE, folders
     };
 }
 
-/** Repo-relative output path for a scope, per the derived-artifacts convention. */
+/** Repo-relative output path for a scope, per the `_meta/` layout. */
 export function outlinePathFor(scope) {
     return scope === REPO_SCOPE ? `${DEVBOOK_ROOT}/_meta/index.json` : `${scope}/_meta/index.json`;
 }

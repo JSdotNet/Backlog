@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// build.mjs — devbook's checker; a layered plugin's refresh runs it with --write.
+// build.mjs — devbook's checker; --write is for a reader outside the marketplace.
 //
 //   node .devbook/_tools/devbook-meta/build.mjs           # check every adopted scope, write nothing
 //   node .devbook/_tools/devbook-meta/build.mjs --check   # the same, spelled out; CI runs this,
@@ -9,11 +9,10 @@
 //   node .devbook/_tools/devbook-meta/build.mjs --scope tech     # .tech and .devbook/tech spell the same scope
 //   node .devbook/_tools/devbook-meta/build.mjs --root ../other-repo
 //
-// Checking is this tool's own job and the default. Writing is opt-in, because
-// the committed artifacts are a layered plugin's product: its refresh script and
-// nightly workflow pass --write, and nothing in devbook ever does (the checks-and-indexes decision in the repository's devbook).
-// With --write it writes four artifacts per scope, per the derived-artifacts
-// convention:
+// Checking is this tool's own job and the default. Writing is opt-in, for a
+// reader outside the marketplace that wants the documents on disk; nothing in
+// this marketplace passes --write (the checks-and-indexes decision in the
+// repository's devbook). With --write it writes four artifacts per scope:
 //
 //   .devbook/_meta/graph.json          the reference graph (repository-wide rollup)
 //   .devbook/_meta/index.json          the ordered reading outline
@@ -26,8 +25,8 @@
 // adopts just .domain and .arc42 never grows _meta folders for the rest. A
 // dot-folder at the repository root is reported as an error and not indexed.
 //
-// Graph construction lives in graph.mjs, which the devbook-graph canvas also
-// imports, so the written indexes and the live view are always the same graph.
+// Graph construction lives in graph.mjs, so the check and the written indexes
+// are always the same graph.
 // `--print` is for a viewer that can spawn Node but not import these modules:
 // it writes nothing and emits `{ folders, scopes: { "<scope>": { graph, outline,
 // naming, scenarios } } }` on stdout, with the usual diagnostics on stderr.

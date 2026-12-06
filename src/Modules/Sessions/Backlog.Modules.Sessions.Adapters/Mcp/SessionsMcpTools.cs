@@ -110,7 +110,7 @@ public static class SessionsMcpTools
 
     /// <summary>
     /// <c>get_agent_limits</c>, <c>set_kill_switch</c> and <c>resume_repository</c>, the herdr
-    /// mods' read of Backlog's limits and the person's two acts on them (local ADR 0079 §4–§6),
+    /// mods' read of Backlog's limits and the person's two acts on them (local ADR 0080 §4–§6),
     /// behind <c>session-requests</c> like the queue control beside them. Under <c>herdr:mods</c>:
     /// a dispatcher reads the limits in its <c>check_in</c> answer and sets none.
     /// </summary>

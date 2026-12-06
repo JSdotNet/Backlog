@@ -6,7 +6,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Results;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +15,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Manager grant's reach for a project manager (local ADR 0079 §2–§3): a grant token holding
+/// The Manager grant's reach for a project manager (local ADR 0080 §2–§3): a grant token holding
 /// <c>sessions:dispatch</c> calls <c>list_needs_you</c>, <c>answer_question</c> and
 /// <c>start_session</c>, and no other herdr-mods tool; the delivery grant, the shared-token escape
 /// hatch and the tokenless caller still cannot, whatever scopes they hold.

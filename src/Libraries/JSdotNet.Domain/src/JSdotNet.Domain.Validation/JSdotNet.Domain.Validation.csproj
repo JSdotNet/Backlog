@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The validation bridge (local ADR 0079): a guard surfaced on a form or a command as a
+    Microsoft.Extensions.Validation attribute, and a rule's Error turned into the shapes
+    validation speaks — a ValidationResult carrying the member name, the errors dictionary
+    a validation problem holds. The rules core never references validation; this package
+    adds it. Packable, but not published yet, like JSdotNet.Domain.
+  -->
+  <PropertyGroup>
+    <RootNamespace>JSdotNet.Domain.Validation</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>JSdotNet.Domain.Validation</PackageId>
+    <Description>Surfaces JSdotNet.Domain rules as Microsoft.Extensions.Validation attributes keyed by the rule id, and maps a rule's Error onto a ValidationResult or a validation problem.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JSdotNet.Domain\JSdotNet.Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
+</Project>

@@ -10,7 +10,7 @@ using Backlog.Infrastructure.Sqlite.Changes;
 namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 
 /// <summary>
-/// The Sessions context's <see cref="IAgentLimitStore"/> (local ADR 0079 §4–§6): the
+/// The Sessions context's <see cref="IAgentLimitStore"/> (local ADR 0080 §4–§6): the
 /// <c>agent_limits</c> row — the daily budget, the per-item cap and the kill switch — and one
 /// <c>agent_limit_resumes</c> row per repository the person resumed, in the same
 /// <c>backlog.db</c> the session requests live in. This machine's; nothing replicates it.

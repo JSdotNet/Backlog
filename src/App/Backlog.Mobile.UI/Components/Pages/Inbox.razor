@@ -1,4 +1,5 @@
 @page "/inbox"
+@using System.Globalization
 @using Backlog.Mobile.UI.Notes
 @inject CloudSyncClient Sync
 @inject DeviceOutbox Outbox
@@ -12,15 +13,33 @@
 @inject IJSRuntime Js
 @inject CaptureEdits Edits
 @inject CaptureDealtWithNotices DealtWith
+@inject JournalDrafts Drafts
+@inject ISpeechTranscriber Speech
 @implements IAsyncDisposable
 
 <PageTitle>Inbox</PageTitle>
 
 @*
-    The phone Inbox (.devbook/design/interaction-guidelines.md#phone-inbox): one list of
-    the captures this phone made, each with where it stands on its way to the desktop
-    until the desktop takes it in, and every note and meeting the phone holds, which
-    stay. Every row leads its metadata line with its kind's mark. A capture row opens
+    The phone Inbox (.devbook/design/interaction-guidelines.md#phone-inbox): today's
+    stream. The header is the date line alone; sync state shows once, in the app bar.
+
+    Under it sits today's journal field: three lines, the time now in front of it, a
+    dictate button and a send button. Enter sends and Shift+Enter starts a new line;
+    send stamps the line with the time now and writes it into today's journal note
+    (NoteViewProjection.AppendJournalLineAsync), on the phone first. Unsent words wait
+    in JournalDrafts while another tab is open. The Journal widget opens the page at
+    ComposeHref, and the page puts the focus in the field once drawn; the old journal
+    addresses lead here too (JournalRedirect).
+
+    The stream (PhoneInboxList) holds today's journal lines, today's captures and the
+    notes and meetings that changed today, newest first. A journal line is read-only:
+    its time, its words and the marks it already carries, and nothing to press. Captures
+    from earlier days the desktop has not taken in fold into one tray row above the
+    stream, on All only; a tap on it presses Captures, which lists every capture.
+
+    A capture row is one of the captures this phone made, with where it stands on its
+    way to the desktop until the desktop takes it in; a note or meeting row is one the
+    phone holds. Every row leads its metadata line with its kind's mark. A capture row opens
     the whole capture, where its title and notes can be reworded — saved on its own
     once typing stops, as a note is — and the capture deleted. Both are the phone's
     own words about its own thought, not a decision: deleting takes it off this phone
@@ -30,12 +49,11 @@
     desktop beat is answered with one calm line rather than lost. A note or meeting
     row opens it in the note editor.
 
-    The kind chips — All, Captures, Notes, Meetings — are one fused group with exactly
-    one pressed, and one tab stop the arrows move (data-roving-buttons). Under them the
-    add bar is two buttons side by side, each half the row: Note opens an empty editor,
-    Meeting a new meeting already recording. A capture is made in the quick capture sheet
-    (/capture) or shared in from another app, not typed here. /notes opens this page on the Notes
-    chip (?kind=notes).
+    The field's expand control opens the note editor as a new Journal entry carrying the
+    words typed so far; its type switch turns them into a capture, a note or a meeting
+    instead. The kind chips — All, Journal, Captures, Notes, Meetings — are one fused group
+    with exactly one pressed, and one tab stop the arrows move (data-roving-buttons).
+    /notes opens this page on the Notes chip (?kind=notes).
 *@
 
 @{
@@ -43,13 +61,14 @@
     // over the captures, and copies the notes. The open sheet and a Delete's focus
     // read the same copies.
     _captures = null;
-    var (everything, shown) = Lists();
+    var stream = Stream();
+    var shown = stream.Rows;
     _shownRows = shown;
 }
 
 <header class="inbox-heading">
     <div class="inbox-heading__titles">
-        <span class="inbox-heading__lede" data-testid="inbox-count">@CountLabel(shown.Count)</span>
+        <span class="inbox-heading__date" data-testid="inbox-date">@DateLabel</span>
         @* The tab bar names the page on screen; the heading is kept for screen readers. *@
         <h1 class="sr-only">Inbox</h1>
     </div>
@@ -65,6 +84,47 @@
     </IconButton>
 </header>
 
+@* Today's journal field: the line is written here and lands at the top of the stream. *@
+<div class="inbox-journal" role="group" aria-label="Today's journal" data-testid="inbox-journal">
+    <span class="inbox-journal__time" data-testid="inbox-journal-time">@TimeLabel</span>
+    <TextArea Id="@JournalFieldId" Bare="true" Rows="3" AutoGrow="false" GrowCssClass="inbox-journal__grow"
+              InputCssClass="inbox-journal__input" AriaLabel="Add to today's journal" Placeholder="What's happening?"
+              Value="@Draft.Text" ValueChanged="OnDraftChanged" @onkeydown="JournalKeyAsync"
+              enterkeyhint="send" TestId="inbox-journal-field" />
+    <div class="inbox-journal__tools">
+        @* The full editor, on Journal, carrying the words typed here: there the line
+           can become a capture, a note or a meeting instead. *@
+        <IconButton AriaLabel="Open in the editor" Title="Open in the editor" OnClick="Expand"
+                    CssClass="inbox-journal__tool" TestId="inbox-journal-expand">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M15 3h6v6" />
+                <path d="M9 21H3v-6" />
+                <path d="M21 3l-7 7" />
+                <path d="M3 21l7-7" />
+            </svg>
+        </IconButton>
+        @if (_speechSupported == true)
+        {
+            <ToggleButton Pressed="_listening" PressedChanged="OnSpeechToggledAsync"
+                          AriaLabel="@(_listening ? "Stop dictating" : "Dictate a journal line")"
+                          Title="@(_listening ? "Stop dictating" : "Dictate a journal line")"
+                          CssClass="inbox-journal__tool" TestId="inbox-journal-dictate">
+                <MicIcon Size="18" />
+            </ToggleButton>
+        }
+        <IconButton AriaLabel="Add to journal" Title="Add to journal" Disabled="@(!CanSend)" OnClick="SendAsync"
+                    CssClass="inbox-journal__tool inbox-journal__send" TestId="inbox-journal-send">
+            <ChevronUpIcon Size="20" />
+        </IconButton>
+    </div>
+</div>
+
+@if (_journalStatus is not null)
+{
+    <Alert Message="@_journalStatus" Role="status" BaseClass="capture__notice" TestId="inbox-journal-status" />
+}
+
 <div class="inbox-kinds">
     <ButtonGroup CssClass="inbox-kinds__chips" AriaLabel="Kind" TestId="inbox-kinds" data-roving-buttons>
         @foreach (var chip in Chips)
@@ -76,20 +136,6 @@
                           TestId="@($"inbox-kind-{chip.Slug}")">@chip.Label</ToggleButton>
         }
     </ButtonGroup>
-</div>
-
-@* What the page makes: two standalone buttons, each with its icon and its word,
-   rather than a + menu of the two. Asked for so a note and a meeting are each one
-   tap away, on targets half the row wide, rather than a small + and a menu. *@
-<div class="inbox-new" role="group" aria-label="New">
-    <AppButton OnClick="NewNote" CssClass="inbox-new__button" TestId="inbox-new-note" id="@NewNoteId">
-        <Icon><StickyNoteIcon Size="20" /></Icon>
-        <ChildContent>Note</ChildContent>
-    </AppButton>
-    <AppButton OnClick="NewMeeting" CssClass="inbox-new__button" TestId="inbox-new-meeting">
-        <Icon><MicIcon Size="20" /></Icon>
-        <ChildContent>Meeting</ChildContent>
-    </AppButton>
 </div>
 
 @if (SharedCapture.Status is { } shareStatus)
@@ -120,36 +166,61 @@ else if (_notesNotice is not null)
 }
 
 <section class="inbox" @ref="_listElement" aria-label="Inbox items">
-    @if (_items is null && everything.Count == 0)
+    @if (stream.Earlier.Count > 0)
+    {
+        @* Earlier days' captures still on their way, folded into one row rather than
+           mixed into today. A tap presses Captures, which lists every one of them. *@
+        <AppButton BaseClass="inbox-tray" Variant="ButtonVariant.None" OnClick="() => Choose(PhoneInboxFilter.Captures)"
+                   TestId="inbox-tray">
+            <span class="inbox-tray__title" data-testid="inbox-tray-title">@TrayLabel(stream.Earlier.Count)</span>
+            <span class="inbox-tray__items" data-testid="inbox-tray-items">@string.Join(" · ", stream.Earlier.Select(capture => capture.Item.Title))</span>
+        </AppButton>
+    }
+
+    @if (_items is null && shown.Count == 0 && stream.Earlier.Count == 0)
     {
         <Spinner Label="Loading the inbox" />
     }
-    else if (shown.Count == 0)
+    else if (shown.Count == 0 && stream.Earlier.Count == 0)
     {
         @switch (_filter)
         {
+            case PhoneInboxFilter.Journal:
+                <EmptyState Title="Nothing jotted today"
+                            Description="Write a line above. It is stamped with the time and kept in today's journal."
+                            TestId="journal-empty" />
+                break;
             case PhoneInboxFilter.Notes:
                 <EmptyState Title="No notes yet"
-                            Description="Write one with Note above. Notes you take on the desktop show here too."
+                            Description="Open the editor from the journal field and choose Note. Notes you take on the desktop show here too."
                             TestId="notes-empty" />
                 break;
             case PhoneInboxFilter.Meetings:
                 <EmptyState Title="No meetings yet"
-                            Description="Start one with Meeting above: it opens already recording."
+                            Description="Open the editor from the journal field and choose Meeting, then Record."
                             TestId="meetings-empty" />
                 break;
-            default:
+            case PhoneInboxFilter.Captures:
                 <EmptyState Title="Inbox clear" Description="Everything has a place." TestId="inbox-empty" />
+                break;
+            default:
+                <EmptyState Title="Inbox clear"
+                            Description="Nothing yet today. Write a line above: it is stamped with the time and kept in today's journal."
+                            TestId="inbox-empty" />
                 break;
         }
     }
-    else
+    else if (shown.Count > 0)
     {
         <ul class="inbox__list" data-testid="inbox-list">
             @foreach (var row in shown)
             {
                 <li @key="row.Id">
-                    @if (row.Capture is { } capture)
+                    @if (row.Line is { } line)
+                    {
+                        @JournalLineRow(line)
+                    }
+                    else if (row.Capture is { } capture)
                     {
                         var item = capture.Item;
 
@@ -260,23 +331,28 @@ else if (_notesNotice is not null)
     private static readonly IReadOnlyList<Chip> Chips =
     [
         new(PhoneInboxFilter.All, "all", "All"),
+        new(PhoneInboxFilter.Journal, "journal", "Journal"),
         new(PhoneInboxFilter.Captures, "captures", "Captures"),
         new(PhoneInboxFilter.Notes, "notes", "Notes"),
         new(PhoneInboxFilter.Meetings, "meetings", "Meetings")
     ];
 
-    /// <summary>The address of a new note: the note editor, empty.</summary>
-    public const string NewNoteRoute = "notes/new";
+    /// <summary>The address the Journal widget opens: the Inbox, with today's journal
+    /// field focused.</summary>
+    public const string ComposeHref = "inbox?compose=true";
 
-    /// <summary>The address of a new meeting: the note editor, told to open a meeting
-    /// already recording.</summary>
-    public const string NewMeetingRoute = "notes/new?kind=meeting";
+    /// <summary>The journal field's element id, which the widget's open focuses.</summary>
+    internal const string JournalFieldId = "inbox-journal-field";
 
     /// <summary>The chip <c>?kind=</c> presses when the page opens — <c>notes</c> from the
     /// old <c>/notes</c> address. Read only when it changes, so a chip pressed since
     /// is not undone by a redraw.</summary>
     [SupplyParameterFromQuery(Name = "kind")]
     public string? KindQuery { get; set; }
+
+    /// <summary>Set by <see cref="ComposeHref"/>: put the focus in the journal field once drawn.</summary>
+    [SupplyParameterFromQuery(Name = "compose")]
+    public bool Compose { get; set; }
 
     private string? _appliedKindQuery;
     private PhoneInboxFilter _filter = PhoneInboxFilter.All;
@@ -341,30 +417,50 @@ else if (_notesNotice is not null)
     private int _generation;
 
     /// <summary>Where the focus goes after a Delete: the capture row that took the
-    /// deleted one's place, or the Note button when none is left.</summary>
+    /// deleted one's place, or the journal field when none is left.</summary>
     private string? _focusAfterDelete;
 
     /// <summary>This render's captures, overlays laid on, and the rows it drew.</summary>
     private IReadOnlyList<PhoneCaptureRow>? _captures;
     private IReadOnlyList<PhoneInboxRow> _shownRows = [];
 
-    /// <summary>The Note button's id: where the focus goes after a Delete leaves no
-    /// capture row to take it.</summary>
-    private const string NewNoteId = "inbox-new-note";
+    private bool _focusJournal;
+    private bool _sending;
+    private string? _journalStatus;
+    private ITimer? _tick;
+
+    private bool? _speechSupported;
+    private bool _listening;
+    private DictationSession? _dictation;
+
+    private DictationSession Dictation => _dictation ??= new DictationSession(Speech);
+
+    private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
+
+    /// <summary>Today's unsent words; another day's are dropped once it has passed.</summary>
+    private JournalDraft Draft => Drafts.For(Today);
+
+    private bool CanSend => !_sending && Draft.Text.Trim().Length > 0;
+
+    /// <summary>The phone's own date, as the person reads it: "Thursday 3 December".</summary>
+    private string DateLabel => Clock.GetLocalNow().ToString("dddd d MMMM", CultureInfo.CurrentCulture);
+
+    /// <summary>The time a line sent now is stamped with.</summary>
+    private string TimeLabel => Clock.GetLocalNow().ToString("HH:mm", CultureInfo.InvariantCulture);
 
     private ElementReference _listElement;
     private IJSObjectReference? _pullModule;
     private IJSObjectReference? _pullGesture;
     private DotNetObjectReference<Inbox>? _self;
 
-    /// <summary>Every row before the chip narrows them, and the rows on screen under
-    /// the chip pressed. Both from one read of the captures and the notes.</summary>
-    private (IReadOnlyList<PhoneInboxRow> Everything, IReadOnlyList<PhoneInboxRow> Shown) Lists()
+    /// <summary>The rows on screen under the chip pressed, and the earlier days' waiting
+    /// captures the tray row folds — from one read of the captures, the notes and today's
+    /// journal.</summary>
+    private PhoneInboxStream Stream()
     {
-        var captures = Captures;
-        var notes = Notes.Notes();
+        var today = Today;
 
-        return (PhoneInboxList.Of(captures, notes, PhoneInboxFilter.All), PhoneInboxList.Of(captures, notes, _filter));
+        return PhoneInboxList.Of(Captures, Notes.Notes(), Notes.Journal(today), _filter, today, Clock.LocalTimeZone);
     }
 
     /// <summary>
@@ -425,13 +521,10 @@ else if (_notesNotice is not null)
     private static bool IsThisPhones(InboxItem item) =>
         string.Equals(item.Source, CaptureOutboxKind.Source, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>"3 items to sort", "1 item to sort", "Nothing to sort".</summary>
-    private static string CountLabel(int count) => count switch
-    {
-        0 => "Nothing to sort",
-        1 => "1 item to sort",
-        var n => $"{n} items to sort"
-    };
+    /// <summary>"2 from earlier days waiting for the desktop".</summary>
+    private static string TrayLabel(int count) => count == 1
+        ? "1 from an earlier day waiting for the desktop"
+        : $"{count} from earlier days waiting for the desktop";
 
     private static CaptureSyncState StateOf(PhoneCaptureRow row) => row.Waiting switch
     {
@@ -473,6 +566,10 @@ else if (_notesNotice is not null)
         Lifecycle.Paused += OnPaused;
         DealtWith.Changed += OnDealtWithChanged;
 
+        // Drawn again every half minute, so the field's time stays the time a line sent
+        // now gets, and the stream moves on to the new day at midnight.
+        _tick = Clock.CreateTimer(_ => OnTick(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+
         if (Store.ReadInbox() is { } cached)
         {
             _items = cached.Items;
@@ -492,6 +589,7 @@ else if (_notesNotice is not null)
         }
 
         _firstStop ??= _filter;
+        if (Compose) _focusJournal = true;
     }
 
     public async ValueTask DisposeAsync()
@@ -503,6 +601,8 @@ else if (_notesNotice is not null)
         Lifecycle.Resumed -= OnResumed;
         Lifecycle.Paused -= OnPaused;
         DealtWith.Changed -= OnDealtWithChanged;
+        _tick?.Dispose();
+        _ = Dictation.LeaveAsync().AsTask();
 
         // An edit typed just before leaving is still the person's: the wait is cut
         // short and it is kept, as the Notes editor keeps one.
@@ -540,11 +640,9 @@ else if (_notesNotice is not null)
     /// <summary>Exactly one chip is pressed: a press on the pressed one leaves it on.</summary>
     private void Choose(PhoneInboxFilter filter) => _filter = filter;
 
-    /// <summary>Note opens an empty editor.</summary>
-    private void NewNote() => Navigation.NavigateTo(NewNoteRoute);
-
-    /// <summary>Meeting opens a new meeting already recording.</summary>
-    private void NewMeeting() => Navigation.NavigateTo(NewMeetingRoute);
+    /// <summary>Opens the editor as a new Journal entry. The words typed here go with
+    /// it: they are today's journal draft, which the editor takes up.</summary>
+    private void Expand() => Navigation.NavigateTo(NotePage.NewEntryRoute);
 
     /// <summary>The share itself is already in the outbox, and its row arrives
     /// through <see cref="OnOutboxChanged"/>; this only redraws the line that
@@ -558,6 +656,8 @@ else if (_notesNotice is not null)
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusJournal) await FocusJournalAsync();
+
         if (_focusAfterDelete is { } target)
         {
             _focusAfterDelete = null;
@@ -576,8 +676,184 @@ else if (_notesNotice is not null)
 
         if (!firstRender) return;
 
+        await ArmEnterAsync();
         await AttachPullGestureAsync();
+
+        _speechSupported = await Speech.IsSupportedAsync();
+        if (_speechSupported == true && !_disposed) StateHasChanged();
     }
+
+    /// <summary>
+    /// Enter sends and Shift+Enter starts a new line. The key handler sends; the library's
+    /// helper stops a plain Enter from also writing a newline into the field. It reads the
+    /// key itself, so it never depends on state the same key set, which a bound
+    /// <c>preventDefault</c> would, one key late.
+    /// </summary>
+    private async Task ArmEnterAsync()
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("backlogEnterSends", JournalFieldId);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Prerendering, or a host without the library script: the send button still sends.
+        }
+    }
+
+    /// <summary>
+    /// The widget's open: the focus goes to the journal field, and the address goes back
+    /// to plain inbox, replacing it, so the next tap on the widget is a change the page
+    /// sees and Back does not refocus the field.
+    /// </summary>
+    private async Task FocusJournalAsync()
+    {
+        _focusJournal = false;
+
+        try
+        {
+            await Js.InvokeVoidAsync("backlogFocus", JournalFieldId, false);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or InvalidOperationException)
+        {
+            // Prerendering, or a host without the library script: the page opens unfocused.
+        }
+
+        if (Compose) Navigation.NavigateTo("inbox", replace: true);
+    }
+
+    private void OnTick()
+    {
+        if (_disposed) return;
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnDraftChanged(string value) => Draft.Text = value ?? string.Empty;
+
+    private Task JournalKeyAsync(KeyboardEventArgs args) =>
+        args is { Key: "Enter", ShiftKey: false, IsComposing: false } ? SendAsync() : Task.CompletedTask;
+
+    /// <summary>
+    /// Writes the words into today's journal, stamped with the time now, on the phone first.
+    /// The field is emptied as the write starts, so a second Enter finds nothing to send; a
+    /// write that fails puts the words back, ahead of anything typed since, and says why.
+    /// </summary>
+    private async Task SendAsync()
+    {
+        if (_sending) return;
+
+        var draft = Draft;
+        var words = draft.Text.Trim();
+        if (words.Length == 0) return;
+
+        _sending = true;
+        _journalStatus = null;
+        draft.Text = string.Empty;
+
+        try
+        {
+            await Notes.AppendJournalLineAsync(day: null, words, life: null, isTask: false, photos: null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            draft.Text = draft.Text.Length == 0 ? words : $"{words} {draft.Text}";
+            _journalStatus = $"Couldn't keep the line: {ex.Message}";
+        }
+        finally
+        {
+            _sending = false;
+        }
+    }
+
+    private async Task OnSpeechToggledAsync(bool pressed)
+    {
+        if (!pressed)
+        {
+            await Dictation.StopAsync();
+            return;
+        }
+
+        _listening = true;
+        _journalStatus = null;
+
+        // Not awaited: ListenAsync ends when recognition does, and the pressed state has
+        // to reach the screen before that.
+        _ = ListenAsync();
+    }
+
+    /// <summary>Dictation appends to the words in the field, as it does in a note; the
+    /// person still sends them.</summary>
+    private async Task ListenAsync()
+    {
+        var result = await Dictation.ListenAsync(InvokeAsync, status =>
+        {
+            if (_disposed) return;
+
+            _journalStatus = status;
+            StateHasChanged();
+        });
+
+        _listening = false;
+
+        if (result.IsError)
+        {
+            _journalStatus = result.Error;
+        }
+        else if (result.Text.Length == 0)
+        {
+            _journalStatus = "Nothing was heard.";
+        }
+        else
+        {
+            _journalStatus = null;
+            var draft = Draft;
+            var existing = draft.Text.TrimEnd();
+            draft.Text = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+        }
+
+        if (!_disposed) await InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>
+    /// One line of today's journal: its time, its words and the marks it already carries.
+    /// Read-only — no link, button or tab stop: a line is changed on the desktop.
+    /// </summary>
+    private static RenderFragment JournalLineRow(PhoneJournalLine line) => __builder =>
+    {
+        var entry = line.Entry;
+
+        <div class="inbox-line" data-testid="inbox-line">
+            <span class="inbox-line__time" data-testid="inbox-line-time">@entry.Time</span>
+            <div class="inbox-line__body">
+                <span class="inbox-line__text" data-testid="inbox-line-text">@entry.Text</span>
+                @if (entry.Life is not null || entry.IsTask || entry.IsSent || line.HasPhoto)
+                {
+                    <span class="inbox-line__marks">
+                        @if (entry.Life is { } life)
+                        {
+                            <Badge BaseClass="inbox-line__chip" Kind="life" Slug="@life" TestId="inbox-line-life">@(life == "personal" ? "Personal" : "Work")</Badge>
+                        }
+                        @if (entry.IsTask)
+                        {
+                            <Badge BaseClass="inbox-line__chip" Kind="task" TestId="inbox-line-task"
+                                   Title="A task line: it reaches the Inbox at the end of the day">→ inbox tonight</Badge>
+                        }
+                        else if (entry.IsSent)
+                        {
+                            <Badge BaseClass="inbox-line__chip" Kind="sent" TestId="inbox-line-sent">→ in the Inbox</Badge>
+                        }
+                        @if (line.HasPhoto)
+                        {
+                            <Badge BaseClass="inbox-line__chip" Kind="photo" TestId="inbox-line-photo" Title="A photo was sent with this line">
+                                <ImageIcon Size="12" /> photo
+                            </Badge>
+                        }
+                    </span>
+                }
+            </div>
+        </div>
+    };
 
     private async Task AttachPullGestureAsync()
     {
@@ -930,19 +1206,19 @@ else if (_notesNotice is not null)
     }
 
     /// <summary>The capture row that will stand nearest where <paramref name="deleted"/>
-    /// stood on screen — the next one down, else the one above — or the Note button
-    /// when no capture row is left. A note or meeting row between is passed over: its
-    /// row is a link to the editor, with no id of its own to take the focus.</summary>
+    /// stood on screen — the next one down, else the one above — or the journal field
+    /// when no capture row is left. A note, meeting or journal row between is passed
+    /// over: none has an id of its own to take the focus.</summary>
     private string FocusAfterDelete(Guid deleted)
     {
         var rows = _shownRows;
         var index = rows.ToList().FindIndex(row => row.Id == deleted);
-        if (index < 0) return NewNoteId;
+        if (index < 0) return JournalFieldId;
 
         var next = rows.Skip(index + 1).FirstOrDefault(row => row.Capture is not null)
             ?? rows.Take(index).LastOrDefault(row => row.Capture is not null);
 
-        return next is null ? NewNoteId : RowId(next.Id);
+        return next is null ? JournalFieldId : RowId(next.Id);
     }
 
     private string Ago(DateTimeOffset at) => SyncStatusLine.Relative(Clock.GetUtcNow() - at);

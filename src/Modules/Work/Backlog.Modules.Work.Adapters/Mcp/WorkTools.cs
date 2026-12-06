@@ -2,7 +2,6 @@ using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 

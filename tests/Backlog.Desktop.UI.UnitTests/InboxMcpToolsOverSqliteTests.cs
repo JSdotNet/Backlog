@@ -8,7 +8,6 @@ using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Modules.Inbox.Adapters.Mcp;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;

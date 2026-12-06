@@ -146,6 +146,9 @@
          Backlog.Modules.Sessions.UnitTests and the readers' own are
          Backlog.Modules.Sessions.Adapters.UnitTests. -->
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): the two Claude API Request Log rules the shell's OTLP
+         receiver declares are proved here (Rules/), and the coverage gate fails one without a proof. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
     <!-- Capture, all three sides: the Home hosts here compose the module the way

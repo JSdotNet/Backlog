@@ -2,7 +2,6 @@ using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 
@@ -33,7 +32,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// dispatcher's waiting work; null where the host composed no relay.</param>
 /// <param name="capacity">Measures a dispatcher's room; null where the host measures none,
 /// and then the answer carries no capacity and the loop's own word decides Holding.</param>
-/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6):
+/// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6):
 /// a dispatcher's answer carries them, a request they hold is no waiting work, and the kill
 /// switch answers <c>stop</c>; null where the host reads none, and then nothing is held.</param>
 [McpServerToolType]
@@ -272,7 +271,7 @@ public sealed record LoopCheckInPayload(
     /// <summary>The answer for <paramref name="loop"/> as it now stands: its capacity is the
     /// reading kept with its latest check-in. While <paramref name="limits"/> has the kill
     /// switch on, the command is <c>stop</c> whatever the person set on the loop itself
-    /// (local ADR 0079 §6).</summary>
+    /// (local ADR 0080 §6).</summary>
     public static LoopCheckInPayload From(LoopSession loop, LoopWaitingPayload? waiting, AgentLimitsPayload? limits = null)
     {
         ArgumentNullException.ThrowIfNull(loop);

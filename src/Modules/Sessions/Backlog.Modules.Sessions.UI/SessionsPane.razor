@@ -984,11 +984,7 @@ else
     /// Finished, because nothing is running for it. Only in Open — Live and All draw
     /// every row the way they always have, the Finished chip included.
     /// </summary>
-    private bool IsIdle(SessionRow row) =>
-        _view is AgentSessionView.Open
-        && row.State is AgentSessionState.Finished
-        && row.Session is { } session
-        && AgentSessionViews.IsOpen(session);
+    private bool IsIdle(SessionRow row) => AnIdleRowStillReadsFinished.Check((_view, row));
 
     /// <summary>Whether the Open view's Scheduled section is unfolded. Folded on every
     /// open of the pane, like every filter here, and kept outside the derived view:
@@ -3168,7 +3164,11 @@ else
             var narrowed = SessionPurposes.On(onPlan, _purpose);
             var visible = AgentSessionViews.Of(narrowed, _view);
             var purposeBase = AgentSessionViews.Of(onPlan, _view);
-            var grouped = AgentSessionGroups.Of(visible, _grouping, _readAt, TimeZoneInfo.Local);
+
+            // The grouping is handed what the narrowings kept, never the reading whole.
+            var toGroup = new System.Runtime.CompilerServices.StrongBox<IReadOnlyList<SessionRow>>(scoped);
+            RowsAreNarrowedBeforeTheyAreGrouped.Apply(toGroup, visible, static (handed, kept) => handed.Value = kept);
+            var grouped = AgentSessionGroups.Of(toGroup.Value!, _grouping, _readAt, TimeZoneInfo.Local);
 
             // The scheduled runs go apart in Open only: Live and All are the lists they
             // always were. The step hands back the same sections when nothing moved, so

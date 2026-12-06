@@ -2,7 +2,6 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Features.Connector;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.UnitTests;
 

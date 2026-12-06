@@ -1,6 +1,5 @@
 using Backlog.Desktop.WebHarness;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

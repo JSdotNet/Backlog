@@ -3,7 +3,6 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Features.RouteToBacklog;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.RouteToBrain;
 
@@ -59,7 +58,7 @@ public sealed class RouteToBrainCommandHandler(
 
         async Task<Result<InboxBrainRoutedDto>> RoutedAsync(InboxBrainNoteWrittenDto note)
         {
-            item.RouteToBrain(clock.GetUtcNow());
+            item.RouteToBrain(clock.GetUtcNow()).Expect("the route To Brain it was checked for");
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
             return new InboxBrainRoutedDto(item.Id, note.NotePath, note.Area);

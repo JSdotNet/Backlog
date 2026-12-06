@@ -110,7 +110,7 @@ public static class SessionRequestWaitEndpoint
     /// because the flag is off is no contact — the queue is not there to be served — and
     /// one whose caller went away is recorded by its arrival alone. Null where the host
     /// keeps no record.</param>
-    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6):
+    /// <param name="limits">Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6):
     /// a request they hold — the kill switch, its repository paused, the day's budget or its
     /// entry's cap spent — is not handed out, so the dispatcher is never sent to a claim that
     /// would be refused. Null where the host reads none, and then nothing is held.</param>
@@ -184,7 +184,7 @@ public static class SessionRequestWaitEndpoint
 
             // Backlog's limits, read on every poll while a reader is composed (its heavy inputs
             // are cached). The kill switch, or settings that cannot be read, hand out nothing:
-            // no delivery and no request (local ADR 0079 §6).
+            // no delivery and no request (local ADR 0080 §6).
             var (reading, stopped, limitsFailure) = await LimitsAsync(limits, cancellationToken).ConfigureAwait(false);
             keptFailure ??= limitsFailure;
 
@@ -295,7 +295,7 @@ public static class SessionRequestWaitEndpoint
 
         var ids = await desktop.ResolveAsync(due.Select(question => question.SessionId), cancellationToken).ConfigureAwait(false);
 
-        return due.FirstOrDefault(question => ids[question.SessionId].DesktopSessionId is not null) is { } first
+        return WaitingQuestions.FirstDeliverable(due, ids) is { } first
             ? JsonSerializer.SerializeToUtf8Bytes(AnswerDeliveryPayload.From(first, ids[first.SessionId], now), Json)
             : null;
     }

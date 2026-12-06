@@ -33,11 +33,11 @@
     </Story>
 
     <Story Name="No notes yet"
-           Description="The Inbox filtered to Notes before the first note: an EmptyState that says where notes come from. The host's Note and Meeting buttons stay."
+           Description="The Inbox filtered to Notes before the first note: an EmptyState that says where notes come from: the journal field's editor, turned to Note."
            Code="@EmptyCode">
         <div class="sb-phone">
             <EmptyState Title="No notes yet"
-                        Description="Write one with Note above. Notes you take on the desktop show here too."
+                        Description="Open the editor from the journal field and choose Note. Notes you take on the desktop show here too."
                         TestId="story-notes-empty" />
         </div>
     </Story>
@@ -49,6 +49,25 @@
             <NoteEditor Title="@_newTitle" TitleChanged="v => Typed(ref _newTitle, v)"
                         Body="@_newBody" BodyChanged="v => Typed(ref _newBody, v)"
                         State="_newState" BackHref="#new-note" TestId="story-note-new" />
+        </div>
+    </Story>
+
+    <Story Name="Choosing a type"
+           Description="AboveBody holds what sits between the when line and the body: here the phone's type switch, one radio group whose arrows move the choice. ShowTitle off drops the title for words that have none, such as a journal line, and BodyLabel names the body for a screen reader. The host decides what each type saves as and which tools it offers."
+           Code="@TypeCode">
+        <div class="sb-phone">
+            <NoteEditor Body="@_typeBody" BodyChanged="v => _typeBody = v" ShowTitle="@(_type is "Note" or "Meeting")"
+                        BodyLabel="@($"{_type} words")" BodyPlaceholder="What's happening?"
+                        BackHref="#choosing-a-type" TestId="story-note-type">
+                <AboveBody>
+                    <ButtonGroup Radio="true" AriaLabel="Type" TestId="story-note-type-switch">
+                        @foreach (var type in Types)
+                        {
+                            <ToggleButton Pressed="@(_type == type)" PressedChanged="_ => _type = type">@type</ToggleButton>
+                        }
+                    </ButtonGroup>
+                </AboveBody>
+            </NoteEditor>
         </div>
     </Story>
 
@@ -195,6 +214,10 @@ Leaving the note does not stop the recording; the bar is back when the note is o
         new("handout", "conflict-cases.pdf", "PDF", "220 KB")
     ];
 
+    private static readonly string[] Types = ["Journal", "Capture", "Note", "Meeting"];
+    private string _type = "Journal";
+    private string _typeBody = string.Empty;
+
     private string _newTitle = string.Empty;
     private string _newBody = string.Empty;
     private SaveState _newState = SaveState.Idle;
@@ -283,13 +306,25 @@ Leaving the note does not stop the recording; the bar is back when the note is o
 
     private const string EmptyCode = """
         <EmptyState Title="No notes yet"
-                    Description="Write one with Note above. Notes you take on the desktop show here too." />
+                    Description="Open the editor from the journal field and choose Note. Notes you take on the desktop show here too." />
         """;
 
     private const string NewCode = """
         <NoteEditor Title="@draft.Title" TitleChanged="OnTitleChanged"
                     Body="@draft.Body" BodyChanged="OnBodyChanged"
                     State="state" Waiting="@waiting" OnBlur="FlushAsync" />
+        """;
+
+    private const string TypeCode = """
+        <NoteEditor Body="@draft.Body" BodyChanged="OnBodyChanged" ShowTitle="@(type is Note or Meeting)"
+                    BodyLabel="Journal line" BodyPlaceholder="What's happening?">
+            <AboveBody>
+                <ButtonGroup Radio="true" AriaLabel="Type">
+                    <ToggleButton Pressed="@(type == Journal)" PressedChanged="_ => Choose(Journal)">Journal</ToggleButton>
+                    @* Capture, Note, Meeting *@
+                </ButtonGroup>
+            </AboveBody>
+        </NoteEditor>
         """;
 
     private const string EditCode = """

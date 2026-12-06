@@ -60,7 +60,7 @@ public static class SessionsSqliteRegistration
             new RootedSqliteLoopRegister(() => rootDirectory(sp)));
 
         // What the person set for the orchestrating agents: the daily budget, the per-item
-        // cap, the kill switch and the repositories they resumed (local ADR 0079 §4–§6).
+        // cap, the kill switch and the repositories they resumed (local ADR 0080 §4–§6).
         services.AddSingleton<IAgentLimitStore>(sp =>
             new RootedSqliteAgentLimitStore(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
 

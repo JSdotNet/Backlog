@@ -1,6 +1,5 @@
 using System.Net;
 
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;

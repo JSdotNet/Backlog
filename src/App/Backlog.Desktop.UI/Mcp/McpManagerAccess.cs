@@ -8,7 +8,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The four tools the app's own Manager grant may call beyond its scopes (local ADR 0079 §2–§3):
+/// The four tools the app's own Manager grant may call beyond its scopes (local ADR 0080 §2–§3):
 /// a project manager reads the questions waiting on the person (<c>list_needs_you</c>) and its
 /// repository's sessions (<c>list_sessions</c>), answers the questions its repository's plan and
 /// chapters settle (<c>answer_question</c>), and queues a session request for a ready entry
@@ -27,7 +27,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// gate, a device pairing or any other context's question stays the person's.
 /// </para>
 /// <para>
-/// ADR 0079 §2 gives a project manager a grant of its own, bound to its repository. Grants carry
+/// ADR 0080 §2 gives a project manager a grant of its own, bound to its repository. Grants carry
 /// no repository today, so the project manager runs its calls under the Manager grant and keeps
 /// to its repository itself; the narrower grant is a later change.
 /// </para>

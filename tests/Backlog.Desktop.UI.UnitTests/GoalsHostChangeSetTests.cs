@@ -7,7 +7,6 @@ using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Goals;
 
 using Backlog.Tests;

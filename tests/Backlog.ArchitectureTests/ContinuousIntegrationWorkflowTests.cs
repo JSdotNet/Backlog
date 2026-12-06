@@ -800,7 +800,8 @@ public class ContinuousIntegrationWorkflowTests
             });
         }
 
-        Assert.Equal(2, SetupDotnetSteps(Workflow(PullRequestWorkflow)).Count);
+        // dotnet, app-heads, and domain-library (JSdotNet.Domain built alone, local ADR 0079).
+        Assert.Equal(3, SetupDotnetSteps(Workflow(PullRequestWorkflow)).Count);
 
         foreach (var workflow in new[] { ReleaseWorkflow, "deploy-sync.yml" })
         {

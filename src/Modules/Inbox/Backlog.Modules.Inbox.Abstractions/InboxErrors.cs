@@ -1,4 +1,3 @@
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Abstractions;
 

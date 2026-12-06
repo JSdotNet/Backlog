@@ -1804,8 +1804,8 @@ The phone SHALL save a note a second after typing stops, with no save button, an
 
 #### Scenario: A new note
 
-- **Given** the phone Inbox is open
-- **When** the reader presses Note, types a title and a body, and stops typing
+- **Given** the editor open on a new entry
+- **When** the reader chooses Note, types a title and a body, and stops typing
 - **Then** the line at the top reads "Saved"
 
 #### Scenario: The app goes to the background before the second is up
@@ -1828,19 +1828,20 @@ The system SHALL bring a note made on the phone into the desktop Inbox as an ite
 - **When** the desktop syncs
 - **Then** the desktop Inbox shows it as a Note with its title
 
-### Requirement: The phone Inbox lists captures, notes and meetings together
+### Requirement: The phone Inbox shows today as one stream
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.Captures_notes_and_meetings_share_one_list_each_marked_with_its_kind]
 ```
 
-The phone SHALL show in its Inbox, as one list, the captures it made that the desktop has not taken in and every note and meeting, each row led by its content kind's mark with the kind's name as its tooltip and accessible text, and SHALL have no Notes tab.
+The phone SHALL show under All, as one stream newest first, today's journal lines, the captures it made today that the desktop has not taken in, and the notes and meetings that changed today, each row led by its kind's mark with the kind's name as its tooltip and accessible text, and SHALL have no Notes tab.
 
-#### Scenario: Three kinds in one list
+#### Scenario: Three kinds in one stream
 
-- **Given** a capture the phone made that the desktop has not taken in, a note made on the desktop, and a meeting made on the phone
+- **Given** a capture the phone made today that the desktop has not taken in, a note made on the desktop today, and a meeting made on the phone today
 - **When** the reader opens the phone Inbox
-- **Then** the list shows all three: the capture marked by its content kind, such as Text or Link, the note marked Note and the meeting marked Meeting
+- **Then** the stream shows all three: the capture marked by its content kind, such as Text or Link, the note marked Note and the meeting marked Meeting
 - **And** the tab bar holds no Notes tab
 
 #### Scenario: A capture the desktop took in
@@ -1849,13 +1850,30 @@ The phone SHALL show in its Inbox, as one list, the captures it made that the de
 - **When** the desktop takes the capture in, and the phone pulls
 - **Then** the capture is gone from the phone Inbox and the note stays
 
+### Requirement: Earlier captures fold into a tray
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Earlier_days_waiting_captures_fold_into_a_tray_that_presses_captures]
+```
+
+The phone SHALL fold the captures it made on earlier days that the desktop has not taken in into one tray row above the stream under All, and a tap on the tray SHALL press Captures.
+
+#### Scenario: Yesterday's capture still waiting
+
+- **Given** a capture the phone made yesterday that the desktop has not taken in
+- **When** the reader opens the phone Inbox on All
+- **Then** the tray names the capture above the stream, and the stream leaves it out
+- **And** a tap on the tray presses Captures, which lists it
+
 ### Requirement: Kind chips narrow the phone Inbox
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.The_kind_chips_are_one_group_with_exactly_one_pressed_and_one_tab_stop, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.The_journal_chip_narrows_the_stream_to_today_s_lines]
 ```
 
-The phone SHALL offer the chips All, Captures, Notes and Meetings above its Inbox list, and show only the items of the chosen kind.
+The phone SHALL offer the chips All, Journal, Captures, Notes and Meetings above its Inbox stream, and show only the items of the chosen kind: today's lines under Journal, and every item of the kind, whatever its day, under Captures, Notes and Meetings.
 
 #### Scenario: Only the meetings
 
@@ -1863,31 +1881,44 @@ The phone SHALL offer the chips All, Captures, Notes and Meetings above its Inbo
 - **When** the reader presses Meetings
 - **Then** the list shows only the meeting
 
+#### Scenario: Only today's lines
+
+- **Given** today's journal holds two lines and the phone Inbox holds a capture
+- **When** the reader presses Journal
+- **Then** the list shows the two lines only
+
 #### Scenario: Back to all
 
 - **Given** the phone Inbox filtered to Notes
 - **When** the reader presses All
-- **Then** the list shows the capture, the note and the meeting
+- **Then** the stream shows today's capture, note and meeting
 
-### Requirement: The Inbox has a Note and a Meeting button
+### Requirement: The editor's type switch says what the words become
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.There_is_no_add_bar_and_the_journal_field_offers_the_editor, integration:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.Expand_opens_the_editor_as_a_new_journal_entry_carrying_the_typed_words, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.A_new_entry_opens_on_journal_with_one_type_switch_and_no_title, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.The_tools_follow_the_type, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.A_journal_line_is_not_saved_as_it_is_typed_and_add_writes_it_into_todays_journal, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.Send_on_capture_queues_one_inbox_capture_and_makes_no_note, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.Note_and_meeting_save_themselves_as_their_own_kind, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.Switching_the_type_of_a_new_entry_with_words_saves_nothing_until_it_is_edited, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.An_item_on_the_phone_opens_on_its_own_type_and_keeps_it]
 ```
 
-The phone SHALL offer Note and Meeting in its Inbox as two buttons, with no text field, + or menu: Note opens an empty editor and Meeting a new meeting, and the title is typed there. A capture goes on coming from a share from another app, the launcher's Capture shortcut and Today's capture link.
+The phone SHALL start every new entry in one editor, opened from the Inbox journal field with the words typed so far, whose type switch of Journal, Capture, Note and Meeting decides what a save makes, and SHALL keep an item's type once it exists.
 
-#### Scenario: The buttons
+#### Scenario: A thought that becomes a capture
 
-- **Given** the phone is paired
-- **When** the reader opens the Inbox tab
-- **Then** the page shows a Note and a Meeting button and no text field
+- **Given** "Ask Amsterdam about the cut-off" typed in the journal field
+- **When** the reader presses the expand control, chooses Capture and presses Send
+- **Then** the outbox holds one Inbox capture with those words, today's journal is unchanged, and the Inbox is back
 
-#### Scenario: Note opens an empty editor
+#### Scenario: Choosing a type saves nothing
 
-- **Given** the phone Inbox is open
-- **When** the reader presses Note
-- **Then** the note editor opens at `/notes/new` with an empty title
+- **Given** a new entry in the editor holding words
+- **When** the reader switches it from Journal to Note to Meeting
+- **Then** nothing is saved until the reader edits the words
+
+#### Scenario: An existing note
+
+- **Given** a note on the phone
+- **When** the reader opens it
+- **Then** the switch shows Note and offers no other type
 
 ### Requirement: The old Notes address opens the Inbox on notes
 
@@ -1916,20 +1947,33 @@ type: requirements
 related: [.devbook/domain/inbox/features.md#meetings, .devbook/domain/inbox/domain.md#meeting]
 ```
 
-### Requirement: Meeting opens a meeting already recording
+### Requirement: A meeting is started from the editor
 
 ```meta
 type: requirement
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.PhoneInboxScreenTests.A_new_meeting_address_opens_a_meeting_with_its_recording_running_and_the_inbox_lists_it, integration:dotnet:Backlog.Mobile.UI.UnitTests.NoteTypeSwitchScreenTests.The_tools_follow_the_type]
 ```
 
-The phone SHALL open a new item of kind meeting with its recording running when the reader presses Meeting in the Inbox.
+The phone SHALL record only into an item of kind meeting, started from the editor's Meeting type with **Record** or from the address `/notes/new?kind=meeting`, which opens a new meeting with its recording running.
 
-#### Scenario: Starting a meeting
+#### Scenario: Starting a meeting from the editor
 
-- **Given** the phone Inbox is open and the microphone is allowed
-- **When** the reader presses Meeting
-- **Then** the editor opens with the recording bar running
+- **Given** the editor open on a new entry and the microphone allowed
+- **When** the reader chooses Meeting and presses Record
+- **Then** the recording bar runs on the new meeting
 - **And** the phone Inbox lists the item marked Meeting
+
+#### Scenario: The meeting address
+
+- **Given** the microphone is allowed
+- **When** the reader follows a link to `/notes/new?kind=meeting`
+- **Then** the editor opens on a new meeting with the recording bar running
+
+#### Scenario: No Record on a note
+
+- **Given** the editor open on Note
+- **When** the reader looks at its tools
+- **Then** they offer no Record
 
 ### Requirement: A meeting reaches the desktop as a meeting
 
@@ -1944,20 +1988,6 @@ The system SHALL bring a meeting made on the phone into the desktop Inbox as an 
 - **Given** a meeting the phone saved
 - **When** the desktop syncs
 - **Then** the desktop Inbox shows it with the meeting mark, and the Meetings chip counts it
-
-### Requirement: A note given a recording stays a note
-
-```meta
-type: requirement
-```
-
-The system SHALL keep the kind of a note the reader records into as note.
-
-#### Scenario: Recording into an existing note
-
-- **Given** a note on the phone
-- **When** the reader records into it and presses Stop
-- **Then** the phone Inbox and the desktop Inbox both still show it as a Note
 
 ## Journal on the phone
 
@@ -1977,8 +2007,8 @@ The phone SHALL write each journal line, stamped `- HH:MM`, into the one item of
 #### Scenario: Two lines on one day
 
 - **Given** the phone holds no journal item for today
-- **When** the reader writes a line at 09:12 and a task line at 10:40, with no signal
-- **Then** the phone holds one journal item titled with today's date, its body `- 09:12 …` then `- 10:40 [ ] …`
+- **When** the reader writes a line at 09:12 and another at 10:40, with no signal
+- **Then** the phone holds one journal item titled with today's date, its body `- 09:12 …` then `- 10:40 …`
 - **And** the item is sent once the phone is back online
 
 ### Requirement: A journal never waits in the desktop Inbox
@@ -2029,7 +2059,7 @@ The file is append-only (local ADR 0076 §7), so these stay as they are: a phone
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_journal, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_before_the_app_was_drawn_is_added_to_the_journal_once, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_second_share_is_appended_under_the_first, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_is_attached_and_its_line_reads_the_file_name, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_with_no_signal_is_kept_on_the_phone_and_waits_to_sync, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_through_the_capture_entry_still_captures_to_the_inbox, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_whose_journal_write_fails_leaves_no_copy_in_the_outbox_folder]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_link_becomes_a_timed_line_in_today_s_journal_and_lands_on_the_inbox, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_before_the_app_was_drawn_is_added_to_the_journal_once, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_second_share_is_appended_under_the_first, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_is_attached_and_its_line_reads_the_file_name, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_file_that_is_no_photo_is_not_kept_and_says_why, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_with_no_signal_is_kept_on_the_phone_and_waits_to_sync, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_share_through_the_capture_entry_still_captures_to_the_inbox, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests.A_shared_photo_whose_journal_write_fails_leaves_no_copy_in_the_outbox_folder]
 ```
 
 The phone SHALL offer a Journal entry in the share sheet beside the capture one. A share through it SHALL write the shared text or link into today's journal item as a `- HH:MM` line stamped with the time now, with no life tag and no task mark, and keep it on the phone before it is sent. A shared photo SHALL be attached to the item under the line's time, and a share with no words SHALL read the photo's file name. A share whose write fails SHALL say why and SHALL leave no copy of its photo in the outbox folder.
@@ -2038,8 +2068,8 @@ The phone SHALL offer a Journal entry in the share sheet beside the capture one.
 
 - **Given** the phone offline at 09:12
 - **When** the reader shares a link to Journal from the browser
-- **Then** today's journal item ends `- 09:12` and the link, the Journal tab opens on today, and it says Waiting to sync
-- **And** nothing reaches the Inbox
+- **Then** today's journal item ends `- 09:12` and the link, and the Inbox opens with the line in its stream
+- **And** no capture reaches the Inbox
 
 #### Scenario: A photo shared from the gallery
 
@@ -2047,101 +2077,73 @@ The phone SHALL offer a Journal entry in the share sheet beside the capture one.
 - **When** the reader shares `IMG_2041.jpg` to Journal
 - **Then** today's journal item reads `- 09:12 IMG_2041.jpg` and holds the photo as `09-12 IMG_2041.jpg`
 
-### Requirement: The Journal tab writes a stamped line into today's journal
+### Requirement: The Inbox journal field writes a stamped line into today's journal
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_journal_tab_follows_inbox_and_opens_on_today, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Send_stamps_the_time_and_writes_the_line_into_today_s_journal_note, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_task_line_reads_inbox_tonight_and_the_toggle_is_dropped_after_it, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.The_lens_chips_narrow_the_timeline_to_one_life, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_photo_goes_with_the_next_line_and_marks_it]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.The_header_is_the_date_line_and_the_field_shows_the_time_now_and_names_its_controls, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Enter_stamps_the_time_and_writes_the_line_into_today_s_journal_note, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Shift_Enter_and_other_keys_send_nothing, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.The_send_button_sends_and_blank_words_send_nothing, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Today_s_lines_are_read_only_newest_first_and_carry_their_marks, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Another_day_s_journal_is_not_shown]
 ```
 
-The phone SHALL offer a Journal tab after Inbox that opens on today's lines, and its send SHALL write the composer's words into today's journal item stamped with the time now, tagged with the composer's life and marked `[ ]` when → task is on.
+The phone SHALL offer today's journal field at the top of its Inbox, and Enter or its send button SHALL write the words into today's journal item stamped with the time now, with no life tag and no task mark, and show the line read-only in the stream.
 
-#### Scenario: A task line from the Journal tab
+#### Scenario: A line from the Inbox
 
-- **Given** the Journal tab open on today at 09:12, its life Personal and → task on
-- **When** the reader writes "buy a hinge" and presses send
-- **Then** today's journal item ends `- 09:12 [ ] buy a hinge #personal`
-- **And** the timeline shows the line with Personal and → inbox tonight, and → task is off again
+- **Given** the Inbox open at 09:12
+- **When** the reader types "Slept badly, coffee early" and presses Enter
+- **Then** today's journal item ends `- 09:12 Slept badly, coffee early`
+- **And** the field is empty, and the stream shows the line with its time and nothing to press
 
-#### Scenario: One life at a time
+#### Scenario: Another day's journal
 
-- **Given** today's journal with a work line, a personal line and a line with neither
-- **When** the reader presses Work
-- **Then** the timeline shows the work line only, and All shows all three
+- **Given** the phone holds yesterday's journal and none for today
+- **When** the reader opens the Inbox
+- **Then** neither the stream nor the Journal chip shows yesterday's lines
 
-### Requirement: The Journal's past days list each day and open it editable
+### Requirement: An old journal address opens the Inbox
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.Today_s_back_control_opens_the_past_days, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.One_card_a_day_newest_first_with_its_counts_and_first_line, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.The_week_strip_ends_on_today_and_marks_it, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.Search_narrows_the_days_to_those_with_a_matching_line, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.A_card_opens_its_day_in_the_today_layout_and_a_line_written_there_joins_that_day, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalDaysScreenTests.An_address_naming_today_or_a_day_to_come_opens_today]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalRedirectTests.An_old_journal_address_opens_the_inbox, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalRedirectTests.The_old_compose_address_opens_the_inbox_with_the_journal_field_focused]
 ```
 
-The Journal's back control SHALL open the past days: a week strip of the last seven days with today marked, a search over the journal lines the phone holds, and one card per journal day, newest first, with its entry count, task-line count and first line. A card SHALL open its day in the Today layout, where send writes into that day's journal.
+The phone SHALL open `/journal` and every `/journal/<day>` address as its Inbox in place of the address, and `/journal?compose=true` as its Inbox with the journal field focused.
 
-#### Scenario: Cards for the days the phone holds
+#### Scenario: A saved link to a past day
 
-- **Given** journals for Thursday 26 (three lines, two tasks), Friday 27 (two lines, one task) and today, Monday 30 (one line)
-- **When** the reader opens the past days
-- **Then** the cards read Today, Fri 27 Nov and Thu 26 Nov, with "1 entry", "2 entries · 1 → inbox" and "3 entries · 2 → inbox"
-- **And** the week strip runs 24 to 30 with 30 marked as today
+- **Given** a link to `/journal/2026-11-27`
+- **When** the reader follows it
+- **Then** the Inbox opens, and Back does not return to the old address
 
-#### Scenario: Writing on a past day
-
-- **Given** the past days open at 09:12 on Monday 30
-- **When** the reader opens Fri 27 Nov and sends "Forgot: called the garage"
-- **Then** Friday's journal ends `- 09:12 Forgot: called the garage #work` and today's journal is unchanged
-
-### Requirement: A past day's task line says where it goes, not when
+### Requirement: Unsent words wait while another tab is open
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_past_day_s_task_line_reads_inbox_not_tonight, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_task_line_reads_inbox_tonight_and_the_toggle_is_dropped_after_it]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.Unsent_words_survive_a_tab_switch, integration:dotnet:Backlog.Mobile.UI.UnitTests.InboxJournalFieldTests.A_line_whose_write_fails_keeps_its_words_and_says_why]
 ```
 
-The Journal tab SHALL label a `[ ]` line **→ inbox tonight** on today and **→ inbox** on a past day. The phone does not learn when the desktop sent a line, so a past day's label SHALL NOT name a time.
+The Inbox journal field SHALL keep its unsent words while the app runs, so leaving the Inbox and coming back brings them back, and a send whose write fails SHALL keep the words and say why.
 
-#### Scenario: A task written on a past day
+#### Scenario: A glance at Today mid-thought
 
-- **Given** the Journal open on Fri 27 Nov, on Monday 30
-- **When** the reader turns on **→ task** and sends "Call the garage"
-- **Then** the line reads **→ inbox**
+- **Given** "Half a thought" typed in the journal field
+- **When** the reader opens Today and comes back to the Inbox
+- **Then** the field reads "Half a thought"
 
-### Requirement: Unsent words wait for their day
+### Requirement: The Journal widget opens the Inbox journal field
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Unsent_words_wait_for_their_day_when_the_tab_is_left, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.Another_day_opens_on_its_own_draft_and_today_s_comes_back, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalScreenTests.A_line_whose_write_fails_keeps_its_words_and_lets_its_photo_go]
+tests: [integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_that_launched_the_app_opens_the_inbox_with_the_journal_field_focused, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_while_the_app_is_open_on_another_tab_opens_the_journal_field, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_on_the_inbox_focuses_the_field_and_a_second_tap_focuses_it_again, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_line_written_after_the_tap_with_no_signal_is_kept_on_the_phone, integration:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.An_unpaired_phone_shows_the_pairing_box]
 ```
 
-The Journal composer SHALL keep its unsent words, **→ task** and photo per day while the app runs: leaving the tab and coming back to that day SHALL bring them back, and another day SHALL open on its own draft. A send whose write fails SHALL keep the words and SHALL leave no copy of its photo in the outbox folder.
-
-#### Scenario: A glance at the Inbox mid-thought
-
-- **Given** "Half a thought" typed on today with **→ task** on
-- **When** the reader opens the Inbox tab and comes back to Journal
-- **Then** the composer reads "Half a thought" with **→ task** on
-
-#### Scenario: Two days, two drafts
-
-- **Given** "Meant for today" typed on today
-- **When** the reader opens Fri 27 Nov
-- **Then** the composer is empty, and today's draft is back when today opens again
-
-### Requirement: The Journal widget opens today's composer
-
-```meta
-type: requirement
-tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_that_launched_the_app_opens_the_journal_on_today_with_the_composer_focused, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_while_the_app_is_open_on_another_tab_opens_the_composer, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_tap_on_a_past_day_opens_today_and_a_second_tap_focuses_the_composer_again, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.A_line_written_after_the_tap_with_no_signal_is_kept_on_the_phone, unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests.An_unpaired_phone_shows_the_pairing_box]
-```
-
-The phone SHALL offer a Journal widget for the Android home screen. A tap on it SHALL open the app on the Journal tab, on today, with the focus in the composer's field, whichever tab or day the app was on and whether or not the tap launched it, and without waiting on the network.
+The phone SHALL offer a Journal widget for the Android home screen. A tap on it SHALL open the app on the Inbox with the focus in the journal field, whichever tab the app was on and whether or not the tap launched it, and without waiting on the network.
 
 #### Scenario: A tap with no signal
 
 - **Given** the phone offline at 09:12, the app closed
 - **When** the reader taps the Journal widget, writes "Train is late" and sends it
-- **Then** the app opens on today's journal with the composer focused
-- **And** today's journal item ends `- 09:12 Train is late #work` and the Journal says Waiting to sync
+- **Then** the app opens on the Inbox with the journal field focused
+- **And** today's journal item ends `- 09:12 Train is late` and the app bar says Waiting to sync
 
 ## Recordings on a note
 
@@ -2165,9 +2167,9 @@ The system SHALL accept an AAC audio file on a note, as `audio/aac`, `audio/mp4`
 
 #### Scenario: A stopped recording
 
-- **Given** a note on the phone
+- **Given** a meeting on the phone
 - **When** the reader records into it and presses Stop
-- **Then** the note lists "Recording · <duration>" as AAC audio with its size
+- **Then** the meeting lists "Recording · <duration>" as AAC audio with its size
 - **And** the desktop Inbox item shows the file with a player after the desktop syncs
 
 #### Scenario: An AAC file picked from the phone
@@ -2507,7 +2509,7 @@ type: requirements
 related: [.devbook/domain/inbox/features.md#triage-stays-on-the-desktop]
 ```
 
-> Every scenario starts from captures the phone made. Beside notes and
+> Every scenario starts from captures the phone made. Beside journal lines, notes and
 > meetings, they are the only items the phone Inbox shows.
 
 ### Requirement: The phone offers no triage

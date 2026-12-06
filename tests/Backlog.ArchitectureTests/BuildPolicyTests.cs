@@ -135,6 +135,49 @@ public partial class BuildPolicyTests
         Assert.Equal("Microsoft.Testing.Platform", root.GetProperty("test").GetProperty("runner").GetString());
     }
 
+    /// <summary>
+    /// A self-contained library under <c>src/Libraries</c> keeps its own
+    /// <c>global.json</c>, so it moves to another repository as is (local ADR 0079);
+    /// while it lives here, that file pins the SDK and runner this one does, so the
+    /// library never builds with something the repository does not.
+    /// </summary>
+    [Fact]
+    public void Libraries_pin_the_sdk_the_repository_pins()
+    {
+        var expected = File.ReadAllText(RepositoryRoot.File("global.json")).ReplaceLineEndings().Trim();
+        var libraries = Path.Combine(Repository.Root.FullName, "src", "Libraries");
+        var pins = Directory.EnumerateFiles(libraries, "global.json", SearchOption.AllDirectories).ToList();
+
+        Assert.NotEmpty(pins);
+        Assert.All(pins, pin => Assert.Equal(expected, File.ReadAllText(pin).ReplaceLineEndings().Trim()));
+    }
+
+    /// <summary>
+    /// A library's own <c>Directory.Packages.props</c> declares the packages it shares
+    /// with the repository at the repository's versions, so a bump of the root file —
+    /// Dependabot reads only that one — cannot leave the library's tests behind.
+    /// </summary>
+    [Fact]
+    public void Libraries_declare_shared_packages_at_the_repository_versions()
+    {
+        static Dictionary<string, string> Versions(string path) =>
+            XDocument.Load(path).Descendants("PackageVersion")
+                .ToDictionary(
+                    element => (string)element.Attribute("Include")!,
+                    element => (string)element.Attribute("Version")!,
+                    StringComparer.OrdinalIgnoreCase);
+
+        var root = Versions(RepositoryRoot.File("Directory.Packages.props"));
+        var libraries = Path.Combine(Repository.Root.FullName, "src", "Libraries");
+        var drift = Directory.EnumerateFiles(libraries, "Directory.Packages.props", SearchOption.AllDirectories)
+            .SelectMany(file => Versions(file)
+                .Where(package => root.TryGetValue(package.Key, out var version) && version != package.Value)
+                .Select(package => $"{Path.GetRelativePath(Repository.Root.FullName, file)}: {package.Key} {package.Value}, root {root[package.Key]}"))
+            .ToList();
+
+        Assert.True(drift.Count == 0, "Move these to the root version: " + string.Join("; ", drift));
+    }
+
     /// <summary>A workflow that names its own SDK version is one that builds with
     /// something other than what global.json says developers build with.</summary>
     [Fact]
@@ -182,11 +225,15 @@ public partial class BuildPolicyTests
 
     /// <summary>The C# version is the SDK's default (org ADR 0001): a
     /// <c>LangVersion</c> anywhere in the shared props or a project file would
-    /// pin it past or behind what <c>global.json</c>'s SDK ships.</summary>
+    /// pin it past or behind what <c>global.json</c>'s SDK ships. A self-contained
+    /// library under <c>src/Libraries</c> carries its own build policy, to move to
+    /// another repository as is (local ADR 0079), so it is not this repository's
+    /// to judge; <c>Libraries_pin_the_sdk_the_repository_pins</c> keeps its SDK level.</summary>
     [Fact]
     public void No_project_sets_its_own_language_version()
     {
         var root = Repository.Root.FullName;
+        var libraries = Path.Combine(root, "src", "Libraries") + Path.DirectorySeparatorChar;
         var setting = Directory.EnumerateFiles(root, "*.props")
             .Concat(Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories))
             .Concat(Directory.EnumerateFiles(Path.Combine(root, "tests"), "*.*", SearchOption.AllDirectories))
@@ -195,7 +242,8 @@ public partial class BuildPolicyTests
                         || path.EndsWith(".targets", StringComparison.OrdinalIgnoreCase))
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
-                        && !path.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}"))
+                        && !path.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}")
+                        && !path.StartsWith(libraries, StringComparison.OrdinalIgnoreCase))
             .Where(path => File.ReadAllText(path).Contains("<LangVersion>", StringComparison.Ordinal))
             .Select(path => Path.GetRelativePath(Repository.Root.FullName, path));
 

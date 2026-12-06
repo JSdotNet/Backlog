@@ -1,6 +1,6 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Results;
 
 using ModelContextProtocol;
 

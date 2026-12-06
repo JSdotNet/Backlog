@@ -66,7 +66,14 @@ internal sealed partial class AnswerDelivery(
                 }
             }
 
-            notification.MarkAnswerDelivered(time.GetUtcNow());
+            // A switch expression, so CS8509 proves both cases handled.
+            var marked = notification.MarkAnswerDelivered(time.GetUtcNow()) switch
+            {
+                Ok => true,
+                Error => false,
+            };
+            if (!marked) return false;
+
             await repository.SaveAsync(notification, cancellationToken).ConfigureAwait(false);
             return true;
         }

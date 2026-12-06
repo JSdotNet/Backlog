@@ -2,7 +2,6 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Toasts;
 using Backlog.Modules.Notifications.UI;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Windows.AppNotifications;

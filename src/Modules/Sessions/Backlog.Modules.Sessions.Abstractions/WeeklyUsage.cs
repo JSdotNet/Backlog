@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -139,6 +141,17 @@ public sealed record UsageShare(double OfWeek, double? OfLimit, double? FableOfL
 /// <param name="FableLimit">Fable's own weekly limit, once a refusal has sized it.</param>
 public sealed record WeeklyUsage(UsageWeek Week, DateTimeOffset AsOf, long TotalUsdMicros, WeeklyLimit? Limit, WeeklyLimit? FableLimit)
 {
+    /// <summary>
+    /// A session or run with no reported cost inside the week has no share, never a share
+    /// of zero (<c>.devbook/domain/sessions/domain.invariants.md#weekly-usage</c>, local ADR
+    /// 0079): asked of the cost its requests reported, in <see cref="ShareOf"/>.
+    /// </summary>
+    public static readonly Guard<long> NothingReportedInsideTheWeekIsNoShare =
+        Rule.Guard<long>(
+            "sessions.weekly-usage.nothing-reported-inside-the-week-is-no-share",
+            cost => cost > 0,
+            "Nothing was reported inside the week, so there is no share.");
+
     /// <summary>The week as of <paramref name="now"/>, over every stored request and
     /// every recorded limit refusal.</summary>
     public static WeeklyUsage Of(
@@ -174,7 +187,7 @@ public sealed record WeeklyUsage(UsageWeek Week, DateTimeOffset AsOf, long Total
         var inWeek = Distinct(own).Where(request => Week.Contains(request.Timestamp) && request.Timestamp <= AsOf).ToList();
         var cost = inWeek.Sum(request => request.CostUsdMicros ?? 0);
 
-        if (cost <= 0) return null;
+        if (!NothingReportedInsideTheWeekIsNoShare.Check(cost)) return null;
 
         var fable = inWeek.Where(request => IsFable(request.Model)).Sum(request => request.CostUsdMicros ?? 0);
 

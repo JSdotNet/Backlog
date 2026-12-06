@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sessions;
 
 /// <summary>
-/// Reads Backlog's limits (local ADR 0079 §4–§6) from this app's stores: the settings the
+/// Reads Backlog's limits (local ADR 0080 §4–§6) from this app's stores: the settings the
 /// person set, the delivery runs' recorded usage — the figures <c>list_run_usage</c> reports —
 /// and the dispatched session requests with their sessions, for the failure pause.
 /// <para>

@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Desktop.WebHarness;
 

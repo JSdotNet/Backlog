@@ -4,7 +4,6 @@ using System.Text.Json;
 using Backlog.Infrastructure.AzureFoundry;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Adapters.AzureFoundry;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Inbox.Adapters.UnitTests;

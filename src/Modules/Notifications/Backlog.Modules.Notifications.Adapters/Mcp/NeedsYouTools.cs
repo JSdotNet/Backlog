@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Results;
 
 using ModelContextProtocol.Server;
 

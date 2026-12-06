@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// Backlog's limits on the orchestrating agents (local ADR 0079 §4–§6): today's spend against
+/// Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6): today's spend against
 /// the daily budget, an entry's spend against the per-item cap, the three-failure pause per
 /// repository with its Resume, and the kill switch — and the order a request is held in.
 /// </summary>
