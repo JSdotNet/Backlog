@@ -4,9 +4,9 @@
     "net11.0": {
       "Aspire.Microsoft.Azure.Cosmos": {
         "type": "Direct",
-        "requested": "[17.0.0, )",
-        "resolved": "17.0.0",
-        "contentHash": "zYZdnwSKe0lyIcujulrC2pLyDZ1UI6sYBYpJumzq1ThVYeV6MptHUhhNYYIw+le99qWXJC152YwDJruYJ1Qmsg==",
+        "requested": "[17.0.1, )",
+        "resolved": "17.0.1",
+        "contentHash": "C+D1pdH3ZpLSFgMg2lJK4BruALHBMvjjweqSzqrAz6ec6atB5aXSD/hw3oJVNcwr3ukzKGx6R3a6rvmq78wkWw==",
         "dependencies": {
           "Azure.Core": "1.63.0",
           "Azure.Identity": "1.21.0",
