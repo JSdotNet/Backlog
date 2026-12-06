@@ -90,8 +90,8 @@ shows and leaves the task filter alone (local ADR 0027).
 
 The folder the backlog is kept in is never read as a devbook of its own. Every
 area is opt-in, can be switched off, and can be pointed at a non-standard folder.
-When none is on, the pane says there is nothing to browse instead of offering an
-empty tab strip.
+When none is on and no [review folder](#review-folders) is listed, the pane says
+there is nothing to browse instead of offering an empty tab strip.
 
 ### Review folders
 
@@ -118,9 +118,10 @@ devbook, the local clone or a branch (local ADR 0008).
 - **Never:** turns up in a search, because the devbook database indexes only the
   areas (local ADR 0077).
 
-A file that an area also reads is one chapter, so its remarks and state are kept
-once, under the area's name for it. An archived repository's review folders read
-as its devbook does: no remark and no state is set.
+A file that an area also reads is one chapter, so its remarks are kept once,
+under the area's name for it, and a record's state once, under its path. An archived repository's review folders read
+as its devbook does: no remark and no state is set. A repository that lists review
+folders shows their tabs even when it has no area switched on.
 
 ### Rendered devbook documents
 
