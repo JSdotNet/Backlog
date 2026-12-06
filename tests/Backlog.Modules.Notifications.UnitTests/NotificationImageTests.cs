@@ -1,7 +1,6 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.DomainModels;
 using Backlog.Modules.Notifications.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

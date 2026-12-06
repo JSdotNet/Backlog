@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.PullKnowledgeEvents;
 using Backlog.Modules.Sync.Features.PushKnowledgeEvents;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 

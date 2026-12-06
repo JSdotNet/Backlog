@@ -6,7 +6,8 @@ using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
+
+using JSdotNet.Domain.Testing;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -106,6 +107,25 @@ public sealed class DevbookSubjectSyncSessionTests
         Assert.Equal(LogLevel.Warning, line.Level);
         Assert.Contains(unscoped.Id.ToString(), line.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("alias of the repository", line.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The proof of <c>devbook.subject-state.refused-state-stays-on-device</c> (local
+    /// ADR 0079 §4): with the rule knocked out, the state filed under no repository goes out
+    /// with the rest, and the service refuses the batch whole.</summary>
+    [ProofFact("devbook.subject-state.refused-state-stays-on-device")]
+    public async Task A_state_filed_under_no_repository_stays_out_of_the_push()
+    {
+        var store = new InMemoryDevbookSubjectStateStore();
+        var valid = store.Seed(Subjects.Local("planned", Noon.AddHours(1)));
+        store.Seed(Subjects.Local("draft", Noon.AddHours(2), Proposal, repository: string.Empty));
+        var state = new InMemoryDevbookSubjectSyncStateStore(Mine(Noon, null));
+
+        using var fixture = Fixture.Create(store, state, AsTheServiceAnswers, new CapturingLogger<DevbookSubjectSyncSession>());
+
+        var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result is Ok<DevbookSubjectSyncSummary>, result is Error error ? error.Code : null);
+        Assert.Equal(valid.Id, Assert.Single(Pushed(Assert.Single(fixture.Bodies))).Id);
     }
 
     [Fact]

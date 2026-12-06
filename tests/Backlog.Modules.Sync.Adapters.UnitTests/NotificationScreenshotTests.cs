@@ -10,7 +10,6 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Markdown;
-using Backlog.SharedKernel.Results;
 using Backlog.SharedKernel.Storage;
 
 using Microsoft.Extensions.Time.Testing;

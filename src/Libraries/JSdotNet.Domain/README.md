@@ -1,0 +1,164 @@
+# JSdotNet.Domain
+
+Domain building blocks for .NET applications:
+
+- `JSdotNet.Domain.Results` — `Result`, `Result<T>`, `Ok`, `Ok<T>` and `Error`: the outcome of an
+  operation that can fail for a reason the caller is expected to handle, as a C# union read with
+  an exhaustive `switch`.
+- `JSdotNet.Domain.Entities` — `IEntity<TId>`, `Entity<TId>` (equal by type and id),
+  `IAggregateRoot` and `AggregateRoot<TId>` with its `Version` concurrency token and the domain
+  events its behaviour raises.
+- `JSdotNet.Domain.Rules` — named rules. `Rule.Guard<T>(id, predicate, message)` rejects a
+  change: `Enforce` returns a `Result` whose `Error` code is the rule id, `Check` answers the same
+  question for callers that only read. `Rule.Effect(id)` makes a change happen through a
+  `static` lambda, so the hot path allocates no closure. A rule id is
+  `<context>.<aggregate>.<rule>` in kebab case, as `work.task.status-lifecycle`.
+
+- Analyzers, shipped in the package under `analyzers/dotnet/cs` and on as soon as it is taken:
+
+  | Id | Severity | Reports |
+  | --- | --- | --- |
+  | `JSDOM001` | error | A constant rule id passed to `Rule.Guard` or `Rule.Effect` that is not `<context>.<aggregate>.<rule>` in kebab case, and every rule whose id another rule in the compilation also uses |
+  | `JSDOM002` | warning | A public instance method of an `Entity<TId>` or `AggregateRoot<TId>` subtype that changes its state — assigns a member, raises a domain event, or adds to or removes from a collection it holds — and returns `void` instead of `Result` or `Result<T>` |
+  | `JSDOM003` | warning | A `throw` in an `Entity<TId>` or `AggregateRoot<TId>` subtype of anything but `ArgumentException` and its subtypes; a rethrow and a throw helper such as `ArgumentNullException.ThrowIfNull` are not reported |
+
+  Raise the warnings for code that has moved to the rules with
+  `dotnet_diagnostic.JSDOM002.severity = error` in its `.editorconfig`. A build that lists them in
+  `WarningsNotAsErrors` keeps them warnings whatever `.editorconfig` says; clear that list for the
+  project instead.
+
+```csharp
+public static readonly Guard<(EntryStatus From, EntryStatus To)> StatusLifecycle =
+    Rule.Guard<(EntryStatus From, EntryStatus To)>(
+        "work.task.status-lifecycle",
+        t => EntryStatusFlow.Allows(t.From, t.To),
+        t => $"{t.From} cannot move to {t.To}");
+
+public Result ChangeStatus(EntryStatus target)
+{
+    if (StatusLifecycle.Enforce((Status, target)) is Error error)
+        return error;
+
+    Status = target;
+    return Result.Success();
+}
+```
+
+The package carries a source generator that writes a `RuleCatalog` into every assembly declaring
+a rule as a static field or property: each rule's id, declaring type and member. A rule it cannot
+list (an id that is not a constant, a generic declaring type, an instance member) or an id declared
+twice is a warning, `JSDOMGEN001` to `JSDOMGEN003`. A project that references `JSdotNet.Domain` by
+`ProjectReference` adds `src/JSdotNet.Domain.Generators` as an `Analyzer` reference itself;
+analyzers do not flow across project references.
+
+## Proving the rules
+
+`JSdotNet.Domain.Testing` proves a rule load-bearing in the ordinary xUnit v3 run, with no
+mutation tool (Backlog local ADR 0079 §4). A `[ProofFact("<rule-id>")]` test runs as two cases,
+both with the trait `proves` set to the id:
+
+- `[rule on]` — the test as written.
+- `[proof: rule off]` — the test with the rule knocked out, in the `Rule knockouts` collection,
+  which never runs in parallel. It runs the test with the rule on first, then off, and reports a
+  verdict as its result message. Only PROVEN passes.
+
+| Rule on | Rule off | Verdict |
+| --- | --- | --- |
+| passes | fails on an assertion, the rule evaluated | PROVEN |
+| passes | passes | VACUOUS |
+| fails | — | BROKEN |
+| passes | fails, the rule never evaluated | MISWIRED |
+| passes | fails on an unexpected exception | INCONCLUSIVE |
+
+```csharp
+[ProofFact("work.task.status-lifecycle")]
+public void Should_RefuseTheMove_When_DoneGoesBackToDraft()
+{
+    var task = Tasks.InStatus(EntryStatus.Done);
+
+    var result = task.ChangeStatus(EntryStatus.Draft);
+
+    Assert.True(result is Error { Code: "work.task.status-lifecycle" });
+    Assert.Equal(EntryStatus.Done, task.Status);
+}
+
+// Fails while a rule the domain assembly declares has no [ProofFact] here.
+public sealed class WorkRulesAreProved() : RuleCoverageGate(typeof(TaskItem).Assembly);
+```
+
+A gate answers for every rule its assembly declares. Where one assembly's rules are proved in
+more than one test project, or move onto the rules a step at a time, a gate overrides
+`Covers(RuleDescriptor)` to hold only its share.
+
+`RuleKnockout.Disable(rule)` is the knockout itself: it writes the rule's private field through
+`UnsafeAccessor` and restores it when disposed, so shipped code keeps no switch. A guard's
+knockout counts its evaluations; an effect's seam is a flag, so its knockout cannot count, and an
+effect proof is never reported MISWIRED.
+
+Each rule-off case also records its verdict in `TestResults/rule-proofs.json` in its test
+project's output folder, rewritten whole as each case finishes: one row per rule id with the
+worst verdict its proving tests reached, and each test's name, verdict and duration. A rule-off
+case's duration covers both its runs, and the cases run one at a time, so `ruleOffSeconds` is
+what the proofs add to a test run. Backlog's pull request workflow merges these files into a
+table on the job summary and keeps them as the `rule-proofs` artifact.
+
+## Surfacing a rule on a form
+
+`JSdotNet.Domain.Validation` puts a guard on a form or command through `Microsoft.Extensions.Validation`,
+so the form shows the aggregate's own rule before the save, with no second copy of its logic:
+
+```csharp
+[ValidatableType]
+public sealed class BookingForm
+{
+    [Rule<StayIsANightOrMoreOnForm>]   // maps the form onto the guard and asks it
+    public int? Nights { get; set; }
+}
+
+public sealed class StayIsANightOrMoreOnForm : RuleAdapter<BookingForm, int>
+{
+    protected override Guard<int> Guard => BookingRules.StayIsANightOrMore;
+
+    protected override bool TryMap(BookingForm form, out int nights)
+    {
+        nights = form.Nights.GetValueOrDefault();
+        return form.Nights is not null;   // nothing to judge yet
+    }
+}
+```
+
+- `RuleValidationAttribute` and `AsyncRuleValidationAttribute` (on `AsyncValidationAttribute`, for
+  a policy that needs I/O) carry the rule id and fail with the rule's `Error`, as a
+  `ValidationResult` on the member. An async rule answers only asynchronous validation: its
+  synchronous `IsValid` throws, so a form that carries one is validated with
+  `EditContext.ValidateAsync`, never `Validate`. `ErrorMessage` is the rule id, the key an `IStringLocalizer`
+  looks a translation up by; with none, the message is the rule's own.
+- `error.ToValidationResult(memberName)` and `result.ToValidationProblem(memberName)` turn an
+  `Error` the aggregate returned into the same shapes, so a caller sees one format whichever layer
+  caught it.
+- `JSdotNet.Domain.Validation.Blazor` adds `store.Add(editContext, error)` to a
+  `ValidationMessageStore`: the message goes on the field whose `[Rule]` carries the error's code,
+  or on the form as a whole when none does.
+
+Validation is opt-in, and a form the source generator built no metadata for is skipped without a
+word. Prove each surfaced rule a second time at the boundary: a `[ProofFact]` that runs
+`EditContext.ValidateAsync` over the services `AddValidation()` registers fails with the rule off
+only when the form really asked it.
+
+## Where it lives
+
+The package incubates in [JSdotNet/Backlog](https://github.com/JSdotNet/Backlog), its first
+consumer, and is meant to move to [JSdotNet/app-defaults](https://github.com/JSdotNet/app-defaults)
+and be published from there (Backlog local ADR 0079). Until then it is packable but not published.
+
+This folder is self-contained so it can move as is: its own `JSdotNet.Domain.slnx`,
+`Directory.Build.props`, `Directory.Packages.props` and `global.json`, none of which imports
+anything from the repository around it. `JSdotNet.Domain.ArchitectureTests` fails when a project
+here references a `Backlog.*` project, a package this folder's `Directory.Packages.props` does
+not declare, or a path outside the folder. Every later `JSdotNet.Domain*` package and its tests
+go in this folder too.
+
+```powershell
+dotnet build src/Libraries/JSdotNet.Domain/JSdotNet.Domain.slnx
+dotnet test --solution src/Libraries/JSdotNet.Domain/JSdotNet.Domain.slnx
+```

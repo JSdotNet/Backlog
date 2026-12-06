@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 using Polly.CircuitBreaker;
 using Polly.Timeout;

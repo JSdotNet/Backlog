@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
 using Microsoft.AspNetCore.Hosting;

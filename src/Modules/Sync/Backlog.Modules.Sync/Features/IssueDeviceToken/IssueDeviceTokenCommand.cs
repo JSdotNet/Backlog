@@ -4,7 +4,7 @@ using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sync.Features.IssueDeviceToken;
@@ -57,6 +57,29 @@ public sealed partial class IssueDeviceTokenCommandHandler(
     ILogger<IssueDeviceTokenCommandHandler> log)
     : ICommandHandler<IssueDeviceTokenCommand, Result<DeviceTokenResponse>>
 {
+    /// <summary>
+    /// A device holds a key or a credential, never both (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a device on a credential is taken on the
+    /// credential alone, with no assertion beside it, and a binding that lost the race to
+    /// another one leaves the credential refused. The handler answers a violation with
+    /// <see cref="SyncErrorCodes.DeviceCredentialInvalid"/>, the code the clients already read.
+    /// </summary>
+    public static readonly Guard<(string? ClientAssertionType, string? ClientAssertion, bool KeyBoundHere)> KeyOrCredentialNeverBoth =
+        Rule.Guard<(string? ClientAssertionType, string? ClientAssertion, bool KeyBoundHere)>(
+            "sync.device.key-or-credential-never-both",
+            proof => proof.ClientAssertionType is null && proof.ClientAssertion is null && proof.KeyBoundHere,
+            "A device on a credential is taken on its credential alone, and binds a key once.");
+
+    /// <summary>
+    /// An assertion is taken once (local ADR 0079; <c>.devbook/domain/sync/domain.invariants.md</c>):
+    /// its id is spent in <see cref="IAssertionReplayCache.TryAdd"/> before a token is minted,
+    /// and an id already spent is refused with <see cref="SyncErrorCodes.DeviceCredentialInvalid"/>.
+    /// </summary>
+    public static readonly Guard<bool> AssertionTakenOnce = Rule.Guard<bool>(
+        "sync.device.assertion-taken-once",
+        spentHere => spentHere,
+        "That assertion was already taken.");
+
     private static Error CredentialInvalid => new(
         SyncErrorCodes.DeviceCredentialInvalid,
         "That device id and credential do not match a registered device.");
@@ -104,7 +127,7 @@ public sealed partial class IssueDeviceTokenCommandHandler(
             return Result.Failure(CredentialInvalid);
         }
 
-        if (!await replays.TryAdd(deviceId, verified.Id, verified.AcceptableUntil, cancellationToken))
+        if (!AssertionTakenOnce.Check(await replays.TryAdd(deviceId, verified.Id, verified.AcceptableUntil, cancellationToken)))
         {
             LogReplayed(log, deviceId.Value);
             return Result.Failure(CredentialInvalid);
@@ -116,7 +139,8 @@ public sealed partial class IssueDeviceTokenCommandHandler(
     /// <summary>The credential, and nothing else: an assertion beside it is a
     /// request this path does not understand, and is refused rather than ignored.</summary>
     private Result ByCredential(IssueDeviceTokenCommand command, Device device) =>
-        command.ClientAssertion is null && command.ClientAssertionType is null && CredentialMatches(command, device)
+        KeyOrCredentialNeverBoth.Check((command.ClientAssertionType, command.ClientAssertion, KeyBoundHere: true))
+        && CredentialMatches(command, device)
             ? Result.Success()
             : Result.Failure(CredentialInvalid);
 
@@ -146,7 +170,7 @@ public sealed partial class IssueDeviceTokenCommandHandler(
 
             // False only when another fetch bound a key first: that one migrated, and
             // this credential is no longer good.
-            if (!await devices.BindKey(device.Id, key, cancellationToken))
+            if (!KeyOrCredentialNeverBoth.Check((null, null, await devices.BindKey(device.Id, key, cancellationToken))))
             {
                 return Result.Failure(CredentialInvalid);
             }

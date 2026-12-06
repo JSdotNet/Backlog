@@ -7,7 +7,6 @@ using Backlog.Modules.Sync.Features.IssuePairingCode;
 using Backlog.Modules.Sync.Features.RedeemPairingCode;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 using Microsoft.Extensions.Logging.Abstractions;
 

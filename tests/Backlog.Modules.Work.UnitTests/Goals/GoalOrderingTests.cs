@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.Modules.Work.Goals.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 

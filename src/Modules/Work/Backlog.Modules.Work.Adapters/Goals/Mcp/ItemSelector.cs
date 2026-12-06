@@ -1,6 +1,5 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 

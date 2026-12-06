@@ -25,6 +25,9 @@
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): each Work task rule's [ProofFact] runs with the
+         rule on and knocked out, and the coverage gates fail a rule without one. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

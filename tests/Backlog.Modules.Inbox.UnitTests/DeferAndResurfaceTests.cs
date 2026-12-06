@@ -3,7 +3,6 @@ using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.DeferItem;
 using Backlog.Modules.Inbox.Features.ResurfaceDueItems;
 using Backlog.Modules.Inbox.Features.ResurfaceItem;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -97,7 +96,7 @@ public sealed class DeferAndResurfaceTests
         var item = Items.Manual();
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
 
-        Assert.Throws<InvalidInboxTransitionException>(() => item.Defer(Today, Items.Noon.AddHours(1)));
+        Assert.True(item.Defer(Today, Items.Noon.AddHours(1)) is Error { Code: "inbox.item.status-lifecycle" });
     }
 
     // --- The commands ------------------------------------------------------------

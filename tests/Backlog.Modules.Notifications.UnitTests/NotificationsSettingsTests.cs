@@ -2,7 +2,6 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Services;
 using Backlog.Modules.Notifications.UI;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 using Bunit;
 
@@ -412,16 +411,16 @@ public sealed class NotificationsSettingsTests : IDisposable
     // Differs from RecordingNotifications: refuses every publish, as notifications switched off do.
     private sealed class RefusingNotifications : INotifications
     {
-        public Task<Backlog.SharedKernel.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Failure<Guid>(NotificationsErrors.NotAvailable()));
+        public Task<JSdotNet.Domain.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Failure<Guid>(NotificationsErrors.NotAvailable()));
 
-        public Task<Backlog.SharedKernel.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Domain.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Backlog.SharedKernel.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Domain.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Backlog.SharedKernel.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 }

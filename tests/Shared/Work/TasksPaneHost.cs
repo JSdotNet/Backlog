@@ -146,6 +146,9 @@ internal sealed partial class TasksPaneHost : IDisposable
         context.Services.AddSingleton<IToastChannel>(toasts);
         context.Services.AddSingleton<IMyDayPreferences>(myDay);
 
+        // The editor's forms validate as the desktop composes them (local ADR 0079).
+        context.Services.AddWorkValidation();
+
         return new TasksPaneHost(context, state, toasts, features, gitHub, client, myDay, temp, storageRoot);
     }
 

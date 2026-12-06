@@ -4,7 +4,6 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.RouteToBacklog;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.RouteToEvent;
 
@@ -58,7 +57,7 @@ public sealed class RouteToEventCommandHandler(
 
         async Task<Result<InboxEventRoutedDto>> RoutedAsync(Guid eventId)
         {
-            item.RouteToEvent(eventId, clock.GetUtcNow());
+            item.RouteToEvent(eventId, clock.GetUtcNow()).Expect("the route To Event it was checked for");
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 
             return new InboxEventRoutedDto(item.Id, eventId);

@@ -8,7 +8,6 @@ using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

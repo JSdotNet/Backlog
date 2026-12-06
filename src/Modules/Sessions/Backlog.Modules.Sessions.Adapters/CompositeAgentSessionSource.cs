@@ -1,4 +1,8 @@
+using System.Runtime.CompilerServices;
+
 using Backlog.Modules.Sessions.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters;
 
@@ -48,6 +52,27 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </summary>
 internal sealed class CompositeAgentSessionSource : IAgentSessionSource
 {
+    /// <summary>
+    /// A session appears once in the log, however many records the environment holds for it
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// effect is the merge keeping one answer per agent and session id, the one
+    /// <see cref="Precedence"/> ranks first.
+    /// </summary>
+    internal static readonly Effect ASessionAppearsOnce =
+        Rule.Effect("sessions.session-log.a-session-appears-once");
+
+    /// <summary>Records of one session collapse before anything is counted, so the number a
+    /// reading reports is of sessions, never of answers. The effect is the dropped answers
+    /// leaving <see cref="AgentSessionCatalog.Discovered"/>.</summary>
+    internal static readonly Effect DuplicatesCollapseBeforeCounting =
+        Rule.Effect("sessions.session-log.duplicates-collapse-before-counting");
+
+    /// <summary>A session's archived flag, scheduled task and sidebar title are never carried
+    /// by a Recorded or Replicated answer. The effect is <see cref="LocalFactsOnly"/> clearing
+    /// them from every answer but a Local one.</summary>
+    internal static readonly Effect TheDesktopRecordsFactsNeverTravel =
+        Rule.Effect("sessions.session-log.the-desktop-records-facts-never-travel");
+
     private readonly IReadOnlyList<IAgentSessionSource> _sources;
 
     internal CompositeAgentSessionSource(IReadOnlyList<IAgentSessionSource> sources)
@@ -112,16 +137,23 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
             }
         }
 
-        var best = sessions
-            .GroupBy(session => (session.Kind, session.Id))
-            .ToDictionary(group => group.Key, group => group.Min(session => Precedence(session.Origin)));
+        var once = new StrongBox<List<AgentSession>>(sessions);
+        ASessionAppearsOnce.Apply(once, sessions, static (answers, all) =>
+        {
+            var best = all
+                .GroupBy(session => (session.Kind, session.Id))
+                .ToDictionary(group => group.Key, group => group.Min(session => Precedence(session.Origin)));
 
-        var answered = sessions
-            .Where(session => Precedence(session.Origin) == best[(session.Kind, session.Id)])
-            .Select(LocalFactsOnly)
-            .ToList();
+            answers.Value = [.. all.Where(session => Precedence(session.Origin) == best[(session.Kind, session.Id)])];
+        });
 
-        return new AgentSessionCatalog(answered, unreadable, discovered - (sessions.Count - answered.Count)) { OpenBeyondCap = openBeyondCap };
+        var answered = once.Value!.Select(LocalFactsOnly).ToList();
+
+        // Sessions, not answers: the answers the collapse dropped leave the count too.
+        var counted = new StrongBox<int>(discovered);
+        DuplicatesCollapseBeforeCounting.Apply(counted, sessions.Count - answered.Count, static (count, dropped) => count.Value -= dropped);
+
+        return new AgentSessionCatalog(answered, unreadable, counted.Value) { OpenBeyondCap = openBeyondCap };
     }
 
     /// <summary>
@@ -134,12 +166,23 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
     /// Cleared here, where every source's answer passes, so unknown stays null and never
     /// reads as open.
     /// </summary>
-    private static AgentSession LocalFactsOnly(AgentSession session) =>
-        session.Origin is AgentSessionOrigin.Local
-        || (session.Archived is null && session.ScheduledTask is null && session.DesktopTitle is null && session.DesktopSessionId is null
-            && session.ParentDesktopTitle is null)
-            ? session
-            : session with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null };
+    private static AgentSession LocalFactsOnly(AgentSession session)
+    {
+        var answered = new StrongBox<AgentSession>(session);
+        TheDesktopRecordsFactsNeverTravel.Apply(answered, session, static (answer, read) =>
+        {
+            if (read.Origin is AgentSessionOrigin.Local
+                || (read.Archived is null && read.ScheduledTask is null && read.DesktopTitle is null && read.DesktopSessionId is null
+                    && read.ParentDesktopTitle is null))
+            {
+                return;
+            }
+
+            answer.Value = read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null };
+        });
+
+        return answered.Value!;
+    }
 
     /// <summary>Which answer for one session wins: the files read now, then this
     /// machine's own record of them, then what a machine reported over sync.</summary>

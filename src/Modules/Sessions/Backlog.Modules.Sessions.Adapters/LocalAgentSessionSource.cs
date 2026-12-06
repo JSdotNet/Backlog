@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters;
 
@@ -67,6 +70,16 @@ namespace Backlog.Modules.Sessions.Adapters;
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed class LocalAgentSessionSource : IAgentSessionSource
 {
+    /// <summary>
+    /// The repository this product places a session in is held beside the repository the
+    /// agent recorded, never written in its place, and is absent where no registered clone
+    /// contains the session's folder (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// local ADR 0079). The effect is <see cref="AgentSession.ResolvedRepository"/> stamped
+    /// after the readers answered, leaving <see cref="AgentSession.Repository"/> as read.
+    /// </summary>
+    internal static readonly Effect AResolvedRepositorySitsBesideTheRecordedOne =
+        Rule.Effect("sessions.session-log.a-resolved-repository-sits-beside-the-recorded-one");
+
     private readonly ClaudeSessionReader _claude;
     private readonly CopilotSessionReader _copilot;
     private readonly ClaudeDesktopSessionReader? _desktop;
@@ -163,9 +176,13 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     /// </summary>
     private AgentSession Placed(AgentSession session)
     {
-        var repository = _repositories?.RepositoryOf(session.WorkingFolder);
+        var placed = new StrongBox<AgentSession>(session);
+        AResolvedRepositorySitsBesideTheRecordedOne.Apply(placed, _repositories?.RepositoryOf(session.WorkingFolder), static (answer, repository) =>
+        {
+            if (repository is not null) answer.Value = answer.Value! with { ResolvedRepository = repository };
+        });
 
-        return repository is null ? session : session with { ResolvedRepository = repository };
+        return placed.Value!;
     }
 
     /// <summary>

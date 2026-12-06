@@ -1,7 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Work.UI.UnitTests;

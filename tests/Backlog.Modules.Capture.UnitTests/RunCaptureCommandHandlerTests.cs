@@ -3,7 +3,6 @@ using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Features.RunCapture;
 using Backlog.Modules.Capture.Ports;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -579,7 +578,7 @@ public sealed class RunCaptureCommandHandlerTests
         [.. Enumerable.Range(0, count).Select(index =>
             Entry($"{prefix}{index}") with { Target = target, PublishedAt = Now.AddHours(-1 - index) })];
 
-    private static Task<Backlog.SharedKernel.Results.Result<CaptureRunResultDto>> Run(
+    private static Task<JSdotNet.Domain.Results.Result<CaptureRunResultDto>> Run(
         MonitoredSource source, ICaptureDelivery delivery, ICaptureTargetLedger ledger, params ICaptureSourceAdapter[] adapters) =>
         new RunCaptureCommandHandler(new FakeSettings(), OfferingEverything, adapters, delivery, new FakeLog(), ledger, new FakeTimeProvider(Now))
             .Handle(new RunCaptureCommand(source), TestContext.Current.CancellationToken);

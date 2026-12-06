@@ -39,69 +39,75 @@ Enforced at: `RoadmapPlan.Empty()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ADirectCycleIsRefused_AndThePlanIsLeftAsItWas, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.AnIndirectCycleIsRefused_HoweverManyStepsAway, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ACycleThroughAMilestoneIsRefusedToo]
+rule: work.plan.a-cycle-is-refused
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.A_dependency_that_closes_a_cycle_is_refused_and_the_plan_is_left_as_it_was, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ADirectCycleIsRefused_AndThePlanIsLeftAsItWas, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.AnIndirectCycleIsRefused_HoweverManyStepsAway, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ACycleThroughAMilestoneIsRefusedToo]
 ```
 
-A dependency that would close a cycle, directly or through any number of nodes, is refused and leaves the plan as it was (`roadmap.cyclic_dependency`).
+A dependency that would close a cycle, directly or through any number of nodes, is refused and leaves the plan as it was (`work.plan.a-cycle-is-refused`).
 A cycle already written into a hand-edited file is read as it stands, so the rule is the refusal, not a property of every loaded plan.
 
-Enforced at: `AddDependency()`
+Enforced at: `RoadmapPlanRules.ACycleIsRefused` (`work.plan.a-cycle-is-refused`), in `AddDependency()`, which refuses the edge with a conflict coded by the rule id
 
 ### Invariant: A dependency names a node in the plan
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ADependencyOnSomethingNotInThePlan_IsRefused, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RehydrationTests.ADanglingDependencyIsDroppedRatherThanFailingTheLoad, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.RemovingAnItem_AlsoForgetsEveryDependencyOnIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.RemovingAMilestone_AlsoForgetsEveryDependencyOnIt]
+rule: work.plan.a-dependency-names-a-node
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.A_dependency_on_something_not_in_the_plan_is_refused, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.ADependencyOnSomethingNotInThePlan_IsRefused, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RehydrationTests.ADanglingDependencyIsDroppedRatherThanFailingTheLoad, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.RemovingAnItem_AlsoForgetsEveryDependencyOnIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.RemovingAMilestone_AlsoForgetsEveryDependencyOnIt]
 ```
 
-A dependency names an item or milestone in this plan; an edge to an unknown id is refused (`roadmap.node_not_found`).
+A dependency names an item or milestone in this plan; an edge to an unknown id is refused (`work.plan.a-dependency-names-a-node`).
 An edge to nothing is not a weaker plan but a wrong one.
 
-Enforced at: `AddDependency()`; `Rehydrate()` drops a dangling edge, and `RemoveItem()` and `RemoveMilestone()` forget every edge to the node they remove
+Enforced at: `RoadmapPlanRules.ADependencyNamesANode` (`work.plan.a-dependency-names-a-node`), in `AddDependency()`, which refuses a dependency on an unknown node as not found, and in `Rehydrate()`, which drops a dangling edge; `RemoveItem()` and `RemoveMilestone()` forget every edge to the node they remove
 
 ### Invariant: Nothing waits for itself
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.NothingCanWaitForItself
+rule: work.plan.nothing-waits-for-itself
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Nothing_can_wait_for_itself, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.NothingCanWaitForItself]
 ```
 
-A dependency of a node on itself is refused (`roadmap.self_dependency`).
+A dependency of a node on itself is refused (`work.plan.nothing-waits-for-itself`).
 
-Enforced at: `AddDependency()`
+Enforced at: `RoadmapPlanRules.NothingWaitsForItself` (`work.plan.nothing-waits-for-itself`), in `AddDependency()`
 
 ### Invariant: A dependency declared twice is one dependency
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.DeclaringTheSameDependencyTwice_ChangesNothingAndSucceeds
+rule: work.plan.a-dependency-declared-twice-is-one
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Declaring_the_same_dependency_twice_succeeds_and_holds_it_once, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanDependencyTests.DeclaringTheSameDependencyTwice_ChangesNothingAndSucceeds]
 ```
 
 Declaring a dependency the plan already holds changes nothing and succeeds, so a node never waits twice on the same node.
 
-Enforced at: `AddDependency()`; `Dependencies.Of()` collapses duplicates when a plan is loaded
+Enforced at: `RoadmapPlanRules.ADependencyDeclaredTwiceIsOne` (`work.plan.a-dependency-declared-twice-is-one`), in `AddDependency()`, which succeeds without recording the edge again; `Dependencies.Of()` collapses duplicates when a plan is loaded
 
 ### Invariant: A window does not end before it starts
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlannedWindowTests.AWindowThatEndsBeforeItStarts_IsRefusedRatherThanThrown
+rule: work.plan.a-window-does-not-end-before-it-starts
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_window_that_ends_before_it_starts_is_refused, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlannedWindowTests.AWindowThatEndsBeforeItStarts_IsRefusedRatherThanThrown]
 ```
 
-A Planned Window ends on or after the day it starts; two dates that do not make one are refused (`roadmap.invalid_window`).
+A Planned Window ends on or after the day it starts; two dates that do not make one are refused (`work.plan.a-window-does-not-end-before-it-starts`).
 
-Enforced at: constructor (`PlannedWindow`): `Create()` refuses, and `Of()` clamps the end to the start
+Enforced at: `PlannedWindow.AWindowDoesNotEndBeforeItStarts` (`work.plan.a-window-does-not-end-before-it-starts`), in `PlannedWindow.Create()`, which refuses, and `Of()`, which clamps the end to the start
 
 ### Invariant: A window counts both its days
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlannedWindowTests.BothEndsAreInclusive_SoASingleDayIsOneDayLong
+rule: work.plan.a-window-counts-both-its-days
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_single_day_window_is_one_day_long, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlannedWindowTests.BothEndsAreInclusive_SoASingleDayIsOneDayLong]
 ```
 
 Both days of a Planned Window are inclusive, so a single-day window is one day long rather than none.
 
-Enforced at: `PlannedWindow.Days`
+Enforced at: `PlannedWindow.AWindowCountsBothItsDays` (`work.plan.a-window-counts-both-its-days`), in `PlannedWindow.Days`
 
 ### Invariant: A milestone is a day
 
@@ -152,36 +158,39 @@ Enforced at: constructor (`RepositoryScope`): `Of()` normalizes the aliases and 
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RepositoryScopeTests.AliasesAreNormalizedTheWayTheSettingsStoreWritesThem, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RepositoryScopeTests.DuplicatesCollapse_AndTypingOrderDoesNotAffectEquality]
+rule: work.plan.scope-aliases-are-normalized-and-distinct
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_scope_holds_each_alias_once_trimmed_and_lower_cased_in_one_order, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RepositoryScopeTests.AliasesAreNormalizedTheWayTheSettingsStoreWritesThem, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RepositoryScopeTests.DuplicatesCollapse_AndTypingOrderDoesNotAffectEquality]
 ```
 
 A Repository Scope holds each alias once, trimmed and in lower case, and two scopes naming the same aliases are equal whatever order they were typed in.
 The aliases are written as the settings store writes them, so a scope and the registry compare without translation.
 
-Enforced at: constructor (`RepositoryScope`): `Of()`
+Enforced at: `RepositoryScope.ScopeAliasesAreNormalizedAndDistinct` (`work.plan.scope-aliases-are-normalized-and-distinct`), in `RepositoryScope.Of()`
 
 ### Invariant: An empty scope is unfiled
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RepositoryScopeTests.AnEmptyScopeIsUnfiled_NotAnError
+rule: work.plan.an-empty-scope-is-unfiled
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_scope_of_only_blank_aliases_is_unfiled, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RepositoryScopeTests.AnEmptyScopeIsUnfiled_NotAnError]
 ```
 
 A Repository Scope with no alias, or only blank ones, is valid and means the work is under no repository.
 It is neither an error nor a default repository.
 
-Enforced at: constructor (`RepositoryScope`): `Of()` returns `Unfiled`
+Enforced at: `RepositoryScope.AnEmptyScopeIsUnfiled` (`work.plan.an-empty-scope-is-unfiled`), in `RepositoryScope.Of()`, which drops a blank alias and returns `Unfiled` when none is left
 
 ### Invariant: A blank lane is the default lane
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningLaneTests.BlankIsTheDefaultLane, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningLaneTests.ALaneIsWhateverThePersonCalledIt]
+rule: work.plan.a-blank-lane-is-the-default-lane
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_blank_lane_is_the_default_lane, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningLaneTests.BlankIsTheDefaultLane, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningLaneTests.ALaneIsWhateverThePersonCalledIt]
 ```
 
 A blank Planning Lane is the default lane, and any other name is kept as the person wrote it, trimmed.
 
-Enforced at: constructor (`PlanningLane`): `Of()`
+Enforced at: `PlanningLane.ABlankLaneIsTheDefaultLane` (`work.plan.a-blank-lane-is-the-default-lane`), in `PlanningLane.Of()`
 
 ### Invariant: A task link is only an id
 
@@ -198,12 +207,13 @@ Enforced at: constructor (`RoadmapItem.TaskId` is a bare `Guid?`, set by `LinkTo
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanTaggingTests.AnItemAddedWithoutATag_GetsOneDerivedFromItsTitle
+rule: work.plan.every-item-has-a-tag
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.An_item_added_without_a_tag_gets_one_from_its_title, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanTaggingTests.AnItemAddedWithoutATag_GetsOneDerivedFromItsTitle]
 ```
 
 Every Roadmap Item has exactly one Roadmap Tag, derived from its title when none is given.
 
-Enforced at: constructor (`RoadmapItem`)
+Enforced at: `RoadmapPlanRules.EveryItemHasATag` (`work.plan.every-item-has-a-tag`), in the `RoadmapItem` constructor
 
 ### Invariant: Renaming keeps the tag
 
@@ -221,25 +231,27 @@ Enforced at: `Rename()`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.EveryProducedTagMatchesTheAgreedShape, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.AnExplicitValueIsNormalizedThroughTheSameRules, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.DiacriticsAreFoldedRatherThanDropped]
+rule: work.plan.a-tag-is-lowercase-kebab-case
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_tag_derived_from_a_title_is_lowercase_kebab_case, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.EveryProducedTagMatchesTheAgreedShape, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.AnExplicitValueIsNormalizedThroughTheSameRules, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.DiacriticsAreFoldedRatherThanDropped]
 ```
 
 A Roadmap Tag is lowercase kebab-case, whether it was derived from a title or typed by the person.
 A tag typed by hand goes through the same slug rule as a derived one, so the two cannot drift apart.
 
-Enforced at: constructor (`PlanningTag`): `From()` and `Of()` slugify every value
+Enforced at: `PlanningTag.ATagIsLowercaseKebabCase` (`work.plan.a-tag-is-lowercase-kebab-case`), in `PlanningTag.From()` and `Of()`, which slugify every value
 
 ### Invariant: A title that slugifies to nothing gets the tag item
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.ATitleThatSlugifiesToNothing_FallsBackToAStableValue
+rule: work.plan.a-title-that-slugifies-to-nothing-gets-the-tag-item
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.PlanValueRuleProofs.A_title_of_only_punctuation_gets_the_tag_item, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanningTagTests.ATitleThatSlugifiesToNothing_FallsBackToAStableValue]
 ```
 
 A title the slug rule reduces to nothing gets the tag `item`.
 Work needs something to be filed against, and otherwise punctuation, an emoji or a script the slug rule strips would leave an empty tag.
 
-Enforced at: constructor (`PlanningTag`): `From()` and `Of()`
+Enforced at: `PlanningTag.ATitleThatSlugifiesToNothingGetsTheTagItem` (`work.plan.a-title-that-slugifies-to-nothing-gets-the-tag-item`), in `PlanningTag.From()` and `Of()`
 
 ### Invariant: Two items may share a tag
 
@@ -299,83 +311,90 @@ Enforced at: `Reschedule()` and `UpdateItem()`, which change the one item's wind
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.Rescheduling_ClearsIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.ALaneOnlyDrop_KeepsIt_BecauseNoDateWasOverruled, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.EditingTheWindow_ClearsTheImportProvenance, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PinItemEndTests.PinEnd_ToTheDateTheImporterPlaced_StillHandsTheWindowToThePerson, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.The_editor_offers_no_update_from_tasks_and_a_save_that_leaves_the_dates_keeps_the_placement]
+rule: work.plan.a-hand-move-hands-the-window-to-the-person
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Moving_an_imported_window_by_hand_clears_its_import_provenance, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.Rescheduling_ClearsIt, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.ALaneOnlyDrop_KeepsIt_BecauseNoDateWasOverruled, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.EditingTheWindow_ClearsTheImportProvenance, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PinItemEndTests.PinEnd_ToTheDateTheImporterPlaced_StillHandsTheWindowToThePerson, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandKeepUpTests.The_editor_offers_no_update_from_tasks_and_a_save_that_leaves_the_dates_keeps_the_placement]
 ```
 
 A change to an item's dates clears its `placed_by_import`, and a change that leaves both dates as they were keeps it.
 A drop onto another lane, or a Save that leaves the dates alone, overrules no date the importer chose.
 
-Enforced at: `RoadmapItem.MoveTo()`, which clears the value only when the window changes, and `RoadmapItem.PinEnd()`, which always clears it
+Enforced at: `RoadmapPlanRules.AHandMoveHandsTheWindowToThePerson` (`work.plan.a-hand-move-hands-the-window-to-the-person`), in `RoadmapItem.MoveTo()`, which clears the value only when the window changes, and `RoadmapItem.PinEnd()`, which always clears it
 
 ### Invariant: The importer never moves a window a person placed
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.TheImporterMayNotMoveAWindowAPersonPlaced, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.TheImporterMayReplaceItsOwnWindow, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AReimport_KeepsAWindowMovedByHand_AndStillRevisesTheRest]
+rule: work.plan.the-importer-never-moves-a-window-a-person-placed
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.An_import_may_not_move_a_window_a_person_placed, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.TheImporterMayNotMoveAWindowAPersonPlaced, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanImportProvenanceTests.TheImporterMayReplaceItsOwnWindow, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.ImportPlanItemsTests.AReimport_KeepsAWindowMovedByHand_AndStillRevisesTheRest]
 ```
 
-An import may place again only a window that still carries `placed_by_import`, and is refused for any other (`roadmap.placed_by_hand`).
+An import may place again only a window that still carries `placed_by_import`, and is refused for any other (`work.plan.the-importer-never-moves-a-window-a-person-placed`).
 Only an import that creates the item anew sets the value, so once a person has placed the window it stays theirs.
 
-Enforced at: `PlaceByImport()`; `AddImportedItem()` is the only other operation that sets the value
+Enforced at: `RoadmapPlanRules.TheImporterNeverMovesAWindowAPersonPlaced` (`work.plan.the-importer-never-moves-a-window-a-person-placed`), in `PlaceByImport()`, which refuses with a conflict coded by the rule id; `AddImportedItem()` is the only other operation that sets the value
 
 ### Invariant: Gathered tasks outrank a completion by hand
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.OnceTasksCarryTheItem_TheirProgressWins_OverTheHandSetDay, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.WhenTasksCarryTheItemAndAreAllDone_ItEndsWhenTheLastTaskWasTickedOff, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.OnceTasksCarryTheItem_TheLayoutFollowsTheTasks_NotTheHandSetDay]
+rule: work.plan.gathered-tasks-outrank-a-completion-by-hand
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.An_item_its_open_tasks_carry_is_not_finished_by_a_hand_set_day, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.OnceTasksCarryTheItem_TheirProgressWins_OverTheHandSetDay, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.WhenTasksCarryTheItemAndAreAllDone_ItEndsWhenTheLastTaskWasTickedOff, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.OnceTasksCarryTheItem_TheLayoutFollowsTheTasks_NotTheHandSetDay]
 ```
 
 While an item gathers at least one task, it is finished only when every gathered task is done, and its `completed_on` is kept but not read.
 The day is kept rather than cleared, so it reads again if every task leaves the item.
 
-Enforced at: `RoadmapItemCompletion.IsFinished()`, `IsCompletedByHand()` and `FinishedOn()`, the one reading the layout, keep-up, the roadmap's bars and the dashboard share
+Enforced at: `RoadmapItemCompletion.GatheredTasksOutrankACompletionByHand` (`work.plan.gathered-tasks-outrank-a-completion-by-hand`), in `RoadmapItemCompletion.IsFinished()`, `IsCompletedByHand()` and `FinishedOn()`, the one reading the layout, keep-up, the roadmap's bars and the dashboard share
 
 ### Invariant: A devbook chapter does not carry an item
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.AKnowledgeChapter_IsNoTask_SoTheHandSetDayStillCounts, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.AnItemWhoseWorkWasNotRead_ReadsAsHavingGatheredNothing]
+rule: work.plan.a-devbook-chapter-does-not-carry-an-item
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapGatheringRuleProofs.An_item_that_gathered_only_a_chapter_is_finished_by_its_hand_set_day, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.AKnowledgeChapter_IsNoTask_SoTheHandSetDayStillCounts, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapItemCompletionTests.AnItemWhoseWorkWasNotRead_ReadsAsHavingGatheredNothing]
 ```
 
 An item that gathered only devbook chapters is an item no task carries, so its completion by hand counts.
 A chapter registers no progress, so it cannot say the work is over.
 
-Enforced at: `RoadmapItemCompletion.HasTasks()`, which counts gathered backlog entries only
+Enforced at: `RoadmapItemCompletion.ADevbookChapterDoesNotCarryAnItem` (`work.plan.a-devbook-chapter-does-not-carry-an-item`), in `RoadmapItemCompletion.HasTasks()`, which counts gathered backlog entries only
 
 ### Invariant: A completion day is not after today
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.TheCompleteCommand_RefusesADayAfterToday_AndSavesNothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.TheCompleteCommand_TakesToday]
+rule: work.plan.a-completion-day-is-not-after-today
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.The_complete_command_refuses_a_day_after_today_and_saves_nothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.TheCompleteCommand_RefusesADayAfterToday_AndSavesNothing, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.TheCompleteCommand_TakesToday]
 ```
 
-Completing an item on a day after today is refused and leaves the item as it was (`roadmap.completed_in_future`).
+Completing an item on a day after today is refused and leaves the item as it was (`work.plan.a-completion-day-is-not-after-today`).
 Finished work cannot end in the future.
 
-Enforced at: `CompleteItemCommandHandler`, against today on its clock
+Enforced at: `CompleteItemCommandHandler.ACompletionDayIsNotAfterToday` (`work.plan.a-completion-day-is-not-after-today`), in `CompleteItemCommandHandler`, against today on its clock
 
 ### Invariant: Completing again replaces the completion day
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.CompleteItem_AgainOnAnotherDay_MovesTheDay
+rule: work.plan.completing-again-replaces-the-completion-day
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Completing_a_completed_item_again_keeps_only_the_newest_day, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.CompleteItem_AgainOnAnotherDay_MovesTheDay]
 ```
 
 Completing an item that is already completed keeps only the newest day.
 
-Enforced at: `RoadmapPlan.CompleteItem()`
+Enforced at: `RoadmapPlanRules.CompletingAgainReplacesTheDay` (`work.plan.completing-again-replaces-the-completion-day`), in `RoadmapPlan.CompleteItem()`
 
 ### Invariant: Reopening clears the completion day
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.ReopenItem_ClearsTheDay, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.ReopenItem_OnAnOpenItem_LeavesItOpen]
+rule: work.plan.reopening-clears-the-completion-day
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.Rules.RoadmapPlanRuleProofs.Reopening_an_item_clears_its_completion_day, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.ReopenItem_ClearsTheDay, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.CompleteItemTests.ReopenItem_OnAnOpenItem_LeavesItOpen]
 ```
 
 Reopening an item clears its `completed_on`, and reopening an open item changes nothing.
 
-Enforced at: `RoadmapPlan.ReopenItem()`
+Enforced at: `RoadmapPlanRules.ReopeningClearsTheDay` (`work.plan.reopening-clears-the-completion-day`), in `RoadmapPlan.ReopenItem()`
 
 ### Invariant: Completing leaves the window where it was planned
 

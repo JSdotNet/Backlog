@@ -2,6 +2,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): each Capture rule's [ProofFact] runs with the
+         rule on and knocked out, and the coverage gate fails a rule without one. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,4 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol;
 

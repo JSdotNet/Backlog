@@ -48,12 +48,9 @@ public static class AnnotationChangePrecedence
         ArgumentNullException.ThrowIfNull(inbound);
         ArgumentNullException.ThrowIfNull(stored);
 
-        if (inbound.UpdatedAt != stored.UpdatedAt)
-        {
-            return inbound.UpdatedAt > stored.UpdatedAt;
-        }
-
-        // Same stamp: only a deletion of the very version held says anything new.
-        return inbound.DeletedAt is not null && stored.DeletedAt is null;
+        // The task replica's rule, by its id (local ADR 0079): the two change records share a
+        // shape and not a type, so the stamps and tombstones are handed over as a pair.
+        return TaskChangePrecedence.LaterStampWins.Check(
+            new ReplicaVersion(inbound.UpdatedAt, inbound.DeletedAt is not null, stored.UpdatedAt, stored.DeletedAt is not null));
     }
 }

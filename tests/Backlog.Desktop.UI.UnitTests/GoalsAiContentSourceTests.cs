@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel.Ai;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

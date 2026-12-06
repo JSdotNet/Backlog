@@ -1,4 +1,3 @@
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.Abstractions;
 
@@ -25,7 +24,7 @@ public interface IEventsPane
     Task<Result<KnowledgeEventDto>> GetAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Adds a Spotted event with <paramref name="title"/> and, optionally, its series.
-    /// Refused for a blank title (<c>knowledge_event.title_missing</c>) and an unknown series.</summary>
+    /// Refused for a blank title (<c>events.knowledge-event.has-a-title</c>) and an unknown series.</summary>
     Task<Result<KnowledgeEventDto>> AddAsync(string title, Guid? seriesId = null, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -56,7 +55,7 @@ public interface IEventsPane
 
     /// <summary>Removes an event added by mistake, from any state; afterwards neither
     /// <see cref="ListAsync"/> nor <see cref="GetAsync"/> answers it. Refused for an event holding
-    /// its harvest task (<c>knowledge_event.has_harvest_task</c>), and for an unknown or removed
+    /// its harvest task (<c>events.knowledge-event.removed-only-without-harvest-task</c>), and for an unknown or removed
     /// one (<c>knowledge_event.not_found</c>). Its tasks and notes stay where they are; the
     /// removal travels to the other devices like any other write.</summary>
     Task<Result> RemoveAsync(Guid id, CancellationToken cancellationToken = default);
@@ -119,7 +118,7 @@ public interface IEventsPane
     /// <summary>Every series, in name order.</summary>
     Task<IReadOnlyList<EventSeriesDto>> ListSeriesAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Starts a series. Refused for a blank name (<c>event_series.name_missing</c>).</summary>
+    /// <summary>Starts a series. Refused for a blank name (<c>events.event-series.has-a-name</c>).</summary>
     Task<Result<EventSeriesDto>> StartSeriesAsync(string name, string? organiser = null, string? link = null, CancellationToken cancellationToken = default);
 
     /// <summary>Names the event's series, or clears it with null.</summary>

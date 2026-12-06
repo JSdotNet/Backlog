@@ -1,7 +1,6 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

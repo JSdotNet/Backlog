@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.DevPc.Abstractions;
 
@@ -1193,6 +1194,16 @@ public sealed record DevToolConfigurationDocument(JsonNode Root, bool PcConfigEx
 
 public static class DevToolConfiguration
 {
+    /// <summary>
+    /// A machine's choices and last run follow its <see cref="MachineId"/>, so a rename keeps
+    /// them: the folder named after the machine is copied under the id once, when none
+    /// exists there yet (<c>.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry</c>,
+    /// local ADR 0079). The effect is that copy, in <see cref="AdoptLegacyPcFolder"/>; the
+    /// Machine Registry has no aggregate class, so the rule sits on the type that enforces it.
+    /// </summary>
+    public static readonly Effect PerPcChoicesFollowTheMachine =
+        Rule.Effect("dev-pc-management.machine-registry.per-pc-choices-follow-the-machine");
+
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     /// <summary>
@@ -1253,14 +1264,18 @@ public static class DevToolConfiguration
 
         try
         {
-            Directory.CreateDirectory(staging);
-
-            foreach (var file in Directory.EnumerateFiles(source))
+            PerPcChoicesFollowTheMachine.Apply(staging, (Source: source, Target: target), static (stage, folders) =>
             {
-                File.Copy(file, Path.Combine(staging, Path.GetFileName(file)));
-            }
+                Directory.CreateDirectory(stage);
 
-            Directory.Move(staging, target);
+                foreach (var file in Directory.EnumerateFiles(folders.Source))
+                {
+                    File.Copy(file, Path.Combine(stage, Path.GetFileName(file)));
+                }
+
+                Directory.Move(stage, folders.Target);
+            });
+
             return paths;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

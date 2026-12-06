@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
@@ -18,6 +18,14 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// </summary>
 public static class GoalAssignment
 {
+    /// <summary>An item belongs to at most one goal: attaching one another goal holds is refused,
+    /// naming that goal, unless the attach asks to move it. Checked against the goal that holds
+    /// the item, or null when none does.</summary>
+    public static readonly Guard<Goal?> ItemBelongsToOneGoal = Rule.Guard<Goal?>(
+        "work.goal.item-belongs-to-one-goal",
+        holder => holder is null,
+        holder => $"Already in {holder?.Title}");
+
     /// <summary>The goal among <paramref name="all"/> that holds <paramref name="item"/>,
     /// or null.</summary>
     public static Goal? HolderOf(IEnumerable<Goal> all, GoalAttachment item)
@@ -43,10 +51,10 @@ public static class GoalAssignment
 
         var holder = HolderOf(all.Where(goal => goal.Id != target.Id), item);
 
-        if (holder is not null)
+        if (!ItemBelongsToOneGoal.Check(holder))
         {
-            if (!move) return GoalsErrors.ItemInOtherGoal(holder.Title);
-            holder.Detach(item);
+            if (!move) return GoalsErrors.ItemInOtherGoal(holder!.Title);
+            holder!.Detach(item);
         }
 
         target.Attach(item);

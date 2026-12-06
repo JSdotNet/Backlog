@@ -12,6 +12,9 @@
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Api\Backlog.Modules.Sync.Api.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): each rule the sync service holds at its edge has a
+         [ProofFact] run with the rule on and knocked out, and the coverage gate fails one without. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
     <!-- The phone's task edits and the desktop's sync session, each the real one,
          meeting over this service: PhoneTaskEditSyncTests. -->
     <ProjectReference Include="..\..\src\App\Backlog.Mobile.UI\Backlog.Mobile.UI.csproj" />

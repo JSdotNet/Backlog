@@ -5,6 +5,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel.Markdown;
 
 using Backlog.Modules.Devbook.Chapters;
+using JSdotNet.Domain.Rules;
 namespace Backlog.Modules.Devbook.Adapters.Sqlite.Building;
 
 /// <summary>
@@ -40,6 +41,28 @@ internal static partial class DevbookGraphBuilder
         ("related", "related"),
         ("feeds", "feeds")
     ];
+
+    /// <summary>
+    /// The list fields <see cref="ApplyMeta"/> reads as chapter addresses: every reference
+    /// field and <c>roadmap</c>, which <see cref="RoadmapDrawsNoEdge"/> keeps out. A roadmap
+    /// contribution is a list of names like the others, so the rule is what tells it apart.
+    /// </summary>
+    private static readonly string[] AddressFields = [.. ReferenceFields.Select(reference => reference.Field), "roadmap"];
+
+    /// <summary>A roadmap contribution names a roadmap item rather than addressing a chapter:
+    /// it is kept on the node as an attribute and never becomes an edge (local ADR 0079).</summary>
+    internal static readonly Guard<string> RoadmapDrawsNoEdge = Rule.Guard<string>(
+        "devbook.planning-fields.roadmap-draws-no-edge",
+        field => !string.Equals(field, "roadmap", StringComparison.Ordinal),
+        field => $"'{field}' names roadmap items, not chapters, so it draws no edge.");
+
+    /// <summary>A chapter's <c>effort</c> reads as an estimate only when it is a whole number of
+    /// zero or more written in digits alone; anything else, a negative one included, is no
+    /// estimate rather than zero (local ADR 0079).</summary>
+    internal static readonly Guard<string> UnreadableEffortIsNoEstimate = Rule.Guard<string>(
+        "devbook.planning-fields.unreadable-effort-is-no-estimate",
+        effort => effort.Length > 0 && effort.All(char.IsAsciiDigit),
+        effort => $"An effort of '{effort}' is not a whole number of zero or more, so it is no estimate.");
 
     public static DevbookGraph Build(string repositoryRoot, DevbookBuildLayout layout)
     {
@@ -159,9 +182,10 @@ internal static partial class DevbookGraphBuilder
         for (var index = 0; index < nodes.Count; index++)
         {
             var node = nodes[index];
-            foreach (var (field, edgeType) in ReferenceFields)
+            // In the order ApplyMeta read them, which is ReferenceFields' order.
+            foreach (var (field, references) in node.References)
             {
-                if (!node.References.TryGetValue(field, out var references)) continue;
+                var edgeType = EdgeTypeOf(field);
 
                 foreach (var reference in references)
                 {
@@ -200,7 +224,19 @@ internal static partial class DevbookGraphBuilder
         return new DevbookGraph(nodes, edges);
     }
 
-    private static void ApplyMeta(DevbookGraphNode node, IReadOnlyDictionary<string, object?>? meta, string? folder)
+    /// <summary>The edge a reference field draws; a field outside <see cref="ReferenceFields"/>
+    /// is reached only with <see cref="RoadmapDrawsNoEdge"/> knocked out, and draws its own name.</summary>
+    private static string EdgeTypeOf(string field)
+    {
+        foreach (var (name, edgeType) in ReferenceFields)
+        {
+            if (string.Equals(name, field, StringComparison.Ordinal)) return edgeType;
+        }
+
+        return field;
+    }
+
+    internal static void ApplyMeta(DevbookGraphNode node, IReadOnlyDictionary<string, object?>? meta, string? folder)
     {
         if (meta is null) return;
 
@@ -215,15 +251,16 @@ internal static partial class DevbookGraphBuilder
         if (meta.GetValueOrDefault("sync") is { } sync) node.Sync = Scalar(sync);
 
         if (meta.GetValueOrDefault("effort") is string effort
-            && effort.Length > 0
-            && effort.All(char.IsAsciiDigit)
-            && long.TryParse(effort, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed))
+            && UnreadableEffortIsNoEstimate.Check(effort)
+            && long.TryParse(effort, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
         {
             node.Effort = parsed;
         }
 
-        foreach (var (field, _) in ReferenceFields)
+        foreach (var field in AddressFields)
         {
+            if (!RoadmapDrawsNoEdge.Check(field)) continue;
+
             var references = DevbookMarkdown.AsList(meta.GetValueOrDefault(field));
             if (field == "feeds") references = [.. references.Select(FeedReference).OfType<string>()];
             if (references.Count > 0) node.References[field] = references;

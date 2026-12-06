@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.Features.FileFollowUp;
 

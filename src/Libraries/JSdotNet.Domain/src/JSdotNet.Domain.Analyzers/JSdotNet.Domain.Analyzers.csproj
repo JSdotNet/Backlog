@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Roslyn rules over JSdotNet.Domain (local ADR 0079): rule ids, and how
+    entities and aggregates change state and fail. Not a package of its own: the
+    JSdotNet.Domain package carries it under analyzers/dotnet/cs, so taking the
+    package switches the rules on.
+
+    netstandard2.0, because an analyzer loads into whichever compiler builds the
+    consumer, an IDE's included. It builds against the Microsoft.CodeAnalysis of
+    the SDK global.json pins, so a compiler older than that one refuses it; the
+    JSdotNet.Domain package needs that SDK anyway for the C# 15 Result union.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>JSdotNet.Domain.Analyzers</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="JSdotNet.Domain.Analyzers.UnitTests" />
+  </ItemGroup>
+
+</Project>

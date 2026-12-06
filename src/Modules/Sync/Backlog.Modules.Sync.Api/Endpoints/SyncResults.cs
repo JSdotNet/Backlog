@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Validation;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
@@ -43,6 +43,25 @@ internal static class SyncResults
             Ok => onSuccess(),
             Error error => Problem(context, StatusFor(error), error.Code, error.Message),
         };
+    }
+
+    /// <summary>
+    /// A request a rule refused, as a 400 validation problem (local ADR 0079): the errors
+    /// dictionary <c>ToValidationProblem()</c> makes of the refusal, keyed by the request field it is
+    /// about (<paramref name="field"/>, guideline 0017 §errors), beside the
+    /// <c>type</c> and <c>code</c> every problem from this service carries, so a client that
+    /// branches on the published code reads it where it always has.
+    /// </summary>
+    internal static IResult ValidationProblem(HttpContext context, Error refusal, string field)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+
+        return Results.ValidationProblem(
+            Result.Failure(refusal).ToValidationProblem(field),
+            detail: refusal.Message,
+            type: ProblemTypeBase + refusal.Code,
+            title: TitleFor(StatusCodes.Status400BadRequest),
+            extensions: new Dictionary<string, object?>(StringComparer.Ordinal) { ["code"] = refusal.Code });
     }
 
     /// <summary>A problem body in the shape every failure from this service

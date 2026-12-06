@@ -32,6 +32,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
     <PackageReference Include="Microsoft.Extensions.Http" />
+    <!-- The Tasks editor's forms are [ValidatableType]; the package's source generator
+         builds their metadata, which AddWorkValidation() registers (local ADR 0079). -->
+    <PackageReference Include="Microsoft.Extensions.Validation" />
   </ItemGroup>
 
   <ItemGroup>
@@ -59,6 +62,9 @@
          supplier of that registry and today the GitHub settings store is where it
          lives; the UI conforms to it and holds no repository state of its own. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+    <!-- The validation bridge: a Work rule surfaced on the editor's forms as [Rule<T>],
+         and a save's Error put on the field that carries the rule (local ADR 0079). -->
+    <ProjectReference Include="..\..\..\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Validation.Blazor\JSdotNet.Domain.Validation.Blazor.csproj" />
   </ItemGroup>
 
 </Project>
