@@ -549,6 +549,74 @@ public sealed class PlanSectionsTests
         Assert.Equal("4 waiting — next to unlock: #20 when #14 and #15 land, #21 when #15 lands", line);
     }
 
+    // --- Which repository an entry is for, pure --------------------------------
+
+    private static PlanSectionEntry InRepositories(string title, params string[] repositories) =>
+        new(
+            new EntryRow { Id = Guid.NewGuid(), RawText = $"# {title}\n`prompt` `+p`{string.Concat(repositories.Select(repo => $" `repo:{repo}`"))}\n" },
+            new PlanEntryState(PlanEntryQueueState.Ready),
+            PlanSection.Next,
+            PlanSections.NumberOf(title));
+
+    [Fact]
+    public void A_plan_across_repositories_names_each_entrys_repository_by_its_alias_or_short_name()
+    {
+        var app = InRepositories("1 - App", "acme/app");
+        var site = InRepositories("2 - Site", "acme/site");
+        var both = InRepositories("3 - Both", "acme/app", "acme/site");
+        var none = InRepositories("4 - None");
+
+        var labels = PlanSections.RepositoryLabels([app, site, both, none], repo => repo == "acme/app" ? "app-alias" : null);
+
+        Assert.Equal("app-alias", labels[app.Row.TaskId]);
+        Assert.Equal("site", labels[site.Row.TaskId]);
+        Assert.Equal("app-alias, site", labels[both.Row.TaskId]);
+        Assert.False(labels.ContainsKey(none.Row.TaskId));
+    }
+
+    [Fact]
+    public void A_plan_in_one_repository_names_none()
+    {
+        var labels = PlanSections.RepositoryLabels(
+            [InRepositories("1 - A", "acme/app"), InRepositories("2 - B", "acme/app"), InRepositories("3 - C")],
+            _ => null);
+
+        Assert.Empty(labels);
+    }
+
+    [Fact]
+    public void Two_repositories_sharing_a_name_still_count_as_two()
+    {
+        var mine = InRepositories("1 - Mine", "acme/app");
+        var theirs = InRepositories("2 - Theirs", "other/app");
+
+        var labels = PlanSections.RepositoryLabels([mine, theirs], _ => null);
+
+        Assert.Equal("app", labels[mine.Row.TaskId]);
+        Assert.Equal("app", labels[theirs.Row.TaskId]);
+    }
+
+    [Fact]
+    public async Task A_row_and_a_wave_card_of_a_plan_across_repositories_name_their_repository()
+    {
+        using var host = await HostAsync();
+        var app = await host.WriteEntryAsync("# 1 - Build the app +multi\n`prompt` `!ready` `repo:acme/app`\n");
+        await host.WriteEntryAsync($"# 2 - Ship the site +multi\n`prompt` `!ready` `after:{app.Id}` `repo:acme/site`\n");
+        await host.State.SelectAsync(null);
+        var pane = RenderPlans(host);
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='multi']").Click();
+        pane.WaitForAssertion(() => Assert.Equal(
+            "app",
+            Text(pane.Find("[data-section='Next'] [data-testid='plan-section-row-repo']"))));
+        pane.WaitForAssertion(() => Assert.Equal(
+            "site",
+            Text(pane.Find("[data-section='Waiting'] [data-testid='plan-section-row-repo']"))));
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='zta']").Click();
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='plan-section-row-repo']")));
+    }
+
     [Fact]
     public void With_nothing_one_landing_away_the_unlock_line_is_the_count()
     {
