@@ -36,8 +36,18 @@ public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolde
     /// defaults, and "no folders" would come back as "every folder".</summary>
     public IReadOnlyList<DevbookArea> VisibleAreas(string? repositoryAlias)
     {
-        var folders = Folders(repositoryAlias);
-        return folders.Count == 0 ? [] : DevbookAreaCatalog.VisibleAreas(folders);
+        var sections = Folders(repositoryAlias);
+
+        // The repository's review folders after its sections, one tab each, named
+        // by the path the registry lists (local ADR 0077 §2). They are no areas —
+        // no outline, no conventions — but a tab is what the pane draws them as,
+        // and they are listed independently of the sections, so a repository that
+        // reads no section still has them.
+        return
+        [
+            .. sections.Count == 0 ? [] : DevbookAreaCatalog.VisibleAreas(sections),
+            .. folders.ReviewFolders(repositoryAlias).Select(path => new DevbookArea(DevbookTabKeys.ReviewTabKey(path), path))
+        ];
     }
 
     /// <summary>

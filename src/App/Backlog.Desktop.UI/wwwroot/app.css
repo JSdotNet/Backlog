@@ -4623,6 +4623,21 @@ h1, h2, h3 {
     color: var(--color-text-disabled);
 }
 
+/* A review folder's row: no checkbox to switch it off, so its path reads in the
+   normal text colour rather than the unchecked toggle's disabled one, and its
+   Remove keeps its own width in column 2 instead of stretching across it. */
+.devbook-folder__name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+}
+
+.devbook-folder--review > .btn {
+    justify-self: start;
+}
+
 .devbook-folder__status {
     grid-column: 2;
     margin: 0;
@@ -4699,6 +4714,11 @@ h1, h2, h3 {
 
     .devbook-folder__status {
         grid-column: auto;
+    }
+
+    /* The stacked row stretches its items; Remove keeps its own width. */
+    .devbook-folder--review > .btn {
+        align-self: flex-start;
     }
 }
 
