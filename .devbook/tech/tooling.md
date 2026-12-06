@@ -319,7 +319,7 @@ Automated dependency and security updates.
 ```meta
 rating: adopted
 type: tool
-version: "1.37.0"
+version: "1.40.0"
 depends-on: [".devbook/tech/shared.md#nodejs", ".devbook/tech/shared.md#json", ".devbook/tech/ai-development.md#devbook-plugin"]
 related: [".devbook/tech/tooling.md#github-actions", ".devbook/arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md"]
 ```
