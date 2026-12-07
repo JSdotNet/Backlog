@@ -5,7 +5,6 @@ using Backlog.Modules.Work.Plans.DomainModels;
 using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
 using Backlog.Modules.Work.Plans.Services;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Work.Plans.UnitTests;

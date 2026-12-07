@@ -1,9 +1,8 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -37,7 +36,7 @@ namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 /// <para>
 /// A local write runs a cycle <see cref="ChangeSettleDelay"/> after the last one, as a task
 /// write does (<see cref="TaskSyncWorker"/>): Events announces every save through
-/// <see cref="IKnowledgeEventReplication.Changed"/>, a desktop's answer to a phone's attachment
+/// <see cref="IEventReplication.Changed"/>, a desktop's answer to a phone's attachment
 /// request included, so neither waits for the tick. The footer's Sync asks through
 /// <see cref="RequestSync"/>.
 /// </para>
@@ -66,7 +65,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
     private readonly IKnowledgeEventSyncStateStore _state;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
-    private readonly IKnowledgeEventReplication? _changes;
+    private readonly IEventReplication? _changes;
 
     private readonly CancellationTokenSource _lifetime = new();
 
@@ -101,7 +100,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
         IKnowledgeEventSyncStateStore state,
         TimeProvider time,
         ILogger<KnowledgeEventSyncWorker>? log = null,
-        IKnowledgeEventReplication? changes = null)
+        IEventReplication? changes = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(features);
@@ -228,13 +227,13 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
 
     /// <summary>All three gates: the <c>sync</c> feature every loop answers to, the
     /// <c>events</c> area this feed belongs to, and a paired device to replicate under.</summary>
-    private bool ShouldRun => CanReachService && _features.IsEnabled(EventsFeatures.Events);
+    private bool ShouldRun => CanReachService && _features.IsEnabled(EventsAreaReplicaDto.FeatureKey);
 
     /// <summary>The area is off here and the phone has not been told: sync on and paired, and the
     /// switch's move not yet sent.</summary>
     private bool ShouldWithdraw =>
         CanReachService
-        && !_features.IsEnabled(EventsFeatures.Events)
+        && !_features.IsEnabled(EventsAreaReplicaDto.FeatureKey)
         && _state.Current.Area is { On: false, Sent: false };
 
     /// <summary>The <c>sync</c> feature on and a paired device: what either kind of cycle needs.</summary>
@@ -258,7 +257,7 @@ public sealed partial class KnowledgeEventSyncWorker : IDisposable
         {
             if (_disposed) return;
 
-            var on = _features.IsEnabled(EventsFeatures.Events);
+            var on = _features.IsEnabled(EventsAreaReplicaDto.FeatureKey);
             var now = _time.GetUtcNow();
 
             try

@@ -2110,10 +2110,10 @@ public sealed class HomeRepositoryScopeTests
         public Task<IReadOnlyList<NotificationView>> ListAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<NotificationView>>([]);
 
-        public Task<Backlog.SharedKernel.Results.Result<NotificationAnswer>> AnswerAsync(Guid notificationId, IReadOnlyList<string> choiceIds, string? text, string? note = null, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer>> AnswerAsync(Guid notificationId, IReadOnlyList<string> choiceIds, string? text, string? note = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Backlog.SharedKernel.Results.Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public Task<JSdotNet.Domain.Results.Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 

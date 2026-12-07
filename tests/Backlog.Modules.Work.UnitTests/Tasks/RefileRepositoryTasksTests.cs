@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 

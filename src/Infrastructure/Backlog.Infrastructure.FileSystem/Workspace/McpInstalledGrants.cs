@@ -14,4 +14,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// <param name="Manager">"Manager": <c>sessions:dispatch</c>, <c>work:read</c> and
 /// <c>work:write</c>, for the dispatch-sessions Manager alone. Null in a row recorded before the
 /// Manager grant existed, until the next start makes it.</param>
-public sealed record McpInstalledGrants(string Delivery, string QuestionHook, string Telemetry, string? Manager = null);
+/// <param name="HerdrMods">"Herdr mods": <c>herdr:mods</c>, for the herdr desktop app's mods
+/// alone. Null in a row recorded before the Herdr mods grant existed, until the next start makes
+/// it.</param>
+public sealed record McpInstalledGrants(string Delivery, string QuestionHook, string Telemetry, string? Manager = null, string? HerdrMods = null);

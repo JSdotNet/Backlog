@@ -12,7 +12,7 @@ Features/
 
 Rules for a slice:
 
-- It returns `Result` / `Result<T>` from `Backlog.SharedKernel.Results`. Failures a
+- It returns `Result` / `Result<T>` from `JSdotNet.Domain.Results`. Failures a
   caller can be expected to handle are values, not exceptions.
 - It talks to the outside world only through ports declared in this project
   (`ICaptureSourceAdapter`, which reads a source, and `ICaptureDelivery`, where a

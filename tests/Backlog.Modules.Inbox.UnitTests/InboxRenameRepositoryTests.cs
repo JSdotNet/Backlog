@@ -1,5 +1,4 @@
 using Backlog.Modules.Inbox.Features.RenameRepository;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 

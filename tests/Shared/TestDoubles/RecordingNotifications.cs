@@ -1,6 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Tests;
 

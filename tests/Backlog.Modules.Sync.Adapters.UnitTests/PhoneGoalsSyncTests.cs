@@ -6,7 +6,6 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -77,7 +76,7 @@ public sealed class PhoneGoalsSyncTests
         var change = ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), Edit(), "Bank sample files missing");
 
         var merged = await new TaskFeedMerge(
-                new TaskReplication(tasks), activity: activity, impedimentEdits: edits, retirements: retirements, time: new FakeTimeProvider(Morning.AddMinutes(10)))
+                new TaskReplication(tasks, impedimentEdits: edits), activity: activity, retirements: retirements, time: new FakeTimeProvider(Morning.AddMinutes(10)))
             .ApplyAsync([TaskChanges.Record(change, Phone, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(1, 0), merged);
@@ -98,7 +97,7 @@ public sealed class PhoneGoalsSyncTests
     {
         var retirements = new PhoneRequestRetirements();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), impedimentEdits: new RecordingImpedimentEdits { Answer = answer }, retirements: retirements)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), impedimentEdits: new RecordingImpedimentEdits { Answer = answer }), retirements: retirements)
             .ApplyAsync([TaskChanges.Record(ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), Edit()), Phone, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(0, 0), merged);
@@ -113,9 +112,9 @@ public sealed class PhoneGoalsSyncTests
         var change = ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), Edit());
         var tasks = new InMemoryTaskStore();
 
-        await new TaskFeedMerge(new TaskReplication(tasks), impedimentEdits: unknown, retirements: retirements)
+        await new TaskFeedMerge(new TaskReplication(tasks, impedimentEdits: unknown), retirements: retirements)
             .ApplyAsync([TaskChanges.Record(change, Phone, 100)], Cancellation);
-        await new TaskFeedMerge(new TaskReplication(tasks), impedimentEdits: unknown, retirements: retirements)
+        await new TaskFeedMerge(new TaskReplication(tasks, impedimentEdits: unknown), retirements: retirements)
             .ApplyAsync([TaskChanges.Record(ImpedimentEditReplicaDocuments.Retire(change, Morning.AddHours(1)), Phone, 101)], Cancellation);
         await new TaskFeedMerge(new TaskReplication(tasks), retirements: retirements)
             .ApplyAsync([TaskChanges.Record(ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), Edit()), Phone, 102)], Cancellation);
@@ -130,7 +129,7 @@ public sealed class PhoneGoalsSyncTests
     {
         var retirements = new PhoneRequestRetirements();
         var edits = new RecordingImpedimentEdits { Answer = ImpedimentEditOutcome.Unknown };
-        var merge = new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), impedimentEdits: edits, retirements: retirements);
+        var merge = new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), impedimentEdits: edits), retirements: retirements);
         var change = ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), Edit());
 
         await merge.ApplyAsync([TaskChanges.Record(change, Phone, 100)], Cancellation);
@@ -162,7 +161,7 @@ public sealed class PhoneGoalsSyncTests
         var changedSince = ImpedimentReplicaDocuments.ToChange(
             new ImpedimentReplicaCopyDto(ImpedimentId, "Bank sample files missing", """{"version":1,"title":"Bank sample files missing","history":[]}""", Morning.AddHours(2)));
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), impediments: impediments, impedimentEdits: edits, retirements: retirements)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), impediments: impediments, impedimentEdits: edits), retirements: retirements)
             .ApplyAsync([TaskChanges.Record(edit, Phone, 100), TaskChanges.Record(changedSince, Phone, 103)], Cancellation);
 
         Assert.Equal(1, Assert.Single(edits.CopiesTakenBefore));
@@ -184,7 +183,7 @@ public sealed class PhoneGoalsSyncTests
         var firstChange = ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), first);
         var secondChange = ImpedimentEditReplicaDocuments.ToChange(Guid.NewGuid(), second);
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), impedimentEdits: edits, retirements: retirements)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), impedimentEdits: edits), retirements: retirements)
             .ApplyAsync([TaskChanges.Record(firstChange, Phone, 100), TaskChanges.Record(secondChange, Phone, 101)], Cancellation);
 
         Assert.Equal([first, second], edits.Offered);
@@ -241,22 +240,6 @@ public sealed class PhoneGoalsSyncTests
         Assert.Single(bodies);
     }
 
-    [Fact]
-    public void An_edit_travels_under_its_own_id_stamped_when_it_was_asked_and_reads_back_whole()
-    {
-        var id = Guid.NewGuid();
-        var change = ImpedimentEditReplicaDocuments.ToChange(id, Edit(ImpedimentEditKind.State));
-
-        Assert.Equal(id, change.Id);
-        Assert.Equal("impediment-edit", change.Task.Type);
-        Assert.Equal(Morning, change.UpdatedAt);
-        Assert.Equal(Edit(ImpedimentEditKind.State), ImpedimentEditReplicaDocuments.ToEdit(change));
-
-        // A desktop clock behind the phone's still retires it as the later write.
-        var behind = ImpedimentEditReplicaDocuments.Retire(change, Morning.AddMinutes(-3));
-        Assert.True(behind.UpdatedAt > change.UpdatedAt);
-    }
-
     private static (TaskSyncSession Session, InMemoryTaskSyncStateStore State) Session(
         List<string> bodies,
         IStandUpContextSource context,
@@ -278,7 +261,7 @@ public sealed class PhoneGoalsSyncTests
         var session = new TaskSyncSession(
             new TaskSyncClient(http),
             new TaskFeedMerge(new TaskReplication(tasks), retirements: retirements),
-            new TaskReplication(tasks),
+            new TaskReplication(tasks, standUpContext: context),
             state,
             new InMemoryDeviceCredentialStore(new DeviceCredential(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -286,7 +269,6 @@ public sealed class PhoneGoalsSyncTests
                 "Workshop PC",
                 "a-registration-credential")),
             new FakeTimeProvider(Morning.AddHours(6)),
-            standUpContext: context,
             retirements: retirements);
 
         return (session, state);

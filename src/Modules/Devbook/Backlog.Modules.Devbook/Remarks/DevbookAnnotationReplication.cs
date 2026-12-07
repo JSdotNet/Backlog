@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 
 namespace Backlog.Modules.Devbook.Remarks;
 
@@ -39,16 +40,6 @@ public sealed class DevbookAnnotationReplication : IDevbookAnnotationReplication
     {
         ArgumentNullException.ThrowIfNull(inbound);
 
-        if (local is null) return true;
-
-        if (inbound.UpdatedAt != local.UpdatedAt)
-        {
-            return inbound.UpdatedAt > local.UpdatedAt;
-        }
-
-        // Same stamp: only a deletion of the very version held says anything new. A tombstone
-        // and the live remark it replaced can share an UpdatedAt only if one of them never
-        // happened, so the pair is read together.
-        return inbound.DeletedAt is not null && local.DeletedAt is null;
+        return DevbookAnnotationRules.NewerVersionWins.Check((inbound, local));
     }
 }

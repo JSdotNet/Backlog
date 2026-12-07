@@ -83,6 +83,56 @@ export function placementVocabulary(checker = installedChecker) {
     return { stages: AI_STAGES, layers: AI_LAYERS, evidence: AI_EVIDENCE };
 }
 
+/** An invariant's `rule` (devbook contract 41): the id of the code rule that
+ *  enforces it, `<context>.<aggregate>.<rule>`, each segment kebab-case, which
+ *  the chapter, the rule in code and its `[ProofFact]` test share (local ADR 0079
+ *  §6). Ported here while the installed checker predates the release that defines
+ *  it — devbook 1.40.0 — and mirrored from that release's `metadata.mjs`: the
+ *  field is a `domain/` `type: invariant` chapter's alone, never a file-level
+ *  block's, and holds one id. Once `devbook:update` installs a checker that
+ *  exports `RULE_FIELD`, that checker is the judge and this port stands down. */
+export const RULE_FIELD = 'rule';
+export const RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2}$/;
+
+/** Whether the installed checker knows `rule` itself. */
+export function checkerKnowsRule(checker = installedChecker) {
+    return typeof checker.RULE_FIELD === 'string';
+}
+
+/** The `rule` findings the installed checker cannot make yet, as blocking
+ *  errors in its own message shape: the field outside a `domain/` invariant
+ *  chapter, and a value that is not one rule id. */
+export function ruleFieldIssues(relPath, markdown, checker = installedChecker) {
+    if (checkerKnowsRule(checker)) return [];
+
+    const issues = [];
+    const inDomain = checker.folderKindForPath(relPath) === 'domain';
+    for (const chapter of checker.parseDocument(markdown).chapters) {
+        if (chapter.meta?.[RULE_FIELD] == null) continue;
+
+        const label = `${relPath} ${'#'.repeat(chapter.level)} ${chapter.text} (line ${chapter.line})`;
+        const rule = chapter.meta[RULE_FIELD];
+        if (!inDomain || chapter.level === 1 || chapter.meta.type !== 'invariant') {
+            issues.push({
+                severity: 'error',
+                message: `${label} has \`rule\`, which only a \`domain/\` \`type: invariant\` chapter carries.`,
+            });
+        } else if (Array.isArray(rule) || !RULE_ID.test(String(rule))) {
+            issues.push({
+                severity: 'error',
+                message: `${label} has \`rule\` ${JSON.stringify(rule)}, which is not one rule id — write \`<context>.<aggregate>.<rule>\`, each segment kebab-case, e.g. \`work.task.status-lifecycle\`.`,
+            });
+        }
+    }
+    return issues;
+}
+
+/** Whether the installed checker's finding is the `rule` field it does not know
+ *  yet, which `ruleFieldIssues` judges in its place. */
+function isPortedRuleWarning(issue, checker = installedChecker) {
+    return !checkerKnowsRule(checker) && UNRECOGNIZED_FIELD.exec(issue.message)?.[1] === RULE_FIELD;
+}
+
 /** Whether a finding blocks the build or is only worth printing. */
 export function classify(issue) {
     if (issue.severity === 'error') return 'blocking';
@@ -157,7 +207,12 @@ export async function checkRepository(root = DEFAULT_ROOT) {
             // reads with forward slashes whichever platform produced it.
             const relPath = file.slice(repoRoot.length + 1).split(sep).join('/');
 
-            for (const issue of validateDocument(relPath, await readFile(file, 'utf8'))) {
+            const markdown = await readFile(file, 'utf8');
+            const issues = [
+                ...validateDocument(relPath, markdown).filter((issue) => !isPortedRuleWarning(issue)),
+                ...ruleFieldIssues(relPath, markdown),
+            ];
+            for (const issue of issues) {
                 const verdict = classify(issue);
                 if (verdict === 'blocking') {
                     result.blocking.push({ folder, path: relPath, message: issue.message });

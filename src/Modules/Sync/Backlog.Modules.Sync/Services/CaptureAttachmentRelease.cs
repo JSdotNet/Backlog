@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Ports;
+using JSdotNet.Domain.Rules;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sync.Services;
@@ -25,13 +27,26 @@ namespace Backlog.Modules.Sync.Services;
 /// </summary>
 public sealed partial class CaptureAttachmentRelease(IAttachmentStore store, ILogger<CaptureAttachmentRelease> logger)
 {
+    /// <summary>
+    /// Acknowledging a capture releases the attachments the held capture named (local ADR 0079;
+    /// <c>.devbook/domain/capture/domain.invariants.md</c>): the effect picks the held
+    /// document's files as the ones to delete. That the list is the held capture's and never its
+    /// tombstone's is the callers' half: they hand <see cref="Release"/> the stored document.
+    /// </summary>
+    public static readonly Effect AcknowledgingReleasesHeldAttachments =
+        Rule.Effect("capture.capture.acknowledging-releases-held-attachments");
+
     /// <summary>Deletes every file <paramref name="capture"/> named. Never
     /// throws for a store failure; cancellation still propagates.</summary>
     public async Task Release(OwnerId owner, TaskChange capture, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(capture);
 
-        foreach (var attachment in capture.Task.Attachments ?? [])
+        var released = new StrongBox<IReadOnlyList<AttachmentMetadata>>([]);
+        AcknowledgingReleasesHeldAttachments.Apply(
+            released, capture, static (files, held) => files.Value = held.Task.Attachments ?? []);
+
+        foreach (var attachment in released.Value ?? [])
         {
             try
             {

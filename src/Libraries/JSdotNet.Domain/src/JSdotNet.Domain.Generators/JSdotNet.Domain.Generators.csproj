@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The source generator JSdotNet.Domain ships (local ADR 0079 §4): per assembly that declares
+    a rule, an IRuleCatalog listing every rule's id, declaring type and member, which the proof
+    kit's coverage gate reads. Packed into the JSdotNet.Domain package under
+    analyzers/dotnet/cs, so it is not a package of its own. A project that references
+    JSdotNet.Domain by ProjectReference adds this project as an Analyzer reference itself:
+    analyzers do not flow across project references.
+  -->
+  <PropertyGroup>
+    <!-- The compiler loads generators into its own process, which needs netstandard2.0. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>JSdotNet.Domain.Generators</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Release tracking for the diagnostics the generator reports (RS2008). -->
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+</Project>

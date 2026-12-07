@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -156,21 +156,6 @@ public sealed class SessionSyncSessionTests
         Assert.DoesNotContain("Finance app design", stamped.LastBody, StringComparison.Ordinal);
     }
 
-    /// <summary>The mapping itself, below the push: the desktop app's sidebar name never
-    /// becomes the record's title, which stays the session's own.</summary>
-    [Fact]
-    public void The_sidebar_title_never_reaches_the_mapped_record()
-    {
-        var session = AgentSessions.Local();
-        var aliases = new StubSessionRepositoryAliases();
-
-        var plain = SessionRecordMapping.ToRecord(session, aliases, activity: null);
-        var stamped = SessionRecordMapping.ToRecord(session with { DesktopTitle = "DESIGN: Finance app design" }, aliases, activity: null);
-
-        Assert.Equal(session.Title, stamped.Title);
-        Assert.Equal(JsonSerializer.Serialize(plain), JsonSerializer.Serialize(stamped));
-    }
-
     /// <summary>
     /// The thirteenth whitelisted field is the machine id, and the pushing device does
     /// not send it: the service stamps it from the token. There is no field to set,
@@ -300,21 +285,6 @@ public sealed class SessionSyncSessionTests
         await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("jsdotnet/backlog", fixture.PushedRecord().GetProperty("resolvedRepositoryAlias").GetString());
-    }
-
-    /// <summary>A record from another machine holds what that machine resolved
-    /// — there is no folder here to resolve it from again — and an older record
-    /// without the field reads as unresolved rather than failing.</summary>
-    [Fact]
-    public void A_replicated_record_keeps_the_resolved_repository_it_arrived_with()
-    {
-        Assert.Equal(
-            "backlog",
-            SessionRecordMapping.ToSession(
-                SessionRecords.Entry(OtherDevice, repositoryAlias: null, resolvedRepositoryAlias: "backlog"),
-                Noon).ResolvedRepository);
-
-        Assert.Null(SessionRecordMapping.ToSession(SessionRecords.Entry(OtherDevice), Noon).ResolvedRepository);
     }
 
     // --- Turn count and duration ----------------------------------------------
@@ -1377,16 +1347,15 @@ public sealed class SessionSyncSessionTests
 
             var source = new StubSessionSource(sessions ?? []);
 
+            // Composed through the Sessions half of the exchange (local ADR 0078), so what
+            // the push sends and what the pull keeps are asserted on the bytes and the store.
             var session = new SessionSyncSession(
                 new SessionSyncClient(http),
-                source,
-                new StubSessionRepositoryAliases(aliases),
+                new SessionReplication(source, new StubSessionRepositoryAliases(aliases), replica, agentActivity),
                 stateStore,
-                replica,
                 credentials,
                 clock,
-                activity,
-                agentActivity);
+                activity);
 
             return new Fixture(http, handler, session, stateStore, replica, clock, source, bodies, queries);
         }

@@ -1,6 +1,5 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -351,7 +350,7 @@ public sealed class KnowledgeEventFieldTests
 
         var result = meetup.RecordLookup(AddressIn("Nieuwegein"), AddressLookup.Placed, point: null);
 
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(result.Value).Code);
         Assert.Equal(AddressLookup.NotLookedUpYet, meetup.Place!.Lookup);
     }
 
@@ -363,7 +362,7 @@ public sealed class KnowledgeEventFieldTests
 
         var result = meetup.RecordLookup(AddressIn("Nieuwegein"), AddressLookup.NotFound, Nieuwegein);
 
-        Assert.Equal("place.lookup_mismatch", Assert.IsType<Error>(result.Value).Code);
+        Assert.Equal("events.knowledge-event.point-when-placed", Assert.IsType<Error>(result.Value).Code);
         Assert.Null(meetup.Place!.Point);
     }
 

@@ -1,6 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.Features.DeleteList;
 
@@ -28,7 +28,7 @@ public sealed class DeleteListCommandHandler(IInboxOrganizerRepository organizer
         foreach (var item in (await items.ListAsync(cancellationToken).ConfigureAwait(false))
                      .Where(item => item.ListId == command.ListId))
         {
-            item.MoveToList(null);
+            DeletingUnfilesItsItems.Apply(item, 0, static (held, unused) => held.MoveToList(null));
             await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
         }
 
@@ -39,4 +39,10 @@ public sealed class DeleteListCommandHandler(IInboxOrganizerRepository organizer
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// Deleting a list returns every item it held to the unfiled inbox (local ADR 0079), from
+    /// the Inbox List chapter of <c>.devbook/domain/inbox/domain.invariants.md</c>.
+    /// </summary>
+    public static readonly Effect DeletingUnfilesItsItems = Rule.Effect("inbox.list.deleting-unfiles-its-items");
 }

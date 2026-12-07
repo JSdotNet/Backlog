@@ -4,7 +4,11 @@ namespace Backlog.ArchitectureTests;
 /// <c>AddTaskSyncClient</c> (see <c>SyncClientRegistration</c> in
 /// <c>Backlog.Modules.Sync.Adapters</c>) registers <c>TaskFeedMerge</c> and
 /// <c>TaskSyncSession</c>, and both of those need Work's <c>ITaskReplication</c>
-/// (<c>AddWorkSync</c>, local ADR 0074 §2) over an <c>ITaskRepository</c> — a host
+/// (<c>AddWorkSync</c>, local ADR 0074 §2) over an <c>ITaskRepository</c> — which also carries
+/// Work's goals, impediments, roadmap and settings documents and answers the roadmap's
+/// catch-up over the loop (local ADR 0078); the captures,
+/// notes and attachment requests on the same feed go to the Inbox's and Events' halves
+/// (<c>AddInboxSync</c>, <c>AddEventsSync</c>, local ADR 0078) — a host
 /// that calls it without registering one builds cleanly and only dies later, inside
 /// <c>IServiceProvider</c> validation, the moment something asks for the session
 /// rather than at the call itself.
@@ -23,16 +27,24 @@ namespace Backlog.ArchitectureTests;
 /// This rule is a text scan over source rather than a real host start, which is the
 /// only guard available for those two heads. It is deliberately narrow: it checks
 /// that a composition root naming <c>AddTaskSyncClient</c> also names
-/// <c>ITaskRepository</c> and calls <c>AddWorkSync</c> somewhere in the same file, not that the registration it
-/// builds is reachable, well-formed, or ever resolved.
+/// <c>ITaskRepository</c> and calls <c>AddWorkSync</c>, <c>AddInboxSync</c> and <c>AddEventsSync</c>
+/// somewhere in the same file, not that the registration it
+/// builds is reachable, well-formed, or ever resolved. The Inbox's and Events' halves are
+/// optional to the merge, so a head without them builds and starts; it then leaves every
+/// capture, note and attachment request on the replica without a word, which only this scan
+/// sees.
 /// </para>
 /// </summary>
 public class TaskSyncClientRegistrationTests
 {
     private static readonly string[] Roots = ["src/App", "src/Harness"];
 
+    /// <summary>The owners' halves of the task feed (local ADR 0074 §2, local ADR 0078), each by
+    /// its open paren, so a comment naming one is not read as the call.</summary>
+    private static readonly string[] OwnerHalves = ["AddWorkSync(", "AddInboxSync(", "AddEventsSync("];
+
     [Fact]
-    public void Every_composition_root_that_adds_task_sync_also_registers_a_task_repository()
+    public void Every_composition_root_that_adds_task_sync_also_registers_a_task_repository_and_every_owner_half()
     {
         var files = CompositionRoots().ToList();
 
@@ -48,16 +60,17 @@ public class TaskSyncClientRegistrationTests
             // bare "ITaskRepository", because the comment on the other side names the
             // interface too.
             .Where(file => !file.Text.Contains("<ITaskRepository>", StringComparison.Ordinal)
-                || !file.Text.Contains("AddWorkSync(", StringComparison.Ordinal))
+                || OwnerHalves.Any(half => !file.Text.Contains(half, StringComparison.Ordinal)))
             .Select(file => file.RelativePath)
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
             "These composition roots call AddTaskSyncClient without registering an ITaskRepository and "
-            + "Work's AddWorkSync(), so "
+            + "every owner's half of the feed (" + string.Join(", ", OwnerHalves) + "), so "
             + "the host builds and only dies inside provider validation the moment something asks for "
-            + "TaskFeedMerge or TaskSyncSession. Register both before the call, or drop "
+            + "TaskFeedMerge or TaskSyncSession, or leaves the Inbox's and Events' documents on the "
+            + "replica unread. Register them beside the call, or drop "
             + "the call if this head has none to give it:\n" + string.Join('\n', offenders));
     }
 

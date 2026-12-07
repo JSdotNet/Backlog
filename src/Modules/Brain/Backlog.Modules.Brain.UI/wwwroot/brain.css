@@ -842,7 +842,11 @@
     background: color-mix(in srgb, var(--color-primary) 14%, var(--color-background-raised));
 }
 
+/* Positioned so the sr-only rating words inside it stay inside the table's
+   scroll box: absolutely placed with no positioned ancestor, they widened the
+   page at phone width. */
 .brain-books__stars {
+    position: relative;
     color: var(--integration-live);
     letter-spacing: 0.06em;
     white-space: nowrap;
@@ -884,6 +888,7 @@
 }
 
 .brain-books__star {
+    position: relative;
     min-width: 2.75rem;
     min-height: 2.75rem;
     padding: 0;
@@ -915,6 +920,216 @@
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
     overflow-wrap: anywhere;
+}
+
+/* Up next's sections, and Read and Wishlist as covers: fronts in a grid, a
+   book's cover or its jacket at a book's proportions. The jacket's colour comes
+   from the title alone (BrainBooks.CoverTone), one of the five band colours,
+   darkened under the title so its words read on any of them. */
+.brain-books__layouts {
+    display: flex;
+    gap: var(--spacing-xs);
+}
+
+.brain-books__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.brain-books__section-title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text-primary);
+}
+
+.brain-books__cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.brain-books__card {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-books__card-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.brain-books__new {
+    padding: 0 var(--spacing-xs);
+    border-radius: var(--border-radius-full);
+    background: color-mix(in srgb, var(--color-band-2) 24%, var(--color-background));
+    color: var(--color-text-primary);
+    font-size: var(--font-size-2xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.brain-books__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: var(--spacing-md);
+}
+
+.brain-books__grid--small {
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.brain-books__grid-item {
+    min-width: 0;
+}
+
+.brain-books__tile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.brain-books__tile-pick {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-2xs);
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.brain-books__card:focus-visible,
+.brain-books__tile-pick:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: var(--border-width-2);
+}
+
+.brain-books__card--selected,
+.brain-books__tile--selected .brain-books__cover {
+    box-shadow: 0 0 0 var(--border-width-2) var(--color-primary);
+}
+
+.brain-books__tile .brain-books__title,
+.brain-books__card .brain-books__title {
+    overflow: hidden;
+    font-weight: var(--font-weight-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.brain-books__tile .brain-books__line {
+    max-width: 100%;
+}
+
+/* A front in a grid stays a book's size at any width: a one-column grid on a
+   phone draws a tile, not a cover filling the screen. */
+.brain-books__cover {
+    display: block;
+    width: 100%;
+    max-width: 9rem;
+    aspect-ratio: 2 / 3;
+    overflow: hidden;
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-alt);
+}
+
+.brain-books__cover--small {
+    max-width: 6.5rem;
+}
+
+.brain-books__card .brain-books__cover--small {
+    flex: 0 0 4rem;
+    width: 4rem;
+}
+
+.brain-books__cover--large {
+    max-width: 12rem;
+    align-self: center;
+    box-shadow: var(--shadow-md);
+}
+
+.brain-books__cover-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.brain-books__jacket {
+    --brain-books-jacket: var(--color-band-1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    height: 100%;
+    padding: var(--spacing-sm);
+    border-left: var(--border-width-4) solid var(--brain-books-jacket);
+    background: color-mix(in srgb, var(--brain-books-jacket) 34%, var(--color-background));
+    color: var(--color-text-primary);
+    overflow: hidden;
+}
+
+.brain-books__jacket--tone-1 { --brain-books-jacket: var(--color-band-1); }
+.brain-books__jacket--tone-2 { --brain-books-jacket: var(--color-band-2); }
+.brain-books__jacket--tone-3 { --brain-books-jacket: var(--color-band-3); }
+.brain-books__jacket--tone-4 { --brain-books-jacket: var(--color-band-4); }
+.brain-books__jacket--tone-5 { --brain-books-jacket: var(--color-band-5); }
+
+.brain-books__jacket-title {
+    font-family: var(--font-family-heading);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.brain-books__jacket-author {
+    font-size: var(--font-size-2xs);
+    color: var(--color-text-secondary);
+}
+
+.brain-books__cover--small .brain-books__jacket {
+    padding: var(--spacing-xs);
+}
+
+.brain-books__cover--small .brain-books__jacket-title {
+    font-size: var(--font-size-xs);
+}
+
+.brain-books__cover--large .brain-books__jacket-title {
+    font-size: var(--font-size-lg);
+}
+
+.brain-books__progress {
+    font-size: var(--font-size-xs);
+}
+
+.brain-books__none {
+    padding: var(--spacing-sm);
 }
 
 /* Add book: the fields stacked, the series and its index side by side. */

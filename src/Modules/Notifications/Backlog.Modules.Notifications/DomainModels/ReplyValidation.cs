@@ -1,5 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
+using Backlog.Modules.Notifications.DomainModels.Rules;
 
 namespace Backlog.Modules.Notifications.DomainModels;
 
@@ -12,7 +12,9 @@ namespace Backlog.Modules.Notifications.DomainModels;
 /// <see cref="AnswerChoice.TakesText"/> — and within its length. A choice that takes text comes
 /// with non-empty text. A note only where the spec takes one, within its length and beside an
 /// answer; the note is never the choice's words. A reply that does not fit is refused with
-/// <c>reply.invalid</c> and its reason, and the viewer can reply again.
+/// <c>reply.invalid</c> and its reason, and the viewer can reply again. The answer-spec fit is
+/// <see cref="ReplyRules.FitsTheAnswerSpec"/>, and the words a choice takes
+/// <see cref="ReplyRules.ChoiceThatTakesTextComesWithText"/>.
 /// </summary>
 internal static class ReplyValidation
 {
@@ -59,9 +61,9 @@ internal static class ReplyValidation
 
         if (takesText is not null)
         {
-            if (words is null) return Invalid($"“{takesText.Label}” takes your words with it.");
+            if (!ReplyRules.ChoiceThatTakesTextComesWithText.Check(words)) return Invalid($"“{takesText.Label}” takes your words with it.");
 
-            if (TooLong(words, spec.Open?.MaxLength ?? OpenAnswer.DefaultMaxLength) is { } tooLong) return tooLong;
+            if (words is not null && TooLong(words, spec.Open?.MaxLength ?? OpenAnswer.DefaultMaxLength) is { } tooLong) return tooLong;
         }
         else if (words is not null)
         {

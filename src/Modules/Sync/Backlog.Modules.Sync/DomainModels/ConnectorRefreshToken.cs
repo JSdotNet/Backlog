@@ -1,4 +1,5 @@
 using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.DomainModels;
 
@@ -31,6 +32,17 @@ public sealed record ConnectorRefreshToken(
     string? ReplacedByHash = null,
     bool Revoked = false) : IAggregateRoot
 {
+    /// <summary>
+    /// A spent refresh token presented again revokes its family (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): one already rotated or revoked, and one
+    /// whose rotation another caller won, mints nothing. The refresh handler answers a violation
+    /// by revoking the family and with <c>invalid_grant</c>.
+    /// </summary>
+    public static readonly Guard<bool> SpentTokenRevokesFamily = Rule.Guard<bool>(
+        "sync.connector-refresh-token.spent-token-revokes-family",
+        unspent => unspent,
+        "The refresh token was already used.");
+
     /// <summary>Whether it has already been rotated or revoked, so presenting it is a replay.</summary>
     public bool IsSpent => ReplacedByHash is not null || Revoked;
 

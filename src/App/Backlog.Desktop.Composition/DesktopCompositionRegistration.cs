@@ -33,6 +33,7 @@ using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Adapters.Sqlite;
 using Backlog.Modules.Work.Adapters.Sync;
@@ -47,6 +48,10 @@ using Backlog.Modules.Inbox.Adapters;
 using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Adapters;
+using Backlog.Modules.Repositories.Adapters.Sync;
+using Backlog.Modules.Inbox.Adapters.Sync;
+using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
@@ -252,7 +257,7 @@ public static partial class DesktopCompositionRegistration
         // pull request merged or closed, or every session of the run is archived, through the
         // same Sessions probe. The heads resolve it once, as they do the relay's timer.
         services.AddSingleton(sp => new RunSubjectWatch(
-            sp.GetService<INotificationReplication>,
+            sp.GetService<INotificationSnapshots>,
             sp.GetServices<INotificationSubjectProbe>().First(probe => probe is SessionSubjectProbe),
             sp.GetService<INotifications>,
             sp.GetService<TimeProvider>(),
@@ -345,7 +350,7 @@ public static partial class DesktopCompositionRegistration
             return store;
         });
         services.AddGitHub();
-        services.AddGitHubSettingsReplication();
+        services.AddRepositoriesSync();
         services.AddRepositoriesAdapters();
         services.AddSingleton(options.PullRequestPins);
         services.AddWorkspaceCaches();
@@ -403,6 +408,12 @@ public static partial class DesktopCompositionRegistration
         // Work's half of it: the task store above, mapped to and from the feed's documents
         // behind ITaskReplication (local ADR 0074 §2).
         services.AddWorkSync();
+        // The Inbox's half: captures and notes, and the files they name, behind
+        // INoteReplication and over ISyncAttachmentDownloads (local ADR 0078).
+        services.AddInboxSync();
+        // Events' half: knowledge events and series, and the phone's attachment requests, behind
+        // IEventReplication (local ADR 0078). Asked by the knowledge event exchange too.
+        services.AddEventsSync();
         // Where the owner signs in to register this desktop as a first device or to
         // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.
@@ -486,6 +497,9 @@ public static partial class DesktopCompositionRegistration
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
+        // The Tasks editor's forms (local ADR 0079): registered from Work.UI, the assembly
+        // whose [ValidatableType] forms the validation generator built metadata for.
+        services.AddWorkValidation();
         services.AddCalendarSurface();
         services.AddRoadmapSurface();
         services.AddGoalsSurface();
@@ -654,7 +668,7 @@ public static partial class DesktopCompositionRegistration
             sp.GetService<IWaitingQuestionStore>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<SessionAlertPublisher>>(),
-            sp.GetService<INotificationReplication>));
+            sp.GetService<INotificationSnapshots>));
         // "Attach to goal" on the screens outside Work — the pull requests pane and the
         // shared plan shelf and work links. Work's own screens draw it in process, and
         // the plan rail reads impediments in process too (local ADR 0075 §3).
@@ -712,6 +726,10 @@ public static partial class DesktopCompositionRegistration
         // after the readers they push from; both answer to the same Sync switch as
         // the task loop.
         services.AddSessionSyncClient(SyncServiceAddress);
+        // Sessions' half of it (local ADR 0078): which sessions go and as what, the records
+        // pulled from the feed — kept in the same per-installation folder as the exchange's
+        // progress — and the sources that show them.
+        services.AddSessionsSync(options.SessionSyncFolder);
         services.AddAnnotationSyncClient(SyncServiceAddress);
         // Devbook's half of it (local ADR 0074 §2): the remark mapping and its rule.
         services.AddDevbookSync();
@@ -731,8 +749,11 @@ public static partial class DesktopCompositionRegistration
         // the centre's header scope keeps — run off any window, so a linked task is read
         // through its own scope rather than the window's rows. Each port is asked for per
         // push, so one this head did not compose leaves its notifications not known.
-        services.AddSingleton<Backlog.Modules.Sync.Adapters.Notifications.INotificationRepositorySource>(
-            PublishedNotificationRepositories.Compose);
+        services.AddSingleton<INotificationRepositorySource>(PublishedNotificationRepositories.Compose);
+        // Notifications' half of it (local ADR 0078): what each notification is pushed as, its
+        // screenshots, the owner check and the reply gate behind INotificationReplication, the
+        // pairing questions behind IPairingNotices, and the screenshot files the centre draws.
+        services.AddNotificationsSync();
 
         // Which registered clone a session's working folder lies inside, read off the
         // repository list the Repositories screen writes, so a header scoped to one

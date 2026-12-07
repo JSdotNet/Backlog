@@ -8,6 +8,8 @@
       Sqlite/        the store behind IInboxItemRepository and IInboxOrganizerRepository,
                      the inbox_* tables in backlog.db, and how the change journal
                      restores an item
+      Sync/          the Inbox's half of the task exchange: INoteReplication, the
+                     note document mapping, the attachment source (AddInboxSync)
     InboxAdaptersRegistration and InboxSqliteRegistration are the calls the composition
     roots make.
 
@@ -31,6 +33,10 @@
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- Sync/: the Inbox's answer to the task exchange's INoteReplication, the note mapping, and
+         its attachment source over ISyncAttachmentDownloads (local ADR 0078). Sync's published
+         surface only; Sync's adapters never see this project. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

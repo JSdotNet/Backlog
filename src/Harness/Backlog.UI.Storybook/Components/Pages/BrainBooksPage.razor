@@ -3,11 +3,11 @@
 <PageTitle>Brain books — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Brain books"
-           Summary="The library parts BrainBookShelfView draws on the Brain's Books tab, the shelf of local ADR 0076 §6: Read and Wishlist with their counts, a search, Author and Series chips, the table, the selected book beside it, and Add book. The shelf itself lives in the Brain module and reads and writes book notes; it is not rendered here, and every value below is handed in, from the design's Books artboard."
+           Summary="The library parts BrainBookShelfView draws on the Brain's Books tab, the shelf of local ADR 0076 §6: Up next, Read and Wishlist with their counts, a search, Author and Series chips, Up next's sections, covers or the table, the selected book beside it, and Add book. The shelf itself lives in the Brain module and reads and writes book notes; it is not rendered here, and every value below is handed in, from the design's Books artboard."
            Guidelines="@Rules">
 
     <Story Name="Read"
-           Description="The shelf on Read, as it opens. A RadioGroup of Read and Wishlist, each with its count in a Badge, and Add book as the primary AppButton. Under them a SearchBox and two RadioGroups of chips — Author, then Series, narrowed to the author picked, with Standalone last — over a DataTable of title, series, author and rating. Beside it the book picked: its rating as a RadioGroup of five stars, the months it was read, its note in a TextArea, and its file's path. The chips, the search, the rows and the stars below all work."
+           Description="The shelf on Read in Table. A RadioGroup of the lists, each with its count in a Badge, and Add book as the primary AppButton. Under them a SearchBox and two RadioGroups of chips — Author, then Series, narrowed to the author picked, with Standalone last — over a DataTable of title, series, author and rating. Beside it the book picked: its rating as a RadioGroup of five stars, the months it was read, its note in a TextArea, and its file's path. The chips, the search, the rows and the stars below all work."
            Code="@ShelfCode">
         @Shelf(_read)
     </Story>
@@ -16,6 +16,137 @@
            Description="The same shelf on Wishlist: the table drops its Rating column, and the book picked offers Mark as read in place of the stars. Marking one moves it to Read here, the way the view writes its status into the book's note."
            Code="@ShelfCode">
         @Shelf(_wishlist)
+    </Story>
+
+    <Story Name="Up next"
+           Description="The shelf as it opens: Up next, worked out from each book's status, series and index. New in your series lists, as wide cards, the wishlist books past the last one read, each with a New Badge and You read #a–b · last YYYY-MM. Continue a series lists the first wishlist book of a series with a gap, as an AppButton tile over a MetricMeter of how far the series is read. Not started yet is a grid of smaller fronts under a RadioGroup of chips — All, Series, Standalone and By authors I read. Each tile is an AppButton with Variant None; the chips and the tiles below work."
+           Code="@UpNextCode">
+        <div class="sb-stack" data-testid="brain-books-up-next">
+            <h3>New in your series <Badge BaseClass="brain-books__count" Kind="">· @UpNextNew.Length</Badge></h3>
+            <div class="sb-row">
+                @foreach (var (book, caption) in UpNextNew)
+                {
+                    <AppButton Variant="ButtonVariant.None"
+                               BaseClass="sb-book-card"
+                               OnClick="@(() => _upNextPicked = book.Title)"
+                               TestId="@($"brain-books-tile-{Slug(book.Title)}")">
+                        @Front(book, "sb-book-front--small")
+                        <span class="sb-stack">
+                            <Badge BaseClass="brain-books__new" Kind="" TestId="brain-books-new-badge">New</Badge>
+                            <strong>@book.Title</strong>
+                            <span>@book.SeriesLine</span>
+                            <span data-testid="brain-books-new-caption">@caption</span>
+                        </span>
+                    </AppButton>
+                }
+            </div>
+
+            <h3>Continue a series <Badge BaseClass="brain-books__count" Kind="">· @UpNextContinue.Length</Badge></h3>
+            <div class="sb-book-grid">
+                @foreach (var (book, read, known) in UpNextContinue)
+                {
+                    <div class="sb-stack">
+                        <AppButton Variant="ButtonVariant.None"
+                                   BaseClass="sb-book-tile"
+                                   OnClick="@(() => _upNextPicked = book.Title)"
+                                   TestId="@($"brain-books-tile-{Slug(book.Title)}")">
+                            @Front(book, null)
+                            <strong>@book.Title</strong>
+                            <span>@book.SeriesLine</span>
+                        </AppButton>
+                        <MetricMeter Value="@read" Max="@known" Label="Read" FormatValue="@(value => value.ToString("0", System.Globalization.CultureInfo.InvariantCulture))" Caption="" TestId="brain-books-tile-progress" />
+                    </div>
+                }
+            </div>
+
+            <h3>Not started yet <Badge BaseClass="brain-books__count" Kind="">· @NotStartedShown.Count</Badge></h3>
+            <RadioGroup TValue="string"
+                        Options="@NotStartedChips"
+                        Value="@_notStarted"
+                        ValueChanged="@(chip => _notStarted = chip)"
+                        AriaLabel="Filter not started books"
+                        OptionTestId="@(chip => $"brain-books-not-started-{Slug(chip)}")"
+                        TestId="brain-books-not-started-filters" />
+            <div class="sb-book-grid sb-book-grid--small">
+                @foreach (var book in NotStartedShown)
+                {
+                    <AppButton Variant="ButtonVariant.None"
+                               BaseClass="sb-book-tile"
+                               OnClick="@(() => _upNextPicked = book.Title)"
+                               TestId="@($"brain-books-tile-{Slug(book.Title)}")">
+                        @Front(book, "sb-book-front--small")
+                        <strong>@book.Title</strong>
+                        <span>@(book.Series is null ? book.Author : book.SeriesLine)</span>
+                    </AppButton>
+                }
+            </div>
+            <p class="sb-state" data-testid="brain-books-up-next-state">Picked: @(_upNextPicked ?? "(the first card)")</p>
+        </div>
+    </Story>
+
+    <Story Name="Covers"
+           Description="Read and Wishlist show covers by default: a grid of AppButton tiles in the table's order. A book whose cover is an image the shelf can show draws it; a book with none, or one that leaves the Brain, is missing or does not load, draws its title and author on one of the five band colours, picked from the title alone, so the same title always draws the same colour. A front sits beside its own title, so it is decorative: the image takes an empty alt and the colour block is hidden from a screen reader, which hears the title once. Only the selected book's large cover, beside the list, is named Cover of the title. The fronts here are page chrome standing in for the Brain module's BrainBookCover."
+           Code="@CoversCode">
+        <div class="sb-book-grid" role="list" aria-label="Books" data-testid="brain-books-covers">
+            @foreach (var book in CoverBooks)
+            {
+                <div role="listitem">
+                    <AppButton Variant="ButtonVariant.None"
+                               BaseClass="sb-book-tile"
+                               TestId="@($"brain-books-tile-{Slug(book.Title + "-" + book.Author)}")">
+                        @Front(book, null)
+                        <strong>@book.Title</strong>
+                        <span>@book.Author</span>
+                    </AppButton>
+                </div>
+            }
+        </div>
+    </Story>
+
+    <Story Name="Covers or table"
+           Description="On Read and Wishlist a RadioGroup beside the lists switches between Covers and Table. Both draw the same books in the same order — by series, then index, standalone last — so switching never moves a book; Up next has no Table."
+           Code="@LayoutCode">
+        <div class="sb-stack" data-testid="brain-books-layout-demo">
+            <RadioGroup TValue="string"
+                        Options="@LayoutChoices"
+                        Value="@_layout"
+                        ValueChanged="@(layout => _layout = layout)"
+                        AriaLabel="Show as"
+                        OptionTestId="@(layout => $"brain-books-layout-{Slug(layout)}")"
+                        TestId="brain-books-layouts" />
+            @if (_layout == "Covers")
+            {
+                <div class="sb-book-grid" role="list" aria-label="Read books" data-testid="brain-books-layout-covers-grid">
+                    @foreach (var book in ReadInOrder)
+                    {
+                        <div role="listitem">
+                            <AppButton Variant="ButtonVariant.None" BaseClass="sb-book-tile" TestId="@($"brain-books-layout-tile-{Slug(book.Title)}")">
+                                @Front(book, null)
+                                <strong>@book.Title</strong>
+                                <span>@book.SeriesLine</span>
+                            </AppButton>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <DataTable TItem="Book"
+                           Items="@ReadInOrder"
+                           Columns="@Columns("read")"
+                           RowKey="@(book => book.Path)"
+                           AriaLabel="Read books"
+                           RowNoun="book"
+                           TestId="brain-books-layout-table">
+                    <Row Context="book">
+                        <td>@book.Title</td>
+                        <td>@book.SeriesLine</td>
+                        <td>@book.Author</td>
+                        <td><span aria-hidden="true">@Stars(book.Rating)</span><span class="sr-only">@(book.Rating is { } rating ? $"{rating} of 5" : "Not rated")</span></td>
+                    </Row>
+                </DataTable>
+            }
+        </div>
     </Story>
 
     <Story Name="Add book"
@@ -67,6 +198,127 @@
         new("accessibility.md#target-sizes-and-text", "How large a chip and a star have to be, and why a star's rating is also said in words.")
     ];
 
+    // Up next on the design's books, worked out by hand: the shelf works it out
+    // from each note's status, series and index (BrainBooks.UpNext).
+    private static readonly (Book Book, string Caption)[] UpNextNew =
+    [
+        (new("Oathbringer", "Brandon Sanderson", "The Stormlight Archive", 3, "wishlist", null, null, ""), "You read #1\u20132 \u00b7 last 2026-05"),
+        (new("Caliban’s War", "James S. A. Corey", "The Expanse", 2, "wishlist", null, null, ""), "You read #1 \u00b7 last 2026-08"),
+    ];
+
+    // Discworld: 8 and 13 read, 10 and 15 on the wishlist; 15 is new, 10 the gap.
+    private static readonly (Book Book, int Read, int Known)[] UpNextContinue =
+    [
+        (new("Moving Pictures", "Terry Pratchett", "Discworld", 10, "wishlist", null, null, ""), 2, 4),
+    ];
+
+    private static readonly Book[] NotStarted =
+    [
+        new("Children of Time", "Adrian Tchaikovsky", "Children of Time", 1, "wishlist", null, null, ""),
+        new("The Dispossessed", "Ursula K. Le Guin", "Hainish Cycle", 6, "wishlist", null, null, ""),
+        new("Project Hail Mary", "Andy Weir", null, 0, "wishlist", null, null, ""),
+        new("Snuff", "Terry Pratchett", null, 0, "wishlist", null, null, ""),
+    ];
+
+    private static readonly IReadOnlyList<string> NotStartedChips = ["All", "Series", "Standalone", "By authors I read"];
+
+    private static readonly HashSet<string> AuthorsRead = ["Brandon Sanderson", "James S. A. Corey", "Terry Pratchett", "David Allen"];
+
+    private string _notStarted = "All";
+    private string? _upNextPicked;
+
+    private IReadOnlyList<Book> NotStartedShown =>
+    [
+        .. NotStarted.Where(book => _notStarted switch
+        {
+            "Series" => book.Series is not null,
+            "Standalone" => book.Series is null,
+            "By authors I read" => AuthorsRead.Contains(book.Author),
+            _ => true,
+        })
+    ];
+
+    // The Covers story: one front that loads, and three drawn from the title —
+    // two of one title share a colour though their authors differ.
+    private static readonly Book[] CoverBooks =
+    [
+        new("Sample Image", "Storybook", null, 0, "read", 4, "2026-10", "") { Cover = "sample-image.svg" },
+        new("Dune", "Frank Herbert", null, 0, "wishlist", null, null, ""),
+        new("Dune", "Someone Else", null, 0, "wishlist", null, null, ""),
+        new("Project Hail Mary", "Andy Weir", null, 0, "wishlist", null, null, ""),
+    ];
+
+    private static readonly IReadOnlyList<string> LayoutChoices = ["Covers", "Table"];
+
+    private string _layout = "Covers";
+
+    private static readonly IReadOnlyList<Book> ReadInOrder =
+        [.. ArtboardBooks().Where(book => book.Status == "read").OrderBy(book => book.Series ?? "\uffff", StringComparer.CurrentCulture).ThenBy(book => book.Index)];
+
+    /// <summary>The same FNV-1a hash the shelf's BrainBooks.CoverTone uses, so the
+    /// page draws the colours the app does.</summary>
+    private static int Tone(string title)
+    {
+        var hash = 2166136261u;
+        foreach (var character in title.Trim())
+        {
+            hash ^= character;
+            hash *= 16777619u;
+        }
+
+        return (int)(hash % 5) + 1;
+    }
+
+    private static RenderFragment Front(Book book, string? size) => __builder =>
+    {
+        <span class="@($"sb-book-front {size}".TrimEnd())">
+            @if (book.Cover is { } cover)
+            {
+                <img src="@cover" alt="" />
+            }
+            else
+            {
+                <span class="@($"sb-book-front__jacket sb-book-front__jacket--{Tone(book.Title)}")" aria-hidden="true">
+                    <strong>@book.Title</strong>
+                    <span>@book.Author</span>
+                </span>
+            }
+        </span>
+    };
+
+    private const string UpNextCode = """
+        <section aria-labelledby="brain-books-section-new-title">
+            <h3 id="brain-books-section-new-title">New in your series <Badge BaseClass="brain-books__count" Kind="">· @NewShown.Count</Badge></h3>
+            <AppButton Variant="ButtonVariant.None" BaseClass="brain-books__card" OnClick="@(() => Select(entry.Book))">
+                <BrainBookCover Title="@entry.Book.Title" Author="@entry.Book.Author" Src="@CoverSrc(entry.Book)" Decorative="true" CssClass="brain-books__cover--small" />
+                <Badge BaseClass="brain-books__new" Kind="">New</Badge>
+                <span>@entry.Book.Title</span> <span>@SeriesLine(entry.Book)</span> <span>@entry.Caption</span>
+            </AppButton>
+        </section>
+
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-books__tile-pick" OnClick="@(() => Select(entry.Book))">…</AppButton>
+        <MetricMeter Value="@entry.Progress.Read" Max="@entry.Progress.Known" Label="Read"
+                     FormatValue="@WholeNumber" Caption="" CssClass="brain-books__progress" />
+
+        <RadioGroup TValue="BrainBookNotStartedFilter" Options="@NotStartedFilters" Value="@_notStarted"
+                    ValueChanged="PickNotStarted" OptionLabel="@NotStartedLabel" AriaLabel="Filter not started books" />
+        """;
+
+    private const string CoversCode = """
+        <AppButton Variant="ButtonVariant.None" BaseClass="brain-books__tile-pick" OnClick="@(() => Select(book))">
+            <BrainBookCover Title="@book.Title" Author="@book.Author" Src="@CoverSrc(book)" Decorative="true" />
+            <span class="brain-books__title">@book.Title</span>
+        </AppButton>
+
+        @* Beside the list, the selected book's cover is the one that is named. *@
+        <BrainBookCover Title="@book.Title" Author="@book.Author" Src="@CoverSrc(book)" CssClass="brain-books__cover--large" />
+        """;
+
+    private const string LayoutCode = """
+        <RadioGroup TValue="BrainBookShelfLayout" Options="@Layouts" Value="@_layout" ValueChanged="PickLayout"
+                    OptionLabel="@(layout => layout == BrainBookShelfLayout.Covers ? "Covers" : "Table")" AriaLabel="Show as" />
+        """;
+
     private const string Standalone = "\u0001standalone";
 
     private static readonly IReadOnlyList<string> Lists = ["read", "wishlist"];
@@ -83,6 +335,7 @@
         public int? Rating { get; set; } = rating;
         public string? Read { get; set; } = read;
         public string Note { get; set; } = note;
+        public string? Cover { get; init; }
         public string Path => $"resources/books/{Slug(Title)}.md";
         public string SeriesLine => Series is null ? "Standalone" : $"{Series} #{Index}";
     }

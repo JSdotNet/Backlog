@@ -1,7 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
+using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Tasks.DomainModels;
 
@@ -149,7 +152,7 @@ public sealed record TaskDevbookReference
 public sealed record PlannedHoursBlock
 {
     /// <summary>The most one block can hold: the whole day.</summary>
-    public const decimal MaxHours = 24m;
+    public const decimal MaxHours = PlannedHoursRules.MaxHours;
 
     private PlannedHoursBlock(DateOnly on, decimal hours)
     {
@@ -163,13 +166,35 @@ public sealed record PlannedHoursBlock
     /// <summary>How many hours, in quarters of an hour.</summary>
     public decimal Hours { get; }
 
+    /// <summary>A planned-hours figure is kept in quarters of an hour, rounded to the nearest.</summary>
+    public static readonly Effect InQuarters = Rule.Effect("work.task.planned-hours-in-quarters");
+
     /// <summary>A block of <paramref name="hours"/> on <paramref name="on"/>, rounded to
     /// the nearest quarter of an hour, or null when that is no more than zero or more
     /// than <see cref="MaxHours"/>.</summary>
     public static PlannedHoursBlock? TryCreate(DateOnly on, decimal hours)
     {
-        var rounded = Math.Round(hours * 4m, MidpointRounding.AwayFromZero) / 4m;
-        return rounded is <= 0m or > MaxHours ? null : new PlannedHoursBlock(on, rounded);
+        var kept = Quarters(hours);
+        // The rule sits in Abstractions, where the editor's planned-hours form asks it too.
+        return PlannedHoursRules.WithinADay.Check(kept) ? new PlannedHoursBlock(on, kept) : null;
+    }
+
+    /// <summary>Why <see cref="TryCreate"/> made no block of <paramref name="hours"/>: the
+    /// rule's own error, coded with its id and worded in its message, for the figure the
+    /// block would have kept.</summary>
+    public static Error Refusal(decimal hours) =>
+        PlannedHoursRules.WithinADay.Enforce(Quarters(hours)) switch
+        {
+            Error refused => refused,
+            Ok => throw new ArgumentOutOfRangeException(nameof(hours), hours, "The rule keeps these hours; there is no refusal to word.")
+        };
+
+    private static decimal Quarters(decimal hours)
+    {
+        var kept = new StrongBox<decimal>(hours);
+        InQuarters.Apply(kept, 0, static (figure, _) =>
+            figure.Value = Math.Round(figure.Value * 4m, MidpointRounding.AwayFromZero) / 4m);
+        return kept.Value;
     }
 
     /// <summary>As <see cref="TryCreate"/>, refusing a value out of range with an

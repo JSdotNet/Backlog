@@ -126,7 +126,7 @@ public static class BrainAdapterRegistration
                 if (scope.ServiceProvider.GetService<IInboxItems>() is not { } inbox) return BrainJournalStore.NoInbox;
 
                 var captured = await inbox.CaptureAsync(title, notes, BrainJournalStore.InboxChannel, cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (captured is Backlog.SharedKernel.Results.Error failed) return failed.Message;
+                if (captured is JSdotNet.Domain.Results.Error failed) return failed.Message;
 
                 // An open Inbox reloads, as for any write outside its pane.
                 scope.ServiceProvider.GetService<IInboxChangeSignal>()?.Raise();

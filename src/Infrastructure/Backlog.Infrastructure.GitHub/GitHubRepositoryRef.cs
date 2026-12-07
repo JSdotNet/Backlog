@@ -123,6 +123,19 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     public IReadOnlyList<string> PullRequestLabels { get; init; } = [];
 
     /// <summary>
+    /// The repository-relative folders outside the devbook that the Devbook area shows
+    /// for reading and remarks (local ADR 0077), each spelled as
+    /// <see cref="ReviewFolderPath"/> saves it. Empty is none.
+    /// <para>
+    /// Shared, in the registry beside <see cref="PullRequestLabels"/>, unlike
+    /// <see cref="DevbookFolders"/>: a path inside the repository means the same folder
+    /// on every device, and a device with no clone needs the list too, while a section
+    /// may name an absolute path and so stays on this machine.
+    /// </para>
+    /// </summary>
+    public IReadOnlyList<string> ReviewFolders { get; init; } = [];
+
+    /// <summary>
     /// Whether this repository is archived (local ADR 0029): still registered, with its
     /// identity, settings and tasks, but no longer read from GitHub and hidden from the
     /// places work is picked unless "show archived" is on.

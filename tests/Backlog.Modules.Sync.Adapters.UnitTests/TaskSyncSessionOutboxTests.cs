@@ -3,8 +3,8 @@ using System.Net;
 using System.Text.Json;
 
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -261,7 +261,7 @@ public sealed class TaskSyncSessionOutboxTests
                     "Workshop PC",
                     "a-registration-credential")),
                 new FakeTimeProvider(Noon.AddHours(6)),
-                outbox,
+                new NoteReplication(outbox: outbox),
                 activity);
 
             return new Fixture(http, handler, session, bodies);

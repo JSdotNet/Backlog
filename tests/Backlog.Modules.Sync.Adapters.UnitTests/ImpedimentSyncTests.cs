@@ -6,7 +6,6 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.SharedKernel.Replication;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -63,7 +62,7 @@ public sealed class ImpedimentSyncTests
         var activity = new SyncActivityLog();
         var sent = Copy();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), activity: activity, impediments: impediments)
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks, impediments: impediments), activity: activity)
             .ApplyAsync([TaskChanges.Record(ImpedimentReplicaDocuments.ToChange(sent), OtherPc, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(1, 0), merged);
@@ -82,7 +81,7 @@ public sealed class ImpedimentSyncTests
     {
         var impediments = new RecordingImpedimentReplication { Answer = answer };
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), impediments: impediments)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), impediments: impediments))
             .ApplyAsync([TaskChanges.Record(ImpedimentReplicaDocuments.ToChange(Copy()), OtherPc, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(applied, skipped), merged);
@@ -98,18 +97,6 @@ public sealed class ImpedimentSyncTests
 
         Assert.Equal(new TaskMergeOutcome(0, 1), merged);
         Assert.Empty(tasks.Writes);
-    }
-
-    [Fact]
-    public void The_kind_token_is_impediment_and_the_mark_is_keyed_per_impediment()
-    {
-        var copy = Copy();
-        var change = ImpedimentReplicaDocuments.ToChange(copy);
-
-        Assert.Equal("impediment", change.Task.Type);
-        Assert.Equal(ImpedimentJson, change.Task.ContentMd);
-        Assert.Equal($"impediment/{copy.Id:D}", ImpedimentReplicaDocuments.MarkOf(copy.Id));
-        Assert.Equal(copy, ImpedimentReplicaDocuments.ToCopy(change));
     }
 
     [Fact]
@@ -133,16 +120,15 @@ public sealed class ImpedimentSyncTests
         using var http = new HttpClient(handler) { BaseAddress = new Uri("https://sync.test") };
         var session = new TaskSyncSession(
             new TaskSyncClient(http),
-            new TaskFeedMerge(new TaskReplication(tasks), impediments: impediments),
-            new TaskReplication(tasks),
+            new TaskFeedMerge(new TaskReplication(tasks, impediments: impediments)),
+            new TaskReplication(tasks, impediments: impediments),
             state,
             new InMemoryDeviceCredentialStore(new DeviceCredential(
                 Guid.Parse("11111111-1111-1111-1111-111111111111"),
                 Guid.Parse("22222222-2222-2222-2222-222222222222"),
                 "Workshop PC",
                 "a-registration-credential")),
-            new FakeTimeProvider(Morning.AddHours(6)),
-            impediments: impediments);
+            new FakeTimeProvider(Morning.AddHours(6)));
 
         Assert.Equal(1, Assert.IsType<Ok<TaskSyncSummary>>((await session.PushAsync(Cancellation)).Value).Value.Pushed);
         var sent = Assert.Single(JsonSerializer.Deserialize<PushTasksRequest>(bodies[0], Web)!.Tasks);

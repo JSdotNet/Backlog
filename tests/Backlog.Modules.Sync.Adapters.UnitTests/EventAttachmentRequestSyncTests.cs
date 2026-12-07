@@ -5,9 +5,13 @@ using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Events.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
+
+using WireRequest = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto;
+using EventAttachmentReplicaDocuments = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -42,7 +46,7 @@ public sealed class EventAttachmentRequestSyncTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static EventAttachmentRequestDto Request(Guid? id = null) =>
+    private static WireRequest Request(Guid? id = null) =>
         new(id ?? Guid.NewGuid(), EventId, NoteId, "Keynote: Aspire in production");
 
     private static TaskFeedMerge Merge(
@@ -57,8 +61,7 @@ public sealed class EventAttachmentRequestSyncTests
             activity: activity,
             retirements: retirements,
             time: time,
-            eventAttachments: attachments,
-            features: features ?? new KeyedFeatureSettings(syncOn: true, eventsOn: eventsOn));
+            events: EventPorts.Over(attachments: attachments, features: features ?? new KeyedFeatureSettings(syncOn: true, eventsOn: eventsOn)));
 
     [Fact]
     public async Task A_request_from_the_phone_goes_to_events_and_its_tombstone_waits_for_the_push()
@@ -75,7 +78,7 @@ public sealed class EventAttachmentRequestSyncTests
 
         Assert.Equal(new TaskMergeOutcome(1, 0), merged);
         Assert.Empty(tasks.Writes);
-        Assert.Equal(request, Assert.Single(attachments.Offered));
+        Assert.Equal(KnowledgeEventWireMap.ToEvents(request), Assert.Single(attachments.Offered));
         var tombstone = Assert.Single(retirements.Waiting());
         Assert.Equal(change.Id, tombstone.Id);
         Assert.Equal(Morning.AddMinutes(10), tombstone.DeletedAt);

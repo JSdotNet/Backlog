@@ -375,6 +375,7 @@ The circle goes the same way. Nothing listening for the tick and nothing ticked,
         <div class="sb-side-panel" data-testid="planned-hours-panel">
             <PlannedHoursEditor Blocks="@_plannedHours"
                                 DefaultDay="@PlannedHoursToday"
+                                Error="@_plannedHoursRefusal"
                                 OnChanged="ChangePlannedHours"
                                 TestId="planned-hours" />
         </div>
@@ -391,10 +392,20 @@ The circle goes the same way. Nothing listening for the tick and nothing ticked,
         new(new DateOnly(2026, 10, 9), 1.5m)
     ];
 
+    private string? _plannedHoursRefusal;
+
     /// <summary>The story keeps the blocks in memory, as the module keeps them on the
-    /// entry: a change replaces the day's block, and no hours removes it.</summary>
+    /// entry: a change replaces the day's block, and no hours removes it. A figure out
+    /// of range is the host's to refuse, as the module's rule does.</summary>
     private void ChangePlannedHours(PlannedHoursDayChange change)
     {
+        if (change.Hours is { } figure && !CalendarHours.InRange(figure))
+        {
+            _plannedHoursRefusal = $"Planned hours of {figure} are not more than 0 and at most {CalendarHours.MaxHours}.";
+            return;
+        }
+
+        _plannedHoursRefusal = null;
         _plannedHours = [.. _plannedHours.Where(block => block.On != change.On)];
         if (change.Hours is { } hours) _plannedHours.Add(new PlannedHoursDay(change.On, hours));
         _plannedHours = [.. _plannedHours.OrderBy(block => block.On)];
@@ -403,7 +414,11 @@ The circle goes the same way. Nothing listening for the tick and nothing ticked,
     private const string PlannedHoursCode = """
         <PlannedHoursEditor Blocks="@blocksOfOneTask"
                             DefaultDay="@today"
+                            Error="@refusal"
                             OnChanged="change => backlog.SetPlannedHoursAsync(taskId, change.On, change.Hours)" />
+
+        @* The host judges the range: a figure out of range is handed on, and the
+           host's refusal, in the rule's words, comes back as Error. *@
         """;
 
     private static readonly DesignGuideline[] Rules =

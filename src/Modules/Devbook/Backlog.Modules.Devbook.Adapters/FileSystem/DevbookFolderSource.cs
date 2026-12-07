@@ -137,6 +137,16 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         return _settings.Current.Find(alias)?.DevbookFolders ?? [];
     }
 
+    /// <summary>The registry's review folders for the repository, read as
+    /// <see cref="Folders"/> reads its sections.</summary>
+    public IReadOnlyList<string> ReviewFolders(string? repositoryAlias)
+    {
+        var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
+        if (alias is null) return [];
+
+        return _settings.Current.Find(alias)?.ReviewFolders ?? [];
+    }
+
     public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -215,6 +225,8 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
 
     private DevbookFolderLocation ResolveConfigured(string key, GitHubRepositoryRef repository)
     {
+        if (DevbookReviewFolders.TryParseKey(key, out var reviewPath)) return ResolveReviewFolder(key, reviewPath, repository);
+
         var folder = repository.DevbookFolders.FirstOrDefault(f => string.Equals(f.Key, key, StringComparison.OrdinalIgnoreCase));
         if (folder is null)
         {
@@ -239,6 +251,34 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         if (repository.DevbookSource is DevbookSourceKind.Branch) return ResolveBranch(key, folder, repository);
 
         return ResolvePath(key, folder, repository.CloneDirectory!, repository, repository.FullName, repository.CloneDirectory);
+    }
+
+    /// <summary>
+    /// A review folder (local ADR 0077 §2), resolved as a section is: the clone or
+    /// the snapshot of the repository's devbook branch, by the same choice (ADR
+    /// 0008). Only a folder the registry lists resolves, so a key kept in navigation
+    /// state after the folder was removed reads as gone rather than as whatever is
+    /// at that path.
+    /// </summary>
+    private DevbookFolderLocation ResolveReviewFolder(string key, string path, GitHubRepositoryRef repository)
+    {
+        var listed = repository.ReviewFolders.FirstOrDefault(folder => ReviewFolderPath.Same(folder, path));
+        if (listed is null)
+        {
+            return DevbookFolderLocation.Unavailable(
+                key,
+                $"{repository.FullName} lists no review folder {path}.",
+                repository.FullName,
+                rootPath: repository.CloneDirectory,
+                repositoryAlias: repository.Alias);
+        }
+
+        var folder = DevbookReviewFolders.Setting(listed);
+        var location = repository.DevbookSource is DevbookSourceKind.Branch
+            ? ResolveBranch(key, folder, repository)
+            : ResolvePath(key, folder, repository.CloneDirectory!, repository, repository.FullName, repository.CloneDirectory);
+
+        return location with { ReadOnly = true };
     }
 
     /// <summary>

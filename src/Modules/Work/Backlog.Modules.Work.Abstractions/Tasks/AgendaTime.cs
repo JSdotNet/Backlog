@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Abstractions.Tasks;
 
@@ -26,20 +28,33 @@ public sealed record AgendaTime : IValueObject
 
     private const string StartFormat = "HH:mm";
 
+    /// <summary>An agenda duration is a positive whole number of minutes (local ADR 0079).</summary>
+    public static readonly Guard<int> DurationIsPositive = Rule.Guard<int>(
+        "work.task.agenda-duration-is-positive",
+        minutes => minutes > 0,
+        minutes => $"An agenda duration of {minutes} minutes is not a positive number of minutes.");
+
+    /// <summary>A start given no duration runs for <see cref="DefaultDurationMinutes"/>.</summary>
+    public static readonly Effect StartAloneIsThirtyMinutes = Rule.Effect("work.task.start-alone-is-thirty-minutes");
+
     /// <param name="start">The local time of day the block starts at. Seconds are
     /// dropped: the token has minute resolution, and a value that compared unequal
     /// to its own round trip would not be a value object.</param>
-    /// <param name="durationMinutes">A positive whole number of minutes.</param>
-    public AgendaTime(TimeOnly start, int durationMinutes = DefaultDurationMinutes)
+    /// <param name="durationMinutes">A positive whole number of minutes, or null for
+    /// <see cref="DefaultDurationMinutes"/>.</param>
+    public AgendaTime(TimeOnly start, int? durationMinutes = null)
     {
-        if (durationMinutes <= 0)
+        if (durationMinutes is { } given && !DurationIsPositive.Check(given))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(durationMinutes), durationMinutes, "An agenda duration is a positive number of minutes.");
         }
 
+        var duration = new StrongBox<int?>(durationMinutes);
+        StartAloneIsThirtyMinutes.Apply(duration, 0, static (minutes, _) => minutes.Value ??= DefaultDurationMinutes);
+
         Start = new TimeOnly(start.Hour, start.Minute);
-        DurationMinutes = durationMinutes;
+        DurationMinutes = duration.Value ?? 0;
     }
 
     /// <summary>The local time of day the block starts at, to the minute.</summary>
@@ -86,6 +101,6 @@ public sealed record AgendaTime : IValueObject
     /// </summary>
     public static AgendaTime? FromWire(string? start, int? durationMinutes) =>
         TryParseStart(start, out var parsed)
-            ? new AgendaTime(parsed, durationMinutes is > 0 ? durationMinutes.Value : DefaultDurationMinutes)
+            ? new AgendaTime(parsed, durationMinutes is > 0 ? durationMinutes.Value : null)
             : null;
 }

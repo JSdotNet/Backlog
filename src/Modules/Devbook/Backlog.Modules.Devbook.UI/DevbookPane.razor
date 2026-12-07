@@ -2761,6 +2761,10 @@
                                      OnOpenNote="@(OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)" />,
             "tech" => @<TechnologyDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" OnNavigateToChapter="SelectChapter" />,
             "instructions" => @<InstructionsDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
+            @* A review folder (local ADR 0077 §2): a plain folder read for review,
+               never edited, in a panel of its own rather than any area's. *@
+            _ when DevbookTabKeys.TryReviewFolder(section, out var reviewFolder) =>
+                @<ReviewFolderDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" Folder="@reviewFolder" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
             _ => @<Alert Message="Turn on Devbook in Settings to read the repository's devbook here." BaseClass="devbook-empty" Role="status" />
         };
     }

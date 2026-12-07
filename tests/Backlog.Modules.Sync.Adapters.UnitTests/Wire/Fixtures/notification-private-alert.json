@@ -1,0 +1,36 @@
+{
+  "id": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02",
+  "ownerInstanceId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03",
+  "state": "open",
+  "updatedAt": "2026-12-06T09:30:15+01:00",
+  "notification": {
+    "notification": {
+      "id": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02",
+      "ownerInstanceId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03",
+      "source": {
+        "context": "sessions",
+        "key": "validation"
+      },
+      "kind": "alert",
+      "severity": "critical",
+      "title": "Build failed",
+      "summary": "The private summary.",
+      "bodyMarkdown": "Details stay here.",
+      "isPrivate": true,
+      "createdAt": "2026-12-06T09:29:15\u002B01:00",
+      "state": "open"
+    },
+    "rejectedReplies": [],
+    "ownerName": "WORKSTATION",
+    "repository": {}
+  },
+  "preview": {
+    "kind": "alert",
+    "severity": "critical",
+    "title": "Build failed",
+    "summary": null,
+    "isPrivate": true,
+    "origin": null
+  },
+  "attachments": null
+}

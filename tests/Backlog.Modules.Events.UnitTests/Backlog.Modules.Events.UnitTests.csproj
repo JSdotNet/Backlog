@@ -7,6 +7,9 @@
     <!-- The Events pane's screens, rendered with bUnit over the real pane service. -->
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): each Events rule's [ProofFact] runs with the rule on
+         and knocked out, and the coverage gate fails a rule without one. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

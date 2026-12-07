@@ -698,7 +698,11 @@ public sealed class SqliteTaskRepository : ITaskRepository
         // reference, not every read of the task.
         task.SetDevbookReferences(TaskPayloads.Read<string>(Text(row, Col.DevbookReferences))
             .Where(reference => TaskDevbookReference.TryParse(reference, out _)));
-        task.SetEffort(Int(row, Col.Effort));
+        _ = task.SetEffort(Int(row, Col.Effort)) switch
+        {
+            Ok => true,
+            Error refused => throw new InvalidDataException($"Task {task.Id} is stored with an effort the task refuses: {refused}"),
+        };
         task.SetImportPlanId(Text(row, Col.ImportPlanId));
         task.SetImportItemId(Text(row, Col.ImportItemId));
         // Through From rather than the constructor, so a blank column — which no

@@ -1532,7 +1532,7 @@ related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md",
 ```
 
 **Run-state dots.** A scenarios file's dot in the Devbook menu reads one of four
-states — passed, failed, stale, never run — by shape as well as colour, and a
+states by shape as well as colour: passed, failed, stale or never run. A
 screen reader hears the state. A legend under the menu draws the four dots beside
 their words, so the shapes need not be learned.
 

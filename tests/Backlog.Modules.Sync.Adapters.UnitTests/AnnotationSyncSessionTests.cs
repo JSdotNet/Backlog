@@ -6,7 +6,8 @@ using System.Text.Json;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
+
+using JSdotNet.Domain.Testing;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -142,6 +143,26 @@ public sealed class AnnotationSyncSessionTests
         // Past both: the one left out cannot become pushable without an edit,
         // and an edit stamps it past this watermark again.
         Assert.Equal(Noon.AddHours(2), state.Current.PushWatermark);
+    }
+
+    /// <summary>The proof of <c>devbook.remark.refused-remark-stays-on-device</c> (local ADR 0079
+    /// §4): with the rule knocked out, the remark filed under no repository goes out with the
+    /// rest, and the service refuses the batch whole.</summary>
+    [ProofFact("devbook.remark.refused-remark-stays-on-device")]
+    public async Task A_remark_filed_under_no_repository_stays_out_of_the_push()
+    {
+        var store = new InMemoryDevbookAnnotationStore();
+        var valid = store.Seed(Annotations.Local("Placed on a repository", Noon.AddHours(1)));
+        store.Seed(Annotations.Local("Filed under no repository", Noon.AddHours(2)) with { RepositoryAlias = string.Empty });
+        var state = new InMemoryAnnotationSyncStateStore(Mine(Noon, null));
+
+        using var fixture = Fixture.Create(store, state, new FakeTimeProvider(Noon.AddHours(6)), AsTheServiceAnswers);
+
+        var result = await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
+
+        Assert.True(result is Ok<AnnotationSyncSummary>, result is Error error ? error.Code : null);
+        var change = Assert.Single(Pushed(fixture.Bodies[0]));
+        Assert.Equal(valid.Id, change.Id);
     }
 
     /// <summary>A body past the service's bound is refused the same way, so it

@@ -29,7 +29,7 @@ public sealed class TaskReplicaMergeGoalTests
         var goals = new RecordingGoalReplication();
         var sent = Copy();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), goals: goals)
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks, goals: goals))
             .ApplyAsync([TaskChanges.Record(GoalReplicaDocuments.ToChange(sent), OtherPc, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(1, 0), merged);
@@ -44,7 +44,7 @@ public sealed class TaskReplicaMergeGoalTests
         var activity = new SyncActivityLog();
         var sent = Copy("Devbook search ships");
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), activity: activity, goals: goals)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), goals: goals), activity: activity)
             .ApplyAsync([TaskChanges.Record(GoalReplicaDocuments.ToChange(sent), OtherPc, 100)], Cancellation);
 
         var entry = Assert.Single(activity.Snapshot());
@@ -61,7 +61,7 @@ public sealed class TaskReplicaMergeGoalTests
     {
         var goals = new RecordingGoalReplication { Answer = answer };
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), goals: goals)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), goals: goals))
             .ApplyAsync([TaskChanges.Record(GoalReplicaDocuments.ToChange(Copy()), OtherPc, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(applied, skipped), merged);
@@ -79,18 +79,5 @@ public sealed class TaskReplicaMergeGoalTests
 
         Assert.Equal(new TaskMergeOutcome(0, 1), merged);
         Assert.Empty(tasks.Writes);
-    }
-
-    [Fact]
-    public void The_kind_token_is_goal_and_the_mark_is_keyed_per_goal()
-    {
-        var copy = Copy();
-        var change = GoalReplicaDocuments.ToChange(copy);
-
-        Assert.Equal("goal", change.Task.Type);
-        Assert.Equal(GoalJson, change.Task.ContentMd);
-        Assert.Equal(copy.Id, change.Id);
-        Assert.Equal($"goal/{copy.Id:D}", GoalReplicaDocuments.MarkOf(copy.Id));
-        Assert.Equal(copy, GoalReplicaDocuments.ToCopy(change));
     }
 }

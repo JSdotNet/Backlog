@@ -7,7 +7,6 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -297,6 +296,12 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
         var chosen = McpAccessRules.Ordered(scopes);
         if (chosen.Count == 0) return Refuse(McpAccessRefusals.NothingAllowed, "Switch on at least one scope to allow, or decline the request.");
 
+        // An app-only scope is never allowed, whatever a stored request names.
+        if (chosen.FirstOrDefault(McpScopes.IsAppOnly) is { } appOnly)
+        {
+            return Refuse(McpAccessRefusals.BadScope, $"No agent may hold '{appOnly}': only the grant the app makes for it on start holds it.");
+        }
+
         if (chosen.FirstOrDefault(scope => !request.Scopes.Contains(scope, StringComparer.Ordinal)) is { } extra)
         {
             return Refuse(McpAccessRefusals.NotAsked, $"{request.Name} did not ask for {extra}, so it cannot be allowed here.");
@@ -431,7 +436,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
     private static IReadOnlyList<string>? Scopes(IReadOnlyList<string>? scopes)
     {
         if (scopes is null || scopes.Count == 0) return null;
-        if (scopes.Any(scope => !McpScopes.IsGrantable(scope))) return null;
+        if (scopes.Any(scope => !McpScopes.IsGrantable(scope) || McpScopes.IsAppOnly(scope))) return null;
 
         return McpAccessRules.Ordered(scopes);
     }
@@ -440,8 +445,13 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
     {
         if (scopes is null || scopes.Count == 0) return Refuse(McpAccessRefusals.NoScopes, "Name at least one scope to ask for.");
 
+        if (scopes.FirstOrDefault(McpScopes.IsAppOnly) is { } appOnly)
+        {
+            return Refuse(McpAccessRefusals.BadScope, $"No agent may hold '{appOnly}': only the grant the app makes for it on start holds it.");
+        }
+
         var bad = scopes.First(scope => !McpScopes.IsGrantable(scope));
-        return Refuse(McpAccessRefusals.BadScope, $"No agent may hold '{bad}'. The scopes are: {string.Join(", ", McpScopes.Grantable)}.");
+        return Refuse(McpAccessRefusals.BadScope, $"No agent may hold '{bad}'. The scopes are: {string.Join(", ", McpScopes.Grantable.Where(scope => !McpScopes.IsAppOnly(scope)))}.");
     }
 
     private static McpAccessOutcome Refuse(string code, string message) => new(null, null, code, message);

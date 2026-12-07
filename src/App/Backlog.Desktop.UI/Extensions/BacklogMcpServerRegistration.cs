@@ -3,6 +3,7 @@ using System.Net;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 
@@ -284,6 +285,17 @@ public static class BacklogMcpServerRegistration
                         : extra is null
                             ? $"The tool '{name}' needs the scope '{scope}', which this caller does not hold."
                             : $"The tool '{name}' with {extra.Value.Argument} needs the scope '{extra.Value.Scope}' as well as '{scope}', which this caller does not both hold.");
+            }
+
+            // The Manager grant answers only a question a Claude session asked about itself
+            // (local ADR 0080 §3): a gate, a pairing or another context's question stays the person's.
+            if (string.Equals(name, McpManagerAccess.AnswerQuestion, StringComparison.Ordinal)
+                && !McpModAccess.Admits(request.User, name)
+                && McpManagerAccess.Admits(request.User, name)
+                && !await McpManagerAccess.MayAnswerAsync(request.Services?.GetService<INotificationCentre>(), arguments, cancellationToken).ConfigureAwait(false))
+            {
+                throw new McpException(
+                    "The Manager grant answers only an open question a Claude session asked about itself; this one is the person's.");
             }
 
             return await next(request, cancellationToken).ConfigureAwait(false);

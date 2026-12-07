@@ -2,6 +2,8 @@ using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 
 /// <summary>
@@ -30,6 +32,20 @@ namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 public sealed class SessionMachineRegistry(IDeviceIdentitySource identity, IAgentSessionSource? sessions)
     : IMachineRegistry
 {
+    /// <summary>
+    /// A machine is known by its device identity, never its name: a session record adds a
+    /// machine only when its environment id is a <see cref="MachineId"/> the list does not
+    /// hold yet, this device's included
+    /// (<c>.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry</c>,
+    /// local ADR 0079). The Machine Registry has no aggregate class, so the rule sits here,
+    /// where <see cref="GetMachinesAsync"/> enforces it.
+    /// </summary>
+    public static readonly Guard<(string? EnvironmentId, IReadOnlySet<MachineId> Listed)> MachineIsKnownByItsDeviceIdentity =
+        Rule.Guard<(string? EnvironmentId, IReadOnlySet<MachineId> Listed)>(
+            "dev-pc-management.machine-registry.machine-is-known-by-its-device-identity",
+            record => MachineId.TryParse(record.EnvironmentId, out var id) && !record.Listed.Contains(id),
+            record => $"'{record.EnvironmentId}' is no device identity, or names a machine already listed.");
+
     public Machine Current => Machine.FromDevice(identity.Current);
 
     public async Task<IReadOnlyList<Machine>> GetMachinesAsync(
@@ -66,8 +82,10 @@ public sealed class SessionMachineRegistry(IDeviceIdentitySource identity, IAgen
 
         foreach (var session in catalog.Sessions)
         {
-            if (MachineId.TryParse(session.EnvironmentId, out var id) && seen.Add(id))
+            if (MachineIsKnownByItsDeviceIdentity.Check((session.EnvironmentId, seen))
+                && MachineId.TryParse(session.EnvironmentId, out var id))
             {
+                seen.Add(id);
                 replicated.Add(new Machine(id, Named(session, id)));
             }
         }

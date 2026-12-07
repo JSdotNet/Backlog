@@ -1,6 +1,5 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -75,7 +74,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
             new NewKnowledgeEventDto("NDC Oslo", SeriesName: "NDC", Start: new EventDateDto(new DateOnly(2027, 6, 9)), End: new EventDateDto(new DateOnly(2027, 6, 7))),
             Token);
 
-        Assert.Equal("knowledge_event.dates_out_of_order", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.end-not-before-start", Assert.IsType<Error>(refused.Value).Code);
         await AssertNothingWritten();
     }
 
@@ -86,7 +85,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
             new NewKnowledgeEventDto("dotNET Friday", Start: new EventDateDto(new DateOnly(2026, 11, 27), new TimeOnly(16, 30))),
             Token);
 
-        Assert.Equal("event_date.offset_missing", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.time-carries-its-offset", Assert.IsType<Error>(refused.Value).Code);
         await AssertNothingWritten();
     }
 
@@ -95,7 +94,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
     {
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("dotNET Friday", Place: new PlaceDto("Nieuwegein", IsOnline: true)), Token);
 
-        Assert.Equal("place.invalid", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.place-is-venue-or-online", Assert.IsType<Error>(refused.Value).Code);
         await AssertNothingWritten();
     }
 
@@ -106,7 +105,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
     {
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("Techorama", Cost: new CostDto(amount, currency)), Token);
 
-        Assert.Equal("cost.invalid", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.cost-not-negative-with-currency", Assert.IsType<Error>(refused.Value).Code);
         await AssertNothingWritten();
     }
 
@@ -115,7 +114,7 @@ public sealed class EventsPaneAddTests : EventsPaneFixture
     {
         var refused = await Pane.AddAsync(new NewKnowledgeEventDto("  ", SeriesName: "Techorama"), Token);
 
-        Assert.Equal("knowledge_event.title_missing", Assert.IsType<Error>(refused.Value).Code);
+        Assert.Equal("events.knowledge-event.has-a-title", Assert.IsType<Error>(refused.Value).Code);
         await AssertNothingWritten();
     }
 

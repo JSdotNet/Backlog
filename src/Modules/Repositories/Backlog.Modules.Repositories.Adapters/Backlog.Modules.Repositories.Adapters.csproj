@@ -2,15 +2,15 @@
 
   <!--
     The Repositories module's outbound adapters (local ADR 0074 §2, local ADR
-    0042), in a folder named for the technology:
+    0042), each in a folder named for the technology or the exchange:
       GitHub/  the pull-request source and its status mapping, the registered
                repositories and the named environments, all over the GitHub
-               client and its settings store; and GitHubSettingsReplication,
-               the answer to Sync's GitHub settings replication port (local ADR
-               0021) over that store, since the registry and the accounts are
-               this context's
+               client and its settings store
+      Sync/    GitHubSettingsReplication, the answer to Sync's GitHub settings
+               replication port (local ADR 0021) over that store, since the
+               registry and the accounts are this context's (local ADR 0078)
     RepositoriesAdaptersRegistration is the one call the composition roots make;
-    a host that syncs adds AddGitHubSettingsReplication() beside it.
+    a host that syncs adds AddRepositoriesSync() beside it.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Repositories.Adapters</RootNamespace>

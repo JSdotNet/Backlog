@@ -1,6 +1,7 @@
 using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Events.Adapters.Sync;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +47,7 @@ public class KnowledgeEventSyncRegistrationTests : IDisposable
         services.AddSingleton<IDeviceCredentialStore>(new InMemoryDeviceCredentialStore());
         services.AddSingleton<IAppFeatureSettings>(new StubFeatureSettings(enabled: true));
         services.AddSingleton<IKnowledgeEventReplication>(new InMemoryKnowledgeEventReplication());
+        services.AddEventsSync();
         services.AddSyncClient(SyncAddress);
         services.AddKnowledgeEventSyncStore(_root);
         services.AddKnowledgeEventSyncClient(SyncAddress);

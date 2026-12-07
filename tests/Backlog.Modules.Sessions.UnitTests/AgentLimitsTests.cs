@@ -1,0 +1,319 @@
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Tests;
+
+using Microsoft.Extensions.Time.Testing;
+
+namespace Backlog.Modules.Sessions.UnitTests;
+
+/// <summary>
+/// Backlog's limits on the orchestrating agents (local ADR 0080 §4–§6): today's spend against
+/// the daily budget, an entry's spend against the per-item cap, the three-failure pause per
+/// repository with its Resume, and the kill switch — and the order a request is held in.
+/// </summary>
+public sealed class AgentLimitsTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 12, 4, 12, 0, 0, TimeSpan.Zero);
+    private const string Repo = "JSdotNet/Backlog";
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // --- The budget --------------------------------------------------------------------------
+
+    [Fact]
+    public void Today_spend_is_the_uncached_tokens_of_the_runs_started_today_in_utc()
+    {
+        var runs = new[]
+        {
+            // 1 000 input + 200 cache writes + 300 output: 1 500; the cache reads are left out.
+            Run("today", Noon.AddHours(-11), input: 1_000, cacheWrite: 200, output: 300, cacheRead: 90_000),
+            Run("late", Noon.AddHours(11).AddMinutes(59), input: 500),
+            Run("yesterday", Noon.AddHours(-12).AddTicks(-1), input: 7_000),
+            Run("tomorrow", Noon.AddHours(12), input: 7_000),
+            Run("unmeasured", Noon, usage: false),
+        };
+
+        Assert.Equal(2_000, AgentLimits.SpentOn(runs, DateOnly.FromDateTime(Noon.UtcDateTime)));
+    }
+
+    [Fact]
+    public void A_day_no_run_recorded_usage_on_has_no_spend_rather_than_zero()
+    {
+        Assert.Null(AgentLimits.SpentOn([Run("unmeasured", Noon, usage: false)], DateOnly.FromDateTime(Noon.UtcDateTime)));
+    }
+
+    [Fact]
+    public void The_budget_is_reached_at_its_figure_and_says_what_is_left_until_then()
+    {
+        var under = Reading(Settings(budget: 10_000), spentToday: 9_999);
+        var at = Reading(Settings(budget: 10_000), spentToday: 10_000);
+        var none = Reading(Settings(budget: null), spentToday: 1_000_000);
+
+        Assert.False(under.BudgetReached);
+        Assert.Equal(1, under.LeftTodayTokens);
+        Assert.True(at.BudgetReached);
+        Assert.Equal(0, at.LeftTodayTokens);
+        Assert.False(none.BudgetReached);
+        Assert.Null(none.LeftTodayTokens);
+        Assert.Equal(AgentLimits.BudgetRefusal, at.HoldOf(EntryRequest(Guid.NewGuid())));
+        Assert.Null(under.HoldOf(EntryRequest(Guid.NewGuid())));
+    }
+
+    [Theory]
+    [InlineData(0L)]
+    [InlineData(-5L)]
+    public void A_budget_or_cap_must_be_above_zero(long tokens)
+    {
+        Assert.NotNull(AgentLimits.Refusal(tokens, "The daily budget"));
+        Assert.Null(AgentLimits.Refusal(null, "The daily budget"));
+        Assert.Null(AgentLimits.Refusal(1, "The daily budget"));
+    }
+
+    // --- The per-item cap ----------------------------------------------------------------------
+
+    [Fact]
+    public void An_entry_spends_every_run_whose_prompt_names_it_on_any_day()
+    {
+        var entry = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var runs = new[]
+        {
+            Run("first", Noon.AddDays(-3), input: 4_000, entry: entry),
+            Run("second", Noon, input: 2_000, entry: entry),
+            Run("someone else's", Noon, input: 9_000, entry: other),
+        };
+
+        var spent = AgentLimits.SpentByEntry(runs);
+
+        Assert.Equal(6_000, spent[entry]);
+        Assert.Equal(9_000, spent[other]);
+    }
+
+    [Fact]
+    public void An_entry_at_its_cap_is_held_and_one_under_it_is_not()
+    {
+        var capped = Guid.NewGuid();
+        var under = Guid.NewGuid();
+        var reading = Reading(Settings(cap: 5_000), byEntry: new() { [capped] = 5_000, [under] = 4_999 });
+
+        Assert.True(reading.CapReached(capped));
+        Assert.False(reading.CapReached(under));
+        Assert.Equal(AgentLimits.CapRefusal, reading.HoldOf(EntryRequest(capped)));
+        Assert.Null(reading.HoldOf(EntryRequest(under)));
+        // A plan request names no one entry, so the cap does not hold it.
+        Assert.Null(reading.HoldOf(SessionRequests.ForPlan("herdr-ide", Repo, @"D:\Repos\Backlog", Noon)));
+    }
+
+    // --- The failure pause ---------------------------------------------------------------------
+
+    [Fact]
+    public void Three_failed_sessions_in_a_row_pause_the_repository()
+    {
+        var (requests, runs) = Dispatched(DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
+
+        var paused = Assert.Single(AgentLimits.PausedRepositories(requests, runs, [], Resumed()));
+
+        Assert.Equal(Repo, paused.Repository);
+        Assert.Equal(3, paused.FailuresInRow);
+        Assert.Equal(requests[2].CreatedAt, paused.Since);
+    }
+
+    [Fact]
+    public void Two_failures_do_not_pause_and_a_landed_session_resets_the_count()
+    {
+        var (two, twoRuns) = Dispatched(DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
+        var (reset, resetRuns) = Dispatched(
+            DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Parked, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
+
+        Assert.Empty(AgentLimits.PausedRepositories(two, twoRuns, [], Resumed()));
+        Assert.Empty(AgentLimits.PausedRepositories(reset, resetRuns, [], Resumed()));
+    }
+
+    [Fact]
+    public void A_cancelled_or_unfinished_session_counts_neither_way()
+    {
+        var (requests, runs) = Dispatched(
+            DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Cancelled, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.InProgress, DeliveryRunStatuses.Blocked);
+
+        Assert.Equal(3, Assert.Single(AgentLimits.PausedRepositories(requests, runs, [], Resumed())).FailuresInRow);
+    }
+
+    [Fact]
+    public void A_session_that_ended_without_finishing_its_run_failed_and_a_live_one_has_not_yet()
+    {
+        var ended = Started("desktop-ended", Noon);
+        var live = Started("desktop-live", Noon.AddMinutes(1));
+        var sessions = new[]
+        {
+            StubSessionSource.Claude("transcript-ended", "desktop-ended", state: AgentSessionState.Finished),
+            StubSessionSource.Claude("transcript-live", "desktop-live", state: AgentSessionState.Running),
+        };
+        // The run names the transcript id; the request the desktop id its dispatcher reported.
+        var runs = new[] { Run("abandoned", Noon, status: DeliveryRunStatuses.InProgress, sessionId: "transcript-ended") };
+
+        Assert.Equal(DispatchedSessionOutcome.Failed, AgentLimits.OutcomeOf(ended, runs, sessions));
+        Assert.Equal(DispatchedSessionOutcome.Undecided, AgentLimits.OutcomeOf(live, runs, sessions));
+    }
+
+    [Fact]
+    public void Resume_counts_only_the_sessions_requested_after_it()
+    {
+        var (requests, runs) = Dispatched(DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
+        var resumedAfterThird = Resumed((Repo.ToUpperInvariant(), requests[2].CreatedAt));
+        var (more, moreRuns) = Dispatched(3, DeliveryRunStatuses.Blocked, DeliveryRunStatuses.Blocked);
+
+        Assert.Empty(AgentLimits.PausedRepositories(requests, runs, [], resumedAfterThird));
+        Assert.Empty(AgentLimits.PausedRepositories([.. requests, .. more], [.. runs, .. moreRuns], [], resumedAfterThird));
+
+        var (third, thirdRuns) = Dispatched(5, DeliveryRunStatuses.Blocked);
+
+        Assert.Single(AgentLimits.PausedRepositories([.. requests, .. more, .. third], [.. runs, .. moreRuns, .. thirdRuns], [], resumedAfterThird));
+    }
+
+    [Fact]
+    public void A_paused_repository_holds_its_requests_and_not_another_repositorys()
+    {
+        var reading = Reading(Settings(), paused: [new PausedRepository(Repo, 3, Noon)]);
+
+        Assert.Contains("paused after 3 failed sessions", reading.HoldOf(EntryRequest(Guid.NewGuid())), StringComparison.Ordinal);
+        Assert.Null(reading.HoldOf(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Other", @"D:\Repos\Other", Noon)));
+    }
+
+    // --- The kill switch ---------------------------------------------------------------------
+
+    [Fact]
+    public void The_kill_switch_holds_every_request_before_any_other_limit()
+    {
+        var entry = Guid.NewGuid();
+        var reading = Reading(
+            Settings(budget: 1, cap: 1, killSwitch: true),
+            spentToday: 5,
+            byEntry: new() { [entry] = 5 },
+            paused: [new PausedRepository(Repo, 3, Noon)]);
+
+        Assert.Equal(AgentLimits.KillSwitchRefusal, reading.HoldOf(EntryRequest(entry)));
+        Assert.Equal(AgentLimits.KillSwitchRefusal, reading.HoldOf(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Other", @"D:\Other", Noon)));
+    }
+
+    // --- The reader --------------------------------------------------------------------------
+
+    [Fact]
+    public async Task The_reader_reads_the_settings_every_time_and_keeps_the_runs_a_moment()
+    {
+        var clock = new FakeTimeProvider(Noon);
+        var store = new InMemoryAgentLimitStore(clock);
+        var runs = new CountingRuns([Run("today", Noon.AddHours(-1), input: 3_000)]);
+        var reader = new AgentLimitsReader(store, runs, new InMemorySessionRequestStore(clock), new StubSessionSource(), clock);
+
+        var first = await reader.ReadAsync(Ct);
+        await store.SetKillSwitchAsync(true, Ct);
+        var second = await reader.ReadAsync(Ct);
+
+        Assert.Equal(3_000, first.SpentTodayTokens);
+        Assert.False(first.Settings.KillSwitch);
+        Assert.True(second.Settings.KillSwitch);
+        Assert.Equal(1, runs.Reads);
+
+        clock.Advance(AgentLimitsReader.InputsFor);
+        await reader.ReadAsync(Ct);
+
+        Assert.Equal(2, runs.Reads);
+    }
+
+    [Fact]
+    public async Task A_run_source_that_fails_leaves_no_spend_and_no_pause()
+    {
+        var store = new InMemoryAgentLimitStore();
+        await store.SetBudgetAsync(100, null, Ct);
+        var reader = new AgentLimitsReader(store, new FailingRuns(), null, null);
+
+        var reading = await reader.ReadAsync(Ct);
+
+        Assert.Null(reading.SpentTodayTokens);
+        Assert.False(reading.BudgetReached);
+        Assert.Empty(reading.Paused);
+    }
+
+    // --- Helpers -----------------------------------------------------------------------------
+
+    private static AgentLimitSettings Settings(long? budget = null, long? cap = null, bool killSwitch = false) =>
+        AgentLimitSettings.None with { DailyBudgetTokens = budget, ItemCapTokens = cap, KillSwitch = killSwitch };
+
+    private static AgentLimitsReading Reading(
+        AgentLimitSettings settings,
+        long? spentToday = null,
+        Dictionary<Guid, long>? byEntry = null,
+        IReadOnlyList<PausedRepository>? paused = null) =>
+        new(settings, spentToday, byEntry ?? [], paused ?? [], DateOnly.FromDateTime(Noon.UtcDateTime));
+
+    private static Dictionary<string, DateTimeOffset> Resumed(params (string Repository, DateTimeOffset At)[] resumed) =>
+        resumed.ToDictionary(pair => pair.Repository, pair => pair.At, StringComparer.OrdinalIgnoreCase);
+
+    private static SessionRequest EntryRequest(Guid entry) => SessionRequests.ForEntry(entry, Repo, @"D:\Repos\Backlog", Noon);
+
+    private static SessionRequest Started(string sessionId, DateTimeOffset createdAt) =>
+        EntryRequest(Guid.NewGuid()) with { State = SessionRequestState.Started, SessionId = sessionId, CreatedAt = createdAt };
+
+    /// <summary>One dispatched request per status, a minute apart, each with a run that ended so.</summary>
+    private static (SessionRequest[] Requests, DeliveryRun[] Runs) Dispatched(params string[] statuses) => Dispatched(0, statuses);
+
+    private static (SessionRequest[] Requests, DeliveryRun[] Runs) Dispatched(int from, params string[] statuses)
+    {
+        var requests = new SessionRequest[statuses.Length];
+        var runs = new DeliveryRun[statuses.Length];
+
+        for (var i = 0; i < statuses.Length; i++)
+        {
+            var at = Noon.AddMinutes(from + i);
+            var session = $"session-{from + i}";
+            requests[i] = Started(session, at);
+            runs[i] = Run($"run-{from + i}", at.AddSeconds(30), status: statuses[i], sessionId: session);
+        }
+
+        return (requests, runs);
+    }
+
+    private static DeliveryRun Run(
+        string id,
+        DateTimeOffset startedAt,
+        long input = 0,
+        long cacheWrite = 0,
+        long output = 0,
+        long cacheRead = 0,
+        bool usage = true,
+        Guid? entry = null,
+        string status = DeliveryRunStatuses.Done,
+        string? sessionId = null)
+    {
+        var tokens = new DeliveryRunTokens(1, input, output, 0, cacheRead, cacheWrite);
+        IReadOnlyList<DeliveryRunReference> references = entry is { } entryId
+            ? [new DeliveryRunReference(DeliveryRunReferenceKind.Task, "item", null, null, null, EntryId: entryId)]
+            : [];
+
+        return new DeliveryRun(
+            id, "backlog", "wt", "wt", "machine", "Machine", "flow-code", "A run", status, null, references,
+            startedAt, startedAt.AddMinutes(5), [],
+            usage ? new DeliveryRunTokenUsage(tokens, new DeliveryRunTokens(0, 0, 0, 0, 0, 0), [], []) : null,
+            null, [], [])
+        {
+            SessionIds = sessionId is null ? [] : [sessionId]
+        };
+    }
+
+    private sealed class CountingRuns(IReadOnlyList<DeliveryRun> runs) : IDeliveryRunSource
+    {
+        public int Reads { get; private set; }
+
+        public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default)
+        {
+            Reads++;
+
+            return Task.FromResult(new DeliveryRunCatalog(runs, []));
+        }
+    }
+
+    private sealed class FailingRuns : IDeliveryRunSource
+    {
+        public Task<DeliveryRunCatalog> GetRunsAsync(CancellationToken cancellationToken = default) =>
+            throw new IOException("The run folder is locked.");
+    }
+}

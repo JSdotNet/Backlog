@@ -1,10 +1,13 @@
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Storage;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Infrastructure.GitHub;
 
@@ -54,7 +57,18 @@ public sealed class GitHubSettings
     /// Null only when nothing is configured: the store refuses every change that would
     /// leave configured repositories with no active one.
     /// </summary>
-    public GitHubRepositoryRef? DefaultRepository => Repositories.FirstOrDefault(r => !r.Archived);
+    public GitHubRepositoryRef? DefaultRepository => Repositories.FirstOrDefault(DefaultRepositoryIsFirstActive.Check);
+
+    /// <summary>
+    /// The default repository is the first in the registry's order that is not archived: an
+    /// archived repository is never the default (<c>.devbook/domain/repositories/domain.invariants.md</c>,
+    /// local ADR 0079). <see cref="DefaultRepository"/> asks it of each row in order.
+    /// </summary>
+    public static readonly Guard<GitHubRepositoryRef> DefaultRepositoryIsFirstActive =
+        Rule.Guard<GitHubRepositoryRef>(
+            "repositories.repository-registry.default-repository-is-first-active",
+            repository => !repository.Archived,
+            repository => $"{repository.FullName} is archived, so it is not the default repository.");
 
     /// <summary>
     /// Whether the repository identity hues are drawn at all.
@@ -830,7 +844,7 @@ public sealed partial class GitHubSettingsStore
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
 
         var next = NormalizeRepositories([.. repositories.Select(PreserveExistingRepositorySettings)]);
-        if (LeavesNoActiveRepository(next)) return LastActiveRepository;
+        if (LastActiveRepositoryStays.Enforce(next) is Error lastActive) return lastActive.Message;
 
         // A line dropped from the list is a removal, remembered like one from
         // the card; a line kept or added again is spent by Save.
@@ -981,9 +995,9 @@ public sealed partial class GitHubSettingsStore
         if (string.Equals(parsed.FullName, target.FullName, StringComparison.OrdinalIgnoreCase)) return RenameUnchanged;
 
         var into = Current.Repositories.FirstOrDefault(r => !IsSame(r, target) && IsSame(r, parsed));
-        if (into is not null && LeavesNoActiveRepository([.. Current.Repositories.Where(r => !IsSame(r, target))]))
+        if (into is not null && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive)
         {
-            return LastActiveRepository;
+            return lastActive.Message;
         }
 
         // Recorded under the id the registry will state, so a merge names the
@@ -1004,7 +1018,7 @@ public sealed partial class GitHubSettingsStore
             :
             [
                 .. Current.Repositories.Select(r => IsSame(r, target)
-                    ? r with { Alias = newAlias, Owner = parsed.Owner, Name = parsed.Name }
+                    ? Renamed(r, newAlias, parsed)
                     : r)
             ]), moves);
 
@@ -1026,7 +1040,7 @@ public sealed partial class GitHubSettingsStore
     /// </summary>
     private string RelabelledAlias(GitHubRepositoryRef repository, GitHubRepositoryRef renamed)
     {
-        if (!string.Equals(repository.Alias, GitHubRepositoryRef.NormalizeAlias(repository.Name), StringComparison.Ordinal)) return repository.Alias;
+        if (!RenameRelabelsOnlyAnOldNameAlias.Check(repository)) return repository.Alias;
 
         var derived = GitHubRepositoryRef.NormalizeAlias(renamed.Name);
         if (string.Equals(derived, repository.Alias, StringComparison.Ordinal)) return repository.Alias;
@@ -1099,6 +1113,20 @@ public sealed partial class GitHubSettingsStore
                 string.Equals(move.RepositoryId, rename.NewId, StringComparison.OrdinalIgnoreCase)
                 && move.At >= rename.At));
 
+    /// <summary>
+    /// The row a plain rename leaves: the repository under its new coordinate and alias,
+    /// with every setting it had. A row under a new id starts active, and
+    /// <see cref="RenameKeepsArchived"/> is what gives it back the flag it had.
+    /// </summary>
+    private static GitHubRepositoryRef Renamed(GitHubRepositoryRef row, string alias, GitHubRepositoryRef coordinate)
+    {
+        var renamed = new StrongBox<GitHubRepositoryRef>(
+            row with { Alias = alias, Owner = coordinate.Owner, Name = coordinate.Name, Archived = false });
+        RenameKeepsArchived.Apply(renamed, row.Archived, static (kept, archived) =>
+            kept.Value = kept.Value! with { Archived = archived });
+        return renamed.Value!;
+    }
+
     /// <summary>The current settings with these repositories in place of the
     /// configured ones — the value every repository-list edit saves.</summary>
     private GitHubSettings WithRepositories(List<GitHubRepositoryRef> repositories) => new()
@@ -1135,7 +1163,7 @@ public sealed partial class GitHubSettingsStore
     {
         if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
         if (Find(alias) is not { } target) return NotConfigured;
-        if (LeavesNoActiveRepository([.. Current.Repositories.Where(r => !IsSame(r, target))])) return LastActiveRepository;
+        if (LastActiveRepositoryStays.Enforce([.. Current.Repositories.Where(r => !IsSame(r, target))]) is Error lastActive) return lastActive.Message;
 
         RememberRemoved([target]);
 
@@ -1481,6 +1509,74 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
+    /// Adds a review folder to a repository (local ADR 0077 §1), spelled as
+    /// <see cref="ReviewFolderPath"/> saves it, or says why it is refused and saves
+    /// nothing. Follows the house rule of no save button.
+    /// <para>
+    /// A shared write, like <see cref="SetPullRequestLabels"/>: the list is in the
+    /// registry row and travels with it, so it is refused while the registry is
+    /// unreadable.
+    /// </para>
+    /// </summary>
+    /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
+    /// <param name="path">The folder as the person typed it.</param>
+    public string? AddReviewFolder(string alias, string? path)
+    {
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
+        if (Find(alias) is not { } target) return NotConfigured;
+
+        if (!ReviewFolderPath.TryNormalize(path, target.ReviewFolders, out var folder, out var refusal)) return refusal;
+
+        return SetReviewFolders(target, [.. target.ReviewFolders, folder]);
+    }
+
+    /// <summary>Removes a review folder from a repository, matched without regard to
+    /// case or a trailing slash. A folder the repository does not list is no
+    /// change.</summary>
+    /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
+    /// <param name="path">The folder to remove.</param>
+    public string? RemoveReviewFolder(string alias, string? path)
+    {
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
+        if (Find(alias) is not { } target) return NotConfigured;
+
+        var kept = target.ReviewFolders.Where(folder => !ReviewFolderPath.Same(folder, path)).ToList();
+
+        return kept.Count == target.ReviewFolders.Count ? null : SetReviewFolders(target, kept);
+    }
+
+    private string? SetReviewFolders(GitHubRepositoryRef target, List<string> folders) =>
+        Save(new GitHubSettings
+        {
+            Repositories = [.. Current.Repositories.Select(r => IsSame(r, target) ? r with { ReviewFolders = folders } : r)],
+            ApiEndpoint = Current.ApiEndpoint,
+            ShowRepositoryColours = Current.ShowRepositoryColours,
+            Accounts = [.. Current.Accounts]
+        });
+
+    /// <summary>
+    /// Review folders as they are stored: each spelled as
+    /// <see cref="ReviewFolderPath"/> saves it, in the order given, with every folder
+    /// the rules refuse dropped — a duplicate after its first spelling among them.
+    /// <para>
+    /// A row replicated from another device or edited by hand may state a folder this
+    /// build refuses; dropping it on read keeps a tab from reading outside the
+    /// repository or inside its devbook.
+    /// </para>
+    /// </summary>
+    private static List<string> CleanReviewFolders(IEnumerable<string?>? folders)
+    {
+        var cleaned = new List<string>();
+
+        foreach (var folder in folders ?? [])
+        {
+            if (ReviewFolderPath.TryNormalize(folder, cleaned, out var path, out _)) cleaned.Add(path);
+        }
+
+        return cleaned;
+    }
+
+    /// <summary>
     /// Archives a repository, or brings an archived one back (local ADR 0029). Follows
     /// the house rule of no save button: the choice is persisted as it is made.
     /// <para>
@@ -1499,14 +1595,18 @@ public sealed partial class GitHubSettingsStore
         if (Find(alias) is not { } target) return NotConfigured;
 
         if (archived && !target.Archived
-            && LeavesNoActiveRepository([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)]))
+            && LastActiveRepositoryStays.Enforce([.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = true } : r)]) is Error lastActive)
         {
-            return LastActiveRepository;
+            return lastActive.Message;
         }
+
+        var rows = Current.Repositories.ToList();
+        ArchivingKeepsIdentityAndSettings.Apply(rows, (Index: rows.FindIndex(r => IsSame(r, target)), Archived: archived), static (held, change) =>
+            held[change.Index] = held[change.Index] with { Archived = change.Archived });
 
         return Save(new GitHubSettings
         {
-            Repositories = [.. Current.Repositories.Select(r => IsSame(r, target) ? r with { Archived = archived } : r)],
+            Repositories = rows,
             ApiEndpoint = Current.ApiEndpoint,
             ShowRepositoryColours = Current.ShowRepositoryColours,
             Accounts = [.. Current.Accounts]
@@ -1517,13 +1617,6 @@ public sealed partial class GitHubSettingsStore
     /// no active one. Public because the settings screen says it on the last active
     /// repository's card before anyone tries.</summary>
     public const string LastActiveRepository = "One repository must stay active.";
-
-    /// <summary>Whether a list would hold repositories but no active one: the state the
-    /// last-active invariant forbids (local ADR 0029), however the last active
-    /// repository would go — archived, removed, dropped from the list, or merged into
-    /// an archived one. An empty list is not refused; there is nothing to default to.</summary>
-    private static bool LeavesNoActiveRepository(IReadOnlyCollection<GitHubRepositoryRef> next) =>
-        next.Count > 0 && next.All(r => r.Archived);
 
     /// <summary>Labels as they are stored: trimmed, blanks dropped, one per name
     /// without regard to case, in the order given.</summary>
@@ -1731,6 +1824,7 @@ public sealed partial class GitHubSettingsStore
             Account = r.Account,
             DevbookBranch = r.DevbookBranch,
             PullRequestLabels = r.PullRequestLabels.Count == 0 ? null : [.. r.PullRequestLabels],
+            ReviewFolders = r.ReviewFolders.Count == 0 ? null : [.. r.ReviewFolders],
             Archived = r.Archived ? true : null
         })
     ];
@@ -1927,6 +2021,7 @@ public sealed partial class GitHubSettingsStore
             Account = row.Account,
             DevbookBranch = row.DevbookBranch,
             PullRequestLabels = row.PullRequestLabels is { Count: > 0 } labels ? [.. labels] : null,
+            ReviewFolders = row.ReviewFolders is { Count: > 0 } folders ? [.. folders] : null,
             Archived = row.Archived ? true : null
         })
     ];
@@ -1970,6 +2065,10 @@ public sealed partial class GitHubSettingsStore
                         // Shared too: the registry row is where a repository's pull
                         // request label filter lives, so it travels with the row.
                         PullRequestLabels = identity.PullRequestLabels ?? [],
+
+                        // Shared, and for the same reason (local ADR 0077 §1): a
+                        // review folder is a path inside the repository.
+                        ReviewFolders = identity.ReviewFolders ?? [],
 
                         // Shared as well (local ADR 0029).
                         Archived = identity.Archived,
@@ -2202,7 +2301,8 @@ public sealed partial class GitHubSettingsStore
                 Account = GitHubAccount.NormalizeLogin(repository.Account),
                 DevbookBranch = CleanBranch(repository.DevbookBranch),
                 DevbookFolders = DevbookFolderSetting.Normalize(repository.DevbookFolders),
-                PullRequestLabels = CleanLabels(repository.PullRequestLabels)
+                PullRequestLabels = CleanLabels(repository.PullRequestLabels),
+                ReviewFolders = CleanReviewFolders(repository.ReviewFolders)
             };
         }
 
@@ -2227,6 +2327,11 @@ public sealed partial class GitHubSettingsStore
             PullRequestLabels = repository.PullRequestLabels.Count > 0
                 ? CleanLabels(repository.PullRequestLabels)
                 : existing.PullRequestLabels,
+
+            // Carried for the same reason: the grammar has no review folders in it.
+            ReviewFolders = repository.ReviewFolders.Count > 0
+                ? CleanReviewFolders(repository.ReviewFolders)
+                : existing.ReviewFolders,
 
             // The grammar has no flag either, so a re-typed list would otherwise
             // unarchive every repository (local ADR 0029). Only SetRepositoryArchived
@@ -2268,7 +2373,8 @@ public sealed partial class GitHubSettingsStore
                 Account = GitHubAccount.NormalizeLogin(r.Account),
                 DevbookBranch = CleanBranch(r.DevbookBranch),
                 DevbookFolders = DevbookFolderSetting.Normalize(r.DevbookFolders),
-                PullRequestLabels = CleanLabels(r.PullRequestLabels)
+                PullRequestLabels = CleanLabels(r.PullRequestLabels),
+                ReviewFolders = CleanReviewFolders(r.ReviewFolders)
             });
         }
 
@@ -2393,11 +2499,17 @@ public sealed partial class GitHubSettingsStore
         string? Account,
         string? DevbookBranch = null,
         IReadOnlyList<string>? PullRequestLabels = null,
-        bool Archived = false)
+        bool Archived = false,
+        IReadOnlyList<string>? ReviewFolders = null)
     {
         public static RegistryRow? From(RegistryRepositoryDto dto) =>
             From(dto.Id, dto.Alias, CleanColour(dto.Colour), dto.Account, dto.DevbookBranch) is { } row
-                ? row with { PullRequestLabels = CleanLabels(dto.PullRequestLabels), Archived = dto.Archived is true }
+                ? row with
+                {
+                    PullRequestLabels = CleanLabels(dto.PullRequestLabels),
+                    Archived = dto.Archived is true,
+                    ReviewFolders = CleanReviewFolders(dto.ReviewFolders)
+                }
                 : null;
 
         /// <summary>
@@ -2550,6 +2662,13 @@ public sealed partial class GitHubSettingsStore
         /// field a newer build adds).</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public List<string>? PullRequestLabels { get; set; }
+
+        /// <summary>The repository's review folders (local ADR 0077 §1). Omitted while
+        /// empty, for the reason <see cref="Account"/> is; a build from before review
+        /// folders drops it on its next write, the narrowing local ADR 0029 §6 accepts
+        /// for <see cref="Archived"/>.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<string>? ReviewFolders { get; set; }
 
         /// <summary>Whether the repository is archived (local ADR 0029). Written as
         /// <c>true</c> or not at all, never <c>false</c>, so a workspace nobody archived
