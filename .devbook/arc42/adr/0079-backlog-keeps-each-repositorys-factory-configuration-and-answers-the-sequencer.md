@@ -25,7 +25,7 @@ per repository, its checker held to devbook's conformance vectors, and its excha
 `factoryConfigurations` container (item `configuration-store`). §1's autonomy record and §3's
 level change are built on this desktop (item `autonomy-record`); the record does not replicate
 yet. §4's tools and the sequencer behind them are built, with §5's Personal Validation and
-`approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark, the Needs you strip and the four figures (item `factory-map-panels`). §5's notification
+`approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark and the four figures (item `factory-map-panels`); the Needs you strip that item also built is dropped from §2, and its removal from the code is not yet built. §5's notification
 and fact gates and §6's resume request are built (item `run-gates`), §6's ship request
 (item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`); the work in the
 lanes, the surface, and §7's merge queue at Factory are not yet built. It answers devbook's decision
@@ -120,6 +120,12 @@ repository the shell has selected: the Factory map of its lanes with the work in
 editor for lanes, steps, gates and autonomy, and the four figures against their limits. Like any
 surface it pops out (ADR 0043 §4). A repository with no clone on this machine can still be
 configured, because nothing is read from or written to its folder.
+
+The four figures are tokens moved today, runs under way, blocked runs in a row, and open pull
+requests against the record's limits. The map lists no open notifications: a missed scheduled
+run or a Personal Validation wait is about a running process, not the configuration the map
+edits, so it stays in the notification centre (ADR 0039), and the map keeps the first screen
+however many are open.
 
 The flag also gates the sequencer tools: off, the tools leave the endpoint (ADR 0012 §7), the
 proxy answers `none`, and every run follows the built-in order.
@@ -255,6 +261,9 @@ Neutral:
   lifecycle — drafts, versions, autonomy — and its own replica, so it is its own context's.
 - **A level raised by an MCP tool, an import or a sync pull.** Whoever can write an entry or
   reach a paired device could take the person out of the gate.
+- **A Needs you strip of the repository's open notifications on the map.** It repeated the
+  notification centre with running work the map does not configure, and a long list pushed the
+  map off the first screen.
 - **The sequencer tools under `runs:write` or the Manager grant.** `runs:write` would hand the
   order to every surface caller, and the Manager grant is for dispatching alone (ADR 0058 §3).
 - **The ship flow merging from the session.** An agent that merges can merge what no one
@@ -269,6 +278,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-06 | §2's Factory map drops the Needs you strip: open notifications — missed scheduled runs, Personal Validation waits — stay in the notification centre alone. The four figures stay on the map. | The strip was about running processes, not the configuration the map edits; it duplicated the notification centre; and with many open notifications it pushed the map off the first screen. Plan `factory-configuration`. |
 | 2026-12-04 | Proposed: the Factory context keeps one versioned configuration and an autonomy record per repository, replicated as ADR 0044 §7; the `factory` surface and flag; raising only by click with Windows Hello, under the committed ceiling; `factory:sequence` on the delivery grant; gates mapped onto the question, the waiting question and pull-request state; two click-free session starts (amends ADR 0038); the Dark merge queue with its two-hour watch and revert. | Devbook's sequencer decision named Backlog its first provider (plan `factory-configuration`, item `backlog-decision`). |
 | 2026-12-04 | §1's configuration store built: `Backlog.Modules.Factory` and its adapters, a seed stamped at the floor so it never outranks a saved version, a configuration bounded by its escaped size so 40 versions stay inside one Cosmos document. | Plan `factory-configuration`, item `configuration-store`. |
 | 2026-12-04 | §1's autonomy record and §3's level change built: a record per repository in the Factory's `factory-autonomy` folder (Assisted, 5 agents, 5 pull requests, 5 merges a day, a pause after 3 failures, every switch on, a 10% spot-check, a reviewer on another provider). Raising goes one level at a time, refused before Windows Hello is asked while a precondition is missing: the ceiling read from `.devbook/config.json` on the default branch on GitHub, and for Factory and Dark a daily budget, required pull request checks, branch protection and a protected path. An unread fact counts as missing. Lowering writes at once. The protected paths live in the record. The record does not replicate yet. | Plan `factory-configuration`, item `autonomy-record`. |
