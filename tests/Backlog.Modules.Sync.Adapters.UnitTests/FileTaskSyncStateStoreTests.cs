@@ -1,3 +1,4 @@
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
@@ -72,10 +73,10 @@ public sealed class FileTaskSyncStateStoreTests : IDisposable
         var path = Path.Combine(_root, "task-sync-state.json");
 
         new FileTaskSyncStateStore(path).Save(
-            new TaskSyncState(Noon, "cursor-1").WithDocumentWatermark(RoadmapReplicaDocuments.PlanType, Noon.AddMinutes(3)));
+            new TaskSyncState(Noon, "cursor-1").WithDocumentWatermark(TaskFeedKinds.Plan, Noon.AddMinutes(3)));
 
-        Assert.Equal(Noon.AddMinutes(3), new FileTaskSyncStateStore(path).Current.DocumentWatermark(RoadmapReplicaDocuments.PlanType));
-        Assert.Null(new FileTaskSyncStateStore(path).Current.DocumentWatermark(RoadmapReplicaDocuments.PaceType));
+        Assert.Equal(Noon.AddMinutes(3), new FileTaskSyncStateStore(path).Current.DocumentWatermark(TaskFeedKinds.Plan));
+        Assert.Null(new FileTaskSyncStateStore(path).Current.DocumentWatermark(TaskFeedKinds.PlanningPace));
 
         File.WriteAllText(path, """{"pushWatermark":"2026-09-07T12:00:00+00:00","pullCursor":"cursor-1"}""");
 
@@ -90,13 +91,13 @@ public sealed class FileTaskSyncStateStoreTests : IDisposable
         var path = Path.Combine(_root, "task-sync-state.json");
 
         new FileTaskSyncStateStore(path).Save(
-            new TaskSyncState(Noon, "cursor-1").WithFeedReplay(MyDayReplicaDocuments.PreferencesType));
+            new TaskSyncState(Noon, "cursor-1").WithFeedReplay(TaskFeedKinds.MyDayPreferences));
 
-        Assert.True(new FileTaskSyncStateStore(path).Current.HasReplayedFeedFor(MyDayReplicaDocuments.PreferencesType));
+        Assert.True(new FileTaskSyncStateStore(path).Current.HasReplayedFeedFor(TaskFeedKinds.MyDayPreferences));
 
         File.WriteAllText(path, """{"pushWatermark":"2026-09-07T12:00:00+00:00","pullCursor":"cursor-1"}""");
 
-        Assert.False(new FileTaskSyncStateStore(path).Current.HasReplayedFeedFor(MyDayReplicaDocuments.PreferencesType));
+        Assert.False(new FileTaskSyncStateStore(path).Current.HasReplayedFeedFor(TaskFeedKinds.MyDayPreferences));
     }
 
     [Fact]

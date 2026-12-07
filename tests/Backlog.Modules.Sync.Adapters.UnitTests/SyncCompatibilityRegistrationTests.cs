@@ -33,7 +33,7 @@ public sealed class SyncCompatibilityRegistrationTests
     [Theory]
     [InlineData(nameof(DevicePairingClient))]
     [InlineData(nameof(TaskSyncClient))]
-    [InlineData(nameof(InboxAttachmentSyncSource))]
+    [InlineData(nameof(SyncAttachmentDownloads))]
     [InlineData(nameof(SessionSyncClient))]
     [InlineData(nameof(AnnotationSyncClient))]
     [InlineData(nameof(DevbookSubjectSyncClient))]
@@ -144,7 +144,7 @@ public sealed class SyncCompatibilityRegistrationTests
                 SyncTokenProvider.HttpClientName,
                 nameof(DevicePairingClient),
                 nameof(TaskSyncClient),
-                nameof(InboxAttachmentSyncSource),
+                nameof(SyncAttachmentDownloads),
                 nameof(SessionSyncClient),
                 nameof(AnnotationSyncClient),
                 nameof(DevbookSubjectSyncClient),
@@ -162,7 +162,7 @@ public sealed class SyncCompatibilityRegistrationTests
         {
             nameof(DevicePairingClient) => Outcome(await Provider.GetRequiredService<DevicePairingClient>().GetStatusAsync(Cancellation)),
             nameof(TaskSyncClient) => Outcome(await Provider.GetRequiredService<TaskSyncClient>().PushAsync([], Cancellation)),
-            nameof(InboxAttachmentSyncSource) => Outcome(await Provider.GetRequiredService<InboxAttachmentSyncSource>().FetchAsync(Guid.NewGuid(), Cancellation)),
+            nameof(SyncAttachmentDownloads) => Outcome(await Provider.GetRequiredService<SyncAttachmentDownloads>().FetchAsync(Guid.NewGuid(), Cancellation)),
             nameof(SessionSyncClient) => Outcome(await Provider.GetRequiredService<SessionSyncClient>().PushAsync([], Cancellation)),
             nameof(AnnotationSyncClient) => Outcome(await Provider.GetRequiredService<AnnotationSyncClient>().PushAsync([], Cancellation)),
             nameof(DevbookSubjectSyncClient) => Outcome(await Provider.GetRequiredService<DevbookSubjectSyncClient>().PushAsync([], Cancellation)),

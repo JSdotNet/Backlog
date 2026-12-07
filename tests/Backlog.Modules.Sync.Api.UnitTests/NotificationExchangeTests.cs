@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Notifications;
+using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Modules.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Extensions;
@@ -300,9 +302,9 @@ public sealed class NotificationExchangeTests : IDisposable
         await notifications.PublishAsync(draft, Cancellation);
         Assert.IsType<Ok<NotificationSyncSummary>>((await second.SyncAsync(Cancellation)).Value);
 
-        var status = await _secondDesktop!.GetRequiredService<INotificationReplication>().GetAsync(shared, Cancellation);
+        var status = await _secondDesktop!.GetRequiredService<INotificationSnapshots>().GetAsync(shared, Cancellation);
         Assert.Equal(NotificationState.Closed, status!.State);
-        Assert.Equal(NotificationSyncSession.OwnedElsewhereReason, status.CloseReason);
+        Assert.Equal(NotificationReplication.OwnedElsewhereReason, status.CloseReason);
 
         var onTheFeed = await owner.LatestOnTheFeedAsync(shared);
         Assert.Equal(DesktopInstance, onTheFeed.Notification.OwnerInstanceId);
@@ -329,13 +331,14 @@ public sealed class NotificationExchangeTests : IDisposable
         var notifications = _secondDesktop.GetRequiredService<INotifications>();
         var session = new NotificationSyncSession(
             new NotificationSyncClient(owner.Laptop),
-            _secondDesktop.GetRequiredService<INotificationReplication>(),
-            _secondDesktop.GetRequiredService<INotificationReplies>(),
+            new NotificationReplication(
+                _secondDesktop.GetRequiredService<INotificationSnapshots>(),
+                _secondDesktop.GetRequiredService<INotificationReplies>(),
+                owner: notifications),
             new FileNotificationSyncStateStore(Path.Combine(root, "notification-sync-state.json")),
             new InMemoryDeviceCredentialStore(new DeviceCredential(_ownerId, owner.LaptopDevice, "Laptop", "unused")),
             identity,
-            TimeProvider.System,
-            owner: notifications);
+            TimeProvider.System);
 
         return (session, notifications);
     }
@@ -362,13 +365,14 @@ public sealed class NotificationExchangeTests : IDisposable
 
         var session = new NotificationSyncSession(
             new NotificationSyncClient(desktopHttp),
-            _desktop.GetRequiredService<INotificationReplication>(),
-            _desktop.GetRequiredService<INotificationReplies>(),
+            new NotificationReplication(
+                _desktop.GetRequiredService<INotificationSnapshots>(),
+                _desktop.GetRequiredService<INotificationReplies>(),
+                repositories: repositories),
             new FileNotificationSyncStateStore(_temp.Combine("notification-sync-state.json")),
             new InMemoryDeviceCredentialStore(new DeviceCredential(registration.OwnerId, registration.DeviceId, "Study desktop", registration.Credential!)),
             identity,
-            TimeProvider.System,
-            repositories: repositories);
+            TimeProvider.System);
 
         return new Owner(
             desktopHttp,
@@ -431,7 +435,7 @@ public sealed class NotificationExchangeTests : IDisposable
         }
 
         /// <summary>The last version of one notification the feed holds, as a viewer reads it.</summary>
-        public async Task<NotificationPayload> LatestOnTheFeedAsync(Guid id)
+        public async Task<NotificationPayload<NotificationSnapshot>> LatestOnTheFeedAsync(Guid id)
         {
             var feed = await Phone.PullNotifications();
             var latest = feed.Notifications.Last(record => record.Change.Id == id);

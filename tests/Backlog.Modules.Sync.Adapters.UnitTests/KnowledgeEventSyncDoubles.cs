@@ -2,7 +2,12 @@ using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
+
+using WireEvents = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -54,8 +59,8 @@ internal sealed class InMemoryKnowledgeEventSyncStateStore : IKnowledgeEventSync
 /// <summary>
 /// Events' replication port with nothing behind it but two dictionaries, applying the port's
 /// rule the way the module does: a copy is taken only when its stamp is later than the held
-/// one, and kept at that stamp. A copy with a blank title or name reads as unreadable, as the
-/// module's own check would.
+/// one, and kept at that stamp. A copy with a blank title or name, or a null element in one of its
+/// lists, reads as unreadable, as the module's own check would.
 /// </summary>
 internal sealed class InMemoryKnowledgeEventReplication : IKnowledgeEventReplication
 {
@@ -87,7 +92,13 @@ internal sealed class InMemoryKnowledgeEventReplication : IKnowledgeEventReplica
 
     public Task<KnowledgeEventReplicaOutcome> ApplyEventAsync(KnowledgeEventReplicaDto copy, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(copy.Title)) return Task.FromResult(KnowledgeEventReplicaOutcome.Unreadable);
+        if (string.IsNullOrWhiteSpace(copy.Title)
+            || copy.KeyDates.Any(date => date is null)
+            || copy.Notes.Any(note => note is null)
+            || copy.Tasks.Any(task => task is null))
+        {
+            return Task.FromResult(KnowledgeEventReplicaOutcome.Unreadable);
+        }
         if (_events.TryGetValue(copy.Id, out var held) && copy.UpdatedAt <= held.UpdatedAt)
             return Task.FromResult(KnowledgeEventReplicaOutcome.NotLater);
 
@@ -164,4 +175,41 @@ internal sealed class KeyedFeatureSettings(bool syncOn, bool eventsOn) : IAppFea
         Changed?.Invoke();
         return null;
     }
+}
+
+/// <summary>
+/// The knowledge event documents the tests exchange, written from and read back to Events' own
+/// replica shapes through Events' wire mapping and Sync's encoding — the path a document takes
+/// between two desktops, so a test that builds an Events copy sends what a desktop sends.
+/// </summary>
+internal static class EventDocuments
+{
+    public static KnowledgeEventChange ToChange(KnowledgeEventReplicaDto copy) =>
+        WireEvents.KnowledgeEventDocuments.ToChange(KnowledgeEventWireMap.ToWire(copy));
+
+    public static KnowledgeEventChange ToChange(EventSeriesReplicaDto copy) =>
+        WireEvents.KnowledgeEventDocuments.ToChange(KnowledgeEventWireMap.ToWire(copy));
+
+    public static KnowledgeEventChange ToChange(WireEvents.EventsAreaReplicaDto copy) =>
+        WireEvents.KnowledgeEventDocuments.ToChange(copy);
+
+    public static KnowledgeEventReplicaDto? ReadEvent(KnowledgeEventChange change) =>
+        WireEvents.KnowledgeEventDocuments.ReadEvent(change) is { } copy ? KnowledgeEventWireMap.ToEvents(copy) : null;
+
+    public static EventSeriesReplicaDto? ReadSeries(KnowledgeEventChange change) =>
+        WireEvents.KnowledgeEventDocuments.ReadSeries(change) is { } copy ? KnowledgeEventWireMap.ToEvents(copy) : null;
+
+    public static WireEvents.EventsAreaReplicaDto? ReadArea(KnowledgeEventChange change) =>
+        WireEvents.KnowledgeEventDocuments.ReadArea(change);
+}
+
+/// <summary>Events' answer to the exchanges' port, over the doubles above — what
+/// <c>AddEventsSync()</c> composes on a desktop.</summary>
+internal static class EventPorts
+{
+    public static IEventReplication Over(
+        IKnowledgeEventReplication? events = null,
+        IEventAttachmentRequests? attachments = null,
+        IAppFeatureSettings? features = null) =>
+        new EventReplication(events, attachments, features);
 }

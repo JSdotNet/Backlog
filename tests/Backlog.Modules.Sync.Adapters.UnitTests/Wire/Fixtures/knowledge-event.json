@@ -1,0 +1,71 @@
+{
+  "id": "0e1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01",
+  "kind": "knowledge-event",
+  "updatedAt": "2026-12-06T09:30:15+01:00",
+  "document": {
+    "id": "0e1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01",
+    "title": "Techorama 2026",
+    "state": "going",
+    "start": {
+      "date": "2026-10-26",
+      "time": "08:30:00",
+      "utcOffset": "01:00:00"
+    },
+    "end": {
+      "date": "2026-10-28"
+    },
+    "dateSource": "event-page",
+    "venue": "Kinepolis Utrecht",
+    "online": false,
+    "link": "https://techorama.nl/2026",
+    "keyDates": [
+      {
+        "date": "2026-06-30",
+        "label": "Early bird ends"
+      }
+    ],
+    "whatToLearn": "Aspire in production",
+    "seriesId": "0e1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c02",
+    "notes": [
+      {
+        "kind": "talk",
+        "reference": "6f1c2d3e-0000-0000-0000-000000000042",
+        "title": "Keynote"
+      },
+      {
+        "kind": "brain",
+        "reference": "notes/aspire.md",
+        "title": "Aspire notes"
+      }
+    ],
+    "ticket": "not-bought",
+    "cost": {
+      "amount": 1295.50,
+      "currency": "EUR"
+    },
+    "tasks": [
+      {
+        "taskId": "task-hotel",
+        "purpose": "prep"
+      },
+      {
+        "taskId": "task-recap",
+        "purpose": "harvest"
+      }
+    ],
+    "verdict": "Worth it",
+    "updatedAt": "2026-12-06T09:30:15\u002B01:00",
+    "removed": false,
+    "address": {
+      "street": "Jaarbeursplein 6",
+      "postcode": "3521 AL",
+      "town": "Utrecht",
+      "country": "Netherlands"
+    },
+    "lookup": "not-looked-up-yet",
+    "point": {
+      "latitude": 52.08842,
+      "longitude": 5.11553
+    }
+  }
+}

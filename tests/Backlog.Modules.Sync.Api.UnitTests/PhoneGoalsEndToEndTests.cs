@@ -390,18 +390,12 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
             return new TaskSyncSession(
                 new TaskSyncClient(_http),
                 new TaskFeedMerge(
-                    new TaskReplication(_tasks),
-                    goals: goals,
-                    impediments: impediments,
-                    impedimentEdits: _provider.GetRequiredService<IImpedimentEditIntake>(),
+                    new TaskReplication(_tasks, goals: goals, impediments: impediments, impedimentEdits: _provider.GetRequiredService<IImpedimentEditIntake>()),
                     retirements: retirements),
-                new TaskReplication(_tasks),
+                new TaskReplication(_tasks, goals: goals, impediments: impediments, standUpContext: _provider.GetRequiredService<IStandUpContextSource>()),
                 new FileTaskSyncStateStore(statePath),
                 new InMemoryDeviceCredentialStore(_credential),
                 TimeProvider.System,
-                goals: goals,
-                impediments: impediments,
-                standUpContext: _provider.GetRequiredService<IStandUpContextSource>(),
                 retirements: retirements);
         }
     }

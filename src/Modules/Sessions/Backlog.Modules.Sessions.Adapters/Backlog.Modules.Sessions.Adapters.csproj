@@ -4,8 +4,8 @@
     The Sessions context's adapters (local ADR 0074 §2): the readers of the Claude and
     Copilot session files in the signed-in profile, the delivery-run stores and their
     telemetry, the delivery surface's writing half, the joins that answer
-    Notifications' subject probe, and the composites the hosts' registrations stand
-    behind them.
+    Notifications' subject probe, its half of the session exchange (Sync/), and the
+    composites the hosts' registrations stand behind them.
 
     The transcript formats themselves are technology and live in
     Backlog.Infrastructure.Claude and Backlog.Infrastructure.Copilot, which return the
@@ -58,6 +58,12 @@
     <!-- ITaskFollowUps: the validation answers hand a follow-up to Tasks. The published
          surface only, never the module. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Sync's published surface (local ADR 0074 §4, local ADR 0078): Sync/ answers the
+         session exchange's ISessionReplication — which sessions this machine pushes, the
+         record each goes as (SessionRecordMapping), and the store the pulled records are
+         kept in — contributes the two replicated sources to the merged ports, and answers
+         ISessionRecordPublisher over Sync's ISessionSyncTrigger. Never Sync's adapters. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
          write with (local ADR 0074 §2). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />

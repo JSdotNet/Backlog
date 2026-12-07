@@ -1,6 +1,7 @@
 using Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem;
 using Backlog.Modules.Sessions.Adapters.UnitTests.Mcp;
 using Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite;
+using Backlog.Modules.Sessions.Adapters.UnitTests.Sync;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Rules;
@@ -115,6 +116,12 @@ public sealed class SessionsRuleProofs
     [ProofFact("sessions.stage-resolution.an-inferred-value-says-it-was-inferred")]
     public Task A_stage_the_phase_map_has_no_mode_for_says_it_was_inferred() =>
         Run<DeliveryRunStageResolutionTests>(test => test.A_stage_the_phase_map_has_no_mode_for_is_inferred_and_says_why());
+
+    // --- Session Log: the exchange's half -----------------------------------
+
+    [ProofFact("sessions.session-log.only-the-gathering-environment-writes-a-session-record")]
+    public Task A_replicated_session_is_never_listed() =>
+        Run<SessionReplicationTests>(test => test.A_replicated_session_is_never_listed());
 
     // --- Claude API Request Log ------------------------------------------------
 

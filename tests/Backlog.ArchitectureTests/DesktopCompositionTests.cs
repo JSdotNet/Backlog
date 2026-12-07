@@ -70,6 +70,8 @@ public sealed partial class DesktopCompositionTests
         "AddDevbookSubjectSyncClient",
         "AddKnowledgeEventSyncClient",
         "AddSessionSyncStores",
+        "AddSessionsSync",
+        "AddNotificationsSync",
         "AddAnnotationSyncStore",
         "AddDevbookSubjectSyncStore",
         "AddKnowledgeEventSyncStore",

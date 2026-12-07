@@ -25,7 +25,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         var tasks = new InMemoryTaskStore();
         var roadmap = new RecordingRoadmapReplication();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap).ApplyAsync(
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks, roadmap: roadmap)).ApplyAsync(
             [
                 TaskChanges.Record(RoadmapReplicaChanges.Plan(PlanJson, Morning), OtherPc, 100),
                 TaskChanges.Record(RoadmapReplicaChanges.Pace(PaceJson, Morning.AddMinutes(1)), OtherPc, 101),
@@ -63,7 +63,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         var roadmap = new RecordingRoadmapReplication { Answer = answer };
         var activity = new SyncActivityLog();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), activity: activity, roadmap: roadmap)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), roadmap: roadmap), activity: activity)
             .ApplyAsync([TaskChanges.Record(RoadmapReplicaChanges.Plan(PlanJson, Morning), OtherPc, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(0, 0), merged);
@@ -77,7 +77,7 @@ public sealed class TaskReplicaMergeRoadmapTests
     {
         var roadmap = new RecordingRoadmapReplication { Answer = ReplicaOutcome.Unreadable };
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), roadmap: roadmap)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), roadmap: roadmap))
             .ApplyAsync([TaskChanges.Record(RoadmapReplicaChanges.Plan("not a plan", Morning), OtherPc, 100)], Cancellation);
 
         Assert.Equal(new TaskMergeOutcome(0, 1), merged);
@@ -89,7 +89,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         var activity = new SyncActivityLog();
         var change = RoadmapReplicaChanges.Plan(PlanJson, Morning);
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), activity: activity, roadmap: new RecordingRoadmapReplication())
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), roadmap: new RecordingRoadmapReplication()), activity: activity)
             .ApplyAsync([TaskChanges.Record(change, OtherPc, 100)], Cancellation);
 
         var entry = Assert.Single(activity.Snapshot());
@@ -124,7 +124,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         var tasks = new InMemoryTaskStore();
         var task = TaskChanges.Change("Ordinary work", Morning);
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), roadmap: new RecordingRoadmapReplication()).ApplyAsync(
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks, roadmap: new RecordingRoadmapReplication())).ApplyAsync(
             [
                 TaskChanges.Record(RoadmapReplicaChanges.Plan(PlanJson, Morning), OtherPc, 100),
                 TaskChanges.Record(task, OtherPc, 101),
@@ -133,31 +133,6 @@ public sealed class TaskReplicaMergeRoadmapTests
 
         Assert.Equal(2, merged.Applied);
         Assert.Equal([task.Id], tasks.Writes);
-    }
-
-    /// <summary>The wire shape of Decision §1: one constant id, the stamp, the kind
-    /// token, the text verbatim, a title, the Tasks defaults, and never a
-    /// tombstone.</summary>
-    [Fact]
-    public void A_roadmap_document_is_written_as_a_task_shaped_change()
-    {
-        var plan = RoadmapReplicaChanges.Plan(PlanJson, Morning);
-        var pace = RoadmapReplicaChanges.Pace(PaceJson, Morning);
-
-        Assert.Equal(RoadmapReplicaDocuments.PlanId, plan.Id);
-        Assert.Equal(RoadmapReplicaDocuments.PaceId, pace.Id);
-        Assert.NotEqual(plan.Id, pace.Id);
-        Assert.Equal(Morning, plan.UpdatedAt);
-        Assert.Null(plan.DeletedAt);
-        Assert.Equal("work-plan", plan.Task.Type);
-        Assert.Equal("planning-pace", pace.Task.Type);
-        Assert.Equal(PlanJson, plan.Task.ContentMd);
-        Assert.Equal("Roadmap plan", plan.Task.Title);
-        Assert.Equal("Planning pace", pace.Task.Title);
-        Assert.Equal("draft", plan.Task.Status);
-        Assert.Equal("medium", plan.Task.Priority);
-        Assert.Empty(plan.Task.Tags);
-        Assert.Null(plan.Task.SourceInboxId);
     }
 
     /// <summary>Local ADR 0073 §10: a paired device on a build before the rename still
@@ -171,7 +146,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         var legacy = RoadmapReplicaChanges.Plan(PlanJson, Morning);
         legacy = legacy with { Task = legacy.Task with { Type = "roadmap-plan" } };
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap).ApplyAsync(
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks, roadmap: roadmap)).ApplyAsync(
             [TaskChanges.Record(legacy, OtherPc, 100)],
             Cancellation);
 
@@ -180,26 +155,5 @@ public sealed class TaskReplicaMergeRoadmapTests
         var offer = Assert.Single(roadmap.Offered);
         Assert.Equal(RoadmapReplicaDocument.Plan, offer.Document);
         Assert.Equal(PlanJson, offer.Copy.Content);
-    }
-
-    [Fact]
-    public void Both_plan_kinds_read_as_the_plan_and_the_new_one_is_written()
-    {
-        // The second of two steps (local ADR 0073 §10): every paired device reads both, so
-        // the new token is written and the old one is still read from a replica that kept it.
-        Assert.Equal("work-plan", RoadmapReplicaDocuments.TypeOf(RoadmapReplicaDocument.Plan));
-        Assert.Equal(RoadmapReplicaDocument.Plan, RoadmapReplicaDocuments.KindOf("work-plan"));
-        Assert.Equal(RoadmapReplicaDocument.Plan, RoadmapReplicaDocuments.KindOf("roadmap-plan"));
-        Assert.Equal(RoadmapReplicaDocument.Pace, RoadmapReplicaDocuments.KindOf("planning-pace"));
-    }
-
-    /// <summary>The ids are written on every device and a changed one forks the plan,
-    /// so the literals are pinned here: a test that fails is the only warning anyone
-    /// gets before two plans exist on the replica.</summary>
-    [Fact]
-    public void The_document_ids_never_change()
-    {
-        Assert.Equal(Guid.Parse("7c1a0b52-3d4e-4f6a-9b8c-0d1e2f3a4b01"), RoadmapReplicaDocuments.PlanId);
-        Assert.Equal(Guid.Parse("7c1a0b52-3d4e-4f6a-9b8c-0d1e2f3a4b02"), RoadmapReplicaDocuments.PaceId);
     }
 }

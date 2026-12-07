@@ -232,8 +232,8 @@ public sealed class TaskSyncSessionGitHubTests
 
             var session = new TaskSyncSession(
                 new TaskSyncClient(http),
-                new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap, github: github),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, roadmap: roadmap), github: github),
+                new TaskReplication(tasks, roadmap: roadmap),
                 state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(
                     Guid.Parse("11111111-1111-1111-1111-111111111111"),
@@ -242,7 +242,6 @@ public sealed class TaskSyncSessionGitHubTests
                     "a-registration-credential")),
                 new FakeTimeProvider(Morning.AddHours(6)),
                 activity: activity,
-                roadmap: roadmap,
                 github: github);
 
             return new Fixture(http, handler, session, bodies);

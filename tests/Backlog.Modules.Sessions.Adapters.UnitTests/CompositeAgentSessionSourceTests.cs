@@ -1,7 +1,7 @@
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Extensions;
-using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -238,8 +238,9 @@ public sealed class CompositeAgentSessionSourceTests
         services.AddSingleton<IDeviceCredentialStore>(new InMemoryDeviceCredentialStore());
         services.AddSyncClient(new Uri("https://sync.example"));
         services.AddSessionSyncClient(new Uri("https://sync.example"));
-        services.AddSessionSyncStores(Path.Combine(
-            Path.GetTempPath(), $"backlog-session-sync-{Guid.NewGuid():N}"));
+        var folder = Path.Combine(Path.GetTempPath(), $"backlog-session-sync-{Guid.NewGuid():N}");
+        services.AddSessionSyncStores(folder);
+        services.AddSessionsSync(folder);
         services.AddAgentSessionSource();
 
         using var provider = services.BuildServiceProvider();
