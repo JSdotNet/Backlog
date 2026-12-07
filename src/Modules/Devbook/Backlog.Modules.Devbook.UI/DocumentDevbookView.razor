@@ -260,7 +260,7 @@
                                   RenderDevbookMetadataFields="false"
                                   DevbookFolder="@Folder.Folder"
                                   DevbookDocumentPath="@DocumentPath(file)"
-                                  ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, _folders, RepositoryAlias, DocumentPath(file))"
+                                  ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, _folders, RepositoryAlias, DocumentPath(file), _traces?.Peek(RepositoryAlias))"
                                   CanEditDevbookStatus="@CanEditRating"
                                   ShowDevbookStatus="@StatusShown"
                                   OnDevbookStatusChanged="change => ChangeChapterStatusAsync(file, change)"
@@ -514,6 +514,7 @@
     private IServiceProvider Services { get; set; } = default!;
 
     private IDevbookSyncVerdicts? _syncVerdicts;
+    private DevbookTraceStore? _traces;
     private IDevbookFolderSource? _folders;
 
     /// <summary>Where a component's sync direction is kept: Backlog's map, not the
@@ -535,6 +536,9 @@
         _folders = Services.GetService<IDevbookFolderSource>();
         _syncVerdicts = Services.GetService<IDevbookSyncVerdicts>();
         if (_syncVerdicts is not null) _syncVerdicts.Changed += OnSyncVerdictsChanged;
+        // A published trace table arriving redraws the proof marks the way a sweep's verdicts redraw the badges.
+        _traces = Services.GetService<DevbookTraceStore>();
+        if (_traces is not null) _traces.Changed += OnSyncVerdictsChanged;
 
         // Optional: a host with no scope offers Edit and shows status as the view
         // always did — DevbookScope.EditOfferedBy states the rule.
@@ -543,7 +547,14 @@
 
     /// <summary>A sweep recorded verdicts while the view was open: redraw, so the
     /// badges beside the headings are the latest.</summary>
-    private void OnSyncVerdictsChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnSyncVerdictsChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(() =>
+        {
+            if (!_disposed) StateHasChanged();
+        });
+    }
 
     /// <summary>Whether Edit is offered and status shown, as Devbook answers.</summary>
     private DevbookViewerSwitches _switches = null!;
@@ -1103,6 +1114,7 @@
         Provider.Changed -= OnDevbookChanged;
         _directions.Changed -= OnDirectionsChanged;
         if (_syncVerdicts is not null) _syncVerdicts.Changed -= OnSyncVerdictsChanged;
+        if (_traces is not null) _traces.Changed -= OnSyncVerdictsChanged;
         _switches?.Dispose();
     }
 }

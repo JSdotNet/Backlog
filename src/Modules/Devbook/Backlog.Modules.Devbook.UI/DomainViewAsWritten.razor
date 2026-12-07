@@ -63,7 +63,7 @@
                       RenderDevbookMetadataFields="false"
                       DevbookFolder="DevbookFolder.Domain"
                       DevbookDocumentPath="@DocumentPath"
-                      ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Services.GetService<IDevbookFolderSource>(), RepositoryAlias, DocumentPath)"
+                      ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Services.GetService<IDevbookFolderSource>(), RepositoryAlias, DocumentPath, _traces?.Peek(RepositoryAlias))"
                       CanEditDevbookStatus="false"
                       ShowDevbookStatus="@StatusShown"
                       OnDevbookNavigate="NavigateAsync"
@@ -120,6 +120,7 @@
     private IDevbookAnnotationStore _annotations = null!;
     private IDevbookSyncDirectionStore _directions = null!;
     private IDevbookSyncVerdicts? _syncVerdicts;
+    private DevbookTraceStore? _traces;
     private DevbookViewerSwitches _switches = null!;
     private DevbookChapterFileReader _reader = DevbookChapterFileReader.Disk;
 
@@ -192,6 +193,9 @@
 
         _syncVerdicts = Services.GetService<IDevbookSyncVerdicts>();
         if (_syncVerdicts is not null) _syncVerdicts.Changed += OnSyncVerdictsChanged;
+        // A published trace table arriving redraws the proof marks the way a sweep's verdicts redraw the badges.
+        _traces = Services.GetService<DevbookTraceStore>();
+        if (_traces is not null) _traces.Changed += OnSyncVerdictsChanged;
 
         _switches = DevbookScope.Watch(DevbookScope.Optional(Services), InvokeAsync, OnSwitchesChangedAsync);
     }
@@ -618,6 +622,7 @@
         _annotations.Changed -= OnAnnotationsChanged;
         _directions.Changed -= OnDirectionsChanged;
         if (_syncVerdicts is not null) _syncVerdicts.Changed -= OnSyncVerdictsChanged;
+        if (_traces is not null) _traces.Changed -= OnSyncVerdictsChanged;
         _switches?.Dispose();
     }
 }

@@ -506,6 +506,36 @@ The system SHALL show a verdict in the sweep's own word, and show a word outside
 - **When** the reader opens the chapter
 - **Then** its badge reads `drifting` in the unknown tone, not the tone of a known verdict
 
+### Requirement: A rule chapter shows how far its proof reached
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Each_traced_heading_carries_its_mark_beside_the_sync_verdict_badge, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.The_failing_flag_is_the_tooltip_and_leads_it]
+```
+
+The system SHALL show beside a requirement's or an invariant's heading the highest rung its proof reached in the trace table on the repository's evidence source, with the flags the trace raised as its tooltip.
+
+#### Scenario: A requirement whose test failed
+
+- **Given** the trace table holds a requirement whose linked test failed, flagged `failed` and `name drift`
+- **When** the reader opens the chapter
+- **Then** its mark stops at `ran` in the fault tone, and its tooltip names `failed` first
+
+### Requirement: No trace table, no mark
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.Without_a_trace_table_no_mark_is_drawn, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofMarkTests.A_repository_without_evidence_or_without_a_table_has_none]
+```
+
+The system SHALL show no proof mark beside any chapter of a repository whose evidence source holds no trace table.
+
+#### Scenario: A repository that publishes no trace
+
+- **Given** a repository whose evidence branch holds no `trace.json`
+- **When** the reader opens a requirement that a sweep found aligned
+- **Then** the heading shows the sync verdict badge and no proof mark
+
 ## Choosing where the devbook is read from
 
 ```meta
