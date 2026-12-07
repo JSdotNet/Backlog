@@ -73,7 +73,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
 
         Assert.Equal(
             [
-                ("PreToolUse", "AskUserQuestion", $"node \"{script}\" pre", 28800),
+                ("PreToolUse", "AskUserQuestion", $"node \"{script}\" pre", 10),
                 ("PostToolUse", "AskUserQuestion", $"node \"{script}\" post", 10),
                 ("Stop", null, $"node \"{script}\" stop", 10),
                 ("UserPromptSubmit", null, $"node \"{script}\" prompt", 10),
@@ -247,16 +247,16 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     }
 
     [Fact]
-    public void Merge_corrects_a_changed_timeout_without_adding_a_second_entry()
+    public void Merge_corrects_the_earlier_eight_hour_pre_timeout_without_adding_a_second_entry()
     {
         var root = new JsonObject();
         DevToolClaudeQuestionHooks.Merge(root, DebugScript);
         var pre = root["hooks"]!["PreToolUse"]![0]!["hooks"]![0]!;
-        pre["timeout"] = 600;
+        pre["timeout"] = 28800;
 
         Assert.True(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
         Assert.Single(root["hooks"]!["PreToolUse"]!.AsArray());
-        Assert.Equal(28800, root["hooks"]!["PreToolUse"]![0]!["hooks"]![0]!["timeout"]!.GetValue<int>());
+        Assert.Equal(10, root["hooks"]!["PreToolUse"]![0]!["hooks"]![0]!["timeout"]!.GetValue<int>());
         Assert.False(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
     }
 

@@ -51,6 +51,19 @@ public class DeliveryToolsTests
         Assert.Equal("local_1", answer.Delivery.DesktopSessionId);
         Assert.Equal("Which database?", answer.Delivery.Question);
         Assert.Equal("Postgres", answer.Delivery.Answer);
+        Assert.Equal("prose", answer.Delivery.QuestionKind);
+    }
+
+    /// <summary>A dialog's delivery says so, so a dispatcher whose host queues the message
+    /// knows the session is mid-turn on that dialog (local ADR 0041 §3).</summary>
+    [Fact]
+    public void A_dialogs_delivery_carries_its_question_kind()
+    {
+        var asked = WaitingQuestions.Ask("cli-1", "toolu_1", [new RelayQuestion("Which database?", "DB", [new RelayOption("SQLite", "Local"), new RelayOption("Cosmos", "Cloud")], false)], isAway: true, TimeSpan.Zero, Noon);
+        var notified = WaitingQuestions.Notify(asked, [Guid.NewGuid()]).Question!;
+        var answered = WaitingQuestions.Answer(notified, notified.NotificationIds[0], new RelayAnswer(["SQLite"]), Noon).Question!;
+
+        Assert.Equal("dialog", AnswerDeliveryPayload.From(answered, null, Noon).QuestionKind);
     }
 
     /// <summary>A delivery stored under the Claude desktop app's id, before the transcript

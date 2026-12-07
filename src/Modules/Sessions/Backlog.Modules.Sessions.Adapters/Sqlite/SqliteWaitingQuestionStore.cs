@@ -29,9 +29,11 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// </summary>
 public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
 {
+    // The table keeps its hook_polled_at column, unread and unwritten, so no migration is
+    // needed: no hook holds a dialog any more (local ADR 0041, amended 2026-12-07).
     private const string Columns =
         "id, session_id, tool_use_id, kind, route, state, questions, notification_ids, answers, " +
-        "asked_at, escalate_at, hook_polled_at, delivery, close_reason, ended_at, delivery_claimed_by, delivery_lease_ends_at";
+        "asked_at, escalate_at, delivery, close_reason, ended_at, delivery_claimed_by, delivery_lease_ends_at";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -178,14 +180,14 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
             if (!Named<WaitingQuestionState>(reader.GetString(5), out var state)) continue;
 
             AnswerDeliveryState? delivery = null;
-            if (Text(reader, 12) is { } deliveryText)
+            if (Text(reader, 11) is { } deliveryText)
             {
                 if (!Named<AnswerDeliveryState>(deliveryText, out var parsed)) continue;
                 delivery = parsed;
             }
 
             WaitingQuestionCloseReason? reason = null;
-            if (Text(reader, 13) is { } reasonText)
+            if (Text(reader, 12) is { } reasonText)
             {
                 if (!Named<WaitingQuestionCloseReason>(reasonText, out var parsed)) continue;
                 reason = parsed;
@@ -219,13 +221,12 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
                 [.. answers.Select(answer => answer?.ToAnswer())],
                 Instant(reader.GetString(9))!.Value,
                 Instant(reader.GetString(10))!.Value,
-                Instant(Text(reader, 11)),
                 delivery,
                 reason,
-                Instant(Text(reader, 14)))
+                Instant(Text(reader, 13)))
             {
-                DeliveryClaimedBy = Text(reader, 15),
-                DeliveryLeaseEndsAt = Instant(Text(reader, 16))
+                DeliveryClaimedBy = Text(reader, 14),
+                DeliveryLeaseEndsAt = Instant(Text(reader, 15))
             });
         }
 
@@ -244,7 +245,7 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
             $"""
             INSERT OR REPLACE INTO waiting_questions ({Columns})
             VALUES ($id, $session_id, $tool_use_id, $kind, $route, $state, $questions, $notification_ids, $answers,
-                    $asked_at, $escalate_at, $hook_polled_at, $delivery, $close_reason, $ended_at,
+                    $asked_at, $escalate_at, $delivery, $close_reason, $ended_at,
                     $delivery_claimed_by, $delivery_lease_ends_at);
             """;
 
@@ -259,7 +260,6 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
         command.Parameters.AddWithValue("$answers", JsonSerializer.Serialize(question.Answers.Select(StoredAnswer.From), Json));
         command.Parameters.AddWithValue("$asked_at", Text(question.AskedAt)!);
         command.Parameters.AddWithValue("$escalate_at", Text(question.EscalateAt)!);
-        command.Parameters.AddWithValue("$hook_polled_at", (object?)Text(question.HookPolledAt) ?? DBNull.Value);
         command.Parameters.AddWithValue("$delivery", (object?)question.Delivery?.ToString() ?? DBNull.Value);
         command.Parameters.AddWithValue("$close_reason", (object?)question.CloseReason?.ToString() ?? DBNull.Value);
         command.Parameters.AddWithValue("$ended_at", (object?)Text(question.EndedAt) ?? DBNull.Value);
