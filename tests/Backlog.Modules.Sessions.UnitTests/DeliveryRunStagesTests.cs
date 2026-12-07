@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Sessions.UI;
 using Bunit;
 
@@ -391,6 +392,110 @@ public sealed class DeliveryRunStagesTests
         Assert.Null(files[0].QuerySelector("[data-testid='sessions-stage-failure-shot']"));
         Assert.Equal("Failure screenshot", files[1].QuerySelector("[data-testid='sessions-stage-failure-shot']")!.TextContent.Trim());
         Assert.Empty(scenarios[1].QuerySelectorAll("[data-testid='sessions-stage-screenshot']"));
+    }
+
+    /// <summary>A stage that names its published evidence manifest draws each frame
+    /// the evidence ref resolves once its panel opens, says which evidence commit it
+    /// came from, and keeps a name for the one it could not; the manifest reference
+    /// itself is no screenshot.</summary>
+    [Fact]
+    public void A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref()
+    {
+        using var context = new BunitContext();
+        const string paid = ".qa-workspace/evidence/guest-checkout/03-paid.png";
+        const string lost = ".qa-workspace/evidence/guest-checkout/04-lost.png";
+        var evidence = new StubRunEvidence(new DeliveryStageFrames(
+            "evidence/main",
+            "abc1234def5678",
+            new Dictionary<string, string> { [paid] = "data:image/png;base64,AAAA" }));
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = Run();
+        var stages = run.Stages.ToList();
+        stages[1] = stages[1] with
+        {
+            Scenarios = [new DeliveryScenario("Guest pays", "pass", null, [paid, lost, "evidence/main:abc1234/manifest.json"])]
+        };
+
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run with { Stages = stages }));
+        Assert.Empty(evidence.Asked);
+
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        list.WaitForAssertion(() =>
+        {
+            var fact = list.Find("[data-testid='sessions-stage-screenshots']");
+            var files = fact.QuerySelectorAll("[data-testid='sessions-stage-screenshot']");
+
+            Assert.Equal(["03-paid.png", "04-lost.png"], files.Select(file => file.QuerySelector(".sessions-stage__screenshot-file")!.TextContent.Trim()));
+            Assert.Equal("data:image/png;base64,AAAA", files[0].QuerySelector("[data-testid='sessions-stage-frame']")!.GetAttribute("src"));
+            Assert.Equal("Guest pays: 03-paid.png", files[0].QuerySelector("[data-testid='sessions-stage-frame']")!.GetAttribute("alt"));
+            Assert.Null(files[1].QuerySelector("[data-testid='sessions-stage-frame']"));
+            Assert.Equal("From evidence @abc1234 on evidence/main", fact.QuerySelector("[data-testid='sessions-stage-frames-source']")!.TextContent.Trim());
+        });
+        Assert.Equal([1], evidence.Asked);
+    }
+
+    /// <summary>Without a published manifest — or with one nothing resolves — the
+    /// panel names the files as it always did and asks no evidence ref for them.</summary>
+    [Fact]
+    public void A_stage_without_published_evidence_names_its_files_as_before()
+    {
+        using var context = new BunitContext();
+        var evidence = new StubRunEvidence(null);
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = Run();
+        var stages = run.Stages.ToList();
+        stages[1] = stages[1] with { Scenarios = [new DeliveryScenario("Guest pays", "pass", null, [".qa-workspace/evidence/x/03-paid.png"])] };
+
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run with { Stages = stages }));
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        Assert.Single(list.FindAll("[data-testid='sessions-stage-screenshot']"));
+        Assert.Empty(list.FindAll("[data-testid='sessions-stage-frame']"));
+        Assert.Empty(list.FindAll("[data-testid='sessions-stage-frames-source']"));
+        Assert.Empty(evidence.Asked);
+    }
+
+    /// <summary>The first open of a run whose evidence ref was never fetched answers
+    /// nothing while the ref comes down; opening the stage again asks again, and the
+    /// frames are there. A failed read is the same as nothing.</summary>
+    [Fact]
+    public void A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again()
+    {
+        using var context = new BunitContext();
+        const string paid = ".qa-workspace/evidence/guest-checkout/03-paid.png";
+        var evidence = new StubRunEvidence(null) { Throw = true };
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+        var run = Run();
+        var stages = run.Stages.ToList();
+        stages[1] = stages[1] with { Scenarios = [new DeliveryScenario("Guest pays", "pass", null, [paid, "evidence/main:abc1234/manifest.json"])] };
+        var list = context.Render<DeliveryRunStages>(parameters => parameters.Add(p => p.Run, run with { Stages = stages }));
+
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+        Assert.Empty(list.FindAll("[data-testid='sessions-stage-frame']"));
+
+        evidence.Throw = false;
+        evidence.Frames = new DeliveryStageFrames("evidence/main", "abc1234", new Dictionary<string, string> { [paid] = "data:image/png;base64,AAAA" });
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+        list.FindAll("[data-testid='sessions-stage-toggle']")[1].Click();
+
+        list.WaitForAssertion(() => Assert.Single(list.FindAll("[data-testid='sessions-stage-frame']")));
+        Assert.Equal([1, 1], evidence.Asked);
+    }
+
+    private sealed class StubRunEvidence(DeliveryStageFrames? frames) : IDeliveryRunEvidence
+    {
+        public List<int> Asked { get; } = [];
+
+        public DeliveryStageFrames? Frames { get; set; } = frames;
+
+        public bool Throw { get; set; }
+
+        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default)
+        {
+            Asked.Add(stageIndex);
+            return Throw ? Task.FromException<DeliveryStageFrames?>(new TaskCanceledException("timed out")) : Task.FromResult(Frames);
+        }
     }
 
     /// <summary>The links a stage recorded — the app Personal Validation started, a

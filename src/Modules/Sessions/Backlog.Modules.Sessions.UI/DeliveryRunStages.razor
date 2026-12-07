@@ -42,7 +42,10 @@
     Screenshots and links, where a stage reported any. Verify sends scenarios, each
     with the screenshot paths it took — a scenario page's label shots, and a failed
     part's own as fail.<anchor>.png, which the panel calls a failure screenshot in
-    words rather than by colour. Personal Validation sends links — the app it
+    words rather than by colour. Where the stage also names the evidence manifest
+    publish-evidence wrote (IDeliveryRunEvidence), the panel draws each frame from the
+    evidence ref when it opens, so a finished run keeps its pictures once the worktree
+    is gone; otherwise it names the files. Personal Validation sends links — the app it
     started, the review targets — drawn as anchors with their description as the
     title. Scope and Implement send neither: their output is the run folder's
     scope.md and implement.md, which is text, not something to draw here.
@@ -167,14 +170,20 @@
                                     }
                                 @if (ScenariosOf(position) is { Count: > 0 } scenarios)
                                 {
-                                    @* File names, not images: the paths are relative to
-                                       the run's worktree, which the run file does not
-                                       record, so the pane names what was taken and
-                                       leaves opening it to the person with the
-                                       worktree. *@
+                                    @* File names, unless the stage named a published
+                                       evidence manifest: the paths are relative to the
+                                       run's worktree, which the run file does not record
+                                       and which goes once the pull request is done, so
+                                       only a frame read from the evidence ref is drawn.
+                                       The manifest reference itself is no screenshot. *@
+                                    var frames = FramesOf(position);
                                     <div class="sessions-stage__fact">
                                         <dt>Screenshots</dt>
                                         <dd data-testid="sessions-stage-screenshots">
+                                            @if (frames is { Images.Count: > 0 })
+                                            {
+                                                <p class="sessions-stage__frames-source" data-testid="sessions-stage-frames-source">From evidence @@@frames.ShortCommit on @frames.Ref</p>
+                                            }
                                             <ul class="sessions-stage__scenarios">
                                                 @foreach (var scenario in scenarios)
                                                 {
@@ -187,12 +196,16 @@
                                                         {
                                                             <span class="sessions-stage__scenario-notes">@scenario.Notes</span>
                                                         }
-                                                        @if (scenario.Evidence is { Count: > 0 } files)
+                                                        @if (Shots(scenario) is { Count: > 0 } files)
                                                         {
                                                             <ul class="sessions-stage__screenshots">
                                                                 @foreach (var file in files)
                                                                 {
                                                                     <li class="sessions-stage__screenshot" data-testid="sessions-stage-screenshot">
+                                                                        @if (frames is not null && frames.Images.TryGetValue(file, out var image))
+                                                                        {
+                                                                            <img class="sessions-stage__frame" src="@image" alt="@($"{scenario.Name}: {FileName(file)}")" loading="lazy" data-testid="sessions-stage-frame" />
+                                                                        }
                                                                         <span class="sessions-stage__screenshot-file data-table__mono" title="@file">@FileName(file)</span>
                                                                         @if (IsFailureShot(file))
                                                                         {
@@ -310,6 +323,16 @@
     /// <summary>The one open stage, or -1 for none.</summary>
     private int _open = -1;
 
+    /// <summary>The open stage's frames from its published evidence, by position, with
+    /// the manifest they were read through. A stage that resolved none has no entry.</summary>
+    private readonly Dictionary<int, (DeliveryEvidenceManifestRef Manifest, DeliveryStageFrames Frames)> _frames = [];
+
+    /// <summary>The stages whose frames are being read, so a second open waits for the first.</summary>
+    private readonly HashSet<int> _loading = [];
+
+    [Inject]
+    private IServiceProvider Services { get; set; } = default!;
+
     private const string NotRecorded = "not recorded";
 
     [Parameter, EditorRequired]
@@ -403,17 +426,84 @@
     internal static string CostText(CostFigure cost) =>
         cost.Estimated ? $"{cost.Label} {CostFigure.EstimatedNote}" : $"{cost.Label} reported";
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
         if (ReferenceEquals(Run, _resolvedFor)) return;
 
         _resolvedFor = Run;
         _stages = DeliveryRunStageResolution.Of(Run);
 
+        // A refreshed run is a new instance of mostly the same run: a stage that still
+        // names the manifest its frames came from keeps them, rather than blinking back
+        // to file names on every stage update; any other is dropped.
+        foreach (var (stage, held) in _frames.ToList())
+        {
+            if (stage >= Run.Stages.Count || DeliveryEvidenceManifestRef.Of(Run.Stages[stage]) != held.Manifest) _frames.Remove(stage);
+        }
+
         if (_open >= _stages.Count) _open = -1;
+
+        if (_open >= 0) await LoadFramesAsync(_open);
     }
 
-    private void Toggle(int index, bool expanded) => _open = expanded ? index : _open == index ? -1 : _open;
+    private async Task Toggle(int index, bool expanded)
+    {
+        _open = expanded ? index : _open == index ? -1 : _open;
+
+        // A closed panel lets its pictures go: each is a data: URI of up to megabytes,
+        // and a run line can stay on screen for the rest of the day.
+        if (!expanded) _frames.Remove(index);
+        else await LoadFramesAsync(index);
+    }
+
+    /// <summary>
+    /// The frames a stage's published evidence resolves to, read when its panel opens —
+    /// the evidence ref is fetched on demand, and a run nobody opens costs nothing. A
+    /// stage that resolved nothing is asked again the next time it opens: the first ask
+    /// of an unfetched ref answers nothing while it fetches. A host without the port
+    /// keeps the file names.
+    /// </summary>
+    private async Task LoadFramesAsync(int stage)
+    {
+        var run = Run;
+
+        if (_frames.ContainsKey(stage) || stage >= run.Stages.Count || !_loading.Add(stage)) return;
+
+        try
+        {
+            if (Services.GetService(typeof(IDeliveryRunEvidence)) is not IDeliveryRunEvidence evidence) return;
+            if (DeliveryEvidenceManifestRef.Of(run.Stages[stage]) is not { } manifest) return;
+
+            DeliveryStageFrames? frames;
+
+            try
+            {
+                frames = await evidence.FramesAsync(run, stage);
+            }
+            catch (Exception)
+            {
+                // An evidence ref that could not be read, or timed out, is the stage as
+                // it was: file names.
+                frames = null;
+            }
+
+            if (!ReferenceEquals(run, Run) || frames is null || _open != stage) return;
+
+            _frames[stage] = (manifest, frames);
+            StateHasChanged();
+        }
+        finally
+        {
+            _loading.Remove(stage);
+        }
+    }
+
+    private DeliveryStageFrames? FramesOf(int stage) => _frames.TryGetValue(stage, out var held) ? held.Frames : null;
+
+    /// <summary>A scenario's screenshot paths, the manifest reference left out: it names
+    /// where the evidence was published, not a picture.</summary>
+    internal static IReadOnlyList<string> Shots(DeliveryScenario scenario) =>
+        [.. (scenario.Evidence ?? []).Where(path => DeliveryEvidenceManifestRef.Parse(path) is null)];
 
     internal static string ModeWord(DeliveryRunStageMode mode) => mode.ToString().ToLowerInvariant();
 
