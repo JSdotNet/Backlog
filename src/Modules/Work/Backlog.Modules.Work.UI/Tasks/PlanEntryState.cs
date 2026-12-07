@@ -96,6 +96,19 @@ public sealed record PlanEntryState(PlanEntryQueueState State, string? Stage = n
         _ => "Done"
     };
 
+    /// <summary>The status badge's colour for the state, as the plain list's status pill
+    /// wears it (<c>badge--status-&lt;slug&gt;</c>), so a plan row and a list row read one
+    /// palette: finished green, in a session in progress, ready teal, held blocked, and
+    /// waiting or left for you grey.</summary>
+    public string StatusSlug => State switch
+    {
+        PlanEntryQueueState.Done or PlanEntryQueueState.Landed => "done",
+        PlanEntryQueueState.InPlanSession => "inprogress",
+        PlanEntryQueueState.Ready or PlanEntryQueueState.QueuedWithPlan => "ready",
+        PlanEntryQueueState.HeldForYou => "blocked",
+        _ => "draft",
+    };
+
     /// <summary>The words a list row or Board card shows: <see cref="Label"/>, and for an
     /// entry in a plan session the stage its run reported, as Now names it —
     /// <c>In plan session · Implement</c>.</summary>

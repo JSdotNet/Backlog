@@ -252,7 +252,7 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task A_done_row_in_a_plan_wears_the_settled_badge_and_an_open_one_the_text()
+    public async Task A_plan_row_wears_the_list_rows_status_pill_in_its_queue_states_colour()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
@@ -263,12 +263,12 @@ public sealed class PlanSectionsTests
         {
             var done = pane.Find("[data-testid='plan-section-later'] [data-section='Done'] [data-testid='plan-section-row-state']");
             Assert.Equal("Done", Text(done));
-            Assert.Contains("plan-sections__row-state--done", done.ClassList);
+            Assert.Contains("badge--status-done", done.ClassList);
         });
 
         Assert.All(
             pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-state']"),
-            ready => Assert.DoesNotContain("plan-sections__row-state--done", ready.ClassList));
+            ready => Assert.Contains("badge--status-ready", ready.ClassList));
     }
 
     [Fact]
@@ -612,6 +612,7 @@ public sealed class PlanSectionsTests
         pane.WaitForAssertion(() => Assert.Equal(
             "site",
             Text(pane.Find("[data-section='Waiting'] [data-testid='plan-section-row-repo']"))));
+        Assert.Contains("badge--area", pane.Find("[data-section='Next'] [data-testid='plan-section-row-repo']").ClassList);
 
         pane.Find("[data-testid='plan-rail-plan'][data-plan='zta']").Click();
         pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='plan-section-row-repo']")));
@@ -659,6 +660,9 @@ public sealed class PlanSectionsTests
         pane.WaitForAssertion(() => Assert.Equal(
             ["Review · 8 of 9"],
             pane.FindAll("[data-testid='plan-section-now'] [data-testid='plan-section-row-stage']").Select(Text)));
+        Assert.All(
+            pane.FindAll("[data-testid='plan-section-now'] [data-testid='plan-section-row-state']"),
+            pill => Assert.Contains("badge--status-inprogress", pill.ClassList));
 
         stages.Answer = new Dictionary<Guid, string> { [tokens.Id!.Value] = "Build & Test · 5 of 12" };
         stages.Raise();
