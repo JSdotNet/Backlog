@@ -73,14 +73,24 @@ public sealed class NotificationReplication : INotificationReplication
             : null;
 
     public async Task<IReadOnlyDictionary<Guid, PublishedRepository>> RepositoriesOfAsync(
-        IReadOnlyList<OutgoingNotification> notifications,
+        IReadOnlyList<Guid> notificationIds,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(notifications);
+        ArgumentNullException.ThrowIfNull(notificationIds);
 
-        if (_repositories is null) return new Dictionary<Guid, PublishedRepository>();
+        if (_repositories is null || notificationIds.Count == 0) return new Dictionary<Guid, PublishedRepository>();
 
-        IReadOnlyList<NotificationSnapshot> snapshots = [.. notifications.Select(SnapshotOf)];
+        // Read again by id rather than taken back from the exchange: the repository is worked
+        // out from the snapshot as it stands, and nothing here depends on which object the
+        // exchange holds. One no longer held is left out, so it goes out as not known.
+        var snapshots = new List<NotificationSnapshot>(notificationIds.Count);
+        foreach (var id in notificationIds)
+        {
+            if (await _snapshots.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } snapshot) snapshots.Add(snapshot);
+        }
+
+        if (snapshots.Count == 0) return new Dictionary<Guid, PublishedRepository>();
+
         var resolved = await _repositories.ResolveAsync(snapshots, cancellationToken).ConfigureAwait(false);
 
         return resolved.ToDictionary(entry => entry.Key, entry => NotificationPayloads.RepositoryOf(entry.Value));
@@ -131,12 +141,6 @@ public sealed class NotificationReplication : INotificationReplication
     private static NotificationReplyResult Refused(Error error) =>
         NotificationReplyResult.Refused(new NotificationReplyRefusal(NotificationPayloads.ReasonFor(error.Code), error.Code, error.Message));
 
-    /// <summary>The snapshot behind a notification this port handed out.</summary>
-    private static NotificationSnapshot SnapshotOf(OutgoingNotification notification) =>
-        notification is SnapshotNotification { Snapshot: var snapshot }
-            ? snapshot
-            : throw new ArgumentException("Only a notification this port handed out can be resolved.", nameof(notification));
-
     /// <summary>One snapshot, handed to the exchange: its wire form and its screenshots are
     /// written and read here.</summary>
     private sealed class SnapshotNotification(NotificationSnapshot snapshot) : OutgoingNotification(
@@ -147,7 +151,7 @@ public sealed class NotificationReplication : INotificationReplication
         snapshot.Answer?.ReplyId,
         [.. (snapshot.Images ?? []).Select(image => new NotificationScreenshot(image.Name, image.ContentType))])
     {
-        public NotificationSnapshot Snapshot { get; } = snapshot;
+        private NotificationSnapshot Snapshot { get; } = snapshot;
 
         public override Task<ScreenshotRead> ReadScreenshotAsync(int index, CancellationToken cancellationToken = default) =>
             NotificationImageFiles.Read(Snapshot.Images![index], cancellationToken);

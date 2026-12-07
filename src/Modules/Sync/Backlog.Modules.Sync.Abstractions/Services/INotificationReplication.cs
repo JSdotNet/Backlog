@@ -35,8 +35,8 @@ public readonly record struct ScreenshotRead(byte[]? Bytes, bool Busy)
 /// (local ADR 0039, local ADR 0078). The exchange reads only what it needs to track the push and
 /// to check a reply; what the notification says, how it is written to the wire and where its
 /// screenshots are is the owner's, behind <see cref="ToChange"/> and
-/// <see cref="ReadScreenshotAsync"/>. Only the owner makes one, so the port that handed it out
-/// takes it back.
+/// <see cref="ReadScreenshotAsync"/>. The port is asked about one again by its
+/// <see cref="Id"/> only, so a notification a decorator or a double makes reads the same.
 /// </summary>
 public abstract class OutgoingNotification
 {
@@ -110,13 +110,25 @@ public enum NotificationReplyOutcome
 /// <param name="Message">What to tell the person. Never the reply's own text.</param>
 public sealed record NotificationReplyRefusal(string Reason, string Code, string Message);
 
-/// <summary>What the owner said about a reply.</summary>
-/// <param name="Outcome">Taken or refused.</param>
-/// <param name="Refusal">Why, when refused; null otherwise.</param>
-public sealed record NotificationReplyResult(NotificationReplyOutcome Outcome, NotificationReplyRefusal? Refusal = null)
+/// <summary>What the owner said about a reply. Built only by <see cref="Accepted"/> and
+/// <see cref="Refused"/>, so a refused result always carries its refusal.</summary>
+public sealed record NotificationReplyResult
 {
+    private NotificationReplyResult(NotificationReplyOutcome outcome, NotificationReplyRefusal? refusal)
+    {
+        Outcome = outcome;
+        Refusal = refusal;
+    }
+
+    /// <summary>Taken or refused.</summary>
+    public NotificationReplyOutcome Outcome { get; }
+
+    /// <summary>Why, when <see cref="Outcome"/> is <see cref="NotificationReplyOutcome.Refused"/>;
+    /// null otherwise.</summary>
+    public NotificationReplyRefusal? Refusal { get; }
+
     /// <summary>Taken.</summary>
-    public static NotificationReplyResult Accepted { get; } = new(NotificationReplyOutcome.Accepted);
+    public static NotificationReplyResult Accepted { get; } = new(NotificationReplyOutcome.Accepted, null);
 
     /// <summary>Refused, for <paramref name="refusal"/>.</summary>
     public static NotificationReplyResult Refused(NotificationReplyRefusal refusal)
@@ -160,12 +172,12 @@ public interface INotificationReplication
     /// <summary>One notification as it stands, or null when this instance holds none with that id.</summary>
     Task<OutgoingNotification?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default);
 
-    /// <summary>The repository each of <paramref name="notifications"/> is about, by id, as the
-    /// owner works it out now (local ADR 0039 §6); one left out is not known. Nothing at all when
-    /// the owner composes no way to work it out. May throw: the exchange then pushes them as not
-    /// known.</summary>
+    /// <summary>The repository each of the notifications <paramref name="notificationIds"/> names
+    /// is about, by id, as the owner works it out now (local ADR 0039 §6); one left out — or no
+    /// longer held — is not known. Nothing at all when the owner composes no way to work it out.
+    /// May throw: the exchange then pushes them as not known.</summary>
     Task<IReadOnlyDictionary<Guid, PublishedRepository>> RepositoriesOfAsync(
-        IReadOnlyList<OutgoingNotification> notifications,
+        IReadOnlyList<Guid> notificationIds,
         CancellationToken cancellationToken = default);
 
     /// <summary>Whether a reply stamped with <paramref name="replyOwnerId"/> may act on a

@@ -262,7 +262,12 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Modules.Notifications.Abstractions", false)]
     [InlineData("Backlog.Modules.Devbook.Contracts.Database", false)]
     [InlineData("Backlog.Modules.SyncPoint.Abstractions", false)]
-    public void A_sync_client_reference_is_judged_by_adr_0078_section_4(string reference, bool allowed)
+    [InlineData("Backlog.Desktop.Composition", false)]
+    [InlineData("Backlog.Desktop.UI", false)]
+    [InlineData("Backlog.Mobile.UI", false)]
+    [InlineData("Backlog.UI.Components", false)]
+    [InlineData("Backlog.Aspire.ServiceDefaults", false)]
+    public void A_sync_client_reference_passes_only_the_allow_list(string reference, bool allowed)
     {
         Assert.Equal(allowed, SyncClientReferenceViolation(reference) is null);
     }
@@ -467,14 +472,20 @@ public class InfrastructureKnowsNoContextTests
     }
 
     /// <summary>Why Sync's client adapters may not take <paramref name="reference"/>, or
-    /// <see langword="null"/> when they may: Sync's own projects, the shared kernel and technology
-    /// projects are allowed; any other context's project, published surfaces included, is not
-    /// (local ADR 0078 §4). The other §4 rules (local ADR 0074) still judge the Sync ones.</summary>
+    /// <see langword="null"/> when they may. An allow-list (local ADR 0078 §4): the shared kernel,
+    /// technology projects and Sync's own projects pass; every other <c>Backlog.*</c> project — any
+    /// other context's, published surfaces included, an app or a UI project — is refused. What is
+    /// not <c>Backlog.*</c> (the runtime, packages) is not this rule's. The other §4 rules (local
+    /// ADR 0074) still judge the Sync ones.</summary>
     internal static string? SyncClientReferenceViolation(string reference)
     {
-        if (!reference.StartsWith(ModulesPrefix, StringComparison.Ordinal)) return null;
+        if (!reference.StartsWith("Backlog.", StringComparison.Ordinal)) return null;
+        if (reference.Equals("Backlog.SharedKernel", StringComparison.Ordinal)) return null;
+        if (reference.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal)) return null;
 
-        return ContextOf(reference) == "Sync" ? null : "another context's project";
+        return reference.StartsWith(ModulesPrefix, StringComparison.Ordinal) && ContextOf(reference) == "Sync"
+            ? null
+            : reference.StartsWith(ModulesPrefix, StringComparison.Ordinal) ? "another context's project" : "not Sync's, the shared kernel or a technology";
     }
 
     internal static bool IsAdaptersOrTechnology(string reference) =>

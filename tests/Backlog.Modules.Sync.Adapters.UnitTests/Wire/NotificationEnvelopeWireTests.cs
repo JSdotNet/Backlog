@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Tests;
@@ -49,6 +50,6 @@ public sealed class NotificationEnvelopeWireTests
         Assert.Equal("invalid", NotificationReplyReasons.Invalid);
         Assert.Equal("backlog-attachment:", NotificationAttachments.Scheme);
         Assert.Equal(32 * 1024, NotificationAttachments.BodyBytes);
-        Assert.Equal("notifications", NotificationPayloadJson.FeatureKey);
+        Assert.Equal("notifications", NotificationExchange.FeatureKey);
     }
 }

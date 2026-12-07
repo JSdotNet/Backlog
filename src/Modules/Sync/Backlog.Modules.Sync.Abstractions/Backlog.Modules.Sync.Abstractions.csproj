@@ -28,6 +28,8 @@
                             one back in; a second copy of that alphabet would be a
                             second thing to keep in step
       SyncErrorCodes        the stable codes a ProblemDetails `type` is built from
+      NotificationExchange  the feature key the notification exchange is gated on,
+                            the Notifications context's own, copied (pinned equal)
       Services/             the participant ports the client hands each owner's
                             documents to and reads them from (local ADR 0078):
                             ITaskReplication (Work: tasks and Work's whole

@@ -523,7 +523,7 @@ public sealed partial class NotificationSyncSession
 
         try
         {
-            return await _notifications.RepositoriesOfAsync(notifications, cancellationToken).ConfigureAwait(false);
+            return await _notifications.RepositoriesOfAsync([.. notifications.Select(notification => notification.Id)], cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -619,6 +619,8 @@ public sealed partial class NotificationSyncSession
                     var taken = outcome.Outcome switch
                     {
                         NotificationReplyOutcome.Accepted => Accept(),
+                        // Only NotificationReplyResult.Refused builds a refused result, and it
+                        // never without its refusal.
                         NotificationReplyOutcome.Refused => Refuse(outcome.Refusal!),
                     };
 

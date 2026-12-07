@@ -91,11 +91,6 @@ public static class NotificationReplyReasons
 /// that pushes and the phone that pulls read it alike.</summary>
 public static class NotificationPayloadJson
 {
-    /// <summary>The feature key the exchange answers to beside <c>sync</c> — the Notifications
-    /// context's own <c>notifications</c> key, copied so the loop can gate without the owner
-    /// (pinned equal by the owner's adapters' tests).</summary>
-    public const string FeatureKey = "notifications";
-
     /// <summary>How the payload is written: camel-cased, enums as their names, nulls left out.</summary>
     public static JsonSerializerOptions Options { get; } = new()
     {

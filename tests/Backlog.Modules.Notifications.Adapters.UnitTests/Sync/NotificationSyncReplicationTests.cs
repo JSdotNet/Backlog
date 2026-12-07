@@ -108,6 +108,36 @@ public sealed class NotificationSyncReplicationTests
         Assert.Equal(new PairingNoticeResult(PairingNoticeOutcome.Refused, "Not now."), refused);
     }
 
+    /// <summary>The exchange names the notifications by id alone, so whatever object it holds
+    /// for one — the owner's, a decorator's, a double's — the batch resolves; one no longer held
+    /// is left out and goes out as not known (review s7 round 1).</summary>
+    [Fact]
+    public async Task The_repository_of_each_notification_is_worked_out_from_its_id_and_one_no_longer_held_is_left_out()
+    {
+        var backlog = Alert(Guid.CreateVersion7());
+        var brain = Alert(Guid.CreateVersion7());
+        var gone = Guid.CreateVersion7();
+        var repositories = new Repositories(new Dictionary<Guid, string?> { [backlog.Id] = "backlog", [brain.Id] = null });
+        var replication = new NotificationReplication(new Snapshots(backlog, brain), new Replies(), repositories: repositories);
+
+        var resolved = await replication.RepositoriesOfAsync([backlog.Id, brain.Id, gone], Cancellation);
+
+        Assert.Equal([backlog.Id, brain.Id], repositories.Handed);
+        Assert.Equal(new PublishedRepository("backlog"), resolved[backlog.Id]);
+        Assert.True(resolved[brain.Id].IsBrain);
+        Assert.False(resolved.ContainsKey(gone));
+    }
+
+    [Fact]
+    public async Task Without_a_repository_source_every_notification_is_not_known()
+    {
+        var alert = Alert(Guid.CreateVersion7());
+
+        var resolved = await new NotificationReplication(new Snapshots(alert), new Replies()).RepositoriesOfAsync([alert.Id], Cancellation);
+
+        Assert.Empty(resolved);
+    }
+
     [Fact]
     public void Adding_the_notifications_sync_answers_the_sync_ports()
     {
@@ -122,13 +152,46 @@ public sealed class NotificationSyncReplicationTests
         Assert.IsType<PairingNotices>(provider.GetRequiredService<IPairingNotices>());
     }
 
-    private sealed class Snapshots : INotificationSnapshots
+    private static NotificationSnapshot Alert(Guid id) =>
+        new(
+            id,
+            Owner,
+            new NotificationSource("mcp", id.ToString("D")),
+            Subject: null,
+            NotificationKind.Alert,
+            NotificationSeverity.Info,
+            "Build finished",
+            "All green.",
+            "Nothing to do.",
+            AnswerSpec: null,
+            DeepLink: null,
+            IsPrivate: false,
+            CreatedAt: Noon,
+            State: NotificationState.Open,
+            SettledAt: null,
+            CloseReason: null,
+            Answer: null);
+
+    private sealed class Snapshots(params NotificationSnapshot[] held) : INotificationSnapshots
     {
         public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<NotificationSnapshot>>([]);
+            Task.FromResult<IReadOnlyList<NotificationSnapshot>>(held);
 
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<NotificationSnapshot?>(null);
+            Task.FromResult(held.FirstOrDefault(snapshot => snapshot.Id == notificationId));
+    }
+
+    /// <summary>Answers an alias per id it is handed, and records what it was handed.</summary>
+    private sealed class Repositories(IReadOnlyDictionary<Guid, string?> aliases) : INotificationRepositorySource
+    {
+        public List<Guid> Handed { get; } = [];
+
+        public Task<IReadOnlyDictionary<Guid, string?>> ResolveAsync(IReadOnlyList<NotificationSnapshot> notifications, CancellationToken cancellationToken = default)
+        {
+            Handed.AddRange(notifications.Select(notification => notification.Id));
+            return Task.FromResult<IReadOnlyDictionary<Guid, string?>>(
+                notifications.Where(notification => aliases.ContainsKey(notification.Id)).ToDictionary(notification => notification.Id, notification => aliases[notification.Id]));
+        }
     }
 
     private sealed class Replies : INotificationReplies

@@ -21,6 +21,9 @@
        Sync/ proves the Notifications mapping writes them unchanged. -->
   <ItemGroup>
     <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <!-- The short-name and subst spellings Sync/NotificationScreenshotOwnerTests reads a stored
+         screenshot through. -->
+    <Compile Include="..\Shared\PathSpellings.cs" Link="Shared\PathSpellings.cs" />
     <None Include="..\Backlog.Modules.Sync.Adapters.UnitTests\Wire\Fixtures\notification-*.json" Link="Wire\Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Tests;
@@ -136,7 +137,7 @@ public sealed class NotificationWireTests
 
         Assert.Equal(NotificationImage.AttachmentScheme, NotificationAttachments.Scheme);
         Assert.Equal(NotificationText.MaxBodyBytes, NotificationAttachments.BodyBytes);
-        Assert.Equal(NotificationsFeatures.Notifications, NotificationPayloadJson.FeatureKey);
+        Assert.Equal(NotificationsFeatures.Notifications, NotificationExchange.FeatureKey);
         foreach (var name in new[] { "board.png", "a]b.png", "line\nbreak.png", "cr\rlf.png", null })
         {
             Assert.Equal(NotificationImage.AltText(name), NotificationAttachments.AltText(name));
