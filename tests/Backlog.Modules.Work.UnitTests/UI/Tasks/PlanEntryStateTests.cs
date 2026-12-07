@@ -176,6 +176,20 @@ public sealed class PlanEntryStateTests
     }
 
     [Theory]
+    [InlineData(PlanEntryQueueState.Waiting, "draft")]
+    [InlineData(PlanEntryQueueState.Ready, "ready")]
+    [InlineData(PlanEntryQueueState.QueuedWithPlan, "ready")]
+    [InlineData(PlanEntryQueueState.InPlanSession, "inprogress")]
+    [InlineData(PlanEntryQueueState.HeldForYou, "blocked")]
+    [InlineData(PlanEntryQueueState.LeftForYou, "draft")]
+    [InlineData(PlanEntryQueueState.Landed, "done")]
+    [InlineData(PlanEntryQueueState.Done, "done")]
+    public void Each_state_wears_the_list_status_pill_colour_it_maps_to(PlanEntryQueueState state, string slug)
+    {
+        Assert.Equal(slug, new PlanEntryState(state).StatusSlug);
+    }
+
+    [Theory]
     [InlineData(PlanEntryQueueState.InPlanSession, "Implement", "In plan session · Implement")]
     [InlineData(PlanEntryQueueState.InPlanSession, null, "In plan session")]
     [InlineData(PlanEntryQueueState.QueuedWithPlan, null, "Queued with plan")]

@@ -128,7 +128,8 @@ The sortable list SHALL let every item be moved without a pointer.
 
 A design requirement is proved `e2e`: the rendered component driven by
 keyboard or pointer, or compared by a visual test. A requirement with no
-scenario, or whose `tests` reach no `e2e`, is reported as a coverage warning.
+scenario is reported as a warning; one with no `tests`, or whose `tests` reach
+no `e2e`, as a warning below `policy["testing.level"]` 2 and an error from 2.
 A requirement that no longer holds is removed by a change's `REMOVED` delta.
 Guidance a component cannot break on its own — a principle, a rationale, a
 comparison — stays prose in the component chapter.

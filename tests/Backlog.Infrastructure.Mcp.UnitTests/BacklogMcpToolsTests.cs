@@ -419,9 +419,9 @@ public class BacklogMcpToolsTests
         // not: record_prompt appends, and update_stage counts every transition to
         // done — a stage re-run after requested changes has to read as a second
         // pass rather than a retry of the first. delete_goal is not either: a
-        // second delete is refused as work.goal_not_found. get_answer writes too —
-        // it records that the asking hook is still waiting — and a repeated poll records
-        // the same fact again, so it is safe to repeat.
+        // second delete is refused as work.goal_not_found. get_answer is still marked a
+        // write, from when a poll recorded that the asking hook was waiting; it now only
+        // reads, so it is safe to repeat.
         string[] repeatable =
         [
             DevbookTools.ResolveAnnotation,

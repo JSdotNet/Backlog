@@ -17,9 +17,10 @@ namespace Backlog.Modules.Sessions;
 /// local ADR 0041): it registers the questions a session asks as
 /// <see cref="WaitingQuestion"/>s, picks each one's route from the person's
 /// <see cref="IPresence"/>, publishes it through <see cref="INotifications"/> — at once
-/// when the person is away, once the notify delay passes otherwise — and routes the
-/// accepted answers back: to the dialog's hook while it is still waiting, or into a
-/// delivery for the Manager.
+/// when the person is away, once the notify delay passes otherwise — and turns every
+/// answer accepted in Backlog into a delivery for the Manager. The question shows in the
+/// session as well, so an answer given there first withdraws a delivery not yet sent
+/// (local ADR 0041 §3, amended 2026-12-07).
 /// <para>
 /// The relay keeps no question store of its own beyond the waiting question: the
 /// notification, its replies and which reply became the answer stay Notifications'.
@@ -28,7 +29,7 @@ namespace Backlog.Modules.Sessions;
 public sealed partial class QuestionRelay : IQuestionRelay
 {
     /// <summary>
-    /// An answer reaches the hook or a delivery only when the device it came from is one of
+    /// An answer becomes a delivery only when the device it came from is one of
     /// the owner's paired devices now
     /// (<c>.devbook/domain/sessions/domain.invariants.md#question-relay</c>, local ADR 0079):
     /// asked of the device's standing in <see cref="HandleAnswerAsync"/>. A revoked or
@@ -75,7 +76,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
     /// the middle of a publish. Null, a session it does not hold, or a reading slower than
     /// <see cref="SessionLookupLimit"/> leaves the title naming no place.</param>
     /// <param name="devices">Whether the device an answer came from is paired now, asked before
-    /// the answer reaches the hook or the Manager. Null, or a factory answering null, takes every
+    /// the answer becomes a delivery. Null, or a factory answering null, takes every
     /// answer — a host with no sync client receives none from another device. The notification
     /// exchange already rejects a reply from a device not paired before it is accepted, so this
     /// is the second line: it still catches an answer accepted before a revocation and replayed
@@ -162,44 +163,26 @@ public sealed partial class QuestionRelay : IQuestionRelay
         _store.GetAsync(id, cancellationToken);
 
     /// <summary>
-    /// Records that the dialog's hook asked for the answer now, so an answer that arrives
-    /// within <see cref="WaitingQuestions.HookPollWindow"/> goes to it rather than into a
-    /// delivery. Answers the question as it now stands, or null for an unknown id.
-    /// </summary>
-    public async Task<WaitingQuestion?> RecordPollAsync(Guid id, CancellationToken cancellationToken = default)
-    {
-        var now = Now;
-        var outcome = await _store.ChangeAsync(
-            id,
-            question => question.IsOpen
-                ? WaitingQuestionOutcome.Done(WaitingQuestions.Polled(question, now))
-                : WaitingQuestionOutcome.Refused(question, "The question is no longer open."),
-            cancellationToken).ConfigureAwait(false);
-
-        return outcome.Question;
-    }
-
-    /// <summary>
-    /// Records the hook's poll (<see cref="RecordPollAsync"/>), then holds until the question
-    /// is answered or closed, or <paramref name="wait"/> passes, by awaiting the completion
-    /// source an answer or a close completes — never a loop. Answers the question as it then
-    /// stands, or null for an unknown id.
+    /// Holds until the question is answered or closed, or <paramref name="wait"/> passes, by
+    /// awaiting the completion source an answer or a close completes — never a loop. Answers
+    /// the question as it then stands, or null for an unknown id. Reading it records nothing:
+    /// the answer reaches the session as a delivery whoever waits.
     /// </summary>
     public async Task<WaitingQuestion?> WaitAsync(Guid id, TimeSpan wait, CancellationToken cancellationToken = default)
     {
-        if (wait <= TimeSpan.Zero) return await RecordPollAsync(id, cancellationToken).ConfigureAwait(false);
+        if (wait <= TimeSpan.Zero) return await _store.GetAsync(id, cancellationToken).ConfigureAwait(false);
 
         // Taken before the state is read, so an answer that lands in between completes it.
         var ended = _ended.GetOrAdd(id, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously));
 
-        var polled = await RecordPollAsync(id, cancellationToken).ConfigureAwait(false);
+        var held = await _store.GetAsync(id, cancellationToken).ConfigureAwait(false);
 
-        if (polled is null || !polled.IsOpen)
+        if (held is null || !held.IsOpen)
         {
-            if (polled is null) _ended.TryRemove(new KeyValuePair<Guid, TaskCompletionSource>(id, ended));
+            if (held is null) _ended.TryRemove(new KeyValuePair<Guid, TaskCompletionSource>(id, ended));
             else Release(id);
 
-            return polled;
+            return held;
         }
 
         try
@@ -219,6 +202,12 @@ public sealed partial class QuestionRelay : IQuestionRelay
     /// <paramref name="answers"/>, one per question; timed out; or session ended — and closes
     /// each of its notifications through <see cref="INotifications.CloseAsync"/>, with the
     /// answer given in the session as the reason so every viewer shows where it was answered.
+    /// <para>
+    /// On a question Backlog answered first whose delivery is not yet sent, an answer in the
+    /// session or the session ending withdraws the delivery and answers the question, still
+    /// Answered with Backlog's answers. Its notifications are already answered, so none is
+    /// closed.
+    /// </para>
     /// </summary>
     public async Task<Result<WaitingQuestion>> CloseAsync(
         Guid id,
@@ -227,9 +216,14 @@ public sealed partial class QuestionRelay : IQuestionRelay
         CancellationToken cancellationToken = default)
     {
         var now = Now;
+        var withdrawal = false;
         var outcome = await _store.ChangeAsync(
             id,
-            question => WaitingQuestions.Close(question, reason, answers, now),
+            question =>
+            {
+                withdrawal = question.State == WaitingQuestionState.Answered;
+                return WaitingQuestions.Close(question, reason, answers, now);
+            },
             cancellationToken).ConfigureAwait(false);
 
         if (outcome.Question is null)
@@ -244,23 +238,31 @@ public sealed partial class QuestionRelay : IQuestionRelay
 
         Release(id);
 
+        if (withdrawal)
+        {
+            DeliveryWithdrawn(_logger, id, WaitingQuestions.Spelling(reason));
+            return outcome.Question;
+        }
+
         await CloseNotificationsAsync(outcome.Question, cancellationToken).ConfigureAwait(false);
 
         return outcome.Question;
     }
 
     /// <summary>Closes every open question <paramref name="sessionId"/> holds as session
-    /// ended, and answers how many it closed.</summary>
+    /// ended, and withdraws every delivery of its answered questions not yet sent, so an
+    /// ended session is never sent an answer. Answers how many open questions it closed.</summary>
     public async Task<int> CloseForSessionAsync(string sessionId, CancellationToken cancellationToken = default)
     {
         var closed = 0;
 
-        foreach (var question in await _store.ListAsync(openOnly: true, cancellationToken).ConfigureAwait(false))
+        foreach (var question in await _store.ListAsync(openOnly: false, cancellationToken).ConfigureAwait(false))
         {
             if (!string.Equals(question.SessionId, sessionId, StringComparison.Ordinal)) continue;
+            if (!question.IsOpen && !question.HasUnsentDelivery) continue;
 
             var result = await CloseAsync(question.Id, WaitingQuestionCloseReason.SessionEnded, null, cancellationToken).ConfigureAwait(false);
-            if (result is Ok<WaitingQuestion>) closed++;
+            if (result is Ok<WaitingQuestion> { Value.State: WaitingQuestionState.Closed }) closed++;
         }
 
         return closed;
@@ -327,8 +329,8 @@ public sealed partial class QuestionRelay : IQuestionRelay
                 $"Waiting question {id:D} is still being published; its answer is replayed once it is.");
         }
 
-        // An answer steers the agent, so only one from a device paired now reaches the hook or
-        // the Manager (ADR 0058, Phase 2). A device that cannot be checked throws, and the
+        // An answer steers the agent, so only one from a device paired now becomes a delivery
+        // (ADR 0058, Phase 2). A device that cannot be checked throws, and the
         // answer is replayed on the next start rather than taken unchecked.
         // Only for an answer the question would take, so a stray reply is never audited.
         if (held is { IsOpen: true }
@@ -360,9 +362,7 @@ public sealed partial class QuestionRelay : IQuestionRelay
         if (outcome.Question.State == WaitingQuestionState.Answered)
         {
             Release(id);
-
-            if (outcome.Question.Delivery is null) AnsweredForHook(_logger, id);
-            else AnsweredAsDelivery(_logger, id);
+            AnsweredAsDelivery(_logger, id);
         }
 
         return true;
@@ -774,8 +774,8 @@ public sealed partial class QuestionRelay : IQuestionRelay
     [LoggerMessage(Level = LogLevel.Debug, Message = "The answer to waiting question {Question} changed nothing: {Reason}")]
     private static partial void AnswerChangedNothing(ILogger logger, Guid question, string? reason);
 
-    [LoggerMessage(Level = LogLevel.Debug, Message = "Waiting question {Question} is answered; its hook takes the answer.")]
-    private static partial void AnsweredForHook(ILogger logger, Guid question);
+    [LoggerMessage(Level = LogLevel.Debug, Message = "The undelivered answer to waiting question {Question} was withdrawn: {Reason}.")]
+    private static partial void DeliveryWithdrawn(ILogger logger, Guid question, string reason);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Waiting question {Question} is answered; its answer waits as a delivery.")]
     private static partial void AnsweredAsDelivery(ILogger logger, Guid question);

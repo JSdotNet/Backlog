@@ -315,13 +315,23 @@ public static class LoopSessionView
         foreach (var request in taken.Concat(SessionRequests.Waiting(held, now)))
         {
             var state = request.StateAt(now);
-            var (what, title) = request.Kind == SessionRequestKind.Plan
-                ? ($"+{SessionTitles.Bare(request.PlanTag ?? string.Empty)}", $"Plan +{SessionTitles.Bare(request.PlanTag ?? string.Empty)} in {request.Repository}")
-                : ($"Entry {Short(request.EntryId)}", $"Entry {request.EntryId} in {request.Repository}");
+            var (what, title) = request.Kind switch
+            {
+                SessionRequestKind.Plan =>
+                    ($"+{SessionTitles.Bare(request.PlanTag ?? string.Empty)}", $"Plan +{SessionTitles.Bare(request.PlanTag ?? string.Empty)} in {request.Repository}"),
+                SessionRequestKind.Ship when request.Ship is { } ship =>
+                    ($"{ship.Block} #{ship.PullRequest}", $"{ship.Block} on {request.Repository}#{ship.PullRequest} at {Short(ship.Head)}"),
+                _ => ($"Entry {Short(request.EntryId)}", $"Entry {request.EntryId} in {request.Repository}"),
+            };
 
             items.Add(new LoopWorkItem(
                 what,
-                request.Kind == SessionRequestKind.Plan ? "plan" : "entry",
+                request.Kind switch
+                {
+                    SessionRequestKind.Plan => "plan",
+                    SessionRequestKind.Ship => "ship",
+                    _ => "entry",
+                },
                 state.ToString(),
                 state switch
                 {
@@ -352,6 +362,8 @@ public static class LoopSessionView
     }
 
     private static string Short(Guid? id) => id is { } value ? value.ToString("N")[..8] : "—";
+
+    private static string Short(string head) => head.Length > 7 ? head[..7] : head;
 
     private static string? Percent(double? value) =>
         value is { } percent ? $"{Math.Round(percent).ToString(CultureInfo.InvariantCulture)}%" : null;

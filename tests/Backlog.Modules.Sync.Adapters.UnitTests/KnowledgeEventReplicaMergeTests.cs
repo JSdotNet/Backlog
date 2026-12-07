@@ -7,6 +7,8 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Logging;
 
+using EventsAreaReplicaDto = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventsAreaReplicaDto;
+
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
@@ -33,8 +35,8 @@ public sealed class KnowledgeEventReplicaMergeTests
     {
         var sent = KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid());
 
-        var change = KnowledgeEventDocuments.ToChange(sent);
-        var read = KnowledgeEventDocuments.ReadEvent(change);
+        var change = EventDocuments.ToChange(sent);
+        var read = EventDocuments.ReadEvent(change);
 
         Assert.Equal(KnowledgeEventKinds.KnowledgeEvent, change.Kind);
         Assert.Equal(sent.Id, change.Id);
@@ -56,9 +58,9 @@ public sealed class KnowledgeEventReplicaMergeTests
         Assert.Equal(sent.Tasks, read.Tasks);
         Assert.False(read.Removed);
 
-        var tombstone = KnowledgeEventDocuments.ToChange(sent with { Removed = true });
+        var tombstone = EventDocuments.ToChange(sent with { Removed = true });
         Assert.True(tombstone.Document.GetProperty("removed").GetBoolean());
-        Assert.True(KnowledgeEventDocuments.ReadEvent(tombstone)!.Removed);
+        Assert.True(EventDocuments.ReadEvent(tombstone)!.Removed);
     }
 
     [Fact]
@@ -66,11 +68,11 @@ public sealed class KnowledgeEventReplicaMergeTests
     {
         var sent = KnowledgeEventCopies.Series("Techorama", Noon);
 
-        var change = KnowledgeEventDocuments.ToChange(sent);
+        var change = EventDocuments.ToChange(sent);
 
         Assert.Equal(KnowledgeEventKinds.EventSeries, change.Kind);
-        Assert.Equal(sent, KnowledgeEventDocuments.ReadSeries(change));
-        Assert.Null(KnowledgeEventDocuments.ReadEvent(change));
+        Assert.Equal(sent, EventDocuments.ReadSeries(change));
+        Assert.Null(EventDocuments.ReadEvent(change));
     }
 
     /// <summary>The envelope's stamp is the one the replica compared, so it is the one the copy
@@ -78,9 +80,9 @@ public sealed class KnowledgeEventReplicaMergeTests
     [Fact]
     public void The_envelopes_stamp_is_the_one_a_read_copy_carries()
     {
-        var change = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("dotNET Friday", Noon)) with { UpdatedAt = Noon.AddMinutes(3) };
+        var change = EventDocuments.ToChange(KnowledgeEventCopies.Event("dotNET Friday", Noon)) with { UpdatedAt = Noon.AddMinutes(3) };
 
-        Assert.Equal(Noon.AddMinutes(3), KnowledgeEventDocuments.ReadEvent(change)!.UpdatedAt);
+        Assert.Equal(Noon.AddMinutes(3), EventDocuments.ReadEvent(change)!.UpdatedAt);
     }
 
     public static TheoryData<string> Unreadable() =>
@@ -102,7 +104,7 @@ public sealed class KnowledgeEventReplicaMergeTests
             Noon,
             JsonElement.Parse(json.Replace("IDENTITY", id.ToString(), StringComparison.Ordinal)).Clone());
 
-        Assert.Null(KnowledgeEventDocuments.ReadEvent(change));
+        Assert.Null(EventDocuments.ReadEvent(change));
     }
 
     /// <summary>A document from an older build that left its lists out reads with none.</summary>
@@ -116,7 +118,7 @@ public sealed class KnowledgeEventReplicaMergeTests
             Noon,
             JsonElement.Parse($$"""{"id":"{{id}}","title":"A meetup","state":"spotted"}""").Clone());
 
-        var read = KnowledgeEventDocuments.ReadEvent(change);
+        var read = EventDocuments.ReadEvent(change);
 
         Assert.NotNull(read);
         Assert.Empty(read.Notes);
@@ -130,8 +132,8 @@ public sealed class KnowledgeEventReplicaMergeTests
     public void The_later_record_wins_by_the_replicas_stamp_then_the_writers_then_the_device()
     {
         var id = Guid.NewGuid();
-        var early = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("Early", Noon, id));
-        var late = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("Late", Noon.AddMinutes(1), id));
+        var early = EventDocuments.ToChange(KnowledgeEventCopies.Event("Early", Noon, id));
+        var late = EventDocuments.ToChange(KnowledgeEventCopies.Event("Late", Noon.AddMinutes(1), id));
 
         Assert.True(KnowledgeEventReplicaMerge.Wins(Record(early, 2), Record(late, 1)));
         Assert.True(KnowledgeEventReplicaMerge.Wins(Record(late, 1), Record(early, 1)));
@@ -143,12 +145,12 @@ public sealed class KnowledgeEventReplicaMergeTests
     public async Task A_page_is_reduced_to_one_winner_per_id_and_each_kind_goes_to_its_own_door()
     {
         var replication = new InMemoryKnowledgeEventReplication();
-        var merge = new KnowledgeEventReplicaMerge(replication);
+        var merge = new KnowledgeEventReplicaMerge(EventPorts.Over(replication));
 
         var id = Guid.NewGuid();
-        var first = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("First", Noon, id));
-        var second = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("Second", Noon.AddMinutes(1), id));
-        var series = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Series("Techorama", Noon));
+        var first = EventDocuments.ToChange(KnowledgeEventCopies.Event("First", Noon, id));
+        var second = EventDocuments.ToChange(KnowledgeEventCopies.Event("Second", Noon.AddMinutes(1), id));
+        var series = EventDocuments.ToChange(KnowledgeEventCopies.Series("Techorama", Noon));
 
         var outcome = await merge.ApplyAsync([Record(second, 2), Record(first, 1), Record(series, 3)], Cancellation);
 
@@ -163,15 +165,15 @@ public sealed class KnowledgeEventReplicaMergeTests
     {
         var replication = new InMemoryKnowledgeEventReplication();
         var log = new CapturingLogger<KnowledgeEventReplicaMerge>();
-        var merge = new KnowledgeEventReplicaMerge(replication, log);
+        var merge = new KnowledgeEventReplicaMerge(EventPorts.Over(replication), log);
 
         var foreign = new KnowledgeEventChange(
             Guid.NewGuid(),
             KnowledgeEventKinds.KnowledgeEvent,
             Noon,
             JsonElement.Parse("""{"title":"No id"}""").Clone());
-        var blank = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event(" ", Noon));
-        var kept = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("Kept", Noon));
+        var blank = EventDocuments.ToChange(KnowledgeEventCopies.Event(" ", Noon));
+        var kept = EventDocuments.ToChange(KnowledgeEventCopies.Event("Kept", Noon));
 
         var outcome = await merge.ApplyAsync([Record(foreign, 1), Record(blank, 2), Record(kept, 3)], Cancellation);
 
@@ -188,9 +190,9 @@ public sealed class KnowledgeEventReplicaMergeTests
     {
         var replication = new InMemoryKnowledgeEventReplication();
         var log = new CapturingLogger<KnowledgeEventReplicaMerge>();
-        var merge = new KnowledgeEventReplicaMerge(replication, log);
+        var merge = new KnowledgeEventReplicaMerge(EventPorts.Over(replication), log);
 
-        var off = KnowledgeEventDocuments.ToChange(new EventsAreaReplicaDto(EventsAreaReplicaDto.WellKnownId, false, Noon));
+        var off = EventDocuments.ToChange(new EventsAreaReplicaDto(EventsAreaReplicaDto.WellKnownId, false, Noon));
 
         var outcome = await merge.ApplyAsync([Record(off, 1)], Cancellation);
 
@@ -204,14 +206,14 @@ public sealed class KnowledgeEventReplicaMergeTests
     {
         var sent = new EventsAreaReplicaDto(EventsAreaReplicaDto.WellKnownId, false, Noon);
 
-        var change = KnowledgeEventDocuments.ToChange(sent);
+        var change = EventDocuments.ToChange(sent);
 
         Assert.Equal(KnowledgeEventKinds.EventsArea, change.Kind);
         Assert.Null(KnowledgeEventRecordLimits.WhyRefused(change));
-        Assert.Equal(sent, KnowledgeEventDocuments.ReadArea(change));
-        Assert.Null(KnowledgeEventDocuments.ReadEvent(change));
-        Assert.Null(KnowledgeEventDocuments.ReadArea(change with { Id = Guid.NewGuid() }));
-        Assert.Null(KnowledgeEventDocuments.ReadArea(change with
+        Assert.Equal(sent, EventDocuments.ReadArea(change));
+        Assert.Null(EventDocuments.ReadEvent(change));
+        Assert.Null(EventDocuments.ReadArea(change with { Id = Guid.NewGuid() }));
+        Assert.Null(EventDocuments.ReadArea(change with
         {
             Document = JsonElement.Parse("""{"id":"e7e47a5e-0000-4000-8000-0000000000a1"}""").Clone(),
         }));

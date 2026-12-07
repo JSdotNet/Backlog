@@ -26,6 +26,9 @@
     <!-- Only the mobile UI: these tests drive the screen, and the MAUI head and
          the browser harness are the two hosts it has to run in unchanged. -->
     <ProjectReference Include="..\..\src\App\Backlog.Mobile.UI\Backlog.Mobile.UI.csproj" />
+    <!-- The owner's half of the notification exchange (local ADR 0078): the scripted feed
+         writes each notification the way an owner desktop pushes it (NotificationPayloads). -->
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
   </ItemGroup>
 
   <!-- bUnit's default wait for this process, set before any test runs; the file

@@ -8,6 +8,10 @@
 //   node .devbook/_tools/devbook-meta/build.mjs --write   # check, and write the derived _meta/ artifacts
 //   node .devbook/_tools/devbook-meta/build.mjs --scope tech     # .tech and .devbook/tech spell the same scope
 //   node .devbook/_tools/devbook-meta/build.mjs --root ../other-repo
+//   node .devbook/_tools/devbook-meta/build.mjs --check --results <manifest.json>
+//                                                         # also join the chapters' tests with one
+//                                                         # run's evidence manifest; writes trace.md
+//                                                         # and trace.json beside the manifest
 //
 // Checking is this tool's own job and the default. Writing is opt-in, for a
 // reader outside the marketplace that wants the documents on disk; nothing in
@@ -51,6 +55,7 @@ import { buildOutlineDocument, outlinePathFor } from "./outline.mjs";
 import { buildNamingDocument, namingPathFor } from "./naming.mjs";
 import { buildScenariosDocument, scenariosPathFor } from "./scenarios-index.mjs";
 import { templateProblems } from "./demo-template.mjs";
+import { writeTrace } from "./trace.mjs";
 
 const args = process.argv.slice(2);
 const printMode = args.includes("--print");
@@ -178,6 +183,23 @@ for (const scope of scopes) {
 for (const problem of await templateProblems(REPO_ROOT, folders)) {
     log(`  [${problem.severity}] ${problem.message}`);
     if (problem.severity === "error") errorCount++;
+}
+
+// The trace table: the chapters' `tests` joined with one run's evidence
+// manifest. It reads the whole graph whatever --scope says, since a run's
+// claims cross folders.
+const resultsFile = optionValue("--results");
+if (args.includes("--results") && !resultsFile) {
+    console.error("--results needs the path of an evidence manifest.");
+    process.exit(2);
+}
+if (resultsFile) {
+    const trace = await writeTrace(REPO_ROOT, graph, resultsFile);
+    if (trace.written.length) log(`wrote   ${trace.written.join(", ")}  ${String(trace.rows).padStart(4)} rows`);
+    for (const problem of trace.problems) {
+        log(`  [${problem.severity}] ${problem.message}`);
+        if (problem.severity === "error") errorCount++;
+    }
 }
 
 if (printMode) process.stdout.write(`${JSON.stringify(printed, null, 2)}\n`);

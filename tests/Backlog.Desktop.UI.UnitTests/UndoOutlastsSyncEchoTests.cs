@@ -10,6 +10,7 @@ using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.Features.ArchiveItem;
@@ -287,20 +288,24 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
             _provider = services.BuildServiceProvider();
 
             var tasks = new RootedSqliteTaskRepository(() => root);
-            var notes = _provider.GetRequiredService<IInboxNoteReplication>();
+            // The Inbox's answer to the exchange, over the module's own three ports, as
+            // AddInboxSync composes it (local ADR 0078).
+            var notes = new NoteReplication(
+                _provider.GetRequiredService<IInboxIntake>(),
+                _provider.GetRequiredService<IInboxNoteReplication>(),
+                _provider.GetRequiredService<IInboxCaptureOutbox>());
             var deviceId = Guid.NewGuid();
 
             _state = new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json"));
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(tasks), _provider.GetRequiredService<IInboxIntake>(), notes: notes),
+                new TaskFeedMerge(new TaskReplication(tasks), notes),
                 new TaskReplication(tasks),
                 _state,
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
                 clock,
-                _provider.GetRequiredService<IInboxCaptureOutbox>(),
-                notes: notes);
+                notes);
         }
 
         public Task<InboxItem?> ItemAsync(Guid id) => _inbox.GetAsync(id, Cancellation);

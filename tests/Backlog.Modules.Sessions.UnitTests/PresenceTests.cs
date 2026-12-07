@@ -185,24 +185,21 @@ public sealed class PresenceTests
     // --- The settings ---------------------------------------------------------------------
 
     [Fact]
-    public void The_defaults_are_ten_minutes_fifteen_minutes_and_eight_hours()
+    public void The_defaults_are_ten_minutes_and_fifteen_minutes()
     {
         Assert.Equal(TimeSpan.FromMinutes(10), PresenceSettings.Default.AwayAfter);
         Assert.Equal(TimeSpan.FromMinutes(15), PresenceSettings.Default.NotifyAfter);
-        Assert.Equal(TimeSpan.FromHours(8), PresenceSettings.Default.DialogWait);
         Assert.Null(PresenceSettings.Default.Problem());
     }
 
     [Theory]
-    [InlineData(0, 15, 8, "Away after")]
-    [InlineData(10, 0, 8, "Notify after")]
-    [InlineData(10, 15, 0, "Dialog wait")]
-    [InlineData(10, 15, 25, "Dialog wait")]
-    [InlineData(481, 15, 8, "Away after")]
-    public void Settings_out_of_range_are_refused_with_the_setting_named(int awayMinutes, int notifyMinutes, int waitHours, string named)
+    [InlineData(0, 15, "Away after")]
+    [InlineData(10, 0, "Notify after")]
+    [InlineData(10, 481, "Notify after")]
+    [InlineData(481, 15, "Away after")]
+    public void Settings_out_of_range_are_refused_with_the_setting_named(int awayMinutes, int notifyMinutes, string named)
     {
-        var settings = new PresenceSettings(
-            TimeSpan.FromMinutes(awayMinutes), TimeSpan.FromMinutes(notifyMinutes), TimeSpan.FromHours(waitHours));
+        var settings = new PresenceSettings(TimeSpan.FromMinutes(awayMinutes), TimeSpan.FromMinutes(notifyMinutes));
 
         Assert.StartsWith(named, settings.Problem());
     }

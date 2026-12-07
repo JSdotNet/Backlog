@@ -157,6 +157,7 @@ sync.MapTaskSyncEndpoints();
 sync.MapSessionSyncEndpoints();
 sync.MapAnnotationSyncEndpoints();
 sync.MapDevbookSubjectSyncEndpoints();
+sync.MapFactoryConfigurationSyncEndpoints();
 sync.MapKnowledgeEventSyncEndpoints();
 sync.MapNotificationSyncEndpoints();
 sync.MapAttachmentSyncEndpoints();

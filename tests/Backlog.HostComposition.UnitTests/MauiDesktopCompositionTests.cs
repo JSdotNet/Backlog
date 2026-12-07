@@ -16,6 +16,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
@@ -119,6 +120,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Sync.Adapters.Sessions.SessionSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Annotations.AnnotationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),
@@ -306,6 +308,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>());
         Assert.NotNull(first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
+        Assert.IsType<ShellFactoryViewPreferences>(first.ServiceProvider.GetRequiredService<Backlog.Modules.Factory.UI.IFactoryViewPreferences>());
 
         Assert.IsType<DpapiDeviceCredentialStore>(provider.GetRequiredService<IDeviceCredentialStore>());
         Assert.IsType<CngDeviceKeyStore>(provider.GetRequiredService<IDeviceKeyStore>());
@@ -533,8 +536,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         var spotted = await provider.GetRequiredService<Backlog.Modules.Events.Abstractions.IKnowledgeEvents>()
             .SpotAsync(new Backlog.Modules.Events.Abstractions.SpotKnowledgeEventDto("Techorama 2026", null, null, null, null, null, null), ct);
         var noteId = Guid.NewGuid();
-        var change = EventAttachmentReplicaDocuments.ToChange(
-            new Backlog.Modules.Events.Abstractions.DataTransferObjects.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Domain.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
+        var change = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
+            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Domain.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
             new DateTimeOffset(2026, 10, 27, 9, 40, 0, TimeSpan.Zero));
         var record = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
 
@@ -644,7 +647,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     /// Repositories' adapters over the one settings store, and the devbook database
     /// refresher the Brain watches through, which must be the very refresher the
     /// Devbook panes rebuild with. The sync client takes the replication port as
-    /// optional, so a head that dropped <c>AddGitHubSettingsReplication()</c> would
+    /// optional, so a head that dropped <c>AddRepositoriesSync()</c> would
     /// build, start and quietly stop carrying the registry between devices; and a
     /// second refresher would watch the Brain with nobody reading what it built.
     /// </summary>

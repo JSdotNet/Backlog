@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The suite of the Factory's adapters (local ADR 0081 §1): the file store over a temporary
+    folder (FileSystem/) and its half of the factory configuration exchange (Sync/).
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- FakeTimeProvider, for the use case run over the real store. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The queue a parked run's resume request (Gates/) and a ship request (Sessions/) join. -->
+    <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
+  </ItemGroup>
+
+</Project>

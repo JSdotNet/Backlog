@@ -29,6 +29,13 @@
     <Compile Include="..\Shared\TestDoubles\RecordingTaskItems.cs" Link="Shared\TestDoubles\RecordingTaskItems.cs" />
   </ItemGroup>
 
+  <!-- Wire/Fixtures: the note documents the task feed carried before the note mapping moved
+       here from Sync's adapters (local ADR 0078), read through the shared WireFixture. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Backlog.Infrastructure.Mcp" />
     <Using Include="Backlog.Modules.Inbox.Adapters.Mcp" />

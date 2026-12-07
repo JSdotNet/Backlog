@@ -895,12 +895,16 @@ the list stays one list.
 
 The main column holds that plan alone: the other plans are reached on the rail.
 
-Each task row in a plan carries the check-off box a task without a plan carries:
-ticking it finishes the entry, unticking a Done entry reopens it, and pressing it
-does not open the entry. Its state reads as coloured text, except Done, which is a
-filled green badge in the settled tone. The row ends in its latest pull request,
-merged or open, with a `+n` for the others, as the pull request links on any list
-row; the plan's own heading and rail row show none.
+Each task row in a plan is drawn as a row without a plan: the same card, and the
+check-off box a task without a plan carries: ticking it finishes the entry,
+unticking a Done entry reopens it, and pressing it does not open the entry. Under
+its title a sub-line holds the type, points and what it comes after, or the
+session's stage. Its state is
+[the list's status pill](requirements.md#requirement-a-task-row-in-a-plan-shows-its-state-as-the-lists-status-pill),
+last on the row. Before it come the latest pull request, merged or open, with a
+`+n` for the others, as the pull request links on any list row, and in a plan
+across repositories the entry's repository pill; the plan's own heading and rail
+row show no pull request. The cards in the waves view are drawn the same way.
 
 **Without plan** [lists the unplanned work](requirements.md#requirement-without-plan-lists-the-unplanned-work);
 a plan entry on [My Day](#my-day) is reached through the header's My Day filter.

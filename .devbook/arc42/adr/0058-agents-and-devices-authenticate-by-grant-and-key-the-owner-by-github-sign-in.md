@@ -251,7 +251,9 @@ The **Backlog delivery** grant holds the Delivery flow preset and `devbook:write
 `mcpServer.grants.manager`, and only the dispatch-sessions Manager uses it. An install
 migrated before then gets both changes once, on its next start. The delivery grant gains
 its two scopes only while it still holds exactly the preset, and loses none. A revoked
-grant is never made or changed again.
+grant is never made or changed again. Local ADR 0081 §4 adds `factory:sequence` to the
+delivery grant the same way: a grant still holding the preset, or the preset with those two
+scopes, gains it once.
 
 The Dev PC `backlog` row carries `${BACKLOG_MCP_HEADERS_HELPER}`, not a token. When the
 row registers, the desktop app fills it with the installed headers helper and `--grant`
@@ -278,6 +280,7 @@ old name a grant, a token or a request still carries reads as its new one.
 | `devbook:write` | `resolve_annotation`, `devbook_post_note`, `devbook_resolve_note`, `devbook_set_state` to `draft` | coding agents |
 | `devbook:decide` | approve, accept, a decided or declined state | never an agent (§7) |
 | `runs:write` | the delivery surface tools, `link_*`, `list_run_usage` | delivery flows |
+| `factory:sequence` | `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` (local ADR 0081 §4) | the Backlog delivery grant alone; never delegated, never on the Unauthenticated row |
 | `notify:ask` | `notify`, `ask`, `get_answer`, `close`; a call with images also needs `runs:write` (ADR 0039 §8) | coding agents, the question hook |
 | `ui:open` | `open_window` and its link tokens | coding agents |
 | `sessions:dispatch` | the session-request and answer-delivery tools, the wait route (ADR 0038, 0041); for the app's own Manager grant alone, also `list_needs_you`, `list_sessions`, `start_session`, and `answer_question` on a session's own question, for a project manager (ADR 0080 §2) | the Manager grant alone, never the delivery grant (§3) |
@@ -592,6 +595,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-04 | §3 and §4: local ADR 0081 §4's `factory:sequence` row is built. The delivery grant gains it once on the next start; it is non-delegable and locked on the Unauthenticated row, since `decide_gate` records a person's answer. | Plan `factory-configuration`, item `sequencer-tools`. |
 | 2026-12-04 | §4: the Manager grant the app makes on start — not a Manager-role grant a person or an agent makes, which `sessions:dispatch` alone would admit — also calls `list_needs_you`, `list_sessions` and `start_session`, and `answer_question` for an open question a Claude session asked about itself (source `sessions`, subject `sessions/session/<id>`), never a delivery run's gate, a pairing or another context's question. A grant token for an app-made grant carries its name as a claim. | Local ADR 0080 §2–§3's project manager queues and answers under the Manager grant until a grant can be bound to one repository. Plan `herdr-ide` entry 24. |
 | 2026-12-03 | §4 and §7: the `herdr:mods` scope and the Herdr mods grant the app makes on start. The grant admits four tools of its own — the needs-you list, answering a question as this desktop, Start session and the dispatch pause — and a fixed list of reads and `devbook_post_note`, nothing wider. | herdr mods read and answer through the listener. Plan `herdr-ide` entry 4. |
 | 2026-12-01 | §4: local ADR 0039 §8's second scope is built. The call filter asks `runs:write` of a `notify` or `ask` call that names images, in any case of the argument's name. | Flow-code run `run-mx3wgfus-z4ahro`. |

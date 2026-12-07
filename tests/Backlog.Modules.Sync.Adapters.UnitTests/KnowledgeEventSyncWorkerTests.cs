@@ -406,7 +406,7 @@ public sealed class KnowledgeEventSyncWorkerTests
         var push = Assert.Single(fixture.Handler.Requests, request => request.Method == HttpMethod.Post);
         var change = Assert.Single(Fixture.Pushed(fixture.Bodies[^1]));
         Assert.Equal((KnowledgeEventKinds.EventsArea, Noon + KnowledgeEventSyncWorker.FirstCycleDelay + TimeSpan.FromMinutes(1)), (change.Kind, change.UpdatedAt));
-        Assert.False(KnowledgeEventDocuments.ReadArea(change)!.On);
+        Assert.False(EventDocuments.ReadArea(change)!.On);
         Assert.Equal(new EventsAreaSwitch(false, change.UpdatedAt, Sent: true), fixture.State.Current.Area);
         Assert.Null(fixture.Worker.LastError);
 
@@ -429,7 +429,7 @@ public sealed class KnowledgeEventSyncWorkerTests
         await withdrawal.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
         var change = Assert.Single(Fixture.Pushed(Assert.Single(fixture.Bodies)));
-        Assert.False(KnowledgeEventDocuments.ReadArea(change)!.On);
+        Assert.False(EventDocuments.ReadArea(change)!.On);
         Assert.True(fixture.State.Current.Area!.Sent);
     }
 
@@ -476,7 +476,7 @@ public sealed class KnowledgeEventSyncWorkerTests
         await first.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
         var change = Assert.Single(Fixture.Pushed(Assert.Single(fixture.Bodies)));
-        Assert.True(KnowledgeEventDocuments.ReadArea(change)!.On);
+        Assert.True(EventDocuments.ReadArea(change)!.On);
         Assert.Equal(Noon, change.UpdatedAt);
         Assert.True(fixture.Worker.LastSummary?.AreaSent);
     }
@@ -545,7 +545,7 @@ public sealed class KnowledgeEventSyncWorkerTests
                 credentials,
                 State,
                 clock,
-                changes: Changes);
+                changes: EventPorts.Over(Changes));
         }
 
         public KnowledgeEventSyncWorker Worker { get; }
@@ -655,8 +655,8 @@ public sealed class KnowledgeEventSyncWorkerTests
 
             return new KnowledgeEventSyncSession(
                 new KnowledgeEventSyncClient(_http),
-                new KnowledgeEventReplicaMerge(replication),
-                replication,
+                new KnowledgeEventReplicaMerge(EventPorts.Over(replication)),
+                EventPorts.Over(replication),
                 State,
                 Credentials,
                 Clock);

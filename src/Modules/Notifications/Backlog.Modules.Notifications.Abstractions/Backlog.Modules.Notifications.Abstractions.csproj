@@ -6,8 +6,13 @@
       INotifications            the one port every context publishes through
       INotificationReplies      where a reply reaches the owner instance
       INotificationCentre       what the owner's screens read and answer through
-      INotificationReplication  what the sync exchange reads off the owner to
-                                carry its notifications to the other devices
+      INotificationSnapshots    what the owner's adapters read the notifications
+                                off to carry them to the other devices (they
+                                answer Sync's INotificationReplication, local
+                                ADR 0078)
+      INotificationRepositorySource
+                                which repository each pushed notification is
+                                about, which the desktop's shell answers
       INotificationAnswerHandler / INotificationSubjectProbe
                                 what a publishing context registers to hear its
                                 answers and to say whether a subject still lives

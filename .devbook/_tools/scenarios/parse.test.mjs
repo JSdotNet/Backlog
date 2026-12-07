@@ -9,6 +9,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+    csharpJourneys,
     dataFolder,
     isScenariosPath,
     labelsOf,
@@ -195,6 +196,32 @@ test("reads a spec's header, its shot() labels, and its part titles", () => {
     assert.deepEqual(specLabels(spec), ["statuses-set-up", "mid-drag"]);
     assert.deepEqual(specParts(spec), ["Statuses are set up", "It's moved"]);
     assert.deepEqual(parseSpecHeader("import x from 'y';\n"), { page: null, signature: null });
+});
+
+test("reads each [Journey] attribute of a C# file, with the Shot() labels of the class it marks", () => {
+    const source = [
+        "// [Journey(\"commented.md#out\", \"00000000\")]",
+        `[Journey("${FILE}#set-up-and-fill-the-backlog", "9C41E2A0")]`,
+        "public sealed class SetUp(AppFixture app) : JourneyPart(app)",
+        "{",
+        '    [Fact(DisplayName = "Statuses are set up")]',
+        '    public async Task A() { await Shot("statuses-set-up"); /* await Shot("in-comment"); */ }',
+        '    // await Shot("commented-out");',
+        "}",
+        `[Collection("e2e"), JourneyAttribute(address: "${FILE}#close-the-sprint", signature: "0a1b2c3d")]`,
+        "public sealed class Close(AppFixture app) : JourneyPart(app)",
+        "{",
+        '    public async Task B() { await Shot( "closed" ); }',
+        "}",
+    ].join("\n");
+    assert.deepEqual(
+        csharpJourneys(source).map(({ page, signature, labels }) => ({ page, signature, labels })),
+        [
+            { page: `${FILE}#set-up-and-fill-the-backlog`, signature: "9c41e2a0", labels: ["statuses-set-up"] },
+            { page: `${FILE}#close-the-sprint`, signature: "0a1b2c3d", labels: ["closed"] },
+        ]
+    );
+    assert.deepEqual(csharpJourneys("public class Plain {}\n"), []);
 });
 
 test("finds the scenarios files under .devbook/domain, their journeys, the old pages, and the specs that name one", async () => {

@@ -1,0 +1,127 @@
+namespace Backlog.Modules.Factory.Sequencing;
+
+/// <summary>Where the Factory keeps the runs it sequences, one record per run id. Its adapter is
+/// a file per run in the Factory's own folder.</summary>
+public interface ISequencerRunStore
+{
+    /// <summary>The run, or null when the Factory sequences no run of that id.</summary>
+    SequencerRun? Find(string runId);
+
+    /// <summary>Writes the run whole, replacing what was kept.</summary>
+    void Save(SequencerRun run);
+
+    /// <summary>Every run the Factory sequences — what the ship flow looks over.</summary>
+    IReadOnlyList<SequencerRun> List();
+
+    /// <summary>Every run the store keeps that is not done — what the parked-run watch reads.</summary>
+    IReadOnlyList<SequencerRun> ListOpen();
+}
+
+/// <summary>The branches a run's worktree points at.</summary>
+/// <param name="TargetBranch">The branch the work merges into — the upstream of the checked-out
+/// branch, without its remote — or null when unknown.</param>
+/// <param name="DefaultBranch">The repository's default branch, or null when unknown.</param>
+public sealed record RunBranches(string? TargetBranch, string? DefaultBranch)
+{
+    /// <summary>Nothing known.</summary>
+    public static RunBranches Unknown { get; } = new(null, null);
+}
+
+/// <summary>What the Factory reads from the worktree a run works in. Every read answers
+/// unknown rather than failing: an unknown fact makes a gate apply.</summary>
+public interface IRunWorkspace
+{
+    /// <summary>The run's target and the repository's default branch.</summary>
+    Task<RunBranches> ReadBranchesAsync(string worktree, CancellationToken cancellationToken = default);
+
+    /// <summary>The repository-relative paths the change touches against
+    /// <paramref name="targetBranch"/> — committed and not, old names and new — or null when
+    /// they cannot be read.</summary>
+    Task<IReadOnlyList<string>?> ReadChangedPathsAsync(string worktree, string? targetBranch, CancellationToken cancellationToken = default);
+
+    /// <summary>The worktree's <c>.devbook/config.json</c> text, or null when it has none.</summary>
+    Task<string?> ReadStackConfigAsync(string worktree, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A person's Personal Validation answer as the run's own record holds it (local ADR 0081 §5):
+/// the question's four answers, or a decision taken at the desktop.
+/// </summary>
+/// <param name="Decision"><c>pending</c>, <c>approved</c> or <c>rejected</c>, or null.</param>
+/// <param name="Note">The words recorded with it.</param>
+/// <param name="DecidedAt">When it was decided, where recorded.</param>
+/// <param name="Choice"><c>approve</c>, <c>approve-follow-up</c>, <c>revise</c> or
+/// <c>reject</c> from the question, or null for a desktop decision.</param>
+/// <param name="FollowUpEntryId">The entry Approve + follow-up filed, or null.</param>
+public sealed record RunApproval(string? Decision, string? Note, DateTimeOffset? DecidedAt, string? Choice, Guid? FollowUpEntryId);
+
+/// <summary>What the Factory reads of a run's own record, kept by the context that keeps runs.</summary>
+/// <param name="Stages">The stage names <c>start_run</c> declared, in order.</param>
+/// <param name="ChangeKind">The change kind the run recorded, or null.</param>
+/// <param name="Approval">The run's Personal Validation answer, or null.</param>
+public sealed record RunRecord(IReadOnlyList<string> Stages, string? ChangeKind, RunApproval? Approval)
+{
+    /// <summary>Every link address the run recorded on its stages, in stage order — among them
+    /// the pull request Create Pull Request opened, which the ship flow watches.</summary>
+    public IReadOnlyList<string> LinkUrls { get; init; } = [];
+}
+
+/// <summary>The run's own record — its stages, its kind and its Personal Validation answer — as
+/// the context that keeps runs answers it.</summary>
+public interface IRunRecords
+{
+    /// <summary>The run's record, or null when the worktree has no such run.</summary>
+    Task<RunRecord?> ReadAsync(string worktree, string runId, CancellationToken cancellationToken = default);
+
+    /// <summary>Records a decision taken in chat on the run, so the Personal Validation question
+    /// the run raised reads as decided.</summary>
+    /// <param name="approval"><c>approved</c> or <c>rejected</c>.</param>
+    Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Moves a Backlog entry along its lifecycle, as the Work context allows.</summary>
+public interface IEntryStatusMover
+{
+    /// <summary>Moves the entry to <paramref name="status"/>. Answers null when it stands there
+    /// now, or the reason it does not.</summary>
+    Task<string?> MoveAsync(Guid entryId, string status, CancellationToken cancellationToken = default);
+}
+
+/// <summary>What the stand-in reviewer is asked to review.</summary>
+public sealed record StandInRequest(
+    string Repository,
+    string Worktree,
+    string RunId,
+    Guid? EntryId,
+    string? TargetBranch,
+    IReadOnlyCollection<string> ChangedPaths);
+
+/// <summary>
+/// The stand-in reviewer's answer (local ADR 0081 §5): a reviewer on another provider than the
+/// builder's, and the draft pull request's checks.
+/// </summary>
+/// <param name="Approved">Whether the reviewer approves the change against the entry, its spec
+/// and its chapters.</param>
+/// <param name="Provider">The reviewer's provider.</param>
+/// <param name="Model">The reviewer's model.</param>
+/// <param name="Note">The reviewer's findings, or null.</param>
+/// <param name="ChecksGreen">Whether the draft's checks are green: false when one failed or
+/// none ran, null while they are still running or cannot be read.</param>
+public sealed record StandInReview(bool Approved, string Provider, string Model, string? Note, bool? ChecksGreen);
+
+/// <summary>The reviewer that stands in for the person at Factory and Dark.</summary>
+public interface IStandInReviewer
+{
+    /// <summary>The review, or null when no reviewer is available — the run then waits, as the
+    /// record's <c>reviewer.ifUnavailable</c> says.</summary>
+    Task<StandInReview?> ReviewAsync(StandInRequest request, CancellationToken cancellationToken = default);
+}
+
+/// <summary>No reviewer: every review answers unavailable, so a run at Factory or Dark waits
+/// for the person at Personal Validation.</summary>
+public sealed class UnavailableStandInReviewer : IStandInReviewer
+{
+    /// <inheritdoc />
+    public Task<StandInReview?> ReviewAsync(StandInRequest request, CancellationToken cancellationToken = default) =>
+        Task.FromResult<StandInReview?>(null);
+}

@@ -9,8 +9,8 @@
     from then on, so an answer given on the phone moves the list while the page is open. Clear test
     closes the test through INotifications, the way any publisher closes what it raised.
 
-    The second card holds the question relay's three timings (local ADR 0041): away after, notify
-    after and dialog wait, through INotificationTimingSettings, which the desktop answers over its
+    The second card holds the question relay's two timings (local ADR 0041): away after and notify
+    after, through INotificationTimingSettings, which the desktop answers over its
     workspace settings file. Each field commits on change, the way the spend budgets do, so a
     half-typed number never reaches the store, and a refused one stays on screen to correct.
 *@
@@ -119,7 +119,7 @@
     public static IReadOnlyList<string> CardTitles { get; } = [TestCardTitle, TimingsCardTitle];
 
     /// <summary>One timing field: the key its test id carries, its name, the unit it is typed in
-    /// and that unit's name, its help, and how it reads from the three timings.</summary>
+    /// and that unit's name, its help, and how it reads from the timings.</summary>
     public sealed record TimingField(
         string Key,
         string Name,
@@ -138,10 +138,7 @@
             timings => timings.AwayAfter),
         new("notify-after", "Notify after", TimeSpan.FromMinutes(1), "minutes",
             "A question asked while you are at the keyboard becomes a notification once it has waited this long.",
-            timings => timings.NotifyAfter),
-        new("dialog-wait", "Dialog wait", TimeSpan.FromHours(1), "hours",
-            "How long a question dialog waits for your answer from Backlog before it opens in the session.",
-            timings => timings.DialogWait)
+            timings => timings.NotifyAfter)
     ];
 
     /// <summary>The line under the timing fields while nothing was refused.</summary>
@@ -149,14 +146,11 @@
     {
         ArgumentNullException.ThrowIfNull(timings);
 
-        return $"Away after {Minutes(timings.AwayAfter)} without input or while locked; questions asked at the keyboard reach you after {Minutes(timings.NotifyAfter)}; a dialog waits up to {Hours(timings.DialogWait)}.";
+        return $"Away after {Minutes(timings.AwayAfter)} without input or while locked; questions asked at the keyboard reach you after {Minutes(timings.NotifyAfter)}.";
     }
 
     private static string Minutes(TimeSpan span) =>
         span.TotalMinutes == 1 ? "1 minute" : $"{span.TotalMinutes.ToString("0", System.Globalization.CultureInfo.InvariantCulture)} minutes";
-
-    private static string Hours(TimeSpan span) =>
-        span.TotalHours == 1 ? "1 hour" : $"{span.TotalHours.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)} hours";
 
     /// <summary>What the push row says. The sync service sends the Android push through
     /// Notification Hubs (local ADR 0039 §4), but nothing reports back to this desktop whether it
@@ -265,8 +259,7 @@
         var value = field.Unit * count;
         var error = Timings.Set(
             field.Key == "away-after" ? value : Timings.AwayAfter,
-            field.Key == "notify-after" ? value : Timings.NotifyAfter,
-            field.Key == "dialog-wait" ? value : Timings.DialogWait);
+            field.Key == "notify-after" ? value : Timings.NotifyAfter);
 
         // The store answers in one sentence for two outcomes: a value it now holds was kept
         // and only could not be saved; anything else was refused and nothing moved.

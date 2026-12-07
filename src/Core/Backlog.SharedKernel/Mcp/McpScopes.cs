@@ -62,6 +62,11 @@ public static class McpScopes
     /// <summary>The delivery surface, the <c>link_*</c> tools and the run figures.</summary>
     public const string RunsWrite = "runs:write";
 
+    /// <summary>The <c>delivery.sequencer@1</c> tools — <c>get_configuration</c>, <c>next_step</c>,
+    /// <c>complete_step</c>, <c>wait_gate</c> and <c>decide_gate</c> — on the Backlog delivery
+    /// grant alone (local ADR 0081 §4).</summary>
+    public const string FactorySequence = "factory:sequence";
+
     /// <summary>Notify the person, ask a question and read its answer.</summary>
     public const string NotifyAsk = "notify:ask";
 
@@ -91,7 +96,7 @@ public static class McpScopes
     [
         WorkRead, WorkWrite, WorkAdmin,
         DevbookRead, DevbookWrite, DevbookDecide,
-        RunsWrite, NotifyAsk, UiOpen, SessionsDispatch, TelemetryWrite, InboxCapture, AgentsGrant,
+        RunsWrite, FactorySequence, NotifyAsk, UiOpen, SessionsDispatch, TelemetryWrite, InboxCapture, AgentsGrant,
         HerdrMods
     ];
 
@@ -130,9 +135,10 @@ public static class McpScopes
 
     /// <summary>The scopes an agent never grants another (local ADR 0058 §5): deciding, which no
     /// grant holds; granting, so delegation stays one level deep; the admin scope, which asks
-    /// the person for Windows Hello each time; and the herdr mods' grant, which answers the
-    /// person's questions and starts sessions on the app's own say alone.</summary>
-    public static IReadOnlyList<string> NonDelegable { get; } = [DevbookDecide, AgentsGrant, WorkAdmin, HerdrMods];
+    /// the person for Windows Hello each time; the sequencer's, whose <c>decide_gate</c>
+    /// records a person's answer at a gate (local ADR 0081 §4); and the herdr mods' grant, which
+    /// answers the person's questions and starts sessions on the app's own say alone.</summary>
+    public static IReadOnlyList<string> NonDelegable { get; } = [DevbookDecide, AgentsGrant, WorkAdmin, FactorySequence, HerdrMods];
 
     /// <summary>Whether a granter agent may hand <paramref name="scope"/> on: grantable and not
     /// in <see cref="NonDelegable"/>.</summary>
@@ -143,9 +149,12 @@ public static class McpScopes
     /// them; granting; dispatching sessions, which run code; deciding, which no agent does; the
     /// telemetry exporter's own route; pop-out links, whose cookie outlives the call; and the
     /// herdr mods' grant, which answers questions and starts sessions. The listener refuses them
-    /// to a tokenless call even where a hand edit put them in the row.</summary>
+    /// to a tokenless call even where a hand edit put them in the row.
+    /// <see cref="FactorySequence"/> is among them: <c>decide_gate</c> records a person's answer
+    /// at Personal Validation, which no caller that cannot answer for itself may do (local ADR
+    /// 0081 §4).</summary>
     public static IReadOnlyList<string> NeverUnauthenticated { get; } =
-        [WorkAdmin, DevbookDecide, UiOpen, SessionsDispatch, TelemetryWrite, AgentsGrant, HerdrMods];
+        [WorkAdmin, DevbookDecide, FactorySequence, UiOpen, SessionsDispatch, TelemetryWrite, AgentsGrant, HerdrMods];
 
     /// <summary>The scopes the Unauthenticated row offers as switches (local ADR 0059 §2):
     /// <see cref="Grantable"/> without <see cref="NeverUnauthenticated"/>, in its order.</summary>

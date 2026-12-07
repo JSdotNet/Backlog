@@ -3,7 +3,24 @@
   <!--
     The Sync module's public surface — everything a host or a client is allowed
     to see (ADR 0005, ADR 0009):
-      DataTransferObjects/  the wire records the sync API accepts and returns
+      DataTransferObjects/  the wire records the sync API accepts and returns;
+                            TaskFeed/ holds the task feed's kind tokens and
+                            constant ids (TaskFeedKinds) and the whole-document
+                            shape (WholeDocumentChange), which the owner that
+                            maps a document and Sync that routes it share,
+                            and the tombstone a phone request is retired by
+                            (PhoneRequestTombstone); KnowledgeEvents/ holds
+                            the knowledge event documents and the phone's
+                            attachment request as the phone reads them, with
+                            their encoding (KnowledgeEventDocuments,
+                            EventAttachmentReplicaDocuments), which Events'
+                            adapters map Events' own shapes to; Notifications/
+                            holds the notification envelope the phone reads,
+                            generic over the owner's notification
+                            (NotificationPayload, NotificationPayloadJson), the
+                            published repository, the reply rejections and
+                            reasons, and the attachment scheme and 32 KB body
+                            bound (NotificationAttachments)
       SyncRoutes            where those records are posted to
       SyncClaims            the claim names a device token carries
       PairingCodeFormat     the pairing-code alphabet, shared by the service that
@@ -11,10 +28,27 @@
                             one back in; a second copy of that alphabet would be a
                             second thing to keep in step
       SyncErrorCodes        the stable codes a ProblemDetails `type` is built from
-      Services/             IGitHubSettingsReplication, the port the client hands
-                            the repository registry and the GitHub accounts
-                            documents to (local ADR 0021); the GitHub adapter
-                            answers it, so neither adapter sees the other
+      NotificationExchange  the feature key the notification exchange is gated on,
+                            the Notifications context's own, copied (pinned equal)
+      Services/             the participant ports the client hands each owner's
+                            documents to and reads them from (local ADR 0078):
+                            ITaskReplication (Work: tasks and Work's whole
+                            documents, TaskFeedDocument), IGitHubSettingsReplication
+                            (Repositories, local ADR 0021), INoteReplication
+                            (Inbox), IEventReplication (Events),
+                            ISessionReplication (Sessions),
+                            IAnnotationReplication and
+                            IDevbookSubjectReplication (Devbook),
+                            INotificationReplication and IPairingNotices
+                            (Notifications); and IPairings,
+                            ISyncAttachmentDownloads, ITaskFeedTrigger,
+                            ISessionSyncTrigger and IThisDevice, which
+                            Sync answers and an owner fetches its files over,
+                            waits for a pull through, asks for a republish
+                            through, reads its paired id off or settles a
+                            pairing through. Each owner answers its
+                            port in its own adapters, so neither side sees the
+                            other
     The device aggregate, the ports, and the use-case handlers stay in the
     implementation project. Nothing here may reference it, or anything else in
     the solution beyond the shared kernel.
