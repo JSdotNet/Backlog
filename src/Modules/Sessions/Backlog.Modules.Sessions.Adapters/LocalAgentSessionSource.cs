@@ -66,6 +66,15 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// ones from the cap. A store that cannot be walked is named on the unreadable list and
 /// costs only those two facts: the Claude sessions still answer, unstamped.
 /// </para>
+/// <para>
+/// herdr's agents are read beside it, by <see cref="HerdrSessionReader"/>: a Claude session
+/// a herdr terminal runs is stamped <see cref="AgentSession.Herdr"/>, and reads
+/// <see cref="AgentSessionState.Running"/> while herdr says it is working and
+/// <see cref="AgentSessionState.Waiting"/> while herdr says it is blocked; idle leaves the
+/// state the live marker gave. A machine without herdr stamps nothing and names nothing
+/// unreadable; output from <c>hc</c> that is not its JSON names herdr on the unreadable list
+/// and costs only the stamps.
+/// </para>
 /// </summary>
 // Not a settings store: it reads files other tools write, so JsonFileStore<T> does not apply.
 internal sealed class LocalAgentSessionSource : IAgentSessionSource
@@ -83,6 +92,7 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
     private readonly ClaudeSessionReader _claude;
     private readonly CopilotSessionReader _copilot;
     private readonly ClaudeDesktopSessionReader? _desktop;
+    private readonly HerdrSessionReader? _herdr;
     private readonly ISessionRepositoryResolver? _repositories;
 
     /// <summary>What a host composes: the two agents' own folders in the profile of
@@ -106,14 +116,16 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
             desktopHome: Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 "Claude",
-                "claude-code-sessions"))
+                "claude-code-sessions"),
+            hc: HcProcess.Instance)
     {
     }
 
     /// <summary>Every input named, so the mapping can be tested against fixture
     /// folders and a fixed clock rather than against whatever this machine happens
     /// to have been doing. No <paramref name="desktopHome"/> is no desktop store: every
-    /// session's <see cref="AgentSession.Archived"/> stays null.</summary>
+    /// session's <see cref="AgentSession.Archived"/> stays null, and no <paramref name="hc"/>
+    /// is no herdr: no session is stamped <see cref="AgentSession.Herdr"/>.</summary>
     internal LocalAgentSessionSource(
         string claudeHome,
         string copilotHome,
@@ -123,11 +135,13 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         ITranscriptFactsCache? facts = null,
         ISessionRepositoryResolver? repositories = null,
         Func<string, Stream>? openTranscript = null,
-        string? desktopHome = null)
+        string? desktopHome = null,
+        IHcCommand? hc = null)
     {
         _claude = new ClaudeSessionReader(claudeHome, environmentId, environment, clock, facts, openTranscript);
         _copilot = new CopilotSessionReader(copilotHome, environmentId, environment, clock);
         _desktop = desktopHome is null ? null : new ClaudeDesktopSessionReader(desktopHome, clock);
+        _herdr = hc is null ? null : new HerdrSessionReader(hc, claudeHome);
         _repositories = repositories;
     }
 
@@ -154,12 +168,13 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         var discovered = 0;
         var openBeyondCap = 0;
         var desktop = await ReadDesktopAsync(unreadable, cancellationToken).ConfigureAwait(false);
+        var herdr = await ReadHerdrAsync(unreadable, cancellationToken).ConfigureAwait(false);
 
         foreach (var reader in Readers(query, desktop, cancellationToken))
         {
             var reading = await Collect(reader.Name, reader.Read, unreadable).ConfigureAwait(false);
 
-            sessions.AddRange(reading.Sessions.Select(Placed));
+            sessions.AddRange(reading.Sessions.Select(session => Placed(Herded(session, herdr))));
             discovered += reading.Discovered;
             openBeyondCap += reading.OpenBeyondCap;
         }
@@ -183,6 +198,47 @@ internal sealed class LocalAgentSessionSource : IAgentSessionSource
         });
 
         return placed.Value!;
+    }
+
+    /// <summary>
+    /// The session as herdr sees it, where a herdr terminal runs it: stamped with the
+    /// terminal and its state, and Running or Waiting while herdr says working or blocked.
+    /// Idle leaves the state as read. Only a Claude session has the transcript id herdr's
+    /// agents are keyed by.
+    /// </summary>
+    private static AgentSession Herded(AgentSession session, HerdrAgents herdr)
+    {
+        if (session.Kind is not AgentSessionKind.Claude || herdr.For(session.Id) is not { } agent) return session;
+
+        var state = agent.State switch
+        {
+            HerdrAgentState.Working => AgentSessionState.Running,
+            HerdrAgentState.Waiting => AgentSessionState.Waiting,
+            _ => session.State
+        };
+
+        return session with { Herdr = agent, State = state };
+    }
+
+    /// <summary>
+    /// herdr's agents, or none: none when no reader is composed or herdr is not on this
+    /// machine, and none — with herdr named on the unreadable list — when <c>hc</c> answers
+    /// with something that is not its JSON.
+    /// </summary>
+    private async Task<HerdrAgents> ReadHerdrAsync(List<string> unreadable, CancellationToken cancellationToken)
+    {
+        if (_herdr is null) return HerdrAgents.None;
+
+        try
+        {
+            return await _herdr.ReadAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException)
+        {
+            unreadable.Add(HerdrSessionReader.Name);
+
+            return HerdrAgents.None;
+        }
     }
 
     /// <summary>

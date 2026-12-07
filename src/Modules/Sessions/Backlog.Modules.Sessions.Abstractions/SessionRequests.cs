@@ -167,6 +167,11 @@ public sealed record SessionQueueMove(SessionRequestOutcome Outcome, IReadOnlyLi
 /// </summary>
 public static class SessionRequests
 {
+    /// <summary>The refresh notice every MCP write to the queue names, whichever context's tool
+    /// set serves the write: none is raised, the Tasks pane polls the queue.</summary>
+    public const string PolledNotice =
+        "None raised: TasksSessionRequests polls the queue every 5 seconds and raises on a difference: the Tasks session queue and row offers, Roadmap plan requests";
+
     // The Session Request Queue's rules (.devbook/domain/sessions/domain.invariants.md
     // #session-request-queue, local ADR 0079). Each refusal keeps the wording it always
     // had: the session-request tools and the dispatch skill relay it as it is.
@@ -593,8 +598,9 @@ public interface ISessionRequestStore
     /// <summary>Whether the person has paused the queue. A queue nobody ever paused runs.</summary>
     Task<bool> IsPausedAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Pauses or resumes the queue as a whole. Called only by the app's own
-    /// Pause and Resume action: no dispatcher tool pauses. A pause holds every request
+    /// <summary>Pauses or resumes the queue as a whole. Called by the app's own Pause and
+    /// Resume action and by <c>set_dispatch_paused</c>, the herdr mods' tool: no dispatcher
+    /// tool pauses. A pause holds every request
     /// where it is and revokes no claim already held.</summary>
     Task SetPausedAsync(bool paused, CancellationToken cancellationToken = default);
 

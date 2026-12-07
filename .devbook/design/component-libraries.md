@@ -443,7 +443,7 @@ is [UI Components](../arc42/05-building-block-view.md#ui-components).
 
 | Layer | Recommended | In use |
 |---|---|---|
-| Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated |
+| Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated. The herdr mods read `plugins/backlog-herdr/theme/backlog-theme.js`, generated from that block, and a test holds each of its tokens to the stylesheet. Every herdr mod, the vendored ones included, takes its colours through the module's `palette()`, so a herdr theme pick cannot change them |
 | Mobile base controls | .NET MAUI + Community Toolkit | None. The Android head hosts `Backlog.Mobile.UI`, Razor over `Backlog.UI.Components`, in a `BlazorWebView` |
 | Reorder — mobile | `CollectionView` with `CanReorderItems`, plus explicit move commands and autoscroll | None. `src/App/Backlog.Mobile*` holds no `CollectionView` and reorders nothing, so the mobile row in `#per-channel-recommendations` is a requirement |
 | Diagrams | Mermaid | `DiagramView`, storybook *Diagrams* |

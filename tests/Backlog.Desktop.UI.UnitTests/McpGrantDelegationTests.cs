@@ -169,6 +169,27 @@ public sealed class McpGrantDelegationTests : IDisposable
         Assert.Equal(["work:read"], _grants.Find(worker.Id)!.Scopes);
     }
 
+    /// <summary>herdr:mods is the app's own grant's alone (McpScopes.AppOnly): even a granter
+    /// holding it may neither grant it nor edit it onto a worker, and the refusal names it.</summary>
+    [Fact]
+    public async Task An_app_only_scope_is_never_granted_or_edited_onto_an_agent()
+    {
+        var granter = _grants.Create("Orchestrator", ["work:read", McpScopes.HerdrMods, "agents:grant"], "Settings");
+        var worker = await WorkerAsync(granter, "work:read");
+        var caller = await PrincipalOf(granter);
+
+        var edit = await _desk.EditScopesAsync(caller, worker.Id, ["work:read", McpScopes.HerdrMods], Cancel);
+        Assert.Equal(McpAccessRefusals.BadScope, edit.Refusal);
+        Assert.Contains(McpScopes.HerdrMods, edit.Message, StringComparison.Ordinal);
+
+        var request = await RegisterAsync("Second worker", "work:read");
+        var grant = await _desk.GrantAsync(caller, request.Id, [McpScopes.HerdrMods], Cancel);
+        Assert.Equal(McpAccessRefusals.BadScope, grant.Refusal);
+
+        Assert.Equal(["work:read"], _grants.Find(worker.Id)!.Scopes);
+        Assert.Empty(_grants.Find(request.GrantId)!.Scopes);
+    }
+
     [Fact]
     public async Task A_delegated_grant_cannot_grant_further_and_never_mints_agents_grant()
     {

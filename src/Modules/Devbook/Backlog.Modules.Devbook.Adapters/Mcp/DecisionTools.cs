@@ -693,7 +693,7 @@ public sealed class DecisionTools(
     /// <summary>The folder as the arc42 reader spells its documents: relative to
     /// the repository root when the folder is inside it, otherwise its last
     /// segment (<c>Arc42DevbookStore.ResolveRoot</c>'s rule).</summary>
-    private static string RepositoryFolder(string fullPath, string? rootPath)
+    internal static string RepositoryFolder(string fullPath, string? rootPath)
     {
         var folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(fullPath));
 

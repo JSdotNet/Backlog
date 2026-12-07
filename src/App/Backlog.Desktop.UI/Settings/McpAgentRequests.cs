@@ -39,12 +39,13 @@ public static class McpAgentRequests
     }
 
     /// <summary>The switches on when a request is first shown: what it asked for, except
-    /// <c>agents:grant</c>, which always starts off (local ADR 0058 §5).</summary>
+    /// <c>agents:grant</c>, which always starts off (local ADR 0058 §5), and an
+    /// <see cref="McpScopes.AppOnly"/> scope, which no request is ever allowed.</summary>
     public static IReadOnlyList<string> Initial(McpAccessRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        return [.. McpAgents.Ordered(request.Scopes.Where(scope => scope != McpScopes.AgentsGrant))];
+        return [.. McpAgents.Ordered(request.Scopes.Where(scope => scope != McpScopes.AgentsGrant && !McpScopes.IsAppOnly(scope)))];
     }
 
     /// <summary>The line under the request's name: what it asks, from which program and
