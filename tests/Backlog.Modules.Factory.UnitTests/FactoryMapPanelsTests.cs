@@ -16,8 +16,8 @@ namespace Backlog.Modules.Factory.UnitTests;
 /// The Factory map's panels of local ADR 0079 §2 and §3, over the real configuration and
 /// autonomy use cases: the Autonomy button and panel — levels previewed on the map, what each
 /// hands over, the preconditions, the switches and limits, Raise with Windows Hello and Lower —
-/// the Show for target preview that marks skipped gates, the ship flow band at Dark, the Needs
-/// you strip whose items open their notification, and the four figures against their limits.
+/// the Show for target preview that marks skipped gates, the ship flow band at Dark, the map at
+/// the top of the pane, and the four figures against their limits.
 /// </summary>
 public sealed class FactoryMapPanelsTests : IDisposable
 {
@@ -233,30 +233,13 @@ public sealed class FactoryMapPanelsTests : IDisposable
     }
 
     [Fact]
-    public void A_need_opens_its_notification_and_the_strip_follows_a_change()
+    public void The_map_opens_the_pane_with_no_strip_above_it()
     {
-        var first = new FactoryNeed(Guid.NewGuid(), "Validate the draft", "Grill presets", IsQuestion: true);
-        var needs = new List<FactoryNeed> { first };
-        Action? changed = null;
-        Guid? opened = null;
-        _wiring.NeedsYou = (alias, _) => Task.FromResult<IReadOnlyList<FactoryNeed>>(alias == Repository ? [.. needs] : []);
-        _wiring.WatchNeeds = action =>
-        {
-            changed = action;
-            return new Stop();
-        };
-        _wiring.OpenNotification = id => opened = id;
-
         var cut = RenderTab();
 
-        var item = cut.WaitForElement($"[data-testid='factory-need-{first.NotificationId}']");
-        Assert.Contains("Grill presets", item.TextContent, StringComparison.Ordinal);
-        item.Click();
-        Assert.Equal(first.NotificationId, opened);
-
-        needs.Clear();
-        changed!();
-        cut.WaitForAssertion(() => Assert.Contains("Nothing waits for you here.", cut.Find("[data-testid='factory-needs']").TextContent, StringComparison.Ordinal));
+        var main = cut.WaitForElement(".factory-pane__main");
+        Assert.Equal("factory-map", main.FirstElementChild?.GetAttribute("data-testid"));
+        Assert.Empty(cut.FindAll("[data-testid='factory-needs']"));
     }
 
     [Fact]
@@ -312,13 +295,6 @@ public sealed class FactoryMapPanelsTests : IDisposable
     }
 
     private string FactoryContractDefaults() => _configurations.Open(Repository, "Tester").Live.Configuration;
-
-    private sealed class Stop : IDisposable
-    {
-        public void Dispose()
-        {
-        }
-    }
 
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {

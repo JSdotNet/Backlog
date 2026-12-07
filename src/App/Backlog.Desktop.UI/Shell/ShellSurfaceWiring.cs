@@ -5,7 +5,6 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Sessions.Abstractions;
@@ -109,14 +108,11 @@ public static class ShellSurfaceWiring
             sp =>
             {
                 var state = sp.GetRequiredService<TasksDesktopState>();
-                // Needs you and the four figures are read where Notifications, Sessions and
-                // Repositories meet; the map sees only the answers (local ADR 0079 §2).
+                // The four figures are read where Sessions and Repositories meet; the map sees
+                // only the answers (local ADR 0079 §2).
                 var reads = new ShellFactoryReads(
                     state.RepositoryAliasFor,
                     state.RegisteredRepository,
-                    sp.GetService<NotificationsSurfaceWiring>()?.RepositoriesOf,
-                    sp.GetService<INotificationCentre>(),
-                    sp.GetService<NotificationCentreRequests>(),
                     sp.GetService<IDeliveryRunSource>(),
                     sp.GetService<ISessionRepositoryResolver>(),
                     sp.GetService<IPullRequests>(),

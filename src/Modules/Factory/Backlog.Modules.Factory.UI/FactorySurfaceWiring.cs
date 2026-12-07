@@ -18,18 +18,6 @@ public sealed class FactorySurfaceWiring
     /// <summary>Who saves an edit, as a display name, stamped on the version it makes.</summary>
     public Func<string>? Author { get; set; }
 
-    /// <summary>The open notifications about a repository, by alias, newest first: what the
-    /// Needs you strip lists. Null draws no strip.</summary>
-    public Func<string, CancellationToken, Task<IReadOnlyList<FactoryNeed>>>? NeedsYou { get; set; }
-
-    /// <summary>Calls the action whenever a notification changes, until the handle is
-    /// disposed, so the strip follows an answer given anywhere. Null leaves the strip as it was
-    /// read when the repository was opened.</summary>
-    public Func<Action, IDisposable>? WatchNeeds { get; set; }
-
-    /// <summary>Opens the notification centre on a notification, where the person answers it.</summary>
-    public Action<Guid>? OpenNotification { get; set; }
-
     /// <summary>The four figures of a repository, by alias. Null draws every figure as
     /// unknown.</summary>
     public Func<string, CancellationToken, Task<FactoryFigures>>? Figures { get; set; }

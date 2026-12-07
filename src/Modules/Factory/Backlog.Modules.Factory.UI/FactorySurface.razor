@@ -93,10 +93,6 @@
 
         <div class="factory-pane__body">
             <main class="factory-pane__main">
-                @if (_needs is not null)
-                {
-                    @NeedsContent
-                }
                 @if (_view == MapView)
                 {
                     @MapContent
@@ -182,9 +178,7 @@
     // The Show for target preview: the branch typed, empty for the default one.
     private string _target = string.Empty;
 
-    // The Needs you strip and the four figures, read through the host.
-    private IReadOnlyList<FactoryNeed>? _needs;
-    private IDisposable? _needsWatch;
+    // The four figures, read through the host.
     private FactoryFigures _figures = FactoryFigures.Unknown;
 
     protected override void OnInitialized()
@@ -193,7 +187,6 @@
         Autonomy = Services.GetService<IFactoryAutonomy>();
         LevelChanges = Services.GetService<IAutonomyLevelChanges>();
         _wiring = Services.GetService<FactorySurfaceWiring>();
-        _needsWatch = _wiring?.WatchNeeds?.Invoke(() => _ = InvokeAsync(ReloadNeedsAsync));
     }
 
     protected override async Task OnParametersSetAsync()
@@ -219,7 +212,6 @@
         _autonomyProblems = [];
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
-        _needs = null;
         _figures = FactoryFigures.Unknown;
         if (_alias is null || Configurations is null) return;
 
@@ -243,7 +235,6 @@
             _selection = new(SelectionKind.Step, lane.Id, step.Id);
         }
 
-        _ = InvokeAsync(ReloadNeedsAsync);
         _ = InvokeAsync(ReloadFiguresAsync);
     }
 
@@ -413,8 +404,6 @@
     public void Dispose()
     {
         CancelTyping();
-        _needsWatch?.Dispose();
-        _needsWatch = null;
 
         // A pending edit is saved when the tab goes, as on leaving its field: after any save
         // still running, off the render thread, and never thrown out of Dispose.
@@ -869,32 +858,6 @@
                 <span class="factory-card__note">@step.Limit</span>
             }
         </div>
-    };
-
-    private RenderFragment NeedsContent => __builder =>
-    {
-        var needs = _needs!;
-        <section class="factory-needs" aria-label="Needs you" data-testid="factory-needs">
-            <span class="factory-needs__lead">Needs you</span>
-            @if (needs.Count == 0)
-            {
-                <span class="factory-needs__none">Nothing waits for you here.</span>
-            }
-            @foreach (var need in needs)
-            {
-                var id = need.NotificationId;
-                <AppButton BaseClass="factory-needs__item"
-                           title="Opens the notification"
-                           OnClick="@(() => _wiring?.OpenNotification?.Invoke(id))"
-                           TestId="@($"factory-need-{id}")">
-                    <strong>@need.What</strong>
-                    @if (need.Item is { Length: > 0 } item)
-                    {
-                        <span class="factory-needs__item-detail">@item</span>
-                    }
-                </AppButton>
-            }
-        </section>
     };
 
     private RenderFragment FiguresContent => __builder =>
@@ -1536,28 +1499,7 @@
         ApplyTyped(_map.SetShipBudget(step.Id, rounds));
     }
 
-    // ------------------------------------------------- needs and figures
-
-    private async Task ReloadNeedsAsync()
-    {
-        if (_alias is not { } alias || _wiring?.NeedsYou is not { } read) return;
-
-        IReadOnlyList<FactoryNeed> needs;
-        try
-        {
-            needs = await read(alias, CancellationToken.None);
-        }
-#pragma warning disable CA1031 // A strip that cannot be read keeps what it showed.
-        catch (Exception)
-#pragma warning restore CA1031
-        {
-            return;
-        }
-
-        if (alias != _alias) return;
-        _needs = needs;
-        StateHasChanged();
-    }
+    // ------------------------------------------------- figures
 
     private async Task ReloadFiguresAsync()
     {

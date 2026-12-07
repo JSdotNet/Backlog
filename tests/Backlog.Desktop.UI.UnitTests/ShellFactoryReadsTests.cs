@@ -31,9 +31,6 @@ public sealed class ShellFactoryReadsTests
         new(
             repository => repository is FullName or Alias ? Alias : null,
             alias => alias == Alias ? FullName : null,
-            notificationRepositories: null,
-            centre: null,
-            requests: null,
             new Runs(runs),
             new Worktrees(),
             pullRequests: null,
@@ -63,7 +60,7 @@ public sealed class ShellFactoryReadsTests
     [Fact]
     public async Task Without_a_run_source_every_run_figure_is_unknown()
     {
-        var reads = new ShellFactoryReads(_ => Alias, _ => FullName, null, null, null, null, null, null);
+        var reads = new ShellFactoryReads(_ => Alias, _ => FullName, null, null, null);
 
         var figures = await reads.FiguresAsync(Alias, TestContext.Current.CancellationToken);
 
