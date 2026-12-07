@@ -174,8 +174,10 @@ async function main(args) {
     }
   }
 
-  const graph = JSON.parse(execFileSync(process.execPath, ['.devbook/_tools/devbook-meta/build.mjs', '--print'], { cwd: root, maxBuffer: 1 << 30 }).toString('utf8'));
-  const { items, unanswered } = mapResults(dotnetLinks(graph), files);
+  // Without --trx no test ran, so no link went unanswered: only the pictures are indexed.
+  const { items, unanswered } = trxFolder
+    ? mapResults(dotnetLinks(JSON.parse(execFileSync(process.execPath, ['.devbook/_tools/devbook-meta/build.mjs', '--print'], { cwd: root, maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'))), files)
+    : { items: [], unanswered: [] };
 
   const captureFolder = option(args, '--capture');
   if (captureFolder) {
