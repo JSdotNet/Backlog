@@ -1141,21 +1141,21 @@ The Tasks list SHALL offer Import whatever rail item is selected, and with none 
 - **When** the person looks for Import
 - **Then** Import is offered as it is with Now, across plans selected
 
-### Requirement: A done entry in a plan shows a settled badge
+### Requirement: A task row in a plan shows its state as the list's status pill
 
 ```meta
 type: requirement
-related: [.devbook/design/color-scheme.md#badge-and-chip-tones]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_done_row_in_a_plan_wears_the_settled_badge_and_an_open_one_the_text]
+related: [.devbook/design/interaction-guidelines.md#quiet-rows, .devbook/design/color-scheme.md#badge-and-chip-tones]
+tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_plan_row_wears_the_list_rows_status_pill_in_its_queue_states_colour, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.Each_state_wears_the_list_status_pill_colour_it_maps_to]
 ```
 
-A task row in a plan SHALL show the state Done as a filled badge in the settled tone, and every other state as coloured text.
+A task row in a plan SHALL show its plan state as the filled status pill a row without a plan wears, in the colour of the status it maps to: Done and Landed as done, In plan session as in progress, Ready and Queued with plan as ready, Held for you as blocked, and Waiting and Left for you as draft.
 
 #### Scenario: A done and a ready entry
 
 - **Given** the selected plan holds a Done entry and a Ready entry
 - **When** the person opens the done line and looks at both rows
-- **Then** the Done row shows a filled green Done badge, and the Ready row reads "Ready" as coloured text
+- **Then** the Done row shows a green Done pill, and the Ready row a Ready pill in the ready colour
 
 ### Requirement: A task row in a plan shows its latest pull request
 

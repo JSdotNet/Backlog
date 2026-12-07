@@ -247,6 +247,7 @@ public sealed class PlanWavesTests
         pane.WaitForAssertion(() => Assert.Equal(
             ["app", "site"],
             pane.FindAll("[data-testid='plan-wave-card-repo']").Select(Text)));
+        Assert.All(pane.FindAll("[data-testid='plan-wave-card-repo']"), badge => Assert.Contains("badge--area", badge.ClassList));
     }
 
     [Fact]
