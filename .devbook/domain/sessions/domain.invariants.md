@@ -1086,7 +1086,7 @@ rule: sessions.question-relay.presence-never-takes-a-question-back
 tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.A_published_question_is_never_published_again, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Publishing_takes_one_notification_per_question_and_never_goes_back]
 ```
 
-A Notified question never returns to InSession; only an answer, the session's end or the hook's timeout ends it.
+A Notified question never returns to InSession; only an answer or the session's end ends it.
 Opening Backlog to answer is input too, so a question taken back on input would close as the person reached for it.
 
 Enforced at: `WaitingQuestions.PresenceNeverTakesAQuestionBack` (`sessions.question-relay.presence-never-takes-a-question-back`), in `WaitingQuestions.Notify()` and `Postpone()`; also held at `WaitingQuestions.Notify()`, `Postpone()` (InSession only); nothing moves a Notified question back
@@ -1112,7 +1112,8 @@ rule: sessions.question-relay.answered-and-closed-are-final
 tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.Answered_and_Closed_are_final, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Answered_and_Closed_are_final, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.A_replayed_answer_changes_nothing]
 ```
 
-An Answered or Closed question changes no further; an answer that arrives after it closed is not delivered.
+An Answered or Closed question changes state no further; an answer that arrives after it closed is not delivered.
+The one change left is to its delivery: one not yet sent is withdrawn when the person answers in the session or the session ends, and the question stays Answered with Backlog's answers ([An answer in the session withdraws a delivery not yet sent](#invariant-an-answer-in-the-session-withdraws-a-delivery-not-yet-sent)).
 
 Enforced at: `WaitingQuestions.AnsweredAndClosedAreFinal` (`sessions.question-relay.answered-and-closed-are-final`), in `WaitingQuestions.Close()`; also held at `WaitingQuestions.Answer()`, `Close()`, `Notify()`
 
@@ -1124,9 +1125,23 @@ rule: sessions.question-relay.an-answer-in-the-session-closes-the-question-every
 tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.Answered_in_the_session_it_is_answered, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WaitingQuestionsTests.Answered_in_the_session_it_is_answered_with_the_answers_and_gets_no_delivery, unit:dotnet:Backlog.Modules.Sessions.UnitTests.QuestionRelayTests.Answered_in_the_session_closes_its_notifications_with_the_answers]
 ```
 
-A question answered in the session moves to Answered, closes each of its notifications with the answers, and gets no delivery.
+A question still open when it is answered in the session moves to Answered, closes each of its notifications with the answers, and gets no delivery.
 
 Enforced at: `WaitingQuestions.AnAnswerInTheSessionClosesTheQuestionEverywhere` (`sessions.question-relay.an-answer-in-the-session-closes-the-question-everywhere`), in `WaitingQuestions.Close()`; also held at `WaitingQuestions.Close()`, `QuestionRelay.CloseAsync()` (each notification closed with its answer)
+
+### Invariant: An answer in the session withdraws a delivery not yet sent
+
+```meta
+type: invariant
+rule: sessions.question-relay.an-answer-in-the-session-withdraws-an-undelivered-delivery
+```
+
+A question answered in Backlog first, whose delivery is still Pending or Claimed, gets no message once the person answers it in the session: the delivery is withdrawn and never handed out again.
+The question stays Answered with Backlog's answers. The session ending withdraws such a delivery too.
+A Delivered delivery is not undone: its message already reached the session.
+Whichever answer comes first wins, and a stale one never reaches a session that already has its answer.
+
+Enforced at: `WaitingQuestions.AnAnswerInTheSessionWithdrawsAnUndeliveredDelivery` (`sessions.question-relay.an-answer-in-the-session-withdraws-an-undelivered-delivery`), in `WaitingQuestions.Close()`
 
 ### Invariant: Only a paired device's answer reaches the session
 
@@ -1137,7 +1152,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.
 ```
 
 The owner's notification exchange rejects a reply from a device not paired now before it is accepted, so the question's notification stays answerable ([A reply comes from a device paired now](../notifications/domain.invariants.md#invariant-a-reply-comes-from-a-device-paired-now)). The relay's check below is defence in depth.
-An answer reaches the hook or a delivery only when the device it came from is one of the owner's paired devices now, or this desktop.
+An answer becomes a delivery only when the device it came from is one of the owner's paired devices now, or this desktop.
 An answer from a revoked or unknown device is dropped: the question stays open, and the audit log records the device and the question.
 A device that cannot be checked is never taken as paired; the answer waits for the next start.
 
@@ -1180,6 +1195,6 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsRuleProofs.
 
 The dispatch wait route hands out a due delivery, oldest answer first, before any session request, because its session already holds a worktree.
 A delivery whose session has no open record in the Claude desktop app is never handed out.
-A CLI session gets its answer only through the hook or in the session, and an ended one has nobody to send it to.
+A CLI session gets its answer only in the session, and an ended one has nobody to send it to.
 
 Enforced at: `WaitingQuestions.DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen` (`sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open`), in `WaitingQuestions.FirstDeliverable()`; also held at `SessionRequestWaitEndpoint.WaitAsync()`, `WaitingQuestions.DueDeliveries()`, `DesktopSessionIds` (ADR 0041, Amends)

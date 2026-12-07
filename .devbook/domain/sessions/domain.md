@@ -1437,8 +1437,9 @@ related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-
 The questions sessions are waiting on, and when each one should reach the person
 outside the session. A session registers a question through MCP `ask`. The relay
 reads the person's [Presence](#presence) and decides whether the question stays in the
-session for now or becomes a notification at once. It routes the answer back to
-the session (local
+session for now or becomes a notification at once. The session asks the person in
+place either way: the relay adds a second place to answer and never replaces the
+first. It routes an answer given in Backlog back to the session (local
 [ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)).
 
 The relay owns the waiting and the route. [Notifications](../notifications/context.md)
@@ -1461,9 +1462,10 @@ and its
 What the record leaves to this context:
 
 - **`ask`:** It answers [the one question already registered for the same tool use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
-- **`get_answer`:** It marks the hook as still waiting before it holds. It answers
-  `open`, `answered` with the answers keyed by question text and a multi-select's
-  labels comma-joined, as the dialog takes them, or `closed` with its reason.
+- **`get_answer`:** It reads the question and routes nothing: an answer given in
+  Backlog becomes a delivery whether anyone polls or not. It answers `open`,
+  `answered` with the answers keyed by question text and a multi-select's labels
+  comma-joined, or `closed` with its reason.
 - **The wait:** A delivery carries the Claude desktop app's id for the session too, and
   [only a session the desktop app holds open gets one](domain.invariants.md#invariant-deliveries-come-before-session-requests-and-only-for-a-session-the-desktop-app-holds-open).
 - **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`.
@@ -1473,9 +1475,9 @@ What the record leaves to this context:
   behind its guard ([Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters)).
 
 The hooks are one script the desktop app ships (ADR 0041 §4). On a question dialog
-it holds the dialog on `get_answer` while Backlog does not answer, and stops at once
-when Backlog refuses. On any error it exits 0 without output, so the session never
-waits on Backlog being up.
+it registers the question through `ask` and returns at once without output, so the
+dialog always opens; it never holds the dialog and never answers it. On any error it
+exits 0 without output, so the session never waits on Backlog being up.
 
 Five hooks are installed only at the user scope of the `backlog` server
 registration, never in a repository's settings (local
@@ -1500,10 +1502,12 @@ One question a session asked the person and is waiting on. It carries:
 - its **kind**: Dialog, one to four questions in a question dialog, or Prose, one
   question written at the end of a turn;
 - its **route**: `session` when asked while the person was at the keyboard, or
-  `backlog` when asked while they were away;
+  `backlog` when asked while they were away. The route decides when the question is
+  published, never whether the session asks it;
 - when it was **asked**, and when it **escalates**: the moment it becomes a
   notification if still open, the notify delay after it was asked;
-- its **delivery state**, once an answer must reach the session through the Manager;
+- its **delivery state**, once Backlog accepted an answer for the Manager to send to
+  the session;
 - the **device** each answer came from, as the sync service authenticated it, or this
   desktop for an answer given here;
 - its **state**.
@@ -1519,7 +1523,7 @@ stateDiagram-v2
   InSession --> Answered: answered in the session
   Notified --> Answered: answered in the session or in Backlog
   InSession --> Closed: the session ends
-  Notified --> Closed: the session ends, or the wait runs out
+  Notified --> Closed: the session ends
   Answered --> [*]
   Closed --> [*]
 ```
@@ -1533,13 +1537,15 @@ stateDiagram-v2
   accepted answer. [An answer given in the session closes the notifications with the
   answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
   so every viewer shows where it was answered.
-- **Closed.** The session ended, or a dialog's hook stopped waiting. Its
-  notifications close with it.
+- **Closed.** The session ended. Its notifications close with it.
 
-**How the answer returns.** A Dialog on the `backlog` route is answered by the hook
-that holds it, which reads the answer through `get_answer`. A Dialog that escalated
-from InSession, and every Prose question, are answered through a **delivery**. The
-relay records the answer as one for the Manager to send to the session.
+**How the answer returns.** An answer given in the session needs no return. Every
+answer given in Backlog, to a Dialog or a Prose question on either route, returns
+through a **delivery**: the relay records it for the Manager to send to the session.
+A dialog still open in the session cannot take an answer from outside, so the
+delivery ends that dialog first, as the person's own interrupt does, and the message
+carrying the answer starts the session's next turn. How a host ends the dialog is
+[Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
 
 **Only a paired device answers.** An answer steers the agent, so
 [it counts only from a device paired now, or this desktop](domain.invariants.md#invariant-only-a-paired-devices-answer-reaches-the-session).
@@ -1551,7 +1557,10 @@ It becomes Delivered once the Manager sent the message, or Released back to Pend
 when the session could not be reached.
 [Its lease and its release](domain.invariants.md#invariant-only-one-manager-holds-a-delivery)
 keep a session that cannot be reached from waking the Manager on every call. A
-question answered in the session, or through the hook, never gets a delivery.
+question answered in the session first never gets a delivery. [An answer in the
+session withdraws a delivery not yet
+sent](domain.invariants.md#invariant-an-answer-in-the-session-withdraws-a-delivery-not-yet-sent),
+and so does the session ending, so a stale answer never reaches the session later.
 
 The Manager's capacity rule counts a dispatched session holding an open Waiting
 Question as waiting, not working. The session list reads it [Waiting](#session-state)
@@ -1564,7 +1573,7 @@ use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
 
 ```meta
 type: value-object
-aliases: [presence, away, at the keyboard, away after, notify after, dialog wait]
+aliases: [presence, away, at the keyboard, away after, notify after]
 related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md]
 ```
 
@@ -1579,13 +1588,12 @@ The person is **away** after 10 minutes without input, or while the screen is
 locked. Otherwise they are **at the keyboard**. Presence is read on the desktop only:
 a phone never sees it and it never travels.
 
-Three desktop settings shape the relay, each with its default:
+Two desktop settings shape the relay, each with its default:
 
 | Setting | Default | What it decides |
 | --- | --- | --- |
 | Away after | 10 minutes | How long without input makes the person away. |
 | Notify after | 15 minutes | How long an InSession question waits before it is published. |
-| Dialog wait | 8 hours | How long a dialog's hook waits for an answer from Backlog. |
 
 [Presence picks the route once, when the question is
 asked](domain.invariants.md#invariant-presence-picks-the-route-once). Equality is by
@@ -1598,9 +1606,8 @@ keyboard, so the notify delay still publishes a question nobody answers. A
 session's last prompt is forgotten when it ends or the app restarts.
 
 The settings are kept in the desktop's workspace settings file and edited on the
-Notifications settings page. Away after and notify after take whole minutes (1 to
-480), and dialog wait takes whole hours (1 to 24). A value outside those bounds is
-refused with the setting named.
+Notifications settings page. Both take whole minutes (1 to 480). A value outside
+those bounds is refused with the setting named.
 
 ## Schedule Register
 
