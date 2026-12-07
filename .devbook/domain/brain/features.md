@@ -231,16 +231,27 @@ depends-on: [.devbook/domain/brain/features.md#collections]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#book, .devbook/domain/brain/requirements.md#books-shelf]
 ```
 
-Keep a shelf of the books read and wished for. A [book](domain.md#book) is a note of `type: book`, filed anywhere, and the Books collection lists them all. It carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (the month or months it was read) and a `rating` of 1 to 5 once read. The body is the person's own note on it. Nothing else is tracked (local ADR 0076 §6).
+Keep a shelf of the books read and wished for. A [book](domain.md#book) is a note of `type: book`, filed anywhere, and the Books collection lists them all. It carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (the month or months it was read), a `rating` of 1 to 5 once read, and an optional `cover`: an image path relative to the note that stays inside the Brain, or an http(s) URL. The body is the person's own note on it. Pages, ISBN and progress are not tracked (local ADR 0076, as amended 2026-12-06).
 
 The Books tab is the shelf itself, with no chapter tree beside it:
 
-- **Read** and **Wishlist** switch the list, each with its count.
+- **Up next**, **Read** and **Wishlist** switch the list, each with its count. Up next is selected when the tab opens.
 - A search matches title, author and series. **Author** chips narrow the list and the **Series** chips to that author's books, and **Standalone** picks the books in no series.
-- The table shows each book's title over the first line of its note, its series and index, its author and, on Read, its rating as stars. It sorts by series, then `series-index`, with standalone books last.
-- Beside the table, the selected book shows its 1–5 star rating as a radio group on Read, **Mark as read** on Wishlist, its note in a text area saved when the field is left, and its file path. Mark as read sets `status: read` and adds the current month to `read`.
-- The [life lens](#life-lens) narrows the shelf: under Work or Personal the lists, their counts and the Author and Series chips hold only the books of that life, and a chip the lens leaves no book under lets go.
-- **Add book** asks for a title, author, series, index and Read or Wishlist. It writes `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields when there is none, and never overwrites a file.
+- Read and Wishlist show **Covers** or **Table**. The table shows each book's title over the first line of its note, its series and index, its author and, on Read, its rating as stars. Both sort by series, then `series-index`, with standalone books last.
+- A book with no cover, or one that cannot be shown, draws a placeholder: its title and author on a colour derived from the title, so the same title always gets the same colour.
+- Beside the list, the selected book shows its cover, its series progress (*read N of M* known books in its series), its 1–5 star rating as a radio group on Read, **Mark as read** on Up next and Wishlist, its note in a text area saved when the field is left, and its file path. Mark as read sets `status: read` and adds the current month to `read`. On Wishlist the book moves to Read; on Up next the list stays and the book leaves it.
+- The [life lens](#life-lens) narrows the shelf: under Work or Personal the lists, every Up next section, their counts and the Author and Series chips hold only the books of that life, and a chip the lens leaves no book under lets go. The search narrows every section and count the same way.
+- **Add book** asks for a title, author, series, index and Read or Wishlist. It writes `resources/books/<slug>.md` from the Brain's `_templates/book.md`, or the shipped fields when there is none, and never overwrites a file. The template may carry an empty `cover:`.
+
+Up next is worked out from `status`, `series` and `series-index` alone, and has three sections. A book shows in one of them at most.
+
+| Section | Holds |
+| --- | --- |
+| **New in your series** | Wishlist books whose numeric `series-index` is past the highest numeric index read in that series. A non-numeric index never qualifies. |
+| **Continue a series** | For each series with a read book, its lowest-indexed wishlist book that New in your series does not already show. |
+| **Not started yet** | Wishlist books in a series with nothing read, and standalone wishlist books, as a grid of covers. |
+
+Each book under New in your series says *You read #a–b · last YYYY-MM*: the lowest and highest index read in its series, and the latest month a book of that series was read. Not started yet has the chips **All**, **Series**, **Standalone** and **By authors I read**, the last picking books by an author with at least one read book.
 
 Every change is written into the book's own `meta` block or body; the shelf keeps nothing else.
 

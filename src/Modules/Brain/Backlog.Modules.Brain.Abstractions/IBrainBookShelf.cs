@@ -32,6 +32,16 @@ public interface IBrainBookShelf
     /// the Brain's <c>_templates/book.md</c>. Never overwrites: a slug that is taken
     /// gets the next free one.</summary>
     Task<BrainBookWrite> AddAsync(BrainBookDraft draft, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// What an image element can show for the book at <paramref name="bookPath"/>
+    /// whose <c>cover</c> is <paramref name="cover"/>: an http(s) URL unchanged, or
+    /// the image a path relative to the note names as a <c>data:</c> URI. Null —
+    /// so the shelf draws the book without one — when the path leaves the Brain,
+    /// names no file, is not a PNG, JPEG, GIF, WebP or SVG image, or is larger than
+    /// the shelf shows.
+    /// </summary>
+    Task<string?> ReadCoverAsync(string bookPath, string cover, CancellationToken cancellationToken = default);
 }
 
 /// <summary>What a shelf write did: the book's path from the Brain's root, or why

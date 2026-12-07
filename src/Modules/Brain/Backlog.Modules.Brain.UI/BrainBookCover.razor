@@ -1,0 +1,87 @@
+@*
+    One book's front on the Books shelf (.devbook/domain/brain/features.md#books):
+    its cover image when the shelf could resolve one and it loads, else a jacket of
+    its title and author on a colour derived from the title alone
+    (BrainBooks.CoverTone), so the same title always draws the same colour. A cover
+    that fails to load in the browser - a dead URL, a file the browser refuses -
+    falls back to the jacket the same way a book with no cover does.
+
+    Decorative is for a front beside its own title, as in a grid tile: the image
+    takes an empty alt and the jacket leaves the accessibility tree, so a screen
+    reader hears the title once. The selected book's large cover stands alone and
+    keeps its label.
+*@
+
+<span class="@ClassValue" data-testid="@TestId">
+    @if (Src is { } src && !_failed)
+    {
+        <img class="brain-books__cover-image"
+             src="@src"
+             alt="@(Decorative ? string.Empty : $"Cover of {Title}")"
+             loading="lazy"
+             @onerror="OnError"
+             data-testid="@Part("image")" />
+    }
+    else
+    {
+        <span class="@($"brain-books__jacket brain-books__jacket--tone-{BrainBooks.CoverTone(Title)}")"
+              role="@(Decorative ? null : "img")"
+              aria-label="@(Decorative ? null : JacketLabel)"
+              aria-hidden="@(Decorative ? "true" : null)"
+              data-testid="@Part("jacket")">
+            <span class="brain-books__jacket-title" aria-hidden="true">@Title</span>
+            @if (!string.IsNullOrWhiteSpace(Author))
+            {
+                <span class="brain-books__jacket-author" aria-hidden="true">@Author</span>
+            }
+        </span>
+    }
+</span>
+
+@code {
+    /// <summary>The book's title: the jacket's words and its colour.</summary>
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Who wrote it, under the title on the jacket.</summary>
+    [Parameter]
+    public string? Author { get; set; }
+
+    /// <summary>What the image shows: an http(s) URL or a <c>data:</c> URI the
+    /// shelf resolved; null draws the jacket.</summary>
+    [Parameter]
+    public string? Src { get; set; }
+
+    /// <summary>Whether the front sits beside its own title: an empty alt and a
+    /// jacket hidden from the accessibility tree.</summary>
+    [Parameter]
+    public bool Decorative { get; set; }
+
+    /// <summary>A size modifier, appended to <c>brain-books__cover</c>.</summary>
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    private bool _failed;
+    private string? _shown;
+
+    protected override void OnParametersSet()
+    {
+        // A new image gets its own chance to load.
+        if (!string.Equals(_shown, Src, StringComparison.Ordinal))
+        {
+            _shown = Src;
+            _failed = false;
+        }
+    }
+
+    private void OnError() => _failed = true;
+
+    private string ClassValue => string.IsNullOrWhiteSpace(CssClass) ? "brain-books__cover" : $"brain-books__cover {CssClass}";
+
+    private string JacketLabel => string.IsNullOrWhiteSpace(Author) ? $"{Title}, no cover" : $"{Title} by {Author}, no cover";
+
+    private string? Part(string name) => string.IsNullOrWhiteSpace(TestId) ? null : $"{TestId}-{name}";
+}

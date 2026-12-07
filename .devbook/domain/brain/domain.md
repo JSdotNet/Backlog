@@ -203,7 +203,7 @@ aliases: [book, book note, Books]
 related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#books]
 ```
 
-A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (a `YYYY-MM` month or a list of them) and `rating`, 1 to 5, only when read. Its body is the person's note on the book.
+A [Knowledge Note](#knowledge-note) of `type: book`. Its `meta` block carries `author`, an optional `series` and `series-index`, `status` (`read` or `wishlist`), `read` (a `YYYY-MM` month or a list of them), `rating`, 1 to 5, only when read, and an optional `cover`. A cover is an image path relative to the note that stays inside the Brain, or an http(s) URL. Its body is the person's note on the book.
 
 ### Journal day
 

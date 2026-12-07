@@ -35,6 +35,10 @@ public sealed class BrainBookShelf : IBrainBookShelf
     /// <summary>What a book that changed while it was being written answers, after its path.</summary>
     public const string ChangedMeanwhile = "changed while it was being saved, so it is not written. Try again.";
 
+    /// <summary>The largest cover image the shelf reads, in bytes: it is handed to
+    /// the view inline, as a <c>data:</c> URI.</summary>
+    public const long MaxCoverBytes = 2 * 1024 * 1024;
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     private static readonly byte[] ByteOrderMark = [0xEF, 0xBB, 0xBF];
@@ -42,6 +46,20 @@ public sealed class BrainBookShelf : IBrainBookShelf
     private static readonly char[] UnsafeNameCharacters = [.. Path.GetInvalidFileNameChars().Union([':', '\\', '\0'])];
 
     private static readonly SemaphoreSlim Gate = new(1, 1);
+
+    /// <summary>How many resolved covers the shelf keeps before it starts over.</summary>
+    private const int MaxCachedCovers = 256;
+
+    /// <summary>How many characters of <c>data:</c> URIs the cover cache holds
+    /// before it starts over: 64 MB of them.</summary>
+    private const long MaxCachedCoverCharacters = 64L * 1024 * 1024;
+
+    private long _cachedCoverCharacters;
+
+    /// <summary>Covers already read, by full path, with the size and time they were
+    /// read at: a reload asks for every cover again and reads only what changed.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ((long Length, DateTime Written) Stamp, string Src)> _coverCache =
+        new(StringComparer.OrdinalIgnoreCase);
 
     private readonly BrainFolderSource _brain;
     private readonly TimeProvider _time;
@@ -189,6 +207,122 @@ public sealed class BrainBookShelf : IBrainBookShelf
             Gate.Release();
         }
     }
+
+    public Task<string?> ReadCoverAsync(string bookPath, string cover, CancellationToken cancellationToken = default)
+    {
+        if (BrainBooks.CoverOf(cover) is not { } value || string.IsNullOrWhiteSpace(bookPath) || bookPath.Any(char.IsControl)) return Task.FromResult<string?>(null);
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)) return Task.FromResult<string?>(value);
+
+        // Every file-system look - the root, the links, the stamp - runs off the
+        // caller's thread, so a cover pass never blocks a renderer.
+        return Task.Run(() => ReadCoverFileAsync(bookPath, value, cancellationToken), cancellationToken);
+    }
+
+    private async Task<string?> ReadCoverFileAsync(string bookPath, string value, CancellationToken cancellationToken)
+    {
+        if (_brain.BrainRoot is not { } root || !Directory.Exists(root)) return null;
+
+        try
+        {
+            if (CoverFile(root, bookPath, value) is not { } file || CoverMediaType(file.FullName) is not { } mediaType) return null;
+
+            // An unchanged file is not read again: the same path, size and time.
+            var stamp = (file.Length, file.LastWriteTimeUtc);
+            if (_coverCache.TryGetValue(file.FullName, out var cached) && cached.Stamp == stamp) return cached.Src;
+
+            var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 81920, useAsync: true);
+            byte[] bytes;
+            await using (stream.ConfigureAwait(false))
+            {
+                if (stream.Length > MaxCoverBytes) return null;
+
+                // At most one byte past the cap, so a file that grew since its
+                // length was read is refused rather than read whole.
+                var buffer = new byte[(int)Math.Min(stream.Length, MaxCoverBytes) + 1];
+                var total = 0;
+                int count;
+                while (total < buffer.Length && (count = await stream.ReadAsync(buffer.AsMemory(total), cancellationToken).ConfigureAwait(false)) > 0)
+                {
+                    total += count;
+                }
+
+                if (total > MaxCoverBytes) return null;
+                bytes = buffer[..total];
+            }
+
+            var src = $"data:{mediaType};base64,{Convert.ToBase64String(bytes)}";
+            Remember(file.FullName, stamp, src);
+            return src;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // A cover being synced right now, or a path the file system will not
+            // take, draws the book without it until the next read.
+            return null;
+        }
+    }
+
+    /// <summary>Keeps a cover read, starting the cache over once it holds
+    /// <see cref="MaxCachedCovers"/> covers or <see cref="MaxCachedCoverCharacters"/>
+    /// characters of them.</summary>
+    private void Remember(string fullPath, (long Length, DateTime Written) stamp, string src)
+    {
+        lock (_coverCache)
+        {
+            if (_coverCache.TryGetValue(fullPath, out var old)) _cachedCoverCharacters -= old.Src.Length;
+            if (_coverCache.Count >= MaxCachedCovers || _cachedCoverCharacters + src.Length > MaxCachedCoverCharacters)
+            {
+                _coverCache.Clear();
+                _cachedCoverCharacters = 0;
+            }
+
+            _coverCache[fullPath] = (stamp, src);
+            _cachedCoverCharacters += src.Length;
+        }
+    }
+
+    /// <summary>The file <paramref name="cover"/> names beside the note at
+    /// <paramref name="bookPath"/>, or null when either leaves the Brain, it is not
+    /// there, or it or any folder between it and the Brain's root is a link — a
+    /// symbolic link, junction or other reparse point is never followed.</summary>
+    private static FileInfo? CoverFile(string root, string bookPath, string cover)
+    {
+        if (Path.IsPathRooted(bookPath) || Path.IsPathRooted(cover)) return null;
+
+        var fullRoot = Path.GetFullPath(root);
+        var trimmedRoot = Path.TrimEndingDirectorySeparator(fullRoot);
+        var inside = trimmedRoot + Path.DirectorySeparatorChar;
+
+        var note = Path.GetFullPath(Path.Combine([fullRoot, .. bookPath.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)]));
+        if (!note.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) return null;
+
+        var full = Path.GetFullPath(Path.Combine([Path.GetDirectoryName(note)!, .. cover.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries)]));
+        if (!full.StartsWith(inside, StringComparison.OrdinalIgnoreCase)) return null;
+
+        var file = new FileInfo(full);
+        if (!file.Exists || IsLink(file)) return null;
+
+        for (var folder = file.Directory; folder is not null; folder = folder.Parent)
+        {
+            if (string.Equals(Path.TrimEndingDirectorySeparator(folder.FullName), trimmedRoot, StringComparison.OrdinalIgnoreCase)) return file;
+            if (IsLink(folder)) return null;
+        }
+
+        return null;
+    }
+
+    private static bool IsLink(FileSystemInfo entry) =>
+        entry.Attributes.HasFlag(FileAttributes.ReparsePoint) || entry.LinkTarget is not null;
+
+    private static string? CoverMediaType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
+    {
+        ".png" => "image/png",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".gif" => "image/gif",
+        ".webp" => "image/webp",
+        ".svg" => "image/svg+xml",
+        _ => null,
+    };
 
     /// <summary>The Resources area's folder on disk — the area named Resources, or
     /// with the folder <c>resources</c> — else <c>resources</c>.</summary>

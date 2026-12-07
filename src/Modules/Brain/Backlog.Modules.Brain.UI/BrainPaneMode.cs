@@ -65,6 +65,10 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     /// <summary>On Work or Personal, the notes of that life — the database's,
     /// else the folders' (<see cref="IBrainLives"/>); on All, or with no lens
     /// composed, every note.</summary>
+    /// <remarks>The same delegate while the lens and the lives stand, so a parent
+    /// render does not read as a new lens to a view that remembers what it drew
+    /// under the last one; a new one when the lens moves or the lives are read
+    /// again.</remarks>
     public Func<string, bool>? NoteFilter
     {
         get
@@ -72,9 +76,22 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
             if (LifeLens?.Lens is not { } lens || lens == BrainLifeLens.All) return null;
 
             var lives = Lives;
-            return path => lens.Shows(lives is null ? BrainLife.FromPath(path) : lives.LifeOf(path));
+            if (_filter is { } kept && _filterLens == lens && ReferenceEquals(_filterLives, lives)) return kept;
+
+            _filterLens = lens;
+            _filterLives = lives;
+            return _filter = path => lens.Shows(lives is null ? BrainLife.FromPath(path) : lives.LifeOf(path));
         }
     }
+
+    private Func<string, bool>? _filter;
+    private BrainLifeLens? _filterLens;
+    private IBrainLives? _filterLives;
+    private int _filterListeners;
+
+    /// <summary>The lives were read again: the next <see cref="NoteFilter"/> is a
+    /// new delegate. Subscribed ahead of every listener, so they read a new one.</summary>
+    private void ForgetFilter() => _filter = null;
 
     /// <summary>The lens moved, or the lives were read again after a rebuild —
     /// so a tree the source's own notice reloaded before the lives were cleared
@@ -83,6 +100,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     {
         add
         {
+            if (_filterListeners++ == 0 && Lives is { } own) own.Changed += ForgetFilter;
             if (LifeLens is { } lens) lens.Changed += value;
             if (Lives is { } lives) lives.Changed += value;
         }
@@ -90,6 +108,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         {
             if (LifeLens is { } lens) lens.Changed -= value;
             if (Lives is { } lives) lives.Changed -= value;
+            if (_filterListeners > 0 && --_filterListeners == 0 && Lives is { } own) own.Changed -= ForgetFilter;
         }
     }
 
