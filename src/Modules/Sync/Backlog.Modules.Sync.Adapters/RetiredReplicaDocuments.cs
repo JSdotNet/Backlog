@@ -10,8 +10,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <c>sprint-series</c> was Goals' whole sprint series, one document per series. Local
 /// ADR 0035 retires sprints, so a desktop reads such a document and drops it — counted as
 /// nothing to do, never written, and never mistaken for a task. The phone's
-/// <c>TaskFold</c> skips the same token; the literal is duplicated there for the reason
-/// <see cref="RoadmapReplicaDocuments"/> gives.
+/// <c>TaskFold</c> skips the same token as a literal of its own.
 /// </para>
 /// </summary>
 public static class RetiredReplicaDocuments

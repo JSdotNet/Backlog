@@ -1,7 +1,3 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
@@ -93,11 +89,12 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// <para>
 /// <b>Nor is a roadmap document.</b> A document whose kind token is
 /// <c>work-plan</c> (<c>roadmap-plan</c> before local ADR 0073 §10) or
-/// <c>planning-pace</c> is handed to Work's plan replication port whole — its text and its stamp — before the local task is read, the way a
-/// capture goes to the intake (local ADR 0018). The port decides by stamp; this
-/// routes by kind and knows nothing else about either document. A head composed
-/// without the port counts both Skipped and writes nothing, which is exactly what
-/// an older build that has never heard of the tokens does.
+/// <c>planning-pace</c> is handed to Work's port whole, as <see cref="TaskFeedDocument.Plan"/> or
+/// <see cref="TaskFeedDocument.Pace"/>, before the local task is read, the way a capture goes to
+/// the intake (local ADR 0018). Work decides by stamp; this routes by kind and knows nothing else
+/// about either document. A head that keeps no roadmap answers
+/// <see cref="TaskFeedDocumentOutcome.NotKept"/>, and both count Skipped and write nothing, which
+/// is exactly what an older build that has never heard of the tokens does.
 /// </para>
 /// <para>
 /// <b>Nor are the GitHub settings.</b> A document whose kind token is
@@ -119,19 +116,19 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// </para>
 /// <para>
 /// <b>Nor is a goal.</b> A <c>goal</c> document is one of Work's goals, whole
-/// (local ADR 0035 §9), and goes to its replication port on the roadmap's terms. So does
-/// an <c>impediment</c> document, to its own port.
+/// (local ADR 0035 §9), and goes to Work's port on the roadmap's terms. So does
+/// an <c>impediment</c> document.
 /// </para>
 /// <para>
 /// <b>Nor are the My Day preferences.</b> A <c>my-day-preferences</c> document goes to
-/// the preferences port on the same terms (local ADR 0032, §3): before the local task is
-/// read, decided by its own stamp, and Skipped on a head without the port — which is
+/// Work's port on the same terms (local ADR 0032, §3): before the local task is
+/// read, decided by its own stamp, and Skipped on a head that keeps none — which is
 /// what an older desktop build does with it.
 /// </para>
 /// <para>
 /// <b>Nor are the iteration settings.</b> An <c>iteration-settings</c> document goes to
-/// Work's iteration settings port on the same terms (local ADR 0036, §4), and is
-/// Skipped on a head without the port.
+/// Work's port on the same terms (local ADR 0036, §4), and is Skipped on a head that keeps
+/// none.
 /// </para>
 /// <para>
 /// <b>Nor is an attachment request.</b> An <c>event-attachment-request</c> the phone wrote goes
@@ -146,23 +143,16 @@ public sealed partial class TaskFeedMerge(
     INoteReplication? notes = null,
     ILogger<TaskFeedMerge>? log = null,
     SyncActivityLog? activity = null,
-    IRoadmapReplication? roadmap = null,
     IGitHubSettingsReplication? github = null,
-    IMyDayPreferencesReplication? myDay = null,
-    IGoalReplication? goals = null,
-    IImpedimentReplication? impediments = null,
-    IImpedimentEditIntake? impedimentEdits = null,
     PhoneRequestRetirements? retirements = null,
     TimeProvider? time = null,
-    IIterationSettingsReplication? iteration = null,
     IEventReplication? events = null)
 {
-    /// <summary>Where a task goes: Work's answer to the exchange.</summary>
+    /// <summary>Where a task and every one of Work's documents go — the plan, the pace, goals,
+    /// impediments, the My Day preferences, the iteration settings and the phone's impediment
+    /// edits: Work's answer to the exchange, which says
+    /// <see cref="TaskFeedDocumentOutcome.NotKept"/> for a document this head keeps none of.</summary>
     private readonly ITaskReplication _tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
-
-    /// <summary>Where the plan and the pace go, or null on a head without a
-    /// roadmap — the phone, or a desktop build from before the port.</summary>
-    private readonly IRoadmapReplication? _roadmap = roadmap;
 
     /// <summary>Where the repository registry and the GitHub accounts go, or null on
     /// a head that keeps no GitHub settings — the phone, or a build from before the
@@ -175,27 +165,6 @@ public sealed partial class TaskFeedMerge(
     /// Held — counted neither applied nor skipped, and logged by no line — and stays on
     /// the replica for a device that keeps it.</summary>
     private readonly INoteReplication? _notes = notes;
-
-    /// <summary>Where the My Day preferences go, or null on a head that keeps none — an
-    /// older desktop build. The phone folds the document itself and composes no
-    /// merge.</summary>
-    private readonly IMyDayPreferencesReplication? _myDay = myDay;
-
-    /// <summary>Where the iteration settings go, or null on a head that keeps none — an
-    /// older desktop build, or the phone, which reads the iteration from the stand-up
-    /// context instead.</summary>
-    private readonly IIterationSettingsReplication? _iteration = iteration;
-
-    /// <summary>Where a goal goes, or null on a head that keeps no goals — the phone, or a
-    /// build from before the port.</summary>
-    private readonly IGoalReplication? _goals = goals;
-
-    /// <summary>Where an impediment goes, or null on a head that keeps no impediments.</summary>
-    private readonly IImpedimentReplication? _impediments = impediments;
-
-    /// <summary>Where an impediment edit the phone asked for is applied, or null on a head
-    /// that applies none, which leaves the edit on the replica for one that does.</summary>
-    private readonly IImpedimentEditIntake? _impedimentEdits = impedimentEdits;
 
     /// <summary>Where the tombstone of an edit Work answered waits for the push, or null
     /// on a head that sends none — the edit then stays on the replica, and the next desktop
@@ -296,7 +265,7 @@ public sealed partial class TaskFeedMerge(
             // never retired then meets the latest copy of its impediment, and a change made
             // since stands, rather than the edit stamping over it (local ADR 0035 §8). Stable,
             // so edits keep the order they were asked in.
-            foreach (var record in Winners(page).OrderBy(record => ImpedimentEditReplicaDocuments.Is(record.Change)))
+            foreach (var record in Winners(page).OrderBy(record => WorkFeedRoutes.IsImpedimentEdit(record.Change)))
             {
                 switch (await ApplyOneAsync(record, moved, cancellationToken).ConfigureAwait(false))
                 {
@@ -419,9 +388,9 @@ public sealed partial class TaskFeedMerge(
             return await ApplyNoteAsync(record, moved, cancellationToken).ConfigureAwait(false);
         }
 
-        if (RoadmapReplicaDocuments.KindOf(record.Change.Task.Type) is { } document)
+        if (WorkFeedRoutes.KindOf(record.Change.Task.Type) is { } document)
         {
-            return await ApplyRoadmapAsync(record, document, moved, cancellationToken).ConfigureAwait(false);
+            return await ApplyWorkDocumentAsync(record, document, moved, cancellationToken).ConfigureAwait(false);
         }
 
         if (GitHubReplicaDocuments.KindOf(record.Change.Task.Type) is { } settings)
@@ -436,31 +405,7 @@ public sealed partial class TaskFeedMerge(
             return ApplyOutcome.Held;
         }
 
-        if (MyDayReplicaDocuments.Is(record.Change))
-        {
-            return await ApplyMyDayPreferencesAsync(record, moved, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (IterationReplicaDocuments.Is(record.Change))
-        {
-            return await ApplyIterationSettingsAsync(record, moved, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (GoalReplicaDocuments.IsGoal(record.Change))
-        {
-            return await ApplyGoalAsync(record, moved, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (ImpedimentReplicaDocuments.IsImpediment(record.Change))
-        {
-            return await ApplyImpedimentAsync(record, moved, cancellationToken).ConfigureAwait(false);
-        }
-
-        // Written for the phone, which reads it; a desktop takes nothing from it, and it is
-        // never a task (local ADR 0035 §8).
-        if (StandUpContextReplicaDocuments.Is(record.Change)) return ApplyOutcome.Held;
-
-        if (ImpedimentEditReplicaDocuments.Is(record.Change))
+        if (WorkFeedRoutes.IsImpedimentEdit(record.Change))
         {
             return await ApplyImpedimentEditAsync(record, moved, cancellationToken).ConfigureAwait(false);
         }
@@ -487,35 +432,67 @@ public sealed partial class TaskFeedMerge(
     }
 
     /// <summary>
-    /// Hands a roadmap document to Work's plan port and counts what it answered.
+    /// Hands one of Work's whole documents to Work's port and counts what it answered — the
+    /// one rule every such document keeps: a taken copy is work applied, an unreadable one is
+    /// skipped with the local copy left as it is, and an echo or an older copy is held — the
+    /// local one stands, as it does for a task.
     /// <para>
-    /// Skipped, not held, on a head without the port: the document will not land
-    /// until this build can take it, which is what Skipped says — and what an older
-    /// build, meeting a token it cannot parse, reports for it anyway. Nothing is
-    /// written either way, and the page moves on.
+    /// Skipped, not held, on a head that keeps no such document
+    /// (<see cref="TaskFeedDocumentOutcome.NotKept"/>): the document will not land until this
+    /// build can take it, which is what Skipped says — and what an older build, meeting a token
+    /// it cannot parse, reports for it anyway. Nothing is written either way, and the page moves
+    /// on. The stand-up context is written for the phone, which reads it; a desktop takes
+    /// nothing from it, and it is never a task (local ADR 0035 §8).
     /// </para>
     /// </summary>
-    private async Task<ApplyOutcome> ApplyRoadmapAsync(
+    private async Task<ApplyOutcome> ApplyWorkDocumentAsync(
         TaskChangeRecord record,
-        RoadmapReplicaDocument document,
+        TaskFeedDocument document,
         List<SyncActivityEntry> moved,
         CancellationToken cancellationToken)
     {
-        if (_roadmap is null)
+        if (document == TaskFeedDocument.StandUpContext) return ApplyOutcome.Held;
+
+        var outcome = await _tasks.ApplyDocumentAsync(document, record.Change, cancellationToken).ConfigureAwait(false);
+
+        // A switch expression with no default arm, so an outcome Work adds fails the build
+        // until the exchange knows what to do with it (CS8509).
+        return outcome switch
         {
-            LogSkippedNoRoadmap(_log, record.Change.Task.Type, record.Change.Id);
+            TaskFeedDocumentOutcome.NotKept => NotKept(),
+            TaskFeedDocumentOutcome.Taken => Taken(),
+            TaskFeedDocumentOutcome.Unreadable => DoesNotRead(),
+            TaskFeedDocumentOutcome.Echo or TaskFeedDocumentOutcome.Refused => ApplyOutcome.Held,
+        };
+
+        ApplyOutcome NotKept()
+        {
+            var (kind, id) = (record.Change.Task.Type, record.Change.Id);
+
+            switch (document)
+            {
+                case TaskFeedDocument.Plan or TaskFeedDocument.Pace: LogSkippedNoRoadmap(_log, kind, id); break;
+                case TaskFeedDocument.MyDayPreferences: LogSkippedNoMyDay(_log, kind, id); break;
+                case TaskFeedDocument.IterationSettings: LogSkippedNoIterationSettings(_log, kind, id); break;
+                case TaskFeedDocument.Goal: LogSkippedNoGoals(_log, kind, id); break;
+                case TaskFeedDocument.Impediment: LogSkippedNoImpediments(_log, kind, id); break;
+                default: return ApplyOutcome.Held;
+            }
 
             return ApplyOutcome.Unreadable;
         }
 
-        var outcome = await _roadmap
-            .ApplyAsync(
-                document,
-                new RoadmapReplicaCopyDto(record.Change.Task.ContentMd ?? string.Empty, record.Change.UpdatedAt),
-                cancellationToken)
-            .ConfigureAwait(false);
+        ApplyOutcome Taken()
+        {
+            Moved(moved, SyncDirection.Received, WorkFeedRoutes.ItemKindOf(document), record.Change.Id.ToString("D"), record.Change.Task.Title);
+            return ApplyOutcome.Written;
+        }
 
-        return Counted(outcome, record, moved, SyncItemKind.Roadmap, "that document");
+        ApplyOutcome DoesNotRead()
+        {
+            LogDocumentDoesNotReadAs(_log, record.Change.Task.Type, record.Change.Id, WorkFeedRoutes.ReadsAs(document));
+            return ApplyOutcome.Unreadable;
+        }
     }
 
     /// <summary>
@@ -557,54 +534,6 @@ public sealed partial class TaskFeedMerge(
             default:
                 return ApplyOutcome.Held;
         }
-    }
-
-    /// <summary>
-    /// Hands a goal document to Work's goal port and counts what it answered, exactly as
-    /// <see cref="ApplyRoadmapAsync"/> does for the roadmap's (local ADR 0035 §9).
-    /// </summary>
-    private async Task<ApplyOutcome> ApplyGoalAsync(
-        TaskChangeRecord record,
-        List<SyncActivityEntry> moved,
-        CancellationToken cancellationToken)
-    {
-        // Skipped, not held, on a head without the port: the goal will not land until
-        // this build can take it, and it never becomes a task.
-        if (_goals is null)
-        {
-            LogSkippedNoGoals(_log, record.Change.Task.Type, record.Change.Id);
-
-            return ApplyOutcome.Unreadable;
-        }
-
-        var outcome = await _goals
-            .ApplyAsync(GoalReplicaDocuments.ToCopy(record.Change), cancellationToken)
-            .ConfigureAwait(false);
-
-        return Counted(outcome, record, moved, SyncItemKind.Goal, "that goal");
-    }
-
-    /// <summary>
-    /// Hands an impediment document to Work's impediment port and counts what it answered, exactly
-    /// as <see cref="ApplyGoalAsync"/> does for a goal (local ADR 0035 §9).
-    /// </summary>
-    private async Task<ApplyOutcome> ApplyImpedimentAsync(
-        TaskChangeRecord record,
-        List<SyncActivityEntry> moved,
-        CancellationToken cancellationToken)
-    {
-        if (_impediments is null)
-        {
-            LogSkippedNoImpediments(_log, record.Change.Task.Type, record.Change.Id);
-
-            return ApplyOutcome.Unreadable;
-        }
-
-        var outcome = await _impediments
-            .ApplyAsync(ImpedimentReplicaDocuments.ToCopy(record.Change), cancellationToken)
-            .ConfigureAwait(false);
-
-        return Counted(outcome, record, moved, SyncItemKind.Impediment, "that impediment");
     }
 
     /// <summary>
@@ -656,38 +585,55 @@ public sealed partial class TaskFeedMerge(
         List<SyncActivityEntry> moved,
         CancellationToken cancellationToken)
     {
-        if (record.Change.DeletedAt is not null || _impedimentEdits is null) return ApplyOutcome.Held;
+        if (record.Change.DeletedAt is not null) return ApplyOutcome.Held;
 
-        if (ImpedimentEditReplicaDocuments.ToEdit(record.Change) is not { } edit)
+        var result = await _tasks.ApplyImpedimentEditAsync(record.Change, cancellationToken).ConfigureAwait(false);
+
+        // A switch expression with no default arm, so an outcome Work adds fails the build
+        // until the exchange knows what to do with it (CS8509).
+        return result.Outcome switch
+        {
+            ImpedimentEditRequestOutcome.NotKept => ApplyOutcome.Held,
+            ImpedimentEditRequestOutcome.Unreadable => Unreadable(),
+
+            // An impediment this desktop has not got yet may arrive later in the same pull: the
+            // edit is kept and offered again once the pull is done (RetryDeferredRequestsAsync).
+            ImpedimentEditRequestOutcome.Unknown => Deferred(),
+            ImpedimentEditRequestOutcome.Unchanged
+                or ImpedimentEditRequestOutcome.Stale
+                or ImpedimentEditRequestOutcome.Refused => RetiredNotApplied(),
+            ImpedimentEditRequestOutcome.Applied => Applied(),
+        };
+
+        ApplyOutcome Unreadable()
         {
             LogImpedimentEditUnreadable(_log, record.Change.Task.Type, record.Change.Id);
-
             return ApplyOutcome.Unreadable;
         }
 
-        var outcome = await _impedimentEdits.ApplyAsync(edit, cancellationToken).ConfigureAwait(false);
-
-        // An impediment this desktop has not got yet may arrive later in the same pull: the
-        // edit is kept and offered again once the pull is done (RetryDeferredRequestsAsync).
-        if (outcome == ImpedimentEditOutcome.Unknown)
+        ApplyOutcome Deferred()
         {
-            LogImpedimentEditDeferred(_log, record.Change.Id, edit.ImpedimentId);
+            LogImpedimentEditDeferred(_log, record.Change.Id, result.ImpedimentId);
 
             _retirements?.Defer(record.Change);
             return ApplyOutcome.Held;
         }
 
-        _retirements?.Add(ImpedimentEditReplicaDocuments.Retire(record.Change, _time.GetUtcNow()));
-
-        if (outcome != ImpedimentEditOutcome.Applied)
+        ApplyOutcome RetiredNotApplied()
         {
-            LogImpedimentEditNotApplied(_log, record.Change.Id, outcome);
+            _retirements?.Add(PhoneRequestTombstone.Of(record.Change, _time.GetUtcNow()));
+            LogImpedimentEditNotApplied(_log, record.Change.Id, result.Outcome);
 
             return ApplyOutcome.Held;
         }
 
-        Moved(moved, SyncDirection.Received, SyncItemKind.Impediment, edit.ImpedimentId.ToString("D"), record.Change.Task.Title, "edited on the phone");
-        return ApplyOutcome.Written;
+        ApplyOutcome Applied()
+        {
+            _retirements?.Add(PhoneRequestTombstone.Of(record.Change, _time.GetUtcNow()));
+            Moved(moved, SyncDirection.Received, SyncItemKind.Impediment, result.ImpedimentId.ToString("D"), record.Change.Task.Title, "edited on the phone");
+
+            return ApplyOutcome.Written;
+        }
     }
 
     /// <summary>
@@ -774,59 +720,8 @@ public sealed partial class TaskFeedMerge(
     }
 
     /// <summary>
-    /// Hands the My Day preferences document to its port and counts what it answered,
-    /// exactly as <see cref="ApplyRoadmapAsync"/> does for the roadmap's.
-    /// </summary>
-    private async Task<ApplyOutcome> ApplyMyDayPreferencesAsync(
-        TaskChangeRecord record,
-        List<SyncActivityEntry> moved,
-        CancellationToken cancellationToken)
-    {
-        // Skipped, not held, on a head without the port, for the reason the roadmap's
-        // documents give: the preferences will not land until this build can take them.
-        if (_myDay is null)
-        {
-            LogSkippedNoMyDay(_log, record.Change.Task.Type, record.Change.Id);
-
-            return ApplyOutcome.Unreadable;
-        }
-
-        var outcome = await _myDay
-            .ApplyAsync(MyDayReplicaDocuments.ToCopy(record.Change), cancellationToken)
-            .ConfigureAwait(false);
-
-        return Counted(outcome, record, moved, SyncItemKind.MyDayPreferences, "the My Day preferences");
-    }
-
-    /// <summary>
-    /// Hands the iteration settings document to its port and counts what it answered,
-    /// exactly as <see cref="ApplyMyDayPreferencesAsync"/> does for the My Day
-    /// preferences.
-    /// </summary>
-    private async Task<ApplyOutcome> ApplyIterationSettingsAsync(
-        TaskChangeRecord record,
-        List<SyncActivityEntry> moved,
-        CancellationToken cancellationToken)
-    {
-        // Skipped, not held, on a head without the port: the settings will not land until
-        // this build can take them, and the one-time feed replay brings them in then.
-        if (_iteration is null)
-        {
-            LogSkippedNoIterationSettings(_log, record.Change.Task.Type, record.Change.Id);
-
-            return ApplyOutcome.Unreadable;
-        }
-
-        var outcome = await _iteration
-            .ApplyAsync(IterationReplicaDocuments.ToCopy(record.Change), cancellationToken)
-            .ConfigureAwait(false);
-
-        return Counted(outcome, record, moved, SyncItemKind.IterationSettings, "the iteration settings");
-    }
-
-    /// <summary>
     /// Hands a GitHub settings document to its port and counts what it answered,
-    /// exactly as <see cref="ApplyRoadmapAsync"/> does for the roadmap's.
+    /// exactly as <see cref="ApplyWorkDocumentAsync"/> does for Work's.
     /// </summary>
     private async Task<ApplyOutcome> ApplyGitHubSettingsAsync(
         TaskChangeRecord record,
@@ -852,7 +747,7 @@ public sealed partial class TaskFeedMerge(
     }
 
     /// <summary>
-    /// Counts what a whole-document port answered, the one rule every such document keeps:
+    /// Counts what the GitHub settings port answered, on the rule <see cref="ApplyWorkDocumentAsync"/> keeps:
     /// a taken copy is work applied, an unreadable one is skipped with the local copy left
     /// as it is, and an echo or an older copy is held — the local one stands, as it does
     /// for a task.
@@ -940,7 +835,7 @@ public sealed partial class TaskFeedMerge(
     private static partial void LogImpedimentEditDeferred(ILogger logger, Guid documentId, Guid impedimentId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Impediment edit {DocumentId} from the phone was not applied ({Outcome}).")]
-    private static partial void LogImpedimentEditNotApplied(ILogger logger, Guid documentId, ImpedimentEditOutcome outcome);
+    private static partial void LogImpedimentEditNotApplied(ILogger logger, Guid documentId, ImpedimentEditRequestOutcome outcome);
 
     [LoggerMessage(
         Level = LogLevel.Warning,

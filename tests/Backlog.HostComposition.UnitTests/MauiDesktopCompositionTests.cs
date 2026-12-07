@@ -16,6 +16,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Modules.Work.Adapters.SpecManager;
 using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;

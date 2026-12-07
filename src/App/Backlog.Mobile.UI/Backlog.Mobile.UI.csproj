@@ -26,6 +26,11 @@
          and pairs it when it is not. Both hosts register the
          credential store behind that port; the screen only asks. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
+    <!-- Work's published surface, named rather than reached through Sync's adapters (local
+         ADR 0078, decision Q1): the phone reads the goals, the stand-up and the task entries
+         in Work's own shapes (GoalsDocuments, ImpedimentEditDto, EntryTextParser), and Sync's
+         adapters no longer see Work. -->
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

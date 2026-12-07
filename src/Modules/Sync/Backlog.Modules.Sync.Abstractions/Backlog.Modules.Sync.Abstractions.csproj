@@ -24,13 +24,15 @@
       SyncErrorCodes        the stable codes a ProblemDetails `type` is built from
       Services/             the participant ports the client hands each owner's
                             documents to and reads them from (local ADR 0078):
-                            ITaskReplication (Work), IGitHubSettingsReplication
+                            ITaskReplication (Work: tasks and Work's whole
+                            documents, TaskFeedDocument), IGitHubSettingsReplication
                             (Repositories, local ADR 0021), INoteReplication
                             (Inbox), IEventReplication (Events),
                             IAnnotationReplication and
                             IDevbookSubjectReplication (Devbook); and
-                            ISyncAttachmentDownloads, which Sync answers and an
-                            owner fetches its files over. Each owner answers its
+                            ISyncAttachmentDownloads and ITaskFeedTrigger, which
+                            Sync answers and an owner fetches its files over or
+                            waits for a pull through. Each owner answers its
                             port in its own adapters, so neither side sees the
                             other
     The device aggregate, the ports, and the use-case handlers stay in the

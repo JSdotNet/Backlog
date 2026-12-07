@@ -1,8 +1,10 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Adapters.Sync;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests;
+namespace Backlog.Modules.Work.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// How the two single settings documents are written on the task feed — the iteration
@@ -82,7 +84,7 @@ public sealed class SettingsReplicaDocumentsTests
         var document = Documents[kind];
 
         Assert.True(document.Is(document.ToChange(document.Json, Morning)));
-        Assert.False(document.Is(TaskChanges.Change("Plan the iteration", Morning)));
+        Assert.False(document.Is(WholeDocumentChange.Of(Guid.NewGuid(), "Plan the iteration", "task", string.Empty, Morning)));
 
         foreach (var other in Documents.Where(pair => pair.Key != kind).Select(pair => pair.Value))
         {

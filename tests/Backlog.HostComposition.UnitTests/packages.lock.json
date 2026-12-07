@@ -911,6 +911,7 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.0, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
@@ -923,7 +924,8 @@
         "dependencies": {
           "Backlog.Aspire.ServiceDefaults": "[1.0.0, )",
           "Backlog.Mobile.UI": "[1.0.0, )",
-          "Backlog.Modules.Sync.Adapters": "[1.0.0, )"
+          "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
       "backlog.modules.brain": {

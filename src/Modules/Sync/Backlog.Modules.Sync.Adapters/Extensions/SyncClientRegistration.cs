@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
@@ -264,12 +263,12 @@ public static class SyncClientRegistration
         // than the session for the reason the two lines above are transient.
         services.TryAddSingleton<TaskSyncWorker>();
 
-        // The roadmap's first read waits for this loop's first pull (local ADR 0018).
-        // Here because the loop is: a head without task replication has no pull to
-        // wait for and registers none, and the roadmap reads at once. The replication
-        // port the merge and the session take is Work's plan port, registered by
-        // AddRoadmapModule, and both take it as optional.
-        services.TryAddSingleton<IRoadmapCatchUp, TaskSyncRoadmapCatchUp>();
+        // What an owner may ask of the loop (local ADR 0078, decision Q6): Work's roadmap
+        // waits for its first pull before its first read (local ADR 0018), answering its own
+        // IRoadmapCatchUp over this in AddWorkSync. Here because the loop is: a head without
+        // task replication has no pull to wait for and registers none, and the roadmap reads
+        // at once.
+        services.TryAddSingleton<ITaskFeedTrigger>(sp => sp.GetRequiredService<TaskSyncWorker>());
 
         return services;
     }

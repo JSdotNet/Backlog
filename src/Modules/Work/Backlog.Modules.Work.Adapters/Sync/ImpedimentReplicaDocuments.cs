@@ -3,13 +3,13 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How an impediment is written on the task feed: a whole document under the
 /// impediment's own id with the kind token <c>impediment</c> (local ADR 0035 §9), on the
-/// terms a goal travels on (<see cref="GoalReplicaDocuments"/>). The wire half only —
-/// which copy wins is Work's, behind <see cref="IImpedimentReplication"/>. The kind
+/// terms a goal travels on (<see cref="GoalReplicaDocuments"/>). Work's mapping half —
+/// the exchange routes and marks it; which copy wins is Work's, behind <see cref="IImpedimentReplication"/>. The kind
 /// token is persisted on every replica, so it is never renamed.
 /// </summary>
 public static class ImpedimentReplicaDocuments

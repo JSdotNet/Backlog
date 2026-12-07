@@ -11,9 +11,8 @@ namespace Backlog.Modules.Sync.Adapters;
 /// says, and which copy wins, is the GitHub settings store's, behind
 /// <see cref="IGitHubSettingsReplication"/>.
 /// <para>
-/// The kind tokens are literals duplicated where they are read, for the reason
-/// <see cref="RoadmapReplicaDocuments"/> gives: the phone's <c>TaskFold</c> skips the
-/// same two, and neither side may see the other.
+/// The kind tokens are literals duplicated where they are read: the phone's
+/// <c>TaskFold</c> skips the same two, and neither side may see the other.
 /// </para>
 /// </summary>
 public static class GitHubReplicaDocuments

@@ -1,6 +1,3 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
@@ -44,7 +41,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// it gets the same answer and hides the same panel.
 /// </para>
 /// </summary>
-public sealed partial class TaskSyncWorker : IDisposable
+public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 {
     /// <summary>
     /// How long after the loop starts the first cycle runs.
@@ -78,8 +75,8 @@ public sealed partial class TaskSyncWorker : IDisposable
     internal static readonly TimeSpan CyclePeriod = TimeSpan.FromMinutes(5);
 
     /// <summary>
-    /// How long after a local write a cycle runs, when the host wired an
-    /// <see cref="ITaskChangeSignal"/>.
+    /// How long after a local write a cycle runs, when the host wired Work's
+    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries the task signal.
     /// <para>
     /// The five-minute period is the budget for a quiet machine; it is also the
     /// whole of the window in which two machines can edit one task without
@@ -126,13 +123,8 @@ public sealed partial class TaskSyncWorker : IDisposable
     private readonly IDeviceCredentialStore _credentials;
     private readonly ITaskSyncStateStore _state;
     private readonly TimeProvider _time;
-    private readonly ITaskChangeSignal? _changes;
-    private readonly IRoadmapReplication? _roadmap;
+    private readonly ITaskReplication? _tasks;
     private readonly IGitHubSettingsReplication? _github;
-    private readonly IGoalReplication? _goals;
-    private readonly IImpedimentReplication? _impediments;
-    private readonly IMyDayPreferencesReplication? _myDay;
-    private readonly IIterationSettingsReplication? _iteration;
     private readonly ILogger _log;
 
     /// <summary>Completed when the first cycle this worker runs has finished,
@@ -190,32 +182,17 @@ public sealed partial class TaskSyncWorker : IDisposable
 
     private bool _disposed;
 
-    /// <param name="changes">What the host's repository raises on every local
-    /// write, or null on a head that composed none. When present, a write runs
-    /// a cycle <see cref="ChangeSettleDelay"/> later rather than on the next
-    /// tick; when absent, the loop is the five-minute schedule and the button,
-    /// exactly as before.</param>
-    /// <param name="roadmap">Work's plan replication port, for its local-change notice
-    /// only: a plan saved or a pace set here is pushed after the same settle delay a
-    /// task write is (local ADR 0018). Null on a head without a roadmap.</param>
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0078), for its local-change
+    /// notice — a task written, a plan saved or a pace set, a goal or an impediment changed, a My
+    /// Day switch flipped or an iteration chosen here runs a cycle <see cref="ChangeSettleDelay"/>
+    /// later rather than on the next tick (local ADR 0018, 0032, 0035, 0036) — and for which of
+    /// Work's documents this head keeps, which the one-time feed replay asks. Null on a head that
+    /// composed none: the loop is then the five-minute schedule and the button, exactly as
+    /// before.</param>
     /// <param name="github">The GitHub settings replication port, for its
     /// local-change notice only: a binding set or an account added here is pushed
     /// after the same settle delay (local ADR 0021). Null on a head that keeps no
     /// GitHub settings.</param>
-    /// <param name="myDay">The My Day preferences replication port, for its local-change
-    /// notice — a switch flipped here is pushed after the same settle delay — and for the
-    /// one-time feed replay that catches an upgraded device up on preferences its cursor
-    /// had passed (local ADR 0032). Null on a head that keeps none.</param>
-    /// <param name="goals">Work's goal replication port, for its local-change notice
-    /// — a goal changed here is pushed after the same settle delay (local ADR 0035) — and
-    /// for the one-time feed replay that catches an upgraded device up on goals its cursor
-    /// had passed. Null on a head that keeps no goals.</param>
-    /// <param name="impediments">Work's impediment replication port, for its
-    /// local-change notice and its feed replay, on the goals' terms. Null on a head
-    /// that keeps none.</param>
-    /// <param name="iteration">Work's iteration settings replication port, for its
-    /// local-change notice and its one-time feed replay, on the My Day preferences' terms
-    /// (local ADR 0036). Null on a head that keeps none.</param>
     public TaskSyncWorker(
         IServiceProvider services,
         IAppFeatureSettings features,
@@ -223,13 +200,8 @@ public sealed partial class TaskSyncWorker : IDisposable
         ITaskSyncStateStore state,
         TimeProvider time,
         ILogger<TaskSyncWorker>? log = null,
-        ITaskChangeSignal? changes = null,
-        IRoadmapReplication? roadmap = null,
-        IGitHubSettingsReplication? github = null,
-        IMyDayPreferencesReplication? myDay = null,
-        IGoalReplication? goals = null,
-        IImpedimentReplication? impediments = null,
-        IIterationSettingsReplication? iteration = null)
+        ITaskReplication? tasks = null,
+        IGitHubSettingsReplication? github = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(features);
@@ -242,26 +214,16 @@ public sealed partial class TaskSyncWorker : IDisposable
         _credentials = credentials;
         _state = state;
         _time = time;
-        _changes = changes;
-        _roadmap = roadmap;
+        _tasks = tasks;
         _github = github;
-        _myDay = myDay;
-        _goals = goals;
-        _impediments = impediments;
-        _iteration = iteration;
         _log =log ?? NullLogger<TaskSyncWorker>.Instance;
 
         // Both gates can move while the app is running, and each of them moving
         // is somebody watching to see whether it worked.
         _features.Changed += OnGateChanged;
         _credentials.Changed += OnGateChanged;
-        if (_changes is not null) _changes.Changed += OnLocalChange;
-        if (_roadmap is not null) _roadmap.Changed += OnLocalChange;
+        if (_tasks is not null) _tasks.Changed += OnLocalChange;
         if (_github is not null) _github.Changed += OnLocalChange;
-        if (_myDay is not null) _myDay.Changed += OnLocalChange;
-        if (_goals is not null) _goals.Changed += OnLocalChange;
-        if (_impediments is not null) _impediments.Changed += OnLocalChange;
-        if (_iteration is not null) _iteration.Changed += OnLocalChange;
 
         ApplyGates();
     }
@@ -391,13 +353,8 @@ public sealed partial class TaskSyncWorker : IDisposable
 
         _features.Changed -= OnGateChanged;
         _credentials.Changed -= OnGateChanged;
-        if (_changes is not null) _changes.Changed -= OnLocalChange;
-        if (_roadmap is not null) _roadmap.Changed -= OnLocalChange;
+        if (_tasks is not null) _tasks.Changed -= OnLocalChange;
         if (_github is not null) _github.Changed -= OnLocalChange;
-        if (_myDay is not null) _myDay.Changed -= OnLocalChange;
-        if (_goals is not null) _goals.Changed -= OnLocalChange;
-        if (_impediments is not null) _impediments.Changed -= OnLocalChange;
-        if (_iteration is not null) _iteration.Changed -= OnLocalChange;
 
         _lifetime.Cancel();
         _lifetime.Dispose();
@@ -419,6 +376,10 @@ public sealed partial class TaskSyncWorker : IDisposable
     /// already in flight turns that away and is the one waited for. A failed cycle
     /// counts as finished: an offline device reads what it has. Never throws for a
     /// timeout — the caller reads what it holds either way.
+    /// </para>
+    /// <para>
+    /// Sync's answer to <see cref="ITaskFeedTrigger"/>, which Work's roadmap catch-up asks
+    /// (local ADR 0078, decision Q6).
     /// </para>
     /// </summary>
     public async Task CatchUpAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
@@ -753,14 +714,11 @@ public sealed partial class TaskSyncWorker : IDisposable
         _state.Save(state with { PullCursor = null });
     }
 
-    /// <summary>The replayable kinds whose port this head composed.</summary>
-    private IEnumerable<string> KindsThisHeadTakes()
-    {
-        if (_myDay is not null) yield return MyDayReplicaDocuments.PreferencesType;
-        if (_goals is not null) yield return GoalReplicaDocuments.GoalType;
-        if (_impediments is not null) yield return ImpedimentReplicaDocuments.ImpedimentType;
-        if (_iteration is not null) yield return IterationReplicaDocuments.SettingsType;
-    }
+    /// <summary>The replayable kinds Work keeps on this head.</summary>
+    private IEnumerable<string> KindsThisHeadTakes() =>
+        _tasks is null
+            ? []
+            : WorkFeedRoutes.Replayable.Where(each => _tasks.Keeps(each.Document)).Select(each => each.Kind);
 
     /// <summary>
     /// A session for this cycle, where this host composed one.

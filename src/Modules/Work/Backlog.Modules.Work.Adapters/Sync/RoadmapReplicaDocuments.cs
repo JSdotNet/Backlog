@@ -2,13 +2,14 @@ using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How the two roadmap documents are written on the task feed (local ADR 0018):
 /// the kind token each carries, the one id each is stored under, and the title the
-/// activity log shows. The wire half of the arrangement only — what a document
-/// says, and which copy wins, is Work's, behind <see cref="IRoadmapReplication"/>.
+/// activity log shows — Work's mapping half (local ADR 0078); the exchange routes both
+/// tokens to <c>TaskFeedDocument.Plan</c> and <c>Pace</c>. What a document says, and which copy
+/// wins, is Work's, behind <see cref="IRoadmapReplication"/>.
 /// <para>
 /// The kind tokens and ids are <see cref="TaskFeedKinds"/>'; the phone's
 /// <c>TaskFold</c> skips the same two tokens as literals of its own.

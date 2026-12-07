@@ -1,5 +1,4 @@
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
@@ -20,7 +19,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <para>
 /// <b>Everything else lives for the process.</b> An impediment edit whose tombstone is lost to
 /// a closed app changes nothing when a desktop meets it again: its field already says what it
-/// asked for, or no longer says what the phone saw (<see cref="ImpedimentEditDto"/>). A lost
+/// asked for, or no longer says what the phone saw (Work's <c>ImpedimentEditDto</c>). A lost
 /// attachment tombstone is the same: the event already links the note.
 /// </para>
 /// </summary>

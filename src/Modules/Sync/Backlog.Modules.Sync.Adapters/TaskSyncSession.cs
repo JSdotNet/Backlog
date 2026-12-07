@@ -1,10 +1,7 @@
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Modules.Sync.Adapters;
@@ -53,16 +50,14 @@ public sealed class TaskSyncSession
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
     private readonly SyncActivityLog? _activity;
-    private readonly IRoadmapReplication? _roadmap;
     private readonly IGitHubSettingsReplication? _github;
     private readonly INoteReplication? _notes;
-    private readonly IMyDayPreferencesReplication? _myDay;
-    private readonly IGoalReplication? _goals;
-    private readonly IImpedimentReplication? _impediments;
-    private readonly IStandUpContextSource? _standUpContext;
     private readonly PhoneRequestRetirements? _retirements;
-    private readonly IIterationSettingsReplication? _iteration;
 
+    /// <param name="tasks">Work's answer to the exchange (local ADR 0074 §2, ADR 0078): the tasks
+    /// changed here, and Work's whole documents — the roadmap's plan and pace, the My Day
+    /// preferences, the iteration settings, every goal and impediment, and the stand-up context
+    /// the phone reads — each listed empty on a head that keeps none.</param>
     /// <param name="credentials">Whose device this is. Read before every push
     /// and pull to check the progress in <paramref name="state"/> belongs to the
     /// same owner and device — see <see cref="ReconcileIdentity"/>.</param>
@@ -74,26 +69,11 @@ public sealed class TaskSyncSession
     /// by name, or null on a head with nothing to show one in. What arrives is
     /// recorded by the merge, which is the one that knows whether it was
     /// kept.</param>
-    /// <param name="roadmap">Where the roadmap plan and the planning pace are read
-    /// from for the push (local ADR 0018), or null on a head without a roadmap.
-    /// Optional for the reason <paramref name="notes"/> is.</param>
     /// <param name="github">Where the repository registry and the GitHub accounts are
     /// read from for the push (local ADR 0021), or null on a head that keeps no GitHub
-    /// settings. Optional for the same reason.</param>
-    /// <param name="myDay">Where the My Day preferences are read from for the push
-    /// (local ADR 0032), or null on a head that keeps none. Optional for the same
-    /// reason.</param>
-    /// <param name="goals">Where every goal is read from for the push (local ADR 0035),
-    /// or null on a head that keeps no goals. Optional for the same reason.</param>
-    /// <param name="impediments">Where every impediment is read from for the push (local
-    /// ADR 0035), or null on a head that keeps no impediments. Optional for the same reason.</param>
-    /// <param name="standUpContext">Where the stand-up context the phone reads is read from
-    /// for the push (local ADR 0035 §8), or null on a head that keeps no goals.</param>
+    /// settings. Optional for the reason <paramref name="notes"/> is.</param>
     /// <param name="retirements">The tombstones of the impediment edits the merge dealt
     /// with, sent by the push, or null on a head that applies none.</param>
-    /// <param name="iteration">Where the iteration settings are read from for the push
-    /// (local ADR 0036), or null on a head that keeps none. Optional for the reason
-    /// <paramref name="notes"/> is.</param>
     public TaskSyncSession(
         TaskSyncClient client,
         TaskFeedMerge merge,
@@ -103,14 +83,8 @@ public sealed class TaskSyncSession
         TimeProvider time,
         INoteReplication? notes = null,
         SyncActivityLog? activity = null,
-        IRoadmapReplication? roadmap = null,
         IGitHubSettingsReplication? github = null,
-        IMyDayPreferencesReplication? myDay = null,
-        IGoalReplication? goals = null,
-        IImpedimentReplication? impediments = null,
-        IStandUpContextSource? standUpContext = null,
-        PhoneRequestRetirements? retirements = null,
-        IIterationSettingsReplication? iteration = null)
+        PhoneRequestRetirements? retirements = null)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentNullException.ThrowIfNull(merge);
@@ -126,15 +100,9 @@ public sealed class TaskSyncSession
         _credentials = credentials;
         _time = time;
         _activity = activity;
-        _roadmap = roadmap;
         _github = github;
         _notes = notes;
-        _myDay = myDay;
-        _goals = goals;
-        _impediments = impediments;
-        _standUpContext = standUpContext;
         _retirements = retirements;
-        _iteration = iteration;
     }
 
     /// <summary>
@@ -222,8 +190,9 @@ public sealed class TaskSyncSession
     /// <para>
     /// <b>Last, the roadmap's two documents</b> (local ADR 0018): the plan and the
     /// pace, each sent whole when its stamp is later than the one this device last
-    /// had accepted for it — see <see cref="PushRoadmapAsync"/>. A device that never
-    /// saved either sends nothing. Then the GitHub settings' two on the same terms.
+    /// had accepted for it — see <see cref="PushWorkDocumentsAsync"/>. A device that never
+    /// saved either sends nothing. Then the GitHub settings' two on the same terms, and
+    /// Work's other documents.
     /// </para>
     /// </summary>
     public async Task<Result<TaskSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
@@ -344,9 +313,12 @@ public sealed class TaskSyncSession
             }
         }
 
-        if (_roadmap is not null)
+        // Work's documents, the roadmap's two first and the GitHub settings' two after them,
+        // in the order the push has always sent them. A head that keeps none of a document
+        // lists none, and sends nothing for it.
+        foreach (var document in WorkFeedRoutes.Roadmap)
         {
-            var documents = await PushRoadmapAsync(_roadmap, cancellationToken).ConfigureAwait(false);
+            var documents = await PushWorkDocumentsAsync(document, cancellationToken).ConfigureAwait(false);
             Error? failure = documents switch
             {
                 Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
@@ -366,53 +338,9 @@ public sealed class TaskSyncSession
             if (failure is { } failed) return failed;
         }
 
-        if (_myDay is not null)
+        foreach (var document in WorkFeedRoutes.AfterGitHub)
         {
-            var documents = await PushMyDayPreferencesAsync(_myDay, cancellationToken).ConfigureAwait(false);
-            Error? failure = documents switch
-            {
-                Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
-            };
-            if (failure is { } failed) return failed;
-        }
-
-        if (_iteration is not null)
-        {
-            var documents = await PushIterationSettingsAsync(_iteration, cancellationToken).ConfigureAwait(false);
-            Error? failure = documents switch
-            {
-                Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
-            };
-            if (failure is { } failed) return failed;
-        }
-
-        if (_goals is not null)
-        {
-            var documents = await PushGoalsAsync(_goals, cancellationToken).ConfigureAwait(false);
-            Error? failure = documents switch
-            {
-                Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
-            };
-            if (failure is { } failed) return failed;
-        }
-
-        if (_impediments is not null)
-        {
-            var documents = await PushImpedimentsAsync(_impediments, cancellationToken).ConfigureAwait(false);
-            Error? failure = documents switch
-            {
-                Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
-                Error error => error,
-            };
-            if (failure is { } failed) return failed;
-        }
-
-        if (_standUpContext is not null)
-        {
-            var documents = await PushStandUpContextAsync(_standUpContext, cancellationToken).ConfigureAwait(false);
+            var documents = await PushWorkDocumentsAsync(document, cancellationToken).ConfigureAwait(false);
             Error? failure = documents switch
             {
                 Ok<(int Pushed, int Refused)>(var counts) => Counted(counts),
@@ -438,49 +366,13 @@ public sealed class TaskSyncSession
     }
 
     /// <summary>
-    /// Sends the My Day preferences as one whole document when their stamp is later
-    /// than the one this device last had accepted (local ADR 0032, §3) — on the terms
-    /// <see cref="PushRoadmapAsync"/> gives for the roadmap's, the kind token as the
-    /// mark. A device that never set the switch has no document and sends nothing, so a
-    /// newly paired desktop takes the other's choice rather than the default.
-    /// </summary>
-    private Task<Result<(int Pushed, int Refused)>> PushMyDayPreferencesAsync(
-        IMyDayPreferencesReplication myDay,
-        CancellationToken cancellationToken) =>
-        PushWholeDocumentsAsync(
-            new[] { MyDayReplicaDocuments.PreferencesType },
-            async _ => await myDay.ReadAsync(cancellationToken).ConfigureAwait(false) is { } copy
-                ? MyDayReplicaDocuments.ToChange(copy)
-                : null,
-            SyncItemKind.MyDayPreferences,
-            cancellationToken);
-
-    /// <summary>
-    /// Sends the iteration settings as one whole document when their stamp is later than
-    /// the one this device last had accepted (local ADR 0036, §4) — on the terms
-    /// <see cref="PushMyDayPreferencesAsync"/> gives, the kind token as the mark. A device
-    /// that never chose an iteration has no document and sends nothing, so a newly paired
-    /// desktop takes the other's choice rather than Week. A legacy value seeded at the
-    /// floor stamp is sent like any other the first time, since no mark is held yet.
-    /// </summary>
-    private Task<Result<(int Pushed, int Refused)>> PushIterationSettingsAsync(
-        IIterationSettingsReplication iteration,
-        CancellationToken cancellationToken) =>
-        PushWholeDocumentsAsync(
-            new[] { IterationReplicaDocuments.SettingsType },
-            async _ => await iteration.ReadAsync(cancellationToken).ConfigureAwait(false) is { } copy
-                ? IterationReplicaDocuments.ToChange(copy)
-                : null,
-            SyncItemKind.IterationSettings,
-            cancellationToken);
-
-    /// <summary>
-    /// Sends the roadmap plan and the planning pace, each as one whole document, when
-    /// its stamp is later than the one this device last had accepted for it.
+    /// Sends one of Work's documents — every copy Work lists of it — each when its stamp is
+    /// later than the one this device last had accepted for it.
     /// <para>
-    /// One request per document rather than one for both, so a refusal says which
-    /// was refused. Neither is selected by the task watermark — each has its own mark
-    /// in <see cref="TaskSyncState.DocumentWatermarks"/>, moved past the copy that was
+    /// One request per document rather than one for all, so a refusal says which
+    /// was refused. None is selected by the task watermark — each has its own mark
+    /// in <see cref="TaskSyncState.DocumentWatermarks"/> (<see cref="WorkFeedRoutes.MarkOf"/>:
+    /// the kind token, or one per goal and impediment), moved past the copy that was
     /// offered whether the replica took it or refused it: a refused copy is one the
     /// replica already holds a later version of, which the pull that follows brings
     /// back, and offering it again would be refused again. That includes the echo of a
@@ -488,21 +380,26 @@ public sealed class TaskSyncSession
     /// sits above the task watermark.
     /// </para>
     /// <para>
-    /// A document the port answers nothing for was never saved here and is not sent:
-    /// a newly paired machine takes the other machine's plan and pace rather than
-    /// replacing them with an empty plan or the default of seven.
+    /// A document Work lists nothing for was never saved here and is not sent: a newly paired
+    /// machine takes the other machine's plan, pace, preferences and settings rather than
+    /// replacing them with an empty plan or a default (local ADR 0018, 0032, 0035, 0036). The
+    /// stand-up context is stamped afresh only when what it says changed, so an unchanged
+    /// reading is not sent.
     /// </para>
     /// </summary>
-    private Task<Result<(int Pushed, int Refused)>> PushRoadmapAsync(
-        IRoadmapReplication roadmap,
-        CancellationToken cancellationToken) =>
-        PushWholeDocumentsAsync(
-            RoadmapReplicaDocuments.All,
-            async document => await roadmap.ReadAsync(document, cancellationToken).ConfigureAwait(false) is { } copy
-                ? RoadmapReplicaDocuments.ToChange(document, copy.Content, copy.UpdatedAt)
-                : null,
-            SyncItemKind.Roadmap,
-            cancellationToken);
+    private async Task<Result<(int Pushed, int Refused)>> PushWorkDocumentsAsync(
+        TaskFeedDocument document,
+        CancellationToken cancellationToken)
+    {
+        var held = await _tasks.ListDocumentsAsync(document, cancellationToken).ConfigureAwait(false);
+
+        return await PushWholeDocumentsAsync(
+            held,
+            change => Task.FromResult<TaskChange?>(change),
+            WorkFeedRoutes.ItemKindOf(document),
+            cancellationToken,
+            change => WorkFeedRoutes.MarkOf(document, change)).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// The loop every kind of whole document shares — the roadmap's, the GitHub
@@ -564,7 +461,7 @@ public sealed class TaskSyncSession
     /// Sends the repository registry and the GitHub accounts, each as one whole
     /// document, when its stamp is later than the one this device last had accepted
     /// for it (local ADR 0021, Decision §4) — on the terms
-    /// <see cref="PushRoadmapAsync"/> gives for the roadmap's, mark and all. A
+    /// <see cref="PushWorkDocumentsAsync"/> gives for the roadmap's, mark and all. A
     /// document the port answers nothing for was never saved here and is not sent, so
     /// a newly paired machine takes the other machine's registry and accounts rather
     /// than replacing them with empty lists.
@@ -578,59 +475,6 @@ public sealed class TaskSyncSession
                 ? GitHubReplicaDocuments.ToChange(document, copy.Content, copy.UpdatedAt)
                 : null,
             SyncItemKind.GitHubSettings,
-            cancellationToken);
-
-    /// <summary>
-    /// Sends every goal, each as one whole document, when its stamp is later than the one
-    /// this device last had accepted for that goal — on the terms
-    /// <see cref="PushRoadmapAsync"/> gives the roadmap's, with a mark per goal. A device
-    /// that never set a goal sends nothing.
-    /// </summary>
-    private async Task<Result<(int Pushed, int Refused)>> PushGoalsAsync(
-        IGoalReplication goals,
-        CancellationToken cancellationToken)
-    {
-        var held = await goals.ReadAllAsync(cancellationToken).ConfigureAwait(false);
-
-        return await PushWholeDocumentsAsync(
-            held,
-            copy => Task.FromResult<TaskChange?>(GoalReplicaDocuments.ToChange(copy)),
-            SyncItemKind.Goal,
-            cancellationToken,
-            change => GoalReplicaDocuments.MarkOf(change.Id)).ConfigureAwait(false);
-    }
-
-    /// <summary>Sends every impediment, each as one whole document, on the terms
-    /// <see cref="PushGoalsAsync"/> gives a goal, with a mark per impediment.</summary>
-    private async Task<Result<(int Pushed, int Refused)>> PushImpedimentsAsync(
-        IImpedimentReplication impediments,
-        CancellationToken cancellationToken)
-    {
-        var held = await impediments.ReadAllAsync(cancellationToken).ConfigureAwait(false);
-
-        return await PushWholeDocumentsAsync(
-            held,
-            copy => Task.FromResult<TaskChange?>(ImpedimentReplicaDocuments.ToChange(copy)),
-            SyncItemKind.Impediment,
-            cancellationToken,
-            change => ImpedimentReplicaDocuments.MarkOf(change.Id)).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Sends the stand-up context the phone reads (local ADR 0035 §8) as one whole document
-    /// when its stamp is later than the one this device last had accepted — on the terms
-    /// <see cref="PushMyDayPreferencesAsync"/> gives, the kind token as the mark. The source
-    /// stamps it afresh only when what it says changed, so an unchanged reading is not sent.
-    /// </summary>
-    private Task<Result<(int Pushed, int Refused)>> PushStandUpContextAsync(
-        IStandUpContextSource standUpContext,
-        CancellationToken cancellationToken) =>
-        PushWholeDocumentsAsync(
-            new[] { StandUpContextReplicaDocuments.ContextType },
-            async _ => await standUpContext.ReadAsync(cancellationToken).ConfigureAwait(false) is { } copy
-                ? StandUpContextReplicaDocuments.ToChange(copy)
-                : null,
-            SyncItemKind.Goal,
             cancellationToken);
 
     /// <summary>
@@ -832,16 +676,13 @@ public sealed class TaskSyncSession
             var answered = 0;
             if (_retirements?.Waiting() is { Count: > 0 })
             {
-                if (_impediments is not null)
+                var documents = await PushWorkDocumentsAsync(TaskFeedDocument.Impediment, cancellationToken).ConfigureAwait(false);
+                Error? failure = documents switch
                 {
-                    var documents = await PushImpedimentsAsync(_impediments, cancellationToken).ConfigureAwait(false);
-                    Error? failure = documents switch
-                    {
-                        Ok<(int Pushed, int Refused)>(var counts) => Answered(counts.Pushed),
-                        Error error => error,
-                    };
-                    if (failure is { } failed) return failed;
-                }
+                    Ok<(int Pushed, int Refused)>(var counts) => Answered(counts.Pushed),
+                    Error error => error,
+                };
+                if (failure is { } failed) return failed;
 
                 var retired = await PushRetirementsAsync(cancellationToken).ConfigureAwait(false);
                 Error? retiredFailure = retired switch

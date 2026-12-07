@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How the stand-up context is written on the task feed: one whole document under one
@@ -13,9 +13,8 @@ namespace Backlog.Modules.Sync.Adapters;
 /// phone, which reads pull request statuses, the pace and the working week from it
 /// (local ADR 0035 §8); a desktop takes nothing from it.
 /// <para>
-/// The kind token is a literal duplicated where it is read, for the reason
-/// <see cref="RoadmapReplicaDocuments"/> gives: the phone's <c>TaskFold</c> skips the same
-/// token. It and the id are persisted on every replica, so neither is ever changed.
+/// The kind token and the id are <see cref="TaskFeedKinds"/>'; the phone's <c>TaskFold</c>
+/// skips the same token. Both are persisted on every replica, so neither is ever changed.
 /// </para>
 /// </summary>
 public static class StandUpContextReplicaDocuments

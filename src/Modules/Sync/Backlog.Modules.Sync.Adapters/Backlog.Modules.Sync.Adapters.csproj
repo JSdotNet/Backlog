@@ -28,7 +28,8 @@
                                 as a plain file because neither value is a secret
       TaskFeedMerge             a pulled page reduced to one winner per
                                 document and routed by kind: a task to Work's
-                                ITaskReplication, a capture or a note to the
+                                ITaskReplication (Work's documents too, by
+                                TaskFeedDocument), a capture or a note to the
                                 Inbox's INoteReplication, the rest to their owners' ports
       TaskSyncSession           one exchange: push what changed here (tasks,
                                 then the Inbox's notes, then its acknowledgements as
@@ -40,8 +41,11 @@
     AddSyncClient deliberately registers neither.
 
     Of every other module it sees the published surface only (local ADR 0074 §4). A
-    task is Work's: Work's adapters answer ITaskReplication, mapping the aggregate to
-    and from its document, and Work decides which copy wins.
+    task is Work's, and so are the plan, the pace, goals, impediments, the My Day
+    preferences, the iteration settings, the stand-up context and the phone's
+    impediment edits: Work's adapters answer ITaskReplication, mapping each to and
+    from its document, and Work decides which copy wins. The loop answers
+    ITaskFeedTrigger, over which Work's roadmap waits for its first pull.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sync.Adapters</RootNamespace>
@@ -55,11 +59,11 @@
          Taken as optional, like the roadmap's, so the merge and the session route by
          kind; Repositories' adapters answer the port on the desktop. -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
-    <!-- Roadmap's replication port (local ADR 0018): the merge hands a roadmap-plan
-         or planning-pace document to IRoadmapReplication, and the session reads
-         both from it on the push; the loop answers IRoadmapCatchUp. The published
-         surface only, taken as optional like the Inbox's, so this project routes by
-         kind and holds no roadmap logic. -->
+    <!-- Work's published surface, for one thing only now: the session exchange's
+         repository aliases read IRepositoryDirectory (Sessions/ISessionRepositoryAliases).
+         Every Work document on the task feed goes through ITaskReplication in
+         Sync.Abstractions, answered in Work's adapters (local ADR 0078), so this reference
+         leaves with the aliases when Sessions' half moves to its own adapters. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- The Notifications module's published surface (local ADR 0039): the notification
          exchange reads the owner's notifications through INotificationReplication and hands

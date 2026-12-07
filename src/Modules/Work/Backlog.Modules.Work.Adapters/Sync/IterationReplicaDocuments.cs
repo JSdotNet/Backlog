@@ -3,18 +3,17 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How the iteration settings are written on the task feed (local ADR 0036, §1): one
 /// whole document — the length and the two-week start together — under one constant id,
-/// with the kind token <c>iteration-settings</c>. The wire half of the arrangement only —
-/// what the document says, and which copy wins, is the store's, behind
+/// with the kind token <c>iteration-settings</c>. Work's mapping half (local ADR 0078) — the exchange routes it by its token; what the
+/// document says, and which copy wins, is the store's, behind
 /// <see cref="IIterationSettingsReplication"/>.
 /// <para>
-/// The kind token is a literal duplicated where it is read, for the reason
-/// <see cref="RoadmapReplicaDocuments"/> gives: the phone's <c>TaskFold</c> keeps the same
-/// token off its task rows, and neither side may see the other.
+/// The kind token is <see cref="TaskFeedKinds"/>'; the phone's <c>TaskFold</c> keeps the same
+/// token off its task rows.
 /// </para>
 /// </summary>
 public static class IterationReplicaDocuments

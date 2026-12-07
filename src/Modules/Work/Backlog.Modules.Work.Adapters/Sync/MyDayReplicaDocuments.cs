@@ -3,18 +3,17 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
 /// How the My Day preferences are written on the task feed (local ADR 0032, §1): one
 /// whole document under one constant id, with the kind token <c>my-day-preferences</c>.
-/// The wire half of the arrangement only — what the document says, and which copy wins,
-/// is the store's, behind <see cref="IMyDayPreferencesReplication"/>.
+/// Work's mapping half (local ADR 0078) — the exchange routes it by its token; what the
+/// document says, and which copy wins, is the store's, behind
+/// <see cref="IMyDayPreferencesReplication"/>.
 /// <para>
-/// The kind token is a literal duplicated where it is read, for the reason
-/// <see cref="RoadmapReplicaDocuments"/> gives: the phone's <c>TaskFold</c> keeps the same
-/// token off its task rows and folds the document itself, and neither side may see the
-/// other.
+/// The kind token is <see cref="TaskFeedKinds"/>'; the phone's <c>TaskFold</c> keeps the same
+/// token off its task rows and folds the document itself.
 /// </para>
 /// </summary>
 public static class MyDayReplicaDocuments

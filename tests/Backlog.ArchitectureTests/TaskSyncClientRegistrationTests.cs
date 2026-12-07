@@ -4,7 +4,9 @@ namespace Backlog.ArchitectureTests;
 /// <c>AddTaskSyncClient</c> (see <c>SyncClientRegistration</c> in
 /// <c>Backlog.Modules.Sync.Adapters</c>) registers <c>TaskFeedMerge</c> and
 /// <c>TaskSyncSession</c>, and both of those need Work's <c>ITaskReplication</c>
-/// (<c>AddWorkSync</c>, local ADR 0074 §2) over an <c>ITaskRepository</c>; the captures,
+/// (<c>AddWorkSync</c>, local ADR 0074 §2) over an <c>ITaskRepository</c> — which also carries
+/// Work's goals, impediments, roadmap and settings documents and answers the roadmap's
+/// catch-up over the loop (local ADR 0078); the captures,
 /// notes and attachment requests on the same feed go to the Inbox's and Events' halves
 /// (<c>AddInboxSync</c>, <c>AddEventsSync</c>, local ADR 0078) — a host
 /// that calls it without registering one builds cleanly and only dies later, inside
