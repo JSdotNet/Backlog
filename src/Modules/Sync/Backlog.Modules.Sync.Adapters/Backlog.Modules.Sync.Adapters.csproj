@@ -35,13 +35,26 @@
                                 then the Inbox's notes, then its acknowledgements as
                                 tombstones), pull what changed elsewhere
       Extensions/               AddSyncClient() composition for hosts
-    Of the Sync module it sees only the published surface — the wire records, the
-    routes and the pairing-code format — and nothing else of it. Hosts choose
-    which credential store and which sync-state store are behind those ports;
-    AddSyncClient deliberately registers neither.
+    Hosts choose which credential store and which sync-state store are behind those
+    ports; AddSyncClient deliberately registers neither.
 
-    Of every other module it sees the published surface only (local ADR 0074 §4). A
-    task is Work's, and so are the plan, the pace, goals, impediments, the My Day
+    What it references, and why (local ADR 0078 §4, pinned by
+    InfrastructureKnowsNoContextTests.Sync_client_adapters_reference_no_module_but_sync
+    with no exception):
+      Backlog.SharedKernel          the results, errors and time every project shares
+      Backlog.Modules.Sync.Abstractions
+                                    of the Sync module, only its published surface:
+                                    the wire records, the routes, the pairing-code
+                                    format, and the participant ports (Services/)
+                                    every owner answers
+      Backlog.Infrastructure.GitHub UserDpapi.cs alone, compiled in by link, not
+                                    referenced (below)
+    No other context's project, not even its .Abstractions: this project is owner-blind,
+    because the phone composes it and because an owner's decision taken here would be a
+    second copy of it. Every decision about an owner's data is that owner's, asked through
+    a participant port its own .Adapters/Sync answers:
+
+    A task is Work's, and so are the plan, the pace, goals, impediments, the My Day
     preferences, the iteration settings, the stand-up context and the phone's
     impediment edits: Work's adapters answer ITaskReplication, mapping each to and
     from its document, and Work decides which copy wins. The loop answers
@@ -56,8 +69,11 @@
     and whether a reply is the answer — while the exchange keeps the transport, the
     device check, the uploads and the tracking. A pairing this desktop's code opened is
     Sync's; what it asks and closes goes through IPairingNotices, which the same
-    adapters answer, and their answer handler and probe ask back through IPairings.
-    So this project references no module but Sync (local ADR 0078 §4).
+    adapters answer, and their answer handler and probe ask back through IPairings. A
+    capture or a note is the Inbox's (INoteReplication), a knowledge event the Events
+    context's (IEventReplication), the GitHub settings Repositories' (IGitHubSettingsReplication,
+    local ADR 0021), annotations and devbook subjects Devbook's. Each port is optional where
+    a head may compose without its owner, and the exchange says what it did not keep.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sync.Adapters</RootNamespace>
@@ -65,11 +81,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <!-- Also the GitHub settings replication port (local ADR 0021): the merge hands
-         a repository-registry or github-accounts document to
-         IGitHubSettingsReplication and the session reads both from it on the push.
-         Taken as optional, like the roadmap's, so the merge and the session route by
-         kind; Repositories' adapters answer the port on the desktop. -->
+    <!-- Sync's published surface and the participant ports the owners answer (above). -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
   </ItemGroup>
 

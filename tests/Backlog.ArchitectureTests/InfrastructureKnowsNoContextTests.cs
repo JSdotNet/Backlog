@@ -9,8 +9,11 @@ namespace Backlog.ArchitectureTests;
 /// §2, §4, enforced as §5 names). A project under <c>src/Infrastructure</c>
 /// references no module project and is named, foldered and namespaced for a
 /// technology; the code that binds a context's port to a technology lives in
-/// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project; and a
-/// module sees neither its adapters nor a technology.
+/// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project; a
+/// module sees neither its adapters nor a technology; and Sync's client adapters,
+/// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0078
+/// §4) — an owner's decision reaches the exchange as a participant port in
+/// <c>Sync.Abstractions/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
 ///
 /// <para>Each rule reads both the project files and the compiled assemblies, the
 /// way <see cref="ModuleAssemblyReferenceTests"/> does: a module reached through
@@ -79,6 +82,12 @@ public class InfrastructureKnowsNoContextTests
     /// <summary>No module references an adapter or a technology today, so nothing
     /// is excepted.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] ModuleTechnologyExceptions = [];
+
+    /// <summary>The modules other than Sync that Sync's client adapters reference: none, since the
+    /// owners answer Sync's participant ports in their own adapters (local ADR 0078 §4).</summary>
+    internal static readonly (string Project, string Reference, string Reason)[] SyncClientModuleExceptions = [];
+
+    private const string SyncClientAdapters = "Backlog.Modules.Sync.Adapters";
 
     [Fact]
     public void No_infrastructure_project_references_a_module_project()
@@ -170,6 +179,26 @@ public class InfrastructureKnowsNoContextTests
             + "sees neither (local ADR 0074 §4)");
     }
 
+    [Fact]
+    public void Sync_client_adapters_reference_no_module_but_sync()
+    {
+        var project = Repository.ProjectsUnder("src", "Modules").Single(project => Name(project) == SyncClientAdapters);
+
+        var missing = new List<string>();
+        var found = References(project, missing)
+            .Where(reference => SyncClientReferenceViolation(reference) is not null)
+            .Select(reference => Edge(Name(project), reference))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        AssertBuilt(missing);
+        AssertRatchet(
+            found,
+            SyncClientModuleExceptions.Select(row => Edge(row.Project, row.Reference)),
+            nameof(SyncClientModuleExceptions),
+            "Sync's client adapters are owner-blind: an owner's decision is a participant port in "
+            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0078 §4)");
+    }
+
     /// <summary>A ratchet row that does not say which move removes it is a
     /// permanent exception in disguise.</summary>
     [Fact]
@@ -222,6 +251,20 @@ public class InfrastructureKnowsNoContextTests
     public void An_adapters_reference_is_judged_by_section_4(string adapters, string reference, bool allowed)
     {
         Assert.Equal(allowed, AdapterReferenceViolation(adapters, reference) is null);
+    }
+
+    [Theory]
+    [InlineData("Backlog.Modules.Sync.Abstractions", true)]
+    [InlineData("Backlog.Modules.Sync", true)]
+    [InlineData("Backlog.SharedKernel", true)]
+    [InlineData("Backlog.Infrastructure.FileSystem", true)]
+    [InlineData("Backlog.Modules.Work.Abstractions", false)]
+    [InlineData("Backlog.Modules.Notifications.Abstractions", false)]
+    [InlineData("Backlog.Modules.Devbook.Contracts.Database", false)]
+    [InlineData("Backlog.Modules.SyncPoint.Abstractions", false)]
+    public void A_sync_client_reference_is_judged_by_adr_0078_section_4(string reference, bool allowed)
+    {
+        Assert.Equal(allowed, SyncClientReferenceViolation(reference) is null);
     }
 
     [Theory]
@@ -421,6 +464,17 @@ public class InfrastructureKnowsNoContextTests
         if (context == own && reference.Equals(module, StringComparison.Ordinal)) return null;
 
         return context == own ? "its own context's adapters, host or other project" : "another module's implementation or adapters";
+    }
+
+    /// <summary>Why Sync's client adapters may not take <paramref name="reference"/>, or
+    /// <see langword="null"/> when they may: Sync's own projects, the shared kernel and technology
+    /// projects are allowed; any other context's project, published surfaces included, is not
+    /// (local ADR 0078 §4). The other §4 rules (local ADR 0074) still judge the Sync ones.</summary>
+    internal static string? SyncClientReferenceViolation(string reference)
+    {
+        if (!reference.StartsWith(ModulesPrefix, StringComparison.Ordinal)) return null;
+
+        return ContextOf(reference) == "Sync" ? null : "another context's project";
     }
 
     internal static bool IsAdaptersOrTechnology(string reference) =>
