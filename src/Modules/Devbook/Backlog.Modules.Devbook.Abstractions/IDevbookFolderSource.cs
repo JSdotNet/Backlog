@@ -43,6 +43,18 @@ public interface IDevbookFolderSource
     /// named, none otherwise.</summary>
     IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias);
 
+    /// <summary>
+    /// The repository's review folders (local ADR 0077): repository-relative paths
+    /// outside its devbook, in the order the registry lists them. Each one resolves,
+    /// lists and prepares through this port by its <see cref="DevbookReviewFolders.Key"/>,
+    /// as a section does by its own key.
+    /// <para>
+    /// A default rather than abstract, because none is what every fake predating
+    /// review folders should keep answering.
+    /// </para>
+    /// </summary>
+    IReadOnlyList<string> ReviewFolders(string? repositoryAlias) => [];
+
     /// <summary>Where one area's folder is, or why it is not available.
     /// Synchronous and offline: it runs on every panel load, and one that
     /// reached the network would put GitHub in front of opening a tab.</summary>
@@ -141,6 +153,11 @@ public interface IDevbookFolderSource
 /// clone or the default branch's snapshot. Null is the default branch for the
 /// annotation store, so every fake predating it keeps meaning what it meant.
 /// </para>
+/// <para>
+/// <see cref="ReadOnly"/> is true when what resolved is never written, wherever it
+/// is read from: a review folder (local ADR 0077 §2), the repository's published
+/// Markdown read for review.
+/// </para>
 /// </summary>
 public sealed record DevbookFolderLocation(
     string Key,
@@ -155,7 +172,8 @@ public sealed record DevbookFolderLocation(
     DevbookSourceKind Source = DevbookSourceKind.LocalFolder,
     bool Pending = false,
     bool RepositoryArchived = false,
-    string? Branch = null)
+    string? Branch = null,
+    bool ReadOnly = false)
 {
     /// <summary>
     /// Whether a caller may write to what it just resolved.
@@ -171,8 +189,12 @@ public sealed record DevbookFolderLocation(
     /// Only a clone of an active repository is editable (local ADR 0029 §4): an
     /// archived repository's clone reads as before, with every edit refused.
     /// </para>
+    /// <para>
+    /// A review folder is never editable, in a clone or on a snapshot (local ADR
+    /// 0077 §2): it is the repository's published Markdown, read for review.
+    /// </para>
     /// </summary>
-    public bool CanEdit => Source is DevbookSourceKind.LocalFolder && !RepositoryArchived;
+    public bool CanEdit => Source is DevbookSourceKind.LocalFolder && !RepositoryArchived && !ReadOnly;
 
     public static DevbookFolderLocation Unavailable(
         string key,

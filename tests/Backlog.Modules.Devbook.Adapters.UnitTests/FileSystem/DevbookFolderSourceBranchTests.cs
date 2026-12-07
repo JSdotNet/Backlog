@@ -169,6 +169,131 @@ public class DevbookFolderSourceBranchTests : IDisposable
         return store;
     }
 
+    // --- A review folder (local ADR 0077 §2) ------------------------------------
+
+    /// <summary>The list the menu draws a tab per folder from is the registry's, read
+    /// through the port, so Devbook never reaches for the repository itself.</summary>
+    [Fact]
+    public void The_review_folders_are_the_ones_the_registry_lists()
+    {
+        var settings = Settings();
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.Null(settings.AddReviewFolder("backlog", "docs/guides"));
+        var source = Source(settings, snapshots: null);
+
+        Assert.Equal(["defaults", "docs/guides"], source.ReviewFolders("backlog"));
+        Assert.Empty(source.ReviewFolders("nope"));
+        Assert.Empty(source.ReviewFolders(null));
+    }
+
+    [Fact]
+    public void A_port_that_predates_review_folders_lists_none() =>
+        Assert.Empty(((IDevbookFolderSource)new LegacyFolderSource()).ReviewFolders("backlog"));
+
+    /// <summary>The scenario "A clone with editing on": the folder reads from the
+    /// clone, and nothing in it is editable.</summary>
+    [Fact]
+    public void A_review_folder_reads_from_the_clone_and_is_never_editable()
+    {
+        var settings = Settings();
+        var clone = Path.Combine(_root, "clone");
+        Directory.CreateDirectory(Path.Combine(clone, "defaults", "guides"));
+        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+
+        var location = Source(settings, new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true))
+            .Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
+
+        Assert.True(location.Available);
+        Assert.Equal(DevbookSourceKind.LocalFolder, location.Source);
+        Assert.Equal(Path.Combine(clone, "defaults"), location.FullPath);
+        Assert.False(location.RepositoryArchived);
+        Assert.False(location.CanEdit);
+    }
+
+    /// <summary>The scenario "A device with no clone": the folder reads from the
+    /// snapshot of the repository's devbook branch, and a remark is keyed by that
+    /// branch as a section's is.</summary>
+    [Fact]
+    public void A_review_folder_reads_from_the_devbook_branchs_snapshot_without_a_clone()
+    {
+        var settings = Settings();
+        Assert.Null(settings.SetDevbookSource("backlog", "release/2.0", useLocalFolder: false));
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        var snapshot = Path.Combine(_root, "snapshot");
+
+        var location = Source(settings, new StubSnapshotCache(snapshot, fetched: true, "defaults/guides/setup.md"))
+            .Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
+
+        Assert.True(location.Available);
+        Assert.Equal(DevbookSourceKind.Branch, location.Source);
+        Assert.Equal(Path.Combine(snapshot, "defaults"), location.FullPath);
+        Assert.Equal("release/2.0", location.Branch);
+        Assert.False(location.CanEdit);
+    }
+
+    [Fact]
+    public void A_folder_the_repository_does_not_list_is_unavailable()
+    {
+        var settings = Settings();
+        var clone = Path.Combine(_root, "clone");
+        Directory.CreateDirectory(Path.Combine(clone, "defaults"));
+        Assert.Null(settings.SetCloneDirectory("backlog", clone));
+
+        var location = Source(settings, snapshots: null).Resolve(DevbookReviewFolders.Key("defaults"), "backlog");
+
+        Assert.False(location.Available);
+        Assert.Contains("defaults", location.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Local ADR 0029 §4 holds for a review folder as for a section: the
+    /// snapshot on disk reads as it is, nothing is fetched, and the location says the
+    /// repository is archived so no remark or state is written.</summary>
+    [Fact]
+    public async Task An_archived_repositorys_review_folder_reads_its_snapshot_and_fetches_nothing()
+    {
+        var settings = TwoRepositories();
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        Assert.Null(settings.SetRepositoryArchived("backlog", archived: true));
+        var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, "defaults/guides/setup.md");
+        var source = Source(settings, cache);
+
+        var content = await source.PrepareContentAsync(DevbookReviewFolders.Key("defaults"), "backlog", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(content.Available);
+        Assert.True(content.RepositoryArchived);
+        Assert.Empty(cache.Selections);
+        Assert.Equal(0, cache.Fetches);
+    }
+
+    [Fact]
+    public async Task Preparing_a_review_folders_content_fetches_that_folder()
+    {
+        var settings = Settings();
+        Assert.Null(settings.AddReviewFolder("backlog", "defaults"));
+        var cache = new StubSnapshotCache(Path.Combine(_root, "snapshot"), fetched: true, "defaults/guides/setup.md");
+
+        await Source(settings, cache).PrepareContentAsync(DevbookReviewFolders.Key("defaults"), "backlog", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(["defaults/", "!_archify"], cache.Selections.Last());
+    }
+
+    // A fake written before review folders.
+    // Differs from StubFolderSource: implements only the port's required members, so the default ReviewFolders answers.
+    private sealed class LegacyFolderSource : IDevbookFolderSource
+    {
+        public event Action? Changed { add { } remove { } }
+
+        public void NotifyContentChanged()
+        {
+        }
+
+        public IReadOnlyList<DevbookFolderSetting> Folders(string? repositoryAlias) => [];
+
+        public DevbookFolderLocation Resolve(string key, string? repositoryAlias = null) =>
+            DevbookFolderLocation.Unavailable(key, "none");
+    }
+
     // --- Reading a branch -----------------------------------------------------
 
     [Fact]

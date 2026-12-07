@@ -245,7 +245,7 @@
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.0, )",
-          "xunit.v3.extensibility.core": "[4.0.3, )"
+          "xunit.v3.extensibility.core": "[4.0.4, )"
         }
       }
     }

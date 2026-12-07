@@ -1,3 +1,5 @@
+using Backlog.Modules.Devbook.Abstractions;
+
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
@@ -28,6 +30,23 @@ public static class DevbookTabKeys
         tabKey is not null
         && tabKey.Length > PersonalTabPrefix.Length
         && tabKey.StartsWith(PersonalTabPrefix, StringComparison.Ordinal);
+
+    /// <summary>What every review folder's tab key starts with (local ADR 0077 §2):
+    /// the folder source's own key for the folder, so the tab resolves, lists and
+    /// prepares by its key as a section's does. A stored value — the pane keeps the
+    /// tab in navigation state — so a rename has to migrate it.</summary>
+    public const string ReviewTabPrefix = DevbookReviewFolders.KeyPrefix;
+
+    /// <summary>The key of the tab over the review folder at <paramref name="path"/>:
+    /// <c>review/defaults</c> for <c>defaults</c>, the path as the registry spells
+    /// it.</summary>
+    public static string ReviewTabKey(string path) => DevbookReviewFolders.Key(path);
+
+    /// <summary>Whether <paramref name="tabKey"/> names a review folder's tab.</summary>
+    public static bool IsReviewTabKey(string? tabKey) => DevbookReviewFolders.IsKey(tabKey);
+
+    /// <summary>The review folder a tab key names, or false for any other tab.</summary>
+    public static bool TryReviewFolder(string? tabKey, out string path) => DevbookReviewFolders.TryParseKey(tabKey, out path);
 
     /// <summary>The area key a repository folder key names.</summary>
     internal static string AreaKey(string folderKey) => folderKey.ToLowerInvariant() switch

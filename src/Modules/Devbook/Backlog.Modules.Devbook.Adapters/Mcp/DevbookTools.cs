@@ -117,6 +117,14 @@ public sealed class DevbookTools(
             .Select(folder => Projections.KnowledgeContext(folder, folders.Resolve(folder.Key, scope.Alias)))
             .ToList();
 
+        // The review folders after the sections, as the menu draws their tabs (local
+        // ADR 0077 §4), each marked so a session reads it as no area.
+        foreach (var path in folders.ReviewFolders(scope.Alias))
+        {
+            var key = DevbookReviewFolders.Key(path);
+            contexts.Add(Projections.KnowledgeContext(DevbookReviewFolders.Setting(path), folders.Resolve(key, scope.Alias), reviewFolder: true));
+        }
+
         return new KnowledgeContextsPayload(scope.Id, scope.Alias, contexts);
     }
 
@@ -199,7 +207,7 @@ public sealed class DevbookTools(
         // find the file and answer for an area somebody turned off.
         var configured = folders.Folders(scope.Alias);
 
-        if (ChapterPaths.Split(configured, normalized) is not { } split)
+        if (ChapterPaths.Split(configured, normalized, folders.ReviewFolders(scope.Alias)) is not { } split)
         {
             throw McpFailure.From(Error.NotFound(
                 "chapter.no_context",
