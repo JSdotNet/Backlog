@@ -28,6 +28,8 @@ const SPEC_FILE = /\.(?:spec|test)\.[cm]?[jt]sx?$/;
 const SPEC_HEADER_LINES = 10;
 const HEADER_PAGE = /^\s*\/\/\s*scenario:\s*(\S+)\s*$/;
 const HEADER_SIGNATURE = /^\s*\/\/\s*signature:\s*([0-9a-f]+)\s*$/i;
+const CSHARP_FILE = /\.cs$/;
+const CSHARP_JOURNEY = /[[,]\s*Journey(?:Attribute)?\s*\(\s*(?:address\s*:\s*)?"([^"]+)"\s*,\s*(?:signature\s*:\s*)?"([0-9a-fA-F]+)"\s*\)/g;
 const SHOT_IMAGE = /!\[([^\]]*)\]\(\s*<?shot:([^)\s>]*)>?(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
 const LIST_ITEM = /^( {0,3})(?:[-*+]|\d+[.)])\s+(.*)$/;
 // Build output, and every dot-folder below a root — `.git`, `.devbook`, worktree copies under
@@ -391,6 +393,27 @@ export function parseSpecHeader(source) {
     return { page, signature };
 }
 
+/**
+ * Every journey an xUnit suite on Microsoft.Playwright declares in one C#
+ * file: each `[Journey("<address>", "<signature>")]` attribute — `JourneyAttribute`,
+ * named arguments, and a shared attribute list allowed — as `{ page, signature,
+ * labels, source }`, where `labels` are the `Shot("<label>")` calls between that
+ * attribute and the next and `source` is that stretch. Comments are skipped.
+ */
+export function csharpJourneys(source) {
+    const code = String(source).replace(/("(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (match, string) => string ?? "");
+    const found = [...code.matchAll(CSHARP_JOURNEY)];
+    return found.map((match, index) => {
+        const stretch = code.slice(match.index, found[index + 1]?.index ?? code.length);
+        return {
+            page: match[1],
+            signature: match[2].toLowerCase(),
+            labels: [...stretch.matchAll(/\bShot\(\s*"([^"]*)"/g)].map((shot) => shot[1]),
+            source: stretch,
+        };
+    });
+}
+
 /** Every `shot(<page>, '<label>')` call in a spec, in source order. Commented lines are skipped. */
 export function specLabels(source) {
     const labels = [];
@@ -474,7 +497,8 @@ export function listDevbookMarkdown(repoRoot) {
 
 /**
  * Every spec that names the page it implements, as `{ path, page, signature,
- * source }`. `roots` limits the walk to those folders; without it the whole
+ * source }` — a Playwright spec by its header, and each journey class of a C#
+ * file by its `[Journey]` attribute, which also carries its `labels`. `roots` limits the walk to those folders; without it the whole
  * repository is walked, skipping build output and `.devbook/`.
  */
 export async function listSpecs(repoRoot, roots = [""]) {
@@ -490,7 +514,7 @@ export async function listSpecs(repoRoot, roots = [""]) {
             const child = rel ? `${rel}/${entry.name}` : entry.name;
             if (entry.isDirectory()) {
                 if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith(".")) await walk(child);
-            } else if (entry.isFile() && SPEC_FILE.test(entry.name)) {
+            } else if (entry.isFile() && (SPEC_FILE.test(entry.name) || CSHARP_FILE.test(entry.name))) {
                 files.push(child);
             }
         }
@@ -499,6 +523,10 @@ export async function listSpecs(repoRoot, roots = [""]) {
     const specs = [];
     for (const file of [...new Set(files)].sort()) {
         const source = await readFile(resolveInside(repoRoot, file), "utf8");
+        if (CSHARP_FILE.test(file)) {
+            for (const journey of csharpJourneys(source)) specs.push({ path: file, ...journey, page: normalizePath(journey.page) });
+            continue;
+        }
         const header = parseSpecHeader(source);
         if (header.page) specs.push({ path: file, ...header, page: normalizePath(header.page), source });
     }

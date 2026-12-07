@@ -16,10 +16,13 @@
 // one-line description; every embed and every field names a view or element
 // the workspace defines; a view is embedded in exactly one section, in the
 // chapter its kind belongs to; and a view no chapter embeds is a warning.
+// Relation fitness, the drawn relations against the generated code references,
+// is c4-fitness.mjs's, at the severity `policy.testing.level` gives it.
 
 import { stat } from "node:fs/promises";
 import path from "node:path";
 import { readWorkspace } from "./c4.mjs";
+import { fitnessProblems } from "./c4-fitness.mjs";
 import { C4_FIELDS, DEVBOOK_PREFIX, isRepoFolder } from "./metadata.mjs";
 
 export const WORKSPACE = `${DEVBOOK_PREFIX}arc42/workspace.dsl`;
@@ -171,6 +174,7 @@ export async function c4Graph(repoRoot, docs, nodes) {
             if (r.technology) edge.technology = r.technology;
             edges.push(edge);
         }
+        problems.push(...fitnessProblems(repoRoot, workspace));
         for (const view of workspace.views) {
             if (!view.key || views.has(view.key.toLowerCase())) continue; // the reader reported it
             views.set(view.key.toLowerCase(), view);

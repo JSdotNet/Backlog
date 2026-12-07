@@ -16,7 +16,7 @@ to `.devbook/_tools/scenarios/` where `domain/` is adopted. Edit the plugin, nev
 | `shot.ts` | `shot(page, label)` and the failure screenshot taken in `afterEach` |
 | `playwright.mjs` | Finds the `@playwright/test` the suite runs under, for `shot.ts` |
 | `package.json` | `"type": "module"`, so Playwright loads `shot.ts` and the `.mjs` it imports as ES modules |
-| `report.mjs` | The Playwright reporter that writes `run.json` version 2 and the PNGs |
+| `report.mjs` | The Playwright reporter that writes `run.json` version 3 and the PNGs; its `writeRun` writes them for any other Node runner |
 | `check.mjs` | The coverage check |
 | `demo-sync.mjs` | Re-copies each linked walkthrough's and playthrough's step `text` and `signature` from its journey into a demo |
 
@@ -122,8 +122,12 @@ a profile or data set kept elsewhere is invisible to them; `check.mjs --scenario
 
 ## The run
 
+The reporter writes it for a Playwright Test suite. A repository that adopted the `journey-run`
+procedure may walk its journeys with another runner, which writes this same file.
+
 `<scenarios file without .md>/<journey>/run.json` — `.devbook/domain/work/scenarios/set-up-and-fill-the-backlog/run.json` —
-committed to the target branch with its PNGs:
+committed to the target branch with its PNGs — or, where the repository adopted the
+`publish-evidence` procedure, ignored by git and published to its evidence branch instead:
 
 | Field | Holds |
 | --- | --- |
@@ -156,6 +160,11 @@ step list, a bad or repeated label, a shot outside a journey, a repeated anchor,
 `scenario:` reference, an unknown profile, and a page of the shape before contract 32. Exits
 `1` on any finding. The journey is the source: bring the spec to the journey, never the
 journey to the spec.
+
+It also reads an xUnit suite on Microsoft.Playwright, the `journey-run` variant that writes
+`run.json` through `writeRun`: in every `.cs` file, each class marked
+`[Journey("<scenarios file>#<journey>", "<signature>")]` is a spec, and the `Shot("<label>")`
+calls up to the next such attribute are its labels.
 
 ## The demo sync
 

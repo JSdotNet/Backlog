@@ -45,8 +45,8 @@ for (const [where, relPath, markdown] of [
     ["an arc42/ chapter", ".devbook/arc42/03-context.md", `# 03. Context\n\n${fence("status: draft\n")}\nProse.\n`],
     ["a domain/ chapter", ".devbook/domain/ordering/domain.md", domainChapter("status: proposed\n")],
     ["a design/ chapter", ".devbook/design/color-scheme.md", `# Color Scheme\n\n${fence("status: deprecated\n")}\nProse.\n`],
-    ["a debt record", ".devbook/arc42/tdr/1-no-retry.md", `# 1. No Retry\n\n${fence("severity: low\nstatus: planned\n")}\nProse.\n`],
-    ["a decision record", ".devbook/arc42/adr/storage.md", `# Storage\n\n${fence("status: proposed\n")}\nProse.\n`],
+    ["a debt record", ".devbook/arc42/tdr/0001-no-retry.md", `# 1. No Retry\n\n${fence("severity: low\nstatus: planned\n")}\nProse.\n`],
+    ["a decision record", ".devbook/arc42/adr/0001-storage.md", `# Storage\n\n${fence("status: proposed\n")}\nProse.\n`],
     ["a journey", ".devbook/domain/work/scenarios.md", journeyFile("status: draft\n")],
     ["a change's proposal.md", `${CHANGES_ROOT}/add-cache/proposal.md`, `# Add a cache\n\n${fence("type: change\ncategory: feature\nstatus: proposed\n")}\nWhy.\n`],
 ]) {
