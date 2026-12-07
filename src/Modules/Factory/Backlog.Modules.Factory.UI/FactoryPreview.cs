@@ -7,18 +7,6 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory.UI;
 
 /// <summary>
-/// One thing on the Factory map's Needs you strip (local ADR 0079 §2): an open notification
-/// about the repository, which a person moves on by answering it in the notification centre.
-/// The strip holds no answer of its own — no inbox, no phone screen: the notification carries
-/// the question.
-/// </summary>
-/// <param name="NotificationId">The notification the item opens.</param>
-/// <param name="What">What it asks, as the notification's title says it.</param>
-/// <param name="Item">What it is about, or null: the notification's summary.</param>
-/// <param name="IsQuestion">Whether it waits for an answer rather than an acknowledgement.</param>
-public sealed record FactoryNeed(Guid NotificationId, string What, string? Item, bool IsQuestion);
-
-/// <summary>
 /// The four figures under the Factory map, each read against its limit in the repository's
 /// autonomy record (local ADR 0079 §1). A figure the host could not read is null and draws as
 /// unknown, never as zero.
