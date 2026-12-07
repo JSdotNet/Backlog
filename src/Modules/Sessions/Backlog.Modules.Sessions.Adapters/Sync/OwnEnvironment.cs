@@ -1,7 +1,8 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// Which of the held records are this machine's own, and the environment id they are
@@ -14,12 +15,12 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// onto the other, and leaves every other machine's id exactly as it arrived.
 /// </para>
 /// </summary>
-internal sealed class OwnEnvironment(IDeviceCredentialStore? credentials, IDeviceIdentitySource? identity)
+internal sealed class OwnEnvironment(IPairedDevice? pairedDevice, IDeviceIdentitySource? identity)
 {
     /// <summary>The local identity for a record of this machine's, or null to keep
     /// the record's own machine id.</summary>
     public string? EnvironmentFor(SessionRecordEntry entry) =>
-        identity is not null && credentials?.Current is { } me && entry.MachineId == me.DeviceId
+        identity is not null && pairedDevice?.DeviceId is { } me && entry.MachineId == me
             ? identity.Current.Id.ToString()
             : null;
 }

@@ -1,8 +1,9 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// What other environments' agents were doing, answered as a second
@@ -26,12 +27,12 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// is the whole reason they travel.
 /// </para>
 /// <para>
-/// It lives here rather than beside the local readers for the reason its twin
+/// It lives in the Sessions adapters rather than in the module's screens for the reason its twin
 /// does: producing an <see cref="AgentSessionActivity"/> from a
 /// <c>SessionRecordEntry</c> needs both contexts' published surfaces, and
 /// <c>ModuleBoundaryTests</c> forbids <c>Backlog.Modules.Sessions.UI</c>
 /// referencing <c>Backlog.Modules.Sync.Abstractions</c>. The join is pushed down
-/// into an infrastructure adapter that may see both.
+/// into the context's adapters, which may see both (local ADR 0078).
 /// </para>
 /// </summary>
 public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
@@ -43,12 +44,12 @@ public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
     /// <summary>No <see cref="TimeProvider"/>, for the reason the local source has
     /// none: this reads recorded instants against a horizon the caller states, and
     /// never asks what time it is.</summary>
-    /// <param name="credentials">As on <see cref="ReplicatedAgentSessionSource"/>.</param>
+    /// <param name="pairedDevice">As on <see cref="ReplicatedAgentSessionSource"/>.</param>
     /// <param name="identity">As on <see cref="ReplicatedAgentSessionSource"/>.</param>
     public ReplicatedAgentActivitySource(
         IReplicatedSessionStore store,
         IAppFeatureSettings features,
-        IDeviceCredentialStore? credentials = null,
+        IPairedDevice? pairedDevice = null,
         IDeviceIdentitySource? identity = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -56,7 +57,7 @@ public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
 
         _store = store;
         _features = features;
-        _own = new OwnEnvironment(credentials, identity);
+        _own = new OwnEnvironment(pairedDevice, identity);
     }
 
     /// <summary>

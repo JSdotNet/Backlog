@@ -9,6 +9,9 @@
     <!-- EventReplication: Events' answer the knowledge event exchange and the task exchange's
          attachment requests are handed to, composed over the in-memory Events doubles. -->
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <!-- SessionReplication: the Sessions answer the session exchange lists what it pushes from
+         and keeps what it pulls in, composed over the shared session doubles. -->
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <!-- DevbookAnnotationReplication: Devbook's rule the annotation exchange hands a copy to. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
@@ -16,9 +19,8 @@
          ended on another device closes its notifications because the merge writes
          through this store, and only the real one shows that. -->
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
-    <!-- The proof kit (local ADR 0079 §4): the Devbook rules the sync sessions keep and the Sessions
-         rule SessionSyncSession declares are proved here (Rules/), and the coverage gates fail a
-         rule of this assembly without a proof. -->
+    <!-- The proof kit (local ADR 0079 §4): the Devbook rules the sync sessions keep are proved
+         here (Rules/), and the coverage gates fail a rule of this assembly without a proof. -->
     <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
@@ -42,6 +44,8 @@
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
     <Compile Include="..\Shared\PathSpellings.cs" Link="Shared\PathSpellings.cs" />
     <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <Compile Include="..\Shared\SessionReplicationDoubles.cs" Link="Shared\SessionReplicationDoubles.cs" />
+    <Compile Include="..\Shared\StubFeatureSettings.cs" Link="Shared\StubFeatureSettings.cs" />
   </ItemGroup>
 
 </Project>

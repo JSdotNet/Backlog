@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// The records pulled from the owner's feed, as one JSON file beside the session

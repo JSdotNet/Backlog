@@ -28,11 +28,14 @@
                             documents, TaskFeedDocument), IGitHubSettingsReplication
                             (Repositories, local ADR 0021), INoteReplication
                             (Inbox), IEventReplication (Events),
+                            ISessionReplication (Sessions),
                             IAnnotationReplication and
                             IDevbookSubjectReplication (Devbook); and
-                            ISyncAttachmentDownloads and ITaskFeedTrigger, which
-                            Sync answers and an owner fetches its files over or
-                            waits for a pull through. Each owner answers its
+                            ISyncAttachmentDownloads, ITaskFeedTrigger,
+                            ISessionSyncTrigger and IPairedDevice, which
+                            Sync answers and an owner fetches its files over,
+                            waits for a pull through, asks for a republish
+                            through or reads its paired id off. Each owner answers its
                             port in its own adapters, so neither side sees the
                             other
     The device aggregate, the ports, and the use-case handlers stay in the

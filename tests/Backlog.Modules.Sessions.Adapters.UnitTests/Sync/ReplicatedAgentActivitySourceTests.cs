@@ -1,9 +1,9 @@
-using Backlog.Modules.Sync.Adapters.Sessions;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests;
+namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The read side of activity: what another environment's runs and waits look like
@@ -293,7 +293,7 @@ public sealed class ReplicatedAgentActivitySourceTests
                 SessionRecords.Entry(Laptop, sessionId: "theirs", runs: [new(Noon.AddMinutes(-5), Noon)], waits: [])
             ]),
             new StubFeatureSettings(enabled: true),
-            new InMemoryDeviceCredentialStore(new DeviceCredential(Guid.NewGuid(), self, "Workshop PC", "token")),
+            new StubPairedDevice(self),
             new StubDeviceIdentity(new DeviceIdentity(local, "Workshop PC")));
 
         var sessions = (await source.GetActivityAsync(Noon.AddDays(-1), TestContext.Current.CancellationToken)).Sessions;

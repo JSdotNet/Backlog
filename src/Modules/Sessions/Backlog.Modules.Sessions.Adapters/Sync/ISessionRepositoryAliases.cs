@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// PORT — what a repository this machine recorded is called, in the word

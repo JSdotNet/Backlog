@@ -5,8 +5,6 @@ using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -208,9 +206,8 @@ public static class SyncClientRegistration
     /// <c>task-sync</c> feature and on this device being paired, because a person
     /// can have paired devices and still not want their tasks leaving the
     /// machine, and an unpaired device has no owner to replicate under. A head
-    /// that leaves the feature store out fails when the loop is resolved — the
-    /// session's provider validation names it too — rather than silently syncing
-    /// whatever the person switched off.
+    /// that leaves the feature store out fails provider validation rather than
+    /// silently syncing whatever the person switched off.
     /// </para>
     /// </summary>
     public static IServiceCollection AddTaskSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -262,19 +259,7 @@ public static class SyncClientRegistration
         // worker would be a second timer, and two timers are the overlapping
         // cycles its own guard exists to prevent. It takes the provider rather
         // than the session for the reason the two lines above are transient.
-        // Built by hand so Work's port stays optional to it, as its signals were
-        // before the port: a head whose AddWorkSync has no task store behind it
-        // gets a loop without the local-change notice, not a loop that cannot be
-        // built — the session alone fails, per cycle (OptionalTaskReplication).
-        services.TryAddSingleton(sp => new TaskSyncWorker(
-            sp,
-            sp.GetRequiredService<IAppFeatureSettings>(),
-            sp.GetRequiredService<IDeviceCredentialStore>(),
-            sp.GetRequiredService<ITaskSyncStateStore>(),
-            sp.GetRequiredService<TimeProvider>(),
-            sp.GetService<ILogger<TaskSyncWorker>>(),
-            OptionalTaskReplication(sp),
-            sp.GetService<IGitHubSettingsReplication>()));
+        services.TryAddSingleton<TaskSyncWorker>();
 
         // What an owner may ask of the loop (local ADR 0078, decision Q6): Work's roadmap
         // waits for its first pull before its first read (local ADR 0018), answering its own
@@ -286,70 +271,24 @@ public static class SyncClientRegistration
         return services;
     }
 
-    /// <summary>Work's port where this head can build it, or null where it is not registered or
-    /// cannot be built — <c>AddWorkSync</c> composed without the task store its answer needs.</summary>
-    private static ITaskReplication? OptionalTaskReplication(IServiceProvider services)
-    {
-        try
-        {
-            return services.GetService<ITaskReplication>();
-        }
-        catch (InvalidOperationException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// The key the replicated session source is registered under.
-    /// <para>
-    /// Its value never has to agree with anything: the composite that merges the
-    /// sources asks for <c>KeyedService.AnyKey</c>, so every contributor is
-    /// collected whatever it called itself and the two projects need share no
-    /// constant. What the key <em>does</em> is keep this registration out of the
-    /// unkeyed <see cref="IAgentSessionSource"/> slot the composite occupies —
-    /// two unkeyed registrations would make the last one win and one of the two
-    /// halves of the list vanish silently, and a composite that enumerated the
-    /// unkeyed registrations would enumerate itself.
-    /// </para>
-    /// </summary>
-    private const string ReplicatedSessionSourceKey = "sync.replicated";
-
-    /// <summary>The key the replicated activity source is registered under, on
-    /// the same terms as <see cref="ReplicatedSessionSourceKey"/>: its own slot
-    /// beside the unkeyed <see cref="IAgentActivitySource"/> the composite
-    /// occupies, and a value nothing else has to agree with.</summary>
-    private const string ReplicatedActivitySourceKey = "sync.replicated-activity";
-
     /// <summary>Where <see cref="AddSessionSyncStores"/> puts this device's
     /// session-replication progress inside the folder it is given.</summary>
     private const string SessionSyncStateFileName = "session-sync-state.json";
 
-    /// <summary>Where <see cref="AddSessionSyncStores"/> puts the records pulled
-    /// from the owner's feed.</summary>
-    private const string ReplicatedSessionsFileName = "replicated-sessions.json";
-
     /// <summary>
-    /// The two files session replication keeps, both inside
-    /// <paramref name="folderPath"/>.
-    /// <para>
-    /// Two stores and one call. They are separate stores because one file
-    /// carrying both would make the exchanges fail together — see
-    /// <see cref="ISessionSyncStateStore"/> — and one call because the thing only
-    /// the host knows is <em>where</em>, not how many files that turns into. A
-    /// host naming one folder cannot put half of this in the right place and half
-    /// somewhere else.
-    /// </para>
+    /// The file session replication keeps its progress in, inside
+    /// <paramref name="folderPath"/>. The records it pulls are the Sessions context's, kept
+    /// beside it in the same folder by the Sessions adapters' <c>AddSessionsSync</c>, which
+    /// the host hands the same folder (local ADR 0078).
     /// <para>
     /// A file on every platform and no branch, for the reason
     /// <see cref="TaskSyncStateStoreFactory"/> gives: nothing here is a secret, so
     /// there is no DPAPI decision to take, and a store that forgot its progress
-    /// when the process ended would re-push the whole machine on every run — and
-    /// lose every record the cursor had already moved past.
+    /// when the process ended would re-push the whole machine on every run.
     /// </para>
     /// <para>
-    /// <c>TryAdd</c>, so a host or a test that has already chosen its own stores
-    /// keeps them.
+    /// <c>TryAdd</c>, so a host or a test that has already chosen its own store
+    /// keeps it.
     /// </para>
     /// </summary>
     /// <param name="folderPath">A per-user, per-installation folder. Never the
@@ -363,21 +302,15 @@ public static class SyncClientRegistration
 
         services.TryAddSingleton<ISessionSyncStateStore>(
             _ => new FileSessionSyncStateStore(Path.Combine(folderPath, SessionSyncStateFileName)));
-        // The store measures its retention against a clock; a host that composed no
-        // other clock gets the system one, and one that did keeps its own.
-        services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<IReplicatedSessionStore>(
-            provider => new FileReplicatedSessionStore(
-                Path.Combine(folderPath, ReplicatedSessionsFileName),
-                provider.GetRequiredService<TimeProvider>()));
 
         return services;
     }
 
     /// <summary>
     /// Adds session replication on top of <see cref="AddSyncClient"/>: the record
-    /// client, the alias lookup, the exchange, the source that answers with what
-    /// other environments reported, and the loop that runs it.
+    /// client, the exchange, the loop that runs it, and the two ports the Sessions
+    /// context reaches it through — <see cref="ISessionSyncTrigger"/> and
+    /// <see cref="IPairedDevice"/> (local ADR 0078).
     /// <para>
     /// Call it after <see cref="AddSyncClient"/> and against the same address —
     /// the typed client here chains onto the token pipeline that call registers,
@@ -393,26 +326,16 @@ public static class SyncClientRegistration
     /// is about what a head has, not about what a person wants replicated.
     /// </para>
     /// <para>
-    /// <strong>What a caller owes it.</strong> An
-    /// <see cref="IAgentSessionSource"/> — <c>AddAgentSessionSource()</c> — because
-    /// the push reads this machine's sessions through the same port every screen
-    /// does and filters to the local ones. An
-    /// <see cref="ISessionSyncStateStore"/> and an
-    /// <see cref="IReplicatedSessionStore"/>, which
-    /// <see cref="AddSessionSyncStores"/> supplies. An
-    /// <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an
+    /// <strong>What a caller owes it.</strong> The Sessions context's
+    /// <see cref="ISessionReplication"/> — the Sessions adapters' <c>AddSessionsSync</c>,
+    /// over <c>AddAgentSessionSource()</c> — because which sessions go, the record each goes
+    /// as and where the pulled ones are kept are that context's. An
+    /// <see cref="ISessionSyncStateStore"/>, which <see cref="AddSessionSyncStores"/>
+    /// supplies. An <see cref="Backlog.SharedKernel.IAppFeatureSettings"/> and an
     /// <see cref="IDeviceCredentialStore"/>, which the loop reads as its two
     /// gates. A head missing any of them fails provider validation rather than
     /// silently syncing nothing, which is the failure
     /// <c>SyncClientRegistrationTests</c> exists to keep visible.
-    /// </para>
-    /// <para>
-    /// <see cref="IRepositoryDirectory"/> is deliberately <em>not</em> on that
-    /// list. It is asked for with <c>GetService</c> and its absence is an ordinary
-    /// arrangement: a head that has not composed Work's adapters is a head where no
-    /// repository has an alias yet, and a session record then carries the
-    /// <c>owner/name</c> the agent recorded — which is true, where an exception at
-    /// startup would only be inconvenient.
     /// </para>
     /// <para>
     /// <strong>The loop is part of replication, and a head has to start it.</strong>
@@ -445,51 +368,26 @@ public static class SyncClientRegistration
             .AddSyncPipeline()
             .WithReplicationPipeline();
 
-        // Optional by construction. GetService rather than GetRequiredService is
-        // the whole of the arrangement described above: no directory means no
-        // aliases, and no aliases means the recorded owner/name travels.
-        services.TryAddSingleton<ISessionRepositoryAliases>(
-            sp => new RepositoryDirectorySessionAliases(sp.GetService<IRepositoryDirectory>()));
-
         // Transient, because it takes the typed client above and
         // IHttpClientFactory owns its lifetime — a singleton here would pin one
         // handler chain for the life of the process. The state it shares with the
-        // next cycle is the host's two stores, which is where the singletons
-        // belong.
-        //
-        // Its IAgentActivitySource is an optional constructor parameter, which the
-        // container fills from the unkeyed registration when a host made one —
-        // AddAgentActivitySource()'s composite — and leaves null when it did not,
-        // so a head without transcripts still pushes its records. The composite
-        // is acceptable there even though it also answers with what other machines
-        // reported: the push filters activity on Origin == Local, the same rule it
-        // applies to the sessions themselves, so a record that arrived over the
-        // wire never goes back out under this machine's id. Injecting the local
-        // reader alone would need a key shared between two projects that
-        // deliberately share none.
+        // next cycle is the host's progress store and the Sessions context's
+        // records, which is where the singletons belong.
         services.TryAddTransient<SessionSyncSession>();
-
-        // The read side, contributed to the merged source rather than registered
-        // as the source. See ReplicatedSessionSourceKey for why it is keyed at
-        // all; the composite that collects it is AddAgentSessionSource()'s, and
-        // the two calls may be made in either order because both resolve lazily.
-        services.TryAddKeyedSingleton<IAgentSessionSource, ReplicatedAgentSessionSource>(ReplicatedSessionSourceKey);
-
-        // And its twin for the activity port, on identical terms: keyed, so it
-        // contributes to AddAgentActivitySource()'s composite rather than
-        // replacing the local reader, and Insights' adapter sees the other
-        // machines' runs and waits without a line of its own.
-        services.TryAddKeyedSingleton<IAgentActivitySource, ReplicatedAgentActivitySource>(ReplicatedActivitySourceKey);
 
         // And a singleton, because the schedule is the thing it holds: a second
         // worker would be a second timer, and two timers are the overlapping
         // cycles its own guard exists to prevent.
         services.TryAddSingleton<SessionSyncWorker>();
 
-        // What the Sessions pane's update button asks once this machine's records are
-        // amended: send them all again. Contributed only where sync is composed, so the
-        // records themselves never depend on it.
-        services.TryAddSingleton<ISessionRecordPublisher, SessionSyncRecordPublisher>();
+        // What the Sessions context may ask of the loop (local ADR 0078 §3): send every
+        // record again once the pane's update button amended them. The Sessions adapters
+        // answer ISessionRecordPublisher over it, so neither side sees the other.
+        services.TryAddSingleton<ISessionSyncTrigger, SessionSyncTrigger>();
+
+        // Which device id the service issued this one, so the Sessions context's
+        // replicated sources can tell this machine's own records from the others'.
+        services.TryAddSingleton<IPairedDevice>(sp => new PairedDevice(sp.GetService<IDeviceCredentialStore>()));
 
         return services;
     }

@@ -1,12 +1,12 @@
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests;
+namespace Backlog.Tests;
 
 /// <summary>
-/// One switch, so a test can turn task sync on and off. The real store reads a
+/// One switch, so a test can turn sync on and off. The real store reads a
 /// catalog and a file, and neither is what anything here is about — nothing in
-/// this project asks which key it was handed, because the worker asks about
-/// exactly one.
+/// the suites that link it asks which key it was handed, because each subject asks
+/// about exactly one.
 /// </summary>
 internal sealed class StubFeatureSettings(bool enabled) : IAppFeatureSettings
 {

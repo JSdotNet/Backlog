@@ -50,6 +50,7 @@ using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Adapters.Sync;
 using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
@@ -724,6 +725,10 @@ public static partial class DesktopCompositionRegistration
         // after the readers they push from; both answer to the same Sync switch as
         // the task loop.
         services.AddSessionSyncClient(SyncServiceAddress);
+        // Sessions' half of it (local ADR 0078): which sessions go and as what, the records
+        // pulled from the feed — kept in the same per-installation folder as the exchange's
+        // progress — and the sources that show them.
+        services.AddSessionsSync(options.SessionSyncFolder);
         services.AddAnnotationSyncClient(SyncServiceAddress);
         // Devbook's half of it (local ADR 0074 §2): the remark mapping and its rule.
         services.AddDevbookSync();

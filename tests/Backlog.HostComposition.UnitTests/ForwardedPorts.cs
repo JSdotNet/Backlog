@@ -53,6 +53,21 @@ internal static class ForwardedPorts
             "Backlog.Modules.Sync.Adapters",
             services.GetRequiredService<ITaskFeedTrigger>().GetType().Assembly.GetName().Name);
 
+        // The session exchange lists and keeps through the Sessions answer, and the pane's
+        // republish goes over Sync's trigger, which the loop answers (local ADR 0078).
+        Assert.Equal(
+            "Backlog.Modules.Sessions.Adapters",
+            services.GetRequiredService<ISessionReplication>().GetType().Assembly.GetName().Name);
+        Assert.Equal(
+            "Backlog.Modules.Sessions.Adapters",
+            services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionRecordPublisher>().GetType().Assembly.GetName().Name);
+        Assert.Equal(
+            "Backlog.Modules.Sync.Adapters",
+            services.GetRequiredService<ISessionSyncTrigger>().GetType().Assembly.GetName().Name);
+        Assert.Equal(
+            "Backlog.Modules.Sync.Adapters",
+            services.GetRequiredService<IPairedDevice>().GetType().Assembly.GetName().Name);
+
         // The Brain's watch and the Devbook panes share one refresher: the port is
         // the concrete registration, not a second instance beside it.
         Assert.Same(

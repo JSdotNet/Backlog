@@ -1,7 +1,7 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// What this device has been told about other environments' sessions, and how
@@ -38,7 +38,7 @@ public sealed record ReplicatedSessions(IReadOnlyList<SessionRecordEntry> Entrie
 /// A port rather than a concrete file store because a test needs to hand records
 /// in and read them back without a directory, and because the shipped heads
 /// choose where their own per-user state lives — the same bargain
-/// <see cref="ISessionSyncStateStore"/> makes.
+/// Sync's <c>ISessionSyncStateStore</c> makes.
 /// </para>
 /// </summary>
 public interface IReplicatedSessionStore

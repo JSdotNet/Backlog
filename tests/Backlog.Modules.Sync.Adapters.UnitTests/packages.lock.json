@@ -472,6 +472,16 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
+      "backlog.infrastructure.claude": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.Http": "[11.0.0, )",
+          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
+        }
+      },
+      "backlog.infrastructure.copilot": {
+        "type": "Project"
+      },
       "backlog.infrastructure.filesystem": {
         "type": "Project",
         "dependencies": {
@@ -609,9 +619,36 @@
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
+      "backlog.modules.sessions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
       "backlog.modules.sessions.abstractions": {
         "type": "Project",
         "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.sessions.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.Claude": "[1.0.0, )",
+          "Backlog.Infrastructure.Copilot": "[1.0.0, )",
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
+          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )"
         }
       },
@@ -625,9 +662,7 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Microsoft.Extensions.Http": "[11.0.0, )",
           "Microsoft.Extensions.Http.Resilience": "[11.0.1, )",

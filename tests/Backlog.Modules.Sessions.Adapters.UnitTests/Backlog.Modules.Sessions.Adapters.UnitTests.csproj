@@ -30,6 +30,8 @@
     <Compile Include="..\Shared\TestDoubles\InMemoryScheduleRegister.cs" Link="Shared\TestDoubles\InMemoryScheduleRegister.cs" />
     <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
     <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
+    <Compile Include="..\Shared\SessionReplicationDoubles.cs" Link="Shared\SessionReplicationDoubles.cs" />
+    <Compile Include="..\Shared\StubFeatureSettings.cs" Link="Shared\StubFeatureSettings.cs" />
   </ItemGroup>
 
   <!-- The session, surface, usage, schedule, request and loop MCP tools (Mcp/), and the

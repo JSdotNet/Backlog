@@ -1,7 +1,7 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// The sanitization boundary, as one pure function each way.
@@ -53,7 +53,7 @@ public static class SessionRecordMapping
     /// </summary>
     /// <param name="session">A session this machine read for itself. Only a
     /// session with <see cref="AgentSessionOrigin.Local"/> may be pushed — see
-    /// <see cref="SessionSyncSession"/>, which is where that is enforced, because
+    /// <see cref="SessionReplication"/>, which is where that is enforced, because
     /// it is a rule about who may write rather than about how a record is
     /// shaped.</param>
     /// <param name="aliases">Where a recorded <c>owner/name</c> becomes the alias

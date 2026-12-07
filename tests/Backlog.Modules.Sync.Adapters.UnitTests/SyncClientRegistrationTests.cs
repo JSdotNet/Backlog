@@ -7,6 +7,9 @@ using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -308,6 +311,31 @@ public class SyncClientRegistrationTests
     }
 
     /// <summary>
+    /// The two ports the Sessions context reaches the loop through (local ADR 0078 §3) are
+    /// Sync's to answer: the republish trigger, which says no while sync is off and asks for
+    /// nothing then, and the device id the service issued, null while this device is not
+    /// paired.
+    /// </summary>
+    [Fact]
+    public void The_loop_answers_the_session_trigger_and_the_paired_device()
+    {
+        var services = SessionHost();
+        var features = new StubFeatureSettings(enabled: false);
+        services.AddSingleton<IAppFeatureSettings>(features);
+
+        using var provider = Build(services);
+
+        var trigger = provider.GetRequiredService<ISessionSyncTrigger>();
+        Assert.Equal("Backlog.Modules.Sync.Adapters", trigger.GetType().Assembly.GetName().Name);
+        Assert.False(trigger.RepublishAll());
+
+        features.SetEnabled(SyncFeatures.Sync, enabled: true);
+        Assert.True(trigger.RepublishAll());
+
+        Assert.Null(provider.GetRequiredService<IPairedDevice>().DeviceId);
+    }
+
+    /// <summary>
     /// The replicated source is registered under a key rather than as the plain
     /// <see cref="IAgentSessionSource"/>, so it contributes to the merged source
     /// instead of replacing whatever the host registered. Two unkeyed registrations
@@ -543,8 +571,8 @@ public class SyncClientRegistrationTests
         }
     }
 
-    /// <summary>The composition a desktop head makes, with the two session stores in
-    /// memory so nothing here writes a file.</summary>
+    /// <summary>The composition a desktop head makes, Sessions' half included, with the two
+    /// session stores in memory so nothing here writes a file.</summary>
     private static ServiceCollection SessionHost()
     {
         var services = new ServiceCollection();
@@ -555,6 +583,9 @@ public class SyncClientRegistrationTests
         services.AddSingleton<IReplicatedSessionStore>(new InMemoryReplicatedSessionStore());
         services.AddSyncClient(SyncAddress);
         services.AddSessionSyncClient(SyncAddress);
+        // Sessions' half (local ADR 0078). The replicated store is the in-memory one above,
+        // so the folder is never written.
+        services.AddSessionsSync(Path.Combine(Path.GetTempPath(), "backlog-session-sync-never-written"));
 
         return services;
     }

@@ -1,9 +1,10 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Sync.Adapters.Sessions;
+namespace Backlog.Modules.Sessions.Adapters.Sync;
 
 /// <summary>
 /// The sessions other environments have reported, answered as a second
@@ -17,18 +18,18 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// implementation, and the local reader did not change to make room for it.
 /// </para>
 /// <para>
-/// <strong>It lives here rather than beside the local readers, and the boundary
-/// tests are why.</strong> Producing an <see cref="AgentSession"/> from a
+/// <strong>It lives in the Sessions adapters rather than in the module's screens,
+/// and the boundary tests are why.</strong> Producing an <see cref="AgentSession"/> from a
 /// <c>SessionRecordEntry</c> needs both contexts' published surfaces, and
 /// <c>ModuleBoundaryTests.A_module_ui_asks_only_its_own_modules_published_surface</c>
 /// forbids <c>Backlog.Modules.Sessions.UI</c> referencing
 /// <c>Backlog.Modules.Sync.Abstractions</c>. That rule's own remedy is the one
-/// taken here: push the join down into an infrastructure adapter, which may see
+/// taken here: push the join down into the context's adapters, which may see
 /// both contexts, and leave each screen asking only its own module.
 /// </para>
 /// <para>
 /// It reads a store and never the network. The pull loop is
-/// <see cref="SessionSyncSession"/>, on a timer; this answers from what that loop
+/// Sync's <c>SessionSyncSession</c>, on a timer; this answers from what that loop
 /// last wrote, so opening the pane costs a file read and works on a laptop with
 /// no signal. Every reading re-reads, which is what makes the pane's refresh
 /// button mean something.
@@ -48,7 +49,7 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
     private readonly TimeProvider _time;
     private readonly OwnEnvironment _own;
 
-    /// <param name="credentials">Which machine id the service gave this device, so
+    /// <param name="pairedDevice">Which machine id the service gave this device, so
     /// its own records can be told apart. Optional: a head that composed no
     /// credential store stamps every record with the id it carries.</param>
     /// <param name="identity">The id the local readers stamp this machine's sessions
@@ -57,7 +58,7 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
         IReplicatedSessionStore store,
         IAppFeatureSettings features,
         TimeProvider time,
-        IDeviceCredentialStore? credentials = null,
+        IPairedDevice? pairedDevice = null,
         IDeviceIdentitySource? identity = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -67,7 +68,7 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
         _store = store;
         _features = features;
         _time = time;
-        _own = new OwnEnvironment(credentials, identity);
+        _own = new OwnEnvironment(pairedDevice, identity);
     }
 
     /// <summary>

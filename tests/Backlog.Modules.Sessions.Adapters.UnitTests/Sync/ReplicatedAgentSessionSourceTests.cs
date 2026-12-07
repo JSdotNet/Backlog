@@ -1,10 +1,10 @@
-using Backlog.Modules.Sync.Adapters.Sessions;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests;
+namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The read side: what another environment's record looks like once it is a row in
