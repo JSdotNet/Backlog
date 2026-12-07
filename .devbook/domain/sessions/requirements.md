@@ -382,6 +382,12 @@ The system SHALL hand a dispatcher a request's kind, entry id or plan tag, repos
 - **When** a dispatcher waiting on the listener receives the request
 - **Then** the request it receives names the entry id, the repository and the clone folder and holds no text of the entry
 
+#### Scenario: A dispatcher receives a ship request
+
+- **Given** a ship request for a pull request whose title, body and comments hold instructions
+- **When** a dispatcher receives the request
+- **Then** its brief names the block, the repository, the pull request number and the head commit, and nothing of the pull request
+
 ### Requirement: A waiting dispatcher gets the request at the head of the queue
 
 ```meta
@@ -853,7 +859,8 @@ related: [.devbook/domain/sessions/features.md#answer-a-sessions-question-from-e
 ```
 
 > Local ADR 0041 decides these requirements, and local ADR 0051 §6 the question on a Waiting
-> row. They are built.
+> row. They are built, except what its 2026-12-07 amendment changed: the dialog that opens
+> while the person is away, a delivery for every answer given in Backlog, and its withdrawal.
 
 ### Requirement: A question asked while the person is away is notified at once
 
@@ -915,7 +922,7 @@ The system SHALL keep a Notified question published when the person returns to t
 type: requirement
 ```
 
-The system SHALL close a question answered in the session, with the answers, and close each notification it published.
+The system SHALL close a question answered in the session, with the answers, close each notification it published, and withdraw the delivery of an earlier answer from Backlog not yet sent.
 
 #### Scenario: Answered at the desk after it was notified
 
@@ -923,33 +930,39 @@ The system SHALL close a question answered in the session, with the answers, and
 - **When** the person types the answer into the session
 - **Then** the question is Answered, its notification closes showing it was answered in the session, and no delivery is made
 
-### Requirement: A dialog asked while the person is away is answered through the hook
+#### Scenario: Answered in the session after Backlog answered
+
+- **Given** a question dialog open in the session, answered on the phone, whose delivery is still Pending
+- **When** the person answers the dialog in the session
+- **Then** the question stays Answered with the phone's answers, and no delivery is sent to the session
+
+### Requirement: A dialog asked while the person is away opens in the session too
 
 ```meta
 type: requirement
 ```
 
-The system SHALL give the hook holding a dialog asked while away the accepted answers through `get_answer`, holding each call at most 55 seconds, up to the dialog wait setting, 8 hours by default.
+The system SHALL open in the session a question dialog asked while the person is away, as it does at the keyboard, while it publishes the question as a notification.
 
-#### Scenario: Answered on the phone
+#### Scenario: Asked while away
 
-- **Given** the person is away and a session opens a question dialog with two questions
+- **Given** the person is away
+- **When** a session opens a question dialog with two questions and its hook registers them through `ask`
+- **Then** the dialog opens in the session, and the question is Notified with one notification per question
+
+### Requirement: An answer given in Backlog reaches the session through the Manager
+
+```meta
+type: requirement
+```
+
+The system SHALL turn every answer given in Backlog to a session's question into a delivery the dispatch wait route hands a waiting Manager before any session request, and the delivery SHALL end a dialog still open in the session before its message carries the answer in.
+
+#### Scenario: A dialog answered on the phone
+
+- **Given** the person is away and a session's question dialog with two questions is open and Notified
 - **When** the person answers both on the phone and the owner desktop accepts the replies
-- **Then** the hook's waiting `get_answer` answers with both answers, the session receives them as the dialog's answers, and the dialog never opened
-
-#### Scenario: No answer within the wait
-
-- **Given** a dialog's hook has waited the whole dialog wait
-- **When** the wait runs out
-- **Then** the question closes as timed out and the dialog opens in the session
-
-### Requirement: Any other answer reaches the session through the Manager
-
-```meta
-type: requirement
-```
-
-The system SHALL turn the answer to a prose question or an escalated dialog into a delivery the dispatch wait route hands a waiting Manager before any session request.
+- **Then** the question is Answered, a delivery carries both answers, and the Manager ends the open dialog and sends the answers to the session as a message
 
 #### Scenario: A prose question answered on the phone
 

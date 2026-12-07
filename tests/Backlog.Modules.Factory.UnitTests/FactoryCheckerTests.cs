@@ -1,0 +1,121 @@
+using System.Text.Json.Nodes;
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Checking;
+
+namespace Backlog.Modules.Factory.UnitTests;
+
+/// <summary>
+/// The checker beyond the vectors: the default lanes devbook seeds pass every rule, the schema
+/// refuses a stray value anywhere and not only in a lane — the cases devbook's own reference
+/// checker runs — and text that is not JSON is refused <c>shape</c>.
+/// </summary>
+public sealed class FactoryCheckerTests
+{
+    private static JsonObject DefaultLanes() => JsonNode.Parse(FactoryContractResources.DefaultLanes)!.AsObject();
+
+    [Fact]
+    public void The_default_lanes_pass_and_hold_feature_bug_and_spec_in_order()
+    {
+        var lanes = DefaultLanes();
+
+        Assert.Empty(FactoryChecker.Check(lanes));
+        Assert.Equal(["feature", "bug", "spec"], lanes["lanes"]!.AsObject().Select(pair => pair.Key));
+    }
+
+    public static TheoryData<string> ShapeMutations() => new()
+    {
+        """{"autonomy":{"level":"bogus"}}""",
+        """{"ship":{"checks":{"skill":"delivery:fix-pr-checks"}}}""",
+        """{"start":["update-base",2]}""",
+        """{"extra":true}""",
+        """{"lanes":{"bug":{"steps":{"implement":{"effort":"huge"}}}}}""",
+        """{"lanes":{"bug":{"steps":{"review":{"next":{"clean":"Build Test"}}}}}}""",
+        """{"lanes":{"bug":{"steps":{"dependencies":{"gate":{"kind":"dependencies","timeout":"3 days"},"next":"implement"}}}}}""",
+        // An Arabic-Indic digit: JavaScript's \d is ASCII alone, and so is the checker's.
+        """{"lanes":{"bug":{"steps":{"dependencies":{"gate":{"kind":"dependencies","timeout":"P\u0663D"},"next":"implement"}}}}}""",
+        """{"lanes":{"bug":{"steps":{"hold":{"gate":{"kind":"approval","purpose":"vibes"},"next":"implement"}}}}}""",
+        """{"lanes":{"bug":{"steps":{"both":{"phase":"phase-verify","check":"ready","next":"summary"}}}}}""",
+    };
+
+    [Theory]
+    [MemberData(nameof(ShapeMutations))]
+    public void A_bad_value_anywhere_is_refused_shape_alone(string patch)
+    {
+        var configuration = DefaultLanes();
+        Merge(configuration, JsonNode.Parse(patch)!.AsObject());
+
+        Assert.Equal([new FactoryRefusal(FactoryRefusalCodes.Shape, string.Empty)], FactoryChecker.Check(configuration));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("{ not json")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    public void Text_that_is_not_a_configuration_is_refused_shape(string text)
+    {
+        Assert.Equal([FactoryRefusalCodes.Shape], FactoryChecker.Check(text).Select(r => r.Code));
+    }
+
+    [Fact]
+    public void A_number_past_a_double_is_refused_shape_and_never_thrown()
+    {
+        var text = FactoryContractResources.DefaultLanes.Replace("\"budget\": 2", "\"budget\": 1e400", StringComparison.Ordinal);
+
+        Assert.NotEqual(FactoryContractResources.DefaultLanes, text);
+        Assert.Equal([FactoryRefusalCodes.Shape], FactoryChecker.Check(text).Select(r => r.Code));
+    }
+
+    [Theory]
+    [InlineData("^[a-z][a-z0-9-]{0,39}$", "feature", true)]
+    [InlineData("^[a-z][a-z0-9-]{0,39}$", "feature\n", false)]
+    [InlineData(@"^P(?!$)(\d+D)?$", "P", false)]
+    [InlineData(@"^P(?!$)(\d+D)?$", "P3D", true)]
+    [InlineData(@"^P(?!$)(\d+D)?$", "P\u0663D", false)]
+    [InlineData("^(100|[1-9]?[0-9])%$", "50%", true)]
+    [InlineData(@"^[\d$]+$", "1$", true)]
+    public void A_schema_pattern_matches_as_javascript_reads_it(string pattern, string value, bool matches)
+    {
+        Assert.Equal(matches, System.Text.RegularExpressions.Regex.IsMatch(value, FactoryShape.AsEcmaScript(pattern)));
+    }
+
+    [Fact]
+    public void A_refusal_says_where_it_applies()
+    {
+        var configuration = DefaultLanes();
+        configuration["lanes"]!["bug"]!["steps"]!["implement"]!["next"] = "nowhere";
+
+        var refusal = Assert.Single(FactoryChecker.Check(configuration));
+
+        Assert.Equal(new FactoryRefusal(FactoryRefusalCodes.UnknownStep, "lanes.bug.steps.implement"), refusal);
+    }
+
+    [Fact]
+    public void Every_refusal_found_is_reported_not_only_the_first()
+    {
+        var configuration = DefaultLanes();
+        configuration["start"] = new JsonArray("scope", "update-base");
+        configuration["lanes"]!["bug"]!["steps"]!["implement"]!["next"] = "nowhere";
+
+        Assert.Equal(
+            [FactoryRefusalCodes.SharedStart, FactoryRefusalCodes.UnknownStep],
+            FactoryChecker.Check(configuration).Select(r => r.Code).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>Deep-merges <paramref name="patch"/> into <paramref name="target"/>: an object
+    /// merges, anything else replaces.</summary>
+    private static void Merge(JsonObject target, JsonObject patch)
+    {
+        foreach (var (key, value) in patch.ToList())
+        {
+            if (value is JsonObject inner && target[key] is JsonObject existing)
+            {
+                Merge(existing, inner);
+            }
+            else
+            {
+                target[key] = value?.DeepClone();
+            }
+        }
+    }
+}

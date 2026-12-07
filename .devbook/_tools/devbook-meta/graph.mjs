@@ -19,13 +19,19 @@ import {
     validateDocument,
     slugify,
     documentNumber,
+    recordFolder,
     isExtensionField,
     proseLinks,
     changePathParts,
     isUnitRoot,
     parseFeed,
+    proofIssues,
+    provedByCases,
+    scenarioNameIssues,
+    DEFAULT_TESTING_LEVEL,
     RATING_FIELD,
     RULE_FIELD,
+    SLO_FIELD,
     DEVBOOK_FOLDER_NAMES,
     DEVBOOK_ROOT,
     CHANGES_ROOT,
@@ -329,7 +335,36 @@ export { DEVBOOK_FOLDER_NAMES, DEVBOOK_ROOT, CHANGES_ROOT };
 // field is reported on any other chapter and on a file-level block. An added
 // field with a safe default: a corpus written under 40 validates unchanged and
 // no migration is owed.
-export const CONTRACT_VERSION = 41;
+//
+// 42 adds the `seam` test level and holds each rule chapter to its level of
+// proof once the derived `e2e` entries are in: a requirement `seam`,
+// `integration`, or `e2e`, and its journey's `e2e` when a case has `Proved by:`;
+// an invariant `unit`; a design requirement `e2e`. A rule chapter with no
+// `tests` is now reported too. Each finding warns below
+// `policy["testing.level"]` 2 in `.devbook/config.json` and fails from 2. An
+// added level and a default of 1: a corpus written under 41 still passes, and
+// no migration is owed.
+//
+// 43 checks a requirement's test names against its cases: a `tests` entry that
+// ends in a test title — a spec's `#<title>`, a snake_case .NET method, a
+// pytest function — must name one of the requirement's `#### Scenario:` titles,
+// as written or in snake_case. Drift warns below `policy["testing.level"]` 3
+// and fails from 3. A check added at a default that only warns: no migration.
+//
+// 44 adds two optional proof links. A quality scenario — a chapter of arc42
+// chapter 10 — may name `tests` at the `count` or `bench` level, which no other
+// chapter may, and an `slo` naming the production alert that watches it, carried
+// on the node. A `rule` id names one invariant across the corpus; two naming the
+// same id are an error. Added levels and a field with a safe default: a corpus
+// written under 43 validates unchanged unless two invariants already share a
+// rule id, which a person resolves, so no migration is owed.
+//
+// 45 numbers every decision and debt record: a file under `arc42/adr/` or
+// `arc42/tdr/` other than the index is `NNNN-<slug>.md`, its number unique in
+// the folder, and carries no `number` field. A record named otherwise, the
+// field, and a number two records share are errors; `042-numbered-records`
+// numbers the set and rewrites every link to it.
+export const CONTRACT_VERSION = 45;
 
 // The oldest contract a reconcile still carries forward. A migration lives
 // for the major version it ships in: a major release raises this to the
@@ -367,6 +402,22 @@ const GENERATOR_FILE = fileURLToPath(new URL("./build.mjs", import.meta.url));
  * only honest answer is the conventional location: an absolute path would break
  * determinism, and a `../..` climb out of the repository is not repo-relative.
  */
+/**
+ * The repository's `policy["testing.level"]`, read from the committed
+ * `.devbook/config.json`. No overlay may set it, so the committed file is the
+ * effective value. An absent file, key, or unreadable file is the default; the
+ * value's shape is the stack config check's to refuse.
+ */
+async function testingLevelOf(repoRoot) {
+    try {
+        const config = JSON.parse(await readFile(path.join(repoRoot, DEVBOOK_ROOT, "config.json"), "utf8"));
+        const level = config?.policy?.["testing.level"];
+        return Number.isInteger(level) ? level : DEFAULT_TESTING_LEVEL;
+    } catch {
+        return DEFAULT_TESTING_LEVEL;
+    }
+}
+
 export function generatorPath(repoRoot) {
     const relative = path.relative(path.resolve(repoRoot), GENERATOR_FILE);
     if (!relative || relative.startsWith("..") || path.isAbsolute(relative)) return GENERATOR;
@@ -454,6 +505,8 @@ const ATTRIBUTE_FIELDS = [
     "severity",
     // The code rule an invariant names, by id: no chapter, so no edge.
     RULE_FIELD,
+    // The production alert a quality scenario names: no chapter, so no edge.
+    SLO_FIELD,
 ];
 
 // Non-reference fields whose authored form may be a scalar or a bracket list,
@@ -619,6 +672,9 @@ export async function buildGraph(repoRoot, folders = null) {
     // The node id of every block that roots a sync unit. Kept off the nodes:
     // a root follows from the path and the type. `units.mjs` reads it.
     const unitRoots = new Set();
+    // The record holding each number in `adr/` and `tdr/`, so a second claim on
+    // one is reported: a record is cited by its number. Contract 42.
+    const recordNumbers = new Map();
     // Each chapter's lede, by node id. Kept off the nodes so graph.json does
     // not change shape; the term register is its one reader.
     const ledes = new Map();
@@ -707,6 +763,17 @@ export async function buildGraph(repoRoot, folders = null) {
         // no metadata field can supply.
         const number = documentNumber(relPath, fileMeta);
         if (number !== null) fileNode.number = number;
+        const record = recordFolder(relPath, fileMeta);
+        if (record && number !== null) {
+            const holder = recordNumbers.get(`${record}:${number}`);
+            if (holder) {
+                problems.push({
+                    severity: "error",
+                    path: relPath,
+                    message: `${relPath} claims number ${number}, which ${holder} already holds — a record is cited by its number, so each is unique in \`${record}/\` and never reused. Give this one the next free number. See devbook-arc42.md.`,
+                });
+            } else recordNumbers.set(`${record}:${number}`, relPath);
+        }
         nodes.set(fileNode.id, fileNode);
 
         // The schema lint, over every block in the file at once. It is the only
@@ -808,10 +875,56 @@ export async function buildGraph(repoRoot, folders = null) {
     // `e2e` entry, so nobody writes it by hand.
     const scenarios = await scenarioProblems(repoRoot, docs, nodes);
     problems.push(...scenarios.problems);
+    // A test named after a case keeps the case's name. Only the authored
+    // entries are compared: a derived `e2e` entry ends in a journey part's
+    // title, not a case's.
+    const testingLevel = await testingLevelOf(repoRoot);
+    const casesOf = new Map();
+    for (const doc of docs) {
+        for (const scenarioCase of provedByCases(doc.relPath, doc.raw)) {
+            const list = casesOf.get(scenarioCase.requirement) ?? [];
+            list.push(scenarioCase.heading.replace(/^\s*Scenario:\s*/i, ""));
+            casesOf.set(scenarioCase.requirement, list);
+        }
+    }
+    for (const [id, cases] of casesOf) {
+        const node = nodes.get(id);
+        if (!node) continue;
+        for (const issue of scenarioNameIssues(node.tests, cases, { testingLevel })) {
+            problems.push({ severity: issue.severity, path: node.path, message: `${id} ${issue.message}` });
+        }
+    }
     for (const [id, entries] of scenarios.derivedTests) {
         const node = nodes.get(id);
         if (!node) continue;
         node.tests = [...new Set([...(node.tests ?? []), ...entries])];
+    }
+    // With every derived entry in place, each rule chapter is held to the
+    // level of proof its file implies; `policy["testing.level"]` decides
+    // whether a gap warns or fails.
+    const provedBy = new Set(
+        scenarios.register.flatMap((journey) => journey.parts.flatMap((part) => part.provedBy.map((c) => c.requirement)))
+    );
+    for (const node of nodes.values()) {
+        if (node.level === 1) continue;
+        for (const issue of proofIssues(node.folder, node.kind, node.tests, { provedBy: provedBy.has(node.id), testingLevel })) {
+            problems.push({ severity: issue.severity, path: node.path, message: `${node.id} ${issue.message}` });
+        }
+    }
+    // A rule id is the key one invariant, one rule in code, and its proving
+    // test share, so two invariants naming the same id make it name neither.
+    const ruleOwners = new Map();
+    for (const node of nodes.values()) {
+        if (node.folder !== "domain" || typeof node[RULE_FIELD] !== "string") continue;
+        ruleOwners.set(node[RULE_FIELD], [...(ruleOwners.get(node[RULE_FIELD]) ?? []), node]);
+    }
+    for (const [rule, owners] of ruleOwners) {
+        if (owners.length < 2) continue;
+        problems.push({
+            severity: "error",
+            path: owners[1].path,
+            message: `\`rule\` ${rule} is named by ${owners.length} invariants — ${owners.map((node) => node.id).join(", ")}. A rule id names one invariant; give each its own.`,
+        });
     }
     // Its `demo` walkthroughs are derived the same way, beside the `tests`:
     // every walkthrough a demo under domain/ links to the part a `Proved by:`
@@ -989,7 +1102,20 @@ export async function buildGraph(repoRoot, folders = null) {
 
     // The scenario register rides beside the nodes, like the ledes, so
     // graph.json does not change shape; `scenarios-index.mjs` is its one reader.
-    return { nodes: [...nodes.values()], edges, problems, ledes, unitRoots, scenarios: scenarios.register };
+    // What the trace table joins beside `tests`, kept off graph.json like the
+    // register: each requirement's case titles, the journeys its `Proved by:`
+    // cases name, the `e2e` entries derived from them, and the testing level.
+    const journeysOf = new Map();
+    for (const journey of scenarios.register) {
+        for (const part of journey.parts) {
+            for (const scenarioCase of part.provedBy) {
+                journeysOf.set(scenarioCase.requirement, [...new Set([...(journeysOf.get(scenarioCase.requirement) ?? []), journey.id])]);
+            }
+        }
+    }
+    const trace = { testingLevel, cases: casesOf, journeys: journeysOf, derived: scenarios.derivedTests };
+
+    return { nodes: [...nodes.values()], edges, problems, ledes, unitRoots, scenarios: scenarios.register, trace };
 }
 
 /**

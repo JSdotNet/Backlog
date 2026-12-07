@@ -156,6 +156,34 @@ test("legacy-page, a whole file typed scenario", async () => {
     assert.deepEqual(await findings({ ".devbook/domain/work/journeys/old.md": old }), [["legacy-page", ".devbook/domain/work/journeys/old.md"]]);
 });
 
+const XUNIT = "tests/Work.E2ETests/MoveAnItemJourney.cs";
+const xunit = (sig = signature, labels = ["after-drag"], address = ADDRESS) =>
+    [
+        "namespace Work.E2ETests;",
+        "",
+        `[Journey("${address}", "${sig}")]`,
+        "public sealed class MoveAnItemJourney(AppFixture app) : JourneyPart(app)",
+        "{",
+        '    [Fact(DisplayName = "The item is moved")]',
+        `    public async Task Moved() { ${labels.map((label) => `await Shot("${label}");`).join(" ")} }`,
+        "}",
+        "",
+    ].join("\n");
+
+test("an xUnit journey class is a spec: its [Journey] attribute and Shot() labels are checked", async () => {
+    assert.deepEqual(await findings({ [SPEC]: null, [XUNIT]: xunit() }), []);
+    assert.deepEqual(await findings({ [SPEC]: null, [XUNIT]: xunit("00000000") }), [["signature-mismatch", XUNIT]]);
+    assert.deepEqual(await findings({ [SPEC]: null, [FILE]: SCENARIOS.replace("I drag it", "I move it"), [XUNIT]: xunit() }), [["signature-mismatch", XUNIT]]);
+    assert.deepEqual(await findings({ [SPEC]: null, [XUNIT]: xunit(signature, ["before-drag"]) }), [
+        ["label-drift", XUNIT],
+        ["label-drift", XUNIT],
+    ]);
+    assert.deepEqual(await findings({ [SPEC]: null, [XUNIT]: xunit(signature, [], `${FILE}#gone`) }), [
+        ["spec-without-journey", XUNIT],
+        ["journey-without-spec", `${FILE}:7`],
+    ]);
+});
+
 test("--specs limits where specs are looked for", async () => {
     assert.deepEqual(await findings({}, { specRoots: ["elsewhere"] }), [["journey-without-spec", `${FILE}:7`]]);
 });

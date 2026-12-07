@@ -4,7 +4,7 @@ namespace Backlog.Modules.Events.Abstractions.DataTransferObjects;
 /// An attachment request as it arrives from the phone
 /// (<c>.devbook/domain/events/domain.md#attachment-request</c>): attach the Inbox note
 /// <paramref name="NoteId"/> to the knowledge event <paramref name="EventId"/> as a Talk note.
-/// Plain data; the sync client reads it off the task feed, and nothing here carries a
+/// Plain data; Events' adapters map it from the task feed's wire copy, and nothing here carries a
 /// serialization attribute (guideline ADR 0014).
 /// </summary>
 /// <param name="RequestId">The request's own id: the document it travelled as.</param>

@@ -172,7 +172,7 @@ public sealed class NotificationImageTests
         var time = new FakeTimeProvider(Now);
         var store = new InMemoryNotificationRepository();
         using var owner = new OwnerNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
-        var replication = new NotificationReplication(store);
+        var replication = new NotificationSnapshots(store);
 
         var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Question() with { Images = [Board] }, Ct)).Value).Value;
 

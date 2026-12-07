@@ -109,6 +109,10 @@ public sealed class SessionsRuleProofs
     public void Answered_in_the_session_it_is_answered() =>
         Run<WaitingQuestionsTests>(test => test.Answered_in_the_session_it_is_answered_with_the_answers_and_gets_no_delivery());
 
+    [ProofFact("sessions.question-relay.an-answer-in-the-session-withdraws-an-undelivered-delivery")]
+    public void An_answer_in_the_session_withdraws_a_pending_delivery() =>
+        Run<WaitingQuestionsTests>(test => test.An_answer_in_the_session_withdraws_a_pending_delivery_and_keeps_backlogs_answers(WaitingQuestionCloseReason.AnsweredInSession));
+
     [ProofFact("sessions.question-relay.only-a-paired-devices-answer-reaches-the-session")]
     public Task An_answer_from_a_revoked_device_is_dropped() =>
         Run<QuestionRelayDeviceTests>(test => test.An_answer_from_a_device_not_paired_now_is_dropped_and_audited(DeviceStanding.Revoked, "revoked device"));

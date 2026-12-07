@@ -25,6 +25,16 @@
     <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
   </ItemGroup>
 
+  <!-- Wire/Fixtures: the knowledge event documents recorded before the wire shapes moved to Sync's
+       published language (local ADR 0078), linked from Sync's suite where they were recorded, so
+       Sync/ proves Events' mapping writes them unchanged. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <!-- The module's replica stores in memory, so Sync/ offers a malformed copy to Events' own rule. -->
+    <Compile Include="..\Backlog.Modules.Events.UnitTests\KnowledgeEventReplicationDoubles.cs" Link="Sync\KnowledgeEventReplicationDoubles.cs" />
+    <None Include="..\Backlog.Modules.Sync.Adapters.UnitTests\Wire\Fixtures\knowledge-event*.json" Link="Wire\Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Backlog.Infrastructure.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />

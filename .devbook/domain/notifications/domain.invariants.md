@@ -193,8 +193,7 @@ Enforced at: `ReplyRules.ChoiceThatTakesTextComesWithText` (`notifications.reply
 
 ```meta
 type: invariant
-related: [.devbook/domain/notifications/domain.md#acknowledgement]
-rule: notifications.notification.state-moves-once-from-open
+related: [.devbook/domain/notifications/domain.md#acknowledgement, .devbook/domain/notifications/domain.invariants.md#invariant-state-moves-only-forward-from-open]
 tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_is_not_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_moves_once_from_open_to_acknowledged, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.Only_an_alert_is_acknowledged]
 ```
 

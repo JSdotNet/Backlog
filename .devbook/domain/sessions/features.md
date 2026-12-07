@@ -1756,14 +1756,18 @@ still unanswered after a while.
 
 A session asks in a question dialog or in prose at the end of its turn. Either way a
 hook registers the question with Backlog, which reads the person's
-[Presence](domain.md#presence) to decide. A dialog asked while the person is away
-never opens: the hook waits for the answer and hands it to the session. Any other
-answer reaches the session as a message from the Manager session, which wakes it.
-[Answering in the session closes the question everywhere](requirements.md#requirement-an-answer-in-the-session-closes-the-question).
+[Presence](domain.md#presence) to decide when to publish it. The session asks in place
+either way: Backlog adds a second place to answer and never replaces the first. An
+answer given in Backlog reaches the session as a message from the Manager session,
+which first ends a dialog still open and so wakes the session. Whichever answer comes
+first wins: [answering in the session closes the question
+everywhere](requirements.md#requirement-an-answer-in-the-session-closes-the-question),
+and an answer from Backlog not yet sent is then never sent.
 
 Local [ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)
 decides it. It sits behind the `notifications` flag, and it is built: the hook, the relay and
-the Manager's answer deliveries. A Waiting row in the Sessions list shows the question as
+the Manager's answer deliveries. Its 2026-12-07 amendment, the dialog that always opens, is
+not built yet. A Waiting row in the Sessions list shows the question as
 well, as [A waiting row shows its question](#a-waiting-row-shows-its-question) says.
 
 ## Schedules and their runs

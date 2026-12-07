@@ -65,6 +65,7 @@ public partial class ShellSurfaceRegistrationTests
     [InlineData("AddGoalsSurface(")]
     [InlineData("AddInboxSurface(")]
     [InlineData("AddWeeklyReviewSurface(")]
+    [InlineData("AddFactorySurface(")]
     [InlineData("AddEventsSurface(")]
     [InlineData("AddSessionsSurface(")]
     [InlineData("AddPullRequestsSurface(")]

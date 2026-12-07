@@ -269,6 +269,30 @@ public sealed class McpTokenRetirementTests : IDisposable
         Assert.Equal(5, Grants().List().Count);
     }
 
+    /// <summary>A delivery grant topped up before <c>factory:sequence</c> joined the additions
+    /// holds the preset with <c>devbook:write</c> and <c>ui:open</c>: the next start gives it
+    /// <c>factory:sequence</c> once (local ADR 0081 §4), and a start after that changes
+    /// nothing.</summary>
+    [Fact]
+    public void A_delivery_grant_topped_up_before_factory_sequence_is_given_it_once()
+    {
+        var made = MigratedBeforeTheAdditions();
+        var earlier = Grants().SetScopes(
+            made.Delivery,
+            [.. McpTokenRetirement.DeliveryPreset.Union([McpScopes.DevbookWrite, McpScopes.UiOpen], StringComparer.Ordinal)])!;
+        Assert.DoesNotContain(McpScopes.FactorySequence, earlier.Scopes);
+
+        _ = McpTokenRetirement.EnsureGrants(Settings(), Grants());
+
+        var after = Grants().Find(made.Delivery)!;
+        Assert.Contains(McpScopes.FactorySequence, after.Scopes);
+        Assert.Equal(McpTokenRetirement.DeliveryScopes.ToHashSet(), after.Scopes.ToHashSet());
+        Assert.True(after.Version > earlier.Version);
+
+        _ = McpTokenRetirement.EnsureGrants(Settings(), Grants());
+        Assert.Equal(after.Version, Grants().Find(made.Delivery)!.Version);
+    }
+
     /// <summary>A delivery grant whose scopes the person changed on the Agents card keeps their
     /// choice, and a revoked one stays as it was revoked.</summary>
     [Fact]

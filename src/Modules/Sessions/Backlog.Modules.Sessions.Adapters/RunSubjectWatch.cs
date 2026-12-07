@@ -35,7 +35,7 @@ public sealed partial class RunSubjectWatch : IDisposable
     /// <summary>How long one tick waits on its readings, all of them together.</summary>
     public static readonly TimeSpan ReadBound = TimeSpan.FromMinutes(1);
 
-    private readonly Func<INotificationReplication?> _open;
+    private readonly Func<INotificationSnapshots?> _open;
     private readonly INotificationSubjectProbe _probe;
     private readonly Func<INotifications?> _notifications;
     private readonly ILogger _logger;
@@ -48,7 +48,7 @@ public sealed partial class RunSubjectWatch : IDisposable
     /// <param name="probe">The Sessions context's subject probe.</param>
     /// <param name="notifications">Where a moot question is closed; null on a host with none.</param>
     public RunSubjectWatch(
-        Func<INotificationReplication?> open,
+        Func<INotificationSnapshots?> open,
         INotificationSubjectProbe probe,
         Func<INotifications?> notifications,
         TimeProvider? clock = null,

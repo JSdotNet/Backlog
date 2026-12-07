@@ -51,8 +51,7 @@ public sealed class WorkspacePresenceSettings
             ? null
             : new StoredPresence(
                 (int)settings.AwayAfter.TotalMinutes,
-                (int)settings.NotifyAfter.TotalMinutes,
-                (int)settings.DialogWait.TotalMinutes));
+                (int)settings.NotifyAfter.TotalMinutes));
     }
 
     private static PresenceSettings Read(StoredPresence? stored)
@@ -62,8 +61,7 @@ public sealed class WorkspacePresenceSettings
         var defaults = PresenceSettings.Default;
         var settings = new PresenceSettings(
             stored.AwayAfterMinutes is int away ? TimeSpan.FromMinutes(away) : defaults.AwayAfter,
-            stored.NotifyAfterMinutes is int notify ? TimeSpan.FromMinutes(notify) : defaults.NotifyAfter,
-            stored.DialogWaitMinutes is int wait ? TimeSpan.FromMinutes(wait) : defaults.DialogWait);
+            stored.NotifyAfterMinutes is int notify ? TimeSpan.FromMinutes(notify) : defaults.NotifyAfter);
 
         return settings.Problem() is null ? settings : defaults;
     }

@@ -362,15 +362,30 @@ error. A delta may name a chapter its own change adds, by the path it lands at.
 
   The id is the key the chapter, the rule in code, and its proving test share,
   so drift between them is checkable from either end; it names code, not a
-  chapter, so it draws no edge. The check reports a malformed id, and the
-  field on any other chapter or a file-level block. Omit it while no named
-  rule enforces the invariant. The design is
-  <https://claude.ai/code/artifact/17fc2ee9-975e-4f32-93c1-289efc16b324>.
+  chapter, so it draws no edge. By convention it is the chapter's own id: its
+  context, its aggregate, and the invariant's anchor slug, so one name serves
+  all three. It names one invariant in the whole corpus: two invariants with the
+  same id are an error. The check also reports a malformed id, and the field on
+  any other chapter or a file-level block. Omit it while no named rule enforces
+  the invariant; its absence reports nothing. Devbook names no rules package:
+  whatever gives a rule an id in code is the repository's choice.
+- **slo** (optional, `arc42/` quality scenarios only) — the production alert
+  that watches a quality scenario once it ships, one name as the monitoring
+  system knows it:
+
+  ```text
+  slo: catalog-search-latency-p95
+  ```
+
+  It names something outside the corpus, so it draws no edge. The check reports
+  a list, an empty value, and the field anywhere but a chapter of arc42
+  chapter 10 below its title. Omit it while no alert watches the scenario.
 - **number** (optional, **file-level blocks only**) — this document's number
   within its directory, as a single non-negative integer: arc42 chapter 9,
-  TDR 2. A numbered filename (`09-architecture-decisions.md`,
-  `7-no-retry-budget.md`) supplies the number on its own, so the field is only
-  needed when the filename does not carry one, or carries the wrong one. See
+  an `ai/` usage file. A numbered filename (`09-architecture-decisions.md`)
+  supplies the number on its own, so the field is only needed when the
+  filename does not carry one, or carries the wrong one. A decision or debt
+  record never carries it: its number is its filename, per `devbook-arc42.md`. See
   "[Where reading order comes from](#where-reading-order-comes-from)".
 - **index** (optional, **file-level blocks only**) — how this document steers
   the generated outline. `index: root` makes it its directory's entry point, so
@@ -524,11 +539,25 @@ belongs to the runner.
 | Level | Reach |
 |---|---|
 | `unit` | Pins a rule inside one unit, in memory. |
+| `seam` | Drives a use case or a component through its public surface, its ports faked, in process. |
 | `integration` | Crosses a real boundary: a store, a queue, an HTTP surface, another service. |
 | `e2e` | Drives the product the way a user does. |
 
+A quality scenario — a chapter of arc42 chapter 10, below its title — may also
+name two levels no other chapter may, because what proves it is a measurement,
+not a reach:
+
+| Level | Measures |
+|---|---|
+| `count` | How many of something one operation costs: queries, calls, allocations, against a budget. |
+| `bench` | How long one operation takes, against a budget. |
+
+`count` or `bench` on any other chapter is an error. A quality scenario may name
+the behaviour levels too, and carries no expected level: one with no `tests` is
+not reported.
+
 The level is authored rather than inferred from the runner, because one runner
-routinely hosts all three — `dotnet` runs unit tests and API integration tests
+routinely hosts all four — `dotnet` runs unit tests and API integration tests
 alike — and "is this covered end to end?" is the question a reader of the
 chapter actually has.
 
@@ -538,15 +567,15 @@ should reach is already decided:
 
 | Type | Level | Why |
 |---|---|---|
-| `requirement` | `e2e`, or `integration` for a policy no user triggers | It promises something to someone outside the model, so what proves it is the product driven the way that someone drives it. |
+| `requirement` | `seam`, `integration`, or `e2e`; with a `Proved by:` case, also its journey's `e2e` | It promises something to someone outside the model, so what proves it reaches the product through a surface that someone uses. A `Proved by:` case names the journey that proves it, and the `e2e` entry is derived from that journey's spec. |
 | `invariant` | `unit` | It is what the type guarantees no matter who calls it, and a test that has to start the product to reach it is asserting something else. |
 
-A chapter of either type whose `tests` reach no entry at the expected level is
-reported as a **coverage warning** — the link may be at the wrong level, or the
-rule may be in the wrong file. It is never an error: refusing the document would
-teach people to leave `tests` off and write the rule back into prose, which is
-what these files exist to replace. Every other type carries no expectation at
-all, and a chapter with no `tests` carries none either — see the Rules below.
+A chapter of either type with no `tests` link, or whose `tests` reach no entry
+at the expected level, is reported — the link may be missing or at the wrong
+level, or the rule may be in the wrong file. How hard is the repository's
+choice: `policy["testing.level"]` in `.devbook/config.json`, 1 to 4, makes each
+a warning below 2 and an error from 2. The default is 1, so a repository that
+has not chosen is only warned. Every other type carries no expectation at all.
 
 **runner** and **selector** — which tool runs it, and how that tool addresses
 it:
@@ -558,6 +587,7 @@ it:
 | `vitest` | `<spec path>`, optionally `#<test name>` | `npx vitest run <spec> [-t "<name>"]` |
 | `jest` | `<spec path>`, optionally `#<test name>` | `npx jest <spec> [-t "<name>"]` |
 | `pytest` | A pytest node id, `<path>::<Class>::<test>` | `pytest "<selector>"` |
+| `k6` | `<script path>` | `k6 run <script>` |
 
 Selectors are runner-native, because a runner-native selector is exactly what a
 person pastes into a terminal. Where a runner needs a file *and* a title, the two
@@ -582,8 +612,8 @@ command to `TEST_RUNNERS` in `.devbook/_tools/devbook-meta/metadata.mjs`.
   none: a fully-qualified name, a whole spec file, or a shorter unambiguous
   title.
 - A chapter with no `tests` is not a chapter that is untested; it is one that has
-  not been linked. The absence deliberately carries no claim, and `tests` is not
-  a coverage metric.
+  not been linked. Outside the two typed levels the absence carries no claim,
+  and `tests` is never a coverage metric.
 - A file-level `tests` field covers the document as a whole — the suite for a
   bounded context, the acceptance suite for a feature. Chapter entries are
   the per-chapter detail. Neither implies the other, and neither has to contain
@@ -594,12 +624,19 @@ command to `TEST_RUNNERS` in `.devbook/_tools/devbook-meta/metadata.mjs`.
 - Never write an entry for a skipped, disabled, or commented-out test. A disabled
   test asserts nothing, and linking it makes a chapter look covered when it is
   not.
+- Name a requirement's test after the case it proves. An entry that ends in a
+  test title — a spec's `#<title>`, a `dotnet` method written in snake_case, a
+  pytest function without `test_` — must name one of the requirement's
+  `#### Scenario:` titles, as written or in snake_case; `Confirm_an_order`
+  proves `#### Scenario: Confirm an order`. Anything else is reported as name
+  drift, a warning below `policy["testing.level"]` 3 and an error from 3. An
+  entry naming only a file or a class carries no title, and is not compared.
 
-The absence rule holds for the two typed levels too: a `requirement` with no
-`tests` is reported for the level by nothing, because it has claimed no
-coverage. What it *is* reported for is having no `#### Scenario:` — a promise
-with no case that exercises it is one nobody can tell has been broken — and that
-is a coverage warning on the same footing. A requirement that no longer holds
+The two typed levels are the exception: a `requirement` or an `invariant` with
+no `tests` is reported as naming no proof, at the severity the testing level
+sets. A `requirement` is also reported for having no `#### Scenario:` — a promise
+with no case that exercises it is one nobody can tell has been broken — always
+as a warning. A requirement that no longer holds
 is removed by a change's `REMOVED` delta, not kept with a warning on it. An
 `invariant` carries no scenario and is never reported for lacking one.
 
@@ -788,10 +825,10 @@ Per directory, `_meta/index.json` is generated like this:
    them in one directory is an error.
 
 2. **If anything left carries a number, the directory is a numbered set** and
-   sorts by that number ascending — arc42 chapters, TDRs, `ai/` usage
+   sorts by that number ascending — arc42 chapters, ADRs, TDRs, `ai/` usage
    files. The number comes
    from the `number` field, or from a numbered filename when there is no field:
-   `09-architecture-decisions.md`, `7-no-retry-budget.md`, and
+   `09-architecture-decisions.md`, `0007-no-retry-budget.md`, and
    `TDR-0007-no-retry-budget.md` all read as numbers. Numbering by filename is
    worth preferring, because it is the ordering a reader sees in a directory
    listing too. Two documents claiming one number is an error; anything

@@ -44,6 +44,11 @@ const parses = [
         ref: "unit:pytest:tests/test_orders.py::TestOrder::test_cannot_confirm_cancelled",
         command: ["pytest", "tests/test_orders.py::TestOrder::test_cannot_confirm_cancelled"],
     },
+    {
+        name: "k6 script, the bench a quality scenario names",
+        ref: "bench:k6:perf/checkout.js",
+        command: ["k6", "run", "perf/checkout.js"],
+    },
 ];
 
 const malformed = [
@@ -59,6 +64,7 @@ const lints = [
     { name: "a scalar entry is accepted", tests: "unit:dotnet:A.B", errors: 0, warnings: 0 },
     { name: "an unknown level is an error", tests: ["smoke:dotnet:A.B"], errors: 1, warnings: 0 },
     { name: "an unknown runner is only a warning", tests: ["e2e:cypress:a.cy.ts"], errors: 0, warnings: 1 },
+    { name: "a k6 bench in a quality scenario reports nothing", tests: ["bench:k6:perf/checkout.js"], quality: true, errors: 0, warnings: 0 },
     { name: "a chapter reference is an error", tests: [".devbook/domain/ordering/domain.md#order"], errors: 1, warnings: 0 },
     { name: "a malformed entry is an error", tests: ["OrderTests"], errors: 1, warnings: 0 },
     { name: "no field at all reports nothing", tests: undefined, errors: 0, warnings: 0 },
@@ -81,7 +87,7 @@ for (const c of malformed) {
 }
 
 for (const c of lints) {
-    const issues = testIssues(c.tests === undefined ? {} : { tests: c.tests });
+    const issues = testIssues(c.tests === undefined ? {} : { tests: c.tests }, { quality: Boolean(c.quality) });
     const errors = issues.filter((i) => i.severity === "error").length;
     const warnings = issues.filter((i) => i.severity === "warning").length;
     check(

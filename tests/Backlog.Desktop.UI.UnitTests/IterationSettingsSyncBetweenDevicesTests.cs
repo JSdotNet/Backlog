@@ -258,12 +258,11 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(tasks), iteration: Store),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, iteration: Store)),
+                new TaskReplication(tasks, iteration: Store),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
-                Clock,
-                iteration: Store);
+                Clock);
         }
 
         public Guid DeviceId { get; }

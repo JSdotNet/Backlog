@@ -1,0 +1,112 @@
+{
+  "id": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01",
+  "ownerInstanceId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03",
+  "state": "answered",
+  "updatedAt": "2026-12-06T09:30:15+01:00",
+  "notification": {
+    "notification": {
+      "id": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01",
+      "ownerInstanceId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c03",
+      "source": {
+        "context": "sessions",
+        "key": "validation"
+      },
+      "subject": {
+        "context": "sessions",
+        "type": "session",
+        "id": "s-42"
+      },
+      "kind": "question",
+      "severity": "warning",
+      "title": "Merge the pairing fix?",
+      "summary": "Two checks are green.",
+      "bodyMarkdown": "![checks.png](backlog-attachment:275b563a-4fdc-8eda-9558-517312d261bb)\n\nThe branch is ready.",
+      "answerSpec": {
+        "choices": [
+          {
+            "id": "yes",
+            "label": "Merge",
+            "style": "primary",
+            "takesText": false,
+            "quiet": false
+          },
+          {
+            "id": "no",
+            "label": "Hold",
+            "style": "default",
+            "takesText": true,
+            "placeholder": "Why?",
+            "quiet": false
+          }
+        ],
+        "allowMultiple": false,
+        "open": {
+          "placeholder": "Anything else?",
+          "maxLength": 500
+        },
+        "answerOn": "owner",
+        "note": {
+          "maxLength": 2000
+        }
+      },
+      "deepLink": "backlog://sessions/s-42",
+      "isPrivate": false,
+      "createdAt": "2026-12-06T09:20:15\u002B01:00",
+      "state": "answered",
+      "settledAt": "2026-12-06T09:30:15\u002B01:00",
+      "answer": {
+        "notificationId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c01",
+        "source": {
+          "context": "sessions",
+          "key": "validation"
+        },
+        "replyId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c05",
+        "fromDeviceId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c04",
+        "choiceIds": [
+          "yes"
+        ],
+        "answeredAt": "2026-12-06T09:30:15\u002B01:00",
+        "note": "From the train"
+      },
+      "origin": {
+        "system": "Claude Code",
+        "place": "Backlog \u00B7 pairing fix",
+        "askedBy": "Jo",
+        "via": "Agent session",
+        "openLink": "https://example.test/s/42",
+        "line": "Claude Code \u00B7 Backlog \u00B7 pairing fix"
+      }
+    },
+    "rejectedReplies": [
+      {
+        "replyId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c06",
+        "fromDeviceId": "0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c04",
+        "reason": "already-answered",
+        "code": "reply.already_answered",
+        "message": "Someone answered first.",
+        "at": "2026-12-06T09:30:20\u002B01:00"
+      }
+    ],
+    "ownerName": "WORKSTATION",
+    "repository": {
+      "alias": "backlog"
+    }
+  },
+  "preview": {
+    "kind": "question",
+    "severity": "warning",
+    "title": "Merge the pairing fix?",
+    "summary": "Two checks are green.",
+    "isPrivate": false,
+    "origin": "Claude Code \u00B7 Backlog \u00B7 pairing fix"
+  },
+  "attachments": [
+    {
+      "id": "275b563a-4fdc-8eda-9558-517312d261bb",
+      "name": "checks.png",
+      "contentType": "image/png",
+      "sizeBytes": 48213,
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    }
+  ]
+}

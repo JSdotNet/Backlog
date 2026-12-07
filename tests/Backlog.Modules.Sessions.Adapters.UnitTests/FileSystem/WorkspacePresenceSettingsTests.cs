@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// The presence settings kept in the workspace settings file's notification row: away
-/// after, notify after and dialog wait, which the question relay reads on this desktop
+/// after and notify after, which the question relay reads on this desktop
 /// (local ADR 0041). The file is FileSystem's; the defaults and ranges are read here.
 /// Every store is built on the test-seam constructor; nothing here touches
 /// <c>%LOCALAPPDATA%</c>.
@@ -24,7 +24,7 @@ public sealed class WorkspacePresenceSettingsTests : IDisposable
     private WorkspacePresenceSettings Store() => new(Workspace());
 
     private static readonly PresenceSettings Chosen =
-        new(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30), TimeSpan.FromHours(4));
+        new(TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(30));
 
     [Fact]
     public void An_untouched_workspace_reads_the_defaults_and_writes_no_row()
@@ -64,7 +64,7 @@ public sealed class WorkspacePresenceSettingsTests : IDisposable
     {
         var store = Store();
 
-        var error = store.SetPresence(Chosen with { DialogWait = TimeSpan.FromHours(48) });
+        var error = store.SetPresence(Chosen with { NotifyAfter = TimeSpan.FromHours(48) });
 
         Assert.False(string.IsNullOrWhiteSpace(error));
         Assert.Equal(PresenceSettings.Default, store.Presence);
@@ -94,6 +94,19 @@ public sealed class WorkspacePresenceSettingsTests : IDisposable
         File.WriteAllText(SettingsFile, """{ "notifications": { "notifyAfterMinutes": 45 } }""");
 
         Assert.Equal(PresenceSettings.Default with { NotifyAfter = TimeSpan.FromMinutes(45) }, Store().Presence);
+    }
+
+    [Fact]
+    public void A_row_an_earlier_build_wrote_with_a_dialog_wait_still_reads_and_drops_it_on_the_next_write()
+    {
+        File.WriteAllText(SettingsFile, """{ "notifications": { "awayAfterMinutes": 5, "dialogWaitMinutes": 240 } }""");
+
+        Assert.Equal(PresenceSettings.Default with { AwayAfter = TimeSpan.FromMinutes(5) }, Store().Presence);
+
+        Assert.Null(Store().SetPresence(Chosen));
+
+        Assert.DoesNotContain("dialogWait", File.ReadAllText(SettingsFile), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(Chosen, Store().Presence);
     }
 
     public void Dispose() => _temp.Dispose();

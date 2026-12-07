@@ -211,6 +211,19 @@ public static class SyncErrorCodes
     /// Mapped to 413 for the reason <see cref="TaskTooLarge"/> is.</summary>
     public const string DevbookSubjectTooLarge = "sync.devbook_subject_too_large";
 
+    /// <summary>More factory configuration changes in one push than the service will take.
+    /// Its own code for the reason <see cref="AnnotationBatchTooLarge"/> has one.</summary>
+    public const string FactoryConfigurationBatchTooLarge = "sync.factory_configuration_batch_too_large";
+
+    /// <summary>A factory configuration change the service will not store — by
+    /// <c>FactoryConfigurationRecordLimits.WhyRefused</c>. Refused at the edge and for the
+    /// whole batch, so the device's watermark never moves past a record nobody stored.</summary>
+    public const string FactoryConfigurationInvalid = "sync.factory_configuration_invalid";
+
+    /// <summary>One factory configuration document is larger than the store will take.
+    /// Mapped to 413 for the reason <see cref="TaskTooLarge"/> is.</summary>
+    public const string FactoryConfigurationTooLarge = "sync.factory_configuration_too_large";
+
     /// <summary>More knowledge event changes in one push than the service will take.</summary>
     public const string KnowledgeEventBatchTooLarge = "sync.knowledge_event_batch_too_large";
 

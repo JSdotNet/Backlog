@@ -19,9 +19,9 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// </para>
 /// <para>
 /// Transport and nothing else. What may leave the machine is
-/// <see cref="SessionRecordMapping"/>, how far this device got is
+/// the Sessions adapters' <c>SessionRecordMapping</c>, how far this device got is
 /// <see cref="ISessionSyncStateStore"/>, and what arrives is kept by
-/// <see cref="IReplicatedSessionStore"/>. Kept apart because the sanitization
+/// the Sessions adapters behind <see cref="Backlog.Modules.Sync.Abstractions.Services.ISessionReplication"/>. Kept apart because the sanitization
 /// boundary is the part worth asserting without a socket, and folding it in here
 /// would put .devbook/arc42/adr/0005 §Session records' whitelist behind an HTTP fixture.
 /// </para>

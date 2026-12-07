@@ -494,7 +494,8 @@ public class WebHarnessHostTests
     /// Every context that asks questions registers an answer handler for its source, and
     /// the port resolves with them: the MCP tools — twice, the second taking an agent's
     /// restore proposal (local ADR 0071 §5) — the Settings page's test question
-    /// (Notifications), a run's Personal Validation (Sessions), a spec-manager question
+    /// (Notifications), a run's Personal Validation (Sessions), a factory run's gate questions
+    /// (Factory, read back by the run itself), a spec-manager question
     /// (the spec-manager adapter), and the device that
     /// redeemed a pairing code (Sync).
     /// </summary>
@@ -505,7 +506,7 @@ public class WebHarnessHostTests
 
         var handlers = harness.Services.GetServices<Backlog.Modules.Notifications.Abstractions.INotificationAnswerHandler>().ToList();
 
-        Assert.Equal(["mcp", "mcp", "notifications", "sessions", "spec-manager", "sync"], handlers.Select(handler => handler.Source).Order(StringComparer.Ordinal));
+        Assert.Equal(["factory", "mcp", "mcp", "notifications", "sessions", "spec-manager", "sync"], handlers.Select(handler => handler.Source).Order(StringComparer.Ordinal));
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Notifications.Abstractions.INotifications>());
     }
 

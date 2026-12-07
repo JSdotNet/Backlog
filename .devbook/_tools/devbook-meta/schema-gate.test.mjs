@@ -72,7 +72,7 @@ try {
         `# Invariants\n\n${fence("type: invariants\nrule: ordering.order.whole-file\n")}\n## Order\n\n` +
             `${fence("type: invariants\nrelated: [.devbook/domain/ordering/domain.md#order]\nrule: ordering.order.on-a-grouping\n")}\n` +
             `### Invariant: An order is confirmed once\n\n` +
-            `${fence("type: invariant\nrule: ordering.order.confirm-once\n")}\n` +
+            `${fence("type: invariant\nrule: ordering.order.confirm-once\ntests: unit:dotnet:Ordering.Domain.Tests.OrderTests.ConfirmOnce\n")}\n` +
             `An order cannot be confirmed twice.\n\nEnforced at: Confirm()\n\n` +
             `### Invariant: An order has a line\n\n` +
             `${fence("type: invariant\nrule: Ordering.Order\n")}\n` +

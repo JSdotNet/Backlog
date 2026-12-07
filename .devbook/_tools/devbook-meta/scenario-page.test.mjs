@@ -352,6 +352,24 @@ const proved = (target, requirementsPath = REQUIREMENTS) => ({
     const graph = await graphOf(base("type: scenario\n", { [REQUIREMENTS]: requirements("Proved by: scenarios.md#statuses-are-set-up\n") }));
     const requirement = graph.nodes.find((n) => n.id === `${REQUIREMENTS}#requirement-columns-follow-the-status-order`);
     check(requirement && requirement.tests === undefined, "without a spec naming the journey, nothing is derived", JSON.stringify(requirement));
+    check(
+        problemsAbout(graph, "has a `Proved by:` case but no `e2e` entry").filter((p) => p.severity === "warning").length === 1,
+        "a requirement with a Proved by case and no spec is reported for its missing e2e link",
+        dump(graph.problems)
+    );
+}
+{
+    const files = proved("scenarios.md#statuses-are-set-up");
+    files[REQUIREMENTS] = files[REQUIREMENTS].replace("type: requirement\n", "type: requirement\ntests: seam:dotnet:Work.Tests.ColumnOrder\n");
+    const graph = await graphOf(base("type: scenario\n", files));
+    check(problemsAbout(graph, "requirement-columns-follow-the-status-order").filter((p) => /`tests`|`e2e`/.test(p.message)).length === 0,
+        "a seam link beside the derived e2e link satisfies a Proved by requirement", dump(graph.problems));
+}
+{
+    const files = { [REQUIREMENTS]: requirements("Proved by: scenarios.md#statuses-are-set-up\n").replace("type: requirement\n", "type: requirement\ntests: seam:dotnet:Work.Tests.ColumnOrder\n") };
+    const graph = await graphOf(base("type: scenario\n", files));
+    check(problemsAbout(graph, "has a `Proved by:` case but no `e2e` entry").length === 1,
+        "a seam link alone does not stand in for a Proved by case's journey", dump(graph.problems));
 }
 {
     const graph = await graphOf(base("type: scenario\n", proved("scenarios.md#no-such-part")));

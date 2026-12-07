@@ -25,12 +25,10 @@ public sealed class WorkspaceNotificationTimingSettings : INotificationTimingSet
 
     public TimeSpan NotifyAfter => _store.Presence.NotifyAfter;
 
-    public TimeSpan DialogWait => _store.Presence.DialogWait;
-
     public event Action? Changed;
 
-    public string? Set(TimeSpan awayAfter, TimeSpan notifyAfter, TimeSpan dialogWait) =>
-        _store.SetPresence(new PresenceSettings(awayAfter, notifyAfter, dialogWait));
+    public string? Set(TimeSpan awayAfter, TimeSpan notifyAfter) =>
+        _store.SetPresence(new PresenceSettings(awayAfter, notifyAfter));
 
     private void OnPresenceChanged() => Changed?.Invoke();
 

@@ -9,7 +9,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { claudeDesktopHost, sendAccepted, sendMessageArguments, startSessionArguments, startedId } from "../skills/dispatch-sessions/assets/claude-desktop-host.mjs";
+import { claudeDesktopHost, sendAccepted, sendMessageArguments, sendQueued, startSessionArguments, startedId, stopSessionArguments } from "../skills/dispatch-sessions/assets/claude-desktop-host.mjs";
 import { deliverAnswers, dispatchRequest, requestBackground } from "../skills/dispatch-sessions/assets/dispatcher-logic.mjs";
 import { OPERATIONS } from "../skills/dispatch-sessions/assets/session-host-port.mjs";
 
@@ -83,7 +83,7 @@ test("an answer delivered through the adapter is one send_message, and a refused
     const marks = [];
     const backlog = {
         async call(tool, args) {
-            if (tool === "list_deliveries") return { deliveries: [{ id: "q1", desktopSessionId: "local_1", question: "Which database?", answer: "Postgres" }] };
+            if (tool === "list_deliveries") return { deliveries: [{ id: "q1", desktopSessionId: "local_1", question: "Which database?", answer: "Postgres", questionKind: "dialog" }] };
             if (tool === "claim_delivery") return { claimed: true };
             marks.push(args.outcome);
             return { marked: true };
@@ -94,7 +94,33 @@ test("an answer delivered through the adapter is one send_message, and a refused
     answer = "(delivery: failed; message_id: m2)";
     await run();
     assert.deepEqual(marks, ["delivered", "released"]);
+    answer = "(delivery: queued; message_id: m3)";
+    await run();
+    assert.equal(tools.calls.at(-1).tool, "stop_session", "a dialog's delivery that queued interrupts the dialog's turn");
     assert.deepEqual(tools.calls[0], { tool: "send_message", args: { session_id: "local_1", message: "You asked: Which database?. The answer from Backlog: Postgres" } });
+});
+
+test("a queued answer interrupts the turn it waits behind, so a dialog still open ends and the answer runs", async () => {
+    let answer = "(delivery: queued; message_id: m1)";
+    const tools = desktop({ send_message: () => answer, stop_session: "Stopped." });
+    const host = claudeDesktopHost(tools.invoke);
+    assert.deepEqual(await host.deliver("local_1", "You asked: A?. The answer from Backlog: B", { dialog: true }), { delivered: true });
+    assert.deepEqual(tools.calls.map((call) => call.tool), ["send_message", "stop_session"]);
+    assert.deepEqual(tools.calls[1].args, stopSessionArguments("local_1"));
+    answer = "(delivery: delivered; message_id: m2)";
+    await host.deliver("local_1", "m", { dialog: true });
+    assert.equal(tools.calls.at(-1).tool, "send_message", "a delivered message interrupts nothing");
+    answer = "(delivery: queued; message_id: m3)";
+    await host.deliver("local_1", "m");
+    assert.equal(tools.calls.at(-1).tool, "send_message", "a queued prose answer waits for the person's own work, uninterrupted");
+    assert.equal(sendQueued("Waiting. (delivery: queued; message_id: m1)"), true);
+    assert.equal(sendQueued("Sent. (delivery: delivered; message_id: m1)"), false);
+    assert.ok(SKILL.includes("stop_session"), "SKILL.md no longer interrupts a queued delivery");
+});
+
+test("a queued answer whose interrupt is refused is still delivered: it runs once the dialog ends", async () => {
+    const tools = desktop({ send_message: "(delivery: queued; message_id: m1)", stop_session: () => { throw new Error("declined"); } });
+    assert.deepEqual(await claudeDesktopHost(tools.invoke).deliver("local_1", "m", { dialog: true }), { delivered: true });
 });
 
 test("List and Read state come from Claude Desktop's list_sessions and backlog's Waiting", async () => {

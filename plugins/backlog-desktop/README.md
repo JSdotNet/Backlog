@@ -124,7 +124,7 @@ copies of `backlog-tools`' own, held so by `tests/shared-copies.test.mjs`.
   Desktop adapter** of the session-host port (local ADR 0038 §4): `assets/claude-desktop-host.mjs`
   writes each operation down as the call the skill makes — Start is `start_session`, Report id
   the id it answers, List Claude Desktop's `list_sessions`, Read state `backlog`'s `list_sessions`
-  `Waiting` else `isRunning`, Deliver `send_message` — and `tests/claude-desktop-host.test.mjs`
+  `Waiting` else `isRunning`, Deliver `send_message`, then `stop_session` when a dialog's answer queued behind that dialog (local ADR 0041 §3) — and `tests/claude-desktop-host.test.mjs`
   holds those calls to the arguments the skill sends, run through the shared `dispatcher-logic.mjs`.
   Every other file in `assets/` is a byte-identical copy of `backlog-tools`'
   `resources/dispatch/assets/`, the host-neutral dispatcher (its README says what each holds),

@@ -49,11 +49,13 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// <b>A session's question goes through the Sessions relay</b> (local ADR 0041, amending ADR
 /// 0039's tools). An <c>ask</c> that passes <c>toolUseId</c>, <c>questions</c> or <c>kind</c> —
 /// the hooks' call — registers a waiting question through <see cref="IQuestionRelay"/>, which
-/// picks the route from the person's presence, and answers the route, the waiting question's id
-/// and the dialog wait. <c>get_answer</c> and <c>close</c> take that id too: <c>get_answer</c>
-/// may hold up to <see cref="MaxWaitSeconds"/> on the completion source the relay completes when
-/// the question is answered or closed, and <c>close</c> takes the relay's three reasons. A call
-/// that passes none of the new arguments, about a notification id, behaves as before.
+/// picks the route from the person's presence, and answers the route and the waiting question's
+/// id. The question shows in the session as well; an answer given in Backlog reaches it as a
+/// delivery, never through the hook (local ADR 0041 §3, amended 2026-12-07). <c>get_answer</c>
+/// and <c>close</c> take that id too: <c>get_answer</c> may hold up to
+/// <see cref="MaxWaitSeconds"/> on the completion source the relay completes when the question
+/// is answered or closed, and <c>close</c> takes the relay's three reasons. A call that passes
+/// none of the new arguments, about a notification id, behaves as before.
 /// </para>
 /// <para>
 /// <b>Images are named by path and checked before anything is published</b> (local ADR 0039 §8,
@@ -66,7 +68,6 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// <param name="statuses">Where a notification stands, for <c>get_answer</c> and <c>close</c>.</param>
 /// <param name="relay">The Sessions question relay, or null when the host composed none; a
 /// relay argument is then refused as notifications not available.</param>
-/// <param name="timings">The dialog wait <c>ask</c> answers; the default 8 hours when null.</param>
 /// <param name="clones">The registered clones an image may be attached from (local ADR 0039 §8), or
 /// null when the host composed none; every image is then refused.</param>
 [McpServerToolType]
@@ -74,7 +75,6 @@ public sealed class NotificationTools(
     INotifications notifications,
     INotificationStatuses statuses,
     IQuestionRelay? relay = null,
-    INotificationTimingSettings? timings = null,
     IRegisteredClones? clones = null)
 {
     internal const string Notify = "notify";
@@ -189,9 +189,9 @@ public sealed class NotificationTools(
         + "Calling it twice asks twice. "
         + "A session hook relaying its own question passes sessionId with questions (and toolUseId for a question "
         + "dialog) instead of title and choices: Backlog then decides from the person's presence whether the question "
-        + "stays in the session for now or is published at once, and answers route (session or backlog), the waiting "
-        + "question's id and waitSeconds, the dialog wait. Asked again for the same tool use, it answers the same question; "
-        + "a relayed question takes no images. "
+        + "stays in the session for now or is published at once, and answers route (session or backlog) and the waiting "
+        + "question's id. The question still shows in the session, and an answer given in Backlog reaches the session as "
+        + "a message. Asked again for the same tool use, it answers the same question; a relayed question takes no images. "
         + ImagesHelp)]
     public async Task<NotificationPublishedPayload> AskAsync(
         [Description("One line of plain text, at most 80 characters, shaped repository · change · what the person must do, e.g. \"Backlog · Notification titles · Approve or revise\". Required unless questions is given.")]
@@ -268,8 +268,7 @@ public sealed class NotificationTools(
         + "alert the person saw. Poll it after ask; once it is not pending it never changes again. "
         + "For a waiting question's id it answers open, answered with answers keyed by question text (several picked "
         + "labels comma-joined, and as an array per multi-select in selections), or closed with its reason; "
-        + "waitSeconds holds the call until then, at most 55 seconds. "
-        + "Every call tells Backlog the asking hook is still waiting.")]
+        + "waitSeconds holds the call until then, at most 55 seconds.")]
     public async Task<NotificationAnswerPayload> GetAnswerAsync(
         [Description("The notification's id, as ask or notify answered it, or the waiting question's id.")]
         Guid id,
@@ -299,7 +298,9 @@ public sealed class NotificationTools(
         + "longer need the answer. A reply sent afterwards is rejected as closed. Refused for one already answered, "
         + "acknowledged or closed, and for one this server did not publish. "
         + "For a waiting question's id the reason is answered-in-session (with answers), timed-out or session-ended, "
-        + "and every notification it was published as closes with it.")]
+        + "and every notification it was published as closes with it. Once Backlog has answered it, answered-in-session "
+        + "or session-ended withdraws the answer's message if it is not sent yet, and the question stays answered with "
+        + "Backlog's answers; timed-out is refused then.")]
     public async Task<NotificationAnswerPayload> CloseAsync(
         [Description("The notification's id, as ask or notify answered it, or the waiting question's id.")]
         Guid id,
@@ -427,8 +428,8 @@ public sealed class NotificationTools(
 
     /// <summary>
     /// The picked labels of each answered multi-select of an answered waiting question, keyed by
-    /// question text: what the hook hands Claude's dialog as an array, so a label holding a comma
-    /// reaches it intact. Null when no multi-select was answered with labels — the comma-joined
+    /// question text, each as an array, so a label holding a comma reaches a caller of
+    /// <c>get_answer</c> intact. Null when no multi-select was answered with labels — the comma-joined
     /// <see cref="DialogAnswers"/> then says all there is.
     /// </summary>
     internal static IReadOnlyDictionary<string, IReadOnlyList<string>>? DialogSelections(WaitingQuestion question)
@@ -583,8 +584,7 @@ public sealed class NotificationTools(
 
         return new NotificationPublishedPayload(
             waiting.Id,
-            waiting.Route == WaitingQuestionRoute.Backlog ? BacklogRoute : SessionRoute,
-            (int)(timings?.DialogWait ?? PresenceSettings.Default.DialogWait).TotalSeconds);
+            waiting.Route == WaitingQuestionRoute.Backlog ? BacklogRoute : SessionRoute);
     }
 
     private async Task<NotificationAnswerPayload> RelayCloseAsync(
@@ -660,12 +660,9 @@ public sealed class NotificationTools(
 /// <param name="Id">The notification's id, or for a session's relayed question the waiting question's id.</param>
 /// <param name="Route">For a relayed question: <c>session</c> when it stays in the session for now,
 /// <c>backlog</c> when it was published at once. Absent otherwise.</param>
-/// <param name="WaitSeconds">For a relayed question: the dialog wait, how long a dialog's hook keeps
-/// asking get_answer. Absent otherwise.</param>
 public sealed record NotificationPublishedPayload(
     Guid Id,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Route = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? WaitSeconds = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Route = null);
 
 /// <summary>One question of a question dialog, in the shape <c>AskUserQuestion</c> takes it.</summary>
 /// <param name="Question">The question.</param>
