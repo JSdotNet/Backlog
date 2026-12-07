@@ -120,6 +120,7 @@
         if ((shot?.RanAt ?? scenario.Run?.RanAt) is { } time) parts.Add(DevbookScenarioFormat.Time(time));
         if (Resolution.FromEarlierRun) parts.Add("from an earlier run");
         if (Resolution.Kind == DevbookScenarioShotKind.NotCaptured) parts.Add("not captured");
+        if (scenario.Evidence is { } evidence) parts.Add($"evidence @{evidence.ShortCommit}");
         return string.Join(" · ", parts);
     }
 }
