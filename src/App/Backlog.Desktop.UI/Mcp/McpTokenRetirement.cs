@@ -57,10 +57,17 @@ public static class McpTokenRetirement
     /// <summary>What the delivery grant holds beyond the Delivery flow preset, because the one
     /// registration it serves — a repository's <c>.mcp.json</c> with no <c>--grant</c>, and the
     /// user-scope one the Dev PC row installs — is what the delivery flows call through:
-    /// <c>devbook:write</c> for their review notes and <c>ui:open</c> for the windows they open.
-    /// <c>sessions:dispatch</c> is not among them: it is the <see cref="ManagerGrantName"/>
-    /// grant's alone (local ADR 0058 §4).</summary>
+    /// <c>devbook:write</c> for their review notes, <c>ui:open</c> for the windows they open, and
+    /// <c>factory:sequence</c> for the sequencer tools the <c>delivery-backlog</c> proxy calls
+    /// (local ADR 0081 §4). <c>sessions:dispatch</c> is not among them: it is the
+    /// <see cref="ManagerGrantName"/> grant's alone (local ADR 0058 §4).</summary>
     public static IReadOnlyList<string> DeliveryAdditions { get; } =
+        [McpScopes.DevbookWrite, McpScopes.UiOpen, McpScopes.FactorySequence];
+
+    /// <summary>What the delivery grant held beyond its preset before <c>factory:sequence</c>
+    /// joined <see cref="DeliveryAdditions"/>: a grant still holding exactly these with the preset
+    /// is topped up once more.</summary>
+    private static IReadOnlyList<string> EarlierDeliveryAdditions { get; } =
         [McpScopes.DevbookWrite, McpScopes.UiOpen];
 
     /// <summary>The delivery grant's scopes: the Delivery flow role's preset and
@@ -138,8 +145,9 @@ public static class McpTokenRetirement
 
     /// <summary>
     /// Gives an already-migrated delivery grant <see cref="DeliveryAdditions"/>, when it still
-    /// holds exactly the Delivery flow preset it was made with — so the change reaches it once,
-    /// on the first start after this upgrade, and never again. A revoked grant stays revoked, a
+    /// holds exactly the Delivery flow preset it was made with, or that preset with
+    /// <see cref="EarlierDeliveryAdditions"/> — so each change reaches it once, on the first start
+    /// after its upgrade, and never again. A revoked grant stays revoked, a
     /// grant made by someone else is not this migration's, and one whose scopes the person
     /// already changed on the Agents card keeps their choice. Answers whether it changed the grant.
     /// </summary>
@@ -147,7 +155,8 @@ public static class McpTokenRetirement
     {
         if (grants.Find(deliveryId) is not { Revoked: false } grant) return false;
         if (!string.Equals(grant.CreatedBy, CreatedBy, StringComparison.Ordinal)) return false;
-        if (!grant.Scopes.ToHashSet(StringComparer.Ordinal).SetEquals(DeliveryPreset)) return false;
+        var held = grant.Scopes.ToHashSet(StringComparer.Ordinal);
+        if (!held.SetEquals(DeliveryPreset) && !held.SetEquals(DeliveryPreset.Union(EarlierDeliveryAdditions, StringComparer.Ordinal))) return false;
 
         return grants.SetScopes(deliveryId, [.. grant.Scopes.Union(DeliveryAdditions, StringComparer.Ordinal)]) is not null;
     }

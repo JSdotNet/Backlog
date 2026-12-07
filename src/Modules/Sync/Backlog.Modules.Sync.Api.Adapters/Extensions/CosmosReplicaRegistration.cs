@@ -5,6 +5,7 @@ using Backlog.Modules.Sync.Api.Adapters.Cosmos.AssertionReplays;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.DevbookSubjects;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.Devices;
+using Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.KnowledgeEvents;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.Notifications;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.PairingCodes;
@@ -85,6 +86,7 @@ public static class CosmosReplicaRegistration
         builder.Services.AddSingleton<ISessionReplica, CosmosSessionReplica>();
         builder.Services.AddSingleton<IAnnotationReplica, CosmosAnnotationReplica>();
         builder.Services.AddSingleton<IDevbookSubjectReplica, CosmosDevbookSubjectReplica>();
+        builder.Services.AddSingleton<IFactoryConfigurationReplica, CosmosFactoryConfigurationReplica>();
         builder.Services.AddSingleton<IKnowledgeEventReplica, CosmosKnowledgeEventReplica>();
         builder.Services.AddSingleton<INotificationReplica, CosmosNotificationReplica>();
         builder.Services.AddSingleton<IDeviceRegistry, CosmosDeviceRegistry>();

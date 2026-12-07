@@ -1,0 +1,301 @@
+using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Checking;
+using Backlog.Modules.Factory.UI;
+
+namespace Backlog.Modules.Factory.UnitTests;
+
+/// <summary>
+/// The Factory map's reading of a configuration and its edits (local ADR 0081 §2), over
+/// devbook's default lanes: each lane's steps in run order, the step a loop goes back to, and
+/// every edit held to the factory contract's checker — a gate between two steps, a gate or an
+/// optional block taken out, a kind moved between lanes, Implement and Review together — so an
+/// edit the person makes on the map never trips a refusal the map could have avoided.
+/// </summary>
+public sealed class FactoryMapTests
+{
+    private static FactoryMap Seed() => FactoryMap.TryParse(FactoryContractResources.DefaultLanes)!;
+
+    private static FactoryMap Read(string configuration) => FactoryMap.TryParse(configuration)!;
+
+    private static void AssertValid(string configuration) =>
+        Assert.Empty(FactoryChecker.Check(configuration));
+
+    [Fact]
+    public void The_default_lanes_read_in_run_order()
+    {
+        var map = Seed();
+
+        Assert.Equal(["update-base", "scope"], map.Start);
+        Assert.Equal(["feature", "bug", "spec"], map.Lanes.Select(lane => lane.Id));
+        Assert.Equal(
+            ["plan", "implement", "review", "build-test", "verify", "spec-check", "ready", "personal-validation", "create-pr", "report-back", "summary"],
+            map.Lane("feature")!.Steps.Select(step => step.Id));
+        Assert.Equal(
+            ["drafting", "check-review", "ready", "personal-validation", "create-pr", "report-back", "summary"],
+            map.Lane("spec")!.Steps.Select(step => step.Id));
+    }
+
+    [Fact]
+    public void A_loop_names_the_step_it_goes_back_to_and_its_limit()
+    {
+        var feature = Seed().Lane("feature")!;
+
+        var review = feature.Step("review")!;
+        Assert.Equal("implement", review.BackTo);
+        Assert.Equal(3, review.Budget);
+        Assert.True(review.TakesBudget);
+
+        Assert.Null(feature.Step("build-test")!.BackTo);
+        Assert.Equal(FactoryStepKind.PersonalValidation, feature.Step("personal-validation")!.Kind);
+        Assert.Null(feature.Step("personal-validation")!.BackTo);
+    }
+
+    [Fact]
+    public void The_branch_labels_say_which_kinds_take_each_lane()
+    {
+        var map = Seed();
+
+        Assert.Equal("other kinds", map.Lane("feature")!.RouteLabel);
+        Assert.Equal("defect", map.Lane("bug")!.RouteLabel);
+        Assert.Equal("flow-spec", map.Lane("spec")!.RouteLabel);
+    }
+
+    [Fact]
+    public void Only_the_optional_blocks_and_added_gates_can_leave_a_lane()
+    {
+        var feature = Seed().Lane("feature")!;
+
+        Assert.Equal(["plan", "verify", "spec-check"], feature.Steps.Where(step => step.Removable).Select(step => step.Id));
+    }
+
+    [Theory]
+    [InlineData("approval")]
+    [InlineData("notification-inform")]
+    [InlineData("notification-ask")]
+    [InlineData("dependencies")]
+    [InlineData("no-impediment")]
+    [InlineData("in-iteration")]
+    public void A_gate_added_after_Review_sits_between_Review_and_Build_and_passes_the_checker(string gate)
+    {
+        var (configuration, id) = Seed().InsertGate("feature", "review", gate);
+
+        AssertValid(configuration);
+        var feature = Read(configuration).Lane("feature")!;
+        var ids = feature.Steps.Select(step => step.Id).ToList();
+        Assert.Equal(ids.IndexOf("review") + 1, ids.IndexOf(id));
+        Assert.Equal(ids.IndexOf(id) + 1, ids.IndexOf("build-test"));
+        Assert.Equal(gate, feature.Step(id)!.GateId);
+    }
+
+    [Theory]
+    [InlineData("bug", "implement", "approval")]
+    [InlineData("feature", "implement", "notification-ask")]
+    [InlineData("spec", "drafting", "approval")]
+    public void A_gate_whose_revise_goes_back_carries_a_limit_and_passes_the_checker(string lane, string after, string gate)
+    {
+        var (configuration, id) = Seed().InsertGate(lane, after, gate);
+
+        AssertValid(configuration);
+        var step = Read(configuration).Lane(lane)!.Step(id)!;
+        Assert.Equal(FactoryMap.DefaultGateBudget, step.Budget);
+    }
+
+    [Fact]
+    public void A_fact_gate_comes_with_its_longest_wait()
+    {
+        var (configuration, id) = Seed().InsertGate("bug", "implement", "dependencies");
+
+        var step = Read(configuration).Lane("bug")!.Step(id)!;
+        Assert.Equal("P3D", step.Timeout);
+        Assert.True(step.TakesTimeout);
+        Assert.Equal(FactoryGateTone.Fact, step.Tone);
+    }
+
+    [Fact]
+    public void A_pull_request_checks_gate_after_Personal_Validation_passes_the_checker()
+    {
+        var (configuration, _) = Seed().InsertGate("feature", "personal-validation", FactoryGates.PrChecks);
+
+        AssertValid(configuration);
+    }
+
+    [Fact]
+    public void Two_gates_of_one_kind_get_their_own_ids()
+    {
+        var (first, a) = Seed().InsertGate("feature", "review", "approval");
+        var (second, b) = Read(first).InsertGate("feature", "build-test", "approval");
+
+        Assert.NotEqual(a, b);
+        AssertValid(second);
+    }
+
+    [Fact]
+    public void A_removed_gate_leaves_its_lane_as_it_was()
+    {
+        var seed = Seed();
+        var (configuration, id) = seed.InsertGate("feature", "review", "approval");
+
+        var removed = Read(configuration).RemoveStep("feature", id);
+
+        AssertValid(removed);
+        Assert.Equal(seed.Lane("feature")!.Steps.Select(s => s.Id), Read(removed).Lane("feature")!.Steps.Select(s => s.Id));
+    }
+
+    [Fact]
+    public void Leaving_Plan_out_starts_the_lane_on_Implement()
+    {
+        var removed = Seed().RemoveStep("feature", "plan");
+
+        AssertValid(removed);
+        Assert.Equal("implement", Read(removed).Lane("feature")!.Steps[0].Id);
+    }
+
+    [Fact]
+    public void A_required_block_cannot_be_removed()
+    {
+        Assert.Throws<InvalidOperationException>(() => Seed().RemoveStep("feature", "review"));
+    }
+
+    [Fact]
+    public void Implement_and_Review_together_are_drawn_as_one_pair()
+    {
+        var configuration = Seed().SetWithReview("feature", "implement", together: true);
+
+        AssertValid(configuration);
+        var feature = Read(configuration).Lane("feature")!;
+        var at = feature.Steps.ToList().FindIndex(step => step.Id == "implement");
+        Assert.True(feature.PairsAt(at));
+        Assert.False(Seed().Lane("feature")!.PairsAt(at));
+    }
+
+    [Fact]
+    public void A_step_takes_an_agent_a_model_and_an_effort_and_an_empty_one_goes_back_to_the_default()
+    {
+        var map = Seed();
+        var configuration = map.SetStepValue("bug", "implement", "agent", "csharp-coding:coding");
+        configuration = Read(configuration).SetStepValue("bug", "implement", "model", "opus");
+        configuration = Read(configuration).SetStepValue("bug", "implement", "effort", "high");
+
+        AssertValid(configuration);
+        var implement = Read(configuration).Lane("bug")!.Step("implement")!;
+        Assert.Equal(("csharp-coding:coding", "opus", "high"), (implement.Agent, implement.Model, implement.Effort));
+
+        var cleared = Read(configuration).SetStepValue("bug", "implement", "model", " ");
+        Assert.Null(Read(cleared).Lane("bug")!.Step("implement")!.Model);
+    }
+
+    [Fact]
+    public void A_loop_without_a_limit_is_the_checker_s_unbounded_cycle()
+    {
+        var configuration = Seed().SetBudget("bug", "review", null);
+
+        Assert.Contains(FactoryChecker.Check(configuration), refusal => refusal.Code == FactoryRefusalCodes.UnboundedCycle);
+    }
+
+    [Fact]
+    public void A_gate_limited_to_the_default_branch_and_to_paths_passes_the_checker()
+    {
+        var (added, id) = Seed().InsertGate("feature", "review", "approval");
+        var configuration = Read(added).SetAppliesWhen("feature", id, FactoryMap.DefaultBranch, ["src/payments/**"]);
+
+        AssertValid(configuration);
+        var gate = Read(configuration).Lane("feature")!.Step(id)!;
+        Assert.Equal(FactoryMap.DefaultBranch, gate.AppliesTarget);
+        Assert.Equal(["src/payments/**"], gate.AppliesPaths);
+
+        var always = Read(configuration).SetAppliesWhen("feature", id, null, null);
+        Assert.Null(Read(always).Lane("feature")!.Step(id)!.AppliesTarget);
+    }
+
+    [Fact]
+    public void Personal_Validation_limited_to_the_default_branch_passes_the_checker()
+    {
+        var configuration = Seed().SetAppliesWhen("bug", "personal-validation", FactoryMap.DefaultBranch, ["ignored/**"]);
+
+        AssertValid(configuration);
+        Assert.Equal(FactoryMap.DefaultBranch, Read(configuration).Lane("bug")!.Step("personal-validation")!.AppliesTarget);
+    }
+
+    [Fact]
+    public void A_kind_moved_to_another_lane_leaves_the_lane_that_held_it()
+    {
+        var configuration = Seed().MoveKind("refactor", "bug");
+
+        AssertValid(configuration);
+        var map = Read(configuration);
+        Assert.DoesNotContain("refactor", map.Lane("feature")!.Kinds);
+        Assert.Contains("refactor", map.Lane("bug")!.Kinds);
+    }
+
+    [Fact]
+    public void A_new_lane_copies_the_Bug_lane_and_says_it_takes_no_kind_yet()
+    {
+        var (configuration, id) = Seed().AddLane();
+
+        var map = Read(configuration);
+        var lane = map.Lane(id)!;
+        Assert.Equal("New lane", lane.Name);
+        Assert.Empty(lane.Kinds);
+        Assert.Equal(map.Lane("bug")!.Steps.Select(s => s.Id), lane.Steps.Select(s => s.Id));
+        Assert.Equal(["New lane takes no kind yet. Open the lane and tick one."], map.Gaps());
+
+        var taken = map.MoveKind("refactor", id);
+        AssertValid(Read(taken).RenameLane(id, "Hotfix"));
+    }
+
+    [Theory]
+    [InlineData("3 days", "P3D")]
+    [InlineData("2 hours", "PT2H")]
+    [InlineData("45 min", "PT45M")]
+    [InlineData("1 week", "P1W")]
+    [InlineData("p2d", "P2D")]
+    [InlineData("soon", null)]
+    [InlineData("P", null)]
+    [InlineData("PT", null)]
+    [InlineData("99999999999 days", null)]
+    [InlineData("", null)]
+    public void A_wait_reads_as_words_or_as_a_duration(string typed, string? expected)
+    {
+        Assert.Equal(expected, FactoryMap.ParseDuration(typed));
+    }
+
+    [Theory]
+    [InlineData("P3D", "3 days")]
+    [InlineData("PT2H", "2 hours")]
+    [InlineData("P1D", "1 day")]
+    public void A_wait_is_described_in_words(string iso, string words)
+    {
+        Assert.Equal(words, FactoryMap.DescribeDuration(iso));
+    }
+
+    [Fact]
+    public void Text_that_is_no_configuration_is_not_drawn()
+    {
+        Assert.Null(FactoryMap.TryParse("not json"));
+        Assert.Null(FactoryMap.TryParse("{}"));
+    }
+
+    [Fact]
+    public void A_refusal_is_said_where_it_applies()
+    {
+        var map = Seed();
+
+        Assert.Equal(
+            "Bug lane, Review goes back without a limit.",
+            FactoryProblems.Describe(map, new FactoryRefusal(FactoryRefusalCodes.UnboundedCycle, "lanes.bug.steps.review")));
+        Assert.Equal(
+            "The kind defect has no lane.",
+            FactoryProblems.Describe(map, new FactoryRefusal(FactoryRefusalCodes.KindUnclaimed, "flow-code/defect")));
+    }
+
+    [Fact]
+    public void A_bare_shape_refusal_gives_way_to_what_the_map_can_name()
+    {
+        var (configuration, _) = Seed().AddLane();
+        var map = Read(configuration);
+
+        var problems = FactoryProblems.Describe(map, FactoryChecker.Check(configuration));
+
+        Assert.Equal(["New lane takes no kind yet. Open the lane and tick one."], problems);
+    }
+}

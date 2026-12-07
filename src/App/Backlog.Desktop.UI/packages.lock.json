@@ -578,6 +578,40 @@
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
+      "backlog.modules.factory": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.abstractions": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.adapters": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
+          "Backlog.Modules.Factory": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
+        }
+      },
+      "backlog.modules.factory.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.0, )"
+        }
+      },
       "backlog.modules.inbox": {
         "type": "Project",
         "dependencies": {

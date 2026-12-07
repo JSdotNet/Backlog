@@ -18,6 +18,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.Events.Adapters;
+using Backlog.Modules.Factory.Adapters;
 using Backlog.Modules.Work.Adapters.Goals;
 using Backlog.Modules.Work.Adapters.Goals.FileSystem;
 using Backlog.Modules.Work.Adapters;
@@ -60,6 +61,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
+using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Abstractions;
@@ -374,6 +376,8 @@ public static partial class DesktopCompositionRegistration
         // Devbook subject state's progress sits beside the annotation progress, in its
         // own file: the folder is the per-installation one, the feed is separate.
         services.AddDevbookSubjectSyncStore(options.AnnotationSyncFolder);
+        // And each repository's factory configuration feed's (local ADR 0081 §1), in its own file.
+        services.AddFactoryConfigurationSyncStore(options.AnnotationSyncFolder);
         // And the knowledge event feed's (local ADR 0050 §2), beside them in its own file.
         services.AddKnowledgeEventSyncStore(options.AnnotationSyncFolder);
         services.AddNotificationSyncStore(options.NotificationSyncFolder ?? options.AnnotationSyncFolder);
@@ -493,7 +497,7 @@ public static partial class DesktopCompositionRegistration
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
         // layers it reads (local ADR 0056), the Roadmap, Goals — and the takeovers: the
-        // Inbox, the Devbook, Events, Sessions, Insights, the notification centre,
+        // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre,
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
         services.AddTasksSurfaces();
@@ -509,6 +513,7 @@ public static partial class DesktopCompositionRegistration
         services.AddDevbookSurface();
         services.AddInboxSurface();
         services.AddEventsSurface();
+        services.AddFactorySurface();
         services.AddWeeklyReviewSurface();
         services.AddSessionsSurface();
         services.AddPullRequestsSurface();
@@ -539,6 +544,10 @@ public static partial class DesktopCompositionRegistration
         // and Show events — in the same per-device file, under the names they always had.
         services.AddSingleton<ICalendarViewPreferences>(sp =>
             new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
+        // The Factory tab's settings panel, collapsed or not (local ADR 0081 §2), in the same
+        // per-device file.
+        services.AddSingleton<IFactoryViewPreferences>(sp =>
+            new ShellFactoryViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
         // The notification centre's Group by and filters, per device in the same file.
         services.AddSingleton<INotificationCentrePreferences>(sp =>
             new ShellNotificationCentrePreferences(sp.GetRequiredService<ShellNavigationStore>()));
@@ -736,6 +745,9 @@ public static partial class DesktopCompositionRegistration
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
         services.AddDevbookSubjectSyncClient(SyncServiceAddress);
+        // And each repository's factory configuration (local ADR 0081 §1): the lanes saved on
+        // one desktop reach this person's others on the same switch, the later save winning whole.
+        services.AddFactoryConfigurationSyncClient(SyncServiceAddress);
         // And knowledge events and their series (local ADR 0050 §2): each desktop pushes what
         // it saved and takes the later copy of what another saved, and the phone reads the
         // same feed. Answers to the sync switch and to the events switch.
@@ -921,6 +933,12 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton<IJournalledDocumentStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
         services.AddSingleton<IDevbookSubjectStateStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
         services.AddSingleton<IDevbookSyncDirectionStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
+
+        // Each repository's factory configuration (local ADR 0081 §1): a store of the
+        // Factory's own, one JSON file per repository under the storage folder, following the
+        // root as the subject states above do; the module over it; and its half of the factory
+        // exchange, which AddFactoryConfigurationSyncClient's loop reads through.
+        services.AddFactory(sp => () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory);
 
         // The one-time import of what a repository's default branch still writes
         // into its Markdown — a subject's status, an open annotation fence — into

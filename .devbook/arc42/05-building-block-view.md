@@ -181,6 +181,7 @@ graph TB
       SessionsUI["Backlog.Modules.Sessions.UI"]
       SyncUI["Backlog.Modules.Sync.UI\n(Devices settings)"]
       EventsUI["Backlog.Modules.Events.UI"]
+      FactoryUI["Backlog.Modules.Factory.UI\n(Factory map and Grid, autonomy,\ntarget preview, ship band,\nfigures)"]
       CalendarUI["Backlog.Modules.Calendar.UI"]
     end
 
@@ -196,10 +197,11 @@ graph TB
       Brain["Backlog.Modules.Brain\n(pickup, To Brain routing)"]
       Sessions["Backlog.Modules.Sessions\n(validation questions, alerts, relay)"]
       DevPc["Backlog.Modules.DevPc\n(tool catalog, refresh policy)"]
+      Factory["Backlog.Modules.Factory\n(factory contract checker,\nversioned configurations, drafts,\nautonomy record, level change,\nsequencer: lanes, gates, stand-in,\nship flow, merge queue)"]
     end
 
     subgraph "Background workers"
-      SyncWorkers["TaskSyncWorker, SessionSyncWorker,\nAnnotationSyncWorker, NotificationSyncWorker,\nDevbookSubjectSyncWorker, KnowledgeEventSyncWorker"]
+      SyncWorkers["TaskSyncWorker, SessionSyncWorker,\nAnnotationSyncWorker, NotificationSyncWorker,\nDevbookSubjectSyncWorker, KnowledgeEventSyncWorker,\nFactoryConfigurationSyncWorker"]
       BackupWorker["BackupWorker"]
       McpWorker["McpServerWorker"]
     end
@@ -209,6 +211,7 @@ graph TB
       DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
+      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations and\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, configuration exchange,\nsequencer MCP tools, ship watch)"]
       CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
@@ -229,7 +232,7 @@ graph TB
   Sources["YouTube, websites / feeds,\nimport manifests"]
   FoundryApi["Azure AI Foundry"]
 
-  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & CalendarUI
+  Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
   Shell --> Foundry & Claude & GitHubInfra & FileSystem & SyncClient & Mcp
 
   WorkUI -->|Abstractions| Work
@@ -240,6 +243,7 @@ graph TB
   SessionsUI -->|Abstractions| Sessions
   SyncUI -->|pairing, sync loops| SyncClient
   EventsUI -->|Abstractions| Events
+  FactoryUI -->|Abstractions| Factory
   CalendarUI -->|Abstractions| Calendar
   Work -->|"IGoalPullRequestReader, ILinkedPullRequestStates (Work.Adapters)"| RepoMgmt
   Shell -->|IPullRequests| RepoMgmt
@@ -250,6 +254,11 @@ graph TB
   BrainUI -->|IDevbookPaneMode| DevbookContractsUI
   BrainUI & BrainInfra -->|reads the Brain database| DevbookDb
   DevbookInfra -->|builds| DevbookDb
+  FactoryInfra -->|implements store port| Factory
+  FactoryInfra --> FileSystem
+  FactoryInfra -->|"ceiling, checks, protection\n(default branch)"| GitHubInfra
+  FactoryInfra -->|"run record, approval\n(IDeliverySurfaceLifecycle),\nship requests (ISessionRequestStore)"| Sessions
+  FactoryInfra -->|"ship flow, merge queue: IPullRequests,\nIPullRequestReviewActivity,\nIBranchChecks, IPullRequestReverts"| RepoMgmt
 
   Work --> Sqlite
   Work -->|"pace, view choices, project notes\n(Work.Adapters/FileSystem)"| FileSystem

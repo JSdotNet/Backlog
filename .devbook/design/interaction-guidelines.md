@@ -1525,6 +1525,23 @@ list under it, the foot.
 Where the idle turn starts, stops and pauses is the recorded deviation in
 [Motion and Reduced Motion](#motion-and-reduced-motion).
 
+## Collapsible Side Panel
+
+```meta
+related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository"]
+```
+
+A panel beside a map or diagram may fold away so the picture takes the full width. The
+Factory map's settings panel is the first.
+
+| Rule | Requirement |
+|---|---|
+| A disclosure | The hide button and the rail MUST carry `aria-expanded` and `aria-controls` naming the panel; the collapsed panel is `hidden`, so the reference still resolves. |
+| A rail, not nothing | Collapsed, the panel leaves a rail at least 44px (2.75rem) wide whose label says what a press does: "Show settings panel". |
+| Focus follows the press | Collapsing moves the focus to the rail; reopening from the rail moves it to the hide button. |
+| A selection reopens it | Picking something the panel edits opens it again; the view's own first selection does not. |
+| Remembered per device | The choice is kept on the device, expanded by default. |
+
 ## Devbook Status Marks
 
 ```meta

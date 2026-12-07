@@ -120,6 +120,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Sync.Adapters.Sessions.SessionSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Annotations.AnnotationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
+            typeof(Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),
@@ -307,6 +308,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>());
         Assert.NotNull(first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
+        Assert.IsType<ShellFactoryViewPreferences>(first.ServiceProvider.GetRequiredService<Backlog.Modules.Factory.UI.IFactoryViewPreferences>());
 
         Assert.IsType<DpapiDeviceCredentialStore>(provider.GetRequiredService<IDeviceCredentialStore>());
         Assert.IsType<CngDeviceKeyStore>(provider.GetRequiredService<IDeviceKeyStore>());

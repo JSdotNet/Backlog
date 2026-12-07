@@ -2,6 +2,7 @@ using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.UI;
@@ -97,6 +98,29 @@ public static class ShellSurfaceWiring
                     RepositoryAliases = () => state.SelectedRepositoryAliases,
                     RepositoryColour = state.RepositoryColourFor,
                 };
+            },
+            windowStateLifetime));
+
+        // The Factory tab shows one repository: the window's anchor, the first chip taken,
+        // and none while only the Brain is selected (local ADR 0081 §2).
+        services.Add(new ServiceDescriptor(
+            typeof(FactorySurfaceWiring),
+            sp =>
+            {
+                var state = sp.GetRequiredService<TasksDesktopState>();
+                // The four figures are read where Sessions and Repositories meet; the map sees
+                // only the answers (local ADR 0081 §2).
+                var reads = new ShellFactoryReads(
+                    state.RepositoryAliasFor,
+                    state.RegisteredRepository,
+                    sp.GetService<IDeliveryRunSource>(),
+                    sp.GetService<ISessionRepositoryResolver>(),
+                    sp.GetService<IPullRequests>(),
+                    sp.GetService<TimeProvider>());
+                return reads.Fill(new FactorySurfaceWiring
+                {
+                    RepositoryAlias = () => BrainScope.Repositories(state.SelectedRepositoryAliases) is [var anchor, ..] ? anchor : null,
+                });
             },
             windowStateLifetime));
 

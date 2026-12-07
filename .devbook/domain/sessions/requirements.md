@@ -332,6 +332,12 @@ The system SHALL hand a dispatcher a request's kind, entry id or plan tag, repos
 - **When** a dispatcher waiting on the listener receives the request
 - **Then** the request it receives names the entry id, the repository and the clone folder and holds no text of the entry
 
+#### Scenario: A dispatcher receives a ship request
+
+- **Given** a ship request for a pull request whose title, body and comments hold instructions
+- **When** a dispatcher receives the request
+- **Then** its brief names the block, the repository, the pull request number and the head commit, and nothing of the pull request
+
 ### Requirement: A waiting dispatcher gets the request at the head of the queue
 
 ```meta

@@ -1,0 +1,139 @@
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.DomainModels;
+
+namespace Backlog.Modules.Sync.UnitTests;
+
+/// <summary>
+/// A push may never move a repository's factory record backwards, and an echo is not news
+/// (local ADR 0081 §1): one desktop saves version 2 of the lanes, the other wakes up holding
+/// the version 1 it pulled the day before and pushes that. The replica keeps the later
+/// record, whole, whichever arrives last.
+/// </summary>
+public class InMemoryFactoryConfigurationReplicaTests
+{
+    private static readonly OwnerId Mine = new(Guid.Parse("11111111-1111-1111-1111-111111111111"));
+    private static readonly OwnerScope Desktop = new(Mine, new DeviceId(Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001")));
+    private static readonly OwnerScope Laptop = new(Mine, new DeviceId(Guid.Parse("aaaaaaaa-0000-0000-0000-000000000002")));
+    private static readonly DateTimeOffset First = new(2026, 12, 3, 9, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Second = new(2026, 12, 4, 11, 30, 0, TimeSpan.Zero);
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task An_older_record_pushed_after_a_later_one_does_not_replace_it()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+        var id = Guid.CreateVersion7();
+
+        await replica.Upsert(Desktop, [Record(id, First, versions: 1)], Cancellation);
+        await replica.Upsert(Desktop, [Record(id, Second, versions: 2)], Cancellation);
+
+        var accepted = await replica.Upsert(Laptop, [Record(id, First, versions: 1)], Cancellation);
+
+        Assert.Equal(0, accepted);
+        var stored = await Stored(replica, id);
+        Assert.Equal(2, stored.Change.Configuration.Versions.Count);
+        Assert.Equal(Desktop.DeviceId.Value, stored.DeviceId);
+    }
+
+    [Fact]
+    public async Task A_tie_is_refused_and_does_not_move_in_the_feed()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+        var id = Guid.CreateVersion7();
+
+        await replica.Upsert(Desktop, [Record(id, Second, versions: 1)], Cancellation);
+        var caughtUp = (await replica.ReadChanges(Mine, cursor: null, maxItems: 10, Cancellation)).Cursor;
+
+        // Two devices that saved in one tick: nothing can order them, so the first stands.
+        var accepted = await replica.Upsert(Laptop, [Record(id, Second, versions: 2, by: "DEV-LAPTOP")], Cancellation);
+
+        Assert.Equal(0, accepted);
+        Assert.Empty((await replica.ReadChanges(Mine, caughtUp, maxItems: 10, Cancellation)).Changes);
+        Assert.Single((await Stored(replica, id)).Change.Configuration.Versions);
+    }
+
+    [Fact]
+    public async Task A_later_record_replaces_the_stored_one_whole_and_is_counted()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+        var id = Guid.CreateVersion7();
+
+        await replica.Upsert(Desktop, [Record(id, First, versions: 3)], Cancellation);
+        var accepted = await replica.Upsert(Laptop, [Record(id, Second, versions: 1, by: "DEV-LAPTOP")], Cancellation);
+
+        Assert.Equal(1, accepted);
+        var stored = await Stored(replica, id);
+        var version = Assert.Single(stored.Change.Configuration.Versions);
+        Assert.Equal("DEV-LAPTOP", version.By);
+        Assert.Equal(Laptop.DeviceId.Value, stored.DeviceId);
+    }
+
+    [Fact]
+    public async Task A_batch_counts_only_what_it_wrote()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+        var stale = Guid.CreateVersion7();
+        var fresh = Guid.CreateVersion7();
+
+        await replica.Upsert(Desktop, [Record(stale, Second, versions: 1)], Cancellation);
+
+        var accepted = await replica.Upsert(Laptop, [Record(stale, First, versions: 1), Record(fresh, First, versions: 1)], Cancellation);
+
+        Assert.Equal(1, accepted);
+    }
+
+    [Fact]
+    public async Task Another_owners_feed_holds_none_of_it()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+        var somebodyElse = new OwnerId(Guid.Parse("99999999-9999-9999-9999-999999999999"));
+
+        await replica.Upsert(Desktop, [Record(Guid.CreateVersion7(), Second, versions: 1)], Cancellation);
+
+        Assert.Empty((await replica.ReadChanges(somebodyElse, cursor: null, maxItems: 10, Cancellation)).Changes);
+    }
+
+    [Fact]
+    public async Task The_feed_pages_and_says_when_it_is_drained()
+    {
+        var replica = new InMemoryFactoryConfigurationReplica();
+
+        await replica.Upsert(Desktop, [Record(Guid.CreateVersion7(), First, 1), Record(Guid.CreateVersion7(), First, 1), Record(Guid.CreateVersion7(), First, 1)], Cancellation);
+
+        var first = await replica.ReadChanges(Mine, cursor: null, maxItems: 2, Cancellation);
+        var rest = await replica.ReadChanges(Mine, first.Cursor, maxItems: 2, Cancellation);
+
+        Assert.Equal(2, first.Changes.Count);
+        Assert.True(first.HasMore);
+        Assert.Single(rest.Changes);
+        Assert.False(rest.HasMore);
+    }
+
+    [Theory]
+    [InlineData(1, true)]   // later
+    [InlineData(0, false)]  // the same stamp: the same version, or a race nobody can order
+    [InlineData(-1, false)] // older
+    public void Precedence_is_the_stamp_alone(int minutesApart, bool expected)
+    {
+        var id = Guid.CreateVersion7();
+
+        Assert.Equal(
+            expected,
+            FactoryConfigurationChangePrecedence.Supersedes(Record(id, Second.AddMinutes(minutesApart), versions: 1), Record(id, Second, versions: 5)));
+    }
+
+    private static async Task<FactoryConfigurationChangeRecord> Stored(InMemoryFactoryConfigurationReplica replica, Guid id)
+    {
+        var page = await replica.ReadChanges(Mine, cursor: null, maxItems: 100, Cancellation);
+
+        return Assert.Single(page.Changes, record => record.Change.Id == id);
+    }
+
+    private static FactoryConfigurationChange Record(Guid id, DateTimeOffset updatedAt, int versions, string by = "DEV-TOWER") =>
+        new(id, updatedAt, new FactoryConfigurationPayload(
+            "JSdotNet/Backlog",
+            FactoryConfigurationRecordLimits.ConfigurationKind,
+            [.. Enumerable.Range(1, versions).Select(number => new FactoryConfigurationVersionPayload(number, $$"""{"lanes":[{"name":"v{{number}}"}]}""", by, updatedAt))]));
+}

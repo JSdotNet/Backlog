@@ -503,8 +503,9 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>The folders in the root that are the app's, beside the
     /// database: the inbox folder, the shared repository registry, the
-    /// tools catalog when it was put here, the Devbook remarks and the
-    /// workflow state of the devbook subjects. This list is what a move carries
+    /// tools catalog when it was put here, the Devbook remarks, the
+    /// workflow state of the devbook subjects and the Factory's configurations
+    /// and autonomy records (local ADR 0081 §1). This list is what a move carries
     /// and the whole of what it carries. The root used to hold one markdown
     /// file per entry, and a root that old still has that person's own
     /// notes, folders and images beside the database; copying the folder
@@ -523,6 +524,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         "devbook-annotations",
         "devbook-subjects",
         "devbook-imports",
+        "factory-configurations",
+        "factory-autonomy",
     ];
 
     /// <summary>Makes a chosen root usable: the folder itself, and the inbox

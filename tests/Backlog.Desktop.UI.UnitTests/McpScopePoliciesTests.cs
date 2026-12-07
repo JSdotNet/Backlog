@@ -259,13 +259,13 @@ public sealed class McpScopePoliciesTests
     }
 
     /// <summary>The Unauthenticated row's offer (local ADR 0059 §2): every grantable scope but
-    /// the seven it draws locked. <c>inbox:capture</c> is offered: <c>capture_to_inbox</c> is
+    /// the eight it draws locked. <c>inbox:capture</c> is offered: <c>capture_to_inbox</c> is
     /// served on the desktop listener.</summary>
     [Fact]
-    public void The_unauthenticated_row_offers_every_grantable_scope_but_the_seven_locked()
+    public void The_unauthenticated_row_offers_every_grantable_scope_but_the_eight_locked()
     {
         Assert.Equal(
-            [McpScopes.WorkAdmin, McpScopes.DevbookDecide, McpScopes.UiOpen, McpScopes.SessionsDispatch, McpScopes.TelemetryWrite, McpScopes.AgentsGrant, McpScopes.HerdrMods],
+            [McpScopes.WorkAdmin, McpScopes.DevbookDecide, McpScopes.FactorySequence, McpScopes.UiOpen, McpScopes.SessionsDispatch, McpScopes.TelemetryWrite, McpScopes.AgentsGrant, McpScopes.HerdrMods],
             McpScopes.NeverUnauthenticated);
 
         Assert.Equal(
