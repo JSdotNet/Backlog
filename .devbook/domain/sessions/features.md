@@ -709,7 +709,7 @@ about matches no chapter.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/domain/work/features.md#acceptance-from-scenario-parts]
+related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/domain/work/features.md#acceptance-from-scenario-parts, .devbook/domain/sessions/requirements.md#scenario-evidence-from-a-verify-stage]
 tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.Update_stage_passes_the_verify_evidence_through_per_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_verify_stage_keeps_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_scenario_evidence_is_read_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_verify_stage_shows_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_with_no_evidence_draws_no_evidence_list, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_scenarios_are_read_with_their_screenshots, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_links_are_read_as_recorded, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_scenarios_list_their_screenshots_in_its_panel, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_links_are_drawn_in_its_panel, e2e:dotnet:Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots]
 ```
 
@@ -731,6 +731,20 @@ screenshots, and a failed part adds the screenshot taken where it failed, named
 with its name and status, then each screenshot by its file name. The tooltip holds the full
 path as the stage sent it. A failure screenshot is marked as one in
 words, not only colour.
+
+A stage whose evidence names a published manifest, the `manifest.json` a run's
+screenshots were published with on the repository's
+[evidence branch](../repositories/features.md#repository-devbook-folder-settings),
+draws its screenshots from that branch instead, as pictures under the line *From
+evidence @e1e2e3e on evidence/main*. It names the manifest as one of its evidence
+paths or one of its links, either as `<branch>:<path>/manifest.json` or as its
+github.com address. A finished run keeps its pictures once its worktree is gone,
+because nothing is read from the worktree
+([requirements](requirements.md#requirement-a-published-manifest-draws-the-stages-screenshots)).
+A screenshot is matched to the manifest item that names it as its source, else to
+the one item of its file name, and a stage the branch cannot answer for keeps its
+file names. The pictures load when the panel opens and are let go when it
+closes; a branch still being fetched is asked again on the next open.
 
 A stage's links show in its panel under "Links". Personal Validation sends them
 for the application it started and for each review target. Each link shows its label

@@ -341,6 +341,49 @@ The chapter view SHALL draw nothing for a chapter's `issue`, `effort`, `roadmap`
 - **When** the reader opens it
 - **Then** no issue badge and no effort, roadmap or change row is drawn, and its other fields are listed as before
 
+### Requirement: A journey's run is read from the evidence branch first
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#evidence-source]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own, unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.Without_the_evidence_ref_the_chapter_s_own_run_is_read, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.A_run_published_on_the_evidence_ref_is_read_before_the_chapter_s_own, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.Without_a_published_run_for_the_journey_the_chapter_s_own_run_answers, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_evidence_ref_is_fetched_on_demand_and_names_its_commit, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_repository_without_the_evidence_ref_has_no_evidence, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.Evidence_files_are_fetched_only_inside_the_evidence_and_only_when_missing, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookEvidenceTests.A_run_published_at_its_repository_path_is_the_journey_s]
+```
+
+The system SHALL read a journey's run and its screenshots from the run the repository's evidence branch publishes for that journey, and from the run committed beside the scenarios file only when the branch holds none or the repository has no evidence branch.
+
+#### Scenario: A run published on the evidence branch
+
+- **Given** `backlog`'s evidence branch holds a passed run of the `guest-checkout` journey, and `work/scenarios/guest-checkout/run.json` beside the scenarios file records a failed one
+- **When** the reader opens `work/scenarios.md`
+- **Then** the journey shows the passed run, and its screenshots are fetched from the evidence branch as they are shown
+
+#### Scenario: No run published for the journey
+
+- **Given** `backlog`'s evidence branch holds runs of other journeys only
+- **When** the reader opens `work/scenarios.md`
+- **Then** the `guest-checkout` journey shows the run committed beside the scenarios file
+
+#### Scenario: A repository without an evidence branch
+
+- **Given** a repository whose evidence branch does not exist
+- **When** the reader opens a scenarios file
+- **Then** each journey shows the run committed beside the file, as before, and the pane is not reloaded for evidence
+
+### Requirement: A screenshot from the evidence branch names its commit
+
+```meta
+type: requirement
+tests: unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookScenarioStoreTests.A_run_on_the_evidence_ref_is_read_before_the_chapter_s_own
+```
+
+The system SHALL end the source line of a `scenario:` or `shot:` image on the evidence branch's short commit when the run it shows came from that branch.
+
+#### Scenario: A shot from a published run
+
+- **Given** the run of `guest-checkout` was read from the evidence branch at commit `e1e2e3e…`
+- **When** a chapter shows `scenario:work/scenarios.md#paid`
+- **Then** the source line under the image ends `evidence @e1e2e3e`
+
 ## Remarks on a chapter
 
 ```meta
