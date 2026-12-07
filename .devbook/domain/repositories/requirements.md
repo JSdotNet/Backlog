@@ -511,6 +511,28 @@ The system SHALL carry a repository's evidence source to every paired device wit
 - **When** the person turns `backlog`'s evidence source off on the first
 - **Then** after the next sync the second device reads no published evidence for `backlog`
 
+### Requirement: A pull request with published evidence wears the evidence chip
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_a_published_manifest_is_found_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence]
+```
+
+The system SHALL show an Evidence chip on a pull request's row only when the repository's evidence source holds a manifest under `branches/<branch>/`, the branch's slashes as dashes, and SHALL draw that branch's latest published frames in the pull request's detail, failures first and at most six.
+
+#### Scenario: A branch that published a run
+
+- **Given** `backlog`'s evidence branch holds `branches/claude-guest-checkout/3f9c2e1/manifest.json` listing a failed frame and a passed one
+- **When** the pull request from `claude/guest-checkout` is listed and picked
+- **Then** its row wears the Evidence chip and its detail shows the failed frame first, then the passed one
+
+#### Scenario: A branch that published nothing
+
+- **Given** `backlog`'s evidence branch holds no folder for `claude/other`
+- **When** the pull request from `claude/other` is listed
+- **Then** its row wears no Evidence chip and its detail shows no evidence
+
 ## Pull request status
 
 ```meta

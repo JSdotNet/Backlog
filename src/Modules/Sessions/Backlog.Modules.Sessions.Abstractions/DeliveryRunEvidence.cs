@@ -22,6 +22,69 @@ public interface IDeliveryRunEvidence
     /// repository's evidence ref, or the repository has no evidence ref at all.
     /// </summary>
     Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The manifests published for a branch — devbook's layout keeps a branch's runs
+    /// under <c>branches/&lt;branch-slug&gt;/&lt;short-sha&gt;/manifest.json</c> on the
+    /// evidence ref — read from the ref's index alone, nothing downloaded; null where the
+    /// repository has no evidence ref or the ref holds no manifest for the branch. What a
+    /// pull request row asks before it shows its evidence chip.
+    /// </summary>
+    /// <param name="repository">The repository, as <c>owner/name</c> or its alias.</param>
+    /// <param name="branch">The branch as git names it, <c>claude/guest-checkout</c>.</param>
+    Task<DeliveryBranchEvidence?> BranchEvidenceAsync(string repository, string branch, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DeliveryBranchEvidence?>(null);
+
+    /// <summary>
+    /// The frames of the latest manifest published for a branch: each picture it lists,
+    /// failures first, at most <see cref="DeliveryBranchFrames.MaxFrames"/>; null where
+    /// <see cref="BranchEvidenceAsync"/> finds no manifest or none of them is the
+    /// branch's. A manifest that lists no picture answers with no frames.
+    /// </summary>
+    Task<DeliveryBranchFrames?> BranchFramesAsync(string repository, string branch, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DeliveryBranchFrames?>(null);
+}
+
+/// <summary>A branch's published manifests, as the evidence ref's index lists them.</summary>
+/// <param name="Ref">The evidence ref.</param>
+/// <param name="Commit">The evidence commit the index describes.</param>
+/// <param name="Manifests">Each manifest's path on the ref, one per published run.</param>
+public sealed record DeliveryBranchEvidence(string Ref, string Commit, IReadOnlyList<string> Manifests)
+{
+    /// <summary>The evidence commit as a source line names it.</summary>
+    public string ShortCommit => Commit.Length > 7 ? Commit[..7] : Commit;
+}
+
+/// <summary>The pictures of a branch's latest published run.</summary>
+/// <param name="Ref">The evidence ref the frames were read from.</param>
+/// <param name="Commit">The evidence commit they were read at.</param>
+/// <param name="Manifest">The manifest's path on the ref.</param>
+/// <param name="RanAt">When the run ran, where the manifest says.</param>
+/// <param name="Frames">The pictures, failures first, then in the manifest's order.</param>
+public sealed record DeliveryBranchFrames(
+    string Ref,
+    string Commit,
+    string Manifest,
+    DateTimeOffset? RanAt,
+    IReadOnlyList<DeliveryEvidenceFrame> Frames)
+{
+    /// <summary>The most frames drawn, as a pull request's Evidence section shows inline.</summary>
+    public const int MaxFrames = 6;
+
+    /// <summary>The evidence commit as a source line names it.</summary>
+    public string ShortCommit => Commit.Length > 7 ? Commit[..7] : Commit;
+}
+
+/// <summary>One picture a manifest lists.</summary>
+/// <param name="Path">The item's path, relative to the manifest's folder.</param>
+/// <param name="Claim">The chapter id it proves, where the item names one.</param>
+/// <param name="Role">Its role — <c>before</c>, <c>after</c> — where it names one.</param>
+/// <param name="Outcome">Its outcome, where it names one.</param>
+/// <param name="Image">The picture as a <c>data:</c> URI.</param>
+public sealed record DeliveryEvidenceFrame(string Path, string? Claim, string? Role, string? Outcome, string Image)
+{
+    /// <summary>A frame of a failed check, drawn first.</summary>
+    public bool Failed => string.Equals(Outcome, "failed", StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>

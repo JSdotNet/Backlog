@@ -81,6 +81,162 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
         return new DeliveryStageFrames(evidence.Ref, evidence.Commit, images);
     }
 
+    public async Task<DeliveryBranchEvidence?> BranchEvidenceAsync(string repository, string branch, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+        ArgumentException.ThrowIfNullOrWhiteSpace(branch);
+
+        if (_folders is null) return null;
+
+        var evidence = await _folders.PrepareEvidenceAsync(repository, cancellationToken).ConfigureAwait(false);
+        if (evidence is null) return null;
+
+        var manifests = BranchManifests(evidence, branch);
+        return manifests.Count == 0 ? null : new DeliveryBranchEvidence(evidence.Ref, evidence.Commit, manifests);
+    }
+
+    public async Task<DeliveryBranchFrames?> BranchFramesAsync(string repository, string branch, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(repository);
+        ArgumentException.ThrowIfNullOrWhiteSpace(branch);
+
+        if (_folders is null) return null;
+
+        var evidence = await _folders.PrepareEvidenceAsync(repository, cancellationToken).ConfigureAwait(false);
+        if (evidence is null) return null;
+
+        var files = BranchManifests(evidence, branch)
+            .Select(path => (Path: path, Full: Path.GetFullPath(Path.Combine(evidence.RootPath, path.Replace('/', Path.DirectorySeparatorChar)))))
+            .Where(manifest => evidence.Relative(manifest.Full) is not null)
+            .ToList();
+        if (files.Count == 0) return null;
+
+        await _folders.PrepareEvidenceFilesAsync(evidence, [.. files.Select(manifest => manifest.Full)], cancellationToken).ConfigureAwait(false);
+
+        // The latest run the branch published: a manifest that names another branch —
+        // two branches can share a folder name — is not this one's.
+        (string Path, string Full, BranchManifest Manifest)? latest = null;
+        foreach (var (path, full) in files)
+        {
+            if (await ReadTextAsync(full, cancellationToken).ConfigureAwait(false) is not { } text) continue;
+            if (BranchManifest.Parse(text) is not { } manifest) continue;
+            if (manifest.Branch is { } named && !string.Equals(named, branch, StringComparison.OrdinalIgnoreCase)) continue;
+
+            if (latest is null || (manifest.RanAt ?? DateTimeOffset.MinValue) > (latest.Value.Manifest.RanAt ?? DateTimeOffset.MinValue))
+            {
+                latest = (path, full, manifest);
+            }
+        }
+
+        if (latest is not { } chosen) return null;
+
+        var folder = Path.GetDirectoryName(chosen.Full)!;
+        var pictures = chosen.Manifest.Items
+            .Where(item => IsImage(item.Path))
+            .Select(item => (Item: item, Full: Path.GetFullPath(Path.Combine(folder, item.Path.Replace('/', Path.DirectorySeparatorChar)))))
+            .Where(picture => evidence.Relative(picture.Full) is { } relative && Holds(evidence, relative))
+            .OrderByDescending(picture => string.Equals(picture.Item.Outcome, "failed", StringComparison.OrdinalIgnoreCase))
+            .Take(DeliveryBranchFrames.MaxFrames)
+            .ToList();
+
+        if (pictures.Count > 0)
+        {
+            await _folders.PrepareEvidenceFilesAsync(evidence, [.. pictures.Select(picture => picture.Full).Distinct(StringComparer.OrdinalIgnoreCase)], cancellationToken).ConfigureAwait(false);
+        }
+
+        var frames = new List<DeliveryEvidenceFrame>();
+        foreach (var (item, full) in pictures)
+        {
+            if (await ReadImageAsync(full, cancellationToken).ConfigureAwait(false) is { } image)
+            {
+                frames.Add(new DeliveryEvidenceFrame(item.Path, item.Claim, item.Role, item.Outcome, image));
+            }
+        }
+
+        return new DeliveryBranchFrames(evidence.Ref, evidence.Commit, chosen.Path, chosen.Manifest.RanAt, frames);
+    }
+
+    /// <summary>
+    /// The manifests the evidence holds for a branch: <c>manifest.json</c> one folder
+    /// below a <c>branches/&lt;slug&gt;/</c> folder whose name is the branch's slug,
+    /// ref-relative and <c>/</c>-separated.
+    /// </summary>
+    internal static IReadOnlyList<string> BranchManifests(DevbookEvidence evidence, string branch) =>
+    [
+        .. evidence.Files
+            .Select(Normalize)
+            .Where(path =>
+            {
+                var segments = path.Split('/');
+                var at = segments.Length - 4;
+                return at >= 0
+                    && string.Equals(segments[^1], DeliveryEvidenceManifestRef.FileName, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(segments[at], BranchesFolder, StringComparison.OrdinalIgnoreCase)
+                    && IsBranchFolder(segments[at + 1], branch);
+            })
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+    ];
+
+    /// <summary>
+    /// Whether a <c>branches/</c> folder is the branch's. Devbook names no one slug, so
+    /// both spellings a publish recipe writes are read: the branch with its slashes as
+    /// dashes, and the branch lower-cased with every run of other characters a dash.
+    /// </summary>
+    internal static bool IsBranchFolder(string folder, string branch)
+    {
+        var trimmed = branch.Trim();
+        return string.Equals(folder, trimmed.Replace('/', '-'), StringComparison.OrdinalIgnoreCase)
+            || string.Equals(folder, Slug(trimmed), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private const string BranchesFolder = "branches";
+
+    private static string Slug(string branch) =>
+        System.Text.RegularExpressions.Regex.Replace(branch.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+
+    private static async Task<string?> ReadTextAsync(string file, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return File.Exists(file) ? await File.ReadAllTextAsync(file, cancellationToken).ConfigureAwait(false) : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What a branch's frames read off a manifest: the branch it names, when it
+    /// ran, and its items.</summary>
+    private sealed record BranchManifest(string? Branch, DateTimeOffset? RanAt, IReadOnlyList<BranchItem> Items)
+    {
+        public static BranchManifest? Parse(string json)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(json);
+                var root = document.RootElement;
+                if (root.ValueKind is not JsonValueKind.Object) return null;
+
+                var ranAt = Text(root, "ranAt") is { } at && DateTimeOffset.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed) ? parsed : (DateTimeOffset?)null;
+                var items = root.TryGetProperty("items", out var list) && list.ValueKind is JsonValueKind.Array
+                    ? list.EnumerateArray()
+                        .Where(item => item.ValueKind is JsonValueKind.Object && !string.IsNullOrWhiteSpace(Text(item, "path")))
+                        .Select(item => new BranchItem(Text(item, "path")!, Text(item, "claim"), Text(item, "role"), Text(item, "outcome")))
+                        .ToList()
+                    : [];
+
+                return new BranchManifest(Text(root, "branch") is { Length: > 0 } named ? named : null, ranAt, items);
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+    }
+
+    private sealed record BranchItem(string Path, string? Claim, string? Role, string? Outcome);
+
     /// <summary>The stage's screenshot paths, as sent, the manifest reference itself left out.</summary>
     internal static IEnumerable<string> Screenshots(DeliveryRunStage stage) =>
         stage.Scenarios

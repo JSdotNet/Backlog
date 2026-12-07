@@ -329,6 +329,7 @@ Picking a pull request opens a detail panel. The first row the list shows is pic
 - a banner with the verdict and the act that fits it, such as Update branch for Behind, with the verdict's second act beside it where it has one;
 - a merge-readiness list of four lines: checks, review, up to date and mergeable;
 - the checks, failures first, then the ones still running; six are shown and the rest are counted;
+- the frames of the branch's latest published run, failures first and at most six, where its row wears the Evidence chip;
 - the stack the pull request is part of, bottom first;
 - the task card and the session card for the work behind it.
 

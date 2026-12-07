@@ -147,6 +147,105 @@ public sealed class DeliveryRunEvidenceFramesTests : IDisposable
         Assert.Null(DeliveryEvidenceManifestRef.Parse(text));
     }
 
+    // --- A branch's published runs, for a pull request's row ---------------------------
+
+    [Fact]
+    public async Task A_branch_with_a_published_manifest_is_found_from_the_index_alone()
+    {
+        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
+        Publish("branches/claude-other/def5678/manifest.json", Manifest());
+        var folders = new EvidenceFolders(Evidence());
+
+        var found = await new DeliveryRunEvidenceFrames(folders).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(found);
+        Assert.Equal(["branches/claude-guest-checkout/abc1234/manifest.json"], found.Manifests);
+        Assert.Equal("JSdotNet/Backlog", folders.AskedFor);
+        Assert.Empty(folders.Fetched);
+    }
+
+    [Fact]
+    public async Task A_branch_with_no_published_manifest_has_no_evidence()
+    {
+        Publish("main/abc1234/manifest.json", Manifest());
+        Publish("branches/claude-guest-checkout/abc1234/capture/03-paid.png", Png);
+        var sut = new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence()));
+
+        Assert.Null(await sut.BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
+        Assert.Null(await sut.BranchEvidenceAsync("JSdotNet/Backlog", "main", TestContext.Current.CancellationToken));
+        Assert.Null(await new DeliveryRunEvidenceFrames(new EvidenceFolders(null)).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
+        Assert.Null(await new DeliveryRunEvidenceFrames(null).BranchEvidenceAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_branch_s_frames_come_from_its_latest_run_failures_first()
+    {
+        Publish("branches/claude-guest-checkout/aaa1111/manifest.json", Manifest("2026-12-01T10:00:00Z", ("capture/old.png", null, "passed")));
+        Publish("branches/claude-guest-checkout/aaa1111/capture/old.png", Png);
+        Publish("branches/claude-guest-checkout/bbb2222/manifest.json", Manifest(
+            "2026-12-02T10:00:00Z",
+            ("capture/01-cart.png", "before", "passed"),
+            ("tests/red.trx", null, "failed"),
+            ("capture/02-fail.png", null, "failed")));
+        Publish("branches/claude-guest-checkout/bbb2222/capture/01-cart.png", Png);
+        Publish("branches/claude-guest-checkout/bbb2222/capture/02-fail.png", Png);
+        var folders = new EvidenceFolders(Evidence());
+
+        var frames = await new DeliveryRunEvidenceFrames(folders).BranchFramesAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(frames);
+        Assert.Equal("branches/claude-guest-checkout/bbb2222/manifest.json", frames.Manifest);
+        Assert.Equal(["capture/02-fail.png", "capture/01-cart.png"], frames.Frames.Select(frame => frame.Path));
+        Assert.True(frames.Frames[0].Failed);
+        Assert.Equal("before", frames.Frames[1].Role);
+        Assert.Equal("ordering.checkout.guest-pays", frames.Frames[1].Claim);
+        Assert.Equal("data:image/png;base64," + Convert.ToBase64String(Png), frames.Frames[1].Image);
+        Assert.DoesNotContain(folders.Fetched, file => file.EndsWith("old.png", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_manifest_naming_another_branch_is_not_this_branch_s()
+    {
+        // claude/guest-checkout and claude-guest/checkout share a folder name.
+        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(("capture/03-paid.png", null)));
+        Publish("branches/claude-guest-checkout/abc1234/capture/03-paid.png", Png);
+
+        var frames = await new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence())).BranchFramesAsync("JSdotNet/Backlog", "claude-guest/checkout", TestContext.Current.CancellationToken);
+
+        Assert.Null(frames);
+    }
+
+    [Fact]
+    public async Task A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence()
+    {
+        var items = Enumerable.Range(1, 8).Select(n => ($"capture/{n:00}.png", (string?)null, (string?)"passed")).Append(("../../../outside.png", null, "failed")).ToArray();
+        Publish("branches/claude-guest-checkout/abc1234/manifest.json", Manifest(null, items));
+        foreach (var n in Enumerable.Range(1, 8)) Publish($"branches/claude-guest-checkout/abc1234/capture/{n:00}.png", Png);
+
+        var frames = await new DeliveryRunEvidenceFrames(new EvidenceFolders(Evidence())).BranchFramesAsync("JSdotNet/Backlog", "claude/guest-checkout", TestContext.Current.CancellationToken);
+
+        Assert.NotNull(frames);
+        Assert.Equal(DeliveryBranchFrames.MaxFrames, frames.Frames.Count);
+        Assert.Equal("capture/01.png", frames.Frames[0].Path);
+    }
+
+    [Theory]
+    [InlineData("claude/guest-checkout", "claude-guest-checkout")]
+    [InlineData("Feature/Guest_Checkout", "Feature-Guest_Checkout")]
+    [InlineData("feature/guest_checkout", "feature-guest-checkout")]
+    public void A_branch_matches_the_folder_its_slug_names(string branch, string folder) =>
+        Assert.True(DeliveryRunEvidenceFrames.IsBranchFolder(folder, branch));
+
+    private static string Manifest(string? ranAt, params (string Path, string? Role, string? Outcome)[] items) =>
+        System.Text.Json.JsonSerializer.Serialize(new
+        {
+            version = 1,
+            branch = "claude/guest-checkout",
+            commit = "3f9c2e1",
+            ranAt,
+            items = items.Select(item => new { claim = "ordering.checkout.guest-pays", kind = "screenshot", path = item.Path, role = item.Role, outcome = item.Outcome })
+        });
+
     private void Publish(string relative, string text) => Publish(relative, System.Text.Encoding.UTF8.GetBytes(text));
 
     private void Publish(string relative, byte[] bytes)
