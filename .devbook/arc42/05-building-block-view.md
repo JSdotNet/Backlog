@@ -181,7 +181,7 @@ graph TB
       SessionsUI["Backlog.Modules.Sessions.UI"]
       SyncUI["Backlog.Modules.Sync.UI\n(Devices settings)"]
       EventsUI["Backlog.Modules.Events.UI"]
-      FactoryUI["Backlog.Modules.Factory.UI\n(Factory map and Grid, autonomy,\ntarget preview, ship band,\nNeeds you, figures)"]
+      FactoryUI["Backlog.Modules.Factory.UI\n(Factory map and Grid, autonomy,\ntarget preview, ship band,\nfigures)"]
       CalendarUI["Backlog.Modules.Calendar.UI"]
     end
 
