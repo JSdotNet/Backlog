@@ -2200,6 +2200,21 @@ h1, h2, h3 {
     white-space: nowrap;
 }
 
+.plan-sections__row-repo,
+.plan-waves__repo {
+    flex: none;
+    width: fit-content;
+    max-width: 12rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+}
+
 .plan-sections__row-meta,
 .plan-sections__row-state,
 .plan-sections__folded-done {

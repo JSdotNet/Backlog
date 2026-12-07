@@ -57,7 +57,7 @@ public partial class TasksPane
             if (!string.Equals(_planFocus, selected.Tag, StringComparison.OrdinalIgnoreCase)) _planFocus = null;
         }
 
-        return PlanSections.Build(selected, State.PlanEntryStatesOf(selected.Tag, PlanRunOf(selected.Tag)), State.ResolvedDependsOn);
+        return PlanSections.Build(selected, State.PlanEntryStatesOf(selected.Tag, PlanRunOf(selected.Tag)), State.ResolvedDependsOn, State.RepositoryAliasFor);
     }
 
     /// <summary>The plan's run as the pane knows it: its open request, and the stage each

@@ -7216,7 +7216,7 @@
                             <h3 class="plan-sections__group-title">Now · in a session</h3>
                             @foreach (var entry in view.Now)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Now)
+                                @RenderPlanSectionRow(entry, PlanSection.Now, repository: view.RepositoryOf(entry.Row))
                             }
                         </div>
                     }
@@ -7227,7 +7227,7 @@
                             <h3 class="plan-sections__group-title">@(view.RunState == PlanRunState.Queued || view.RunState == PlanRunState.Running ? "Next · ready, queued with the plan" : "Next · ready")</h3>
                             @foreach (var entry in view.Next)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Next)
+                                @RenderPlanSectionRow(entry, PlanSection.Next, repository: view.RepositoryOf(entry.Row))
                             }
                         </div>
                     }
@@ -7250,7 +7250,7 @@
                                     <h4 class="plan-sections__wave-title" data-testid="plan-later-wave-heading">@wave.Heading</h4>
                                     @foreach (var card in wave.Entries)
                                     {
-                                        @RenderPlanSectionRow(card.Entry, PlanSection.Waiting, card.TypeAndDetail)
+                                        @RenderPlanSectionRow(card.Entry, PlanSection.Waiting, card.TypeAndDetail, view.RepositoryOf(card.Entry.Row))
                                     }
                                 </div>
                             }
@@ -7267,7 +7267,7 @@
                         {
                             @foreach (var entry in view.Done)
                             {
-                                @RenderPlanSectionRow(entry, PlanSection.Done)
+                                @RenderPlanSectionRow(entry, PlanSection.Done, repository: view.RepositoryOf(entry.Row))
                             }
                         }
                     </div>
@@ -7354,6 +7354,10 @@
                                         <span class="plan-waves__text">
                                             <span class="plan-waves__card-title" data-testid="plan-wave-card-title">@card.Title</span>
                                             <span class="plan-waves__meta" data-testid="plan-wave-card-meta">@card.MetaLine</span>
+                                            @if (view.RepositoryOf(card.Entry.Row) is { } repository)
+                                            {
+                                                <Badge BaseClass="plan-waves__repo" Kind="" TestId="plan-wave-card-repo" Title="@($"Repository: {repository}")">@repository</Badge>
+                                            }
                                             @if (card.StateText.Length > 0)
                                             {
                                                 <Badge BaseClass="plan-waves__state" Kind="" Slug="@card.StateSlug" TestId="plan-wave-card-state">@card.StateText</Badge>
@@ -7471,7 +7475,7 @@
     /// tone. Pressed, it opens the entry. Left to right (local ADR 0072 §5): the check-off
     /// box every task row has, the row, then its latest pull request beside the row and
     /// never inside it, since a link nested in a button has no keyboard path of its own.</summary>
-    private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section, string? meta = null) =>
+    private RenderFragment RenderPlanSectionRow(PlanSectionEntry entry, PlanSection section, string? meta = null, string? repository = null) =>
         @<div @key="entry.Row.Key" class="plan-sections__row-wrap" data-testid="plan-section-row" data-section="@section.ToString()">
             @* The list row's circle, named for the act as TaskItem names it, so the box
                that finishes the entry and the row that opens it never share a name.
@@ -7497,6 +7501,12 @@
                        data-task-id="@entry.Row.TaskId"
                        OnClick="() => OnEntrySelectedAsync(entry.Row.TaskId)">
                 <span class="plan-sections__row-title">@entry.Row.PreviewTitle</span>
+                @if (repository is not null)
+                {
+                    @* Which repository the entry is for, named only in a plan that spans
+                       more than one (PlanSections.RepositoryLabels). *@
+                    <Badge BaseClass="plan-sections__row-repo" Kind="" TestId="plan-section-row-repo" Title="@($"Repository: {repository}")">@repository</Badge>
+                }
                 @if (section == PlanSection.Next || meta is not null)
                 {
                     <span class="plan-sections__row-meta" data-testid="plan-section-row-meta">@(meta ?? PlanRowTypeAndPoints(entry.Row))</span>
