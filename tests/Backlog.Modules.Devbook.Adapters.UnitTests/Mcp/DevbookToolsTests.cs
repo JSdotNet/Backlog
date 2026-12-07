@@ -141,6 +141,29 @@ public sealed class DevbookToolsTests : IDisposable
         Assert.Contains("chapter.brain_not_listed", failure.Message, StringComparison.Ordinal);
     }
 
+    /// <summary>Each review folder is listed after the sections and marked as one
+    /// (local ADR 0077 §4), resolved by its own key; a section is never marked.</summary>
+    [Fact]
+    public void Knowledge_contexts_list_each_review_folder_marked_as_one()
+    {
+        Directory.CreateDirectory(Path.Combine(_root.Path, "defaults"));
+        var folders = new FakeDevbookFolderSource(
+            _root.Path,
+            new DevbookFolderSetting(".arc42", "Architecture", ".arc42"))
+        {
+            ReviewFolderPaths = ["defaults", "docs/guides"]
+        };
+        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]));
+
+        var answer = tools.ListKnowledgeContextsFor("JSdotNet/Backlog");
+
+        Assert.Equal([".arc42", "review/defaults", "review/docs/guides"], answer.Contexts.Select(context => context.Key));
+        Assert.Equal([false, true, true], answer.Contexts.Select(context => context.ReviewFolder));
+        Assert.Equal("defaults", answer.Contexts[1].Path);
+        Assert.True(answer.Contexts[1].Available);
+        Assert.False(answer.Contexts[2].Available);
+    }
+
     /// <summary>An ordinary read is the chapter an author wrote: the record fence
     /// and the convention's note fence are out, the diagram and the code listing
     /// are in, and no private note travels.</summary>

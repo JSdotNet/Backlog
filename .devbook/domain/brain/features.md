@@ -34,7 +34,7 @@ Organize notes into areas, one top folder and one tab each. The areas the Brain'
 
 People and the journal are [collections](#collections) after the areas, not areas (local ADR 0076 §3).
 
-Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. One area is one tab: a folder on disk that reads as a declared area's, in another case or with a `_` at either end, is that area's folder, so `_archive` is the Archive tab. [An ignored folder has no tab](requirements.md#requirement-an-ignored-folder-has-no-tab), nor does a lens folder `CONVENTIONS.md` lists under `## Lens` ([Life lens](#life-lens)), and [a deeper ignored folder is in no tab](requirements.md#requirement-a-deeper-ignored-folder-is-in-no-tab).
+Every other top folder that holds a note follows as an area named after its folder, so a note filed into a new folder shows at once. One area is one tab: a folder on disk that reads as a declared area's, in another case or with a `_` at either end, is that area's folder, so `_archive` is the Archive tab. [An ignored folder has no tab](requirements.md#requirement-an-ignored-folder-has-no-tab), nor does a lens folder `CONVENTIONS.md` lists under `## Lens` ([Life lens](#life-lens)). [A deeper ignored folder is in no tab](requirements.md#requirement-a-deeper-ignored-folder-is-in-no-tab).
 
 [A dated area lists newest first](requirements.md#requirement-a-dated-area-lists-newest-first). Its entries are named by date, so name descending is date descending at every level.
 
@@ -194,7 +194,7 @@ related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-jour
 
 File a note from the Brain's inbox area where tend-brain suggested, without leaving the app. A note in the inbox area whose `meta` block carries `suggested:` offers **File it** on its [clarify queue](#clarify-queue) card. The press does what tend-brain does: it writes a copy at the suggested home, then stamps the original `filed: YYYY-MM-DD` and moves it to `archive/processed/`. The app computes no home of its own: a note without `suggested:` is filed only where the reader picks with **Change…** (local ADR 0076 §5).
 
-The copy carries the original's `meta` fields but `suggested`, its life when only its folder gave one, and `source:` naming the processed original, then a link to that original and the person's words unchanged; a meeting's words sit under `## Raw notes`. A name already taken at either end gets the next free one, `name-2.md`, so no file is ever overwritten.
+The copy carries the original's `meta` fields but `suggested`, its life when only its folder gave one, and `source:` naming the processed original, then a link to that original and the person's words unchanged. A meeting's words sit under `## Raw notes`. A name already taken at either end gets the next free one, `name-2.md`, so no file is ever overwritten.
 
 ## Clarify queue
 
@@ -206,7 +206,7 @@ related: [.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-
 
 Clarify what waits in the Brain's inbox area, one note at a time, and send each to its one home (local ADR 0054). The inbox tab draws no menu: it is a queue beside the note being clarified. The inbox tab is the area the writer files captures into: the one named Inbox, under whatever folder `CONVENTIONS.md` declares it, or an `_inbox` or `inbox` folder. The tab carries the to-clarify count after its name, the notes the life lens lets through, and drops it when none waits.
 
-The queue lists every note in the inbox area, its subfolders included, grouped by its `type`: **Meetings to process**, **Captures** and **Book highlights**, then any other type. A row is titled by the note's title heading, else its first line with words, never its file name. It carries the kind's letter, a meta line — kind, date and how many action lines it holds — and its life. The header counts the notes and says how old the oldest is. The search narrows the queue to the notes holding every word typed, and the [life lens](#life-lens) filters it.
+The queue lists every note in the inbox area, its subfolders included, grouped by its `type`: **Meetings to process**, **Captures** and **Book highlights**, then any other type. A row is titled by the note's title heading, else its first line with words, never its file name. It carries the kind's letter, its life, and a meta line of kind, date and how many action lines it holds. The header counts the notes and says how old the oldest is. The search narrows the queue to the notes holding every word typed, and the [life lens](#life-lens) filters it.
 
 The note picked shows its title and path, its properties as chips, and a **Suggested home** card with **File it** and **Change…** ([Filing an inbox note](#filing-an-inbox-note)). Under it come the six outcomes:
 
@@ -221,7 +221,7 @@ The note picked shows its title and path, its properties as chips, and a **Sugge
 
 Each says what it did, and a refusal says why and leaves the note where it was. An outcome that cannot run here stays on screen, disabled with its reason.
 
-**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists the lines that read as actions, each ticked: an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none. The tasks follow the note when it leaves the inbox: every outcome that moves it points each listed task's `#brain:` reference at the filed copy, or at the processed original when the note went to the journal, the trash or a task.
+**Your words, unchanged** shows the note's lines after its title and `meta` block exactly as written. **Action lines found** lists, each ticked, the lines that read as actions. Those are an open `- [ ]` item, a line ending in `!`, or a line whose first word is one of a fixed list of English and Dutch verbs kept in the code. A ticked item, a heading and a fenced line never are. **Create n tasks** makes a draft task from each ticked line, tagged with the note's life (`#work`, `#personal`), and lists them in the note's `tasks`; the lines it made are unticked, so a second press makes none. The tasks follow the note when it leaves the inbox. Every outcome that moves it points each listed task's `#brain:` reference at the filed copy, or at the processed original when the note went to the journal, the trash or a task.
 
 ## Books
 
@@ -339,7 +339,7 @@ When nothing in scope has a devbook, such as a repository with none pressed alon
 the atlas says so in words and offers another pick or **Ghosts**. It never draws
 an empty map or everything.
 
-**Layout.** The map fills the atlas with the title, the panel and scope card, the controls and chips, the list of marks and the foot over it, and a narrow window stacks them in one column; where each sits is [Atlas Maps](../../design/interaction-guidelines.md#atlas-maps).
+**Layout.** The map fills the atlas with the title, the panel and scope card, the controls and chips, the list of marks and the foot over it. A narrow window stacks them in one column. Where each sits is [Atlas Maps](../../design/interaction-guidelines.md#atlas-maps).
 
 **The idle turn.** The brains turn slowly on their own while nobody touches them, and **Pause** holds the turn; when it starts, stops and pauses is the recorded deviation in [Motion and Reduced Motion](../../design/interaction-guidelines.md#motion-and-reduced-motion).
 

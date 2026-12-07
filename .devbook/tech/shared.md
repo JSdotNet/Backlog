@@ -460,7 +460,7 @@ Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
 ```meta
 rating: adopted
 type: package
-version: "8.7.0"
+version: "8.9.1"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook/arc42/08-crosscutting-concepts.md#task-sync"]
 ```

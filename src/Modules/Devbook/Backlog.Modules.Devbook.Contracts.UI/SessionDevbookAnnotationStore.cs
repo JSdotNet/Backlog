@@ -208,7 +208,7 @@ public sealed class SessionDevbookAnnotationStore : IDevbookAnnotationStore
     /// into a silently mis-keyed remark.</summary>
     private string Canonical(string alias, string? chapterPath)
     {
-        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias));
+        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias), _folders?.ReviewFolders(alias));
 
         return canonical.Length == 0 ? chapterPath ?? string.Empty : canonical;
     }

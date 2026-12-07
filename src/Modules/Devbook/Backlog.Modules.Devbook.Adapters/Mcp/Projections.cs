@@ -13,7 +13,7 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// </summary>
 internal static class Projections
 {
-    internal static KnowledgeContextPayload KnowledgeContext(DevbookFolderSetting folder, DevbookFolderLocation location) => new(
+    internal static KnowledgeContextPayload KnowledgeContext(DevbookFolderSetting folder, DevbookFolderLocation location, bool reviewFolder = false) => new(
         folder.Key,
         folder.DisplayName,
         folder.EffectivePath,
@@ -21,7 +21,8 @@ internal static class Projections
         location.Message,
         location.ScopeLabel,
         location.Source.ToString(),
-        location.Pending);
+        location.Pending,
+        reviewFolder);
 
     internal static ChapterNotePayload Note(DevbookAnnotation annotation) => new(
         annotation.Id,

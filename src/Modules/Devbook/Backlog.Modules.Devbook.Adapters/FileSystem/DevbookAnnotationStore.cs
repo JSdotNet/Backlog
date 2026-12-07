@@ -755,7 +755,9 @@ public sealed class DevbookAnnotationStore : IDevbookAnnotationStore, IRepositor
     /// </summary>
     private string Canonical(string alias, string? chapterPath)
     {
-        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias));
+        // The review folders too (local ADR 0077 §3): a remark on review folder
+        // design's brief.md is not one on the section's .design/brief.md.
+        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias), _folders?.ReviewFolders(alias));
 
         // Only an empty path canonicalizes to nothing, and a remark that somehow
         // carries one keeps whatever it had: losing the address is worse than

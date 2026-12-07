@@ -92,7 +92,7 @@ Generates the OpenAPI document for the sync API.
 ```meta
 rating: adopted
 type: package
-version: "3.2.1"
+version: "3.3.0"
 depends-on: [".devbook/tech/cloud.md#microsoftaspnetcoreopenapi"]
 related: [".devbook/arc42/08-crosscutting-concepts.md#results-and-errors"]
 ```

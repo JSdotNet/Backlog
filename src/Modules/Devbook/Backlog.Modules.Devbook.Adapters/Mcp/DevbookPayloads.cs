@@ -20,6 +20,8 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// Null while it is available.</param>
 /// <param name="Pending">The folder is on its way rather than absent — a branch
 /// whose first fetch is running. News, not an error.</param>
+/// <param name="ReviewFolder">The folder is a review folder (local ADR 0077): a plain
+/// folder outside the devbook, read for review, never an area.</param>
 public sealed record KnowledgeContextPayload(
     string Key,
     string DisplayName,
@@ -28,7 +30,8 @@ public sealed record KnowledgeContextPayload(
     string? Message,
     string? ScopeLabel,
     string Source,
-    bool Pending);
+    bool Pending,
+    bool ReviewFolder = false);
 
 /// <summary>The devbook folders configured for one repository.</summary>
 public sealed record KnowledgeContextsPayload(string Repository, string RepositoryAlias, IReadOnlyList<KnowledgeContextPayload> Contexts);

@@ -51,8 +51,19 @@ public static class DevbookSubjects
     /// one. A proposal is no chapter path at all — it is a change folder — so it
     /// never comes back from here.
     /// </para>
+    /// <para>
+    /// A Markdown file directly in a folder named <c>adr</c> or <c>tdr</c> anywhere
+    /// inside one of <paramref name="reviewFolders"/> is a decision or debt record too
+    /// (local ADR 0077 §3, amending ADR 0044 §1), with the same index and guidelines
+    /// exclusions. Pass the key <see cref="DevbookChapterKey.Canonical"/> gives with the
+    /// repository's section folders, so a file a section also reads classifies under
+    /// the section's key.
+    /// </para>
     /// </summary>
-    public static DevbookSubjectKind? Classify(string? chapterPath)
+    /// <param name="chapterPath">The chapter's key.</param>
+    /// <param name="reviewFolders">The repository's review folders, as the registry
+    /// stores them. Null or empty recognises the devbook's records alone.</param>
+    public static DevbookSubjectKind? Classify(string? chapterPath, IReadOnlyCollection<string>? reviewFolders = null)
     {
         var normalized = DevbookChapterKey.Normalize(chapterPath);
         var devbook = DevbookFolderSetting.DevbookRoot + "/";
@@ -62,7 +73,30 @@ public static class DevbookSubjects
 
         return RecordIn(within, ".arc42/adr/") ? DevbookSubjectKind.Decision
             : RecordIn(within, ".arc42/tdr/") ? DevbookSubjectKind.Debt
+            : InAReviewFolder(normalized, reviewFolders) ? RecordInReviewFolder(normalized)
             : null;
+    }
+
+    private static bool InAReviewFolder(string path, IReadOnlyCollection<string>? reviewFolders) =>
+        reviewFolders is { Count: > 0 } && reviewFolders.Any(folder => ReviewFolderPath.Contains(folder, path));
+
+    /// <summary>The kind a review folder's file is by the folder directly holding it:
+    /// <c>adr</c> a decision record, <c>tdr</c> a debt record, nothing else a
+    /// record.</summary>
+    private static DevbookSubjectKind? RecordInReviewFolder(string path)
+    {
+        var name = path.LastIndexOf('/');
+        if (name <= 0) return null;
+
+        var parent = path[..name];
+        var folder = parent[(parent.LastIndexOf('/') + 1)..];
+
+        return folder.ToLowerInvariant() switch
+        {
+            "adr" when RecordIn(path, parent + "/") => DevbookSubjectKind.Decision,
+            "tdr" when RecordIn(path, parent + "/") => DevbookSubjectKind.Debt,
+            _ => null
+        };
     }
 
     private static bool RecordIn(string path, string folder)
