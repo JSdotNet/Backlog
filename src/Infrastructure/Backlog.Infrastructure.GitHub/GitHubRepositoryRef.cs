@@ -110,6 +110,25 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     public bool? UseLocalDevbookFolder { get; init; }
 
     /// <summary>
+    /// The ref this repository's published evidence is read from. Null is "nobody has
+    /// chosen" and reads as devbook's default, <c>evidence/main</c>; empty turns the
+    /// evidence source off, so the viewers read the chapters' own runs only.
+    /// <para>
+    /// Shared, in the registry beside <see cref="DevbookBranch"/>, for the reason the
+    /// branch is: where a repository publishes its evidence is true of the repository,
+    /// not of this machine. <see cref="EvidenceSourceSetting"/> says how it is spelled.
+    /// </para>
+    /// </summary>
+    public string? EvidenceRef { get; init; }
+
+    /// <summary>
+    /// The folder inside <see cref="EvidenceRef"/> this repository's evidence is read
+    /// under — <c>main</c> for devbook's layout, which keeps other branches' runs under
+    /// <c>branches/</c> — or null for the whole ref. Shared, beside the ref.
+    /// </summary>
+    public string? EvidencePrefix { get; init; }
+
+    /// <summary>
     /// The labels this repository's pull requests list is narrowed to: a pull request
     /// is listed when it carries any of them. Empty is no filter.
     /// <para>

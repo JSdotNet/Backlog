@@ -139,12 +139,14 @@ The choice can be given back, which returns the repository to its automatic plac
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#evidence-source]
 ```
 
 Decide, per repository, which devbook folders the product may read and where they live. Each folder can be switched off, and most can point at a non-standard location. A folder is readable when it is switched on and its location exists in the source the devbook is read from: the local clone, or a branch read from GitHub when there is no clone (local ADR 0008). Otherwise the product explains which condition is missing rather than silently showing nothing.
 
 In a **Review folders** block after these sections, the person lists the repository's [review folders](../devbook/domain.md#review-folder), one row and status line each. A review folder is read for review and is not part of the repository's devbook. The sections stay on this device, because a section may point at an absolute path. The review folders follow the repository to every device, because each is a path inside the repository and means the same everywhere (local ADR 0021). A review folder is refused when it leaves the repository, is the repository itself, or lies inside the devbook or the backlog folder.
+
+An **Evidence source** block names where the repository publishes its test runs and screenshots: a branch, `evidence/main` unless the person names another, and optionally the folder inside it the runs are read under. The Devbook viewer's journey runs and proof marks and the Sessions pane's stage screenshots read from it. An empty branch turns the source off, and those viewers read only the runs committed beside the chapters. Like the review folders, the source follows the repository to every device. [The requirements](requirements.md#evidence-source) say what is saved and what is refused.
 
 ## Package and dependency tracking
 

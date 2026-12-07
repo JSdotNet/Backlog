@@ -369,7 +369,7 @@ same verdicts a unit at a time and groups them by that direction.
 Beside the badge, a requirement or an invariant shows how far its proof reached
 in the last published run: linked, ran, passed, proven. The mark reads the trace
 table devbook's check writes beside a run's evidence, from the repository's
-evidence branch. Its tooltip names the flags the trace raised, a failing one
+[evidence source](../repositories/features.md#repository-devbook-folder-settings). Its tooltip names the flags the trace raised, a failing one
 first. A repository whose evidence holds no trace table shows no mark.
 
 ### A devbook that stays current
