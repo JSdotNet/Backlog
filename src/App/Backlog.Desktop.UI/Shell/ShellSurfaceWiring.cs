@@ -5,7 +5,6 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Sessions.Abstractions;
