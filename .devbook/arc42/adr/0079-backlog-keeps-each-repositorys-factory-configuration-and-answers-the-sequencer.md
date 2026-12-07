@@ -1,7 +1,7 @@
 # ADR 0079: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-04
+date: 2026-12-07
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -25,7 +25,7 @@ per repository, its checker held to devbook's conformance vectors, and its excha
 `factoryConfigurations` container (item `configuration-store`). §1's autonomy record and §3's
 level change are built on this desktop (item `autonomy-record`); the record does not replicate
 yet. §4's tools and the sequencer behind them are built, with §5's Personal Validation and
-`approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark and the four figures (item `factory-map-panels`); the Needs you strip that item also built is dropped from §2, and removed from the code (PR #2321). §5's notification
+`approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark and the four figures (item `factory-map-panels`); the Needs you strip that item also built is dropped from §2, and removed from the code (PR #2321); and the settings panel collapses to a rail so the map takes the full width (PR #2336). §5's notification
 and fact gates and §6's resume request are built (item `run-gates`), §6's ship request
 (item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`); the work in the
 lanes, the surface, and §7's merge queue at Factory are not yet built. It answers devbook's decision
@@ -120,6 +120,12 @@ repository the shell has selected: the Factory map of its lanes with the work in
 editor for lanes, steps, gates and autonomy, and the four figures against their limits. Like any
 surface it pops out (ADR 0043 §4). A repository with no clone on this machine can still be
 configured, because nothing is read from or written to its folder.
+
+The editor's settings panel collapses, so the map can take the full width: Hide settings panel
+folds it to a 2.75rem Show settings panel rail, and selecting a step, lane, gate, ship step or
+Grid row, or pressing Autonomy, opens it again — the tab's own first selection when it opens a
+repository does not. Each device remembers the choice in the shell's navigation file, expanded
+by default.
 
 The four figures are tokens moved today, runs under way, blocked runs in a row, and open pull
 requests against the record's limits. The map lists no open notifications: a missed scheduled
@@ -278,6 +284,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-07 | §2's settings panel collapses: Hide settings panel folds it to a 2.75rem Show settings panel rail and the map takes the full width; selecting a step, lane, gate, ship step or Grid row, or pressing Autonomy, reopens it, the tab's first selection on opening a repository does not; each device remembers the choice as `factoryPanelCollapsed` in the shell's navigation file, expanded by default, as the Calendar keeps its own (`IFactoryViewPreferences`, PR #2336). | The person asked for the full width for the diagram: the map needs it, and a fixed panel took it. Plan `factory-configuration`. |
 | 2026-12-06 | §2's Factory map drops the Needs you strip: open notifications — missed scheduled runs, Personal Validation waits — stay in the notification centre alone. The four figures stay on the map. The strip is removed from the code: the map no longer reads the repository's open notifications (PR #2321). | The strip was about running processes, not the configuration the map edits; it duplicated the notification centre; and with many open notifications it pushed the map off the first screen. Plan `factory-configuration`. |
 | 2026-12-04 | Proposed: the Factory context keeps one versioned configuration and an autonomy record per repository, replicated as ADR 0044 §7; the `factory` surface and flag; raising only by click with Windows Hello, under the committed ceiling; `factory:sequence` on the delivery grant; gates mapped onto the question, the waiting question and pull-request state; two click-free session starts (amends ADR 0038); the Dark merge queue with its two-hour watch and revert. | Devbook's sequencer decision named Backlog its first provider (plan `factory-configuration`, item `backlog-decision`). |
 | 2026-12-04 | §1's configuration store built: `Backlog.Modules.Factory` and its adapters, a seed stamped at the floor so it never outranks a saved version, a configuration bounded by its escaped size so 40 versions stay inside one Cosmos document. | Plan `factory-configuration`, item `configuration-store`. |
