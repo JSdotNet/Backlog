@@ -66,7 +66,20 @@ internal static class ForwardedPorts
             services.GetRequiredService<ISessionSyncTrigger>().GetType().Assembly.GetName().Name);
         Assert.Equal(
             "Backlog.Modules.Sync.Adapters",
-            services.GetRequiredService<IPairedDevice>().GetType().Assembly.GetName().Name);
+            services.GetRequiredService<IThisDevice>().GetType().Assembly.GetName().Name);
+
+        // The notification exchange writes, checks and closes through the Notifications answer,
+        // which raises the pairing question too and reads the screenshots; the pairings it asks
+        // about stay Sync's (local ADR 0078).
+        Assert.Equal(
+            "Backlog.Modules.Notifications.Adapters",
+            services.GetRequiredService<INotificationReplication>().GetType().Assembly.GetName().Name);
+        Assert.Equal(
+            "Backlog.Modules.Notifications.Adapters",
+            services.GetRequiredService<IPairingNotices>().GetType().Assembly.GetName().Name);
+        Assert.Equal(
+            "Backlog.Modules.Sync.Adapters",
+            services.GetRequiredService<IPairings>().GetType().Assembly.GetName().Name);
 
         // The Brain's watch and the Devbook panes share one refresher: the port is
         // the concrete registration, not a second instance beside it.

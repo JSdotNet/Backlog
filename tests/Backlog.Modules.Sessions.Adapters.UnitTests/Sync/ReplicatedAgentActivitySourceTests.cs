@@ -293,7 +293,7 @@ public sealed class ReplicatedAgentActivitySourceTests
                 SessionRecords.Entry(Laptop, sessionId: "theirs", runs: [new(Noon.AddMinutes(-5), Noon)], waits: [])
             ]),
             new StubFeatureSettings(enabled: true),
-            new StubPairedDevice(self),
+            new StubThisDevice(self),
             new StubDeviceIdentity(new DeviceIdentity(local, "Workshop PC")));
 
         var sessions = (await source.GetActivityAsync(Noon.AddDays(-1), TestContext.Current.CancellationToken)).Sessions;

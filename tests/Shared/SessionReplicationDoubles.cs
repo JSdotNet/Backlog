@@ -208,7 +208,7 @@ internal static class SessionRecords
 
 /// <summary>The device id the service issued this installation, fixed; null for an unpaired
 /// one.</summary>
-internal sealed class StubPairedDevice(Guid? deviceId) : IPairedDevice
+internal sealed class StubThisDevice(Guid? deviceId) : IThisDevice
 {
     public Guid? DeviceId => deviceId;
 }

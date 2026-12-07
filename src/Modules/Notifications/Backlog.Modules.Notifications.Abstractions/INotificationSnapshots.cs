@@ -1,16 +1,16 @@
 namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
-/// What the sync exchange reads off the owner instance to carry its notifications to the
+/// What the owner's adapters read off the owner instance to carry its notifications to the
 /// other devices (local ADR 0039, <c>.devbook/domain/notifications/context.md</c>): the open
 /// notifications, and any one notification as it stands. Read-only — a reply goes back in
 /// through <see cref="INotificationReplies"/>, so the owner's gate stays the one every change
-/// passes through.
+/// passes through. The adapters answer the sync exchange's own port over it (local ADR 0078).
 /// <para>
 /// Registered on an owner instance only. A viewer owns nothing to carry.
 /// </para>
 /// </summary>
-public interface INotificationReplication
+public interface INotificationSnapshots
 {
     /// <summary>Every Open notification this instance owns, oldest first.</summary>
     Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default);
@@ -65,4 +65,11 @@ public sealed record NotificationSnapshot(
     string? CloseReason,
     NotificationAnswer? Answer,
     NotificationOrigin? Origin = null,
-    IReadOnlyList<NotificationImage>? Images = null);
+    IReadOnlyList<NotificationImage>? Images = null)
+{
+    /// <summary>This snapshot as a reader takes it: an origin that names no system reads as
+    /// none, as the owner's own store reads it, rather than as an origin every line of which is
+    /// blank. What the owner and every viewer apply to a snapshot read back off the wire.</summary>
+    public NotificationSnapshot WithOriginRead() =>
+        Origin is { } origin && string.IsNullOrWhiteSpace(origin.System) ? this with { Origin = null } : this;
+}

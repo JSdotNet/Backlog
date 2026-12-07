@@ -47,7 +47,7 @@ internal sealed partial class SpecManagerQuestionSync
     private readonly SpecManagerSignIn _signIn;
     private readonly IConnectedTargets? _targets;
     private readonly INotifications _notifications;
-    private readonly INotificationReplication? _held;
+    private readonly INotificationSnapshots? _held;
     private readonly ISpecManagerLinkedWorkLookup _linked;
     private readonly TimeProvider _time;
     private readonly bool _defaultInstallation;
@@ -61,7 +61,7 @@ internal sealed partial class SpecManagerQuestionSync
         SpecManagerSignIn signIn,
         IConnectedTargets? targets,
         INotifications notifications,
-        INotificationReplication? held,
+        INotificationSnapshots? held,
         ISpecManagerLinkedWorkLookup linked,
         TimeProvider time,
         bool defaultInstallation,

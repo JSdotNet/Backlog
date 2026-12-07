@@ -1,7 +1,7 @@
 using System.Text.Json;
 
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.SharedKernel;
 
@@ -148,7 +148,7 @@ public sealed partial class NotificationNudgeListener : IDisposable
 
     private bool ShouldRun =>
         _features.IsEnabled(SyncFeatures.Sync)
-        && _features.IsEnabled(NotificationsFeatures.Notifications)
+        && _features.IsEnabled(NotificationPayloadJson.FeatureKey)
         && _credentials.Current is not null;
 
     private void OnGateChanged() => ApplyGates();

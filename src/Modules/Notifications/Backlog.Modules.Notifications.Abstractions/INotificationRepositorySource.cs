@@ -1,13 +1,11 @@
-using Backlog.Modules.Notifications.Abstractions;
-
-namespace Backlog.Modules.Sync.Adapters.Notifications;
+namespace Backlog.Modules.Notifications.Abstractions;
 
 /// <summary>
 /// PORT — which repository each notification this owner pushes is about (local ADR 0039 §6),
 /// worked out by the rule the owner's notification centre keeps for its header scope. The
 /// desktop composes it over its shell's resolution, where the Sessions, Tasks and Devbook
-/// vocabularies meet; this project sees only the answer, so the exchange never reaches into
-/// those contexts.
+/// vocabularies meet; the Notifications context's sync adapters see only the answer and
+/// publish it, so the exchange never reaches into those contexts.
 /// <para>
 /// Optional by construction: a head that composes none pushes every notification as "not
 /// known", which a viewer keeps under every repository choice.

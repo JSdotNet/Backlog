@@ -1,18 +1,22 @@
 using System.Text.Json;
 
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters.Notifications;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
+using Backlog.Tests;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
+namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The notification exchange's document (local ADR 0039), recorded before
-/// <see cref="NotificationPayload"/>, <see cref="PublishedRepository"/> and their helpers move to
-/// Sync's published language (local ADR 0078): an answered question about a repository, with a
+/// <see cref="NotificationPayload{TNotification}"/>, <see cref="PublishedRepository"/> and their
+/// helpers moved to Sync's published language (local ADR 0078), now written by the Notifications
+/// mapping (<see cref="NotificationPayloads"/>): an answered question about a repository, with a
 /// rejected reply and a screenshot, and a private alert about the Brain. Each goes out as
 /// recorded — envelope, push preview and payload — and a recorded one reads back and goes out
-/// unchanged. The reasons, the attachment scheme and the body bound are pinned as literals.
+/// unchanged. The scheme, the body bound, the alt text and the feature key Sync publishes are
+/// pinned equal to the Notifications context's own.
 /// </summary>
 public sealed class NotificationWireTests
 {
@@ -62,7 +66,7 @@ public sealed class NotificationWireTests
         [new NotificationReplyRejection(RejectedReplyId, PhoneId, NotificationReplyReasons.AlreadyAnswered, "reply.already_answered", "Someone answered first.", Stamp.AddSeconds(5))],
         Stamp,
         ownerName: "WORKSTATION",
-        repository: PublishedRepository.Of("backlog"),
+        repository: NotificationPayloads.RepositoryOf("backlog"),
         attachments: [new AttachmentMetadata(NotificationAttachments.IdFor(QuestionId, Sha256), "checks.png", "image/png", 48213, Sha256)]);
 
     private static NotificationChange Alert() => NotificationPayloads.ToChange(
@@ -126,12 +130,17 @@ public sealed class NotificationWireTests
     }
 
     [Fact]
-    public void The_reply_reasons_scheme_and_body_bound_stay_as_published()
+    public void The_scheme_body_bound_alt_text_and_feature_key_are_the_notifications_own()
     {
-        Assert.Equal("already-answered", NotificationReplyReasons.AlreadyAnswered);
-        Assert.Equal("closed", NotificationReplyReasons.Closed);
-        Assert.Equal("invalid", NotificationReplyReasons.Invalid);
-        Assert.Equal("backlog-attachment:", NotificationAttachments.Scheme);
-        Assert.Equal(32 * 1024, NotificationAttachments.BodyBytes);
+        var id = Guid.Parse("0a1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c07");
+
+        Assert.Equal(NotificationImage.AttachmentScheme, NotificationAttachments.Scheme);
+        Assert.Equal(NotificationText.MaxBodyBytes, NotificationAttachments.BodyBytes);
+        Assert.Equal(NotificationsFeatures.Notifications, NotificationPayloadJson.FeatureKey);
+        foreach (var name in new[] { "board.png", "a]b.png", "line\nbreak.png", "cr\rlf.png", null })
+        {
+            Assert.Equal(NotificationImage.AltText(name), NotificationAttachments.AltText(name));
+            Assert.Equal(NotificationImage.ReferenceLine(name, id), NotificationAttachments.ReferenceLine(name, id));
+        }
     }
 }

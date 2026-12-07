@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Adapters.Sessions;
 /// ask, so a device that pairs or forgets its pairing while the app runs is answered as it is
 /// now. No credential store composed reads as not paired.
 /// </summary>
-internal sealed class PairedDevice(IDeviceCredentialStore? credentials) : IPairedDevice
+internal sealed class ThisDevice(IDeviceCredentialStore? credentials) : IThisDevice
 {
     public Guid? DeviceId => credentials?.Current?.DeviceId;
 }

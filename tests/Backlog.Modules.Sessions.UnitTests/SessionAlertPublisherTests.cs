@@ -568,7 +568,7 @@ public sealed class SessionAlertPublisherTests
     /// go of what settled more than a week ago, which the store still holds.
     /// </summary>
     // Differs from RecordingNotifications: is also the centre and replication, closing a subject's notifications.
-    private sealed class Ledger : INotifications, INotificationCentre, INotificationReplication
+    private sealed class Ledger : INotifications, INotificationCentre, INotificationSnapshots
     {
         private readonly List<NotificationView> _views = [];
         private readonly HashSet<Guid> _unlisted = [];

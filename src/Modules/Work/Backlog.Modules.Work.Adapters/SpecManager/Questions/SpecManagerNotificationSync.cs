@@ -38,7 +38,7 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
     private readonly SpecManagerClient _client;
     private readonly SpecManagerSignIn _signIn;
     private readonly INotifications _notifications;
-    private readonly INotificationReplication? _held;
+    private readonly INotificationSnapshots? _held;
     private readonly bool _defaultInstallation;
     private readonly ILogger _log;
 
@@ -54,7 +54,7 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
         SpecManagerClient client,
         SpecManagerSignIn signIn,
         INotifications notifications,
-        INotificationReplication? held,
+        INotificationSnapshots? held,
         bool defaultInstallation,
         ILogger? log = null)
     {

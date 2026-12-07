@@ -2,10 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Security.Cryptography;
 using System.Text;
 
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-
-namespace Backlog.Modules.Sync.Adapters.Notifications;
+namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 
 /// <summary>
 /// How a notification names the screenshots it opens with (local ADR 0039 §7): an id derived
@@ -19,12 +16,15 @@ namespace Backlog.Modules.Sync.Adapters.Notifications;
 /// </summary>
 public static class NotificationAttachments
 {
-    /// <summary>The scheme an image reference to a notification's attachment carries.</summary>
-    public const string Scheme = NotificationImage.AttachmentScheme;
+    /// <summary>The scheme an image reference to a notification's attachment carries — the
+    /// Notifications context's own <c>NotificationImage.AttachmentScheme</c>, published here for
+    /// the phone and pinned equal by the owner's adapters' tests.</summary>
+    public const string Scheme = "backlog-attachment:";
 
     /// <summary>The most bytes of UTF-8 Markdown a pushed body holds — the notification's own
-    /// 32 KB bound (<c>domain.invariants.md</c>).</summary>
-    public const int BodyBytes = NotificationText.MaxBodyBytes;
+    /// 32 KB bound (<c>domain.invariants.md</c>, the owner's <c>NotificationText.MaxBodyBytes</c>),
+    /// pinned equal by the owner's adapters' tests.</summary>
+    public const int BodyBytes = 32 * 1024;
 
     private const string Ellipsis = "…";
 
@@ -56,6 +56,20 @@ public static class NotificationAttachments
         return new Guid(bytes, bigEndian: true);
     }
 
+    /// <summary>
+    /// <paramref name="name"/> as the alt text of an image reference: every <c>]</c> made a
+    /// <c>)</c> and every line break a space, and nothing escaped — the owner's
+    /// <c>NotificationImage.AltText</c>, pinned equal by the owner's adapters' tests, so a source
+    /// that left room for the lines measured the same bytes.
+    /// </summary>
+    public static string AltText(string? name) =>
+        (name ?? string.Empty).Replace(']', ')').Replace('\r', ' ').Replace('\n', ' ');
+
+    /// <summary>One image reference line of a pushed body:
+    /// <c>![alt](backlog-attachment:&lt;id&gt;)</c> and a line break.</summary>
+    public static string ReferenceLine(string? name, Guid id) =>
+        "![" + AltText(name) + "](" + Scheme + id.ToString("D") + ")\n";
+
     /// <summary>The image reference's target for <paramref name="id"/>.</summary>
     public static string LinkFor(Guid id) => Scheme + id.ToString("D");
 
@@ -74,7 +88,7 @@ public static class NotificationAttachments
     /// The body a viewer reads: one <c>![name](backlog-attachment:&lt;id&gt;)</c> line per image, in
     /// order, a blank line, then <paramref name="handoff"/> — cut at its end, never the images,
     /// when the whole would pass <see cref="BodyBytes"/>. The handoff alone when there are no
-    /// images. A source that left room for the lines (<see cref="NotificationImage.ReferenceBytes"/>)
+    /// images. A source that left room for the lines (the owner's <c>NotificationImage.ReferenceBytes</c>)
     /// is never cut here, so the line it ends a cut handoff with stays the last.
     /// </summary>
     public static string Compose(IReadOnlyList<AttachmentMetadata>? images, string handoff)
@@ -86,7 +100,7 @@ public static class NotificationAttachments
         var head = new StringBuilder();
         foreach (var image in images)
         {
-            head.Append(NotificationImage.ReferenceLine(image.Name, image.Id));
+            head.Append(ReferenceLine(image.Name, image.Id));
         }
 
         if (handoff.Length == 0) return head.ToString().TrimEnd('\n');

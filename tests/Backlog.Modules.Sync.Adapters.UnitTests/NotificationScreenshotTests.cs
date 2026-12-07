@@ -4,10 +4,13 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using Backlog.Modules.Notifications.Adapters.FileSystem;
+using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Storage;
@@ -499,8 +502,7 @@ public sealed class NotificationScreenshotTests : IDisposable
         var http = new HttpClient(service) { BaseAddress = new Uri("https://sync.test") };
         var session = new NotificationSyncSession(
             new NotificationSyncClient(http),
-            new Replication(question),
-            new NoReplies(),
+            new NotificationReplication(new Replication(question), new NoReplies()),
             state,
             new InMemoryDeviceCredentialStore(Paired),
             new StubDeviceIdentity(new(Instance, "WORKSHOP-PC")),
@@ -565,7 +567,7 @@ public sealed class NotificationScreenshotTests : IDisposable
         }
     }
 
-    private sealed class Replication(NotificationSnapshot question) : INotificationReplication
+    private sealed class Replication(NotificationSnapshot question) : INotificationSnapshots
     {
         public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<NotificationSnapshot>>([question]);

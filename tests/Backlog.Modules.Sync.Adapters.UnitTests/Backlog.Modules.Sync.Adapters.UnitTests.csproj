@@ -12,6 +12,10 @@
     <!-- SessionReplication: the Sessions answer the session exchange lists what it pushes from
          and keeps what it pulls in, composed over the shared session doubles. -->
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- NotificationReplication and PairingNotices: the Notifications answers the notification
+         exchange reads the owner's notifications through and the pairings ask and close through,
+         composed over the scripted owner doubles and the recording notifications. -->
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <!-- DevbookAnnotationReplication: Devbook's rule the annotation exchange hands a copy to. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />

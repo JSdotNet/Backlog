@@ -9,6 +9,8 @@
     <!-- The owner's own publish rule, so a validation question's draft is proved publishable
          rather than only recorded. -->
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
+    <!-- The screenshot reader the owner's exchange uploads a validation question's images from. -->
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Sessions rule's [ProofFact] (Rules/) runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->
     <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />

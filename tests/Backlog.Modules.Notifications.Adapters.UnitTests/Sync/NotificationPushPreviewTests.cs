@@ -1,8 +1,8 @@
-using Backlog.Modules.Sync.Adapters.Notifications;
+using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests;
+namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// The owner desktop writes the Android push preview on the envelope beside the document (local

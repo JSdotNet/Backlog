@@ -44,12 +44,12 @@ public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
     /// <summary>No <see cref="TimeProvider"/>, for the reason the local source has
     /// none: this reads recorded instants against a horizon the caller states, and
     /// never asks what time it is.</summary>
-    /// <param name="pairedDevice">As on <see cref="ReplicatedAgentSessionSource"/>.</param>
+    /// <param name="thisDevice">As on <see cref="ReplicatedAgentSessionSource"/>.</param>
     /// <param name="identity">As on <see cref="ReplicatedAgentSessionSource"/>.</param>
     public ReplicatedAgentActivitySource(
         IReplicatedSessionStore store,
         IAppFeatureSettings features,
-        IPairedDevice? pairedDevice = null,
+        IThisDevice? thisDevice = null,
         IDeviceIdentitySource? identity = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -57,7 +57,7 @@ public sealed class ReplicatedAgentActivitySource : IAgentActivitySource
 
         _store = store;
         _features = features;
-        _own = new OwnEnvironment(pairedDevice, identity);
+        _own = new OwnEnvironment(thisDevice, identity);
     }
 
     /// <summary>

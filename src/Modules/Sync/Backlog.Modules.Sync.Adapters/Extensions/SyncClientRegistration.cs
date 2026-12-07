@@ -3,7 +3,6 @@ using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 
@@ -113,12 +112,15 @@ public static class SyncClientRegistration
         // pairing closes when that is answered or the code expires unredeemed. One for the
         // process, because the pairing client is transient. Notifications and the client
         // are resolved when they are needed, not here: a host that composed no
-        // notifications asks and closes nothing.
+        // notifications asks and closes nothing. What is asked and closed is the Notifications
+        // context's (IPairingNotices, its AddNotificationsSync), and its answer handler and probe
+        // ask back through IPairings, which the pairings answer (local ADR 0078, Q2).
         services.TryAddSingleton(sp => new PairingSubjects(
-            sp.GetService<INotifications>,
+            sp.GetService<IPairingNotices>,
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<PairingSubjects>>(),
             sp.GetService<DevicePairingClient>));
+        services.TryAddSingleton<IPairings>(sp => sp.GetRequiredService<PairingSubjects>());
 
         // Whether a device is one of the owner's paired devices now, read from the device
         // list: the notification exchange asks it before a reply from another device is
@@ -310,7 +312,7 @@ public static class SyncClientRegistration
     /// Adds session replication on top of <see cref="AddSyncClient"/>: the record
     /// client, the exchange, the loop that runs it, and the two ports the Sessions
     /// context reaches it through — <see cref="ISessionSyncTrigger"/> and
-    /// <see cref="IPairedDevice"/> (local ADR 0078).
+    /// <see cref="IThisDevice"/> (local ADR 0078).
     /// <para>
     /// Call it after <see cref="AddSyncClient"/> and against the same address —
     /// the typed client here chains onto the token pipeline that call registers,
@@ -387,7 +389,7 @@ public static class SyncClientRegistration
 
         // Which device id the service issued this one, so the Sessions context's
         // replicated sources can tell this machine's own records from the others'.
-        services.TryAddSingleton<IPairedDevice>(sp => new PairedDevice(sp.GetService<IDeviceCredentialStore>()));
+        services.TryAddSingleton<IThisDevice>(sp => new ThisDevice(sp.GetService<IDeviceCredentialStore>()));
 
         return services;
     }
@@ -606,9 +608,9 @@ public static class SyncClientRegistration
     /// Adds the notification exchange (local ADR 0039) on top of <see cref="AddSyncClient"/>:
     /// the client, the exchange and the two-minute loop that runs it on an owner desktop.
     /// <para>
-    /// Opt-in like the other feeds: the exchange takes the Notifications module's
-    /// <c>INotificationReplication</c> and <c>INotificationReplies</c>, which an owner head
-    /// composes with <c>AddNotificationsModule()</c>, and an <see cref="INotificationSyncStateStore"/>
+    /// Opt-in like the other feeds: the exchange takes <see cref="INotificationReplication"/>,
+    /// which the Notifications context's adapters answer on an owner head
+    /// (<c>AddNotificationsSync()</c>, local ADR 0078), and an <see cref="INotificationSyncStateStore"/>
     /// from <see cref="AddNotificationSyncStore"/>. The loop is a singleton with a timer inside
     /// it, so a head that calls this resolves <see cref="NotificationSyncWorker"/> once after
     /// <c>Build()</c> — and <see cref="NotificationNudgeListener"/>, the realtime nudge's socket,
@@ -629,10 +631,6 @@ public static class SyncClientRegistration
         // before it is accepted (ADR 0058, Phase 2); without them it takes every reply.
         services.TryAddTransient<NotificationSyncSession>();
         services.TryAddSingleton<NotificationSyncWorker>();
-
-        // The owner's centre draws a question's screenshots from the files the exchange
-        // uploads (local ADR 0039 §7), through the same reader.
-        services.TryAddSingleton<INotificationImageFiles, NotificationImageFiles>();
 
         // The realtime nudge (local ADR 0039 §4): the listener holds the Web PubSub socket and
         // drives the worker above. Like the worker it is a singleton the head resolves once;

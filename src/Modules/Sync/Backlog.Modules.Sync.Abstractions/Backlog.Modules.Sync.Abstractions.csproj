@@ -14,7 +14,13 @@
                             attachment request as the phone reads them, with
                             their encoding (KnowledgeEventDocuments,
                             EventAttachmentReplicaDocuments), which Events'
-                            adapters map Events' own shapes to
+                            adapters map Events' own shapes to; Notifications/
+                            holds the notification envelope the phone reads,
+                            generic over the owner's notification
+                            (NotificationPayload, NotificationPayloadJson), the
+                            published repository, the reply rejections and
+                            reasons, and the attachment scheme and 32 KB body
+                            bound (NotificationAttachments)
       SyncRoutes            where those records are posted to
       SyncClaims            the claim names a device token carries
       PairingCodeFormat     the pairing-code alphabet, shared by the service that
@@ -30,12 +36,15 @@
                             (Inbox), IEventReplication (Events),
                             ISessionReplication (Sessions),
                             IAnnotationReplication and
-                            IDevbookSubjectReplication (Devbook); and
+                            IDevbookSubjectReplication (Devbook),
+                            INotificationReplication and IPairingNotices
+                            (Notifications); and IPairings,
                             ISyncAttachmentDownloads, ITaskFeedTrigger,
-                            ISessionSyncTrigger and IPairedDevice, which
+                            ISessionSyncTrigger and IThisDevice, which
                             Sync answers and an owner fetches its files over,
                             waits for a pull through, asks for a republish
-                            through or reads its paired id off. Each owner answers its
+                            through, reads its paired id off or settles a
+                            pairing through. Each owner answers its
                             port in its own adapters, so neither side sees the
                             other
     The device aggregate, the ports, and the use-case handlers stay in the

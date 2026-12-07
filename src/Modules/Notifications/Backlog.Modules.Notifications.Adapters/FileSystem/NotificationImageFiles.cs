@@ -1,11 +1,12 @@
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Storage;
 
-namespace Backlog.Modules.Sync.Adapters.Notifications;
+namespace Backlog.Modules.Notifications.Adapters.FileSystem;
 
 /// <summary>
 /// The <see cref="INotificationImageFiles"/> over this desktop's disk: what the owner's centre
-/// draws a screenshot from, and what <see cref="NotificationSyncSession"/> reads to upload one —
+/// draws a screenshot from, and what the sync exchange uploads one from (<c>Sync/NotificationReplication</c>) —
 /// one rule for both, so the owner never shows a picture the other devices could not get.
 /// </summary>
 public sealed class NotificationImageFiles : INotificationImageFiles
@@ -33,54 +34,40 @@ public sealed class NotificationImageFiles : INotificationImageFiles
     /// can refuse it. Busy when reading it failed in any other way — another program holds it
     /// open — which may pass.
     /// </summary>
-    internal static async Task<ImageFileRead> Read(NotificationImage image, CancellationToken cancellationToken)
+    internal static async Task<ScreenshotRead> Read(NotificationImage image, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(image);
 
-        if (!NotificationImage.IsAllowedType(image.ContentType) || string.IsNullOrWhiteSpace(image.Name)) return ImageFileRead.Gone;
+        if (!NotificationImage.IsAllowedType(image.ContentType) || string.IsNullOrWhiteSpace(image.Name)) return ScreenshotRead.Gone;
 
         try
         {
-            if (!string.Equals(LocalPaths.RealPath(image.Path), image.Path, LocalPaths.Comparison)) return ImageFileRead.Gone;
+            if (!string.Equals(LocalPaths.RealPath(image.Path), image.Path, LocalPaths.Comparison)) return ScreenshotRead.Gone;
 
             byte[] bytes;
             string? real;
             var opened = LocalPaths.OpenReal(image.Path, useAsync: true);
-            if (opened is null) return ImageFileRead.Gone;
+            if (opened is null) return ScreenshotRead.Gone;
 
             await using (opened.ConfigureAwait(false))
             {
-                if (opened.Stream.Length is <= 0 or > NotificationImage.MaxBytes) return ImageFileRead.Gone;
+                if (opened.Stream.Length is <= 0 or > NotificationImage.MaxBytes) return ScreenshotRead.Gone;
 
                 bytes = new byte[opened.Stream.Length];
                 await opened.Stream.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
                 real = opened.RealPath();
             }
 
-            return string.Equals(real, image.Path, LocalPaths.Comparison) ? new ImageFileRead(bytes, Busy: false) : ImageFileRead.Gone;
+            return string.Equals(real, image.Path, LocalPaths.Comparison) ? new ScreenshotRead(bytes, Busy: false) : ScreenshotRead.Gone;
         }
         catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException or PathTooLongException
             or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
-            return ImageFileRead.Gone;
+            return ScreenshotRead.Gone;
         }
         catch (IOException)
         {
-            return ImageFileRead.BusyNow;
+            return ScreenshotRead.BusyNow;
         }
     }
-}
-
-/// <summary>What reading a screenshot off disk gave: its bytes; or none, and whether that may
-/// pass (<see cref="Busy"/>) or the file is gone for good.</summary>
-/// <param name="Bytes">The file's bytes, or null.</param>
-/// <param name="Busy">Whether the file is there but could not be read now — another program
-/// holds it open.</param>
-internal readonly record struct ImageFileRead(byte[]? Bytes, bool Busy)
-{
-    /// <summary>No bytes, for good.</summary>
-    internal static ImageFileRead Gone => new(null, Busy: false);
-
-    /// <summary>No bytes now; a later read may get them.</summary>
-    internal static ImageFileRead BusyNow => new(null, Busy: true);
 }

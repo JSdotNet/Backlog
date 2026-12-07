@@ -4,11 +4,11 @@ using Backlog.Modules.Notifications.DomainModels;
 namespace Backlog.Modules.Notifications.Services;
 
 /// <summary>
-/// The owner instance's <see cref="INotificationReplication"/>: the stored notifications, read
+/// The owner instance's <see cref="INotificationSnapshots"/>: the stored notifications, read
 /// through the repository and handed out as snapshots, so the sync exchange never sees the
 /// aggregate and never writes one.
 /// </summary>
-internal sealed class NotificationReplication(INotificationRepository repository) : INotificationReplication
+internal sealed class NotificationSnapshots(INotificationRepository repository) : INotificationSnapshots
 {
     public async Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
         [.. (await repository.ListOpenAsync(cancellationToken).ConfigureAwait(false)).Select(Snapshot)];

@@ -16,6 +16,20 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
+  <!-- Wire/Fixtures: the notification documents recorded before the envelope moved to Sync's
+       published language (local ADR 0078), linked from Sync's suite where they were recorded, so
+       Sync/ proves the Notifications mapping writes them unchanged. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <None Include="..\Backlog.Modules.Sync.Adapters.UnitTests\Wire\Fixtures\notification-*.json" Link="Wire\Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The proof kit (local ADR 0079 §4): the Notifications rule this project's Sync/ declares is
+         proved in Rules/, and the coverage gate fails a rule of the adapters without a proof. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Backlog.Infrastructure.Mcp" />
     <Using Include="Backlog.Modules.Notifications.Adapters.Mcp" />

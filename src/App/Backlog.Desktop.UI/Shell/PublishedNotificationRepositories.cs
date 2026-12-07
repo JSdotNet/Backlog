@@ -1,4 +1,3 @@
-using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks;

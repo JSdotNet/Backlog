@@ -49,8 +49,15 @@
     session is the Sessions context's: its adapters answer ISessionReplication —
     which sessions go, the record each goes as, where the pulled records are kept —
     and contribute the replicated sources; the loop answers ISessionSyncTrigger and
-    IPairedDevice, over which those adapters republish and tell this machine's own
-    records apart.
+    IThisDevice, over which those adapters republish and tell this machine's own
+    records apart. A notification is the Notifications context's: its adapters answer
+    INotificationReplication — which are open, what each is pushed as, its screenshots
+    and their bytes, the repository it is about, whether a reply's owner may act on it
+    and whether a reply is the answer — while the exchange keeps the transport, the
+    device check, the uploads and the tracking. A pairing this desktop's code opened is
+    Sync's; what it asks and closes goes through IPairingNotices, which the same
+    adapters answer, and their answer handler and probe ask back through IPairings.
+    So this project references no module but Sync (local ADR 0078 §4).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sync.Adapters</RootNamespace>
@@ -64,16 +71,6 @@
          Taken as optional, like the roadmap's, so the merge and the session route by
          kind; Repositories' adapters answer the port on the desktop. -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
-    <!-- The Notifications module's published surface (local ADR 0039): the notification
-         exchange reads the owner's notifications through INotificationReplication and hands
-         each reply to INotificationReplies, the owner's one gate, so the first valid reply
-         wins. Published surface only, resolved per cycle, so a head without the module
-         composes unchanged. -->
-    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- Notifications' published surface, for PairingSubjects: a pairing code this
-         device issues is a subject a notification can be about, and the pairing client
-         that issues it is here, so this is where the pairing's end reaches
-         INotifications (.devbook/domain/notifications/context.md). Never the module. -->
   </ItemGroup>
 
   <ItemGroup>

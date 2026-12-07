@@ -4,6 +4,7 @@ using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 
 namespace Backlog.Mobile.UI.Notifications;
 
@@ -106,7 +107,7 @@ public static class NotificationStandings
     /// or null once it has left.
     /// </summary>
     public static (NotificationStanding Standing, string? Verdict) Of(
-        NotificationPayload payload,
+        NotificationPayload<NotificationSnapshot> payload,
         Guid? deviceId,
         IReadOnlyList<NotificationReplyPost> mine,
         Func<Guid, OutboxEntry?> queued)

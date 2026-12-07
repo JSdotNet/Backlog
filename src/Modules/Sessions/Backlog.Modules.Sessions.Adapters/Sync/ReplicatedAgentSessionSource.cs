@@ -49,7 +49,7 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
     private readonly TimeProvider _time;
     private readonly OwnEnvironment _own;
 
-    /// <param name="pairedDevice">Which machine id the service gave this device, so
+    /// <param name="thisDevice">Which machine id the service gave this device, so
     /// its own records can be told apart. Optional: a head that composed no
     /// credential store stamps every record with the id it carries.</param>
     /// <param name="identity">The id the local readers stamp this machine's sessions
@@ -58,7 +58,7 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
         IReplicatedSessionStore store,
         IAppFeatureSettings features,
         TimeProvider time,
-        IPairedDevice? pairedDevice = null,
+        IThisDevice? thisDevice = null,
         IDeviceIdentitySource? identity = null)
     {
         ArgumentNullException.ThrowIfNull(store);
@@ -68,7 +68,7 @@ public sealed class ReplicatedAgentSessionSource : IAgentSessionSource
         _store = store;
         _features = features;
         _time = time;
-        _own = new OwnEnvironment(pairedDevice, identity);
+        _own = new OwnEnvironment(thisDevice, identity);
     }
 
     /// <summary>

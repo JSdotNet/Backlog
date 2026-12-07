@@ -332,7 +332,7 @@ public class SyncClientRegistrationTests
         features.SetEnabled(SyncFeatures.Sync, enabled: true);
         Assert.True(trigger.RepublishAll());
 
-        Assert.Null(provider.GetRequiredService<IPairedDevice>().DeviceId);
+        Assert.Null(provider.GetRequiredService<IThisDevice>().DeviceId);
     }
 
     /// <summary>

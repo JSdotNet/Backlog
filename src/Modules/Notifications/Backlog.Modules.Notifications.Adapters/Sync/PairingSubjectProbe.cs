@@ -1,11 +1,13 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
-/// The Sync context's answer to the startup probe (<see cref="INotificationSubjectProbe"/>):
-/// a pairing is ended only when this process saw it end (<see cref="PairingSubjects.HasEnded"/>).
+/// The answer to the startup probe (<see cref="INotificationSubjectProbe"/>) about the Sync
+/// context's pairings: a pairing is ended only when this process saw it end
+/// (<see cref="IPairings.HasEnded"/>), which Sync answers (local ADR 0078, Q2).
 /// <para>
 /// A pairing from an earlier run is unknown here, and is answered live: the only
 /// notification about a pairing is the question about the device that redeemed its code,
@@ -15,9 +17,9 @@ namespace Backlog.Modules.Sync.Adapters;
 /// key.
 /// </para>
 /// </summary>
-public sealed class PairingSubjectProbe(PairingSubjects pairings) : INotificationSubjectProbe
+public sealed class PairingSubjectProbe(IPairings pairings) : INotificationSubjectProbe
 {
-    private readonly PairingSubjects _pairings = pairings ?? throw new ArgumentNullException(nameof(pairings));
+    private readonly IPairings _pairings = pairings ?? throw new ArgumentNullException(nameof(pairings));
 
     public string Context => SyncNotificationSubjects.Context;
 

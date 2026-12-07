@@ -1,13 +1,14 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Abstractions.Services;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
 /// The question the Sync context asks on the desktop whose pairing code a device redeemed:
 /// "Pair &lt;device name&gt;?", Allow or Refuse, answered on that desktop only
 /// (<c>answerOn: owner</c>), about the pairing. Built in one place so the draft
-/// <see cref="PairingSubjects"/> publishes and the answer <see cref="PairingAnswers"/> reads
+/// <see cref="PairingNotices"/> publishes and the answer <see cref="PairingAnswers"/> reads
 /// agree on every name.
 /// </summary>
 internal static class PairingQuestion
@@ -60,8 +61,8 @@ internal static class PairingQuestion
     /// <param name="pairingId">The pairing the refusal answered.</param>
     /// <param name="deviceId">The device that stays paired.</param>
     /// <param name="deviceName">Its name, or null when nothing here knows it.</param>
-    /// <param name="code">The step-up's code: <see cref="DeviceStepUp.DeclinedCode"/>,
-    /// <see cref="DeviceStepUp.ExpiredCode"/> or <see cref="DeviceStepUp.UnavailableCode"/>. Any
+    /// <param name="code">The step-up's code: <see cref="PairingRefusal.DeclinedCode"/>,
+    /// <see cref="PairingRefusal.ExpiredCode"/> or <see cref="PairingRefusal.UnavailableCode"/>. Any
     /// other is worded as cancelled.</param>
     /// <param name="reason">The step-up's own sentence: why nothing was sent.</param>
     internal static NotificationDraft NotRefused(Guid pairingId, Guid deviceId, string? deviceName, string code, string reason)
@@ -96,9 +97,9 @@ internal static class PairingQuestion
 
     private static string NotRefusedSummary(string code) => code switch
     {
-        DeviceStepUp.UnavailableCode =>
+        PairingRefusal.UnavailableCode =>
             "Windows Hello is not set up on this PC, so it is still paired. Set up Windows Hello, then Revoke it in Settings → Devices.",
-        DeviceStepUp.ExpiredCode =>
+        PairingRefusal.ExpiredCode =>
             "Windows Hello was not confirmed in time, so it is still paired. Refuse it again: Revoke it in Settings → Devices.",
         _ =>
             "Windows Hello was cancelled, so it is still paired. Refuse it again: Revoke it in Settings → Devices.",
@@ -106,10 +107,10 @@ internal static class PairingQuestion
 
     private static string NotRefusedNextStep(string code) => code switch
     {
-        DeviceStepUp.UnavailableCode =>
+        PairingRefusal.UnavailableCode =>
             "Revoke asks for Windows Hello too, so it fails the same way until Windows Hello is set up. Set it up first, in Windows Settings → Accounts → Sign-in options; then "
             + RevokeOnItsRow,
-        DeviceStepUp.ExpiredCode =>
+        PairingRefusal.ExpiredCode =>
             "A Windows Hello prompt still on screen from this refusal has no effect now: confirming it revokes nothing, so close it. To refuse the device, "
             + RevokeOnItsRow,
         _ => "To refuse it again, " + RevokeOnItsRow,

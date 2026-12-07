@@ -1,4 +1,5 @@
-using Backlog.Modules.Sync.Adapters.Notifications;
+using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Mobile.UI.Notifications;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Modules.Notifications.Abstractions;
@@ -25,7 +26,7 @@ public sealed class NotificationStandingTests
         IReadOnlyList<NotificationReplyPost>? mine = null,
         IReadOnlyList<NotificationReplyRejection>? rejected = null,
         Func<Guid, OutboxEntry?>? queued = null) =>
-        NotificationStandings.Of(new NotificationPayload(notification, rejected ?? [], "WORKSTATION-01"), Phone, mine ?? [], queued ?? (_ => null));
+        NotificationStandings.Of(new NotificationPayload<NotificationSnapshot>(notification, rejected ?? [], "WORKSTATION-01"), Phone, mine ?? [], queued ?? (_ => null));
 
     private static OutboxEntry Queued(NotificationReplyPost reply, bool refused = false) =>
         new(reply.Id, ReplyOutboxKind.Token, ReplyOutboxKind.Write(reply), 0, refused ? "A reply picks at most 6 choices." : null, reply.RepliedAt, refused);

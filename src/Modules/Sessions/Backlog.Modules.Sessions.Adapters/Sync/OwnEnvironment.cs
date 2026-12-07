@@ -15,12 +15,12 @@ namespace Backlog.Modules.Sessions.Adapters.Sync;
 /// onto the other, and leaves every other machine's id exactly as it arrived.
 /// </para>
 /// </summary>
-internal sealed class OwnEnvironment(IPairedDevice? pairedDevice, IDeviceIdentitySource? identity)
+internal sealed class OwnEnvironment(IThisDevice? thisDevice, IDeviceIdentitySource? identity)
 {
     /// <summary>The local identity for a record of this machine's, or null to keep
     /// the record's own machine id.</summary>
     public string? EnvironmentFor(SessionRecordEntry entry) =>
-        identity is not null && pairedDevice?.DeviceId is { } me && entry.MachineId == me
+        identity is not null && thisDevice?.DeviceId is { } me && entry.MachineId == me
             ? identity.Current.Id.ToString()
             : null;
 }
