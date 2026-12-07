@@ -47,8 +47,8 @@
             </ButtonGroup>
             @if (_autonomy is not null)
             {
-                <AppButton BaseClass="@("factory-autonomy-button" + (_selection.Kind == SelectionKind.Autonomy ? " factory-autonomy-button--open" : string.Empty))"
-                           aria-expanded="@(_selection.Kind == SelectionKind.Autonomy ? "true" : "false")"
+                <AppButton BaseClass="@("factory-autonomy-button" + (AutonomyOpen ? " factory-autonomy-button--open" : string.Empty))"
+                           aria-expanded="@(AutonomyOpen ? "true" : "false")"
                            aria-controls="factory-panel"
                            OnClick="@OpenAutonomy"
                            TestId="factory-autonomy">
@@ -91,8 +91,11 @@
             <Alert Message="@_failure" TestId="factory-save-failed" />
         }
 
-        <div class="factory-pane__body">
-            <main class="factory-pane__main">
+        @* The panel collapses to a rail at the body's right edge so the map has the full width
+           (local ADR 0079 §2). Collapsed, the aside stays in the DOM, hidden, so every
+           aria-controls naming it still resolves. *@
+        <div class="@("factory-pane__body" + (_panelCollapsed ? " factory-pane__body--panel-collapsed" : string.Empty))">
+            <main class="@("factory-pane__main" + (_panelCollapsed ? " factory-pane__main--full" : string.Empty))">
                 @if (_view == MapView)
                 {
                     @MapContent
@@ -103,9 +106,32 @@
                 }
                 @FiguresContent
             </main>
-            <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" data-testid="factory-panel">
+            <aside class="factory-panel" id="factory-panel" aria-label="Settings of the selection" hidden="@_panelCollapsed" data-testid="factory-panel">
+                <AppButton @ref="_collapseButton"
+                           Variant="ButtonVariant.Ghost"
+                           CssClass="factory-panel__collapse"
+                           aria-expanded="true"
+                           aria-controls="factory-panel"
+                           OnClick="@CollapsePanel"
+                           TestId="factory-panel-collapse">
+                    Hide settings panel
+                </AppButton>
                 @PanelContent
             </aside>
+            @if (_panelCollapsed)
+            {
+                <AppButton @ref="_expandRail"
+                           BaseClass="factory-panel-rail"
+                           Variant="ButtonVariant.None"
+                           aria-label="Show settings panel"
+                           title="Show settings panel"
+                           aria-expanded="false"
+                           aria-controls="factory-panel"
+                           OnClick="@ExpandPanelFromRail"
+                           TestId="factory-panel-expand">
+                    <ChevronUpIcon CssClass="factory-panel-rail__glyph" />
+                </AppButton>
+            }
         </div>
     }
 </div>
@@ -137,6 +163,23 @@
     private string? _failure;
     private string _view = MapView;
     private Selection _selection = new(SelectionKind.Route, null, null);
+
+    // The settings panel collapsed to its rail (local ADR 0079 §2): remembered by the host when
+    // it keeps view preferences, held here for as long as the tab is shown when it does not.
+    private IFactoryViewPreferences? _viewPreferences;
+    private bool _panelCollapsed;
+    private AppButton? _collapseButton;
+    private AppButton? _expandRail;
+    private PanelFocus _panelFocus;
+
+    /// <summary>Which control takes the focus once the render that collapsed or expanded the
+    /// panel is done: the one pressed is hidden or gone by then.</summary>
+    private enum PanelFocus
+    {
+        None,
+        Rail,
+        Collapse,
+    }
     private string _gateChoice = FactoryGates.Approval;
     private string? _gridLane;
     private readonly Dictionary<string, string> _fieldErrors = new(StringComparer.Ordinal);
@@ -187,6 +230,22 @@
         Autonomy = Services.GetService<IFactoryAutonomy>();
         LevelChanges = Services.GetService<IAutonomyLevelChanges>();
         _wiring = Services.GetService<FactorySurfaceWiring>();
+        _viewPreferences = Services.GetService<IFactoryViewPreferences>();
+        _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The rail exists only after the render that collapsed the panel, so its reference is
+        // read here rather than when the collapse was pressed.
+        var target = _panelFocus switch
+        {
+            PanelFocus.Rail => _expandRail,
+            PanelFocus.Collapse => _collapseButton,
+            _ => null,
+        };
+        _panelFocus = PanelFocus.None;
+        if (target is not null) await target.FocusAsync();
     }
 
     protected override async Task OnParametersSetAsync()
@@ -421,16 +480,52 @@
 
     // ---------------------------------------------------------- selection
 
-    private void SelectStep(string laneId, string stepId) => _selection = new(SelectionKind.Step, laneId, stepId);
+    /// <summary>A selection the person made: shown in the panel, which opens if it was collapsed.
+    /// The tab's own first selection on opening a repository is set directly instead, so a
+    /// collapsed panel stays collapsed.</summary>
+    private void Select(Selection selection)
+    {
+        _selection = selection;
+        ExpandPanel();
+    }
 
-    private void SelectLane(string laneId) => _selection = new(SelectionKind.Lane, laneId, null);
+    private void SelectStep(string laneId, string stepId) => Select(new(SelectionKind.Step, laneId, stepId));
 
-    private void SelectRoute() => _selection = new(SelectionKind.Route, null, null);
+    private void SelectLane(string laneId) => Select(new(SelectionKind.Lane, laneId, null));
+
+    private void SelectRoute() => Select(new(SelectionKind.Route, null, null));
 
     private void StartAdding(string laneId, string afterStepId)
     {
-        _selection = new(SelectionKind.Add, laneId, afterStepId);
+        Select(new(SelectionKind.Add, laneId, afterStepId));
         _gateChoice = FactoryGates.Approval;
+    }
+
+    // ------------------------------------------------------------- panel
+
+    /// <summary>The Autonomy button's panel is open only while Autonomy is selected and the
+    /// panel is not collapsed to its rail.</summary>
+    private bool AutonomyOpen => _selection.Kind == SelectionKind.Autonomy && !_panelCollapsed;
+
+    private void CollapsePanel()
+    {
+        if (_panelCollapsed) return;
+        _panelCollapsed = true;
+        _viewPreferences?.SetPanelCollapsed(true);
+        _panelFocus = PanelFocus.Rail;
+    }
+
+    private void ExpandPanelFromRail()
+    {
+        ExpandPanel();
+        _panelFocus = PanelFocus.Collapse;
+    }
+
+    private void ExpandPanel()
+    {
+        if (!_panelCollapsed) return;
+        _panelCollapsed = false;
+        _viewPreferences?.SetPanelCollapsed(false);
     }
 
     private bool IsSelected(string laneId, string stepId) =>
@@ -550,7 +645,7 @@
     {
         if (_map is null || _selection is not { Kind: SelectionKind.Add, LaneId: { } laneId, StepId: { } afterId }) return;
         var (configuration, id) = _map.InsertGate(laneId, afterId, _gateChoice);
-        _selection = new(SelectionKind.Step, laneId, id);
+        Select(new(SelectionKind.Step, laneId, id));
         await ApplyNowAsync(configuration);
     }
 
@@ -558,7 +653,7 @@
     {
         if (_map is null) return;
         var configuration = _map.RemoveStep(lane.Id, step.Id);
-        _selection = new(SelectionKind.Lane, lane.Id, null);
+        Select(new(SelectionKind.Lane, lane.Id, null));
         await ApplyNowAsync(configuration);
     }
 
@@ -566,7 +661,7 @@
     {
         if (_map is null) return;
         var (configuration, id) = _map.AddLane();
-        _selection = new(SelectionKind.Lane, id, null);
+        Select(new(SelectionKind.Lane, id, null));
         await ApplyNowAsync(configuration);
     }
 
@@ -848,7 +943,7 @@
             <AppButton BaseClass="factory-card__pick"
                        aria-pressed="@(selected ? "true" : "false")"
                        aria-label="@($"{step.Name}, ship flow")"
-                       OnClick="@(() => _selection = new(SelectionKind.Ship, null, step.Id))"
+                       OnClick="@(() => Select(new(SelectionKind.Ship, null, step.Id)))"
                        TestId="@($"factory-ship-pick-{step.Id}")">
                 <span class="factory-card__who">@step.Who</span>
                 <strong class="factory-card__name">@step.Name</strong>
@@ -1147,7 +1242,7 @@
 
     private void OpenAutonomy()
     {
-        _selection = new(SelectionKind.Autonomy, null, null);
+        Select(new(SelectionKind.Autonomy, null, null));
         _autonomyMessage = null;
     }
 

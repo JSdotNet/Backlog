@@ -75,6 +75,16 @@
     min-width: 0;
 }
 
+/* The panel collapsed to its rail: the map takes the body's whole width but the rail's, and
+   the rail never wraps below it. */
+.factory-pane__body--panel-collapsed {
+    flex-wrap: nowrap;
+}
+
+.factory-pane__main--full {
+    flex: 1 1 0;
+}
+
 /* --- The map ---------------------------------------------------------------- */
 
 .factory-map {
@@ -437,6 +447,46 @@
     padding: var(--spacing-md);
     border-left: var(--border-width) solid var(--color-border);
     background: var(--color-background-alt);
+}
+
+.factory-panel[hidden] {
+    display: none;
+}
+
+.factory-panel__collapse {
+    display: flex;
+    margin: 0 0 var(--spacing-sm) auto;
+}
+
+/* The rail that reopens the panel: a full-height strip at the body's right edge, edged like
+   the panel, its chevron turned to point where the panel opens from. */
+.factory-panel-rail {
+    /* 2.75rem: the 44 px minimum target width (design/accessibility). */
+    flex: 0 0 2.75rem;
+    align-self: stretch;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: var(--spacing-sm) 0;
+    border: 0;
+    border-left: var(--border-width) solid var(--color-border);
+    color: var(--color-text-secondary);
+    background: var(--color-background-alt);
+    cursor: pointer;
+}
+
+.factory-panel-rail:hover {
+    color: var(--color-text-primary);
+}
+
+.factory-panel-rail:focus-visible {
+    /* BaseClass replaces .btn, and with it the library's focus ring: drawn again here. */
+    outline: var(--border-width-2) solid var(--color-border-focus);
+    outline-offset: 2px;
+}
+
+.factory-panel-rail__glyph {
+    transform: rotate(-90deg);
 }
 
 .factory-panel__section {

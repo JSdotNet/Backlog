@@ -530,6 +530,10 @@ public static partial class DesktopCompositionRegistration
         // and Show events — in the same per-device file, under the names they always had.
         services.AddSingleton<ICalendarViewPreferences>(sp =>
             new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
+        // The Factory tab's settings panel, collapsed or not (local ADR 0079 §2), in the same
+        // per-device file.
+        services.AddSingleton<IFactoryViewPreferences>(sp =>
+            new ShellFactoryViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
         // The notification centre's Group by and filters, per device in the same file.
         services.AddSingleton<INotificationCentrePreferences>(sp =>
             new ShellNotificationCentrePreferences(sp.GetRequiredService<ShellNavigationStore>()));
