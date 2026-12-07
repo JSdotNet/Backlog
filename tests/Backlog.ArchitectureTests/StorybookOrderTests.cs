@@ -93,6 +93,7 @@ public class StorybookOrderTests
         ("selection-bar", "TaskActionGroup", "The slot demo is the composition the backlog arrived at; Task list is its chapter."),
         ("data-table", "ProviderMark", "A cell is a template the caller fills, and the examples fill theirs from Integrations; the table is a content item by kind."),
         ("data-table", "IntegrationStateChip", "A cell is a template the caller fills, and the examples fill theirs from Integrations; the table is a content item by kind."),
+        ("devbook/brain-books", "MetricMeter", "A series' progress is a share of a known whole, the meter's shape; Metrics sits after every surface."),
         ("markdown/references", "MetadataView", "The page is about the inline, and a record is the other place a reference appears; Devbook is the record's chapter.")
     ];
 

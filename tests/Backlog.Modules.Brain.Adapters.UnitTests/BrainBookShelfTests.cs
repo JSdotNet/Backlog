@@ -144,4 +144,133 @@ public sealed class BrainBookShelfTests : IDisposable
             "# Leviathan Wakes\n\n```meta\ntype: book\nauthor: James S. A. Corey\nseries: The Expanse\nseries-index: 1\nstatus: wishlist\nread:\nrating:\n```\n",
             Read("resources/books/leviathan-wakes.md"));
     }
+
+    private void WriteBytes(string relativePath, byte[] bytes)
+    {
+        var path = _temp.Combine(relativePath.Split('/'));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, bytes);
+    }
+
+    [Fact]
+    public async Task A_cover_beside_the_note_is_read_as_a_data_uri()
+    {
+        Write("resources/books/dune.md", Dune.Replace("rating: 4\n", "rating: 4\ncover: covers/dune.png\n", StringComparison.Ordinal));
+        WriteBytes("resources/books/covers/dune.png", [0x89, 0x50, 0x4E, 0x47]);
+        WriteBytes("attachments/dune.jpg", [1, 2, 3]);
+        var shelf = Shelf();
+
+        var book = Assert.Single(await shelf.ReadAsync(Ct));
+        Assert.Equal("covers/dune.png", book.Cover);
+
+        Assert.Equal("data:image/png;base64,iVBORw==", await shelf.ReadCoverAsync(book.Path, book.Cover!, Ct));
+        Assert.Equal("data:image/jpeg;base64,AQID", await shelf.ReadCoverAsync(book.Path, "../../attachments/dune.jpg", Ct));
+    }
+
+    [Fact]
+    public async Task An_http_cover_is_handed_on_unchanged()
+    {
+        Assert.Equal(
+            "https://covers.example.org/dune.jpg",
+            await Shelf().ReadCoverAsync("resources/books/dune.md", "https://covers.example.org/dune.jpg", Ct));
+    }
+
+    [Fact]
+    public async Task A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused()
+    {
+        Write("resources/books/dune.md", Dune);
+        WriteBytes("resources/books/notes.txt", [1, 2, 3]);
+        WriteBytes("resources/books/big.png", new byte[BrainBookShelf.MaxCoverBytes + 1]);
+        var outside = Path.Combine(Path.GetDirectoryName(_temp.Path)!, "outside-" + Guid.NewGuid().ToString("N") + ".png");
+        File.WriteAllBytes(outside, [1, 2, 3]);
+        var shelf = Shelf();
+
+        try
+        {
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "../../../" + Path.GetFileName(outside), Ct));
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", outside, Ct));
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "missing.png", Ct));
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "big.png", Ct));
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "notes.txt", Ct));
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "file:///C:/dune.png", Ct));
+            Assert.Null(await new BrainBookShelf(new BrainFolderSource(() => null)).ReadCoverAsync("resources/books/dune.md", "covers/dune.png", Ct));
+        }
+        finally
+        {
+            File.Delete(outside);
+        }
+    }
+
+    [Fact]
+    public async Task A_cover_path_the_file_system_cannot_take_is_refused_not_thrown()
+    {
+        Write("resources/books/dune.md", Dune);
+        var shelf = Shelf();
+
+        Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "cov" + (char)0 + "er.png", Ct));
+        Assert.Null(await shelf.ReadCoverAsync("resources/books/du\0ne.md", "cover.png", Ct));
+        Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "covers/<>|.png", Ct));
+    }
+
+    [Fact]
+    public async Task A_cover_is_read_again_only_when_its_file_changed()
+    {
+        Write("resources/books/dune.md", Dune);
+        WriteBytes("resources/books/dune.png", [1, 2, 3]);
+        var shelf = Shelf();
+
+        Assert.Equal("data:image/png;base64,AQID", await shelf.ReadCoverAsync("resources/books/dune.md", "dune.png", Ct));
+
+        var path = _temp.Combine("resources", "books", "dune.png");
+        File.WriteAllBytes(path, [4, 5, 6, 7]);
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(1));
+
+        Assert.Equal("data:image/png;base64,BAUGBw==", await shelf.ReadCoverAsync("resources/books/dune.md", "dune.png", Ct));
+    }
+
+    [Fact]
+    public async Task A_cover_behind_a_link_is_not_followed()
+    {
+        Write("resources/books/dune.md", Dune);
+        var outside = Path.Combine(Path.GetDirectoryName(_temp.Path)!, "outside-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(outside);
+        File.WriteAllBytes(Path.Combine(outside, "dune.png"), [1, 2, 3]);
+        WriteBytes("resources/books/real.png", [1, 2, 3]);
+
+        try
+        {
+            try
+            {
+                Directory.CreateSymbolicLink(_temp.Combine("resources", "books", "linked"), outside);
+                File.CreateSymbolicLink(_temp.Combine("resources", "books", "link.png"), _temp.Combine("resources", "books", "real.png"));
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Assert.Skip("This machine does not let the test create a symbolic link: " + exception.Message);
+            }
+
+            var shelf = Shelf();
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "linked/dune.png", Ct));
+            Assert.Null(await shelf.ReadCoverAsync("resources/books/dune.md", "link.png", Ct));
+            Assert.NotNull(await shelf.ReadCoverAsync("resources/books/dune.md", "real.png", Ct));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Covers_past_the_cache_cap_are_still_read_whole()
+    {
+        Write("resources/books/dune.md", Dune);
+        var shelf = Shelf();
+        for (var index = 0; index < 300; index++)
+        {
+            WriteBytes($"resources/books/c{index}.png", [(byte)index]);
+            Assert.Equal($"data:image/png;base64,{Convert.ToBase64String([(byte)index])}", await shelf.ReadCoverAsync("resources/books/dune.md", $"c{index}.png", Ct));
+        }
+
+        Assert.Equal($"data:image/png;base64,{Convert.ToBase64String([0])}", await shelf.ReadCoverAsync("resources/books/dune.md", "c0.png", Ct));
+    }
 }

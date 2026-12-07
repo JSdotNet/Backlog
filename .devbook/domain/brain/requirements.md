@@ -1858,7 +1858,7 @@ related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_is_the_shelf_with_read_first_in_series_order, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_opens_on_up_next_and_read_is_the_table_in_series_order, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
 ```
 
 The system SHALL show the Books tab as a shelf with no chapter tree: Up next, Read and Wishlist with their counts, Up next selected when the tab opens, and on Read and Wishlist a table of title with the note's first line, series and index, author and, on Read, the rating as stars, sorted by series then `series-index` with standalone books last.
@@ -1874,6 +1874,7 @@ The system SHALL show the Books tab as a shelf with no chapter tree: Up next, Re
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.New_in_your_series_holds_the_numbered_books_past_the_last_one_read, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_decimal_index_counts_as_a_number, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.One_book_read_says_its_one_index, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.An_index_that_is_not_plain_digits_is_not_a_number, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_series_is_one_series_whatever_its_case_or_spacing]
 ```
 
 The system SHALL list under Up next's New in your series each wishlist book whose numeric `series-index` is past the highest numeric `series-index` read in its series, saying *You read #a–b · last YYYY-MM* with the lowest and highest index read and the latest month read in that series, and SHALL NOT list a book whose index is not a number.
@@ -1889,6 +1890,7 @@ The system SHALL list under Up next's New in your series each wishlist book whos
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_series_read_only_under_words_continues_with_its_first_wishlist_book, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each]
 ```
 
 The system SHALL list under Up next's Continue a series, for each series with a read book, its lowest-indexed wishlist book that New in your series does not already show, and SHALL show a book in one Up next section at most.
@@ -1904,6 +1906,7 @@ The system SHALL list under Up next's Continue a series, for each series with a 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Not_started_yet_holds_unread_series_and_standalone_wishlist_books, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_not_started_chips_pick_series_standalone_and_authors_i_read, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_with_nothing_under_it_keeps_the_chips_and_lets_go_on_another_list]
 ```
 
 The system SHALL list under Up next's Not started yet, as a grid of covers, the wishlist books in a series with nothing read and the standalone wishlist books, with the chips All, Series, Standalone and By authors I read, which keeps the books by an author with at least one read book.
@@ -1920,6 +1923,7 @@ The system SHALL list under Up next's Not started yet, as a grid of covers, the 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#books]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_and_the_search_narrow_every_up_next_section_and_its_count, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_tab_counts_follow_the_lens_and_the_search_and_never_a_chip, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_stays_under_a_lens_that_leaves_the_section_a_book, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_lets_go_when_the_lens_leaves_the_section_no_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows]
 ```
 
 The system SHALL work out Up next's sections from `status`, `series` and `series-index` alone, and SHALL narrow every section and its count, and Up next's count, by the life lens and the search.
@@ -1934,6 +1938,7 @@ The system SHALL work out Up next's sections from `status`, `series` and `series
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Read_shows_covers_in_the_table_order_and_toggles_to_the_table]
 ```
 
 The system SHALL offer Covers and Table on Read and on Wishlist, Table being the shelf's table, and both in the shelf's sort order.
@@ -1949,6 +1954,7 @@ The system SHALL offer Covers and Table on Read and on Wishlist, Table being the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#book]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
 ```
 
 The system SHALL draw a book's `cover` when it is an image path relative to the note that stays inside the Brain, or an http(s) URL, that can be shown, and otherwise a placeholder of its title and author on a colour derived from the title alone, the same title always giving the same colour.
@@ -1964,6 +1970,7 @@ The system SHALL draw a book's `cover` when it is an image path relative to the 
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_selected_book_shows_its_cover_and_series_progress, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Series_progress_counts_every_book_note_in_the_series]
 ```
 
 The system SHALL show, beside the list, the selected book's cover or its placeholder and, for a book in a series, *read N of M*, where N counts the read books and M every book note of that series.
@@ -1978,6 +1985,7 @@ The system SHALL show, beside the list, the selected book's cover or its placeho
 
 ```meta
 type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Mark_as_read_on_up_next_stays_on_up_next_and_the_book_leaves_it]
 ```
 
 The system SHALL keep Up next selected after Mark as read on a book there, the book leaving Up next as it becomes read.
@@ -1994,7 +2002,7 @@ The system SHALL keep Up next selected after Mark as read on a book there, the b
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#books]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_narrows_the_lists_their_counts_and_the_chips_and_follows_the_lens]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_narrows_the_lists_their_counts_and_the_chips_and_follows_the_lens, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_and_the_search_narrow_every_up_next_section_and_its_count]
 ```
 
 The system SHALL, while *Work* or *Personal* is chosen, count and list on the shelf, in every list and Up next section, only the books of that [life](domain.md#life), offer Author and Series chips from those books alone, let go of a chip the lens leaves no book under, and follow the lens when it moves.
@@ -2040,7 +2048,7 @@ The system SHALL write a rating, given only on a read book, a note and Mark as r
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.An_empty_cover_line_the_template_carries_is_kept]
 ```
 
 The system SHALL write Add book's title, author, series, index and Read or Wishlist as a new note `resources/books/<slug>.md` from the Brain's `_templates/book.md`, keeping an empty `cover:` the template carries, or the shipped fields without one, and SHALL never overwrite a file.
