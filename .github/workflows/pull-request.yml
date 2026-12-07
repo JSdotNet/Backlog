@@ -335,7 +335,7 @@ jobs:
             return
           }
 
-          $severity = @{ PROVEN = 0; VACUOUS = 1; MISWIRED = 2; INCONCLUSIVE = 3; BROKEN = 4 }
+          $severity = @{ PROVEN = 0; INCONCLUSIVE = 1; MISWIRED = 2; VACUOUS = 3; BROKEN = 4 }
           $out = New-Item rule-proofs -ItemType Directory -Force
           $rules = @{}
           $projects = foreach ($file in $files) {
