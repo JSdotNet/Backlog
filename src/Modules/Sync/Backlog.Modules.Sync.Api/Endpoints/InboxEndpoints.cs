@@ -27,7 +27,7 @@ internal static class InboxEndpoints
     /// The capture's person travels as the one <c>@name</c> tag on its document
     /// (<c>.devbook/domain/inbox/domain.invariants.md</c>, local ADR 0079): the handler writes it
     /// there, and this edge refuses every sent tag that reads as a person, so the desktop's
-    /// <c>TaskFeedMerge.ToCapture</c> reads the one sigil it finds as the person. A refusal is
+    /// <c>NoteReplication.ToCapture</c> reads the one sigil it finds as the person. A refusal is
     /// answered with <see cref="SyncErrorCodes.CaptureInvalid"/>, the code the phone and the
     /// extension already read.
     /// </summary>
