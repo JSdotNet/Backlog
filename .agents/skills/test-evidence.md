@@ -30,11 +30,14 @@ node tools/devbook/evidence-run.mjs --trx .wip/evidence/tests --out .wip/evidenc
 It reads every chapter's `tests` links from `build.mjs --print`, matches each `dotnet` selector
 against each TRX result — equal to its fully qualified name, or a namespace or class prefix of it
 followed by a dot — copies the TRX files to `tests/` and writes the items into the run's
-`manifest.json`. The links no result answered are printed, one per line.
+`manifest.json`, one item per chapter, TRX file and outcome — a failure is never folded into a
+pass. The links no result answered are printed, one per line; the level each claim is proved at
+is its link's, which the trace reads from the chapter.
 
 ## Return
 
-One manifest item per matched result, paths relative to the worktree root:
+One manifest item per chapter, TRX file and outcome its matched results give, paths relative to
+the run folder:
 
 | Field | Value |
 | --- | --- |
@@ -43,6 +46,7 @@ One manifest item per matched result, paths relative to the worktree root:
 | `path` | the TRX file the result is in |
 | `outcome` | TRX `Passed` → `passed`, `Failed` or `Error` → `failed`, `NotExecuted` → `skipped` |
 
-Beside the items, say per claim the level its link names. Then list every `tests` link no
+Beside the items, say per claim the level its link names — the chapter's `tests` entry, which the
+trace reads too. Then list every `tests` link no
 result answered — a link to a test that did not run or does not exist — one line each. Never
 write a chapter, and never drop a failed result.

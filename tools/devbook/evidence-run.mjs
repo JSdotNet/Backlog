@@ -18,7 +18,7 @@
 // Everything under `.devbook/_tools/` is the devbook plugin's and refreshed by
 // `devbook:update`, so this recipe lives here, as check-metadata.mjs does.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -147,6 +147,22 @@ async function filesUnder(folder, keep) {
   return found.sort();
 }
 
+/**
+ * The graph `build.mjs --print` writes. It exits non-zero when the devbook has an
+ * error, yet still prints the whole graph: a broken reference on the default
+ * branch must not stop the evidence from landing, so its output is read anyway
+ * and its problems are passed through.
+ */
+function printGraph(root) {
+  const run = spawnSync(process.execPath, ['.devbook/_tools/devbook-meta/build.mjs', '--print'], { cwd: root, maxBuffer: 1 << 30, encoding: 'utf8' });
+  if (run.status !== 0) process.stderr.write(run.stderr ?? '');
+  try {
+    return JSON.parse(run.stdout);
+  } catch {
+    throw new Error(`build.mjs --print wrote no graph (exit ${run.status}): ${(run.stderr ?? '').trim().split('\n').slice(-3).join(' ')}`);
+  }
+}
+
 function option(args, name) {
   const at = args.indexOf(name);
   return at >= 0 ? args[at + 1] : undefined;
@@ -175,9 +191,7 @@ async function main(args) {
   }
 
   // Without --trx no test ran, so no link went unanswered: only the pictures are indexed.
-  const { items, unanswered } = trxFolder
-    ? mapResults(dotnetLinks(JSON.parse(execFileSync(process.execPath, ['.devbook/_tools/devbook-meta/build.mjs', '--print'], { cwd: root, maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8'))), files)
-    : { items: [], unanswered: [] };
+  const { items, unanswered } = trxFolder ? mapResults(dotnetLinks(printGraph(root)), files) : { items: [], unanswered: [] };
 
   const captureFolder = option(args, '--capture');
   if (captureFolder) {

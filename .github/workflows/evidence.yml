@@ -7,7 +7,8 @@ name: evidence
 # run lands on the orphan branch evidence/main with its manifest and the trace
 # table devbook's check writes beside it; a flag that blocks at
 # policy["testing.level"] fails the job after the push, so the evidence still
-# lands.
+# lands. At level 1 every flag is a warning: a red suite is nightly-tests.yml's
+# to fail, and a failed or skipped test blocks here from level 2.
 
 on:
   schedule:
@@ -19,8 +20,10 @@ on:
 permissions:
   contents: write
 
+# One nightly at a time; each closed pull request's cleanup runs on its own, so
+# a batch of merges never cancels a pending one.
 concurrency:
-  group: evidence-${{ github.event_name }}
+  group: evidence-${{ github.event_name == 'pull_request' && github.run_id || 'nightly' }}
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +59,7 @@ jobs:
         run: dotnet build Backlog.WithoutAppHeads.slnf --no-restore --configuration Release
 
       # A failing test is evidence, not a reason to publish nothing: the trace
-      # flags it and the check fails the job after the push.
+      # flags it, and from testing level 2 the check fails the job after the push.
       - name: Produce the evidence
         shell: bash
         run: |
@@ -87,6 +90,7 @@ jobs:
     name: Delete the pull request's evidence branch
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Delete the pull request's evidence branch
         env:
