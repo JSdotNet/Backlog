@@ -10,7 +10,7 @@
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { behaviourIssues, domainFileName, scenarioCount, parseDocument, typeIssues, validateDocument } from "./metadata.mjs";
+import { behaviourIssues, proofIssues, domainFileName, scenarioCount, parseDocument, typeIssues, validateDocument } from "./metadata.mjs";
 import { buildGraph } from "./graph.mjs";
 
 let failed = 0;
@@ -131,6 +131,13 @@ const coverage = [
         warnings: 0,
     },
     {
+        name: "a requirement proved seam is clean — a use case at its public surface",
+        type: "requirement",
+        meta: { tests: "seam:dotnet:A.B" },
+        scenarios: 1,
+        warnings: 0,
+    },
+    {
         name: "a requirement proved integration is clean — a policy no user triggers",
         type: "requirement",
         meta: { tests: "integration:dotnet:A.B" },
@@ -180,11 +187,11 @@ const coverage = [
         warnings: 0,
     },
     {
-        name: "no tests at all is not a coverage claim, so nothing is reported",
+        name: "no tests at all names no proof, which warns at the default testing level",
         type: "invariant",
         meta: {},
         scenarios: 1,
-        warnings: 0,
+        warnings: 1,
     },
     {
         name: "a requirement with no scenario warns",
@@ -224,7 +231,7 @@ const coverage = [
 ];
 
 for (const c of coverage) {
-    const issues = behaviourIssues(c.type, c.meta, c.scenarios);
+    const issues = [...behaviourIssues(c.type, c.meta, c.scenarios), ...proofIssues("domain", c.type, c.meta.tests)];
     const { errors, warnings } = counts(issues);
     check(
         warnings === c.warnings && errors === 0,
@@ -236,11 +243,12 @@ for (const c of coverage) {
 // A malformed `tests` entry is `testIssues`' error to report, not a coverage
 // claim this check should read a level out of.
 check(
-    counts(behaviourIssues("invariant", { tests: "OrderTests" }, 1)).warnings === 0,
+    counts(proofIssues("domain", "invariant", "OrderTests")).warnings === 0,
     "a malformed `tests` entry raises no coverage warning of its own"
 );
 
-// ── The warnings reach a real document without becoming errors ─────────────
+// ── The scenario warning reaches a real document without becoming an error ─
+// What the `tests` reach is the graph build's, in proof-level.test.mjs.
 
 const document = `# Requirements
 
@@ -268,8 +276,8 @@ The system SHALL acknowledge every confirmed order.
 const documentIssues = validateDocument(".devbook/domain/ordering/requirements.md", document);
 const behaviour = documentIssues.filter((i) => /`requirement` chapter/.test(i.message));
 check(
-    behaviour.length === 2 && behaviour.every((i) => i.severity === "warning"),
-    "both coverage gaps surface through validateDocument, as warnings",
+    behaviour.length === 1 && behaviour.every((i) => i.severity === "warning"),
+    "the missing scenario surfaces through validateDocument, as a warning",
     JSON.stringify(documentIssues.map((i) => `${i.severity}: ${i.message}`))
 );
 check(

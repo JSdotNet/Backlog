@@ -142,6 +142,53 @@ export function isDebtRecord(relPath, blockLevel, fileMeta) {
     return blockLevel === "file" && normalized.startsWith(DEBT_FOLDER) && normalized.endsWith(".md") && fileMeta?.index !== "root";
 }
 
+// A decision or debt record is `NNNN-<slug>.md`, per devbook-arc42.md: the
+// number is how a record is cited and what orders its folder, and the filename
+// is the one place it lives. Contract 45.
+export const RECORD_FILENAME = /^\d{4}-[^/]+\.md$/;
+const RECORD_MIGRATION = "045-numbered-records";
+
+/**
+ * The folder a decision or debt record sits in, `adr` or `tdr`, or null for any
+ * other file and for a record folder's index.
+ */
+export function recordFolder(relPath, fileMeta) {
+    const normalized = String(relPath).replace(/\\/g, "/");
+    if (!normalized.endsWith(".md") || fileMeta?.index === "root") return null;
+    for (const folder of [DECISION_FOLDER, DEBT_FOLDER]) {
+        if (!normalized.startsWith(folder)) continue;
+        const name = normalized.slice(folder.length);
+        if (name.includes("/") || name.toLowerCase() === "readme.md") return null;
+        return folder === DECISION_FOLDER ? "adr" : "tdr";
+    }
+    return null;
+}
+
+/**
+ * Lint a decision or debt record's filename: `NNNN-<slug>.md`, four digits, and
+ * no `number` field beside it. Both are errors naming the migration that fixes them.
+ */
+export function recordNumberIssues(relPath, fileMeta) {
+    const folder = recordFolder(relPath, fileMeta);
+    if (!folder) return [];
+    const kind = folder === "adr" ? "decision" : "debt";
+    const name = String(relPath).replace(/\\/g, "/").split("/").pop();
+    const issues = [];
+    if (!RECORD_FILENAME.test(name)) {
+        issues.push({
+            severity: "error",
+            message: `is not named \`NNNN-<slug>.md\` — a ${kind} record carries a four-digit number in its filename, unique in \`${folder}/\` and never reused. Run \`${RECORD_MIGRATION}\`, which numbers the set and rewrites every link. See devbook-arc42.md.`,
+        });
+    }
+    if (fileMeta && Object.hasOwn(fileMeta, "number")) {
+        issues.push({
+            severity: "error",
+            message: `carries \`number\` — a ${kind} record's number is its filename alone. Delete the field; \`${RECORD_MIGRATION}\` moves it into the filename. See devbook-arc42.md.`,
+        });
+    }
+    return issues;
+}
+
 /** Whether a `code` entry is a folder written from the repository root: no leading `/`, drive, `.`, `..`, or anchor. */
 export function isRepoFolder(entry) {
     const clean = String(entry ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
@@ -342,12 +389,25 @@ const CHANGE_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // runner verbatim.
 //
 // The level vocabulary is deliberately tiny and about *reach*, not about which
-// tool ran it: a unit test pins a rule inside one unit, an integration test
-// crosses a process or a store, an end-to-end test drives the product the way a
-// user does. That is the distinction a reader of a chapter wants ("is this
-// covered end to end?") and the one a runner cannot supply, since the same
-// runner routinely hosts all three.
-const TEST_LEVELS = ["unit", "integration", "e2e"];
+// tool ran it: a unit test pins a rule inside one unit, a seam test drives a use
+// case or a component through its public surface with its ports faked, an
+// integration test crosses a process or a store, an end-to-end test drives the
+// product the way a user does. That is the distinction a reader of a chapter
+// wants ("is this covered end to end?") and the one a runner cannot supply,
+// since the same runner routinely hosts all four. Ordered by reach.
+const TEST_LEVELS = ["unit", "seam", "integration", "e2e"];
+
+// What proves a quality scenario — a chapter of arc42 chapter 10 — beside the
+// four above: a `count` test pins how many of something one operation costs
+// (queries, calls, allocations), a `bench` test measures how long it takes.
+// Neither is about reach, so neither is a behaviour level, and no other chapter
+// may name one. A quality scenario may still name a behaviour level.
+const QUALITY_TEST_LEVELS = ["count", "bench"];
+
+// The production alert that watches a quality scenario once it ships, by the
+// name the monitoring system gives it. It names something outside the corpus,
+// so it draws no edge. Optional: a scenario no alert watches omits it.
+export const SLO_FIELD = "slo";
 
 // How each known runner turns a selector into an argv.
 //
@@ -392,6 +452,10 @@ const TEST_RUNNERS = {
         selector: "pytest node id",
         argv: (selector) => ["pytest", selector],
     },
+    k6: {
+        selector: "<script path>",
+        argv: (selector) => ["k6", "run", selector],
+    },
 };
 
 // A `tests` entry that starts like a devbook path is a chapter reference
@@ -403,9 +467,12 @@ const DEVBOOK_PATH_PREFIX = /^(?:\.devbook\/|\.)(?:domain|arc42|tech|design|ai)\
 
 // What proves a behaviour chapter, by the file it sits in. The level of proof
 // follows the kind of promise: a requirement is made to someone outside the
-// model, so what proves it is the product driven the way that someone drives
-// it; an invariant is what the type guarantees, so a test that has to start
-// the product to reach it is asserting something else.
+// model, so what proves it reaches the product through a surface that someone
+// uses — a use case at its seam, a policy across real infrastructure, or the
+// product driven end to end; an invariant is what the type guarantees, so a
+// test that has to start the product to reach it is asserting something else.
+// A requirement case with `Proved by:` names a journey, so the requirement also
+// owes that journey's `e2e` link, which the graph build derives.
 //
 // This is the one place the schema reads `tests` against the chapter's `type`.
 // Everywhere else the field is a record of what asserts a chapter and carries
@@ -419,9 +486,9 @@ const DEVBOOK_PATH_PREFIX = /^(?:\.devbook\/|\.)(?:domain|arc42|tech|design|ai)\
 const BEHAVIOUR_TEST_LEVELS = {
     domain: {
         requirement: {
-            levels: ["e2e", "integration"],
+            levels: ["seam", "integration", "e2e"],
             reason:
-                "a requirement is proved `e2e` — it promises something to someone outside the model, so what proves it is the product driven the way that someone drives it — or `integration` where it is a policy no user triggers",
+                "a requirement is proved `seam`, `integration`, or `e2e` — it promises something to someone outside the model, so what proves it reaches the product through a surface that someone uses, never one type on its own",
         },
         invariant: {
             levels: ["unit"],
@@ -718,7 +785,7 @@ const FOLDER_EXTRA_FIELDS = {
         RULE_FIELD,
         ...C4_FIELDS,
     ],
-    arc42: [...C4_FIELDS, "code", "severity"],
+    arc42: [...C4_FIELDS, "code", "severity", SLO_FIELD],
     tech: [RATING_FIELD, "kind", "version", "depends-on", "alternatives"],
     design: [],
     ai: [RATING_FIELD, "depends-on", "stage", "substage", "layer", "feeds", "evidence"],
@@ -1402,6 +1469,17 @@ function splitSpecAndTitle(selector) {
 /** Every test level this schema defines, in reach order. */
 export const testLevels = () => [...TEST_LEVELS];
 
+/** The levels only a quality scenario may name, beside the behaviour ones. */
+export const qualityTestLevels = () => [...QUALITY_TEST_LEVELS];
+
+/**
+ * Whether a block is a quality scenario: a chapter, below the title, of the
+ * arc42 document numbered 10.
+ */
+export function isQualityScenario(relPath, blockLevel, fileMeta) {
+    return folderKindForPath(relPath) === "arc42" && blockLevel === "chapter" && documentNumber(relPath, fileMeta) === 10;
+}
+
 /**
  * Every runner the tooling can build a command for, each with the selector shape
  * it expects — what a viewer needs to explain the field to whoever is filling it
@@ -1463,7 +1541,7 @@ export function testCommand(ref) {
  * tooling has never heard of should not be blocked from recording that. What it
  * loses is the run command, which the message says.
  */
-export function testIssues(meta) {
+export function testIssues(meta, { quality = false } = {}) {
     const issues = [];
     if (!meta || meta.tests == null) return issues;
 
@@ -1485,7 +1563,14 @@ export function testIssues(meta) {
             continue;
         }
 
-        if (!TEST_LEVELS.includes(parsed.level)) {
+        if (QUALITY_TEST_LEVELS.includes(parsed.level)) {
+            if (!quality) {
+                issues.push({
+                    severity: "error",
+                    message: `has \`tests\` entry "${entry}" with level "${parsed.level}", which only a quality scenario — a chapter of arc42 chapter 10 — may name. Here, expected one of: ${TEST_LEVELS.join(", ")}.`,
+                });
+            }
+        } else if (!TEST_LEVELS.includes(parsed.level)) {
             issues.push({
                 severity: "error",
                 message: `has \`tests\` entry "${entry}" with level "${parsed.level}", expected one of: ${TEST_LEVELS.join(", ")}.`,
@@ -1568,21 +1653,121 @@ export function behaviourIssues(type, meta, scenarios = 0, folder = "domain") {
         });
     }
 
-    // Absence still carries no claim: a chapter with no `tests` is one nobody
-    // has linked, which is the schema's standing rule for the field and is not
-    // narrowed here. Only a chapter that *does* claim coverage is held to the
-    // level its file implies.
-    const levels = toList(meta?.tests)
-        .map((entry) => parseTestReference(entry)?.level)
-        .filter((level) => TEST_LEVELS.includes(level));
+    // What its `tests` reach is `proofIssues`', read by the graph build once a
+    // `Proved by:` case's derived `e2e` entry is in place.
+    return issues;
+}
+
+/** The levels a behaviour chapter's `tests` are expected at, or null for any other type. */
+export function expectedTestLevels(folder, type) {
+    const expected = BEHAVIOUR_TEST_LEVELS[folder]?.[type];
+    return expected ? [...expected.levels] : null;
+}
+
+// `policy["testing.level"]` in `.devbook/config.json`: 1 `foundation`,
+// 2 `traceable`, 3 `reviewable`, 4 `guarded`. From `traceable` on, a rule chapter
+// that names no proof, or names it at the wrong level, fails the check.
+export const DEFAULT_TESTING_LEVEL = 1;
+const TRACEABLE = 2;
+
+/**
+ * Proof findings for one behaviour chapter — a `requirement` or an `invariant`
+ * in `.domain`, a `requirement` in `.design` — from its `tests` as the graph
+ * build holds them, derived entries included. Every other type returns nothing.
+ *
+ * Three findings: no `tests` link at all; links that reach no level the file
+ * implies; and a requirement with a `Proved by:` case but no `e2e` link, which
+ * is the journey that case names. Each is a warning below `traceable` and an
+ * error from it, so a repository adopts the rule in steps and a repository that
+ * sets nothing is never refused. A malformed entry is `testIssues`' to report
+ * and is read as no level.
+ *
+ * Messages are sentence fragments beginning with a verb, so the caller can
+ * prefix its own subject.
+ */
+export function proofIssues(folder, type, tests, { provedBy = false, testingLevel = DEFAULT_TESTING_LEVEL } = {}) {
+    const expected = BEHAVIOUR_TEST_LEVELS[folder]?.[type];
+    if (!expected) return [];
+    const severity = testingLevel >= TRACEABLE ? "error" : "warning";
+    const entries = toList(tests);
+    if (!entries.length && !provedBy) {
+        return [{
+            severity,
+            message: `is a \`${type}\` chapter that names no test in \`tests\` — ${expected.reason}, and a rule that names no proof is one nobody can show still holds.`,
+        }];
+    }
+    const issues = [];
+    const levels = entries.map((entry) => parseTestReference(entry)?.level).filter((level) => TEST_LEVELS.includes(level));
     if (levels.length && !levels.some((level) => expected.levels.includes(level))) {
         const found = [...new Set(levels)].map((level) => `\`${level}\``).join(", ");
         issues.push({
-            severity: "warning",
+            severity,
             message: `is a \`${type}\` chapter whose \`tests\` reach only ${found}, where ${expected.reason}. Either the link is at the wrong level, or the rule is in the wrong file.`,
         });
     }
+    if (provedBy && !levels.includes("e2e")) {
+        issues.push({
+            severity,
+            message: `is a \`${type}\` chapter that has a \`Proved by:\` case but no \`e2e\` entry in \`tests\` — the journey the case names is its proof, and its entry is derived from the spec that implements the journey, so write that spec.`,
+        });
+    }
+    return issues;
+}
 
+// From `reviewable` on, a test named after a case that no longer carries that
+// case's name fails the check.
+const REVIEWABLE = 3;
+
+/**
+ * The test title a `tests` entry ends in, or null when it names only a file or
+ * a class. A spec runner's is the `#<title>`; a `dotnet` name's is its last
+ * segment when that is written in snake_case, since a PascalCase segment cannot
+ * be told from a class; a `pytest` node id's is its last `::` segment without
+ * the `test_` prefix and any parameters. Other runners carry none.
+ */
+export function selectorTestTitle(entry) {
+    const parsed = parseTestReference(entry);
+    if (!parsed) return null;
+    const { runner, selector } = parsed;
+    if (["playwright", "vitest", "jest"].includes(runner)) return splitSpecAndTitle(selector)[1];
+    if (runner === "dotnet") {
+        const last = selector.split(".").pop().trim();
+        return selector.includes(".") && last.includes("_") ? last : null;
+    }
+    if (runner === "pytest") {
+        if (!selector.includes("::")) return null;
+        const name = selector.split("::").pop().replace(/\[.*\]$/, "").replace(/^test_/, "").trim();
+        return name || null;
+    }
+    return null;
+}
+
+/** A title folded to snake_case: lowercase words joined by `_`. */
+const snakeCase = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "");
+
+/**
+ * Name drift for one requirement: each `tests` entry whose test title names
+ * none of its `#### Scenario:` cases, as written or in snake_case. `cases` are
+ * the case titles without the `Scenario:` keyword; a requirement with none is
+ * `behaviourIssues`' to report. A warning below `reviewable`, an error from it.
+ *
+ * Messages are sentence fragments beginning with a verb, so the caller can
+ * prefix its own subject.
+ */
+export function scenarioNameIssues(tests, cases, { testingLevel = DEFAULT_TESTING_LEVEL } = {}) {
+    if (!cases.length) return [];
+    const severity = testingLevel >= REVIEWABLE ? "error" : "warning";
+    const names = new Set(cases.map(snakeCase));
+    const listed = cases.map((name) => `"${name}"`).join(", ");
+    const issues = [];
+    for (const entry of toList(tests)) {
+        const title = selectorTestTitle(entry);
+        if (title === null || names.has(snakeCase(title))) continue;
+        issues.push({
+            severity,
+            message: `has \`tests\` entry "${entry}", whose test title "${title}" names none of its \`#### Scenario:\` cases (${listed}) — the test and the case it proves have drifted apart. Rename the test after its case, as written or in snake_case, or retitle the case.`,
+        });
+    }
     return issues;
 }
 
@@ -2005,6 +2190,7 @@ export function validateDocument(relPath, markdown) {
     // here, in the same pass, so a repository cannot forget to look.
     for (const issue of retiredFenceIssues(markdown)) issues.push(issue);
     for (const issue of historyHeaderIssues(relPath, markdown, fileMeta)) issues.push(issue);
+    for (const issue of recordNumberIssues(relPath, fileMeta)) issues.push(issue);
     const optionalFields = new Set([
         ...COMMON_OPTIONAL_FIELDS,
         ...FILE_ONLY_FIELDS,
@@ -2220,6 +2406,23 @@ export function validateDocument(relPath, markdown) {
             }
         }
 
+        // A quality scenario's `slo` names one production alert, and only a
+        // quality scenario carries one.
+        if (kind === "arc42" && chapter.meta[SLO_FIELD] != null) {
+            const slo = chapter.meta[SLO_FIELD];
+            if (!isQualityScenario(relPath, blockLevel, fileMeta)) {
+                issues.push({
+                    severity: "error",
+                    message: `${label} has \`slo\`, which only a quality scenario — a chapter of arc42 chapter 10, below its title — carries. See devbook-arc42.md.`,
+                });
+            } else if (Array.isArray(slo) || !String(slo).trim()) {
+                issues.push({
+                    severity: "error",
+                    message: `${label} has \`slo\` ${JSON.stringify(slo)}, which is not one alert name — write the name the production alert goes by, e.g. \`catalog-search-latency-p95\`.`,
+                });
+            }
+        }
+
         // An invariant's `rule` is one id, `<context>.<aggregate>.<rule>`.
         // Where it may sit is `fieldScopeIssues`'s; this is what it may say.
         if (kind === "domain" && chapter.meta[RULE_FIELD] != null) {
@@ -2287,7 +2490,7 @@ export function validateDocument(relPath, markdown) {
                 message: `${label} has \`tests\` on a journey — the journey is the test: its spec is derived from it, and a requirement's \`e2e\` entry is derived from the \`Proved by:\` line that points at a part.`,
             });
         } else {
-            for (const issue of testIssues(chapter.meta)) {
+            for (const issue of testIssues(chapter.meta, { quality: isQualityScenario(relPath, blockLevel, fileMeta) })) {
                 issues.push({ severity: issue.severity, message: `${label} ${issue.message}` });
             }
         }

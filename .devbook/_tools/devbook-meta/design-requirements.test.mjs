@@ -5,7 +5,7 @@
 //
 // The coverage checks are warnings by design, so every case asserts the
 // severity as well as the count.
-import { behaviourIssues, typeIssues, validateDocument } from "./metadata.mjs";
+import { behaviourIssues, proofIssues, typeIssues, validateDocument } from "./metadata.mjs";
 
 let failed = 0;
 const check = (ok, name, detail) => {
@@ -35,23 +35,24 @@ for (const c of typeCases) {
 
 const coverage = [
     { name: "a design requirement proved `e2e` with a scenario is clean", meta: { tests: "e2e:playwright:tests/drag.spec.ts#reorders by keyboard" }, scenarios: 1, warnings: 0 },
-    { name: "a design requirement with no scenario warns", meta: {}, scenarios: 0, warnings: 1 },
+    { name: "a design requirement with no scenario and no test warns twice", meta: {}, scenarios: 0, warnings: 2 },
+    { name: "a design requirement proved only `seam` warns", meta: { tests: "seam:vitest:src/sortable.test.ts" }, scenarios: 1, warnings: 1 },
     { name: "a design requirement proved only `unit` warns", meta: { tests: "unit:vitest:src/contrast.test.ts" }, scenarios: 1, warnings: 1 },
     { name: "a design requirement proved only `integration` warns — `.domain`'s policy exception is not `.design`'s", meta: { tests: "integration:vitest:src/button.test.ts" }, scenarios: 1, warnings: 1 },
     { name: "one `e2e` entry among others is enough", meta: { tests: ["unit:vitest:src/contrast.test.ts", "e2e:playwright:tests/visual.spec.ts"] }, scenarios: 2, warnings: 0 },
 ];
 for (const c of coverage) {
-    const issues = behaviourIssues("requirement", c.meta, c.scenarios, "design");
+    const issues = [...behaviourIssues("requirement", c.meta, c.scenarios, "design"), ...proofIssues("design", "requirement", c.meta.tests)];
     const { errors, warnings } = counts(issues);
     check(errors === 0 && warnings === c.warnings, `coverage: ${c.name}`, issues.map((i) => i.message).join(" | "));
 }
 
 check(
-    counts(behaviourIssues("requirement", { tests: "integration:dotnet:Ordering.PolicyTests" }, 1, "domain")).warnings === 0,
+    counts(proofIssues("domain", "requirement", "integration:dotnet:Ordering.PolicyTests")).warnings === 0,
     "coverage: a .domain requirement still accepts `integration`"
 );
 check(
-    behaviourIssues("invariant", { tests: "e2e:playwright:tests/x.spec.ts" }, 0, "design").length === 0,
+    proofIssues("design", "invariant", "e2e:playwright:tests/x.spec.ts").length === 0,
     "coverage: `.design` has no invariant kind to warn about"
 );
 
@@ -88,10 +89,10 @@ The sortable list SHALL let every item be moved without a pointer.
 const clean = validateDocument(".devbook/design/component-libraries.md", component("e2e:playwright:tests/sortable.spec.ts"));
 check(counts(clean).errors === 0 && counts(clean).warnings === 0, "document: a typed requirement under its component is clean", clean.map((i) => `${i.severity}: ${i.message}`).join(" | "));
 
-const unitOnly = validateDocument(".devbook/design/component-libraries.md", component("unit:vitest:src/sortable.test.ts"));
+const unitOnly = proofIssues("design", "requirement", "unit:vitest:src/sortable.test.ts");
 check(
     counts(unitOnly).errors === 0 && counts(unitOnly).warnings === 1 && /design requirement is proved `e2e`/.test(unitOnly[0]?.message),
-    "document: a `unit`-only design requirement surfaces through validateDocument as one warning",
+    "a `unit`-only design requirement is one warning, naming the level it owes",
     unitOnly.map((i) => `${i.severity}: ${i.message}`).join(" | ")
 );
 
