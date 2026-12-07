@@ -1184,6 +1184,7 @@
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Work.Abstractions": "[1.0.0, )"
         }
       },
@@ -1338,7 +1339,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",

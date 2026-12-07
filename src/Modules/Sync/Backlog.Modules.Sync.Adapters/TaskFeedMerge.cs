@@ -1,8 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
@@ -85,11 +83,11 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// </para>
 /// <para>
 /// <b>A capture is not a task, and never reaches the task store.</b> A document
-/// whose kind token is <c>capture</c> is handed to the Inbox's intake whole,
-/// before the local task is read and before Work's rule is
-/// consulted: the intake decides by id and status, and it never parses a
+/// whose kind token is <c>capture</c> is handed to the Inbox's <see cref="INoteReplication"/>
+/// whole, before the local task is read and before Work's rule is
+/// consulted: the Inbox decides by id and status, and it never parses a
 /// token, so a capture with a status this build cannot read still lands. A
-/// head composed without an intake — the phone — holds captures on the replica
+/// head that keeps no inbox — the phone — holds captures on the replica
 /// rather than writing them anywhere, which is what a head without an inbox
 /// store should do with one.
 /// </para>
@@ -111,8 +109,8 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// <para>
 /// <b>Nor is a note.</b> A document whose kind token is <c>note</c> is an Inbox
 /// item that syncs both ways (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>),
-/// and is handed to the Inbox's note port whole, before the local task is read.
-/// The port decides by the note's own stamp. A head composed without it holds
+/// and is handed to the same Inbox port whole, before the local task is read.
+/// The Inbox decides by the note's own stamp. A head that keeps no inbox holds
 /// notes on the replica, as it holds captures.
 /// </para>
 /// <para>
@@ -145,12 +143,11 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// </summary>
 public sealed partial class TaskFeedMerge(
     ITaskReplication tasks,
-    IInboxIntake? inbox = null,
+    INoteReplication? notes = null,
     ILogger<TaskFeedMerge>? log = null,
     SyncActivityLog? activity = null,
     IRoadmapReplication? roadmap = null,
     IGitHubSettingsReplication? github = null,
-    IInboxNoteReplication? notes = null,
     IMyDayPreferencesReplication? myDay = null,
     IGoalReplication? goals = null,
     IImpedimentReplication? impediments = null,
@@ -161,20 +158,8 @@ public sealed partial class TaskFeedMerge(
     IEventAttachmentRequests? eventAttachments = null,
     IAppFeatureSettings? features = null)
 {
-    /// <summary>The kind token the service writes on a capture document. Three
-    /// literals, not a reference: the service's <c>CaptureInboxItemCommandHandler</c>
-    /// writes it, its two replicas filter on it, and this reads it — and the
-    /// reason they are literals rather than one constant is the reason that
-    /// handler gives: the Sync module may not reference the task domain, and this
-    /// project seeing the service's implementation would be the reverse leak.</summary>
-    private const string CaptureType = TaskFeedKinds.Capture;
-
     /// <summary>Where a task goes: Work's answer to the exchange.</summary>
     private readonly ITaskReplication _tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
-
-    /// <summary>Optional by construction, not by omission: a head without an
-    /// inbox store leaves it null and captures stay on the replica.</summary>
-    private readonly IInboxIntake? _inbox = inbox;
 
     /// <summary>Where the plan and the pace go, or null on a head without a
     /// roadmap — the phone, or a desktop build from before the port.</summary>
@@ -185,9 +170,11 @@ public sealed partial class TaskFeedMerge(
     /// port.</summary>
     private readonly IGitHubSettingsReplication? _github = github;
 
-    /// <summary>Where a note goes, or null on a head without an inbox store,
-    /// which leaves notes on the replica.</summary>
-    private readonly IInboxNoteReplication? _notes = notes;
+    /// <summary>Where a capture or a note goes: the Inbox's answer, which says
+    /// <see cref="NoteIntakeOutcome.NotKept"/> on a head without an inbox store; null
+    /// on a head that composes no Inbox half at all. Either way the document stays on
+    /// the replica.</summary>
+    private readonly INoteReplication? _notes = notes;
 
     /// <summary>Where the My Day preferences go, or null on a head that keeps none — an
     /// older desktop build. The phone folds the document itself and composes no
@@ -383,45 +370,42 @@ public sealed partial class TaskFeedMerge(
         // rule to tell them apart would be carried by every merge for ever.
         if (IsCapture(record.Change))
         {
-            // Held rather than Unreadable on a head without an intake: nothing
+            // Held rather than Unreadable on a head without an inbox: nothing
             // is wrong with the document, this head simply has nowhere to put it.
-            if (_inbox is null) return ApplyOutcome.Held;
+            if (_notes is null) return ApplyOutcome.Held;
 
-            InboxIntakeOutcome outcome;
+            var intake = await _notes.ReceiveCaptureAsync(record.Change, cancellationToken).ConfigureAwait(false);
 
-            try
+            // The Inbox decides by id and status and parses no token, but the
+            // aggregate behind it still has invariants — a title, for one — and
+            // the push endpoint validates nothing. Refused there means skipped
+            // here, for the reason the task path gives: a throw would leave the
+            // cursor on this page and replay it for ever.
+            if (intake is { Outcome: NoteIntakeOutcome.Unreadable, Refusal: var refusal })
             {
-                outcome = await _inbox.ReceiveAsync(ToCapture(record), cancellationToken).ConfigureAwait(false);
-            }
-            catch (Exception failure) when (failure is FormatException or ArgumentException)
-            {
-                // The intake decides by id and status and parses no token, but
-                // the aggregate behind it still has invariants — a title, for
-                // one — and the push endpoint validates nothing. Refused here
-                // means skipped, for the reason the task path gives: a throw
-                // would leave the cursor on this page and replay it for ever.
-                LogCaptureSkipped(_log, failure, record.Change.Id);
+                LogCaptureSkipped(_log, refusal, record.Change.Id);
 
                 return ApplyOutcome.Unreadable;
             }
 
             // Received, Withdrawn and Updated wrote something; AlreadyKnown and Ignored
             // are the capture's echo or replay, and a replayed page writes
-            // nothing — the same idempotency the task path keeps below.
-            switch (outcome)
+            // nothing — the same idempotency the task path keeps below. NotKept is
+            // a head with nowhere to put it.
+            switch (intake.Outcome)
             {
-                case InboxIntakeOutcome.Received:
+                case NoteIntakeOutcome.Received:
                     Moved(
                         moved, SyncDirection.Received, SyncItemKind.Capture, record.Change.Id.ToString("D"), record.Change.Task.Title);
                     return ApplyOutcome.Written;
 
-                case InboxIntakeOutcome.Withdrawn:
+                case NoteIntakeOutcome.Withdrawn:
                     Moved(
                         moved, SyncDirection.Received, SyncItemKind.Capture, record.Change.Id.ToString("D"), record.Change.Task.Title, "withdrawn");
                     return ApplyOutcome.Written;
 
                 // The phone reworded a capture still open here.
-                case InboxIntakeOutcome.Updated:
+                case NoteIntakeOutcome.Updated:
                     Moved(
                         moved, SyncDirection.Received, SyncItemKind.Capture, record.Change.Id.ToString("D"), record.Change.Task.Title, "edited");
                     return ApplyOutcome.Written;
@@ -431,7 +415,7 @@ public sealed partial class TaskFeedMerge(
             }
         }
 
-        if (NoteReplicaDocuments.IsNote(record.Change))
+        if (IsNote(record.Change))
         {
             return await ApplyNoteAsync(record, moved, cancellationToken).ConfigureAwait(false);
         }
@@ -545,15 +529,11 @@ public sealed partial class TaskFeedMerge(
     {
         if (_notes is null) return ApplyOutcome.Held;
 
-        InboxIntakeOutcome outcome;
+        var intake = await _notes.ReceiveNoteAsync(record.Change, cancellationToken).ConfigureAwait(false);
 
-        try
+        if (intake is { Outcome: NoteIntakeOutcome.Unreadable, Refusal: var refusal })
         {
-            outcome = await _notes.ReceiveAsync(NoteReplicaDocuments.ToNote(record.Change), cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception failure) when (failure is FormatException or ArgumentException)
-        {
-            LogNoteSkipped(_log, failure, record.Change.Id);
+            LogNoteSkipped(_log, refusal, record.Change.Id);
 
             return ApplyOutcome.Unreadable;
         }
@@ -561,17 +541,17 @@ public sealed partial class TaskFeedMerge(
         var id = record.Change.Id.ToString("D");
         var title = record.Change.Task.Title;
 
-        switch (outcome)
+        switch (intake.Outcome)
         {
-            case InboxIntakeOutcome.Received:
+            case NoteIntakeOutcome.Received:
                 Moved(moved, SyncDirection.Received, SyncItemKind.Note, id, title);
                 return ApplyOutcome.Written;
 
-            case InboxIntakeOutcome.Updated:
+            case NoteIntakeOutcome.Updated:
                 Moved(moved, SyncDirection.Received, SyncItemKind.Note, id, title, "edited");
                 return ApplyOutcome.Written;
 
-            case InboxIntakeOutcome.Withdrawn:
+            case NoteIntakeOutcome.Withdrawn:
                 Moved(moved, SyncDirection.Received, SyncItemKind.Note, id, title, "archived");
                 return ApplyOutcome.Written;
 
@@ -884,42 +864,14 @@ public sealed partial class TaskFeedMerge(
         }
     }
 
+    /// <summary>Whether a document is a capture: the Inbox's, routed by the token
+    /// the service writes on one.</summary>
     private static bool IsCapture(TaskChange change) =>
-        string.Equals(change.Task.Type, CaptureType, StringComparison.Ordinal);
+        string.Equals(change.Task.Type, TaskFeedKinds.Capture, StringComparison.Ordinal);
 
-    /// <summary>The capture as the Inbox wants it: the document's id, title,
-    /// source, stamps, body, tags, person and the files it names, and nothing
-    /// else of the task shape around them. The files travel as metadata; the
-    /// intake fetches their bytes itself and records a fetch that fails on the
-    /// item rather than throwing, so a file can never be why a page stalls. The tombstone stamp travels as <c>WithdrawnAt</c>; a source
-    /// the service did not record is filed as unknown rather than dropped.
-    /// <para>
-    /// The service writes the capture's person among the document's tags as
-    /// <c>@name</c> — the task shape has no field for one — and refuses any other
-    /// tag carrying the sigil, so the first such tag is the person and the rest
-    /// are tags. A second one cannot come from the service, and is dropped
-    /// here rather than stored as a tag.
-    /// </para></summary>
-    private static InboxCaptureDto ToCapture(TaskChangeRecord record)
-    {
-        var tags = record.Change.Task.Tags ?? [];
-        var person = tags.FirstOrDefault(tag => tag.StartsWith('@'));
-
-        return new(
-            record.Change.Id,
-            record.Change.Task.Title,
-            record.Change.Task.SourceInboxId ?? "unknown",
-            record.Change.Task.CreatedAt,
-            record.Change.UpdatedAt,
-            record.Change.DeletedAt,
-            BodyMd: string.IsNullOrWhiteSpace(record.Change.Task.ContentMd) ? null : record.Change.Task.ContentMd,
-            Tags: [.. tags.Where(tag => !tag.StartsWith('@'))],
-            Person: person,
-            Attachments: record.Change.Task.Attachments is { Count: > 0 } attachments
-                ? [.. attachments.Select(attachment => new InboxCaptureAttachmentDto(
-                    attachment.Id, attachment.Name, attachment.ContentType, attachment.SizeBytes, attachment.Sha256))]
-                : null);
-    }
+    /// <summary>Whether a document is a note: the Inbox's, routed by its token.</summary>
+    private static bool IsNote(TaskChange change) =>
+        string.Equals(change.Task.Type, TaskFeedKinds.Note, StringComparison.Ordinal);
 
     /// <summary>What became of one record. Three outcomes rather than a bool,
     /// because "this device already holds something it has not sent" and "this
@@ -942,7 +894,7 @@ public sealed partial class TaskFeedMerge(
         Level = LogLevel.Warning,
         Message = "Skipping capture {CaptureId} from the replica: the inbox could not take the document. "
             + "It will be offered again the next time the replica hands it out.")]
-    private static partial void LogCaptureSkipped(ILogger logger, Exception exception, Guid captureId);
+    private static partial void LogCaptureSkipped(ILogger logger, Exception? exception, Guid captureId);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Dropping {Kind} document {DocumentId} from the replica: this build no longer keeps that kind.")]
     private static partial void LogRetiredDocumentDropped(ILogger logger, string kind, Guid documentId);
@@ -954,7 +906,7 @@ public sealed partial class TaskFeedMerge(
         Level = LogLevel.Warning,
         Message = "Skipping note {NoteId} from the replica: the inbox could not take the document. "
             + "It will be offered again the next time the replica hands it out.")]
-    private static partial void LogNoteSkipped(ILogger logger, Exception exception, Guid noteId);
+    private static partial void LogNoteSkipped(ILogger logger, Exception? exception, Guid noteId);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipping {Kind} document {DocumentId} from the replica: this head keeps no goals.")]
     private static partial void LogSkippedNoGoals(ILogger logger, string kind, Guid documentId);

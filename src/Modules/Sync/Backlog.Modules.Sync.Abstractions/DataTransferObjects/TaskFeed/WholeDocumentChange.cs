@@ -14,6 +14,10 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 /// </summary>
 public static class WholeDocumentChange
 {
+    /// <summary>The document <paramref name="content"/> as a task-shaped change under
+    /// <paramref name="id"/>, titled <paramref name="title"/>, of kind <paramref name="type"/>,
+    /// stamped — and created — <paramref name="updatedAt"/>, with every other field at the
+    /// Tasks default or empty, and never deleted.</summary>
     public static TaskChange Of(Guid id, string title, string type, string content, DateTimeOffset updatedAt) =>
         new(id, updatedAt, DeletedAt: null, new TaskPayload(
             title,

@@ -1,6 +1,4 @@
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals;
@@ -13,7 +11,8 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
 
 /// <summary>
 /// The documents an owner's mapping writes on the task feed, recorded before the mapping moves to
-/// the owner (local ADR 0078): a note, an event attachment request, and every Work kind. Each is
+/// the owner (local ADR 0078): an event attachment request and every Work kind — the notes' moved
+/// to the Inbox's adapters with the mapping (<c>NoteWireTests</c>). Each is
 /// written from today's sample exactly as recorded, and the recorded payload reads back and goes out
 /// again unchanged — so a move that renames a property, a kind token or a constant id fails here.
 /// </summary>
@@ -32,8 +31,6 @@ public sealed class TaskFeedWireTests
     private static readonly Guid RequestId = Guid.Parse("0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c05");
 
     private static readonly Guid EventId = Guid.Parse("0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c06");
-
-    private static readonly Guid FileId = Guid.Parse("0b1e2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c07");
 
     /// <summary>Each recorded document: how today's mapping writes its sample, and how a
     /// recorded one reads back into the owner's shape and out again.</summary>
@@ -65,16 +62,6 @@ public sealed class TaskFeedWireTests
         ["task-feed-planning-pace"] = (
             () => RoadmapReplicaDocuments.ToChange(RoadmapReplicaDocument.Pace, "{\"pointsPerDay\":2}", Stamp),
             change => RoadmapReplicaDocuments.ToChange(RoadmapReplicaDocuments.KindOf(change.Task.Type)!.Value, change.Task.ContentMd, change.UpdatedAt)),
-        ["task-feed-note"] = (
-            () => NoteReplicaDocuments.ToChange(new InboxNoteDto(
-                NoteId, "Hallway idea", "Try the **pairing** flow first.", "phone", Stamp.AddHours(-1), Stamp, Tags: ["idea"])),
-            change => NoteReplicaDocuments.ToChange(NoteReplicaDocuments.ToNote(change))),
-        ["task-feed-meeting-note"] = (
-            () => NoteReplicaDocuments.ToChange(new InboxNoteDto(
-                NoteId, "Planning", "Decided: ship Friday.", "desktop", Stamp.AddHours(-2), Stamp, DeletedAt: null, Tags: ["team", "planning"],
-                Attachments: [new InboxCaptureAttachmentDto(FileId, "whiteboard.png", "image/png", 48213, "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08")],
-                Kind: InboxEnumMap.MeetingKind)),
-            change => NoteReplicaDocuments.ToChange(NoteReplicaDocuments.ToNote(change))),
         ["task-feed-event-attachment-request"] = (
             () => EventAttachmentReplicaDocuments.ToChange(new EventAttachmentRequestDto(RequestId, EventId, NoteId, "Keynote"), Stamp),
             change => EventAttachmentReplicaDocuments.ToChange(EventAttachmentReplicaDocuments.ToRequest(change)!, change.UpdatedAt)),
@@ -102,7 +89,7 @@ public sealed class TaskFeedWireTests
         Assert.Equal(
             ["capture", "note", "goal", "impediment", "impediment-edit", "iteration-settings", "my-day-preferences",
              "stand-up-context", "work-plan", "roadmap-plan", "planning-pace", "event-attachment-request", "sprint-series"],
-            [TaskFeedKinds.Capture, NoteReplicaDocuments.NoteType, GoalReplicaDocuments.GoalType,
+            [TaskFeedKinds.Capture, TaskFeedKinds.Note, GoalReplicaDocuments.GoalType,
              ImpedimentReplicaDocuments.ImpedimentType, ImpedimentEditReplicaDocuments.EditType,
              IterationReplicaDocuments.SettingsType, MyDayReplicaDocuments.PreferencesType,
              StandUpContextReplicaDocuments.ContextType, RoadmapReplicaDocuments.PlanType,
@@ -115,8 +102,4 @@ public sealed class TaskFeedWireTests
         Assert.Equal(Guid.Parse("7c1a0b52-3d4e-4f6a-9b8c-0d1e2f3a4b01"), RoadmapReplicaDocuments.PlanId);
         Assert.Equal(Guid.Parse("7c1a0b52-3d4e-4f6a-9b8c-0d1e2f3a4b02"), RoadmapReplicaDocuments.PaceId);
     }
-
-    [Fact]
-    public void A_note_document_is_of_the_kind_the_inbox_names_a_note() =>
-        Assert.Equal(InboxEnumMap.NoteKind, NoteReplicaDocuments.NoteType);
 }

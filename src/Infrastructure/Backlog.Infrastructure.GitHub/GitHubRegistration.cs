@@ -89,7 +89,7 @@ public static class GitHubRegistration
 
         // The registry and the account identities ride the task feed (local ADR
         // 0021) through Sync's port, which Repositories' adapters answer over this store:
-        // a host that calls this also calls AddGitHubSettingsReplication().
+        // a host that calls this also calls AddRepositoriesSync().
 
         return services;
     }

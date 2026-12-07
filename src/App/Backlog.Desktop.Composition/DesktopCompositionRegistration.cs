@@ -48,6 +48,7 @@ using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Adapters.Sync;
+using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
@@ -346,7 +347,7 @@ public static partial class DesktopCompositionRegistration
             return store;
         });
         services.AddGitHub();
-        services.AddGitHubSettingsReplication();
+        services.AddRepositoriesSync();
         services.AddRepositoriesAdapters();
         services.AddSingleton(options.PullRequestPins);
         services.AddWorkspaceCaches();
@@ -404,6 +405,9 @@ public static partial class DesktopCompositionRegistration
         // Work's half of it: the task store above, mapped to and from the feed's documents
         // behind ITaskReplication (local ADR 0074 §2).
         services.AddWorkSync();
+        // The Inbox's half: captures and notes, and the files they name, behind
+        // INoteReplication and over ISyncAttachmentDownloads (local ADR 0078).
+        services.AddInboxSync();
         // Where the owner signs in to register this desktop as a first device or to
         // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.

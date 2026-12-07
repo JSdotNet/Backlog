@@ -3,19 +3,20 @@ using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Inbox.Adapters.Sync;
 
 /// <summary>
 /// How a note is written on the task feed (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>):
 /// a task-shaped document under the note's own id with the kind token
 /// <c>note</c>, following the pattern local ADR 0009 set for <c>capture</c>.
-/// The wire half only; what a note is, and which copy wins on this desktop, is
-/// the Inbox's, behind <see cref="Backlog.Modules.Inbox.Abstractions.Services.IInboxNoteReplication"/>.
+/// The Inbox's mapping, here beside <see cref="NoteReplication"/> (local ADR 0078):
+/// what a note is, and which copy wins on this desktop, is the Inbox's, behind
+/// <see cref="Backlog.Modules.Inbox.Abstractions.Services.IInboxNoteReplication"/>;
+/// the exchange routes the document by its token alone.
 /// <para>
-/// The phone's <c>NoteFold</c> reads the same token as a literal, for the reason
-/// <see cref="TaskFeedMerge"/> gives for <c>capture</c>: neither side may see
-/// the other. The Inbox's <see cref="InboxEnumMap.NoteKind"/> is the same word,
-/// because a note's kind and its document's kind are one fact.
+/// The token is <see cref="TaskFeedKinds.Note"/>, which the phone's <c>NoteFold</c>
+/// reads as its own literal. The Inbox's <see cref="InboxEnumMap.NoteKind"/> is the
+/// same word, because a note's kind and its document's kind are one fact.
 /// </para>
 /// </summary>
 public static class NoteReplicaDocuments

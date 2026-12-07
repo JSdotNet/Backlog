@@ -8,16 +8,16 @@ namespace Backlog.Modules.Repositories.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// What a host that composes the GitHub adapter gets for calling
-/// <c>AddGitHubSettingsReplication()</c>: the replication port, once, a singleton over
+/// <c>AddRepositoriesSync()</c>: the replication port, once, a singleton over
 /// the host's settings store (local ADR 0021).
 /// </summary>
-public sealed class GitHubSettingsReplicationRegistrationTests
+public sealed class RepositoriesSyncRegistrationTests
 {
     [Fact]
     public void The_port_is_registered_once_as_a_singleton()
     {
         var services = new ServiceCollection();
-        services.AddGitHubSettingsReplication();
+        services.AddRepositoriesSync();
 
         var descriptor = Assert.Single(services, d => d.ServiceType == typeof(IGitHubSettingsReplication));
         Assert.Equal(ServiceLifetime.Singleton, descriptor.Lifetime);
@@ -29,7 +29,7 @@ public sealed class GitHubSettingsReplicationRegistrationTests
         using var temp = new TemporaryDirectory("backlog-github-replication-registration");
         var services = new ServiceCollection();
         services.AddSingleton(new GitHubSettingsStore(temp.Combine("github.json")));
-        services.AddGitHubSettingsReplication();
+        services.AddRepositoriesSync();
 
         using var provider = services.BuildServiceProvider();
 

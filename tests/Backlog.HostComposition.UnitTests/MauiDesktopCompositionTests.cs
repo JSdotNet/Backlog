@@ -644,7 +644,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     /// Repositories' adapters over the one settings store, and the devbook database
     /// refresher the Brain watches through, which must be the very refresher the
     /// Devbook panes rebuild with. The sync client takes the replication port as
-    /// optional, so a head that dropped <c>AddGitHubSettingsReplication()</c> would
+    /// optional, so a head that dropped <c>AddRepositoriesSync()</c> would
     /// build, start and quietly stop carrying the registry between devices; and a
     /// second refresher would watch the Brain with nobody reading what it built.
     /// </summary>

@@ -10,9 +10,8 @@ namespace Backlog.Modules.Sync.Adapters;
 /// activity log shows. The wire half of the arrangement only — what a document
 /// says, and which copy wins, is Work's, behind <see cref="IRoadmapReplication"/>.
 /// <para>
-/// The kind tokens are literals duplicated where they are read, for the reason
-/// <see cref="TaskFeedMerge"/> gives for <c>capture</c>: the phone's
-/// <c>TaskFold</c> skips the same two, and neither side may see the other.
+/// The kind tokens and ids are <see cref="TaskFeedKinds"/>'; the phone's
+/// <c>TaskFold</c> skips the same two tokens as literals of its own.
 /// </para>
 /// </summary>
 public static class RoadmapReplicaDocuments

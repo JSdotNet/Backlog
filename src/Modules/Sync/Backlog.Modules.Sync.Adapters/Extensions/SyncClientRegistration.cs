@@ -3,7 +3,6 @@ using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.Services;
@@ -240,10 +239,11 @@ public static class SyncClientRegistration
         // not in AddSyncClient because the intake that asks for them is part of
         // task replication — a capture arrives on the task feed — and a head
         // without that feed has no capture to fetch files for. Bearer, like the
-        // feed, and transient over its typed client for the reason below.
-        services.AddHttpClient<InboxAttachmentSyncSource>((sp, client) => client.BaseAddress = baseAddress(sp))
+        // feed, and transient over its typed client for the reason below. The
+        // Inbox answers its own attachment source over it (AddInboxSync).
+        services.AddHttpClient<SyncAttachmentDownloads>((sp, client) => client.BaseAddress = baseAddress(sp))
             .AddSyncPipeline();
-        services.TryAddTransient<IInboxAttachmentSource>(sp => sp.GetRequiredService<InboxAttachmentSyncSource>());
+        services.TryAddTransient<ISyncAttachmentDownloads>(sp => sp.GetRequiredService<SyncAttachmentDownloads>());
 
         // Transient rather than singleton, because both take the typed client
         // above and IHttpClientFactory owns its lifetime — a singleton here would

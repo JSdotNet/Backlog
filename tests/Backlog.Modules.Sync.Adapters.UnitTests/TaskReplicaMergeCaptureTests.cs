@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks;
 
@@ -22,7 +23,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var inbox = new RecordingInboxIntake();
         var capture = Captures.Change("Call the dentist", Noon);
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), inbox)
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(inbox))
             .ApplyAsync([Captures.Record(capture, Phone, 100)], TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
@@ -49,7 +50,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var capture = Captures.Change("Ask about the offsite", Noon);
         capture = capture with { Task = capture.Task with { ContentMd = "Dates, budget.", Tags = ["planning", "@alex", "team"] } };
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
             .ApplyAsync([Captures.Record(capture, Phone, 100)], TestContext.Current.CancellationToken);
 
         var received = Assert.Single(inbox.Received);
@@ -70,7 +71,7 @@ public sealed class TaskReplicaMergeCaptureTests
         capture = capture with { Task = capture.Task with { Attachments = [file] } };
         var plain = Captures.Change("No files", Noon);
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
             .ApplyAsync([Captures.Record(capture, Phone, 100), Captures.Record(plain, Phone, 101)], TestContext.Current.CancellationToken);
 
         var attachment = Assert.Single(inbox.Received[0].Attachments!);
@@ -89,7 +90,7 @@ public sealed class TaskReplicaMergeCaptureTests
     {
         var inbox = new RecordingInboxIntake();
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
             .ApplyAsync([Captures.Record(Captures.Change("Call the dentist", Noon), Phone, 100)], TestContext.Current.CancellationToken);
 
         var received = Assert.Single(inbox.Received);
@@ -104,7 +105,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var inbox = new RecordingInboxIntake { Answer = InboxIntakeOutcome.Withdrawn };
         var capture = Captures.Change("Dismissed on the phone", Noon, deletedAt: Noon.AddMinutes(5));
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
             .ApplyAsync([Captures.Record(capture, Phone, 100)], TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
@@ -125,7 +126,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var activity = new SyncActivityLog();
         var capture = Captures.Change("Call the dentist", Noon);
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox, activity: activity)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox), activity: activity)
             .ApplyAsync([Captures.Record(capture, Phone, 100)], TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(activity.Snapshot());
@@ -142,7 +143,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var inbox = new RecordingInboxIntake { Answer = InboxIntakeOutcome.AlreadyKnown };
         var activity = new SyncActivityLog();
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox, activity: activity)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox), activity: activity)
             .ApplyAsync([Captures.Record(Captures.Change("Echo", Noon), Phone, 100)], TestContext.Current.CancellationToken);
 
         Assert.Empty(activity.Snapshot());
@@ -155,7 +156,7 @@ public sealed class TaskReplicaMergeCaptureTests
     {
         var inbox = new RecordingInboxIntake { Answer = answer };
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
             .ApplyAsync([Captures.Record(Captures.Change("Echo", Noon), Phone, 100)], TestContext.Current.CancellationToken);
 
         Assert.Equal(0, merged.Applied);
@@ -187,7 +188,7 @@ public sealed class TaskReplicaMergeCaptureTests
     {
         var inbox = new RecordingInboxIntake();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), inbox)
+        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
             .ApplyAsync(
                 [Captures.Record(Captures.Change("From a newer phone", Noon, status: "hovering"), Phone, 100)],
                 TestContext.Current.CancellationToken);
@@ -212,7 +213,7 @@ public sealed class TaskReplicaMergeCaptureTests
             Refuse = capture => capture.Title.Length == 0 ? new ArgumentException("Title is required.") : null
         };
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), inbox).ApplyAsync(
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(inbox)).ApplyAsync(
             [
                 Captures.Record(Captures.Change(string.Empty, Noon), Phone, 100),
                 Captures.Record(Captures.Change("Kept", Noon), Phone, 101),
@@ -242,7 +243,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var tasks = new InMemoryTaskStore();
         var inbox = new RecordingInboxIntake();
         var page = new[] { Captures.Record(Captures.LegacyChange("Call the dentist", Noon), Phone, 100) };
-        var merge = new TaskFeedMerge(new TaskReplication(tasks), inbox);
+        var merge = new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(inbox));
 
         var first = await merge.ApplyAsync(page, TestContext.Current.CancellationToken);
         var again = await merge.ApplyAsync(page, TestContext.Current.CancellationToken);
@@ -266,7 +267,7 @@ public sealed class TaskReplicaMergeCaptureTests
         var tasks = new InMemoryTaskStore();
         var inbox = new RecordingInboxIntake();
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), inbox).ApplyAsync(
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks), new NoteReplication(inbox)).ApplyAsync(
             [
                 TaskChanges.Record(TaskChanges.Change("A task", Noon), Phone, 100),
                 Captures.Record(Captures.Change("A capture", Noon), Phone, 101),

@@ -5,11 +5,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Repositories.Adapters.Sync;
 
-/// <summary>The GitHub settings replication port's composition, for a head that
-/// composes the GitHub adapter. Repositories answers it because the registry and the
-/// accounts it reads by are Repositories' own, the way Work's adapters answer the task
-/// replication port (local ADR 0074 §2).</summary>
-public static class GitHubSettingsReplicationRegistration
+/// <summary>Repositories' half of the task exchange, for a head that composes the GitHub
+/// adapter: the GitHub settings replication port. Repositories answers it because the
+/// registry and the accounts it reads by are Repositories' own, the way Work's adapters
+/// answer the task replication port (local ADR 0074 §2; local ADR 0078).</summary>
+public static class RepositoriesSyncRegistration
 {
     /// <summary>
     /// Registers <see cref="IGitHubSettingsReplication"/> over the host's
@@ -20,7 +20,7 @@ public static class GitHubSettingsReplicationRegistration
     /// optional, so a head that composes neither — the phone — skips both kinds.
     /// </para>
     /// </summary>
-    public static IServiceCollection AddGitHubSettingsReplication(this IServiceCollection services)
+    public static IServiceCollection AddRepositoriesSync(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 

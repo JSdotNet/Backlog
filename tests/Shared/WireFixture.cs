@@ -1,12 +1,14 @@
 using System.Text.Json;
 
-namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
+namespace Backlog.Tests;
 
 /// <summary>
-/// The recorded wire payloads under <c>Wire/Fixtures/</c> (local ADR 0078; ADR 0074 §6): what each
-/// exchange put on the wire before its types moved, captured from the serializer of the day. A
-/// payload is written as the sync client posts it — the web defaults — indented only so a reader
-/// can compare it with the contract; property names, their order and every value are the wire's.
+/// The recorded wire payloads under a test project's <c>Wire/Fixtures/</c> (local ADR 0078; ADR
+/// 0074 §6): what each exchange put on the wire before its types moved, captured from the
+/// serializer of the day. A payload is written as the sync client posts it — the web defaults —
+/// indented only so a reader can compare it with the contract; property names, their order and
+/// every value are the wire's. Linked by each project that keeps fixtures, which copies its
+/// <c>Wire/Fixtures/*.json</c> to its output.
 /// </summary>
 internal static class WireFixture
 {

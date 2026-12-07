@@ -1,5 +1,3 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions;
@@ -48,22 +46,16 @@ public sealed class TaskSyncSession
     /// rather than the run's.</summary>
     private const int PushBatchSize = 200;
 
-    /// <summary>The kind token a capture document carries. The same literal
-    /// <see cref="TaskFeedMerge"/> reads and the service writes, duplicated
-    /// for the reason given there.</summary>
-    private const string CaptureType = TaskFeedKinds.Capture;
-
     private readonly TaskSyncClient _client;
     private readonly TaskFeedMerge _merge;
     private readonly ITaskReplication _tasks;
     private readonly ITaskSyncStateStore _state;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _time;
-    private readonly IInboxCaptureOutbox? _outbox;
     private readonly SyncActivityLog? _activity;
     private readonly IRoadmapReplication? _roadmap;
     private readonly IGitHubSettingsReplication? _github;
-    private readonly IInboxNoteReplication? _notes;
+    private readonly INoteReplication? _notes;
     private readonly IMyDayPreferencesReplication? _myDay;
     private readonly IGoalReplication? _goals;
     private readonly IImpedimentReplication? _impediments;
@@ -74,16 +66,17 @@ public sealed class TaskSyncSession
     /// <param name="credentials">Whose device this is. Read before every push
     /// and pull to check the progress in <paramref name="state"/> belongs to the
     /// same owner and device — see <see cref="ReconcileIdentity"/>.</param>
-    /// <param name="outbox">The Inbox's acknowledgements waiting to leave this
-    /// machine, or null on a head that has no inbox store. Optional by
-    /// construction, so the mobile head composes exactly as it did.</param>
+    /// <param name="notes">The Inbox's answer to the exchange (local ADR 0078): the notes
+    /// edited here and the acknowledgements waiting to leave this machine. Null on a head
+    /// that composes no Inbox half; a head without an inbox store lists nothing through
+    /// it. Optional by construction, so the mobile head composes exactly as it did.</param>
     /// <param name="activity">Where each document that leaves is written down
     /// by name, or null on a head with nothing to show one in. What arrives is
     /// recorded by the merge, which is the one that knows whether it was
     /// kept.</param>
     /// <param name="roadmap">Where the roadmap plan and the planning pace are read
     /// from for the push (local ADR 0018), or null on a head without a roadmap.
-    /// Optional for the reason <paramref name="outbox"/> is.</param>
+    /// Optional for the reason <paramref name="notes"/> is.</param>
     /// <param name="github">Where the repository registry and the GitHub accounts are
     /// read from for the push (local ADR 0021), or null on a head that keeps no GitHub
     /// settings. Optional for the same reason.</param>
@@ -100,7 +93,7 @@ public sealed class TaskSyncSession
     /// with, sent by the push, or null on a head that applies none.</param>
     /// <param name="iteration">Where the iteration settings are read from for the push
     /// (local ADR 0036), or null on a head that keeps none. Optional for the reason
-    /// <paramref name="outbox"/> is.</param>
+    /// <paramref name="notes"/> is.</param>
     public TaskSyncSession(
         TaskSyncClient client,
         TaskFeedMerge merge,
@@ -108,11 +101,10 @@ public sealed class TaskSyncSession
         ITaskSyncStateStore state,
         IDeviceCredentialStore credentials,
         TimeProvider time,
-        IInboxCaptureOutbox? outbox = null,
+        INoteReplication? notes = null,
         SyncActivityLog? activity = null,
         IRoadmapReplication? roadmap = null,
         IGitHubSettingsReplication? github = null,
-        IInboxNoteReplication? notes = null,
         IMyDayPreferencesReplication? myDay = null,
         IGoalReplication? goals = null,
         IImpedimentReplication? impediments = null,
@@ -133,7 +125,6 @@ public sealed class TaskSyncSession
         _state = state;
         _credentials = credentials;
         _time = time;
-        _outbox = outbox;
         _activity = activity;
         _roadmap = roadmap;
         _github = github;
@@ -308,9 +299,9 @@ public sealed class TaskSyncSession
             if (failure is { } failed) return failed;
         }
 
-        if (_outbox is not null)
+        if (_notes is not null)
         {
-            var acknowledgements = (await _outbox.ListPendingAsync(cancellationToken).ConfigureAwait(false)).ToList();
+            var acknowledgements = (await _notes.ListPendingAcknowledgementsAsync(cancellationToken).ConfigureAwait(false)).ToList();
 
             // The same batches the tasks go in, for the same reason and one
             // more: the service refuses a push over its limit outright, so an
@@ -322,7 +313,7 @@ public sealed class TaskSyncSession
             {
                 var batch = acknowledgements.GetRange(start, Math.Min(PushBatchSize, acknowledgements.Count - start));
                 var tombstones = batch
-                    .Select(ack => new TaskChange(ack.CaptureId, ack.AcknowledgedAt, ack.AcknowledgedAt, AcknowledgementPayload(ack)))
+                    .Select(ack => new TaskChange(ack.Id, ack.AcknowledgedAt, ack.AcknowledgedAt, AcknowledgementPayload(ack)))
                     .ToList();
 
                 var response = await _client.PushAsync(tombstones, cancellationToken).ConfigureAwait(false);
@@ -340,13 +331,13 @@ public sealed class TaskSyncSession
 
                     if (_activity is { } activity)
                     {
-                        activity.RecordRange(batch.Select(ack => IsNoteAcknowledgement(ack)
-                            ? activity.Entry(SyncDirection.Sent, SyncItemKind.Note, ack.CaptureId.ToString("D"), ack.Title, "archived")
-                            : activity.Entry(SyncDirection.Sent, SyncItemKind.Capture, ack.CaptureId.ToString("D"), ack.Title, "acknowledged")));
+                        activity.RecordRange(batch.Select(ack => ack.IsNote
+                            ? activity.Entry(SyncDirection.Sent, SyncItemKind.Note, ack.Id.ToString("D"), ack.Title, "archived")
+                            : activity.Entry(SyncDirection.Sent, SyncItemKind.Capture, ack.Id.ToString("D"), ack.Title, "acknowledged")));
                     }
 
-                    await _outbox
-                        .MarkSentAsync([.. batch.Select(ack => ack.CaptureId)], cancellationToken)
+                    await _notes
+                        .AcknowledgementsSentAsync([.. batch.Select(ack => ack.Id)], cancellationToken)
                         .ConfigureAwait(false);
                     return null;
                 }
@@ -894,9 +885,9 @@ public sealed class TaskSyncSession
     /// rather than a watermark, because a note's stamp may come from the phone's
     /// clock, and a watermark moved by it would skip this desktop's own edits.
     /// </summary>
-    private async Task<Result<int>> PushNotesAsync(IInboxNoteReplication notes, CancellationToken cancellationToken)
+    private async Task<Result<int>> PushNotesAsync(INoteReplication notes, CancellationToken cancellationToken)
     {
-        var pending = (await notes.ListPendingAsync(cancellationToken).ConfigureAwait(false)).ToList();
+        var pending = (await notes.ListPendingNotesAsync(cancellationToken).ConfigureAwait(false)).ToList();
         var pushed = 0;
 
         for (var start = 0; start < pending.Count; start += PushBatchSize)
@@ -904,7 +895,7 @@ public sealed class TaskSyncSession
             var batch = pending.GetRange(start, Math.Min(PushBatchSize, pending.Count - start));
 
             var response = await _client
-                .PushAsync([.. batch.Select(NoteReplicaDocuments.ToChange)], cancellationToken)
+                .PushAsync(batch, cancellationToken)
                 .ConfigureAwait(false);
             Error? failure = response switch
             {
@@ -921,10 +912,10 @@ public sealed class TaskSyncSession
                 if (answer.Accepted > 0 && _activity is { } activity)
                 {
                     activity.RecordRange(batch.Select(note => activity.Entry(
-                        SyncDirection.Sent, SyncItemKind.Note, note.Id.ToString("D"), note.Title)));
+                        SyncDirection.Sent, SyncItemKind.Note, note.Id.ToString("D"), note.Task.Title)));
                 }
 
-                await notes.MarkPushedAsync(batch, cancellationToken).ConfigureAwait(false);
+                await notes.NotesPushedAsync(batch, cancellationToken).ConfigureAwait(false);
                 return null;
             }
         }
@@ -932,15 +923,12 @@ public sealed class TaskSyncSession
         return Result.Success(pushed);
     }
 
-    /// <summary>Whether an acknowledgement is a note's or a meeting's, whose
-    /// tombstone is written as a note document so the phone Inbox drops it.</summary>
-    private static bool IsNoteAcknowledgement(InboxCaptureAckDto ack) =>
-        InboxEnumMap.IsNoteKind(ack.Kind);
-
-    private static TaskPayload AcknowledgementPayload(InboxCaptureAckDto ack) => new(
+    /// <summary>The tombstone's payload; a note's or a meeting's acknowledgement is written
+    /// as a note document so the phone Inbox drops it, any other as a capture's.</summary>
+    private static TaskPayload AcknowledgementPayload(NoteAcknowledgement ack) => new(
         ack.Title,
         ContentMd: string.Empty,
-        IsNoteAcknowledgement(ack) ? NoteReplicaDocuments.NoteType : CaptureType,
+        ack.IsNote ? TaskFeedKinds.Note : TaskFeedKinds.Capture,
         Status: "draft",
         Priority: "medium",
         Order: 0,
