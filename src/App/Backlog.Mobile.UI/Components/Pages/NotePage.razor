@@ -7,6 +7,9 @@
 @using Backlog.Mobile.UI.Recordings
 @using Backlog.Mobile.UI.TalkNotes
 @inject NoteViewProjection Notes
+@inject NewEntrySave Entries
+@inject JournalDrafts Drafts
+@inject SharedContentCapture SharedCapture
 @inject EventViewProjection EventView
 @inject EventNoteAttachments EventAttachments
 @inject DeviceOutbox Outbox
@@ -39,16 +42,12 @@
     capture sheet. Files picked and not yet saved wait on its strip; a refused one
     stays there, saying why, until it is taken off.
 
-    While the phone holds a knowledge event, a saved note can be attached to one
-    (.devbook/domain/events/features.md#attach-a-talk-note): the picker offers the
-    upcoming events first, then the past ones, and Attach queues one attachment
-    request through the outbox (EventNoteAttachments). The note itself does not
-    change. Under the picker the section says where the request stands: waiting
-    to send while the outbox holds it, with the reason and a way to try again once
-    the outbox has parked it, with the reason once the service refused it, sent
-    once it has left - kept by this page, because the event only says so when a
-    desktop has applied the request and pushed the event back - and attached once
-    the event's notes name the note. The section is drawn only when it has one of
+    A note is attached to a knowledge event from the event's page
+    (.devbook/domain/events/features.md#attach-a-talk-note), not from here. While
+    the phone holds events, the Event section says which ones list this note, and
+    where a request to attach it that is still on the phone stands - waiting to
+    send, or parked with the reason and a way to try again, or refused with the
+    reason (AttachmentStanding). The section is drawn only when it has one of
     those to show.
 
     Record records a meeting into the note (features.md#meeting-recording). The
@@ -56,12 +55,27 @@
     not stop it, the bar is back when the note opens again, and Stop attaches the
     file as "Recording · <duration>" through the note's own outbox path.
 
-    /notes/new?kind=meeting, the Inbox's Meeting button, opens a new meeting
+    /notes/new?kind=meeting opens a new meeting
     (.devbook/domain/inbox/domain.md#meeting): created at once and recorded into
-    straight away. A note recorded into later stays a note.
+    straight away.
+
+    Above the body a type switch says what the words become: Journal, Capture, Note
+    or Meeting. A new entry opens on Journal (or on the type ?kind= names); an item
+    already on the phone opens on its own type, and the switch only shows it. The
+    tools follow the type, offering only what this editor backs: Journal has
+    Dictate and Photo; Capture Dictate, Photo and Files; Note Dictate, Photo and Files;
+    and Meeting Record, Dictate and Photo.
+    A Note or a Meeting saves itself as above, but choosing a type is not an edit:
+    the switch never saves, so the type stays free until the entry exists. A Journal line or a capture is one
+    act rather than a document, so it has no title and is not saved as it is typed:
+    its send tile writes it through NewEntrySave — a stamped line in today's journal,
+    or an Inbox capture — and returns to the Inbox. A new entry opened on Journal
+    carries the Inbox journal field's unsent words (JournalDrafts) and keeps them in
+    step until it is saved as something, so the Inbox's expand control hands the
+    typed text over and nothing is written twice.
 *@
 
-<PageTitle>@(string.IsNullOrWhiteSpace(_draft.Title) ? "Note" : _draft.Title)</PageTitle>
+<PageTitle>@(IsOneShot || string.IsNullOrWhiteSpace(_draft.Title) ? TypeLabel(_type) : _draft.Title)</PageTitle>
 
 @if (_missing)
 {
@@ -79,7 +93,21 @@ else
                 Body="@_draft.Body" BodyChanged="OnBodyChanged"
                 When="@When" State="_state" Waiting="@_waiting" OnBlur="FlushAsync"
                 BackHref="inbox" BackLabel="Inbox"
+                ShowTitle="@(!IsOneShot)" BodyLabel="@BodyLabel" BodyPlaceholder="@BodyPlaceholder"
                 CssClass="note-page" TestId="note-editor">
+        <AboveBody>
+            @* One choice, so one tab stop the arrows move. An item already on the phone
+               keeps its type: the switch says which, and the others are disabled. So
+               does one being created, whose type the create has already taken. *@
+            <ButtonGroup Radio="true" AriaLabel="Type" CssClass="note-page__types" TestId="note-type">
+                @foreach (var type in Types)
+                {
+                    <ToggleButton Pressed="@(_type == type)" PressedChanged="_ => ChooseType(type)"
+                                  Disabled="@(TypeLocked && _type != type)"
+                                  CssClass="note-page__type" TestId="@($"note-type-{Slug(type)}")">@TypeLabel(type)</ToggleButton>
+                }
+            </ButtonGroup>
+        </AboveBody>
         <Tools>
             @* One row of tiles pinned above the tab bar, each a glyph over a short
                word so five fit across 360px. A tile whose word is shorter than what
@@ -95,14 +123,17 @@ else
                           TestId="note-speech-toggle">
                 <MicIcon Size="20" />Dictate
             </ToggleButton>
-            @* One recording at a time, on any note: while one runs, its controls are
-               on its bar, and Record stays disabled everywhere. *@
-            <AppButton Disabled="@(_recordSupported != true || Recording.NoteId is not null)"
-                       Busy="_recordStarting" BusyLabel="Starting the recording"
-                       OnClick="RecordAsync" TestId="note-record">
-                <Icon><CircleDotIcon Size="20" /></Icon>
-                <ChildContent>Record</ChildContent>
-            </AppButton>
+            @* A meeting's own: one recording at a time, so while one runs its controls
+               are on its bar, and Record stays disabled everywhere. *@
+            @if (_type == NewEntryType.Meeting)
+            {
+                <AppButton Disabled="@(_recordSupported != true || Recording.NoteId is not null)"
+                           Busy="_recordStarting" BusyLabel="Starting the recording"
+                           OnClick="RecordAsync" TestId="note-record">
+                    <Icon><CircleDotIcon Size="20" /></Icon>
+                    <ChildContent>Record</ChildContent>
+                </AppButton>
+            }
             @if (_canTakePhoto)
             {
                 <AppButton Disabled="_picking" OnClick="() => PickAsync(Picker.TakePhotoAsync)"
@@ -116,11 +147,24 @@ else
                 <Icon><ImageIcon Size="20" /></Icon>
                 <ChildContent>Pictures</ChildContent>
             </AppButton>
-            <AppButton Disabled="_picking" OnClick="() => PickAsync(Picker.PickFilesAsync)"
-                       aria-label="Choose files" title="Choose files" TestId="note-choose-files">
-                <Icon><PaperclipIcon Size="20" /></Icon>
-                <ChildContent>Files</ChildContent>
-            </AppButton>
+            @if (_type is NewEntryType.Capture or NewEntryType.Note)
+            {
+                <AppButton Disabled="_picking" OnClick="() => PickAsync(Picker.PickFilesAsync)"
+                           aria-label="Choose files" title="Choose files" TestId="note-choose-files">
+                    <Icon><PaperclipIcon Size="20" /></Icon>
+                    <ChildContent>Files</ChildContent>
+                </AppButton>
+            }
+            @if (IsOneShot)
+            {
+                @* The one act a line or a capture has: written, then back to the Inbox. *@
+                <AppButton Variant="ButtonVariant.Primary" Disabled="@(_draft.Body.Trim().Length == 0)"
+                           Busy="_committing" BusyLabel="Sending"
+                           OnClick="CommitAsync" aria-label="@SendLabel" title="@SendLabel" TestId="note-send">
+                    <Icon><ChevronUpIcon Size="20" /></Icon>
+                    <ChildContent>@(_type == NewEntryType.Journal ? "Add" : "Send")</ChildContent>
+                </AppButton>
+            }
         </Tools>
         <ChildContent>
             @if (Picker is WebAttachmentPicker web)
@@ -165,7 +209,7 @@ else
                        Role="status" BaseClass="capture__notice" TestId="note-refused-notice" />
             }
 
-            @if (_row is not null && (_attachedTo.Count > 0 || _standing is not null || _eventChoices.Count > 0))
+            @if (_row is not null && _type is (NewEntryType.Note or NewEntryType.Meeting) && (_attachedTo.Count > 0 || _standing is not null))
             {
                 <section class="note-page__event" aria-labelledby="note-event-title" data-testid="note-event">
                     <h2 class="note-page__event-title" id="note-event-title">Event</h2>
@@ -176,30 +220,9 @@ else
                             <span>Attached to @linked.Title</span>
                         </a>
                     }
-                    @if (_standing is { RetryId: { } retryId } stuck)
+                    @if (_standing is { } standing)
                     {
-                        <Alert Message="@stuck.Message" Role="status" BaseClass="capture__notice" TestId="note-event-pending"
-                               ActionLabel="Try again" OnAction="() => Outbox.RetryAsync(retryId)" ActionTestId="note-event-retry" />
-                    }
-                    else if (_standing is { } standing)
-                    {
-                        <Alert Message="@standing.Message" Role="status" BaseClass="capture__notice" TestId="note-event-pending" />
-                    }
-                    @if (_eventChoices.Count > 0)
-                    {
-                        <div class="note-page__event-pick">
-                            <SelectField CurrentValue="@_eventChoice?.ToString("D")"
-                                         Options="@([.. _eventChoices.Select(item => new SelectorOption(item.Id.ToString("D"), EventText.Option(item)))])"
-                                         Label="Attach to event"
-                                         Form="true"
-                                         IncludeEmptyOption="true"
-                                         EmptyLabel="Choose an event"
-                                         CssClass="note-page__event-select"
-                                         TestId="note-event-select"
-                                         OnChanged="ChooseEvent" />
-                            <AppButton Size="ButtonSize.Small" Disabled="@(_eventChoice is null)" Busy="_attaching"
-                                       OnClick="AttachToEventAsync" TestId="note-event-attach">Attach</AppButton>
-                        </div>
+                        <AttachmentStandingNotice Standing="standing" TestId="note-event-pending" RetryTestId="note-event-retry" />
                     }
                 </section>
             }
@@ -246,24 +269,12 @@ else
     private bool _canTakePhoto;
     private bool _picking;
 
-    /// <summary>The event chosen in the attach picker, not yet attached.</summary>
-    private Guid? _eventChoice;
-
-    private bool _attaching;
-
-    /// <summary>The event this page last asked to attach the note to. Kept here because,
-    /// once the request has left the outbox, nothing on the phone says it was sent until a
-    /// desktop has applied it and pushed the event back.</summary>
-    private Guid? _sentTo;
-
-    /// <summary>The events whose notes name this note, the ones the picker offers, and what
-    /// the section says of a request: read when the note, the events or the outbox change
-    /// rather than on every keystroke's render, because each read walks every held event.</summary>
+    /// <summary>The events whose notes name this note, and what the section says of a request
+    /// still on the phone: read when the note, the events or the outbox change rather than on
+    /// every keystroke's render, because each read walks every held event.</summary>
     private IReadOnlyList<PhoneEvent> _attachedTo = [];
 
-    private IReadOnlyList<PhoneEvent> _eventChoices = [];
-
-    private EventStanding? _standing;
+    private AttachmentStanding? _standing;
 
     private bool? _recordSupported;
     private bool _recordStarting;
@@ -279,13 +290,71 @@ else
     [Parameter]
     public Guid? Id { get; set; }
 
-    /// <summary><c>meeting</c> on <c>/notes/new?kind=meeting</c>, the address of
-    /// the Inbox's Meeting button: the page opens a new meeting with its recording
-    /// already running (.devbook/domain/inbox/features.md#meetings).</summary>
+    /// <summary>The type a new entry opens on: <c>journal</c> (also the default),
+    /// <c>capture</c>, <c>note</c> or <c>meeting</c>. <c>meeting</c> opens a new meeting
+    /// with its recording already running (.devbook/domain/inbox/features.md#meetings).</summary>
     [SupplyParameterFromQuery(Name = "kind")]
     public string? Kind { get; set; }
 
+    /// <summary>The address of a new entry, on Journal.</summary>
+    public const string NewEntryRoute = "notes/new";
+
+    private static readonly NewEntryType[] Types = [NewEntryType.Journal, NewEntryType.Capture, NewEntryType.Note, NewEntryType.Meeting];
+
+    private NewEntryType _type = NewEntryType.Journal;
+
+    /// <summary>Set while a new entry's words are the Inbox journal field's unsent ones,
+    /// kept in step with them until the entry is saved as something.</summary>
+    private bool _carriesJournal;
+
+    private bool _committing;
+
+    /// <summary>Set while the first save is creating the item: the create has already
+    /// taken the type, so the switch is locked as it is once the item exists.</summary>
+    private bool _creating;
+
+    /// <summary>The type is the item's own once it exists or is being created.</summary>
+    private bool TypeLocked => _row is not null || _creating;
+
     private bool OpensNewMeeting => Id is null && string.Equals(Kind, NoteFold.MeetingKind, StringComparison.Ordinal);
+
+    /// <summary>A new Journal line or capture: one act, written by its send tile rather
+    /// than saved as it is typed.</summary>
+    private bool IsOneShot => _row is null && _type is (NewEntryType.Journal or NewEntryType.Capture);
+
+    private JournalDraft JournalDraft => Drafts.For(DateOnly.FromDateTime(Clock.GetLocalNow().DateTime));
+
+    private string SendLabel => _type == NewEntryType.Journal ? "Add to journal" : "Send to Inbox";
+
+    private string BodyLabel => _type switch
+    {
+        NewEntryType.Journal => "Journal line",
+        NewEntryType.Capture => "Capture",
+        NewEntryType.Meeting => "Meeting notes",
+        _ => "Note",
+    };
+
+    private string BodyPlaceholder => _type switch
+    {
+        NewEntryType.Journal => "What's happening?",
+        NewEntryType.Capture => "What's on your mind?",
+        _ => "Write — Markdown works",
+    };
+
+    private static string TypeLabel(NewEntryType type) => type.ToString();
+
+    private static string Slug(NewEntryType type) => type.ToString().ToLowerInvariant();
+
+    private static NewEntryType TypeOf(NoteViewRow row) =>
+        row.IsMeeting ? NewEntryType.Meeting : row.IsJournal ? NewEntryType.Journal : NewEntryType.Note;
+
+    private static NewEntryType TypeFrom(string? kind) => kind?.ToLowerInvariant() switch
+    {
+        "capture" => NewEntryType.Capture,
+        "note" => NewEntryType.Note,
+        NoteFold.MeetingKind => NewEntryType.Meeting,
+        _ => NewEntryType.Journal,
+    };
 
     private string? When => _row is { } row
         ? TimeZoneInfo.ConvertTime(row.UpdatedAt, Clock.LocalTimeZone).ToString("ddd d MMM · HH:mm", CultureInfo.InvariantCulture)
@@ -357,19 +426,28 @@ else
         _error = null;
         _recordError = null;
         _state = SaveState.Idle;
-        _eventChoice = null;
-        _sentTo = null;
+        _carriesJournal = false;
 
         if (Id is { } noteId)
         {
             if (Notes.Find(noteId) is { } row)
             {
                 Load(row);
+                _type = TypeOf(row);
                 _state = SaveState.Saved;
             }
             else
             {
                 _missing = true;
+            }
+        }
+        else
+        {
+            _type = TypeFrom(Kind);
+            if (_type == NewEntryType.Journal)
+            {
+                _draft.Body = JournalDraft.Text;
+                _carriesJournal = true;
             }
         }
 
@@ -429,7 +507,8 @@ else
             {
                 if (_row is null)
                 {
-                    var created = await Notes.CreateMeetingAsync(_draft.Title);
+                    BeginCreate();
+                    var created = await Notes.CreateMeetingAsync(_draft.Title, _draft.Body, attachments: null);
                     Load(created);
                     _state = SaveState.Saved;
                     RefreshWaiting();
@@ -439,6 +518,7 @@ else
             }
             finally
             {
+                _creating = false;
                 _saveGate.Release();
             }
 
@@ -533,8 +613,7 @@ else
         });
     }
 
-    /// <summary>A pull brought events: the picker's choices, the attach section itself and
-    /// what it says of a request sent may all have changed.</summary>
+    /// <summary>A pull brought events: the section and what it says of a request may have changed.</summary>
     private void OnEventsChanged()
     {
         if (_disposed) return;
@@ -549,100 +628,28 @@ else
     }
 
     /// <summary>
-    /// Reads the attach section from the held events: the ones linking this note, the picker's
-    /// choices, and the request's standing. Nothing while the note is unsaved or the phone holds
-    /// no event.
+    /// Reads the Event section from the held events: the ones linking this note and the standing
+    /// of a request. Nothing while the note is unsaved or the phone holds no event.
     /// </summary>
     private void RefreshEvents()
     {
-        if (_row is not { } saved || !EventView.IsOffered)
-        {
-            _attachedTo = [];
-            _eventChoices = [];
-        }
-        else
-        {
-            _attachedTo = EventView.LinkingNote(saved.Id);
-            _eventChoices = EventText.AttachChoices(EventView.Upcoming(), EventView.Held(), _attachedTo.Select(item => item.Id).ToHashSet());
-        }
-
-        if (_eventChoice is { } chosen && !_eventChoices.Any(item => item.Id == chosen)) _eventChoice = null;
-
+        _attachedTo = _row is { } saved && EventView.IsOffered ? EventView.LinkingNote(saved.Id) : [];
         RefreshStanding();
     }
 
-    private void ChooseEvent(string? value) =>
-        _eventChoice = Guid.TryParse(value, out var eventId) ? eventId : null;
-
     /// <summary>
-    /// Where the note's latest attachment request stands, or null when there is nothing to
-    /// say: waiting to send while the outbox holds it - with the reason and a way to try again
-    /// once the outbox has parked it, with the reason once the service refused it, which only a
-    /// new request answers - sent once it has left, and nothing once the event lists the note:
-    /// the "Attached to" line says that. Nothing while the phone holds no event.
+    /// Where the note's latest attachment request still on the phone stands, or null when there
+    /// is none, or once the event lists the note: the "Attached to" line says that. Nothing while
+    /// the phone holds no event.
     /// </summary>
     private void RefreshStanding()
     {
         _standing = null;
         if (_row is not { } saved || !EventView.IsOffered) return;
 
-        bool Attached(Guid eventId) => _attachedTo.Any(item => item.Id == eventId);
-        string TitleOf(Guid eventId) => EventView.Find(eventId)?.Title ?? "the event";
-
-        if (EventAttachments.PendingFor(saved.Id) is { } pending && !Attached(pending.EventId))
+        if (EventAttachments.PendingFor(saved.Id) is { } pending && !_attachedTo.Any(item => item.Id == pending.EventId))
         {
-            var entry = pending.Entry;
-            var title = TitleOf(pending.EventId);
-
-            _standing = entry switch
-            {
-                { Refused: true } => new($"{title} could not take this note: {entry.LastError} Attach it again to send a new request.", null),
-                { IsParked: true } => new($"Not sent yet: this note will be attached to {title}. {entry.LastError}", entry.Id),
-                _ => new($"Waiting to send: this note will be attached to {title}.", null),
-            };
-            return;
-        }
-
-        if (_sentTo is { } sent && !Attached(sent))
-        {
-            _standing = new($"Sent. {TitleOf(sent)} lists this note once a desktop has applied it.", null);
-        }
-    }
-
-    /// <summary>
-    /// Queues the request to attach this note to the chosen event, with the note's title as it
-    /// reads now. A save still waiting is flushed first, so the title sent is the one on screen.
-    /// </summary>
-    private async Task AttachToEventAsync()
-    {
-        if (_eventChoice is not { } eventId || _attaching) return;
-
-        _attaching = true;
-
-        // The route may turn to another note while the save is flushed: the request is for the
-        // note on screen when Attach was tapped, never for the one after it.
-        var generation = _generation;
-        var noteId = _row?.Id;
-
-        try
-        {
-            await FlushAsync();
-            if (generation != _generation || _row is not { } row || row.Id != noteId) return;
-
-            await EventAttachments.AttachAsync(eventId, row.Id, row.Title);
-            if (generation != _generation) return;
-
-            _sentTo = eventId;
-            _eventChoice = null;
-            RefreshStanding();
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            if (generation == _generation) _error = $"Couldn't attach the note to the event: {ex.Message}";
-        }
-        finally
-        {
-            _attaching = false;
+            _standing = AttachmentStanding.Waiting(pending.Entry, "this note", EventView.Find(pending.EventId)?.Title ?? "the event");
         }
     }
 
@@ -655,13 +662,101 @@ else
     private void OnBodyChanged(string value)
     {
         _draft.Body = value ?? string.Empty;
+        KeepJournalDraft();
         ScheduleSave();
     }
 
+    /// <summary>Keeps the Inbox journal field's unsent words in step with a new entry
+    /// that carries them, so leaving unsaved hands them back to the field.</summary>
+    private void KeepJournalDraft()
+    {
+        if (_carriesJournal && _row is null) JournalDraft.Text = _draft.Body;
+    }
+
+    /// <summary>Locks the type switch for a create about to run, and draws it locked now:
+    /// a save set off by the timer is no event, so nothing else would until it lands.
+    /// Called under the save gate; its holder clears the flag when it lets go.</summary>
+    private void BeginCreate()
+    {
+        if (_row is not null) return;
+
+        _creating = true;
+        if (!_disposed) StateHasChanged();
+    }
+
+    /// <summary>The words were saved as something: the journal field no longer holds them.</summary>
+    private void ReleaseJournalDraft()
+    {
+        if (!_carriesJournal) return;
+
+        _carriesJournal = false;
+        JournalDraft.Text = string.Empty;
+    }
+
+    /// <summary>
+    /// Turns a new entry to another type. Words, files and title stay. Choosing is not
+    /// an edit, so it starts no save wait: a save would create the item and lock the
+    /// type mid-choice. A Note or a Meeting with something in it is only marked pending,
+    /// so the next edit saves it as usual and leaving or the background writes it as
+    /// the type it was left on; a line or a capture drops a pending save, since neither
+    /// is saved as it is typed.
+    /// </summary>
+    private void ChooseType(NewEntryType type)
+    {
+        if (TypeLocked || type == _type) return;
+
+        _type = type;
+        _error = null;
+        _debounce?.Dispose();
+        _debounce = null;
+        _dirty = !IsOneShot && _draft.HasContent;
+        _state = SaveState.Idle;
+    }
+
+    /// <summary>
+    /// Writes a new Journal line or capture through <see cref="NewEntrySave"/>, with the
+    /// files on the strip, then returns to the Inbox where it is listed. A write that
+    /// fails keeps the words and the files and says why.
+    /// </summary>
+    private async Task CommitAsync()
+    {
+        if (_committing || !IsOneShot || _draft.Body.Trim().Length == 0) return;
+
+        _committing = true;
+        _error = null;
+        var type = _type;
+        var files = _draft.Accepted;
+
+        try
+        {
+            await Entries.SaveAsync(type, _draft.Body, files);
+
+            foreach (var file in files) _draft.Attachments.Remove(file);
+            _draft.Body = string.Empty;
+            ReleaseJournalDraft();
+            if (type == NewEntryType.Capture) SharedCapture.ClearStatus();
+
+            if (!_disposed) Navigation.NavigateTo("inbox", replace: true);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = type == NewEntryType.Journal
+                ? $"Couldn't add the line: {ex.Message}"
+                : $"Couldn't send the capture: {ex.Message}";
+        }
+        finally
+        {
+            _committing = false;
+        }
+    }
+
     /// <summary>Restarts the wait on every keystroke: the note is written once
-    /// typing has stopped for <see cref="SaveDelay"/>.</summary>
+    /// typing has stopped for <see cref="SaveDelay"/>. A line or a capture waits
+    /// for its send tile instead.</summary>
     private void ScheduleSave()
     {
+        if (IsOneShot) return;
+
         _dirty = true;
         if (_row is not null || _draft.HasContent) _state = SaveState.Saving;
         if (_disposed) return;
@@ -707,11 +802,13 @@ else
             if (!_dirty) return;
             _dirty = false;
 
-            if (_row is null && !_draft.HasContent)
+            if (IsOneShot || (_row is null && !_draft.HasContent))
             {
                 _state = SaveState.Idle;
                 return;
             }
+
+            BeginCreate();
 
             var picked = _draft.Accepted;
             foreach (var file in picked)
@@ -726,7 +823,9 @@ else
 
             var saved = _row is { } current
                 ? await Notes.EditAsync(current.Id, _draft.Title, _draft.Body, added)
-                : await Notes.CreateAsync(_draft.Title, _draft.Body, added);
+                : _type == NewEntryType.Meeting
+                    ? await Notes.CreateMeetingAsync(_draft.Title, _draft.Body, added)
+                    : await Notes.CreateAsync(_draft.Title, _draft.Body, added);
 
             if (generation != _generation) return;
 
@@ -746,6 +845,7 @@ else
             }
 
             var first = _row?.Id != saved.Id;
+            if (first) ReleaseJournalDraft();
             _row = saved;
             _error = null;
             _state = _dirty ? SaveState.Saving : SaveState.Saved;
@@ -767,6 +867,7 @@ else
         }
         finally
         {
+            _creating = false;
             _saveGate.Release();
         }
 
@@ -823,7 +924,7 @@ else
             }
         }
 
-        if (_draft.Accepted.Count == 0) return;
+        if (_draft.Accepted.Count == 0 || IsOneShot) return;
 
         _dirty = true;
         _state = SaveState.Saving;
@@ -898,9 +999,13 @@ else
             if (_row is null)
             {
                 var generation = _generation;
-                var created = await Notes.CreateAsync(_draft.Title, _draft.Body);
+                BeginCreate();
+                var created = _type == NewEntryType.Meeting
+                    ? await Notes.CreateMeetingAsync(_draft.Title)
+                    : await Notes.CreateAsync(_draft.Title, _draft.Body);
                 if (generation != _generation) return null;
 
+                ReleaseJournalDraft();
                 _row = created;
                 _state = SaveState.Saved;
                 RefreshWaiting();
@@ -911,6 +1016,7 @@ else
         }
         finally
         {
+            _creating = false;
             _saveGate.Release();
         }
     }
@@ -977,6 +1083,7 @@ else
             _speechStatus = null;
             var existing = _draft.Body.TrimEnd();
             _draft.Body = existing.Length == 0 ? result.Text : $"{existing} {result.Text}";
+            KeepJournalDraft();
 
             // Words heard after the page closed are still the person's: saved
             // now, with no page left to wait a second on.
@@ -992,8 +1099,4 @@ else
 
         if (!_disposed) await InvokeAsync(StateHasChanged);
     }
-
-    /// <summary>What the attach section says of the note's request, and the outbox entry a
-    /// "Try again" restarts once the outbox has parked it.</summary>
-    private sealed record EventStanding(string Message, Guid? RetryId);
 }

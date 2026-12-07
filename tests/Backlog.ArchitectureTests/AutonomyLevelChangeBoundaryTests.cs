@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Only the person's click raises a repository's autonomy level (local ADR 0079 §3): no MCP
+/// Only the person's click raises a repository's autonomy level (local ADR 0081 §3): no MCP
 /// tool changes one. The level changes through the Factory's <c>IAutonomyLevelChanges</c> alone,
 /// so no source file that declares an MCP tool may name it, the class behind it, or the store
 /// that writes the record. Reading the record through <c>IFactoryAutonomy</c> stays allowed:
@@ -37,7 +37,7 @@ public sealed class AutonomyLevelChangeBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "These MCP tool sources reach the autonomy level change, which only the person's click with "
-            + "Windows Hello may make (local ADR 0079 §3):\n" + string.Join('\n', offenders));
+            + "Windows Hello may make (local ADR 0081 §3):\n" + string.Join('\n', offenders));
     }
 
     /// <summary>The rule above reads a tool that names the level change as an offender, and one

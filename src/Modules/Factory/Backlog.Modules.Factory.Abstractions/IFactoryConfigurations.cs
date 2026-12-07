@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// The Factory's configuration use case (local ADR 0079 §1): one versioned configuration per
+/// The Factory's configuration use case (local ADR 0081 §1): one versioned configuration per
 /// repository, auto-saved, versioned only when valid. The Factory page and the sequencer tools
 /// read and write a repository's configuration through this port alone.
 /// <para>

@@ -6,7 +6,7 @@ using Backlog.Infrastructure.FileSystem;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Factory tab's settings panel, collapsed or not (local ADR 0079 §2), is kept in the
+/// The Factory tab's settings panel, collapsed or not (local ADR 0081 §2), is kept in the
 /// shell's navigation file as <c>factoryPanelCollapsed</c>, written only while collapsed, so a
 /// device that never collapses it keeps the file it had.
 /// </summary>

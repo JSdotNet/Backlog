@@ -1,6 +1,5 @@
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Desktop.WebHarness;
 

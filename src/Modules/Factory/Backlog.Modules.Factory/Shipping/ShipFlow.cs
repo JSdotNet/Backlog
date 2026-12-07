@@ -8,7 +8,7 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// The ship flow (local ADR 0079 §6): for a run at Dark that opened its pull request ready for
+/// The ship flow (local ADR 0081 §6): for a run at Dark that opened its pull request ready for
 /// review, it watches that pull request for at most seven days, from the state Repositories
 /// already reads, and queues one session request per event — failing checks, a branch behind
 /// or in conflict, a comment from someone the repository trusts — with a fixed brief naming the
@@ -308,7 +308,7 @@ public sealed partial class ShipFlow(
         }
 
         // Nothing blocks a cleared head with green checks: pr-merge-ready scores it, once per
-        // head, and the merge queue merges what it scored ready (local ADR 0079 §7). A repository
+        // head, and the merge queue merges what it scored ready (local ADR 0081 §7). A repository
         // the queue paused merges nothing, so nothing is scored there until it resumes.
         if (pull.ChecksGreen
             && pauses?.Find(watch.Repository) is null

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The Factory's own store, on disk (local ADR 0079 §1): one file per repository under
+/// The Factory's own store, on disk (local ADR 0081 §1): one file per repository under
 /// <c>factory-configurations</c> in the storage folder, what survives a new store over the same
 /// folder — versions, who and when, and the draft — what a push selects, and replication's
 /// precedence: strictly later wins whole, a tie is refused, and this device's draft stays.

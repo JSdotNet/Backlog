@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Notifications' adapters (local ADR 0074 §2): the SQLite repository behind the notifications this desktop owns (local ADR 0039 §3), the notifications table in backlog.db.
+    Notifications' adapters (local ADR 0074 §2): the SQLite repository behind the notifications this desktop owns (local ADR 0039 §3), the notifications table in backlog.db;
+    the screenshot files on this desktop's disk (FileSystem/); and its half of the notification
+    exchange and the pairing questions (Sync/, local ADR 0078).
 
     The tables are the context's own (inherited ADR 0014) and keep their names (local
     ADR 0074 §6); the file, the open, the stamp and the change journal they share are
@@ -23,6 +25,12 @@
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- TaskNotificationSubjects: a notification about a task names its subject in Work's published words. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- Sync's published language (local ADR 0078): Sync/ answers INotificationReplication — what
+         a notification is pushed as, its screenshots (read off disk by FileSystem/), the repository
+         it is about, the owner check and the reply gate — and IPairingNotices (AddNotificationsSync),
+         and holds the answer handler and the probe of the sync source, over IPairings. Never
+         Sync.Adapters. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

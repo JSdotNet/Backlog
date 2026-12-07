@@ -5,7 +5,6 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Backlog.SharedKernel.Storage;
 
 using ModelContextProtocol.Server;
@@ -58,6 +57,7 @@ public sealed class DevbookTools(
     IDevbookPersonalSource? brain = null)
 {
     internal const string ListKnowledgeContexts = "list_knowledge_contexts";
+    internal const string ListKnowledgeChapters = "list_knowledge_chapters";
     internal const string ReadKnowledgeChapter = "read_knowledge_chapter";
     internal const string ListAnnotations = "list_annotations";
     internal const string ResolveAnnotation = "resolve_annotation";
@@ -118,6 +118,14 @@ public sealed class DevbookTools(
             .Select(folder => Projections.KnowledgeContext(folder, folders.Resolve(folder.Key, scope.Alias)))
             .ToList();
 
+        // The review folders after the sections, as the menu draws their tabs (local
+        // ADR 0077 §4), each marked so a session reads it as no area.
+        foreach (var path in folders.ReviewFolders(scope.Alias))
+        {
+            var key = DevbookReviewFolders.Key(path);
+            contexts.Add(Projections.KnowledgeContext(DevbookReviewFolders.Setting(path), folders.Resolve(key, scope.Alias), reviewFolder: true));
+        }
+
         return new KnowledgeContextsPayload(scope.Id, scope.Alias, contexts);
     }
 
@@ -148,6 +156,100 @@ public sealed class DevbookTools(
             ];
 
         return new KnowledgeContextsPayload(PersonalScope.Value, BrainScope.Value, contexts);
+    }
+
+    // OpenWorld for the reason list_knowledge_contexts is: a branch snapshot's
+    // listing is fetched the first time it is asked for. Only the listing — no
+    // chapter is downloaded to draw a tree.
+    [McpServerTool(Name = ListKnowledgeChapters, Title = "List a repository's devbook chapters", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [Description(
+        "Every chapter in one repository's devbook folders, folder by folder — the Markdown files the app's Devbook "
+        + "panels list, each by its repository-relative path, in ordinal path order — with the number of unresolved "
+        + "notes on it on the default branch, the notes devbook_list_notes lists and devbook_post_note adds to. The "
+        + "Instructions folder, whose root is the repository itself, is left out; a folder that cannot be read now is "
+        + "listed with its message and no chapters. `archived` is true when the repository is archived and its notes "
+        + "read-only. Not for " + PersonalScope.Value + ". Read-only.")]
+    public async Task<KnowledgeChaptersPayload> ListKnowledgeChaptersAsync(
+        [Description("The repository in owner/name form, e.g. JSdotNet/Backlog.")]
+        string repository,
+        CancellationToken cancellationToken = default)
+    {
+        if (PersonalScope.Is(repository))
+        {
+            throw McpFailure.From(Error.Validation(
+                "chapter.brain_not_listed",
+                $"{ListKnowledgeChapters} lists a repository's devbook; the Brain is not one."));
+        }
+
+        var scope = RepositoryScope.Resolve(repositories, repository, acceptsBrain: true).ValueOrThrow();
+        var contexts = new List<KnowledgeChapterFolderPayload>();
+
+        foreach (var folder in folders.Folders(scope.Alias))
+        {
+            // The Instructions folder is the whole clone: its documents are the
+            // instruction files, not devbook chapters, and walking it would walk
+            // every source folder to find them.
+            if (!folder.Enabled || string.IsNullOrWhiteSpace(folder.DefaultRelativePath)) continue;
+
+            var location = await folders.PrepareListingAsync(folder.Key, scope.Alias, cancellationToken).ConfigureAwait(false);
+            var context = Projections.KnowledgeContext(folder, location);
+
+            if (!location.Available || location.FullPath is not { } root)
+            {
+                contexts.Add(new KnowledgeChapterFolderPayload(context, []));
+                continue;
+            }
+
+            // The folder as it resolved — a legacy root folder, an override — spelt
+            // the way the note tools spell a chapter, never the setting's path.
+            var prefix = DecisionTools.RepositoryFolder(root, location.RootPath);
+            context = context with { Path = prefix };
+
+            List<string> files;
+            try
+            {
+                var tree = folders.FileTree(location);
+                files = tree.DirectoryExists(root) ? [.. MarkdownBelow(tree, root)] : [];
+            }
+            catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+            {
+                contexts.Add(new KnowledgeChapterFolderPayload(
+                    context with { Available = false, Message = $"The '{folder.DisplayName}' folder could not be listed: {failure.Message}" },
+                    []));
+                continue;
+            }
+
+            // The default branch's notes: the ones devbook_post_note adds and
+            // devbook_list_notes lists, so a note posted from a chapter counts on it.
+            var chapters = files
+                .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
+                .Where(relative => ChapterPaths.IsReadableChapter(folder, relative))
+                .Select(relative => prefix.Length == 0 ? relative : $"{prefix}/{relative}")
+                .Order(StringComparer.Ordinal)
+                .Select(path => new KnowledgeChapterPayload(
+                    path,
+                    ChapterReading.Notes(annotations, scope.Alias, path, branch: null).Count(note => note is { IsLive: true, Resolved: false })))
+                .ToList();
+
+            contexts.Add(new KnowledgeChapterFolderPayload(context, chapters));
+        }
+
+        return new KnowledgeChaptersPayload(scope.Id, scope.Alias, contexts, scope.IsArchived);
+    }
+
+    /// <summary>Every Markdown file below <paramref name="directory"/>, walked a level at a
+    /// time so the build, tool and dependency folders a devbook folder never holds chapters in
+    /// (<see cref="DevbookInstructionSources.IsExcludedName"/>) are never entered.</summary>
+    private static IEnumerable<string> MarkdownBelow(IDevbookFileTree tree, string directory)
+    {
+        foreach (var file in tree.EnumerateFiles(directory, "*.md")) yield return file;
+
+        foreach (var child in tree.EnumerateDirectories(directory))
+        {
+            if (DevbookInstructionSources.IsExcludedName(Path.GetFileName(child))) continue;
+
+            foreach (var file in MarkdownBelow(tree, child)) yield return file;
+        }
     }
 
     // OpenWorld for the reason the tool below is not: PrepareContentAsync fetches
@@ -200,7 +302,7 @@ public sealed class DevbookTools(
         // find the file and answer for an area somebody turned off.
         var configured = folders.Folders(scope.Alias);
 
-        if (ChapterPaths.Split(configured, normalized) is not { } split)
+        if (ChapterPaths.Split(configured, normalized, folders.ReviewFolders(scope.Alias)) is not { } split)
         {
             throw McpFailure.From(Error.NotFound(
                 "chapter.no_context",

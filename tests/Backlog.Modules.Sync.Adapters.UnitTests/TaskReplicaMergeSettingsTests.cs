@@ -44,7 +44,7 @@ public sealed class TaskReplicaMergeSettingsTests
                     (tasks, activity, answer) =>
                     {
                         var port = new RecordingIterationSettingsReplication { Answer = answer };
-                        return (new TaskFeedMerge(new TaskReplication(tasks), activity: activity, iteration: port), port.Offered);
+                        return (new TaskFeedMerge(new TaskReplication(tasks, iteration: port), activity: activity), port.Offered);
                     },
                     SyncItemKind.IterationSettings,
                     IterationReplicaDocuments.SettingsId,
@@ -61,7 +61,7 @@ public sealed class TaskReplicaMergeSettingsTests
                     (tasks, activity, answer) =>
                     {
                         var port = new RecordingMyDayPreferencesReplication { Answer = answer };
-                        return (new TaskFeedMerge(new TaskReplication(tasks), activity: activity, myDay: port), port.Offered);
+                        return (new TaskFeedMerge(new TaskReplication(tasks, myDay: port), activity: activity), port.Offered);
                     },
                     SyncItemKind.MyDayPreferences,
                     MyDayReplicaDocuments.PreferencesId,
@@ -99,7 +99,7 @@ public sealed class TaskReplicaMergeSettingsTests
         var iteration = new RecordingIterationSettingsReplication();
         var myDay = new RecordingMyDayPreferencesReplication();
 
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), myDay: myDay, iteration: iteration)
+        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore(), myDay: myDay, iteration: iteration))
             .ApplyAsync(
                 [
                     TaskChanges.Record(Of("iteration-settings").Change, OtherPc, 100),

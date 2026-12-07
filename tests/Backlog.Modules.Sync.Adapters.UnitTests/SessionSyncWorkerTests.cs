@@ -1,5 +1,6 @@
 using System.Net;
 
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Abstractions;
@@ -455,10 +456,8 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
 
             return new SessionSyncSession(
                 new SessionSyncClient(_http),
-                new StubSessionSource(_sessions),
-                new StubSessionRepositoryAliases(),
+                new SessionReplication(new StubSessionSource(_sessions), new StubSessionRepositoryAliases(), new InMemoryReplicatedSessionStore()),
                 State,
-                new InMemoryReplicatedSessionStore(),
                 Credentials,
                 Clock);
         }

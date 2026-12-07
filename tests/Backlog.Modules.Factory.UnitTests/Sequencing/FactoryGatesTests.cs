@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
-/// The gates Backlog holds at run time (local ADR 0079 §5 and §6): an <c>inform</c> sent as the
+/// The gates Backlog holds at run time (local ADR 0081 §5 and §6): an <c>inform</c> sent as the
 /// run passes it, an <c>ask</c> held on a waiting question, a fact gate held until its fact clears
 /// or its timeout parks the run with a question, and a parked run resumed by a queued session once
 /// its fact clears or the person says continue.

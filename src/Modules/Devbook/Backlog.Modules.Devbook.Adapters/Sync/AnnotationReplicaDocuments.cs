@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 namespace Backlog.Modules.Devbook.Adapters.Sync;
@@ -26,7 +27,7 @@ public static class AnnotationReplicaDocuments
                 annotation.RepositoryAlias,
                 annotation.ChapterPath,
                 annotation.BlockIndex,
-                annotation.DeletedAt is null ? annotation.Body : string.Empty,
+                DevbookAnnotationRules.DeletionCarriesNoBody.Check(annotation) ? annotation.Body : string.Empty,
                 annotation.Author,
                 annotation.CreatedAt,
                 annotation.Resolved,

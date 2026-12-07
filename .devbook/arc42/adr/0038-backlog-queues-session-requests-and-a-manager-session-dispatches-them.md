@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-04
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/work/features.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/arc42/adr/0079-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md"]
+related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/work/features.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md"]
 ```
 
 A click on an entry in the desktop app creates a **session request**: a Backlog record
@@ -26,7 +26,7 @@ flow-spec run `run-mviose3i-v0k24o` that drafted it, the `record-decision` item 
 2026-11-18, 2026-11-23, 2026-11-26 and 2026-12-04 ([History](#history)).
 
 The 2026-12-04 amendment, the two request kinds the app creates without a click (§1, §2),
-is proposed by local ADR 0079 §6 and not yet built.
+is proposed by local ADR 0081 §6 and not yet built.
 
 The 2026-11-26 amendment, the session-host port of §4, is proposed: the
 `adr-session-host-port` item of the `agent-factory` plan drafted it, and the dispatcher
@@ -114,7 +114,7 @@ whose brief no text from the pull request reaches. The other is the cross-reposi
 hand-off of a plan session it started itself (§7), whose prompt has one fixed shape.
 
 **Amended 2026-12-04: the app queues two requests a run's click already covers.** Local ADR
-0079 §6 lets the app create a session request itself in two cases only: a **resume** request
+0081 §6 lets the app create a session request itself in two cases only: a **resume** request
 when a run parked on a fact gate and the fact cleared, and a **ship** request when a run at
 Dark has a pull request whose checks failed, that conflicts with its base, or that got a
 review comment from someone the repository trusts. The app makes one only for a run a
@@ -146,8 +146,8 @@ treats the follow-up's text as an item to check.
 | --- | --- | --- |
 | Entry request | a prompt entry | `/backlog-tools:run-plan-item entry `<id>`:` |
 | Plan request | a plan's roadmap item | `/backlog-tools:execute-plan +<tag> branch` |
-| Resume request | a parked run whose fact gate cleared (ADR 0079 §6) | the entry request's brief, for the run's pinned entry |
-| Ship request | a ship flow event on a run at Dark (ADR 0079 §6) | built from the repository, the pull request number, its head commit and the event kind alone |
+| Resume request | a parked run whose fact gate cleared (ADR 0081 §6) | the entry request's brief, for the run's pinned entry |
+| Ship request | a ship flow event on a run at Dark (ADR 0081 §6) | built from the repository, the pull request number, its head commit and the event kind alone |
 
 An entry request runs one entry. A plan request starts one session that runs the whole
 plan with its own sub-agents. Because both skills check what has already landed,
@@ -307,8 +307,9 @@ and the call is still dispatcher contact. Answer deliveries of local ADR 0041 ar
 paused, so the route still hands them out and a waiting session still gets its answer.
 `list_session_requests` says whether the queue is paused, and a dispatcher waits
 while it is rather than try claims it knows are refused. The person can still queue and
-cancel requests. No MCP tool pauses or resumes the queue: like a request, a pause is the
-person's act in the app. The paused state is kept in the app's local database beside the
+cancel requests. No agent's tool pauses or resumes the queue: like a request, a pause is the
+person's act, in the app or, since 2026-12-03, in a herdr mod through `set_dispatch_paused`
+under the Herdr mods grant no agent can hold (local ADR 0058 §4). The paused state is kept in the app's local database beside the
 requests, survives a restart and is never synced. A database written before the pause
 existed reads as running.
 
@@ -321,7 +322,8 @@ and every dispatcher take requests in that order. A Claimed or Started request d
 because a dispatcher already acts on it. The order is kept with the requests in the
 app's local database, written in one transaction per move, and does not replicate. Only
 the app reorders: no MCP tool moves a request, for the same reason that only a click
-creates one. Deliveries still come before any request (ADR 0041).
+creates one — the app's Start session action, or a herdr mod's `start_session` on the same terms
+under the Herdr mods grant (local ADR 0058 §4). Deliveries still come before any request (ADR 0041).
 
 The popover offers Move up, Move down and Move to top, and on a focused row Alt+ArrowUp
 and Alt+ArrowDown, with Alt+Shift+ArrowUp to move it to the top. Drag-and-drop and an undo step are left for later. That departs from the
@@ -517,8 +519,9 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-04 | §2's ship kind built: a `Ship` session request carries the block, the pull request number and the head commit beside the run's entry id, and its brief is the block's `/delivery:` skill followed by the repository, the number and the head, refused unless every part is well formed. The ship flow queues one only beside a Started or Linked entry request for the run's entry, in that request's clone folder; it closes with the entry. | Local ADR 0079 §6, plan `factory-configuration`, item `ship-sessions`. |
-| 2026-12-04 | Proposed, §1 and §2 amended: the app creates a resume request when a parked run's fact gate clears, and a ship request for a ship flow event (failing checks, a conflict, a trusted review comment) on a run at Dark, each with a fixed brief no entry or pull request text reaches, and only for a run a session request started. | Local ADR 0079 lets a run wait on a fact and lets Dark carry a change to merged; both need a session the person's click to queue the run already asked for. |
+| 2026-12-04 | §2's ship kind built: a `Ship` session request carries the block, the pull request number and the head commit beside the run's entry id, and its brief is the block's `/delivery:` skill followed by the repository, the number and the head, refused unless every part is well formed. The ship flow queues one only beside a Started or Linked entry request for the run's entry, in that request's clone folder; it closes with the entry. | Local ADR 0081 §6, plan `factory-configuration`, item `ship-sessions`. |
+| 2026-12-04 | Proposed, §1 and §2 amended: the app creates a resume request when a parked run's fact gate clears, and a ship request for a ship flow event (failing checks, a conflict, a trusted review comment) on a run at Dark, each with a fixed brief no entry or pull request text reaches, and only for a run a session request started. | Local ADR 0081 lets a run wait on a fact and lets Dark carry a change to merged; both need a session the person's click to queue the run already asked for. |
+| 2026-12-03 | §3 and §4: a herdr mod queues a request with `start_session`, on the Start session action's terms, and pauses or resumes the queue with `set_dispatch_paused`, both under the Herdr mods grant alone. No agent's grant can call either. | herdr mods are the person's own screen beside the sessions. Plan `herdr-ide` entry 4; local ADR 0058 §4. |
 | 2026-11-26 | §3 amended: the session queue offers Cancel on a Claimed request too, as the state diagram allows. It stops no session already started, and a later `link_session` links nothing. It replaces the 2026-11-18 sentence that a Claimed request offers no Cancel. Built in PR #2089. | The owner wanted a claim whose session never starts to be taken back. |
 | 2026-11-26 | §7 added, §1 amended: the Manager starts, once each, the hand-off line a plan session it started writes in its report, in that repository's known clone folder with the fixed `execute-plan` prompt, and follows the plan's progress read-only. No session request, tool or grant is added. | A plan session another session started cannot start sessions, so its hand-off waited for the person to copy a printed prompt. |
 | 2026-11-26 | Proposed, §4 and §6 amended: the dispatcher is a role that acts on sessions only through a session-host port of five operations — start in a new worktree with the fixed brief, report its id, list, read state (working, waiting, idle), deliver a message — and claims with the Manager grant; a dispatcher is a skill a person starts by hand in a long-running session of the host; host skills ship in `backlog-desktop` and `backlog-herdr` beside `backlog-tools`; the fixer's brief is "watch your pull request's checks and fix them". Queue, lease, pause, order and trust unchanged. The §2 table's stray 2026-11-18 row moved here. | The record named one host, and the person moves dispatch to another; the queue never depended on which (plan `agent-factory`, item `adr-session-host-port`). |

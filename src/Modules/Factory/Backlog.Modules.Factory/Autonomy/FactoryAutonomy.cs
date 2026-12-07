@@ -4,7 +4,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Factory.Autonomy;
 
 /// <summary>
-/// A repository's autonomy record and its level change (local ADR 0079 §1 and §3).
+/// A repository's autonomy record and its level change (local ADR 0081 §1 and §3).
 /// <list type="bullet">
 /// <item>A repository with no saved record reads <see cref="AutonomyRecord.Default"/>:
 /// Assisted, the default limits, every switch on.</item>

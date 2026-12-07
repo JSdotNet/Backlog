@@ -51,16 +51,55 @@ internal static class ChapterPaths
     /// It is tried last so a path under a real area folder is never swallowed by
     /// it.
     /// </para>
+    /// <para>
+    /// A review folder (local ADR 0077 §4) claims a path no section does, before the
+    /// Instructions fall-back: its folder is <see cref="DevbookReviewFolders.Setting"/>,
+    /// a folder with a path of its own, so <see cref="IsReadableChapter"/> holds the
+    /// file to a section's rules — Markdown, and no <c>.</c>, <c>..</c> or excluded
+    /// segment.
+    /// </para>
+    /// <para>
+    /// Three passes, because a section answers to two kinds of prefix. A folder the
+    /// section actually reads — its configured path, its devbook default, its legacy
+    /// root folder — wins over a review folder, so a file both read keeps the
+    /// section's name (local ADR 0077 §3). The spellings a reader copies out of a
+    /// panel — a folder's last segment, or its name without the dot — are aliases,
+    /// not folders: they are tried after the review folders, or a review folder
+    /// called <c>design</c> would be read as the design section.
+    /// </para>
     /// </summary>
     internal static (DevbookFolderSetting Folder, string RelativePath)? Split(
         IReadOnlyList<DevbookFolderSetting> folders,
-        string normalizedPath)
+        string normalizedPath,
+        IReadOnlyCollection<string>? reviewFolders = null)
     {
         if (normalizedPath.Length == 0) return null;
 
+        if (MatchSection(folders, normalizedPath, ReadFolders) is { } read) return read;
+
+        foreach (var reviewFolder in reviewFolders ?? [])
+        {
+            if (ReviewFolderPath.Within(reviewFolder, normalizedPath) is { } within)
+            {
+                return (DevbookReviewFolders.Setting(reviewFolder), within);
+            }
+        }
+
+        if (MatchSection(folders, normalizedPath, Prefixes) is { } aliased) return aliased;
+
+        var root = folders.FirstOrDefault(folder => string.IsNullOrWhiteSpace(folder.DefaultRelativePath));
+
+        return root is null ? null : (root, normalizedPath);
+    }
+
+    private static (DevbookFolderSetting Folder, string RelativePath)? MatchSection(
+        IReadOnlyList<DevbookFolderSetting> folders,
+        string normalizedPath,
+        Func<DevbookFolderSetting, IEnumerable<string>> prefixesOf)
+    {
         foreach (var folder in folders)
         {
-            foreach (var prefix in Prefixes(folder))
+            foreach (var prefix in prefixesOf(folder))
             {
                 if (!StartsWithSegment(normalizedPath, prefix)) continue;
 
@@ -68,9 +107,24 @@ internal static class ChapterPaths
             }
         }
 
-        var root = folders.FirstOrDefault(folder => string.IsNullOrWhiteSpace(folder.DefaultRelativePath));
+        return null;
+    }
 
-        return root is null ? null : (root, normalizedPath);
+    /// <summary>The folders a section really reads or keys under, as written: its
+    /// configured path when inside the repository, its devbook default, and its
+    /// legacy root folder. None of the alias spellings <see cref="Prefixes"/> adds.</summary>
+    private static IEnumerable<string> ReadFolders(DevbookFolderSetting folder)
+    {
+        var seen = new List<string>();
+
+        foreach (var candidate in new[] { folder.EffectivePath, folder.DefaultRelativePath, folder.LegacyRelativePath })
+        {
+            var normalized = Normalize(candidate).TrimEnd('/');
+            if (normalized.Length == 0 || Path.IsPathRooted(normalized)) continue;
+            if (!seen.Contains(normalized, StringComparer.OrdinalIgnoreCase)) seen.Add(normalized);
+        }
+
+        return seen;
     }
 
     /// <summary>

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
-/// Backlog's answer to <c>delivery.sequencer@1</c> (local ADR 0079 §4 and §5): what a run pins
+/// Backlog's answer to <c>delivery.sequencer@1</c> (local ADR 0081 §4 and §5): what a run pins
 /// at the start, the edges it takes and the entry it moves, and who answers a gate — the person
 /// on the run's record, the session's chat, or at Factory and Dark the stand-in — with
 /// <c>{ pending: true }</c> while nobody has.

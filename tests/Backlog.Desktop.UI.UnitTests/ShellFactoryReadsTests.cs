@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Factory map's figures as the desktop host reads them (local ADR 0079 §2): the delivery
+/// The Factory map's figures as the desktop host reads them (local ADR 0081 §2): the delivery
 /// runs placed in the repository — by the repository they named, else their worktree's clone —
 /// counted for today's tokens, the runs under way and the failures in a row.
 /// </summary>

@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 
 /// <summary>
 /// The factory configuration replica, in Cosmos DB — its own container,
-/// <c>factoryConfigurations</c> (local ADR 0079 §1).
+/// <c>factoryConfigurations</c> (local ADR 0081 §1).
 /// <para>
 /// <see cref="DevbookSubjects.CosmosDevbookSubjectReplica"/>'s arrangement, kept as a
 /// copy rather than shared through a base type, as each replica before it is:

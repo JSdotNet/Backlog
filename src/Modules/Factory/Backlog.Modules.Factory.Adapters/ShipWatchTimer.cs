@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters;
 
 /// <summary>
-/// Drives the ship flow (local ADR 0079 §6) and the merge queue (§7): every <see cref="Interval"/>,
+/// Drives the ship flow (local ADR 0081 §6) and the merge queue (§7): every <see cref="Interval"/>,
 /// while the <c>factory</c> flag is on, one <see cref="ShipFlow.TickAsync"/> over the sequenced
 /// runs, then one <see cref="MergeQueue.TickAsync"/>.
 /// <para>

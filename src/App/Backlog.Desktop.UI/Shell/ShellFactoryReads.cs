@@ -5,7 +5,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// What the Factory map reads beside its own records (local ADR 0079 §2), answered here where
+/// What the Factory map reads beside its own records (local ADR 0081 §2), answered here where
 /// the Sessions and Repositories vocabularies meet; the map sees only the answers: the four
 /// figures, from the delivery runs placed in the repository — by the repository
 /// they named, else the registered clone their worktree lies in — the tokens moved by those

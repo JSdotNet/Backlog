@@ -46,7 +46,6 @@ using Backlog.Modules.Inbox.Features.Suggest;
 using Backlog.Modules.Inbox.Features.UngroupLists;
 using Backlog.Modules.Inbox.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

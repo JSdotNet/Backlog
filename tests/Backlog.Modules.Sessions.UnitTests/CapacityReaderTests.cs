@@ -84,6 +84,44 @@ public sealed class CapacityReaderTests
         Assert.Equal(CapacityLimits.Default, reading.Limits);
     }
 
+    /// <summary>A herdr agent's dispatcher reports its transcript id, and it counts only while
+    /// herdr says it is working: blocked is Waiting, and idle is a turn that is over in a
+    /// terminal still open, whatever the live marker's recency reads.</summary>
+    [Fact]
+    public async Task Dispatched_herdr_agents_count_while_herdr_says_working()
+    {
+        var requests = new HeldRequests(
+        [
+            Request("local_a", Manager),
+            Request("transcript-working", Manager),
+            Request("transcript-idle", Manager),
+            Request("transcript-blocked", Manager),
+            Request("transcript-asking", Manager)
+        ]);
+
+        var sessions = new HeldSessions(
+        [
+            Session("local_a", AgentSessionState.Running),
+            Herded("transcript-working", AgentSessionState.Running, HerdrAgentState.Working),
+            Herded("transcript-idle", AgentSessionState.Running, HerdrAgentState.Idle),
+            Herded("transcript-blocked", AgentSessionState.Waiting, HerdrAgentState.Waiting),
+            Herded("transcript-undispatched", AgentSessionState.Running, HerdrAgentState.Working),
+            // Working to herdr while it waits on a Backlog question: Waiting, read in upstream.
+            Herded("transcript-asking", AgentSessionState.Waiting, HerdrAgentState.Working)
+        ]);
+
+        var reading = await new CapacityReader(sessions, requests, null, null, null, _clock)
+            .ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, reading.WorkingSessions);
+
+        static AgentSession Herded(string transcriptId, AgentSessionState state, HerdrAgentState herdr) =>
+            new(transcriptId, AgentSessionKind.Claude, "env", "This PC", "A herdr session", @"D:\worktrees\herdr\repo\a", null, "herdr/a", Now.AddHours(-1), Now, state, null, AgentSessionOrigin.Local)
+            {
+                Herdr = new HerdrAgent("t14", herdr)
+            };
+    }
+
     [Fact]
     public async Task Given_a_dispatcher_only_its_sessions_count()
     {

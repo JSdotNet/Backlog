@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.Adapters.UnitTests.Sessions;
 
 /// <summary>
 /// A ship request lands in the session queue only for a run a session request started
-/// (local ADR 0038 §1 as amended by ADR 0079 §6): the entry's request, Started or Linked, in
+/// (local ADR 0038 §1 as amended by ADR 0081 §6): the entry's request, Started or Linked, in
 /// the same repository, whose clone folder the ship session starts in.
 /// </summary>
 public sealed class SessionShipQueueTests

@@ -30,14 +30,14 @@ public static class RepositoriesAdaptersRegistration
         services.Replace(ServiceDescriptor.Singleton<IRegisteredRepositories>(sp =>
             new GitHubRegisteredRepositories(sp.GetRequiredService<GitHubSettingsStore>())));
         // Who the repository trusts said something on a pull request, and when: what a ship
-        // flow reads as a review comment (local ADR 0079 §6).
+        // flow reads as a review comment (local ADR 0081 §6).
         services.Replace(ServiceDescriptor.Singleton<IPullRequestReviewActivity>(sp =>
             new GitHubPullRequestReviewActivity(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
                 sp.GetRequiredService<IGitHubReviewActivityClient>(),
                 sp.GetService<TimeProvider>())));
         // A target branch's checks and the revert of a merged pull request: what the
-        // Factory's merge queue reads and does after a merge (local ADR 0079 §7).
+        // Factory's merge queue reads and does after a merge (local ADR 0081 §7).
         services.Replace(ServiceDescriptor.Singleton<IBranchChecks>(sp =>
             new GitHubBranchChecks(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),

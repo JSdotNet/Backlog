@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 

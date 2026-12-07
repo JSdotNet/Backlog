@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Adapters.GitHub;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.GitHub;
 
 /// <summary>
-/// The facts a raise reads from the default branch (local ADR 0079 §3): the ceiling the
+/// The facts a raise reads from the default branch (local ADR 0081 §3): the ceiling the
 /// committed <c>.devbook/config.json</c> carries, absent reading <c>assisted</c>, the branch's
 /// checks and protection — and every fact unknown when the repository or GitHub cannot answer.
 /// </summary>

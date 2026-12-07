@@ -146,4 +146,56 @@ public sealed class DevbookSubjectTests
     [InlineData(".devbook/arc42/adr/diagram.png")]
     public void An_ordinary_chapter_is_no_subject(string path) =>
         Assert.Null(DevbookSubjects.Classify(path));
+
+    /// <summary>Local ADR 0077 §3, amending ADR 0044 §1: a Markdown file directly in an
+    /// <c>adr/</c> or <c>tdr/</c> folder anywhere inside a review folder is a record
+    /// too.</summary>
+    [Theory]
+    [InlineData("defaults/arc42/adr/0001-tokens.md", DevbookSubjectKind.Decision)]
+    [InlineData("defaults/arc42/tdr/0001-spacing.md", DevbookSubjectKind.Debt)]
+    [InlineData("defaults/adr/0002-colours.md", DevbookSubjectKind.Decision)]
+    [InlineData(@"defaults\arc42\adr\0001-tokens.md", DevbookSubjectKind.Decision)]
+    [InlineData("docs/review/deep/tdr/0003-old.md", DevbookSubjectKind.Debt)]
+    public void A_record_in_adr_or_tdr_inside_a_review_folder_is_a_subject(string path, DevbookSubjectKind kind) =>
+        Assert.Equal(kind, DevbookSubjects.Classify(path, ReviewFolders));
+
+    [Theory]
+    [InlineData("defaults/arc42/adr/README.md")]
+    [InlineData("defaults/arc42/tdr/index.md")]
+    [InlineData("defaults/arc42/adr/guidelines/0004-result-objects.md")]
+    [InlineData("defaults/guides/setup.md")]
+    [InlineData("defaults/arc42/adr/diagram.png")]
+    [InlineData("defaults/arc42/05-building-block-view.md")]
+    [InlineData("other/adr/0001-elsewhere.md")]
+    [InlineData("defaults-old/adr/0001-beside.md")]
+    public void Any_other_file_in_or_beside_a_review_folder_is_no_subject(string path) =>
+        Assert.Null(DevbookSubjects.Classify(path, ReviewFolders));
+
+    [Fact]
+    public void Without_review_folders_a_record_outside_the_devbook_is_no_subject()
+    {
+        Assert.Null(DevbookSubjects.Classify("defaults/arc42/adr/0001-tokens.md"));
+        Assert.Null(DevbookSubjects.Classify("defaults/arc42/adr/0001-tokens.md", []));
+    }
+
+    [Fact]
+    public void A_devbook_record_stays_a_subject_when_review_folders_are_given() =>
+        Assert.Equal(DevbookSubjectKind.Decision, DevbookSubjects.Classify(".arc42/adr/0001-decision.md", ReviewFolders));
+
+    /// <summary>The scenario "A section points into the review folder": the file keys
+    /// under the section's name from either tab, and that key is the record.</summary>
+    [Fact]
+    public void A_record_a_section_also_reads_is_one_subject_under_the_sections_key()
+    {
+        var folders = DevbookFolderSetting.Defaults()
+            .Select(folder => folder.Key == ".arc42" ? folder with { Path = "defaults/arc42" } : folder)
+            .ToList();
+
+        var key = DevbookChapterKey.Canonical("defaults/arc42/tdr/0001-spacing.md", folders);
+
+        Assert.Equal(".arc42/tdr/0001-spacing.md", key);
+        Assert.Equal(DevbookSubjectKind.Debt, DevbookSubjects.Classify(key, ReviewFolders));
+    }
+
+    private static readonly string[] ReviewFolders = ["defaults", "docs/review"];
 }

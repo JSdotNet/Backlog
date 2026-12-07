@@ -4,7 +4,6 @@ using System.Text.Json.Nodes;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Server;

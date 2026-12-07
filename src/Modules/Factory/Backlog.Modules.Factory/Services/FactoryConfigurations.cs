@@ -4,7 +4,7 @@ using Backlog.Modules.Factory.Checking;
 namespace Backlog.Modules.Factory.Services;
 
 /// <summary>
-/// The Factory's configuration use case (local ADR 0079 §1): auto-saved, versioned only when
+/// The Factory's configuration use case (local ADR 0081 §1): auto-saved, versioned only when
 /// valid. A save that passes every refusal of the factory contract is the next version; one
 /// that trips a refusal stays a draft beside the last valid version, which runs keep starting
 /// on. A revert restores an earlier version as the next one. A repository with no record is

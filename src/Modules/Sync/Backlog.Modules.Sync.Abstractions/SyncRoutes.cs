@@ -124,7 +124,7 @@ public static class SyncRoutes
     /// as "not yet" rather than as a failure.</summary>
     public const string DevbookSubjects = "/devbook-subjects";
 
-    /// <summary>The factory configuration replica (local ADR 0079 §1): POST pushes a batch of
+    /// <summary>The factory configuration replica (local ADR 0081 §1): POST pushes a batch of
     /// this device's factory records — one per repository and record kind — and GET pulls the
     /// owner's feed from a cursor. Bearer, and the shape of <see cref="DevbookSubjects"/>, over
     /// its own container. A service older than the client has no such route and answers 404,

@@ -44,7 +44,7 @@ public interface IRunWorkspace
 }
 
 /// <summary>
-/// A person's Personal Validation answer as the run's own record holds it (local ADR 0079 §5):
+/// A person's Personal Validation answer as the run's own record holds it (local ADR 0081 §5):
 /// the question's four answers, or a decision taken at the desktop.
 /// </summary>
 /// <param name="Decision"><c>pending</c>, <c>approved</c> or <c>rejected</c>, or null.</param>
@@ -97,7 +97,7 @@ public sealed record StandInRequest(
     IReadOnlyCollection<string> ChangedPaths);
 
 /// <summary>
-/// The stand-in reviewer's answer (local ADR 0079 §5): a reviewer on another provider than the
+/// The stand-in reviewer's answer (local ADR 0081 §5): a reviewer on another provider than the
 /// builder's, and the draft pull request's checks.
 /// </summary>
 /// <param name="Approved">Whether the reviewer approves the change against the entry, its spec

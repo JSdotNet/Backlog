@@ -5,7 +5,7 @@ using Backlog.Modules.Repositories.Adapters.GitHub;
 namespace Backlog.Modules.Repositories.Adapters.UnitTests.GitHub;
 
 /// <summary>
-/// Who counts as a trusted reviewer for a ship flow (local ADR 0079 §6, devbook's engine
+/// Who counts as a trusted reviewer for a ship flow (local ADR 0081 §6, devbook's engine
 /// contract <b>Ship blocks</b>): a non-bot author with write, maintain or admin by the
 /// collaborator permission endpoint, after the time asked about, the newest such one answered.
 /// </summary>

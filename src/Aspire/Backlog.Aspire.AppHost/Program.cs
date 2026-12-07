@@ -37,7 +37,7 @@ cosmosDatabase.AddContainer("annotations", "/ownerId");
 // Devbook subject state — a change proposal's, a decision record's, a debt record's —
 // partitioned on the owner like the other replicas, with no TTL: a state is never deleted.
 cosmosDatabase.AddContainer("devbookSubjects", "/ownerId");
-// Each repository's factory configuration (local ADR 0079 §1), partitioned on the owner like
+// Each repository's factory configuration (local ADR 0081 §1), partitioned on the owner like
 // the other replicas, with no TTL: a factory record is never deleted.
 cosmosDatabase.AddContainer("factoryConfigurations", "/ownerId");
 // Knowledge events and event series (local ADR 0050 §2), partitioned on the owner like the

@@ -339,13 +339,15 @@ flowchart LR
 - **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0040).
 - **The contexts with no group** are Insights, Repositories, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
-**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`: the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work.Adapters/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0074 §3).
+**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0073 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work.Adapters/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0074 §3).
 
 Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own `Backlog.Modules.Devbook.Adapters` (local ADR 0015). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0042 §8).
 
 **Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0042). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. Its own `Backlog.Modules.Repositories.Adapters` answers its source ports under `GitHub/`, over `Backlog.Infrastructure.GitHub`, and keeps its settled pull requests under `FileSystem/`. Work translates its contract in its own adapters, `Backlog.Modules.Work.Adapters`: `ILinkedPullRequestStates` for its tasks and, under `Goals/`, `IGoalPullRequestReader` for its goals. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
-**Work's goals** fold into Work's three projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Abstractions.Goals` and `Backlog.Modules.Work.UI.Goals` (local ADR 0075 §3): the Goal and Impediment aggregates, the stand-up and the iteration. Their stores are the `work_goal` and `work_impediment` tables in `backlog.db`; a file from before the merge has its `goals_goals` and `goals_impediments` rows, or its older `progress_goals` and `progress_impediments` rows, copied over on first open (local ADRs 0073 §10 and 0075 §5). Work.UI draws the Goals view and the weekly review, and its own screens — the Roadmap item editor, the Tasks pane's side panel and its plan rail — read goals and impediments in process. They read Work's tasks and pace in process too (`GoalTasks`, `StandUpPace`), and pull requests through `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, beside the iteration settings store; their SQLite stores and MCP tool groups sit beside them under `Goals/Sqlite/` and `Goals/Mcp/` (local ADR 0074 §2). The screens outside Work — the pull requests pane, the shared plan shelf and work links — reach the goal control through the `GoalControlSlot` the shell cascades.
+**Work's goals** fold into Work's three projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Abstractions.Goals` and `Backlog.Modules.Work.UI.Goals` (local ADR 0075 §3): the Goal and Impediment aggregates, the stand-up and the iteration. Their stores are the `work_goal` and `work_impediment` tables in `backlog.db`. A file from before the merge has its `goals_goals` and `goals_impediments` rows, or its older `progress_goals` and `progress_impediments` rows, copied over on first open (local ADRs 0073 §10 and 0075 §5).
+
+Work.UI draws the Goals view and the weekly review, and its own screens read goals and impediments in process: the Roadmap item editor, the Tasks pane's side panel and its plan rail. They read Work's tasks and pace in process too (`GoalTasks`, `StandUpPace`), and pull requests through `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, beside the iteration settings store. Their SQLite stores and MCP tool groups sit beside them under `Goals/Sqlite/` and `Goals/Mcp/` (local ADR 0074 §2). The screens outside Work reach the goal control through the `GoalControlSlot` the shell cascades: the pull requests pane, the shared plan shelf and work links.
 
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0050). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 
@@ -532,8 +534,8 @@ The feature store, badge sources and the GitHub, Claude and Azure Foundry settin
 
 Two conventions hold for a module's page:
 
-- **Its menu place is a named constant.** A module publishes its `SettingsSection.Order` as a `public const int Order` beside its registration, with a comment naming the page it follows, so the next module places its own without reading the screen. Sections sort by ascending `Order`, ties broken by `Id`.
-- **Its badge source is a singleton.** An `ISettingsBadgeSource` is registered as a singleton and raises `Changed` from any thread whenever its value may have moved, so the menu follows a setting changed on this screen, in another window or by a sync.
+- **Its menu place is a named constant.** A module publishes its `SettingsSection.Order` as a `public const int Order` beside its registration. A comment names the page it follows, so the next module places its own without reading the screen. Sections sort by ascending `Order`, ties broken by `Id`.
+- **Its badge source is a singleton.** An `ISettingsBadgeSource` is registered as a singleton. It raises `Changed` from any thread whenever its value may have moved, so the menu follows a setting changed on this screen, in another window or by a sync.
 
 - **Storage & backup** is two `SettingsCard`s in a wrapping row: *Where the backlog is stored*, with the branch snapshot folder inside it, and *Backup*, with **Back up now** in its header. The headline reads `BackupWorker.Last`, whose `BackupState.DailyCopies` counts the days a copy was committed on.
 - **Features** reads its counts from the feature store on every render. It draws a headline of how many features are on and how many of those are unfinished (Dev or Beta). Below it sit three `MetricTile` figures, an unpersisted `RadioGroup` filter (All, On, Off, Unfinished), and one `SettingsCard` per `AppFeatures.Sections` entry, whose titles are the page's search list.
@@ -567,10 +569,11 @@ related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/
 
 - **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Modules.Sessions.Adapters`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
 - **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
+- **herdr's agents.** `HerdrSessionReader` runs beside it in `LocalAgentSessionSource`. It reads `hc ls --json` for the live `claude-code` terminals and maps herdr's `working` to Working, `blocked` to Waiting and `idle` or `done` to Idle. It keys each by transcript id: `hc get` names the terminal's foreground process, and Claude Code's `~/.claude/sessions/<pid>.json` names its session. The session is stamped `AgentSession.Herdr`, reads Running while working and Waiting while blocked, and keeps its own state while idle. Without `hc` it reads no agents and reports nothing unreadable; output that is not hc's JSON names `herdr` unreadable.
 - **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
 - **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
-- **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` asks `get_answer` again every 15 seconds and keeps the ids it was given in a file per session beside it.
-- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre` with a 28800-second timeout; `PostToolUse` (`post`), `Stop`, `UserPromptSubmit` and `SessionEnd` time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
+- **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` registers the dialog's questions through `ask` and returns at once with no output, so the dialog always opens; it never polls `get_answer`. It keeps the ids it was given in a file per session beside it, which `post`, `prompt` and `end` close from.
+- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre`, and `PostToolUse` runs `post`; these, `Stop`, `UserPromptSubmit` and `SessionEnd` all time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
 - **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
 - **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
 
@@ -911,7 +914,7 @@ carries.
 ## Mobile App
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md"]
+related: [".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#sync-item-lifecycle", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md", ".devbook/domain/capture/features.md#mobile-capture", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/domain/notifications/features.md#answering-from-another-device", ".devbook/arc42/adr/0045-the-sync-service-relays-dictation-audio-to-foundry-and-keeps-none-of-it.md", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/work/features.goals.md#goals-on-the-phone"]
 ```
 
 The mobile app is an Android-first, offline-first capture app serving Capture, Inbox and lightweight Tasks. It owns mobile UI, push plumbing and sync transport, not domain lifecycle rules.
@@ -921,19 +924,22 @@ graph TB
   subgraph "UI (.NET MAUI / Blazor Hybrid, Backlog.Mobile.UI)"
     Shell["Shell\n(sync status, pairing gate)"]
     Version["Version control\n(update bottom sheet)"]
-    InboxTab["Inbox tab\n(own captures, notes, meetings;\nkind chips, Note and Meeting buttons, sync state)"]
+    InboxTab["Inbox tab\n(journal field, five kind chips,\ntray, today's stream)"]
+    Redirect["JournalRedirect\n(/journal addresses to the Inbox)"]
     CaptureSheet["Capture sheet\n(Inbox, Note or Today)"]
-    NoteTab["Note editor\n(note or meeting, /notes/{id})"]
-    TasksTab["Today tab\n(My Day grouped, tick, open)"]
+    NoteTab["Note editor\n(type switch, NewEntrySave,\n/notes/new, /notes/{id})"]
+    TasksTab["Today tab\n(one open list, quick add, tick, open)"]
     NotificationsTab["Notifications tab\n(icon-only; list, detail, pager, answer)"]
-    EventsTab["Events tab\n(upcoming list, detail)"]
+    StandupTab["Stand-up tab\n(goals, finished, planned, impediments)"]
+    EventsTab["Events tab\n(upcoming list, detail, attach a note)"]
   end
 
   subgraph "Device store (SQLite)"
-    Outbox["Outbox\n(capture, note, task, notification-reply,\nevent-attachment-request, talk-note)"]
+    Outbox["Outbox\n(capture, note, task, notification-reply,\nimpediment-edit, event-attachment-request, talk-note)"]
     InboxCache["Last pulled inbox"]
     TaskView["task_view\n(fold of the task feed)"]
     NoteView["note_view\n(fold of note documents)"]
+    GoalsView["goals_view\n(goal, impediment, stand-up documents)"]
     EventView["event_view\n(fold of the knowledgeEvents feed)"]
   end
 
@@ -976,8 +982,16 @@ graph TB
   Shell --> NotificationsTab
   NotificationsTab --> Outbox
   NotificationsTab --> Speech
+  Shell --> StandupTab
+  StandupTab --> GoalsView
+  StandupTab --> TaskView
+  StandupTab -->|"impediment edit"| Outbox
+  Shell --> Redirect
+  Redirect --> InboxTab
   Shell --> EventsTab
   EventsTab --> EventView
+  EventsTab --> NoteView
+  EventsTab -->|"attachment request"| Outbox
   NoteTab --> EventView
   Files -->|"PUT /api/sync/attachments/{id}"| API
   Speech -.->|"POST /api/sync/transcriptions (Cloud engine)"| API
@@ -985,6 +999,7 @@ graph TB
   API -->|"GET /api/sync/inbox"| InboxCache
   API -->|"GET /api/sync/tasks (task feed)"| TaskView
   API -->|"GET /api/sync/tasks (note documents)"| NoteView
+  API -->|"GET /api/sync/tasks (goal documents)"| GoalsView
   API -->|"GET /api/sync/knowledge-events"| EventView
   Creds -.->|"signs the token request"| API
 ```
@@ -997,13 +1012,16 @@ The sheet talks to `IAppUpdateService`, shared with the desktop in `Backlog.UI.C
 
 The tabs are:
 
-- **Inbox:** one list of the phone's own captures the desktop has not decided, each marked waiting in the outbox or sent, and every note and meeting in `note_view`, newest first. Each row shows its content kind's mark, and chips filter the list ([Notes on the phone](../domain/inbox/requirements.md#notes-on-the-phone)). Two buttons, **Note** and **Meeting**, make a note, or a meeting already recording; a capture comes from a share, the launcher's Capture shortcut or the Capture sheet. Android Back with a sheet or dialog open closes it before it walks the history. Triage stays on the desktop ([Triage stays on the desktop](../domain/inbox/requirements.md#triage-stays-on-the-desktop)).
+- **Inbox:** today's journal field heads the tab. It writes a stamped line into today's journal note in `note_view`, and its expand control opens the note editor on the words typed. Below it, five chips (All, Journal, Captures, Notes, Meetings) filter today's stream of journal lines, the phone's own captures and the notes and meetings that changed today, newest first. A capture is marked waiting in the outbox or sent. Earlier days' captures the desktop has not decided fold into a tray on All, and a tap presses Captures ([Notes on the phone](../domain/inbox/requirements.md#notes-on-the-phone)). Android Back with a sheet or dialog open closes it before it walks the history. Triage stays on the desktop ([Triage stays on the desktop](../domain/inbox/requirements.md#triage-stays-on-the-desktop)).
 - **Notifications:** shown after Inbox once the phone holds a notification, as an icon-only tab: the bell shows, and the word is its hidden name. It shows the notifications the paired desktops published, as a list, a detail and a swipe pager. A question is answered there, each answer box dictatable through the speech transcriber. The reply leaves through the outbox as `notification-reply`.
-- **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row opens it. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. While the phone holds a knowledge event, its Event section attaches it to one, sent as outbox kind `event-attachment-request`. `/notes` has no list of its own: it opens the Inbox filtered to notes.
-- **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
-- **Tasks:** My Day from `task_view`, and the phone's task writes, which [My Day](../domain/work/requirements.md#my-day) states.
+- **Note editor** (`/notes/new`, `/notes/{id}`) is no tab; an Inbox row or the journal field's expand control opens it. A type switch says what the words become: Journal, Capture, Note or Meeting, each with its own tools, and only Meeting offers Record. `NewEntrySave` writes a Journal line or a capture in one act. A note or meeting has a title, a dictated Markdown body, and attached pictures and files. It saves a second after typing stops and is sent as outbox kind `note`. The type locks once the item exists. A read-only **Attached to** line names the events that list the note, beside the standing of any request still on the phone. `/notes` has no list of its own: it opens the Inbox on the Notes chip.
+- **Stand-up:** shown once a desktop has sent the stand-up. It reads the goals, finished and planned work, and impediments from `goals_view` and `task_view` by the desktop's rules ([Goals on the phone](../domain/work/features.goals.md#goals-on-the-phone)). Its one write is an impediment edit, sent as outbox kind `impediment-edit`.
+- **Events:** shown once the phone holds a knowledge event. It lists the events in `event_view` and opens a detail ([Events on the phone](../domain/events/requirements.md#events-on-the-phone)). The detail lists the phone's notes and meetings not yet on the event, and **Attach** sends one as outbox kind `event-attachment-request`. A Talk note the phone holds opens from it, and a Brain note shows its title only (local ADR 0050).
+- **Today:** My Day from `task_view` as one open list, timed tasks by start and then the untimed, with a quick-add field whose words may name a time. The phone's task writes are what [My Day](../domain/work/requirements.md#my-day) states.
 
-The **Capture sheet** (`/capture`, opened from Today's capture button) is a sheet over the screen it was opened from, not a tab. It sends one thought to the Inbox as a capture, creates it as a note through the note view, or adds it to today through `task_view`. It offers dictation and a photo.
+`JournalRedirect` keeps the old Journal tab's addresses working: `/journal` and `/journal/{day}` open the Inbox, and `journal?compose=true` opens it with the journal field focused.
+
+The **Capture sheet** (`/capture`, opened from Focus or the launcher shortcut) is a sheet over the screen it was opened from, not a tab. It sends one thought to the Inbox as a capture, creates it as a note through the note view, or adds it to today through `task_view`. It offers dictation and a photo.
 
 The Android launcher shortcut **Capture** opens the sheet too, at `capture?from=inbox`. The head publishes a dynamic shortcut, and `MainActivity` raises the buffered, consume-once `CaptureOpenRequests`, which the shell follows as it follows a notification tap (local ADR 0039). A restored activity raises nothing.
 
@@ -1013,11 +1031,12 @@ The local SQLite file holds no canonical task data. It holds:
 - `inbox_cache`, the last inbox pulled;
 - `task_view`, a fold of the owner's task feed;
 - `note_view`, a fold of the `note` documents on the same feed, notes and meetings both, with its own cursor;
+- `goals_view`, a fold of the goal, impediment and stand-up documents on the same feed;
 - `event_view`, a fold of the `knowledgeEvents` feed, with its cursor in `event_cursor`.
 
-`SqliteDeviceStore` keeps the outbox and the inbox cache. Each view — tasks, notes, goals, notifications and events — is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
+`SqliteDeviceStore` keeps the outbox and the inbox cache. Each view is a `<prefix>_view` table and a `<prefix>_cursor`, kept by one generic `SqliteViewStore<TRow>` that a store gives its table prefix and row mapping. The views hold tasks, notes, goals, notifications and events. The tables are created additively and never migrated, so the names and columns a mapping declares are the layout every phone already has. The phone needs only a durable queue and a cache, so it keeps a schema of its own rather than sharing the desktop's adapter.
 
-Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
+Everything the phone sends leaves through the outbox, oldest first, with backoff and a park after five attempts. The entry's kind (`capture`, `capture-edit`, `capture-withdraw`, `note`, `task`, `notification-reply`, `impediment-edit` or `event-attachment-request`) decides how it is sent; `talk-note` only drains an entry an earlier build left queued.
 
 A note's files, and a leftover talk note's, wait in `talk-notes/outbox/`, the attachment upload queue. Each file is uploaded before the document that names it and checkpointed into the entry, so a retry never sends one twice. A note document then goes to `POST /api/sync/tasks`, a leftover talk note's capture to `POST /api/sync/inbox`. An attachment request takes the task route too, as `.devbook/arc42/06-runtime-view.md#talk-note-attach` shows. See `.devbook/arc42/06-runtime-view.md#mobile-note-sync`, `.devbook/arc42/06-runtime-view.md#talk-note-upload`, `.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push` and `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md`.
 

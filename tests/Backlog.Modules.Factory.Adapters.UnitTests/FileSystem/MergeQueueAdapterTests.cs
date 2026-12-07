@@ -2,12 +2,11 @@ using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Notifications;
 using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The merge queue's adapters (local ADR 0079 §7): its merges and pauses kept on disk across a
+/// The merge queue's adapters (local ADR 0081 §7): its merges and pauses kept on disk across a
 /// restart, and the spot-check asked as a question with Looks right and Revert and read back from
 /// the person's answer.
 /// </summary>

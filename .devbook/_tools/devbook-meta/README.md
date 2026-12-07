@@ -14,8 +14,7 @@ with `--write`, derives four machine-readable indexes from them:
   cases that point at each part.
 
 Markdown stays canonical; these indexes are **derived output** — never edit
-them by hand. Placement and naming follow
-the `devbook-derived-artifacts` instructions.
+them by hand, and never commit them.
 
 ## Usage
 
@@ -31,7 +30,7 @@ node .devbook/_tools/devbook-meta/demo-template.mjs --check
 # Rewrite every demo's region from the template, after the template changed
 node .devbook/_tools/devbook-meta/demo-template.mjs --refresh
 
-# Refresh the derived indexes: the plugin that owns them runs this, never a session
+# Write the derived indexes, for a reader outside the marketplace; never in a session
 node .devbook/_tools/devbook-meta/build.mjs --write
 
 # One scope only
@@ -67,23 +66,15 @@ the repository has not adopted, and a root-level
 
 ### When to run it
 
-**Not on every edit.** Regenerating the indexes in the same pull request that
-edits a chapter is what makes them conflict on merge: two branches that each
-touch one chapter both rewrite the same JSON, and the only way to resolve it is
-to re-run the generator. So refresh is deliberate and belongs to the plugin that owns
-the committed indexes, which ships a `build/Update-DevbookIndex.ps1` wrapper for a
-refresh on demand and a scheduled workflow that reconciles the default branch, opening
-one pull request when the output drifted and nothing when it did not.
+**Not in a session.** Regenerating the indexes in the same pull request that edits a
+chapter is what makes them conflict on merge: two branches that each touch one chapter both
+rewrite the same JSON, and the only way to resolve it is to re-run the generator. So nothing
+in this marketplace passes `--write` and no index is committed. `--write` and `--print` are
+for a reader outside it that wants the documents.
 
-`.github/workflows/devbook-meta.yml` **fails** on a broken reference or a
-`meta` block that violates the schema — those are errors in the authored
-Markdown and they do not fix themselves — and only **warns** when the committed
-indexes have drifted.
-
-That is safe because a consumer reading these indexes at runtime is required to
-compare each entry's source file against the index it came from and re-read the
-entries that are newer. See `devbook-derived-artifacts.md` for
-both halves of the contract.
+`.github/workflows/devbook-meta.yml` **fails** on a broken reference or a `meta` block that
+violates the schema — those are errors in the authored Markdown and they do not fix
+themselves.
 
 ## Outputs
 
@@ -108,8 +99,8 @@ followed, so a scoped graph stays about its own folder.
 
 | File | Role |
 |---|---|
-| `metadata.mjs` | Parses the `meta` blocks — the single implementation of the schema defined by the `devbook-chapter-metadata` instructions. Loaded by `devbook-derived`'s canvas from the materialized path. |
-| `graph.mjs` | Graph construction, scope discovery, and scope projection. Imported by the CLI and loaded by `devbook-derived`'s canvas from the materialized path, so the check, the written indexes, and the live view are one parser. |
+| `metadata.mjs` | Parses the `meta` blocks — the single implementation of the schema defined by the `devbook-chapter-metadata` instructions. Imported by `graph.mjs`. |
+| `graph.mjs` | Graph construction, scope discovery, and scope projection. Imported by the CLI, so the check and the written indexes are one parser. |
 | `outline.mjs` | Outline generation: root-document resolution (`index: root`, else the `DIRECTORY_CONVENTION` table), numbered ordering, and the per-file lede and diagram count a list view needs. |
 | `naming.mjs` | Derives `naming.json` from the graph `buildGraph` already holds — its nodes and the chapter ledes it keeps beside them — so the register costs no second read of the corpus. |
 | `scenarios-index.mjs` | Derives `scenarios.json` from the register `buildGraph` keeps beside its nodes, which `scenario.mjs`'s pass builds while it checks the pages — so the register costs no second read of the corpus, and `graph.json` keeps its shape. |
@@ -131,7 +122,7 @@ This folder is self-contained — copy it into a repository as
 
 ## Output shape: `graph.json`
 
-The required envelope from the derived-index convention, followed by
+The required envelope, followed by
 Cytoscape.js `elements` JSON — consumable directly by Cytoscape and trivially
 mappable to D3, vis.js, or Sigma.
 
@@ -650,12 +641,3 @@ Run state is not here: a run is a file in the journey's run folder, written by t
 suite, and a reader compares its signature with the journey's. A folder with no
 journey writes `{ "scenarios": [], "problems": [] }`, so every `_meta/` holds the
 same four files.
-
-## Viewing
-
-The **Reference graph** canvas is `devbook-derived`'s `devbook-graph` extension. It loads
-`graph.mjs`, `outline.mjs`, and `metadata.mjs` from `.devbook/_tools/devbook-meta/` at
-runtime, rebuilds from disk on open, and adds one canvas-only key to its `/api/graph`
-response, `testCommands`, mapping each `tests` entry to its resolved argv. That key is
-deliberately absent from the committed `graph.json`: a command depends on the tooling
-version, not on the Markdown.

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub;
 
 /// <summary>
-/// What the merge queue asks GitHub beyond a pull request's own state (local ADR 0079 §7): the
+/// What the merge queue asks GitHub beyond a pull request's own state (local ADR 0081 §7): the
 /// checks on a branch's newest commit, and a pull request that reverts a merged one.
 /// </summary>
 public interface IGitHubMergeQueueClient

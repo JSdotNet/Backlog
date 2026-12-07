@@ -54,11 +54,12 @@ public static partial class DevToolClaudeQuestionHooks
         public string Command(string scriptPath) => $"node \"{Spelled(scriptPath)}\" {Mode}";
     }
 
-    /// <summary>The five hooks. <c>pre</c> holds a dialog for as long as the longest wait
-    /// window (8 hours); every other mode returns at once.</summary>
+    /// <summary>The five hooks. Every mode returns at once: <c>pre</c> registers the question and
+    /// lets the dialog open, never holding it for an answer from Backlog (local ADR 0041 §1,
+    /// amended 2026-12-07), so an earlier install's 8-hour timeout is corrected to 10 seconds.</summary>
     public static IReadOnlyList<Entry> Entries { get; } =
     [
-        new("PreToolUse", "AskUserQuestion", "pre", 28800),
+        new("PreToolUse", "AskUserQuestion", "pre", 10),
         new("PostToolUse", "AskUserQuestion", "post", 10),
         new("Stop", null, "stop", 10),
         new("UserPromptSubmit", null, "prompt", 10),

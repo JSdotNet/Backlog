@@ -1,4 +1,5 @@
 using Backlog.Mobile.UI.Notes;
+using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -7,9 +8,9 @@ namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
 /// The Journal widget on the Android home screen (.devbook/domain/inbox/features.md#journal-widget):
-/// the head hands the tap over, and the layout follows it to the Journal tab on today with the
-/// composer's field focused — also when the tap launched the app before the layout was drawn,
-/// from another tab or a past day, and with no signal.
+/// the head hands the tap over, and the layout follows it to the Inbox with today's journal
+/// field focused — also when the tap launched the app before the layout was drawn, from
+/// another tab or the Inbox itself, and with no signal.
 /// </summary>
 public sealed class JournalWidgetRequestTests
 {
@@ -18,10 +19,10 @@ public sealed class JournalWidgetRequestTests
 
     private static readonly DateOnly Today = new(2026, 11, 30);
 
-    private const string DraftFieldId = "journal-draft-field";
+    private const string FieldId = "inbox-journal-field";
 
     [Fact]
-    public void A_tap_that_launched_the_app_opens_the_journal_on_today_with_the_composer_focused()
+    public void A_tap_that_launched_the_app_opens_the_inbox_with_the_journal_field_focused()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
         host.Service<JournalComposeRequests>().Request();
@@ -30,44 +31,41 @@ public sealed class JournalWidgetRequestTests
 
         app.WaitForAssertion(() =>
         {
-            Assert.Equal("Today", app.Find(".journal-today__title").TextContent.Trim());
-            Assert.Equal(DraftFieldId, app.Find("[data-testid='journal-composer'] textarea").GetAttribute("id"));
+            Assert.Equal(FieldId, app.Find("[data-testid='inbox-journal-field']").GetAttribute("id"));
             Assert.Equal(1, FocusCalls(host));
-            // The address is put back to plain journal, so a second tap is a change the page sees.
-            Assert.Equal(host.Navigation.BaseUri + "journal", host.Navigation.Uri);
+            // The address is put back to plain inbox, so a second tap is a change the page sees.
+            Assert.Equal(host.Navigation.BaseUri + "inbox", host.Navigation.Uri);
         });
+        Assert.Contains("tab-bar__tab--active", app.Find("[data-testid='tab-bar-inbox']").ClassList);
     }
 
     [Fact]
-    public void A_tap_while_the_app_is_open_on_another_tab_opens_the_composer()
+    public void A_tap_while_the_app_is_open_on_another_tab_opens_the_journal_field()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
-        var app = host.Open("inbox");
+        var app = host.Open("");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='today']")));
 
         host.Service<JournalComposeRequests>().Request();
 
         app.WaitForAssertion(() =>
         {
-            Assert.NotNull(app.Find("[data-testid='journal-composer']"));
+            Assert.NotNull(app.Find("[data-testid='inbox-journal']"));
             Assert.Equal(1, FocusCalls(host));
-            Assert.Equal(host.Navigation.BaseUri + "journal", host.Navigation.Uri);
+            Assert.Equal(host.Navigation.BaseUri + "inbox", host.Navigation.Uri);
         });
     }
 
     [Fact]
-    public void A_tap_on_a_past_day_opens_today_and_a_second_tap_focuses_the_composer_again()
+    public void A_tap_on_the_inbox_focuses_the_field_and_a_second_tap_focuses_it_again()
     {
         using var host = ShellHost.Paired(clock: new FakeTimeProvider(Now));
-        var app = host.Open("journal/2026-11-27");
-        app.WaitForAssertion(() => Assert.Equal("Fri 27 Nov", app.Find(".journal-today__title").TextContent.Trim()));
+        var app = host.Open("inbox");
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='inbox-journal']")));
         var requests = host.Service<JournalComposeRequests>();
 
         requests.Request();
-        app.WaitForAssertion(() =>
-        {
-            Assert.Equal("Today", app.Find(".journal-today__title").TextContent.Trim());
-            Assert.Equal(1, FocusCalls(host));
-        });
+        app.WaitForAssertion(() => Assert.Equal(1, FocusCalls(host)));
 
         requests.Request();
         app.WaitForAssertion(() => Assert.Equal(2, FocusCalls(host)));
@@ -82,12 +80,13 @@ public sealed class JournalWidgetRequestTests
         var app = host.Open("");
         app.WaitForAssertion(() => Assert.Equal(1, FocusCalls(host)));
 
-        app.Find("[data-testid='journal-composer'] textarea").Input("Train is late");
-        app.Find("[data-testid='journal-send']").Click();
+        app.Find("[data-testid='inbox-journal-field']").Input("Train is late");
+        app.Find("[data-testid='inbox-journal-send']").Click();
 
-        app.WaitForAssertion(() => Assert.Equal("Waiting to sync", app.Find("[data-testid='journal-sync']").TextContent));
-        Assert.Equal("- 09:12 Train is late #work", host.Service<NoteViewProjection>().Journal(Today)!.Body);
-        Assert.NotEmpty(host.Outbox.Entries);
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-testid='inbox-line']")));
+        var journal = host.Service<NoteViewProjection>().Journal(Today)!;
+        Assert.Equal("- 09:12 Train is late", journal.Body);
+        Assert.True(NoteOutboxKind.Holds(host.Outbox, journal.Id));
     }
 
     [Fact]
@@ -116,5 +115,5 @@ public sealed class JournalWidgetRequestTests
         host.JSInterop.Invocations
             .Count(invocation => invocation.Identifier == "backlogFocus"
                 && invocation.Arguments.Count > 0
-                && Equals(invocation.Arguments[0], DraftFieldId));
+                && Equals(invocation.Arguments[0], FieldId));
 }

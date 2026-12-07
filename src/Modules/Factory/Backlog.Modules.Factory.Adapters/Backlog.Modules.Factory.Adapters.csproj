@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Factory's adapters (local ADR 0079 §1):
+    The Factory's adapters (local ADR 0081 §1):
       FileSystem/  FactoryConfigurationStore, one JSON file per repository in
                    factory-configurations/ under the storage folder — outside git and outside
                    every other context's store
@@ -25,7 +25,7 @@
       Sessions/    SessionRequestResumer: the resume request queued for a parked run (§6), and
                    SessionShipQueue: a ship request queued for a run a session request started
       Mcp/         SequencerTools: five delivery.sequencer@1 tools behind factory and
-                   factory:sequence (local ADR 0079 §4); next_step and complete_step also take a
+                   factory:sequence (local ADR 0081 §4); next_step and complete_step also take a
                    ship brief (§6)
       FileSystem/  ShipWatchStore, one JSON file per watched run in factory-ship/
       Repositories/ RepositoryShipPullRequests: the watched pull request through Repositories'
@@ -54,13 +54,13 @@
     <!-- The MCP tool group's shape and the SDK's attributes (local ADR 0074 §2). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <!-- The delivery surface's port, read for a run's stages and approval, and the start_run
-         sequencing port Sessions declares (local ADR 0079 §1). -->
+         sequencing port Sessions declares (local ADR 0081 §1). -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- Work's published surface, through which a run moves its entry and the dependencies,
          impediments and iterations a fact gate watches are read. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- Notifications' published surface: an inform, the question a parked gate asks (Gates/),
-         and the alert a stopped ship flow raises (Notifications/, ADR 0079 §6). -->
+         and the alert a stopped ship flow raises (Notifications/, ADR 0081 §6). -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
     <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0042 §2),
          and its trusted review activity, which the ship flow watches (Repositories/). -->

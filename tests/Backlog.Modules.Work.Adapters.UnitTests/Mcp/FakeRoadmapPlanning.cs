@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Adapters.UnitTests.Mcp;
 

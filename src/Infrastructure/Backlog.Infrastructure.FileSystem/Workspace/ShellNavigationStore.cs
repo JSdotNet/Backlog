@@ -338,7 +338,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     public bool BrainHiddenShown { get; private set; }
 
     /// <summary>Whether the Factory tab's settings panel is collapsed to its rail, so the
-    /// map has the pane's full width (local ADR 0079 §2): expanded until collapsed on this
+    /// map has the pane's full width (local ADR 0081 §2): expanded until collapsed on this
     /// device. Read through the Factory module's <c>IFactoryViewPreferences</c>.</summary>
     public bool FactoryPanelCollapsed { get; private set; }
 

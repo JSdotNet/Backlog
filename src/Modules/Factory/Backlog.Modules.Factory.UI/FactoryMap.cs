@@ -128,7 +128,7 @@ public static class FactoryGates
 }
 
 /// <summary>
-/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0079
+/// A repository's factory configuration as the Factory map reads and edits it (local ADR 0081
 /// §2): the shared start and the lanes, each lane's steps in the order a run follows its forward
 /// edges, and every edit as the next configuration's JSON text.
 /// <para>

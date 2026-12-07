@@ -4,7 +4,7 @@ using Backlog.Modules.Factory.Autonomy;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The committed ceiling (local ADR 0079 §3): <c>policy["autonomy.ceiling"]</c> in
+/// The committed ceiling (local ADR 0081 §3): <c>policy["autonomy.ceiling"]</c> in
 /// <c>.devbook/config.json</c>, absent reading <c>assisted</c>, and the lower of a level and its
 /// ceiling being what a run applies.
 /// </summary>

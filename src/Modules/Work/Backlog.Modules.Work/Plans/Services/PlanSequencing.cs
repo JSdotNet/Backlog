@@ -1,5 +1,7 @@
 using Backlog.Modules.Work.Plans.DomainModels;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
@@ -19,6 +21,16 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// </summary>
 public static class PlanSequencing
 {
+    /// <summary>
+    /// Work opens after what it waits on closes; where it does not, the plan is reported
+    /// as contradicting itself, never refused or repaired (local ADR 0079).
+    /// </summary>
+    public static readonly Guard<(PlanNode Waiting, PlanNode DependsOn)> AContradictionIsReportedNeverCorrected =
+        Rule.Guard<(PlanNode Waiting, PlanNode DependsOn)>(
+            "work.plan-sequencing.a-contradiction-is-reported-never-corrected",
+            edge => edge.Waiting.Opens > edge.DependsOn.Closes,
+            edge => Explain(edge.Waiting, edge.DependsOn));
+
     /// <summary>
     /// Whether making <paramref name="waitingId"/> wait for
     /// <paramref name="dependsOnId"/> would mean something ends up waiting for
@@ -84,7 +96,7 @@ public static class PlanSequencing
                from dependsOnId in node.DependsOn
                where byId.ContainsKey(dependsOnId)
                let dependsOn = byId[dependsOnId]
-               where node.Opens <= dependsOn.Closes
+               where !AContradictionIsReportedNeverCorrected.Check((node, dependsOn))
                orderby node.Title, dependsOn.Title
                select new PlanContradiction(node.Id, dependsOnId, Explain(node, dependsOn))
         ];

@@ -4,7 +4,6 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Features.RunCapture;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Capture.Services;
 

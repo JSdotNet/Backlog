@@ -10,7 +10,6 @@ using Backlog.Modules.Work.Goals.DomainModels;
 using Backlog.Modules.Work.Adapters.Goals.Sqlite;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
 using Microsoft.AspNetCore.Builder;

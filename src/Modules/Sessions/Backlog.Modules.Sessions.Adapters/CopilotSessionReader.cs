@@ -1,6 +1,8 @@
 using Backlog.Infrastructure.Copilot.SessionState;
 using Backlog.Modules.Sessions.Abstractions;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Adapters;
 
 /// <summary>
@@ -61,6 +63,18 @@ internal sealed class CopilotSessionReader
     private readonly string _environment;
     private readonly TimeProvider _clock;
 
+    /// <summary>
+    /// A session reads Running only on evidence that it is live, and reads Finished without
+    /// it (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079).
+    /// Copilot leaves no live marker, so its evidence is recent activity: silence past
+    /// <see cref="AgentSessionStates.StaleAfter"/> reads Finished, never Stalled.
+    /// </summary>
+    internal static readonly Guard<(DateTimeOffset LastActivity, DateTimeOffset Now)> LiveStatesNeedEvidenceOfLife =
+        Rule.Guard<(DateTimeOffset LastActivity, DateTimeOffset Now)>(
+            "sessions.session-log.live-states-need-evidence-of-life",
+            seen => seen.Now - seen.LastActivity <= AgentSessionStates.StaleAfter,
+            seen => $"Nothing has been written since {seen.LastActivity:O}, so the session is not live.");
+
     /// <summary>The environment arrives as an id and a name, not as a name alone: a
     /// session found here ran here, and "here" is a device with an identity that
     /// outlives whatever the machine is currently called.</summary>
@@ -84,7 +98,7 @@ internal sealed class CopilotSessionReader
         var reading = await CopilotWorkspaces.ReadAsync(
             _home,
             query.Horizon,
-            query.IsNewest ? AgentSessionLimits.PerAgent : null,
+            query.CapOf(AgentSessionLimits.PerAgent),
             cancellationToken).ConfigureAwait(false);
 
         if (reading.Found == 0) return SessionReading.None;
@@ -115,9 +129,9 @@ internal sealed class CopilotSessionReader
             Branch: workspace.Branch,
             StartedAt: workspace.CreatedAt,
             LastActivityAt: lastActivity,
-            State: now - lastActivity > AgentSessionStates.StaleAfter
-                ? AgentSessionState.Finished
-                : AgentSessionState.Running,
+            State: LiveStatesNeedEvidenceOfLife.Check((lastActivity, now))
+                ? AgentSessionState.Running
+                : AgentSessionState.Finished,
 
             // Absent, for the reason this class's summary argues at length: Copilot
             // writes no count, and 0 would be a claim about a session this reader

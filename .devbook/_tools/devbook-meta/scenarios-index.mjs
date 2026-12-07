@@ -24,7 +24,7 @@ export const SCENARIOS_SCHEMA_VERSION = 3;
 
 /**
  * Build the serializable scenario register for one scope, following the
- * derived-artifacts convention. Journeys live in `domain/` alone, so every
+ * `_meta/` layout. Journeys live in `domain/` alone, so every
  * other folder writes an empty register and every `_meta/` folder holds the
  * same files.
  *
@@ -60,7 +60,7 @@ export function buildScenariosDocument(repoRoot, scope, graph, folders) {
     };
 }
 
-/** Repo-relative output path for a scope, per the derived-artifacts convention. */
+/** Repo-relative output path for a scope, per the `_meta/` layout. */
 export function scenariosPathFor(scope) {
     return scope === REPO_SCOPE ? `${DEVBOOK_ROOT}/_meta/scenarios.json` : `${scope}/_meta/scenarios.json`;
 }

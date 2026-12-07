@@ -125,7 +125,7 @@ public sealed class TaskReplicaMergeGitHubTests
         var github = new RecordingGitHubSettingsReplication();
         var task = TaskChanges.Change("Ordinary work", Morning);
 
-        var merged = await new TaskFeedMerge(new TaskReplication(tasks), roadmap: roadmap, github: github).ApplyAsync(
+        var merged = await new TaskFeedMerge(new TaskReplication(tasks, roadmap: roadmap), github: github).ApplyAsync(
             [
                 TaskChanges.Record(GitHubReplicaChanges.Registry(RegistryJson, Morning), OtherPc, 100),
                 TaskChanges.Record(RoadmapReplicaChanges.Plan("""{"version":1}""", Morning), OtherPc, 101),

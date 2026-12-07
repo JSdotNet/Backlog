@@ -1,4 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Abstractions.Rules;
 
 namespace Backlog.Desktop.UI.Devbook;
 
@@ -170,7 +171,7 @@ public sealed class SessionDevbookAnnotationStore : IDevbookAnnotationStore
 
         foreach (var annotation in imported)
         {
-            if (annotation is null || _annotations.ContainsKey(annotation.Id)) continue;
+            if (annotation is null || !DevbookAnnotationRules.ImportNeverOverwrites.Check(_annotations.GetValueOrDefault(annotation.Id))) continue;
 
             Put(annotation);
             written++;
@@ -207,7 +208,7 @@ public sealed class SessionDevbookAnnotationStore : IDevbookAnnotationStore
     /// into a silently mis-keyed remark.</summary>
     private string Canonical(string alias, string? chapterPath)
     {
-        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias));
+        var canonical = DevbookChapterKey.Canonical(chapterPath, _folders?.Folders(alias), _folders?.ReviewFolders(alias));
 
         return canonical.Length == 0 ? chapterPath ?? string.Empty : canonical;
     }

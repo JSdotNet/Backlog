@@ -1313,7 +1313,7 @@ this machine's: it survives a restart and does not replicate.
 ```meta
 type: entity
 aliases: [SessionRequest, session request, entry request, plan request, ship request, dispatcher, Manager session]
-related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0079-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases]
+related: [.devbook/domain/sessions/domain.md#agent-session, .devbook/domain/work/features.md#copy-as-a-runnable-paste, .devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md, .devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases]
 ```
 
 A person's ask for a session that runs one entry or one plan, or the app's own ask for a
@@ -1343,7 +1343,7 @@ A ship request is never a click. The Factory's ship flow queues one when a pull 
 run at Dark fails its checks, falls behind or conflicts with its base, or gets a comment from
 someone the repository trusts, and only for a run an entry request started, Started or Linked:
 it starts in that request's clone folder and closes with the entry (local
-[ADR 0079 §6](../../arc42/adr/0079-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases)).
+[ADR 0081 §6](../../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases)).
 Its brief names the block, the repository, the number and the head alone.
 
 **States.**
@@ -1393,6 +1393,51 @@ launch from the app is a later one. The context records a dispatcher only as the
 made and, anonymously, as [Dispatcher Contact](#dispatcher-contact): when any dispatcher
 last waited on the route.
 
+## Agent Limits
+
+```meta
+type: aggregate
+aliases: [AgentLimitSettings, AgentLimitsReading, daily budget, per-item cap, failure pause, kill switch]
+related: [.devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md, .devbook/domain/sessions/domain.invariants.md#agent-limits, .devbook/domain/sessions/domain.md#session-request-queue, .devbook/domain/sessions/domain.md#loop-register]
+```
+
+What the person allows the orchestrating agents on this machine, and how much of it is left
+(local [ADR 0080](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)
+§4–§6). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
+mods grant; no agent sets any of them:
+
+- a **daily budget**, in tokens, and a **per-item cap**, in tokens — each a whole number above
+  zero, or none;
+- the **kill switch**, on or off, and when it was set;
+- a **resume** per repository: when the person last lifted its failure pause.
+
+They are this machine's, kept in `backlog.db` (`SqliteAgentLimitStore`), and do not replicate.
+
+**The reading** (`AgentLimitsReading`) sets them beside the evidence the context already holds:
+
+- **Today's spend** — the uncached tokens (input, cache writes and output) of the
+  [Delivery Runs](#delivery-run) placed on the current UTC day, the figure `list_run_usage`
+  reports. A day no run recorded usage on has no spend, not zero.
+- **An entry's spend** — the same tokens of every run whose references name the entry, on any day.
+- **The paused repositories** — each repository whose last three dispatched
+  [Session Requests](#session-request), in the order they were asked, failed. A request fails
+  when its session's run finished `blocked`, or its session ended without finishing a run; it
+  lands when the run finished `done` or `parked`, which resets the count; a cancelled request, or
+  one whose session is still running, counts neither way. Only requests asked after the
+  repository's last resume count.
+
+**What it holds.** A Requested request is held, first match wins: by the kill switch; by its
+repository's pause; by the daily budget once today's spend reached it; by the per-item cap once
+its entry's spend reached it. A held request is not claimed and not handed out by the wait; a
+reached limit stops no running session. A dispatcher's `check_in` answer carries the reading,
+and while the kill switch is on its command is `stop` and no answer delivery is handed out or
+claimed. Settings that cannot be read hold every request and delivery, so a failed read never
+lets the kill switch lapse.
+
+`AgentLimitsReader` reads the settings on every call and keeps the runs, requests and sessions it
+read for 15 seconds, so a dispatcher that checks in or claims often does not reread every run
+file.
+
 ## Question Relay
 
 ```meta
@@ -1403,8 +1448,9 @@ related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-
 The questions sessions are waiting on, and when each one should reach the person
 outside the session. A session registers a question through MCP `ask`. The relay
 reads the person's [Presence](#presence) and decides whether the question stays in the
-session for now or becomes a notification at once. It routes the answer back to
-the session (local
+session for now or becomes a notification at once. The session asks the person in
+place either way: the relay adds a second place to answer and never replaces the
+first. It routes an answer given in Backlog back to the session (local
 [ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)).
 
 The relay owns the waiting and the route. [Notifications](../notifications/context.md)
@@ -1427,9 +1473,10 @@ and its
 What the record leaves to this context:
 
 - **`ask`:** It answers [the one question already registered for the same tool use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
-- **`get_answer`:** It marks the hook as still waiting before it holds. It answers
-  `open`, `answered` with the answers keyed by question text and a multi-select's
-  labels comma-joined, as the dialog takes them, or `closed` with its reason.
+- **`get_answer`:** It reads the question and routes nothing: an answer given in
+  Backlog becomes a delivery whether anyone polls or not. It answers `open`,
+  `answered` with the answers keyed by question text and a multi-select's labels
+  comma-joined, or `closed` with its reason.
 - **The wait:** A delivery carries the Claude desktop app's id for the session too, and
   [only a session the desktop app holds open gets one](domain.invariants.md#invariant-deliveries-come-before-session-requests-and-only-for-a-session-the-desktop-app-holds-open).
 - **`claim_delivery`, `mark_delivery`:** A session that is gone gets `released`.
@@ -1439,9 +1486,9 @@ What the record leaves to this context:
   behind its guard ([Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters)).
 
 The hooks are one script the desktop app ships (ADR 0041 §4). On a question dialog
-it holds the dialog on `get_answer` while Backlog does not answer, and stops at once
-when Backlog refuses. On any error it exits 0 without output, so the session never
-waits on Backlog being up.
+it registers the question through `ask` and returns at once without output, so the
+dialog always opens; it never holds the dialog and never answers it. On any error it
+exits 0 without output, so the session never waits on Backlog being up.
 
 Five hooks are installed only at the user scope of the `backlog` server
 registration, never in a repository's settings (local
@@ -1466,10 +1513,12 @@ One question a session asked the person and is waiting on. It carries:
 - its **kind**: Dialog, one to four questions in a question dialog, or Prose, one
   question written at the end of a turn;
 - its **route**: `session` when asked while the person was at the keyboard, or
-  `backlog` when asked while they were away;
+  `backlog` when asked while they were away. The route decides when the question is
+  published, never whether the session asks it;
 - when it was **asked**, and when it **escalates**: the moment it becomes a
   notification if still open, the notify delay after it was asked;
-- its **delivery state**, once an answer must reach the session through the Manager;
+- its **delivery state**, once Backlog accepted an answer for the Manager to send to
+  the session;
 - the **device** each answer came from, as the sync service authenticated it, or this
   desktop for an answer given here;
 - its **state**.
@@ -1485,7 +1534,7 @@ stateDiagram-v2
   InSession --> Answered: answered in the session
   Notified --> Answered: answered in the session or in Backlog
   InSession --> Closed: the session ends
-  Notified --> Closed: the session ends, or the wait runs out
+  Notified --> Closed: the session ends
   Answered --> [*]
   Closed --> [*]
 ```
@@ -1499,13 +1548,15 @@ stateDiagram-v2
   accepted answer. [An answer given in the session closes the notifications with the
   answers](domain.invariants.md#invariant-an-answer-in-the-session-closes-the-question-everywhere),
   so every viewer shows where it was answered.
-- **Closed.** The session ended, or a dialog's hook stopped waiting. Its
-  notifications close with it.
+- **Closed.** The session ended. Its notifications close with it.
 
-**How the answer returns.** A Dialog on the `backlog` route is answered by the hook
-that holds it, which reads the answer through `get_answer`. A Dialog that escalated
-from InSession, and every Prose question, are answered through a **delivery**. The
-relay records the answer as one for the Manager to send to the session.
+**How the answer returns.** An answer given in the session needs no return. Every
+answer given in Backlog, to a Dialog or a Prose question on either route, returns
+through a **delivery**: the relay records it for the Manager to send to the session.
+A dialog still open in the session cannot take an answer from outside, so the
+delivery ends that dialog first, as the person's own interrupt does, and the message
+carrying the answer starts the session's next turn. How a host ends the dialog is
+[Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters).
 
 **Only a paired device answers.** An answer steers the agent, so
 [it counts only from a device paired now, or this desktop](domain.invariants.md#invariant-only-a-paired-devices-answer-reaches-the-session).
@@ -1517,7 +1568,10 @@ It becomes Delivered once the Manager sent the message, or Released back to Pend
 when the session could not be reached.
 [Its lease and its release](domain.invariants.md#invariant-only-one-manager-holds-a-delivery)
 keep a session that cannot be reached from waking the Manager on every call. A
-question answered in the session, or through the hook, never gets a delivery.
+question answered in the session first never gets a delivery. [An answer in the
+session withdraws a delivery not yet
+sent](domain.invariants.md#invariant-an-answer-in-the-session-withdraws-a-delivery-not-yet-sent),
+and so does the session ending, so a stale answer never reaches the session later.
 
 The Manager's capacity rule counts a dispatched session holding an open Waiting
 Question as waiting, not working. The session list reads it [Waiting](#session-state)
@@ -1530,7 +1584,7 @@ use](domain.invariants.md#invariant-one-waiting-question-per-tool-use).
 
 ```meta
 type: value-object
-aliases: [presence, away, at the keyboard, away after, notify after, dialog wait]
+aliases: [presence, away, at the keyboard, away after, notify after]
 related: [.devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md]
 ```
 
@@ -1545,13 +1599,12 @@ The person is **away** after 10 minutes without input, or while the screen is
 locked. Otherwise they are **at the keyboard**. Presence is read on the desktop only:
 a phone never sees it and it never travels.
 
-Three desktop settings shape the relay, each with its default:
+Two desktop settings shape the relay, each with its default:
 
 | Setting | Default | What it decides |
 | --- | --- | --- |
 | Away after | 10 minutes | How long without input makes the person away. |
 | Notify after | 15 minutes | How long an InSession question waits before it is published. |
-| Dialog wait | 8 hours | How long a dialog's hook waits for an answer from Backlog. |
 
 [Presence picks the route once, when the question is
 asked](domain.invariants.md#invariant-presence-picks-the-route-once). Equality is by
@@ -1564,9 +1617,8 @@ keyboard, so the notify delay still publishes a question nobody answers. A
 session's last prompt is forgotten when it ends or the app restarts.
 
 The settings are kept in the desktop's workspace settings file and edited on the
-Notifications settings page. Away after and notify after take whole minutes (1 to
-480), and dialog wait takes whole hours (1 to 24). A value outside those bounds is
-refused with the setting named.
+Notifications settings page. Both take whole minutes (1 to 480). A value outside
+those bounds is refused with the setting named.
 
 ## Schedule Register
 
@@ -1688,7 +1740,9 @@ aliases: [CapacityReading, capacity, room]
 
 How much room the machine has, measured by Backlog itself at a check-in:
 
-- the dispatched sessions working, with Waiting sessions not counted;
+- the dispatched sessions working, with Waiting sessions not counted; a session a herdr terminal
+  runs counts only while herdr reports it working, since an idle herdr terminal stays open after
+  its turn;
 - plan usage, the [Weekly Usage](#weekly-usage) estimate's share of the calibrated weekly limit;
 - CPU, its busy share over the last 30 seconds;
 - free memory.

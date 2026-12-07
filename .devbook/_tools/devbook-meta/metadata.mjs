@@ -698,6 +698,13 @@ const RENAMED_RATING =
 // the ones its consequences name. Each entry is a bare identifier of
 // `.devbook/arc42/workspace.dsl`, resolved by the graph build. Contract 33.
 export const C4_FIELDS = ["c4", "c4-touches"];
+
+// An invariant's `rule`: the id of the code rule that enforces it,
+// `<context>.<aggregate>.<rule>`, each segment kebab-case. The id is the key
+// the chapter, the rule in code, and the test that proves it share, so drift
+// between the three is checkable from either end. Contract 41.
+export const RULE_FIELD = "rule";
+export const RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*){2}$/;
 const C4_IDENTIFIER = /^[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*$/;
 const BUILDING_BLOCK_FILE = /^\.devbook\/arc42\/building-blocks\/[^/]+\.md$/;
 
@@ -707,6 +714,8 @@ const FOLDER_EXTRA_FIELDS = {
         // The playthrough a feature's page shows: a demo walkthrough that plays
         // a whole journey, resolved by demo.mjs. Contract 36.
         "playthrough",
+        // The code rule that enforces an invariant, by its id. Contract 41.
+        RULE_FIELD,
         ...C4_FIELDS,
     ],
     arc42: [...C4_FIELDS, "code", "severity"],
@@ -907,6 +916,7 @@ const CHAPTER_ONLY_EXTRA_FIELDS = [
     "feeds",
     "evidence",
     "playthrough",
+    RULE_FIELD,
 ];
 
 // `.ai`'s placement fields: a file-level one would place chapters by implication.
@@ -946,6 +956,8 @@ const FIELD_TYPE_SCOPE = {
         // A playthrough plays a journey end to end, and a journey walks
         // features: the page a person opens to see one is the feature's.
         playthrough: ["feature", "sub-feature"],
+        // A rule in code enforces one invariant; nothing else names one.
+        [RULE_FIELD]: ["invariant"],
         role: ["user", "organisation", "technical"],
         key: ["feature-flag", "setting"],
         default: ["feature-flag", "setting"],
@@ -2205,6 +2217,18 @@ export function validateDocument(relPath, markdown) {
                         message: `${label} has \`scope\` "${scope}", expected one of: ${SETTING_SCOPES.join(", ")}.`,
                     });
                 }
+            }
+        }
+
+        // An invariant's `rule` is one id, `<context>.<aggregate>.<rule>`.
+        // Where it may sit is `fieldScopeIssues`'s; this is what it may say.
+        if (kind === "domain" && chapter.meta[RULE_FIELD] != null) {
+            const rule = chapter.meta[RULE_FIELD];
+            if (Array.isArray(rule) || !RULE_ID.test(String(rule))) {
+                issues.push({
+                    severity: "error",
+                    message: `${label} has \`rule\` ${JSON.stringify(rule)}, which is not one rule id — write \`<context>.<aggregate>.<rule>\`, each segment kebab-case, e.g. \`work.task.status-lifecycle\`.`,
+                });
             }
         }
 

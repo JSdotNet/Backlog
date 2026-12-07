@@ -3,9 +3,11 @@
 @using Backlog.Mobile.UI.Components.Events
 @using Backlog.Mobile.UI.Events
 @using Backlog.Mobile.UI.Notes
-@using Backlog.Modules.Events.Abstractions
+@using Backlog.Mobile.UI.Outbox
+@using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents
 @inject EventViewProjection EventView
 @inject NoteViewProjection Notes
+@inject EventNoteAttachments EventAttachments
 @inject AppLifecycle Lifecycle
 @implements IDisposable
 
@@ -16,10 +18,20 @@
     where (a venue, online, or both), its link, the key dates, what the person
     wants to learn there and the notes linked to it.
 
-    Read only, with no input and no button that changes anything: the phone
-    never edits an event (local ADR 0050 §2). The link leaves for the browser.
-    A Talk note opens on the phone when the phone holds it; a Brain note is
-    named by its title only, because the Brain lives on the desktop.
+    The phone never edits an event (local ADR 0050 §2). Its one write is a
+    request to attach a note (.devbook/domain/events/features.md#attach-a-talk-note):
+    under the Notes the picker offers the notes and meetings this phone holds that
+    the event does not list yet, newest first, and Attach queues the request
+    through the outbox (EventNoteAttachments); the note itself does not change.
+    Under the picker each request still on the phone says where it stands
+    (AttachmentStanding): waiting to send, parked with the reason and a way to try
+    again, refused with the reason, or sent - remembered by EventNoteAttachments
+    for the app's lifetime, because the event only lists the note once a desktop
+    has applied the request and pushed the event back. A note waiting or sent is
+    not offered again; one the service refused is. A skipped event offers no picker: nobody takes notes at an event
+    they skipped. The link leaves for the browser. A Talk note opens on the phone
+    when the phone holds it; a Brain note is named by its title only, because the
+    Brain lives on the desktop.
 
     Pulled on open and on every return to the front, as the list is, so a note
     attached from the phone appears here once a desktop has applied it.
@@ -124,10 +136,21 @@
 
         <section class="standup__block" aria-labelledby="event-notes-title" data-testid="event-notes">
             <h2 class="standup__block-title" id="event-notes-title">Notes</h2>
+            @{
+                var attached = AttachedNotes(dto);
+                var pending = EventAttachments.PendingNotesFor(item.Id);
+                var sent = SentNotes(item.Id, attached, pending);
+                IReadOnlyList<NoteViewRow> choices = item.State == KnowledgeEventState.Skipped ? [] : AttachChoices(attached, pending, sent);
+                var standings = Standings(item, attached, pending, sent);
+            }
             @if (dto.Notes.Count == 0)
             {
                 <EmptyState Title="No notes yet"
-                            Description="Open a note in the Notes tab to attach it to this event."
+                            Description="@(item.State == KnowledgeEventState.Skipped
+                                ? "A skipped event takes no notes."
+                                : choices.Count > 0
+                                    ? "Choose a note or meeting below to attach it to this event."
+                                    : "Notes and meetings on this phone can be attached here.")"
                             TestId="event-notes-none" />
             }
             else
@@ -148,6 +171,35 @@
                         </li>
                     }
                 </ul>
+            }
+            @if (choices.Count > 0 || standings.Count > 0 || _error is not null)
+            {
+                <div class="event-page__attach" data-testid="event-attach-section">
+                    @if (choices.Count > 0)
+                    {
+                        <div class="event-page__attach-pick">
+                            <SelectField CurrentValue="@_noteChoice?.ToString("D")"
+                                         Options="@([.. choices.Select(row => new SelectorOption(row.Id.ToString("D"), ChoiceLabel(row)))])"
+                                         Label="Attach a note"
+                                         Form="true"
+                                         IncludeEmptyOption="true"
+                                         EmptyLabel="Choose a note"
+                                         CssClass="event-page__attach-select"
+                                         TestId="event-attach-select"
+                                         OnChanged="ChooseNote" />
+                            <AppButton Size="ButtonSize.Small" Disabled="@(_noteChoice is null)" Busy="_attaching"
+                                       OnClick="AttachAsync" TestId="event-attach">Attach</AppButton>
+                        </div>
+                    }
+                    @foreach (var standing in standings)
+                    {
+                        <AttachmentStandingNotice Standing="standing" TestId="event-attach-pending" RetryTestId="event-attach-retry" />
+                    }
+                    @if (_error is not null)
+                    {
+                        <Alert Message="@_error" BaseClass="error" TestId="event-attach-error" />
+                    }
+                </div>
             }
         </section>
     </article>
@@ -180,6 +232,16 @@ else
     private bool _pulled;
     private bool _pulling;
 
+    /// <summary>The note chosen in the attach picker, not yet attached.</summary>
+    private Guid? _noteChoice;
+
+    private bool _attaching;
+
+    private string? _error;
+
+    /// <summary>The event the fields below belong to: turning to another event clears them.</summary>
+    private Guid _shown;
+
     // Withdrawn, the area shows no event, even one a link still names (local ADR 0050 §6).
     private PhoneEvent? Item => EventView.IsWithdrawn ? null : EventView.Find(Id);
 
@@ -192,11 +254,103 @@ else
 
     private static string NoteTitle(string title) => string.IsNullOrWhiteSpace(title) ? "Untitled note" : title;
 
+    private static string ChoiceLabel(NoteViewRow row) =>
+        row.IsMeeting ? $"{NoteTitle(row.Title)} · Meeting" : NoteTitle(row.Title);
+
+    /// <summary>The notes the event's Talk links name.</summary>
+    private static HashSet<Guid> AttachedNotes(KnowledgeEventReplicaDto dto) =>
+        [.. dto.Notes
+            .Where(note => note.Kind == NoteLinkKind.Talk)
+            .Select(note => Guid.TryParse(note.Reference, out var noteId) ? noteId : Guid.Empty)
+            .Where(noteId => noteId != Guid.Empty)];
+
+    /// <summary>The notes this app asked to attach to the event whose request has left the phone
+    /// and that the event does not list yet: sent, and not yet applied by a desktop.</summary>
+    private List<Guid> SentNotes(Guid eventId, HashSet<Guid> attached, IReadOnlyDictionary<Guid, OutboxEntry> pending) =>
+        [.. EventAttachments.RequestedNotesFor(eventId).Where(noteId => !attached.Contains(noteId) && !pending.ContainsKey(noteId))];
+
+    /// <summary>The notes and meetings this phone holds that the event does not list and that are not
+    /// on their way to it, newest first. One whose request the service refused is offered again:
+    /// only a new request answers that.</summary>
+    private IReadOnlyList<NoteViewRow> AttachChoices(
+        HashSet<Guid> attached, IReadOnlyDictionary<Guid, OutboxEntry> pending, List<Guid> sent) =>
+        [.. Notes.Notes().Where(row => !attached.Contains(row.Id)
+            && !sent.Contains(row.Id)
+            && !(pending.TryGetValue(row.Id, out var entry) && !entry.Refused))];
+
+    /// <summary>
+    /// What the section says of each request to attach a note to this event that the event does
+    /// not list yet: the ones still on the phone first, then the ones sent. Nothing for a note the
+    /// event lists: its row says that.
+    /// </summary>
+    private List<AttachmentStanding> Standings(
+        PhoneEvent item, HashSet<Guid> attached, IReadOnlyDictionary<Guid, OutboxEntry> pending, List<Guid> sent)
+    {
+        var standings = new List<AttachmentStanding>();
+
+        foreach (var (noteId, entry) in pending)
+        {
+            if (!attached.Contains(noteId)) standings.Add(AttachmentStanding.Waiting(entry, NoteName(noteId), item.Title));
+        }
+
+        foreach (var noteId in sent)
+        {
+            standings.Add(AttachmentStanding.Sent(NoteName(noteId), item.Title));
+        }
+
+        return standings;
+    }
+
+    private string NoteName(Guid noteId) => Notes.Find(noteId) is { } row ? NoteTitle(row.Title) : "the note";
+
+    private void ChooseNote(string? value) =>
+        _noteChoice = Guid.TryParse(value, out var noteId) ? noteId : null;
+
+    /// <summary>Queues the request to attach the chosen note to this event, with the note's title
+    /// as it reads now.</summary>
+    private async Task AttachAsync()
+    {
+        if (_noteChoice is not { } noteId || _attaching || Notes.Find(noteId) is not { } row) return;
+
+        _attaching = true;
+        _error = null;
+
+        // The route may turn to another event while the request is queued: the result belongs
+        // to the event it was made on.
+        var eventId = Id;
+
+        try
+        {
+            await EventAttachments.AttachAsync(eventId, row.Id, row.Title);
+            if (eventId != Id) return;
+
+            _noteChoice = null;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (eventId == Id) _error = $"Couldn't attach the note to the event: {ex.Message}";
+        }
+        finally
+        {
+            _attaching = false;
+        }
+    }
+
     protected override void OnInitialized()
     {
         EventView.Changed += OnChanged;
         Notes.Changed += OnChanged;
+        EventAttachments.Changed += OnChanged;
         Lifecycle.Resumed += OnResumed;
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_shown == Id) return;
+
+        _shown = Id;
+        _noteChoice = null;
+        _error = null;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -233,6 +387,7 @@ else
     {
         EventView.Changed -= OnChanged;
         Notes.Changed -= OnChanged;
+        EventAttachments.Changed -= OnChanged;
         Lifecycle.Resumed -= OnResumed;
     }
 }

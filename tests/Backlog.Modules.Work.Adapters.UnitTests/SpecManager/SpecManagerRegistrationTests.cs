@@ -164,7 +164,7 @@ public sealed class SpecManagerRegistrationTests
         services.AddSpecManager(_ => new InMemorySpecManagerTokenStore());
         var ledger = new NotificationLedger();
         services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotifications>(ledger);
-        services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotificationReplication>(ledger);
+        services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotificationSnapshots>(ledger);
         services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotificationCentre>(new FakeNotificationCentre());
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 

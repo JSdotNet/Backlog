@@ -68,7 +68,7 @@ public class FactoryConfigurationDocumentTests
         Assert.Equal(Change().Configuration.Versions, record.Change.Configuration.Versions);
     }
 
-    /// <summary>No tombstones and no TTL (local ADR 0079 §1): a factory record is never
+    /// <summary>No tombstones and no TTL (local ADR 0081 §1): a factory record is never
     /// deleted, so nothing here may expire.</summary>
     [Fact]
     public void A_document_carries_no_ttl()

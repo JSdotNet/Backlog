@@ -1,5 +1,4 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Adapters.UnitTests.SpecManager;
 
@@ -10,7 +9,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.SpecManager;
 /// id changes nothing, and closing a settled or unknown one is refused.
 /// </summary>
 // Differs from RecordingNotifications: keeps by draft id, publishes once and replays answers.
-internal sealed class NotificationLedger : INotifications, INotificationReplication, INotificationAnswerReplay
+internal sealed class NotificationLedger : INotifications, INotificationSnapshots, INotificationAnswerReplay
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Entry> _entries = [];

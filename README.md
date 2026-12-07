@@ -78,7 +78,9 @@ and strategic rules in [chapter 8](.devbook/arc42/08-crosscutting-concepts.md#pu
 `src/Core/` for the shared kernel and the shared UI component library,
 `src/Modules/<Context>/` for one vertically sliced module per bounded context,
 `src/Infrastructure/` for cross-cutting adapters that no single module owns,
-`src/App/` for the channel front ends, and `src/Aspire/` for orchestration.
+`src/App/` for the channel front ends, `src/Aspire/` for orchestration, and
+`src/Libraries/` for self-contained libraries that incubate here before they move
+to their own repository, each with its own solution, build props and tests.
 
 A module folder is named after what the module owns, and its projects carry that
 name — so the sync service is `src/Modules/Sync/Backlog.Modules.Sync.Api`, not a
@@ -103,7 +105,19 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 |---|---|
 | `src/Aspire/Backlog.Aspire.AppHost` | .NET Aspire app model that composes all channels |
 | `src/Aspire/Backlog.Aspire.ServiceDefaults` | Shared OpenTelemetry, resilience, and service discovery defaults |
-| `src/Core/Backlog.SharedKernel` | Shared kernel — `Result`, `Result<T>`, and `Error` primitives used by every module |
+| `src/Core/Backlog.SharedKernel` | Shared kernel — the small set of types every module may depend on; it passes `JSdotNet.Domain`'s `Result`, `Result<T>` and `Error` on to every module |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain` | `JSdotNet.Domain` (local ADR 0079) — `Result`, `Result<T>`, `Ok` and `Error`, the entity and aggregate root bases, and the named `Guard<T>` and `Effect` rules; self-contained, meant to move to app-defaults |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Generators` | The source generator `JSdotNet.Domain` ships — writes a `RuleCatalog` (id, declaring type, member) into every assembly that declares rules |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Testing` | The knockout proof kit (local ADR 0079 §4) — `[ProofFact]` runs a test with its rule on and knocked out and reports a verdict; `RuleCoverageGate` fails a rule without a proof |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Validation` | The validation bridge (local ADR 0079) — `[Rule<TAdapter>]`, `RuleValidationAttribute` and `AsyncRuleValidationAttribute` surface a guard on a form through `Microsoft.Extensions.Validation`, keyed by the rule id; `error.ToValidationResult` and `result.ToValidationProblem` map a rule's `Error` |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Validation.Blazor` | `ValidationMessageStore.Add(EditContext, Error)` — a save's rule `Error` as the message of the form field whose `[Rule]` names it |
+| `src/Libraries/JSdotNet.Domain/src/JSdotNet.Domain.Analyzers` | The Roslyn rules the `JSdotNet.Domain` package carries: `JSDOM001` rule ids (error), `JSDOM002` void state changes and `JSDOM003` non-argument throws in entities (warnings); on in every project that takes the `JSdotNet.Domain` using |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Analyzers.UnitTests` | Unit tests for the `JSdotNet.Domain` analyzers, over sources compiled in memory |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.UnitTests` | Unit tests for `JSdotNet.Domain` — results, entities, aggregate roots and rules |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Generators.UnitTests` | Unit tests for the `RuleCatalog` generator — what it lists and what it reports |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Testing.UnitTests` | Proves the proof kit on a sample aggregate — one test per verdict, the knockout and the coverage gate |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.Validation.UnitTests` | Unit tests for the validation bridge on a sample form — the attributes through an `EditContext`, the error mappings, and a boundary `[ProofFact]` |
+| `src/Libraries/JSdotNet.Domain/tests/JSdotNet.Domain.ArchitectureTests` | Keeps the `JSdotNet.Domain` folder movable — no `Backlog.*` project, undeclared package or path outside the folder |
 | `src/Core/Backlog.UI.Components` | Shared Razor control library — no domain in it, rendered on its own in the storybook |
 | `src/Modules/Inbox/Backlog.Modules.Inbox` | Inbox module — the Inbox Item, List and Group aggregates, the `IInboxItemRepository` and `IInboxOrganizerRepository` ports, and vertical-slice features (intake, capture, triage, route to backlog, create plan, organiser) |
 | `src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions` | The Inbox module's published surface — DTOs, `IInboxItems`, and the `IInboxIntake`, `IInboxCaptureOutbox`, `IInboxBacklogTarget`, `IInboxPlanDrafter` and `IInboxTriageAdvisor` ports |
@@ -138,10 +152,10 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Events/Backlog.Modules.Events.Abstractions` | The Events module's published surface — `EventsFeatures`, `EventsErrors`, and the state, ticket, date-source, task-purpose and note-link vocabulary |
 | `src/Modules/Events/Backlog.Modules.Events.UI` | Events' screens — empty until the Events pane lands |
 | `src/Modules/Events/Backlog.Modules.Events.Adapters` | The Events module's adapters (local ADR 0074 §2) — the SQLite stores behind `IKnowledgeEventRepository` and `IEventSeriesRepository`, the `events_knowledge_events` and `events_series` tables in `backlog.db`, and how the change journal restores a knowledge event |
-| `src/Modules/Factory/Backlog.Modules.Factory` | Factory module (local ADR 0079) — the factory contract's checker (`FactoryChecker`, every refusal by code, over devbook's embedded `factory.schema.json` and delivery's blocks), the default lanes repositories are seeded from, `FactoryConfigurations` (versioned only when valid, a draft beside the live version, revert) and the `IFactoryConfigurationStore` port |
+| `src/Modules/Factory/Backlog.Modules.Factory` | Factory module (local ADR 0081) — the factory contract's checker (`FactoryChecker`, every refusal by code, over devbook's embedded `factory.schema.json` and delivery's blocks), the default lanes repositories are seeded from, `FactoryConfigurations` (versioned only when valid, a draft beside the live version, revert) and the `IFactoryConfigurationStore` port |
 | `src/Modules/Factory/Backlog.Modules.Factory.Abstractions` | The Factory module's published surface — `IFactoryConfigurations`, the record, its versions and draft, `FactoryRefusal` and its codes, and `FactoryConfigurationIds` |
 | `src/Modules/Factory/Backlog.Modules.Factory.Adapters` | The Factory module's adapters — the file store under `factory-configurations/` in the storage folder and its half of the factory configuration exchange (`IFactoryConfigurationReplication`) |
-| `src/Modules/Factory/Backlog.Modules.Factory.UI` | The Factory tab (local ADR 0079 §2) — the Factory map of the selected repository as a takeover `ShellSurface` behind the `factory` flag: the shared start, Which lane?, the lanes with their steps and gates, the panel, the Grid and the validity chip, every edit auto-saved through `IFactoryConfigurations` |
+| `src/Modules/Factory/Backlog.Modules.Factory.UI` | The Factory tab (local ADR 0081 §2) — the Factory map of the selected repository as a takeover `ShellSurface` behind the `factory` flag: the shared start, Which lane?, the lanes with their steps and gates, the panel, the Grid and the validity chip, every edit auto-saved through `IFactoryConfigurations` |
 | `src/Modules/Calendar/Backlog.Modules.Calendar` | Calendar module (local ADR 0055) — it owns no data; `AddCalendarModule()` and the Plans and Events layers' read policies, `CalendarPlansLayer` and `CalendarEventsLayer` |
 | `src/Modules/Calendar/Backlog.Modules.Calendar.Adapters` | The Calendar's adapters (local ADR 0074 §2) — `FileSystem/` answers its layer ports over Work's and Events' published surfaces: `TasksCalendarTasks`, `RoadmapCalendarPlans`, `RoadmapCalendarCapacity`, `EventsCalendarEvents`; `AddCalendarAdapters()` |
 | `src/Modules/Calendar/Backlog.Modules.Calendar.Abstractions` | The Calendar's published surface — the layer ports it owns (`ICalendarPlans`, `ICalendarCapacity`, `ICalendarEvents`, `ICalendarPlansLayer`, `ICalendarEventsLayer`) and the shapes they answer in |

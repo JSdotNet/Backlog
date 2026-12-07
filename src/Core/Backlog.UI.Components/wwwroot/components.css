@@ -20661,20 +20661,30 @@ button.c4-code__record:focus-visible .c4-code__record-title {
   link as .sr-only text. It is positioned, as every .sr-only host in this file
   is, so the hidden word resolves against the tab rather than a far-off
   containing block.
+
+  With no word under it, its glyph is drawn at icon-lg (32px) rather than its
+  siblings' icon-md, and centred in the tab: the row is as tall as the tallest
+  glyph-plus-word tab, so the larger glyph fills and centres in the block its
+  siblings' glyph and word take together. The size is set here, whatever size
+  the host drew the glyph at, so every bar draws it the same.
 */
 .tab-bar__tab--icon {
     position: relative;
+    justify-content: center;
+}
+
+.tab-bar__tab--icon .tab-bar__icon > svg {
+    width: 2rem;
+    height: 2rem;
 }
 
 /*
-  Centred, the lone glyph would sit lower than its siblings' glyphs, which
-  share their column with a word - and a word that wraps in a narrow column
-  (Stand-up at its hyphen) moves its own glyph again. So a bar holding an
-  icon-only tab starts every tab's content at the top: the tabs share padding
-  and border, so every glyph sits on one line whatever its word does. A bar
-  without one keeps its centred tabs.
+  A worded tab in a bar holding an icon-only tab starts its content at the top,
+  so a word that wraps in a narrow column (Stand-up at its hyphen) moves no glyph
+  off the line its siblings' glyphs share. A bar without one keeps its centred
+  tabs.
 */
-.tab-bar:has(.tab-bar__tab--icon) .tab-bar__tab {
+.tab-bar:has(.tab-bar__tab--icon) .tab-bar__tab:not(.tab-bar__tab--icon) {
     justify-content: flex-start;
 }
 

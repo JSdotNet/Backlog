@@ -357,7 +357,8 @@ A plan can be put on My Day too, by a My Day date on its
 
 A task in today's My Day may also carry an [Agenda Time](domain.task.md#agenda-time):
 a start time and a duration that place it in the day, such as 10:45 for 45
-minutes. It is set and cleared on the desktop only, and dropped when the task leaves My Day. A
+minutes. It is set and cleared on the desktop, set on the phone only by a time
+typed into Today's quick add, and dropped when the task leaves My Day. A
 carried task [shows none](requirements.md#requirement-a-carried-task-shows-no-agenda-time),
 because its slot belonged to the day it was picked for.
 
@@ -372,46 +373,40 @@ the block beside My Day, such as `10:45–11:30`.
 - Clearing removes the agenda time and leaves the task in My Day.
 - A start or duration typed into the text off those steps is kept and shown as it is.
 
-On the phone, My Day is the Today tab, the first of three tabs
-(Today, Inbox, Notes) and the screen the app opens on. Under the phone's own
-date it says how many of the day's tasks are ticked off, as `3 of 8 done` with
-a bar. It shows My Day, never a due-date grouping,
-and splits it into four groups:
+On the phone, My Day is the Today tab, the first of two to five tabs and the
+screen the app opens on. Under the phone's own date it says how many of the
+day's tasks are ticked off, as `3 of 8 done` with a bar. It shows My Day, never
+a due-date grouping, as
+[one open list with Done today below it](requirements.md#requirement-today-is-one-open-list):
 
-**Today's groups**
+**Today's order**
 
 ```mermaid
 flowchart TD
-    MyDay["Tasks in today's My Day"] --> Ticked{"Ticked off today?"}
-    Ticked -- yes --> Done["Done today"]
+    MyDay["Today's My Day"] --> Plans["1. Plans, one line each"]
+    MyDay --> Ticked{"Task ticked off today?"}
     Ticked -- no --> Timed{"Has an agenda time?"}
-    Timed -- no --> Anytime["Anytime today, in My Day order"]
-    Timed -- yes --> Current{"Does its block contain the current time?"}
-    Current -- yes --> Now["Now"]
-    Current -- no --> Agenda["Agenda, in time order"]
+    Timed -- yes --> ByStart["2. Timed tasks, by start, each with its block"]
+    Timed -- no --> Untimed["3. Untimed tasks, in My Day order"]
+    Ticked -- yes --> Done["Done today, below the list"]
 ```
 
-**Now** holds the timed task whose block contains the current time, as
-a card at the top labelled `Now · until 11:30`. The card carries the task's first
-open step, a bar of its steps, and the ways into Focus and the task's own page.
-Between blocks it shows the next timed task, labelled
-`Next · 14:00`. With none still to come there is no card.
+The open list has no headings and nothing floats over it. Every task row ticks
+its task off or back on, and opens the task's own page.
 
-- **Agenda:** the other open timed tasks in time order, each showing its
-  block as `10:45–11:30`.
-- **Anytime today:** the open tasks without an agenda time, in the order My
-  Day keeps them.
-- **Done today:** the tasks ticked off today.
-
-Every row ticks its task off or back on, and opens the task's own page.
+[Quick add](requirements.md#requirement-quick-add-reads-a-time-in-the-words)
+closes the open list: a field where Enter adds the words as a task in today's
+My Day, and dictation appends to them. A clock time in the words, such as
+"Call Kim at 3pm", becomes the task's agenda time today, 30 minutes long, and
+leaves the title. A day word such as "Friday" stays in the title, so quick add
+never sets a date. Words with no time add an untimed task.
 
 **The phone's screens**
 
 ```mermaid
 flowchart TD
-    Today["Today"] -- "a row, or the Now card" --> Page["The task's own page"]
-    Today -- "the Now card" --> Focus["Focus"]
-    Page -- "Focus on this" --> Focus
+    Today["Today"] -- "a row" --> Page["The task's own page"]
+    Page -- "Focus on this" --> Focus["Focus"]
     Page -- "Move to tomorrow, Mark done" --> Today
     Focus -- "Complete task" --> Today
     Focus -- "Capture a thought" --> Sheet["Capture sheet"]
@@ -448,14 +443,15 @@ else:
 
 | On the phone | What it writes |
 | --- | --- |
-| Add a task | A new task picked for today. |
+| Add a task | A new task picked for today, with the agenda time quick add read from its words. |
 | Mark a task done or undone | The task's tick, the way the desktop's checkbox writes it. See [Completed](domain.md#completed). |
 | Tick or untick a step | The status of one [Sub-Item](domain.task.md#sub-item). |
 | Move a task to tomorrow | `myday:` set to the phone's local date plus one day. |
 
-The Today screen adds through its capture button. The other three
-changes apply only to a task in today's My Day. Editing, scheduling, the
-agenda time and the rest of a task's life stay on the desktop. The phone's delivery is in
+Today adds through quick add, and the capture sheet's Today choice adds an
+untimed task. The other three changes apply only to a task in today's My Day.
+Editing, scheduling, changing or clearing an agenda time and the rest of a
+task's life stay on the desktop. The phone's delivery is in
 `.devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push`.
 
 ## Task dependencies
@@ -899,12 +895,16 @@ the list stays one list.
 
 The main column holds that plan alone: the other plans are reached on the rail.
 
-Each task row in a plan carries the check-off box a task without a plan carries:
-ticking it finishes the entry, unticking a Done entry reopens it, and pressing it
-does not open the entry. Its state reads as coloured text, except Done, which is a
-filled green badge in the settled tone. The row ends in its latest pull request,
-merged or open, with a `+n` for the others, as the pull request links on any list
-row; the plan's own heading and rail row show none.
+Each task row in a plan is drawn as a row without a plan: the same card, and the
+check-off box a task without a plan carries: ticking it finishes the entry,
+unticking a Done entry reopens it, and pressing it does not open the entry. Under
+its title a sub-line holds the type, points and what it comes after, or the
+session's stage. Its state is
+[the list's status pill](requirements.md#requirement-a-task-row-in-a-plan-shows-its-state-as-the-lists-status-pill),
+last on the row. Before it come the latest pull request, merged or open, with a
+`+n` for the others, as the pull request links on any list row, and in a plan
+across repositories the entry's repository pill; the plan's own heading and rail
+row show no pull request. The cards in the waves view are drawn the same way.
 
 **Without plan** [lists the unplanned work](requirements.md#requirement-without-plan-lists-the-unplanned-work);
 a plan entry on [My Day](#my-day) is reached through the header's My Day filter.

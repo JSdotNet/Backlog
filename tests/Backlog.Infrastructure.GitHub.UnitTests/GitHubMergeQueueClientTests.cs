@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
-/// What the merge queue's client reads off GitHub's GraphQL answers (local ADR 0079 §7): a
+/// What the merge queue's client reads off GitHub's GraphQL answers (local ADR 0081 §7): a
 /// branch's head and its combined check state, and the revert pull request GitHub opened.
 /// </summary>
 public sealed class GitHubMergeQueueClientTests

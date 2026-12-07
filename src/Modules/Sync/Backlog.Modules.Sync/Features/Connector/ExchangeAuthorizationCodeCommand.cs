@@ -5,7 +5,7 @@ using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sync.Features.Connector;
@@ -37,6 +37,18 @@ public sealed partial class ExchangeAuthorizationCodeCommandHandler(
 {
     private const string GrantType = "authorization_code";
 
+    /// <summary>
+    /// A code works once, and its reuse revokes what it issued (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): only the call that wins the burn in
+    /// <see cref="IConnectorAuthorizationStore.TryBurn"/> may trade the code, and only with the
+    /// verifier behind its S256 challenge and the redirect it was issued for. A second use revokes
+    /// the refresh-token family its first use started and is answered with <c>invalid_grant</c>.
+    /// </summary>
+    public static readonly Guard<bool> CodeWorksOnce = Rule.Guard<bool>(
+        "sync.connector-authorization.code-works-once",
+        burnedHere => burnedHere,
+        "The code was already used.");
+
     public async Task<Result<ConnectorTokenResponse>> Handle(ExchangeAuthorizationCodeCommand command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -65,7 +77,7 @@ public sealed partial class ExchangeAuthorizationCodeCommandHandler(
 
         // Burned before anything else is checked, so a wrong verifier spends the code too:
         // nobody gets to try verifiers against one code.
-        if (!await authorizations.TryBurn(key, cancellationToken))
+        if (!CodeWorksOnce.Check(await authorizations.TryBurn(key, cancellationToken)))
         {
             LogCodeReused(log, code.FamilyId);
             await refreshTokens.RevokeFamily(code.FamilyId, cancellationToken);
@@ -74,7 +86,7 @@ public sealed partial class ExchangeAuthorizationCodeCommandHandler(
 
         var now = clock.GetUtcNow();
         if (code.HasExpired(now)
-            || code.ClientGeneration != client.Generation
+            || !ConnectorClient.GenerationOutlivesNothingEarlier.Check((code.ClientGeneration, client.Generation))
             || !string.Equals(command.RedirectUri, code.RedirectUri, StringComparison.Ordinal)
             || !EnrolmentPkce.IsWellFormedVerifier(command.CodeVerifier)
             || !EnrolmentPkce.Matches(command.CodeVerifier!, code.CodeChallenge))

@@ -3,7 +3,7 @@
 @inject IServiceProvider Services
 
 @*
-    The Factory tab (local ADR 0079 §2): the Factory map of the repository the window's scope
+    The Factory tab (local ADR 0081 §2): the Factory map of the repository the window's scope
     has selected — the shared start, the Which lane? decision and its branches, each lane's
     steps and gates with a plus between two steps — or the same lanes as a Grid, and beside
     either the panel for what is selected. Every edit saves at once through
@@ -92,7 +92,7 @@
         }
 
         @* The panel collapses to a rail at the body's right edge so the map has the full width
-           (local ADR 0079 §2). Collapsed, the aside stays in the DOM, hidden, so every
+           (local ADR 0081 §2). Collapsed, the aside stays in the DOM, hidden, so every
            aria-controls naming it still resolves. *@
         <div class="@("factory-pane__body" + (_panelCollapsed ? " factory-pane__body--panel-collapsed" : string.Empty))">
             <main class="@("factory-pane__main" + (_panelCollapsed ? " factory-pane__main--full" : string.Empty))">
@@ -164,7 +164,7 @@
     private string _view = MapView;
     private Selection _selection = new(SelectionKind.Route, null, null);
 
-    // The settings panel collapsed to its rail (local ADR 0079 §2): remembered by the host when
+    // The settings panel collapsed to its rail (local ADR 0081 §2): remembered by the host when
     // it keeps view preferences, held here for as long as the tab is shown when it does not.
     private IFactoryViewPreferences? _viewPreferences;
     private bool _panelCollapsed;
@@ -204,7 +204,7 @@
 
     private sealed record Selection(SelectionKind Kind, string? LaneId, string? StepId);
 
-    // Autonomy (local ADR 0079 §3): the record, the level previewed on the map, what raising to
+    // Autonomy (local ADR 0081 §3): the record, the level previewed on the map, what raising to
     // it needs, and the panel's settings as typed until the field is left.
     private IFactoryAutonomy? Autonomy;
     private IAutonomyLevelChanges? LevelChanges;

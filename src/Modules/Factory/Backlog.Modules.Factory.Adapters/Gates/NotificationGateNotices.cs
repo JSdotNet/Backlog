@@ -2,12 +2,11 @@ using System.Globalization;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// How a run's gates reach the person (local ADR 0079 §5):
+/// How a run's gates reach the person (local ADR 0081 §5):
 /// <list type="bullet">
 /// <item>an <c>inform</c> is an alert that holds nothing (ADR 0039);</item>
 /// <item>an <c>ask</c> is a waiting question of the session the run's record names, routed by

@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
-/// What the review activity client reads off GitHub's answers (local ADR 0079 §6): reviews that
+/// What the review activity client reads off GitHub's answers (local ADR 0081 §6): reviews that
 /// say something, comments at their latest edit, bots told apart, and an author's permission
 /// by role name where GitHub gives one.
 /// </summary>

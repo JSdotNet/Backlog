@@ -45,17 +45,15 @@ public sealed class AskBacklogScriptTests : IDisposable
         ["tool_input"] = new JsonObject { ["questions"] = Questions() },
     };
 
-    private static JsonObject Asked(string id, string route, int waitSeconds = 28800) =>
-        new() { ["result"] = new JsonObject { ["id"] = id, ["route"] = route, ["waitSeconds"] = waitSeconds } };
+    private static JsonObject Asked(string id, string route) =>
+        new() { ["result"] = new JsonObject { ["id"] = id, ["route"] = route } };
 
-    private static JsonObject Status(string status, JsonObject? answers = null, int delayMs = 0)
+    private static JsonObject Status(string status, JsonObject? answers = null)
     {
         var result = new JsonObject { ["id"] = DialogId, ["status"] = status, ["choices"] = new JsonArray() };
         if (answers is not null) result["answers"] = answers;
-        return new JsonObject { ["result"] = result, ["delayMs"] = delayMs };
+        return new JsonObject { ["result"] = result };
     }
-
-    private static JsonObject Unavailable() => new() { ["status"] = 503 };
 
     /// <summary>
     /// With no token in the environment the hook reads the Question hook grant's id from the
@@ -154,137 +152,49 @@ public sealed class AskBacklogScriptTests : IDisposable
         Assert.True(JsonNode.DeepEquals(Questions(), ask.Arguments["questions"]));
     }
 
-    /// <summary>Away: it holds on get_answer, 50 seconds a call, and returns the Backlog answer
-    /// as the tool's answers with the original questions.</summary>
+    /// <summary>
+    /// Away: one ask, nothing printed, so the dialog opens at once beside the notification
+    /// Backlog publishes (local ADR 0041 §1, amended 2026-12-07). The hook never waits for
+    /// Backlog's answer — that comes back as a delivery — and keeps the id for post and end.
+    /// </summary>
     [Fact]
-    public void Pre_with_the_backlog_route_waits_for_the_answer_and_allows_with_it()
+    public void Pre_with_the_backlog_route_asks_once_and_lets_the_dialog_open_at_once()
     {
-        var answers = new JsonObject { [Question] = "SQLite" };
-
         var run = Run(
             Replies(
                 ("ask", [Asked(DialogId, "backlog")]),
-                ("get_answer", [Status("open"), Status("answered", answers)])),
+                ("get_answer", [Status("answered", new JsonObject { [Question] = "SQLite" })])),
             Step("pre", PreInput()));
 
         Assert.Equal(0, run.ExitCode);
-        Assert.Equal(new[] { "ask", "get_answer", "get_answer" }, run.Calls.Select(call => call.Name));
-        var poll = run.Calls[1].Arguments;
-        Assert.Equal(DialogId, poll["id"]!.GetValue<string>());
-        Assert.Equal(SessionId, poll["sessionId"]!.GetValue<string>());
-        Assert.Equal(50, poll["waitSeconds"]!.GetValue<int>());
-
-        var output = JsonNode.Parse(run.Output(0))!["hookSpecificOutput"]!;
-        Assert.Equal("PreToolUse", output["hookEventName"]!.GetValue<string>());
-        Assert.Equal("allow", output["permissionDecision"]!.GetValue<string>());
-        Assert.True(JsonNode.DeepEquals(Questions(), output["updatedInput"]!["questions"]));
-        Assert.True(JsonNode.DeepEquals(answers, output["updatedInput"]!["answers"]));
+        Assert.Equal(string.Empty, run.Output(0));
+        Assert.Equal("ask", Assert.Single(run.Calls).Name);
+        Assert.True(run.Elapsed(0) < 10_000, $"pre took {run.Elapsed(0)} ms on the backlog route.");
+        Assert.Single(StateFiles());
     }
 
     /// <summary>
-    /// A multi-select answered in Backlog reaches the dialog as an array of its labels — from
-    /// the payload's <c>selections</c> — so a label holding a comma stays one label; a single
-    /// choice stays the string <c>answers</c> holds.
+    /// Asked while away and then answered in the session: post closes the question
+    /// answered-in-session, which is what withdraws a Backlog answer not yet delivered.
     /// </summary>
     [Fact]
-    public void Pre_hands_the_dialog_a_multi_select_as_an_array_of_its_labels()
+    public void Post_closes_a_question_asked_while_away_answered_in_session()
     {
-        var input = PreInput();
-        input["tool_input"] = new JsonObject { ["questions"] = WithColours() };
-        var answered = Status("answered", new JsonObject { [Question] = "SQLite", [Colours] = "Red, dark, Blue" });
-        answered["result"]!["selections"] = new JsonObject { [Colours] = new JsonArray("Red, dark", "Blue") };
+        var post = PreInput();
+        post["hook_event_name"] = "PostToolUse";
+        post["tool_response"] = new JsonObject { ["answers"] = new JsonObject { [Question] = "Cosmos" } };
 
         var run = Run(
-            Replies(("ask", [Asked(DialogId, "backlog")]), ("get_answer", [answered])),
-            Step("pre", input));
+            Replies(("ask", [Asked(DialogId, "backlog")]), ("close", [Status("answered")])),
+            Step("pre", PreInput()),
+            Step("post", post));
 
-        var answers = JsonNode.Parse(run.Output(0))!["hookSpecificOutput"]!["updatedInput"]!["answers"]!;
-        Assert.True(
-            JsonNode.DeepEquals(new JsonObject { [Question] = "SQLite", [Colours] = new JsonArray("Red, dark", "Blue") }, answers),
-            answers.ToJsonString());
-    }
-
-    /// <summary>An app that sends no <c>selections</c> — one older than the script — still
-    /// gets its comma-joined answers through as they are.</summary>
-    [Fact]
-    public void Pre_falls_back_to_the_joined_answers_without_selections()
-    {
-        var input = PreInput();
-        input["tool_input"] = new JsonObject { ["questions"] = WithColours() };
-        var joined = new JsonObject { [Question] = "SQLite", [Colours] = "Blue" };
-
-        var run = Run(
-            Replies(("ask", [Asked(DialogId, "backlog")]), ("get_answer", [Status("answered", joined)])),
-            Step("pre", input));
-
-        Assert.True(JsonNode.DeepEquals(joined, JsonNode.Parse(run.Output(0))!["hookSpecificOutput"]!["updatedInput"]!["answers"]));
-    }
-
-    /// <summary>Closed elsewhere while it waited: nothing printed and nothing closed again.</summary>
-    [Fact]
-    public void Pre_stops_waiting_when_the_question_was_closed_elsewhere()
-    {
-        var run = Run(
-            Replies(
-                ("ask", [Asked(DialogId, "backlog")]),
-                ("get_answer", [Status("closed")])),
-            Step("pre", PreInput()));
-
-        Assert.Equal(0, run.ExitCode);
-        Assert.Equal(string.Empty, run.Output(0));
-        Assert.Equal(new[] { "ask", "get_answer" }, run.Calls.Select(call => call.Name));
-    }
-
-    /// <summary>The dialog wait runs out: the question is closed timed-out and the dialog opens.</summary>
-    [Fact]
-    public void Pre_closes_the_question_timed_out_when_the_wait_runs_out()
-    {
-        var run = Run(
-            Replies(
-                ("ask", [Asked(DialogId, "backlog", waitSeconds: 2)]),
-                ("get_answer", [Status("open", delayMs: 400)]),
-                ("close", [Status("closed")])),
-            Step("pre", PreInput()));
-
-        Assert.Equal(0, run.ExitCode);
-        Assert.Equal(string.Empty, run.Output(0));
-        Assert.True(run.Calls[1].Arguments["waitSeconds"]!.GetValue<int>() <= 2, "get_answer is never held past the dialog wait.");
+        Assert.Equal(new[] { "ask", "close" }, run.Calls.Select(call => call.Name));
         var close = run.Calls[^1];
-        Assert.Equal("close", close.Name);
         Assert.Equal(DialogId, close.Arguments["id"]!.GetValue<string>());
-        Assert.Equal("timed-out", close.Arguments["reason"]!.GetValue<string>());
-    }
-
-    /// <summary>Backlog stops answering mid-wait — restarting — and the hook asks again after
-    /// the retry interval rather than giving up.</summary>
-    [Fact]
-    public void Pre_retries_get_answer_while_Backlog_does_not_answer()
-    {
-        var run = Run(
-            Replies(
-                ("ask", [Asked(DialogId, "backlog")]),
-                ("get_answer", [Unavailable(), Status("answered", new JsonObject { [Question] = "Cosmos" })])),
-            new Dictionary<string, string> { ["ASK_BACKLOG_RETRY_MS"] = "300" },
-            Step("pre", PreInput()));
-
-        Assert.Equal(new[] { "ask", "get_answer", "get_answer" }, run.Calls.Select(call => call.Name));
-        Assert.True(run.Calls[2].At - run.Calls[1].At >= 290, $"retried after {run.Calls[2].At - run.Calls[1].At} ms");
-        Assert.Contains("\"allow\"", run.Output(0), StringComparison.Ordinal);
-    }
-
-    /// <summary>The retry interval as shipped: fifteen seconds, not sooner.</summary>
-    [Fact]
-    public void Pre_retries_every_fifteen_seconds_by_default()
-    {
-        var run = Run(
-            Replies(
-                ("ask", [Asked(DialogId, "backlog")]),
-                ("get_answer", [Unavailable(), Status("answered", new JsonObject { [Question] = "Cosmos" })])),
-            Step("pre", PreInput()));
-
-        var gap = run.Calls[2].At - run.Calls[1].At;
-        Assert.InRange(gap, 14_900, 20_000);
-        Assert.Contains("\"allow\"", run.Output(0), StringComparison.Ordinal);
+        Assert.Equal("answered-in-session", close.Arguments["reason"]!.GetValue<string>());
+        Assert.Equal("Cosmos", close.Arguments["answers"]![Question]!.GetValue<string>());
+        Assert.Empty(StateFiles());
     }
 
     // ---- Backlog down -----------------------------------------------------------------
@@ -322,25 +232,6 @@ public sealed class AskBacklogScriptTests : IDisposable
         Assert.Equal(0, run.ExitCode);
         Assert.Equal(string.Empty, run.Output(0));
         Assert.Single(run.Calls);
-    }
-
-    /// <summary>Refused mid-wait — the relay switched off, the question gone — is not Backlog
-    /// being down: the hook stops waiting at once and the dialog opens, rather than holding it
-    /// shut for the whole dialog wait.</summary>
-    [Fact]
-    public void Pre_stops_waiting_when_get_answer_is_refused()
-    {
-        var run = Run(
-            Replies(
-                ("ask", [Asked(DialogId, "backlog")]),
-                ("get_answer", [new JsonObject { ["error"] = "notifications.not_found" }])),
-            Step("pre", PreInput()));
-
-        Assert.Equal(0, run.ExitCode);
-        Assert.Equal(string.Empty, run.Output(0));
-        Assert.Equal(new[] { "ask", "get_answer" }, run.Calls.Select(call => call.Name));
-        Assert.True(run.Elapsed(0) < 10_000, $"pre took {run.Elapsed(0)} ms after a refusal.");
-        Assert.Empty(StateFiles());
     }
 
     // ---- post -------------------------------------------------------------------------
@@ -619,7 +510,6 @@ public sealed class AskBacklogScriptTests : IDisposable
         {
             ["BACKLOG_MCP_TOKEN"] = "test-token",
             ["ASK_BACKLOG_STATE_DIR"] = Path.Combine(_temp.Path, "state"),
-            ["ASK_BACKLOG_RETRY_MS"] = "",
             // Never this machine's own settings.json, whatever the test sets.
             ["LOCALAPPDATA"] = _temp.Path,
             ["XDG_DATA_HOME"] = _temp.Path,

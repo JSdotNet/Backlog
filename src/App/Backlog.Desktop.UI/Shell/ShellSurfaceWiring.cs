@@ -102,14 +102,14 @@ public static class ShellSurfaceWiring
             windowStateLifetime));
 
         // The Factory tab shows one repository: the window's anchor, the first chip taken,
-        // and none while only the Brain is selected (local ADR 0079 §2).
+        // and none while only the Brain is selected (local ADR 0081 §2).
         services.Add(new ServiceDescriptor(
             typeof(FactorySurfaceWiring),
             sp =>
             {
                 var state = sp.GetRequiredService<TasksDesktopState>();
                 // The four figures are read where Sessions and Repositories meet; the map sees
-                // only the answers (local ADR 0079 §2).
+                // only the answers (local ADR 0081 §2).
                 var reads = new ShellFactoryReads(
                     state.RepositoryAliasFor,
                     state.RegisteredRepository,

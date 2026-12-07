@@ -16,6 +16,9 @@
     <!-- DevbookDatabaseBuilder, which builds the Brain databases the readers are
          tested over. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <!-- The proof kit (local ADR 0079 §4): each Brain rule's [ProofFact] (Rules/) runs with the
+         rule on and knocked out, and the coverage gates fail a rule without one. -->
+    <ProjectReference Include="..\..\src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Testing\JSdotNet.Domain.Testing.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,7 +5,7 @@ namespace Backlog.Modules.Repositories.Abstractions.Services;
 /// <summary>
 /// When someone the repository trusts last said something on a pull request — a review that
 /// comments or asks for changes, a comment on its lines or on its conversation — which a
-/// ship flow reads as a review comment to answer (local ADR 0079 §6). Repositories owns it,
+/// ship flow reads as a review comment to answer (local ADR 0081 §6). Repositories owns it,
 /// beside the pull request's state (local ADR 0042).
 /// <para>
 /// <b>Trusted</b> is devbook's rule for a ship block: an author with <c>write</c>,

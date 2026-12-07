@@ -67,7 +67,7 @@
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
-    <!-- The Factory tab's window wiring (local ADR 0079 §2), and through it the Factory's
+    <!-- The Factory tab's window wiring (local ADR 0081 §2), and through it the Factory's
          published surface, for its feature key in the settings catalog. -->
     <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />

@@ -1,14 +1,13 @@
 using System.Globalization;
 using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Factory.Adapters.Notifications;
 
 /// <summary>
-/// How the merge queue reaches the person (local ADR 0079 §7), through Notifications (ADR 0039):
+/// How the merge queue reaches the person (local ADR 0081 §7), through Notifications (ADR 0039):
 /// <list type="bullet">
 /// <item>a merge in the spot-check share is a question with <b>Looks right</b> and <b>Revert</b>,
 /// read back at the queue's next look — the Factory's answer handler takes it and does nothing,

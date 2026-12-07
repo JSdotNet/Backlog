@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The factory configuration loop's gates and schedule (local ADR 0079 §1: behind the
+/// The factory configuration loop's gates and schedule (local ADR 0081 §1: behind the
 /// <c>sync</c> flag and a paired device) — the questions
 /// <see cref="DevbookSubjectSyncWorkerTests"/> asks of the loop this one copies — and what it
 /// shows when the service is older than the client: nothing wrong.

@@ -6,7 +6,6 @@ using System.Text.Json;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;

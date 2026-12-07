@@ -267,8 +267,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>
     /// The grants the app made for what it installs itself (local ADR 0058, Phase 1): the
-    /// delivery registration, the question hook, the telemetry exporter and the dispatch-sessions
-    /// Manager. Null until the
+    /// delivery registration, the question hook, the telemetry exporter, the dispatch-sessions
+    /// Manager and the herdr mods. Null until the
     /// first start after the upgrade has made them. Ids only — a grant id is a label, not a
     /// password — so <c>settings.json</c> holds no MCP secret.
     /// </summary>
@@ -317,7 +317,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>
     /// The notification settings row the question relay's timings are kept in on this
-    /// desktop: away after, notify after and dialog wait, in whole minutes, as the file
+    /// desktop: away after and notify after, in whole minutes, as the file
     /// holds them (local ADR 0041). Null when the file holds none. What the row means —
     /// its defaults and the ranges it must fall in — is the Sessions context's, read by
     /// its <c>WorkspacePresenceSettings</c> adapter. Kept in this machine-local file
@@ -505,7 +505,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// database: the inbox folder, the shared repository registry, the
     /// tools catalog when it was put here, the Devbook remarks, the
     /// workflow state of the devbook subjects and the Factory's configurations
-    /// and autonomy records (local ADR 0079 §1). This list is what a move carries
+    /// and autonomy records (local ADR 0081 §1). This list is what a move carries
     /// and the whole of what it carries. The root used to hold one markdown
     /// file per entry, and a root that old still has that person's own
     /// notes, folders and images beside the database; copying the folder
@@ -1422,8 +1422,9 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     }
 
     /// <summary>
-    /// The notification settings' row: three durations in whole minutes, the unit the
-    /// settings page edits two of them in. Read and written as it stands.
+    /// The notification settings' row: two durations in whole minutes, the unit the
+    /// settings page edits them in. Read and written as it stands; the retired
+    /// <c>dialogWaitMinutes</c> an earlier build wrote is an unknown member, read past.
     /// </summary>
     private sealed record StoreNotificationSettings
     {
@@ -1431,9 +1432,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
         public int? NotifyAfterMinutes { get; init; }
 
-        public int? DialogWaitMinutes { get; init; }
-
-        public StoredPresence ToStored() => new(AwayAfterMinutes, NotifyAfterMinutes, DialogWaitMinutes);
+        public StoredPresence ToStored() => new(AwayAfterMinutes, NotifyAfterMinutes);
 
         public static StoreNotificationSettings? From(StoredPresence? stored) =>
             stored is null
@@ -1441,8 +1440,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                 : new StoreNotificationSettings
                 {
                     AwayAfterMinutes = stored.AwayAfterMinutes,
-                    NotifyAfterMinutes = stored.NotifyAfterMinutes,
-                    DialogWaitMinutes = stored.DialogWaitMinutes
+                    NotifyAfterMinutes = stored.NotifyAfterMinutes
                 };
     }
 
@@ -1546,7 +1544,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                     HookToken = retired.Hook,
                     TelemetryToken = retired.Telemetry,
                     Port = port == DefaultMcpServerPort ? null : port,
-                    Grants = grants is null ? null : new StoreMcpGrantIds { Delivery = grants.Delivery, QuestionHook = grants.QuestionHook, Telemetry = grants.Telemetry, Manager = grants.Manager },
+                    Grants = grants is null ? null : new StoreMcpGrantIds { Delivery = grants.Delivery, QuestionHook = grants.QuestionHook, Telemetry = grants.Telemetry, Manager = grants.Manager, HerdrMods = grants.HerdrMods },
                     AcceptEnvironmentToken = acceptEnvironmentToken ? true : null,
                     UnauthenticatedScopes = unauthenticatedScopes.Count == 0 ? null : [.. unauthenticatedScopes]
                 };
@@ -1554,7 +1552,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>The <c>mcpServer.grants</c> row: the ids the migration made. The ask-backlog
     /// hook reads <c>questionHook</c> from it and the headers helper <c>delivery</c>;
-    /// <c>manager</c> is the dispatch-sessions Manager's.</summary>
+    /// <c>manager</c> is the dispatch-sessions Manager's and <c>herdrMods</c> the herdr mods'.</summary>
     private sealed record StoreMcpGrantIds
     {
         public string? Delivery { get; init; }
@@ -1566,12 +1564,15 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? Manager { get; init; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? HerdrMods { get; init; }
+
         /// <summary>The ids, or null when any of the first three is missing: a row the migration
-        /// did not write whole reads as no migration yet. <c>manager</c> may be missing — a row
-        /// recorded before the Manager grant existed — and the next start then adds it.</summary>
+        /// did not write whole reads as no migration yet. <c>manager</c> and <c>herdrMods</c> may
+        /// be missing — a row recorded before that grant existed — and the next start then adds it.</summary>
         public McpInstalledGrants? ToGrants() =>
             Clean(Delivery) is { } delivery && Clean(QuestionHook) is { } hook && Clean(Telemetry) is { } telemetry
-                ? new McpInstalledGrants(delivery, hook, telemetry, Clean(Manager))
+                ? new McpInstalledGrants(delivery, hook, telemetry, Clean(Manager), Clean(HerdrMods))
                 : null;
     }
 

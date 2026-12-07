@@ -10,12 +10,12 @@ public sealed record FactoryConfigurationMergeOutcome(int Applied);
 /// Reconciles a page of the owner's factory configuration feed with this device's own
 /// factory records — the devbook subject exchange's rules
 /// (<see cref="DevbookSubjects.DevbookSubjectReplicaMerge"/>), because the two devices have
-/// to agree on them exactly (local ADR 0079 §1).
+/// to agree on them exactly (local ADR 0081 §1).
 /// <para>
 /// Within a page, the later of two records for one repository is decided by the
 /// replica's stamp, then the writing device's <c>UpdatedAt</c>, then the device
 /// id. Against the local copy, the Factory decides, behind
-/// <see cref="IFactoryConfigurationReplication"/> (local ADR 0079 §1): whether this
+/// <see cref="IFactoryConfigurationReplication"/> (local ADR 0081 §1): whether this
 /// device can file a record under its repository, and whether it is a later version
 /// than the one held here. A record it cannot file is skipped there, never thrown
 /// on, so it cannot stop every other record in the feed.

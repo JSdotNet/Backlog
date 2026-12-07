@@ -6,13 +6,12 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// The fact gates' facts (local ADR 0079 §5), read through the published surfaces of the contexts
+/// The fact gates' facts (local ADR 0081 §5), read through the published surfaces of the contexts
 /// that keep them, never their stores:
 /// <list type="bullet">
 /// <item><c>dependencies</c>: every <c>after:</c> of the run's entry, resolved as the Tasks pane

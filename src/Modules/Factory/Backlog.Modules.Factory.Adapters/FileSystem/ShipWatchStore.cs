@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Shipping;
 namespace Backlog.Modules.Factory.Adapters.FileSystem;
 
 /// <summary>
-/// The ship flow's watches (local ADR 0079 §6), one JSON file per run in
+/// The ship flow's watches (local ADR 0081 §6), one JSON file per run in
 /// <see cref="FolderName"/> under the storage folder, beside the runs — apart from them, so the
 /// sequencer finishing a run and the watch starting on it never overwrite each other. Read from
 /// disk on every call and written through a temporary file, as the run store is.

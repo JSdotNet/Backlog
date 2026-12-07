@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Factory.Adapters.Sessions;
 
 /// <summary>
-/// The Factory's answer to <c>start_run</c>'s sequencing half (local ADR 0079 §1): pins the run
+/// The Factory's answer to <c>start_run</c>'s sequencing half (local ADR 0081 §1): pins the run
 /// on the repository's live configuration. Behind the <c>factory</c> flag: off, it answers null
 /// and the run follows the built-in order, as the tools that would drive it are gone too.
 /// </summary>

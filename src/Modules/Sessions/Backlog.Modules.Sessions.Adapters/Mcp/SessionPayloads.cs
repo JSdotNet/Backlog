@@ -146,7 +146,7 @@ public sealed record SessionRequestPayload(
         where TEnum : struct, Enum => value.ToString().ToLowerInvariant();
 }
 
-/// <summary>What a <c>ship</c> request names (local ADR 0079 §6), for the dispatcher's
+/// <summary>What a <c>ship</c> request names (local ADR 0081 §6), for the dispatcher's
 /// session title: the brief already carries all three, and nothing else of the pull
 /// request.</summary>
 /// <param name="Block">The delivery block the brief runs.</param>
@@ -174,7 +174,18 @@ public sealed record SessionRequestMarkPayload(string Outcome, bool Marked, stri
 /// <param name="Paused">Whether the person has paused the queue. While it is, every claim
 /// is refused and the wait route hands out no request, so a dispatcher ends its turn.</param>
 /// <param name="State">The state the list was narrowed to, or null for every request.</param>
-public sealed record SessionRequestsPayload(bool Paused, string? State, int Count, IReadOnlyList<SessionRequestPayload> Requests);
+/// <param name="KillSwitch">Whether the kill switch is on (local ADR 0080 §6): every claim is
+/// refused until the person clears it.</param>
+/// <param name="PausedRepositories">The repositories paused after three failed sessions in a
+/// row (local ADR 0080 §5): a claim of one of their requests is refused until the person
+/// resumes it. Empty when none is, or the host reads no limits.</param>
+public sealed record SessionRequestsPayload(
+    bool Paused,
+    string? State,
+    int Count,
+    IReadOnlyList<SessionRequestPayload> Requests,
+    bool KillSwitch = false,
+    IReadOnlyList<PausedRepositoryPayload>? PausedRepositories = null);
 
 /*
     The delivery surface's answers, and the three shapes its one rich argument
@@ -205,7 +216,7 @@ public sealed record SurfaceOpenedPayload(string Activation, string Answer);
 public sealed record RunStartedPayload(string RunId, bool Resumed, string? SessionTitle)
 {
     /// <summary>What the run was pinned on, when it started on a factory configuration: the
-    /// version, lane, target branch and level, and the first step (local ADR 0079 §1). Left out
+    /// version, lane, target branch and level, and the first step (local ADR 0081 §1). Left out
     /// of the answer for a run that follows the built-in order.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public System.Text.Json.Nodes.JsonObject? Sequencer { get; init; }

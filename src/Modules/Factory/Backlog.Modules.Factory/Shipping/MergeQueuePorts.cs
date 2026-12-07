@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// One merge the queue made (local ADR 0079 §7), and what followed it: the two hours it watched
+/// One merge the queue made (local ADR 0081 §7), and what followed it: the two hours it watched
 /// the target branch, the revert a red target or the person's Revert asked for, and the
 /// spot-check question when this merge fell in the person's share.
 /// </summary>
@@ -75,7 +75,7 @@ public sealed class QueuedMerge
 }
 
 /// <summary>
-/// A repository the merge queue paused (local ADR 0079 §7): a merge turned its target branch red.
+/// A repository the merge queue paused (local ADR 0081 §7): a merge turned its target branch red.
 /// While paused, the queue merges nothing there and the sequencer starts no run; it lifts once the
 /// target branch reads green again. Pausing changes no level.
 /// </summary>
@@ -163,7 +163,7 @@ public enum SpotCheckAnswer
     Revert,
 }
 
-/// <summary>How the merge queue reaches the person (local ADR 0079 §7): a spot-check question
+/// <summary>How the merge queue reaches the person (local ADR 0081 §7): a spot-check question
 /// with Looks right and Revert, and an alert when a red target reverts a merge and pauses the
 /// repository, or when the pause lifts.</summary>
 public interface IMergeQueueNotices

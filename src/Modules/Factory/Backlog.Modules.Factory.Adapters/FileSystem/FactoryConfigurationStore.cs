@@ -7,7 +7,7 @@ namespace Backlog.Modules.Factory.Adapters.FileSystem;
 /// <summary>
 /// Keeps each repository's factory configuration record — its valid versions and its draft —
 /// as one JSON file per repository in <c>factory-configurations</c> under the storage folder
-/// (local ADR 0079 §1): the Factory's own store, outside git and outside every other context's
+/// (local ADR 0081 §1): the Factory's own store, outside git and outside every other context's
 /// store, as local ADR 0044 §2 keeps a devbook subject's state.
 /// <para>
 /// Everything is held in memory once read, under one lock, and every write rewrites the one file

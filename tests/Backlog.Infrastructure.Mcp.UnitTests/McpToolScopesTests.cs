@@ -58,6 +58,10 @@ public sealed class McpToolScopesTests
     [InlineData("claim_delivery", McpScopes.SessionsDispatch)]
     [InlineData("read_inbox_item", McpScopes.WorkRead)]
     [InlineData("archive_inbox_item", McpScopes.WorkWrite)]
+    [InlineData("list_needs_you", McpScopes.HerdrMods)]
+    [InlineData("answer_question", McpScopes.HerdrMods)]
+    [InlineData("start_session", McpScopes.HerdrMods)]
+    [InlineData("set_dispatch_paused", McpScopes.HerdrMods)]
     public void Each_tool_requires_the_scope_the_adr_table_gives_it(string tool, string scope) =>
         Assert.Equal(scope, McpToolScopes.ScopeOf(tool));
 

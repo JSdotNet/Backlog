@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// a boundary, not two.
 /// </para>
 /// </summary>
-public sealed class Milestone : IEntity
+public sealed class Milestone : Entity<Guid>
 {
     public Milestone(
         Guid id,
@@ -30,8 +30,8 @@ public sealed class Milestone : IEntity
         PlanningLane lane,
         Dependencies dependencies,
         bool isPlanWide = false)
+        : base(id)
     {
-        Id = id;
         Title = title;
         On = on;
         Kind = kind;
@@ -40,10 +40,6 @@ public sealed class Milestone : IEntity
         Dependencies = dependencies;
         IsPlanWide = isPlanWide;
     }
-
-    /// <summary>Shares an id space with <see cref="RoadmapItem"/>, because a
-    /// dependency does not care which of the two it points at.</summary>
-    public Guid Id { get; }
 
     public string Title { get; private set; }
 

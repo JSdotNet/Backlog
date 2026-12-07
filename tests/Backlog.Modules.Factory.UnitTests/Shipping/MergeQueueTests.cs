@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests.Shipping;
 
 /// <summary>
-/// The merge queue (local ADR 0079 §7): at Dark it merges a watched pull request that
+/// The merge queue (local ADR 0081 §7): at Dark it merges a watched pull request that
 /// <c>pr-merge-ready</c> scored ready on its cleared, green head — one at a time per target, at
 /// most the repository's merges a day — watches the target for two hours, reverts a merge that
 /// turns it red and pauses the repository until it is green, and sets the spot-check share aside

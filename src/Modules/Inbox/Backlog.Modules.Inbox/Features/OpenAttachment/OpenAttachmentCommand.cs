@@ -3,7 +3,6 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.ReadAttachment;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.OpenAttachment;
 

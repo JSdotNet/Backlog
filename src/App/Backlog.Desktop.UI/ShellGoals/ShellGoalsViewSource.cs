@@ -2,7 +2,6 @@ using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Desktop.UI.ShellGoals;
 

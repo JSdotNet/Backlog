@@ -5,7 +5,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Modules.Factory.Adapters.Mcp;
 
 /// <summary>
-/// The Factory's MCP tool group (local ADR 0079 §2 and §4): five of the six
+/// The Factory's MCP tool group (local ADR 0081 §2 and §4): five of the six
 /// <c>delivery.sequencer@1</c> operations, behind the <c>factory</c> flag and under the
 /// <c>factory:sequence</c> scope only the Backlog delivery grant holds. The sixth,
 /// <c>start_run</c>, stays the delivery surface's tool under <c>runs:write</c>, with its optional

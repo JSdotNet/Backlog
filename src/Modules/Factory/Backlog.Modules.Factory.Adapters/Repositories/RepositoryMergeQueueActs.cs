@@ -1,7 +1,6 @@
 using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Factory.Adapters.Repositories;
 

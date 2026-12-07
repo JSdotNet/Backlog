@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory map's panels of local ADR 0079 §2 and §3, over the real configuration and
+/// The Factory map's panels of local ADR 0081 §2 and §3, over the real configuration and
 /// autonomy use cases: the Autonomy button and panel — levels previewed on the map, what each
 /// hands over, the preconditions, the switches and limits, Raise with Windows Hello and Lower —
 /// the Show for target preview that marks skipped gates, the ship flow band at Dark, the map at

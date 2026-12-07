@@ -252,7 +252,7 @@ public sealed class PlanSectionsTests
     }
 
     [Fact]
-    public async Task A_done_row_in_a_plan_wears_the_settled_badge_and_an_open_one_the_text()
+    public async Task A_plan_row_wears_the_list_rows_status_pill_in_its_queue_states_colour()
     {
         using var host = await HostAsync();
         var pane = SelectZta(RenderPlans(host));
@@ -263,12 +263,12 @@ public sealed class PlanSectionsTests
         {
             var done = pane.Find("[data-testid='plan-section-later'] [data-section='Done'] [data-testid='plan-section-row-state']");
             Assert.Equal("Done", Text(done));
-            Assert.Contains("plan-sections__row-state--done", done.ClassList);
+            Assert.Contains("badge--status-done", done.ClassList);
         });
 
         Assert.All(
             pane.FindAll("[data-testid='plan-section-next'] [data-testid='plan-section-row-state']"),
-            ready => Assert.DoesNotContain("plan-sections__row-state--done", ready.ClassList));
+            ready => Assert.Contains("badge--status-ready", ready.ClassList));
     }
 
     [Fact]
@@ -298,8 +298,13 @@ public sealed class PlanSectionsTests
         Assert.Equal("+2", Text(more));
         Assert.Equal("#2155, #2150 merged", more.GetAttribute("title"));
 
-        // Its state as a chip beside the number; one no read has said wears none.
-        Assert.Equal("Open", Text(linked.QuerySelector("[data-testid='plan-row-pull-request-state']")!));
+        // Its state is the badge's own tone, its word inside the badge — no chip beside it.
+        Assert.Equal("Open", Text(pr.QuerySelector("[data-testid='plan-row-pull-request-state']")!));
+        Assert.Contains("integration-link--state-open", pr.ClassName, StringComparison.Ordinal);
+        Assert.Empty(linked.QuerySelectorAll(".badge--integration"));
+
+        // Every row keeps the pull request column's room, so the Done badges line up.
+        Assert.All(rows, row => Assert.NotNull(row.QuerySelector(":scope > .plan-sections__work")));
 
         // Beside the row button, never inside it.
         Assert.Null(linked.QuerySelector("[data-testid='plan-section-row-open'] [data-testid='plan-row-pull-request']"));
@@ -331,7 +336,8 @@ public sealed class PlanSectionsTests
             Assert.NotNull(pr);
             Assert.Equal("https://github.com/JSdotNet/Backlog/pull/2219", pr.GetAttribute("href"));
             Assert.Contains("#2219", Text(pr));
-            Assert.Equal("Draft", Text(heading.QuerySelector("[data-testid='plan-expanded-pull-request-state']")!));
+            Assert.Equal("Draft", Text(pr.QuerySelector("[data-testid='plan-expanded-pull-request-state']")!));
+            Assert.Contains("integration-link--state-draft", pr.ClassName, StringComparison.Ordinal);
             Assert.NotNull(heading.QuerySelector("[data-testid='plan-expanded-pull-request-checks']"));
         });
 
@@ -543,6 +549,75 @@ public sealed class PlanSectionsTests
         Assert.Equal("4 waiting — next to unlock: #20 when #14 and #15 land, #21 when #15 lands", line);
     }
 
+    // --- Which repository an entry is for, pure --------------------------------
+
+    private static PlanSectionEntry InRepositories(string title, params string[] repositories) =>
+        new(
+            new EntryRow { Id = Guid.NewGuid(), RawText = $"# {title}\n`prompt` `+p`{string.Concat(repositories.Select(repo => $" `repo:{repo}`"))}\n" },
+            new PlanEntryState(PlanEntryQueueState.Ready),
+            PlanSection.Next,
+            PlanSections.NumberOf(title));
+
+    [Fact]
+    public void A_plan_across_repositories_names_each_entrys_repository_by_its_alias_or_short_name()
+    {
+        var app = InRepositories("1 - App", "acme/app");
+        var site = InRepositories("2 - Site", "acme/site");
+        var both = InRepositories("3 - Both", "acme/app", "acme/site");
+        var none = InRepositories("4 - None");
+
+        var labels = PlanSections.RepositoryLabels([app, site, both, none], repo => repo == "acme/app" ? "app-alias" : null);
+
+        Assert.Equal("app-alias", labels[app.Row.TaskId]);
+        Assert.Equal("site", labels[site.Row.TaskId]);
+        Assert.Equal("app-alias, site", labels[both.Row.TaskId]);
+        Assert.False(labels.ContainsKey(none.Row.TaskId));
+    }
+
+    [Fact]
+    public void A_plan_in_one_repository_names_none()
+    {
+        var labels = PlanSections.RepositoryLabels(
+            [InRepositories("1 - A", "acme/app"), InRepositories("2 - B", "acme/app"), InRepositories("3 - C")],
+            _ => null);
+
+        Assert.Empty(labels);
+    }
+
+    [Fact]
+    public void Two_repositories_sharing_a_name_still_count_as_two()
+    {
+        var mine = InRepositories("1 - Mine", "acme/app");
+        var theirs = InRepositories("2 - Theirs", "other/app");
+
+        var labels = PlanSections.RepositoryLabels([mine, theirs], _ => null);
+
+        Assert.Equal("app", labels[mine.Row.TaskId]);
+        Assert.Equal("app", labels[theirs.Row.TaskId]);
+    }
+
+    [Fact]
+    public async Task A_row_and_a_wave_card_of_a_plan_across_repositories_name_their_repository()
+    {
+        using var host = await HostAsync();
+        var app = await host.WriteEntryAsync("# 1 - Build the app +multi\n`prompt` `!ready` `repo:acme/app`\n");
+        await host.WriteEntryAsync($"# 2 - Ship the site +multi\n`prompt` `!ready` `after:{app.Id}` `repo:acme/site`\n");
+        await host.State.SelectAsync(null);
+        var pane = RenderPlans(host);
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='multi']").Click();
+        pane.WaitForAssertion(() => Assert.Equal(
+            "app",
+            Text(pane.Find("[data-section='Next'] [data-testid='plan-section-row-repo']"))));
+        pane.WaitForAssertion(() => Assert.Equal(
+            "site",
+            Text(pane.Find("[data-section='Waiting'] [data-testid='plan-section-row-repo']"))));
+        Assert.Contains("badge--area", pane.Find("[data-section='Next'] [data-testid='plan-section-row-repo']").ClassList);
+
+        pane.Find("[data-testid='plan-rail-plan'][data-plan='zta']").Click();
+        pane.WaitForAssertion(() => Assert.Empty(pane.FindAll("[data-testid='plan-section-row-repo']")));
+    }
+
     [Fact]
     public void With_nothing_one_landing_away_the_unlock_line_is_the_count()
     {
@@ -585,6 +660,9 @@ public sealed class PlanSectionsTests
         pane.WaitForAssertion(() => Assert.Equal(
             ["Review · 8 of 9"],
             pane.FindAll("[data-testid='plan-section-now'] [data-testid='plan-section-row-stage']").Select(Text)));
+        Assert.All(
+            pane.FindAll("[data-testid='plan-section-now'] [data-testid='plan-section-row-state']"),
+            pill => Assert.Contains("badge--status-inprogress", pill.ClassList));
 
         stages.Answer = new Dictionary<Guid, string> { [tokens.Id!.Value] = "Build & Test · 5 of 12" };
         stages.Raise();

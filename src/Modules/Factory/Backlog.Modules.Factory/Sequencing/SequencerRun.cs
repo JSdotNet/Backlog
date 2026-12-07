@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Sequencing;
 
 /// <summary>
-/// One delivery run the Factory sequences (local ADR 0079 §1): what <c>start_run</c> pinned —
+/// One delivery run the Factory sequences (local ADR 0081 §1): what <c>start_run</c> pinned —
 /// the configuration version and its text, the repository, the entry, the effective autonomy
 /// level and the target branch — and where the run stands in its lane. Kept by the Factory in
 /// its own store, one file per run, and never read by another context.
@@ -108,7 +108,7 @@ public sealed class SequencerRun
 }
 
 /// <summary>A gate the run passed over because its condition did not match the run (local ADR
-/// 0079 §5). It is never an approval: the run's <c>approval</c> stays <c>pending</c>.</summary>
+/// 0081 §5). It is never an approval: the run's <c>approval</c> stays <c>pending</c>.</summary>
 /// <param name="Step">The gate's step id.</param>
 /// <param name="Gate">The gate's kind, such as <c>personal-validation</c>.</param>
 /// <param name="Condition">The condition as the configuration wrote it.</param>
@@ -116,7 +116,7 @@ public sealed class SequencerRun
 public sealed record SkippedGate(string Step, string Gate, string Condition, string Reason);
 
 /// <summary>
-/// The answer a gate holds (local ADR 0079 §5), in the engine's terms.
+/// The answer a gate holds (local ADR 0081 §5), in the engine's terms.
 /// </summary>
 /// <param name="Decision"><c>approve</c>, <c>revise</c> or <c>decline</c> for a decision gate;
 /// <c>cleared</c> or <c>parked</c> for a fact gate.</param>

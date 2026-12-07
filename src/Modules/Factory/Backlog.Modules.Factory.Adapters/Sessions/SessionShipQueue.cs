@@ -5,7 +5,7 @@ namespace Backlog.Modules.Factory.Adapters.Sessions;
 
 /// <summary>
 /// Queues a ship request in Sessions' session request queue (local ADR 0038 §1 and §2 as
-/// amended, ADR 0079 §6). The app makes one only for a run a session request started: an entry
+/// amended, ADR 0081 §6). The app makes one only for a run a session request started: an entry
 /// request for the run's entry, dispatched — Started or Linked — whose clone folder the ship
 /// session starts in. The click that queued the run covers the ship sessions after it.
 /// </summary>

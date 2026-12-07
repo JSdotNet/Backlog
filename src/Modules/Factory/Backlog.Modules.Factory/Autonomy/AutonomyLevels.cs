@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// <summary>
 /// The autonomy levels as devbook's contract spells them — <c>manual</c>, <c>assisted</c>,
 /// <c>factory</c>, <c>dark</c> — and the committed ceiling a repository's
-/// <c>.devbook/config.json</c> carries (local ADR 0079 §3).
+/// <c>.devbook/config.json</c> carries (local ADR 0081 §3).
 /// </summary>
 public static class AutonomyLevels
 {

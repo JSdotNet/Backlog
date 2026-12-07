@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.UI;
-using Backlog.SharedKernel.Results;
 using Backlog.UI.Components.Feedback;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

@@ -5,7 +5,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// The rules two desktops have to agree on for a repository's factory record: which of two
 /// records in one page is later, and that only the winner of each is offered to the Factory,
-/// which decides whether it replaces the copy held (local ADR 0079 §1).
+/// which decides whether it replaces the copy held (local ADR 0081 §1).
 /// </summary>
 public class FactoryConfigurationReplicaMergeTests
 {

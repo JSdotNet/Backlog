@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Adapters.FileSystem;
 
 /// <summary>
-/// The runs the Factory sequences (local ADR 0079 §1), one JSON file per run id in
+/// The runs the Factory sequences (local ADR 0081 §1), one JSON file per run id in
 /// <see cref="FolderName"/> under the storage folder — outside git and outside every other
 /// context's store, beside the configurations and the autonomy records. Read from disk on every
 /// call, so two hosts over one folder see each other's moves; written through a temporary file,

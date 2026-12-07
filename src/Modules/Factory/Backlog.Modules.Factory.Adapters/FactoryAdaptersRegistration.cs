@@ -25,7 +25,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Backlog.Modules.Factory.Adapters;
 
-/// <summary>What a desktop head composes for the Factory (local ADR 0079 §1).</summary>
+/// <summary>What a desktop head composes for the Factory (local ADR 0081 §1).</summary>
 public static class FactoryAdaptersRegistration
 {
     /// <summary>
@@ -42,7 +42,7 @@ public static class FactoryAdaptersRegistration
 
         services.TryAddSingleton(sp => new FactoryConfigurationStore(rootDirectory(sp)));
         services.TryAddSingleton<IFactoryConfigurationStore>(sp => sp.GetRequiredService<FactoryConfigurationStore>());
-        // The autonomy record beside them, in its own folder (local ADR 0079 §1), and the facts a
+        // The autonomy record beside them, in its own folder (local ADR 0081 §1), and the facts a
         // raise reads from the default branch on GitHub (§3). A host without GitHub registered
         // gets the module's unknown-facts source, which raises nothing above Assisted.
         services.TryAddSingleton(sp => new FactoryAutonomyStore(rootDirectory(sp)));
@@ -60,7 +60,7 @@ public static class FactoryAdaptersRegistration
     }
 
     /// <summary>
-    /// The sequencer (local ADR 0079 §1, §4 and §5): the run store under the storage folder, the
+    /// The sequencer (local ADR 0081 §1, §4 and §5): the run store under the storage folder, the
     /// worktree read through git, a run's record read and its approval written through the
     /// delivery surface's port, the entry moved through Work's, and no stand-in reviewer until a
     /// host registers one — so a run at Factory or Dark waits for the person. Answers
@@ -120,7 +120,7 @@ public static class FactoryAdaptersRegistration
     }
 
     /// <summary>
-    /// The ship flow (local ADR 0079 §6) and the merge queue after it (§7): its watches beside the runs, the pull request read
+    /// The ship flow (local ADR 0081 §6) and the merge queue after it (§7): its watches beside the runs, the pull request read
     /// through Repositories' contract, ship requests queued in Sessions' queue, a stop told through
     /// Notifications, and the timer a head resolves at startup. Repositories' contract is
     /// required: a host that registers the Factory registers Repositories too. A host without a
@@ -149,7 +149,7 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<IShipNotices>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<IRepositoryPauses>()));
-        // The merge queue behind the ship flow (local ADR 0079 §7): its merges and pauses beside
+        // The merge queue behind the ship flow (local ADR 0081 §7): its merges and pauses beside
         // the watches, every act through Repositories' surface, its notices through
         // Notifications. The same timer drives it, after the ship flow's look.
         services.TryAddSingleton(sp => new MergeQueueStore(rootDirectory(sp)));

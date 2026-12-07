@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// One valid version of a repository's factory configuration (local ADR 0079 §1): the
+/// One valid version of a repository's factory configuration (local ADR 0081 §1): the
 /// configuration as the JSON text devbook's factory contract shapes, who saved it, when, and —
 /// for a revert — the earlier version it restored. A version is never changed once written.
 /// </summary>
@@ -19,7 +19,7 @@ public sealed record FactoryConfigurationVersion(
 
 /// <summary>
 /// An edit that tripped a refusal: kept beside the last valid version, never run, and never
-/// replicated (local ADR 0079 §1). Each refusal says where it applies.
+/// replicated (local ADR 0081 §1). Each refusal says where it applies.
 /// </summary>
 /// <param name="Configuration">The configuration as typed, as JSON text.</param>
 /// <param name="Refusals">Every refusal the checker gave it, each by code.</param>

@@ -1,8 +1,7 @@
 using System.Globalization;
 
 using Backlog.Mobile.UI.Events;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Mobile.UI.Components.Events;
 
@@ -100,33 +99,4 @@ public static class EventText
         && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
             ? uri
             : null;
-
-    /// <summary>What the attach picker calls an event: its title and, when known, its first day.</summary>
-    public static string Option(PhoneEvent item)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-
-        return item.FirstDay is { } first ? $"{item.Title} · {first.ToString("d MMM yyyy", Invariant)}" : item.Title;
-    }
-
-    /// <summary>
-    /// The events a note may be attached to, in the order the picker offers them: the upcoming
-    /// ones first, soonest first, then the past ones, latest first. Skipped events are left off —
-    /// nobody takes notes at an event they skipped — and so are <paramref name="except"/>.
-    /// </summary>
-    public static IReadOnlyList<PhoneEvent> AttachChoices(
-        IReadOnlyList<PhoneEvent> upcoming, IReadOnlyList<PhoneEvent> held, IReadOnlySet<Guid> except)
-    {
-        ArgumentNullException.ThrowIfNull(upcoming);
-        ArgumentNullException.ThrowIfNull(held);
-        ArgumentNullException.ThrowIfNull(except);
-
-        var first = upcoming.Select(item => item.Id).ToHashSet();
-        var past = held
-            .Where(item => item.State != KnowledgeEventState.Skipped && !first.Contains(item.Id))
-            .OrderByDescending(item => item.LastDay)
-            .ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase);
-
-        return [.. upcoming.Concat(past).Where(item => !except.Contains(item.Id))];
-    }
 }

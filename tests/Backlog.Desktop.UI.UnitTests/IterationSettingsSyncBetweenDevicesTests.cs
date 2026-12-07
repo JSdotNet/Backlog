@@ -8,7 +8,6 @@ using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
@@ -259,12 +258,11 @@ public sealed class IterationSettingsSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(tasks), iteration: Store),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, iteration: Store)),
+                new TaskReplication(tasks, iteration: Store),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
-                Clock,
-                iteration: Store);
+                Clock);
         }
 
         public Guid DeviceId { get; }

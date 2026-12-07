@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The suite of the Factory's adapters (local ADR 0079 §1): the file store over a temporary
+    The suite of the Factory's adapters (local ADR 0081 §1): the file store over a temporary
     folder (FileSystem/) and its half of the factory configuration exchange (Sync/).
   -->
   <ItemGroup>

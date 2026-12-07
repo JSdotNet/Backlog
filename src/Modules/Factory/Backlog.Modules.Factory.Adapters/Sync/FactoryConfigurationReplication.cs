@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
-/// The Factory's answer to the factory configuration exchange's port (local ADR 0079 §1, local
+/// The Factory's answer to the factory configuration exchange's port (local ADR 0081 §1, local
 /// ADR 0074 §2): the push reads the records whose versions changed here, without their drafts,
 /// and a pulled document is read by <see cref="FactoryConfigurationReplicaDocuments"/> and handed
 /// to <see cref="IFactoryConfigurationStore.Apply"/>, which takes it only when strictly later.

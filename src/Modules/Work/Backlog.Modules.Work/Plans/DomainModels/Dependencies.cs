@@ -36,11 +36,13 @@ public sealed class Dependencies
 
     public bool Contains(Guid id) => _dependsOn.Contains(id);
 
-    /// <summary>Returns whether this actually added anything, so a caller can tell
-    /// a new dependency from one that was already recorded.</summary>
+    /// <summary>Records the dependency; false only for an empty id. It does not ask whether
+    /// the dependency is already held: that is the plan's question, through
+    /// <see cref="Rules.RoadmapPlanRules.ADependencyDeclaredTwiceIsOne"/>, so the rule has one
+    /// home, and a caller adds only after asking it.</summary>
     internal bool Add(Guid id)
     {
-        if (id == Guid.Empty || _dependsOn.Contains(id)) return false;
+        if (id == Guid.Empty) return false;
 
         _dependsOn.Add(id);
         return true;

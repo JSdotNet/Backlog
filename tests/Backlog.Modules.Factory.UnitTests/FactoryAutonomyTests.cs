@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The autonomy record and its level change of local ADR 0079 §1 and §3: the default record,
+/// The autonomy record and its level change of local ADR 0081 §1 and §3: the default record,
 /// raising one level at a time behind Windows Hello and refused while a precondition is
 /// missing, lowering at once, and the settings beside the level.
 /// </summary>

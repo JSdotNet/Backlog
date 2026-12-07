@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using JSdotNet.Domain.Rules;
 using Microsoft.AspNetCore.Http.Metadata;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -17,6 +18,18 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// </summary>
 internal static class SyncRequestLimits
 {
+    /// <summary>
+    /// A push over the cap is refused whole (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): a push carrying more documents than its
+    /// feed's cap stores none of them. Each push endpoint answers a violation with its feed's own
+    /// <c>sync.*_batch_too_large</c> code, the one the clients already read, as a 400.
+    /// </summary>
+    internal static readonly Guard<(int Carried, int Cap)> PushOverTheCapRefusedWhole =
+        Rule.Guard<(int Carried, int Cap)>(
+            "sync.change-precedence.push-over-the-cap-refused-whole",
+            push => push.Carried <= push.Cap,
+            push => $"A push may carry at most {push.Cap} changes; this one carried {push.Carried}.");
+
     /// <summary>
     /// The most task changes one push may carry.
     /// <para>

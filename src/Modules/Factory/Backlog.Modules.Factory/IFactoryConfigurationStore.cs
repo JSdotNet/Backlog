@@ -3,7 +3,7 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory;
 
 /// <summary>
-/// Where the Factory keeps its records (local ADR 0079 §1): a store of its own, outside git and
+/// Where the Factory keeps its records (local ADR 0081 §1): a store of its own, outside git and
 /// outside every other context's store. The rules are <see cref="Services.FactoryConfigurations"/>';
 /// the store keeps their answer and applies replication's precedence.
 /// </summary>

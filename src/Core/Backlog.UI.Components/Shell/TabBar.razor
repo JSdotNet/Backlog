@@ -18,9 +18,10 @@
     column of the bar. The word is still the link's name: it stays in the link
     as visually hidden text, so the tab reads and is found by that word, and it
     is the tooltip (title). Only that tab carries a title, so every other tab's
-    markup is as it was. A bar holding such a tab starts every tab's content at
-    the top, so the lone glyph sits on the line of its siblings' glyphs even
-    when a word wraps (components.css, .tab-bar:has(.tab-bar__tab--icon)).
+    markup is as it was. With no word under it, its glyph is drawn at icon-lg
+    and centred in the height its siblings' glyph and word take together, while
+    the worded tabs start at the top so a wrapped word moves no glyph
+    (components.css, .tab-bar__tab--icon).
 *@
 
 <nav class="@ClassValue" aria-label="@AriaLabel" data-testid="@TestId" @attributes="AdditionalAttributes">

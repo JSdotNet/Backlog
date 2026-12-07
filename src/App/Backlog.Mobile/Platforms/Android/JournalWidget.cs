@@ -7,8 +7,8 @@ namespace Backlog.Mobile;
 
 /// <summary>
 /// The <b>Journal</b> widget on the home screen (.devbook/domain/inbox/features.md#journal-widget):
-/// a tap anywhere on it opens the app on the Journal tab, today, with the composer's field
-/// focused, through <see cref="MainActivity"/>.
+/// a tap anywhere on it opens the app on the Inbox with today's journal field focused,
+/// through <see cref="MainActivity"/>.
 /// </summary>
 /// <remarks>
 /// <para>

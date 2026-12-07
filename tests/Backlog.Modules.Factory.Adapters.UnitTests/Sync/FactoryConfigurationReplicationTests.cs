@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The Factory's half of the factory configuration exchange (local ADR 0079 §1): valid versions
+/// The Factory's half of the factory configuration exchange (local ADR 0081 §1): valid versions
 /// leave the device and a draft never does; a record from another device is taken when it is
 /// later and can be filed — under the id its alias and kind give, with a live version this
 /// device's checker passes.

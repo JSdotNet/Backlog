@@ -7,7 +7,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The configuration use case of local ADR 0079 §1: seeded from the default lanes on first
+/// The configuration use case of local ADR 0081 §1: seeded from the default lanes on first
 /// open, auto-saved, versioned only when valid, an invalid edit kept as a draft while the last
 /// valid version stays live, every version stamped with who and when, and revert.
 /// </summary>

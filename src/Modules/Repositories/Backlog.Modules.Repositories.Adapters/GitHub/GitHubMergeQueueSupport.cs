@@ -2,7 +2,6 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Repositories.Adapters.GitHub;
 
@@ -66,7 +65,7 @@ public sealed class GitHubPullRequestReverts(Func<string, GitHubRepositoryRef?> 
             var opened = await _client.RevertPullRequestAsync(
                 found,
                 pullRequest.Number,
-                $"Reverts #{pullRequest.Number}. Opened by Backlog's merge queue (local ADR 0079 §7).",
+                $"Reverts #{pullRequest.Number}. Opened by Backlog's merge queue (local ADR 0081 §7).",
                 cancellationToken).ConfigureAwait(false);
 
             return Result.Success(new PullRequestReference(found.FullName, opened.Number));

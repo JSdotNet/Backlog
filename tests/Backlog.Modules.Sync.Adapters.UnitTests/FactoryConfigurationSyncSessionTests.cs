@@ -4,7 +4,6 @@ using System.Text.Json;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -12,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// One factory configuration exchange (local ADR 0079 §1): where the push watermark lands,
+/// One factory configuration exchange (local ADR 0081 §1): where the push watermark lands,
 /// how a push is batched, when the cursor is written down, what the pull does with what it
 /// gets — the questions <see cref="DevbookSubjectSyncSessionTests"/> asks of the loop this
 /// one copies, a service without the route included.

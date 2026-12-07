@@ -1,0 +1,30 @@
+@using Backlog.Mobile.UI.Outbox
+@inject DeviceOutbox Outbox
+
+@*
+    One request's standing (AttachmentStanding) as a status notice, with "Try again"
+    once the outbox has parked the request. Shared by the Events page and the note editor.
+*@
+
+@if (Standing.RetryId is { } retryId)
+{
+    <Alert Message="@Standing.Message" Role="status" BaseClass="capture__notice" TestId="@TestId"
+           ActionLabel="Try again" OnAction="() => Outbox.RetryAsync(retryId)" ActionTestId="@RetryTestId" />
+}
+else
+{
+    <Alert Message="@Standing.Message" Role="status" BaseClass="capture__notice" TestId="@TestId" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public AttachmentStanding Standing { get; set; } = default!;
+
+    /// <summary>The notice's <c>data-testid</c>.</summary>
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>The "Try again" action's <c>data-testid</c>.</summary>
+    [Parameter]
+    public string? RetryTestId { get; set; }
+}

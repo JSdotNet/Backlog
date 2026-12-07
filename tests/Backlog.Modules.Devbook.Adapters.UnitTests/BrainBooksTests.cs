@@ -169,4 +169,209 @@ public sealed class BrainBooksTests
 
         Assert.Equal("# Dune\n\n```meta\ntype: book\nread: [2024-06, 2026-12]\nstatus: read\n```\n", edit.Text);
     }
+
+    private static BrainBook Book(string title, string? series, string? index, BrainBookStatus status, string? author = null, params string[] read) =>
+        new($"resources/books/{title}.md", title, author, series, index, status, read, null, string.Empty);
+
+    private static BrainBook Read(string title, string? series, string? index, string? month = null, string? author = null) =>
+        Book(title, series, index, BrainBookStatus.Read, author, month is null ? [] : [month]);
+
+    private static BrainBook Wish(string title, string? series, string? index, string? author = null) =>
+        Book(title, series, index, BrainBookStatus.Wishlist, author);
+
+    [Theory]
+    [InlineData("covers/dune.jpg", "covers/dune.jpg")]
+    [InlineData("../../att/dune.png", "../../att/dune.png")]
+    [InlineData("https://covers.example.org/dune.jpg", "https://covers.example.org/dune.jpg")]
+    [InlineData("http://covers.example.org/dune.jpg", "http://covers.example.org/dune.jpg")]
+    [InlineData("C:/Users/me/dune.jpg", null)]
+    [InlineData("/etc/dune.jpg", null)]
+    [InlineData("file:///C:/dune.jpg", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("data:image/png;base64,AAAA", null)]
+    public void A_cover_is_an_http_url_or_a_path_relative_to_the_note(string written, string? kept)
+    {
+        var book = BrainBooks.Parse("resources/books/dune.md", $"# Dune\n\n```meta\ntype: book\nstatus: read\ncover: {written}\n```\n")!;
+
+        Assert.Equal(kept, book.Cover);
+    }
+
+    [Fact]
+    public void A_book_without_a_cover_field_or_with_an_empty_one_has_none()
+    {
+        Assert.Null(BrainBooks.Parse("a.md", WayOfKings)!.Cover);
+        Assert.Null(BrainBooks.Parse("b.md", "# Dune\n\n```meta\ntype: book\ncover:\n```\n")!.Cover);
+    }
+
+    [Fact]
+    public void An_empty_cover_line_the_template_carries_is_kept()
+    {
+        const string template = "# Book title\n\n```meta\ntype: book\nauthor:\nseries:\nseries-index:\nstatus: wishlist\nread:\nrating:\ncover:\n```\n";
+
+        var composed = BrainBooks.Compose(new BrainBookDraft("Dune", "Frank Herbert", null, null, BrainBookStatus.Wishlist), template, "2026-12");
+
+        Assert.Equal("# Dune\n\n```meta\ntype: book\nauthor: Frank Herbert\nseries:\nseries-index:\nstatus: wishlist\nread:\nrating:\ncover:\n```\n", composed.Text);
+    }
+
+    [Fact]
+    public void New_in_your_series_holds_the_numbered_books_past_the_last_one_read()
+    {
+        var upNext = BrainBooks.UpNext(
+        [
+            Read("One", "Saga", "1", "2026-02"),
+            Read("Two", "Saga", "2", "2026-09"),
+            Read("Three", "Saga", "3", "2026-05"),
+            Wish("Four", "Saga", "4"),
+            Wish("Novella", "Saga", "4.5 novella"),
+        ]);
+
+        var fresh = Assert.Single(upNext.New);
+        Assert.Equal("Four", fresh.Book.Title);
+        Assert.Equal("You read #1\u20133 \u00b7 last 2026-09", fresh.Caption);
+        Assert.DoesNotContain(upNext.New, entry => entry.Book.Title == "Novella");
+    }
+
+    [Fact]
+    public void A_decimal_index_counts_as_a_number()
+    {
+        var upNext = BrainBooks.UpNext([Read("Two", "Saga", "2", "2026-01"), Wish("Two and a half", "Saga", "2.5")]);
+
+        Assert.Equal("Two and a half", Assert.Single(upNext.New).Book.Title);
+    }
+
+    [Fact]
+    public void One_book_read_says_its_one_index()
+    {
+        var upNext = BrainBooks.UpNext([Read("Three", "Saga", "3", "2026-04"), Wish("Four", "Saga", "4")]);
+
+        Assert.Equal("You read #3 \u00b7 last 2026-04", Assert.Single(upNext.New).Caption);
+    }
+
+    [Fact]
+    public void Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows()
+    {
+        var upNext = BrainBooks.UpNext(
+        [
+            Read("B1", "Saga", "1", "2026-01"),
+            Read("B2", "Saga", "2", "2026-02"),
+            Read("B5", "Saga", "5", "2026-05"),
+            Wish("B3", "Saga", "3"),
+            Wish("B4", "Saga", "4"),
+            Wish("B6", "Saga", "6"),
+        ]);
+
+        Assert.Equal(["B6"], upNext.New.Select(entry => entry.Book.Title));
+        var next = Assert.Single(upNext.Continue);
+        Assert.Equal("B3", next.Book.Title);
+        Assert.Equal(new BrainSeriesProgress(3, 6), next.Progress);
+        Assert.Equal(["B6", "B3"], upNext.Books.Select(book => book.Title));
+    }
+
+    [Fact]
+    public void Not_started_yet_holds_unread_series_and_standalone_wishlist_books()
+    {
+        var upNext = BrainBooks.UpNext(
+        [
+            Read("Read one", "Known", "1", "2026-01", "Ada"),
+            Wish("Known two", "Known", "2", "Ada"),
+            Wish("Fresh one", "Fresh", "1", "Ada"),
+            Wish("Fresh two", "Fresh", "2", "Ada"),
+            Wish("Alone", null, null, "Bea"),
+            Read("Alone read", null, null, "2026-03", "Cy"),
+        ]);
+
+        Assert.Equal(["Fresh one", "Fresh two", "Alone"], upNext.NotStarted.Select(book => book.Title));
+        Assert.Equal(["Known two"], upNext.New.Select(entry => entry.Book.Title));
+        Assert.Empty(upNext.Continue);
+        Assert.True(upNext.AuthorsRead.SetEquals(["Ada", "Cy"]));
+    }
+
+    [Fact]
+    public void A_series_read_only_under_words_continues_with_its_first_wishlist_book()
+    {
+        var upNext = BrainBooks.UpNext([Read("Prequel", "Saga", "prequel"), Wish("One", "Saga", "1"), Wish("Two", "Saga", "2")]);
+
+        Assert.Empty(upNext.New);
+        Assert.Equal("One", Assert.Single(upNext.Continue).Book.Title);
+        Assert.Empty(upNext.NotStarted);
+    }
+
+    [Fact]
+    public void Series_progress_counts_every_book_note_in_the_series()
+    {
+        var books = new[] { Read("One", "Saga", "1"), Read("Two", "Saga", "2"), Wish("Three", "Saga", "3"), Wish("Four", "saga", "4"), Wish("Other", "Else", "1") };
+
+        Assert.Equal(new BrainSeriesProgress(2, 4), BrainBooks.SeriesProgress(books, books[2]));
+        Assert.Equal("read 2 of 4", BrainBooks.SeriesProgress(books, books[2])!.ToString());
+        Assert.Null(BrainBooks.SeriesProgress(books, Wish("Alone", null, null)));
+    }
+
+    [Fact]
+    public void A_title_always_gets_the_same_cover_tone()
+    {
+        Assert.Equal(BrainBooks.CoverTone("Dune"), BrainBooks.CoverTone("Dune"));
+        Assert.InRange(BrainBooks.CoverTone("Dune"), 1, BrainBooks.CoverTones);
+        Assert.InRange(BrainBooks.CoverTone(string.Empty), 1, BrainBooks.CoverTones);
+
+        // Pinned, so a change to the hash — which would recolour every shelf — is a decision.
+        Assert.Equal(
+            [BrainBooks.CoverTone("Dune"), BrainBooks.CoverTone("Oathbringer"), BrainBooks.CoverTone("Project Hail Mary")],
+            new[] { "Dune", "Oathbringer", "Project Hail Mary" }.Select(Fnv));
+
+        var tones = new[] { "A", "B", "C", "D", "E", "F", "G", "H", "I", "J" }.Select(BrainBooks.CoverTone).Distinct().Count();
+        Assert.True(tones > 1);
+
+        static int Fnv(string title)
+        {
+            var hash = 2166136261u;
+            foreach (var character in title)
+            {
+                hash ^= character;
+                hash *= 16777619u;
+            }
+
+            return (int)(hash % 5) + 1;
+        }
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("1e3")]
+    [InlineData("Infinity")]
+    [InlineData("NaN")]
+    [InlineData("1,000")]
+    public void An_index_that_is_not_plain_digits_is_not_a_number(string index)
+    {
+        var upNext = BrainBooks.UpNext([Read("One", "Saga", "0", "2026-01"), Wish("Odd", "Saga", index)]);
+
+        Assert.Empty(upNext.New);
+        Assert.Equal("Odd", Assert.Single(upNext.Continue).Book.Title);
+    }
+
+    [Fact]
+    public void A_series_is_one_series_whatever_its_case_or_spacing()
+    {
+        var books = new[] { Read("One", "The Saga", "1", "2026-01"), Wish("Two", " the saga ", "2"), Wish("Three", "THE SAGA", "3") };
+
+        var upNext = BrainBooks.UpNext(books);
+
+        Assert.Equal(["Two", "Three"], upNext.New.Select(entry => entry.Book.Title));
+        Assert.Empty(upNext.NotStarted);
+        Assert.Equal(new BrainSeriesProgress(1, 3), BrainBooks.SeriesProgress(books, books[1]));
+        Assert.Equal(["One", "Two", "Three"], BrainBooks.Sort(books).Select(book => book.Title));
+    }
+
+    [Fact]
+    public void A_cover_with_a_control_character_is_none()
+    {
+        Assert.Null(BrainBooks.CoverOf("cov" + (char)0 + "er.png"));
+    }
+
+    [Fact]
+    public void The_series_key_is_trimmed_and_its_comparer_ignores_case()
+    {
+        Assert.Equal("The Saga", BrainBooks.SeriesKey(Wish("One", "  The Saga ", "1")));
+        Assert.Null(BrainBooks.SeriesKey(Wish("Alone", null, null)));
+        Assert.True(BrainBooks.SeriesComparer.Equals("the saga", "THE SAGA"));
+    }
 }

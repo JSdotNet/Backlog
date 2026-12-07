@@ -21,7 +21,7 @@ public sealed class SequencerRepositories(Func<string, (string Alias, string Ful
 }
 
 /// <summary>
-/// Five of devbook's <c>delivery.sequencer@1</c> operations (local ADR 0079 §4), behind the
+/// Five of devbook's <c>delivery.sequencer@1</c> operations (local ADR 0081 §4), behind the
 /// <c>factory</c> flag and the <c>factory:sequence</c> scope of the Backlog delivery grant. The
 /// sixth, <c>start_run</c>, is the delivery surface's own tool with the optional
 /// <c>configuration</c> and <c>entryId</c>. A thin door onto <see cref="FactorySequencing"/>:

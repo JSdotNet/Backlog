@@ -112,7 +112,7 @@ jobs:
       # running when the image changes.
       - name: Setup Node.js
         if: ${{ needs.changes.outputs.scope != 'plugin' }}
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
 
@@ -318,6 +318,126 @@ jobs:
           $summary += $rows | ForEach-Object { "| $($_.Name) | $(& $percent $_.Covered $_.Valid) | $($_.Covered) / $($_.Valid) |" }
           $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
 
+      # Every [proof: rule off] case writes its verdict into TestResults/rule-proofs.json in
+      # its test project's output folder (JSdotNet.Domain.Testing, local ADR 0079 §4). The
+      # verdicts already fail the test step; this puts them on the summary page, one row per
+      # rule with the worst verdict its proving tests reached, and keeps each project's file
+      # and the merged one as the rule-proofs artifact. The rule-off cases run one at a time,
+      # so the sum of their durations is what they add to the test step's wall time.
+      - name: Summarise the rule proofs
+        if: ${{ always() && needs.changes.outputs.scope != 'plugin' }}
+        shell: pwsh
+        run: |
+          $files = @(Get-ChildItem src, tests -Recurse -Filter rule-proofs.json -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Directory.Name -eq 'TestResults' })
+          if ($files.Count -eq 0) {
+            "## Rule proofs`n`nNo rule-proofs.json was found: no [ProofFact] rule-off case ran, or the build or test step stopped first." >> $env:GITHUB_STEP_SUMMARY
+            return
+          }
+
+          $severity = @{ PROVEN = 0; VACUOUS = 1; MISWIRED = 2; INCONCLUSIVE = 3; BROKEN = 4 }
+          $out = New-Item rule-proofs -ItemType Directory -Force
+          $rules = @{}
+          $projects = foreach ($file in $files) {
+            # TestResults sits in the output folder, below bin; the project folder holds bin.
+            $folder = $file.Directory
+            while ($folder -and $folder.Name -ne 'bin') { $folder = $folder.Parent }
+            $project = if ($folder) { $folder.Parent.Name } else { $file.Directory.Parent.Name }
+            Copy-Item $file.FullName (Join-Path $out "$project.json")
+
+            $report = Get-Content $file.FullName -Raw | ConvertFrom-Json
+            foreach ($rule in $report.rules) {
+              if (-not $rules.ContainsKey($rule.id)) { $rules[$rule.id] = [System.Collections.Generic.List[object]]::new() }
+              foreach ($test in $rule.tests) {
+                $rules[$rule.id].Add([pscustomobject]@{ name = $test.name; verdict = $test.verdict; seconds = $test.seconds; project = $project })
+              }
+            }
+            [pscustomobject]@{ name = $project; ruleOffCases = $report.ruleOffCases; ruleOffSeconds = $report.ruleOffSeconds }
+          }
+
+          $rows = foreach ($id in $rules.Keys | Sort-Object) {
+            $tests = @($rules[$id] | Sort-Object name)
+            $worst = ($tests | Sort-Object { $severity[$_.verdict] } -Descending | Select-Object -First 1).verdict
+            [pscustomobject]@{ id = $id; verdict = $worst; tests = $tests }
+          }
+          $cases = [int]($projects | Measure-Object ruleOffCases -Sum).Sum
+          $seconds = [double]($projects | Measure-Object ruleOffSeconds -Sum).Sum
+
+          [ordered]@{
+            schemaVersion = 1
+            ruleOffCases = $cases
+            ruleOffSeconds = [math]::Round($seconds, 3)
+            projects = @($projects | Sort-Object name)
+            rules = @($rows)
+          } | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $out 'rule-proofs.json')
+
+          $invariant = [System.Globalization.CultureInfo]::InvariantCulture
+          $proven = @($rows | Where-Object verdict -eq 'PROVEN').Count
+          $summary = @(
+            '## Rule proofs'
+            ''
+            "**$proven of $(@($rows).Count) rules PROVEN** across $($files.Count) test projects. The $cases rule-off cases added $([string]::Format($invariant, '{0:N2}', $seconds)) s to the test step."
+            ''
+            '| Rule id | Verdict | Tests |'
+            '| --- | --- | --- |'
+          )
+          $summary += foreach ($row in $rows) {
+            $tests = foreach ($test in $row.tests) {
+              # Class.Method reads in a table; the namespace is in the artifact.
+              $short = ($test.name -split '\.')[-2..-1] -join '.'
+              if ($test.verdict -eq 'PROVEN') { "``$short``" } else { "``$short`` ($($test.verdict))" }
+            }
+            "| ``$($row.id)`` | $($row.verdict) | $($tests -join '<br>') |"
+          }
+          $summary -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload the rule proofs
+        if: ${{ always() && needs.changes.outputs.scope != 'plugin' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rule-proofs
+          path: rule-proofs
+          if-no-files-found: ignore
+
+  # src/Libraries/JSdotNet.Domain incubates here and is meant to move to
+  # JSdotNet/app-defaults as is (local ADR 0079). The dotnet job builds it as part
+  # of the solution; this one builds and tests its own solution alone, so a project
+  # or MSBuild file it starts to need from the repository around it fails here
+  # instead of at the move. The root .editorconfig and nuget.config still apply to
+  # the folder, as they do to any file below them; the move has to bring its own.
+  # setup-dotnet installs the SDK the root global.json names, like every other job;
+  # the commands run inside the folder, so its own global.json (held equal to the
+  # root one by BuildPolicyTests) is the one the SDK reads. Linux, because nothing
+  # in it is Windows-only.
+  domain-library:
+    name: Build and test JSdotNet.Domain alone
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: src/Libraries/JSdotNet.Domain
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+
+      - name: Restore dependencies
+        run: dotnet restore JSdotNet.Domain.slnx --locked-mode
+
+      - name: Build
+        run: dotnet build JSdotNet.Domain.slnx --no-restore --configuration Release
+
+      - name: Run tests
+        run: dotnet test --solution JSdotNet.Domain.slnx --no-build --configuration Release
+
   app-heads:
     name: Build the app heads
     needs: changes
@@ -405,7 +525,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.x'
           cache: npm

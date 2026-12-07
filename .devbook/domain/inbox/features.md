@@ -1206,7 +1206,7 @@ How a note saves on the phone
 stateDiagram-v2
     state "Saving..." as Saving
     state "Waiting to sync" as Waiting
-    [*] --> Empty : New note opens an empty editor
+    [*] --> Empty : the editor is set to Note or Meeting
     Empty --> [*] : left empty, nothing is made
     Empty --> Saving : the first save with something in it creates the note
     Saving --> Waiting : the outbox still holds the note
@@ -1236,22 +1236,27 @@ two differ.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone]
+related: [.devbook/domain/inbox/domain.md#note, .devbook/domain/inbox/domain.md#meeting, .devbook/arc42/06-runtime-view.md#mobile-note-sync, .devbook/domain/inbox/requirements.md#notes-on-the-phone, .devbook/design/interaction-guidelines.md#phone-inbox]
 ```
 
-Its tab bar is Today, Inbox, Journal
-([Journal on the phone](#journal-on-the-phone)), then Notifications, Stand-up
-and Events where those areas are on. The phone Inbox is
-[one list](requirements.md#requirement-the-phone-inbox-lists-captures-notes-and-meetings-together) of two
-parts:
+Its tab bar is Today and Inbox, then Notifications, Stand-up and Events where
+those areas are on, five tabs at most. The phone Inbox shows today. Today's
+journal field sits at the top ([Journal on the phone](#journal-on-the-phone)),
+and under it
+[one stream, newest first](requirements.md#requirement-the-phone-inbox-shows-today-as-one-stream):
 
-| Part | Leaves the phone |
+| In today's stream | Leaves the phone |
 | --- | --- |
-| The captures this phone made | Once the desktop takes them in |
-| Every note and meeting, whichever device made it | Never: they sync both ways |
+| Today's journal lines | Never: the journal item stays |
+| Today's captures this phone made | Once the desktop takes them in |
+| The notes and meetings that changed today, whichever device made them | Never: they sync both ways |
 
-[Kind chips](requirements.md#requirement-kind-chips-narrow-the-phone-inbox) narrow the list. A capture's
-kind is what it holds, such as Text or Link. A note or meeting row also shows:
+Captures from earlier days that the desktop has not taken in fold into
+[one tray row](requirements.md#requirement-earlier-captures-fold-into-a-tray) above the stream.
+[Kind chips](requirements.md#requirement-kind-chips-narrow-the-phone-inbox) narrow the stream.
+Journal keeps today's lines. Captures, Notes and Meetings list every item of
+their kind, whatever its day. A capture's kind is what it holds, such as Text
+or Link. A note or meeting row also shows:
 
 - the title;
 - when it last changed: the time for today, "Yesterday", the weekday
@@ -1260,14 +1265,26 @@ kind is what it holds, such as Text or Link. A note or meeting row also shows:
 
 With nothing to show the list says how to start. The list has no search field.
 
-Above the list sit
-[two buttons, **Note** and **Meeting**](requirements.md#requirement-the-inbox-has-a-note-and-a-meeting-button);
-**Meeting** opens a new [meeting](domain.md#meeting) already recording. A tap on
-a note or meeting opens it in the same editor.
+The Inbox has no Note or Meeting button. The journal field's expand control
+opens the editor as a new journal entry carrying the words typed so far, and
+the editor's [type switch](requirements.md#requirement-the-editors-type-switch-says-what-the-words-become)
+turns them into something else:
+
+| Type | Tools | Saved |
+| --- | --- | --- |
+| Journal | Dictate, Photo | Once, by **Add**: a stamped line in today's journal |
+| Capture | Dictate, Photo, Files | Once, by **Send**: an Inbox capture |
+| Note | Dictate, Photo, Files | By itself, as below |
+| Meeting | Record, Dictate, Photo | By itself, as below |
+
+A new entry opens on Journal. Choosing a type saves nothing, and an item
+already on the phone opens on its own type and keeps it. A Journal line or a
+capture returns to the Inbox once sent. A tap on a note or meeting opens it in
+the same editor.
 [The old `/notes` address](requirements.md#requirement-the-old-notes-address-opens-the-inbox-on-notes)
 still leads to notes.
 
-The editor holds a title, a Markdown body that dictation appends to, and
+A note or meeting holds a title, a Markdown body that dictation appends to, and
 attached photos and files, the [talk note's](../capture/features.md#talk-note)
 tools.
 
@@ -1291,19 +1308,20 @@ related: [.devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/feature
 ```
 
 Jot a line on the phone without a title or a decision. Each line is stamped
-with its time, `- HH:MM <text>`, may end with `#work` or `#personal`, and
-starts with `[ ]` when it is meant as a task. The phone keeps one
+with its time, `- HH:MM <text>`. The phone keeps one
 [journal](domain.md#journal) Inbox item per day and writes every line of that
 day into it. It syncs as a note does (local ADR 0025), and the desktop appends
 each new line to the Brain's day file ([Journal](../brain/features.md#journal)).
 
-A journal item is not clarified in the Inbox. Its `[ ]` lines reach the Inbox
-as captures from the Brain's day file, at the time the person sets, 18:00 by
-default, or on **Send to Inbox now** (local ADR 0076 §7).
+The phone writes a line plain. A life tag, `#work` or `#personal`, and the `[ ]`
+task mark are added on the desktop, and the phone shows a line with the marks it
+already carries. A journal item is not clarified in the Inbox. Its `[ ]` lines
+reach the Inbox as captures from the Brain's day file, at the time the person
+sets, 18:00 by default, or on **Send to Inbox now** (local ADR 0076 §7).
 
 The journal item is titled with its day, `yyyy-MM-dd`, and a line is saved on
 the phone first, as a note edit is. The desktop Inbox never lists it, and the
-phone's Inbox list leaves it out too. Each time the
+phone shows its lines rather than the item. Each time the
 desktop pulls the item, and on every start for the last week's items, it appends the lines the day's
 file lacks, each ending `#phone`; the start catches up the lines held back while
 no Brain folder was set or an append failed. The file is the record of what
@@ -1314,74 +1332,27 @@ after it arrived, or a `#phone` line edited in the file, is not appended again,
 and the file keeps what arrived first. A phone line taken out of the file
 arrives again. The item stays on the phone.
 
-The **Journal** tab follows Inbox and opens on today:
+Today's journal is written and read at the top of
+the Inbox ([Notes on the phone](#notes-on-the-phone)):
 
-```text
- ‹                Today                  ● Synced
-                Monday 30 November
-[ All | Work | Personal ]
- 07:40  Slept badly, coffee early.
-        (Personal)
- 10:05  Ask Amsterdam about the cut-off
-        (Work) (→ inbox tonight)
- 12:30  Lunch walk, whiteboard sketch
-        (Work) (photo)
- ------------------------------------------
- [Work] [→ task]
- [ What's happening?        ] (mic) (cam) (↑)
-```
-
-- The header names the day and says **Synced**, or **Waiting to sync** while
-  the outbox still holds today's journal.
-- **All**, **Work** and **Personal** narrow the timeline to one life. A line
-  with no life tag shows under All only.
-- Each line shows its time, its words and its life. A `[ ]` line of today reads
-  **→ inbox tonight**; on a past day it reads **→ inbox**, since its send was
-  due at that day's end and only the desktop knows whether it ran. A sent one
-  reads **→ in the Inbox**. A line sent with a photo shows a photo mark.
-- The composer is pinned above the tab bar. Its life button flips between Work
-  and Personal and stays between lines. **→ task** marks the next line a task
-  and turns off after it. Dictation appends to the words. The camera takes or
-  picks one photo for the next line.
-- Unsent words belong to the day they were written for: leaving the tab keeps
-  them, with **→ task** and the photo, and another day opens on its own draft.
-  They last while the app runs.
-- A line whose write fails keeps its words and says why; its photo, already
-  readied to send, is let go rather than left in the outbox folder.
-- Send stamps the time now and writes the line into today's journal item. A
-  photo is attached to that item under a name that starts with the line's time,
-  `HH-mm`, which is how its line is marked. The line itself names no photo; the
-  desktop copies the photo next to the Brain's day file and links it at the end
-  of the line it appends ([Journal](../brain/features.md#journal)).
-- Every control is at least 44 px.
-
-The header's back control, **‹**, opens the past days:
-
-```text
- Journal
- [ Search all days                        ]
-  M   T   W   T   F   S  [M]
-  24  25  26  27  28  29 [30]
- +------------------------------------------+
- | Today              1 entry               |
- | Slept badly, coffee early.               |
- +------------------------------------------+
- | Fri 27 Nov         2 entries · 1 → inbox |
- | Ledger demo went well                    |
- +------------------------------------------+
-```
-
-- The week strip shows the last seven days and ends on today, which is marked.
-  A day the phone holds no journal for is drawn faint.
-- The search field reads every line of the journals the phone holds and keeps
-  the days with a line holding its words. A card then shows the first line that
-  matches.
-- One card per day the phone holds a journal for, newest first: the day, its
-  number of lines, its task lines (`[ ]` and sent) as **→ inbox**, and its first
-  line.
-- A card opens that day in the Today layout, titled with the day. It is
-  editable: send writes the line into that day's journal, stamped with the
-  time now. An address naming today or a day to come opens today.
+- [The journal field](requirements.md#requirement-the-inbox-journal-field-writes-a-stamped-line-into-todays-journal)
+  shows the time now. Enter or the send button stamps the line with that time
+  and writes it into today's journal item. Shift+Enter starts a new line, and
+  dictation appends to the words.
+- Today's lines join the All stream by their time, and the Journal chip shows
+  them alone. A line is read-only: its time, its words and its marks, with
+  nothing to press.
+- The phone shows no other day's journal. The old journal addresses, a past day's
+  included, [open the Inbox](requirements.md#requirement-an-old-journal-address-opens-the-inbox).
+- [Unsent words](requirements.md#requirement-unsent-words-wait-while-another-tab-is-open)
+  wait while another tab is open, for as long as the app runs.
+- A line whose write fails keeps its words and says why.
+- The field's expand control opens the editor on Journal with the words typed so
+  far. There a photo can go with the line: it is attached to today's item under a
+  name that starts with the line's time, `HH-mm`, which is how its line is
+  marked. The line itself names no photo; the desktop copies the photo next to
+  the Brain's day file and links it at the end of the line it appends
+  ([Journal](../brain/features.md#journal)).
 
 ### Share to journal
 
@@ -1393,7 +1364,7 @@ tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalShareTargetTests]
 
 The phone's share sheet offers two Backlog entries. **Backlog** makes a capture,
 as it always has. **Journal** jots what was shared into today's journal,
-without opening the composer:
+without going through the journal field:
 
 | Shared | Today's journal gets |
 | --- | --- |
@@ -1401,9 +1372,9 @@ without opening the composer:
 | A photo | The photo, attached under the line's time, and `- HH:MM <file name>` |
 | A photo with words | The photo, and the words as the line |
 
-The line has no life tag and no task mark. It is written the way the composer's
-send writes one, saved on the phone first, so a share with no signal waits to
-sync. The app then opens the Journal tab on today. Only the Journal entry takes
+The line has no life tag and no task mark. It is written the way the Inbox
+journal field writes one, saved on the phone first, so a share with no signal
+waits to sync. The app then opens the Inbox. Only the Journal entry takes
 a photo. A shared file that is no photo, or one too large to send, is not kept,
 and the Inbox says why. A share whose journal write fails is not kept either:
 the Inbox says why, and the photo's readied copy is deleted with it.
@@ -1418,12 +1389,12 @@ tests: [unit:dotnet:Backlog.Mobile.UI.UnitTests.JournalWidgetRequestTests]
 
 The phone offers a **Journal** widget for the Android home screen, two cells
 wide, that reads **What's happening?** beside the journal's mark. A tap anywhere
-on it opens the app on the Journal tab, on today, with the focus in the
-composer's field. It opens on today from any tab or past day, and from a closed
-app. A running app keeps a capture or a line typed but not sent.
+on it opens the app on the Inbox with the focus in the journal field. It does
+so from any tab and from a closed app. A running app keeps a capture or a line
+typed but not sent.
 
 The widget shows nothing that changes, so it needs no signal and no update. The
-line is then written as the composer always writes one, on the phone first.
+line is then written as the journal field always writes one, on the phone first.
 
 ### Notes on the desktop
 
@@ -1449,8 +1420,8 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#triage, .devbook/domain/capture/features.md#offline-first-sync, .devbook/domain/inbox/requirements.md#triage-stays-on-the-desktop]
 ```
 
-[The phone offers no triage](requirements.md#requirement-the-phone-offers-no-triage), notes and
-meetings included. Of the other captures, the
+[The phone offers no triage](requirements.md#requirement-the-phone-offers-no-triage), notes,
+meetings and journal lines included. Of the other captures, the
 phone's Inbox shows only those the phone made itself, each with its sync state,
 until the desktop decides them. Until then the phone may
 [edit or delete](#edit-and-delete-a-capture-on-the-phone) each one. The desktop
@@ -1490,9 +1461,11 @@ type: sub-feature
 related: [.devbook/domain/inbox/domain.md#meeting, .devbook/domain/capture/features.md#meeting-recording, .devbook/domain/inbox/requirements.md#meetings-on-the-phone]
 ```
 
-**Meeting** in the phone Inbox opens a new [meeting](domain.md#meeting) with the
-[recording](../capture/features.md#meeting-recording) already running
-([Meeting opens a meeting already recording](requirements.md#requirement-meeting-opens-a-meeting-already-recording)).
-The reader types notes beside it in the note editor. The desktop shows it with
-the meeting mark and writes the transcript into it.
-[A note given a recording stays a note](requirements.md#requirement-a-note-given-a-recording-stays-a-note).
+A [meeting](domain.md#meeting) starts in the phone's editor: the reader chooses
+the Meeting type and presses **Record**
+([A meeting is started from the editor](requirements.md#requirement-a-meeting-is-started-from-the-editor)).
+The address `/notes/new?kind=meeting` opens a new meeting with the
+[recording](../capture/features.md#meeting-recording) already running. The
+reader types notes beside it in the note editor. The desktop shows it with
+the meeting mark and writes the transcript into it. Only a meeting records: a
+note keeps its type once it exists, and the Note type offers no **Record**.

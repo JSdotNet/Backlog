@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
-/// Factory configuration replication over HTTP (local ADR 0079 §1): a configuration one
+/// Factory configuration replication over HTTP (local ADR 0081 §1): a configuration one
 /// desktop saves, another desktop of the same owner takes out — the cases
 /// <see cref="DevbookSubjectSyncEndpointTests"/> pins, over the factory container, with the
 /// real cursor codec.

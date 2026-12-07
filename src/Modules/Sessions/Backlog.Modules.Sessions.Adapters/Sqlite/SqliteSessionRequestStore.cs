@@ -392,7 +392,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         columns:
         [
             new("session_requests", "rank", "INTEGER NULL"),
-            // What a ship request names (local ADR 0079 §6): its block, pull request and head.
+            // What a ship request names (local ADR 0081 §6): its block, pull request and head.
             // Null on every other kind; a build from before them leaves a Ship row out, as it
             // does any kind it cannot read.
             new("session_requests", "ship_block", "TEXT NULL"),

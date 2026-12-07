@@ -51,13 +51,13 @@ public class TaskItemLifecycleTests
     [InlineData(EntryStatus.Archived, EntryStatus.Ready)]
     [InlineData(EntryStatus.Archived, EntryStatus.InProgress)]
     [InlineData(EntryStatus.Archived, EntryStatus.Done)]
-    public void InvalidTransitions_Throw(EntryStatus from, EntryStatus to)
+    public void InvalidTransitions_AreRefused(EntryStatus from, EntryStatus to)
     {
         var entry = MoveTo(from);
 
-        var ex = Assert.Throws<InvalidStatusTransitionException>(() => entry.ChangeStatus(to, new DateOnly(2026, 1, 1)));
-        Assert.Equal(from, ex.From);
-        Assert.Equal(to, ex.To);
+        var result = entry.ChangeStatus(to, new DateOnly(2026, 1, 1));
+
+        Assert.True(result is Error { Code: "work.task.status-lifecycle" });
         Assert.Equal(from, entry.Status); // unchanged
     }
 
@@ -284,7 +284,9 @@ public class TaskItemEffortTests
         var entry = NewEntry();
         entry.SetEffort(3);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => entry.SetEffort(-1));
+        var result = entry.SetEffort(-1);
+
+        Assert.True(result is Error { Code: "work.task.effort-is-never-negative" });
         Assert.Equal(3, entry.Effort);
     }
 

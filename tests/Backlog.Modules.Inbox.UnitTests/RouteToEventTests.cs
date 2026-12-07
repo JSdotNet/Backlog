@@ -6,7 +6,6 @@ using Backlog.Modules.Inbox.Features.ReceiveCapture;
 using Backlog.Modules.Inbox.Features.ReturnToInbox;
 using Backlog.Modules.Inbox.Features.RouteToEvent;
 
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

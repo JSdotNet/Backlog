@@ -5,10 +5,11 @@ using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+
+using EventsAreaReplicaDto = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventsAreaReplicaDto;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -216,8 +217,8 @@ public sealed class KnowledgeEventSyncSessionTests
         var heldNewer = replication.Seed(KnowledgeEventCopies.Event("Edited here later", Noon.AddHours(3)));
         var state = new InMemoryKnowledgeEventSyncStateStore(Mine(DateTimeOffset.MinValue, null));
 
-        var arriving = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid()));
-        var stale = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("Older elsewhere", Noon, heldNewer.Id));
+        var arriving = EventDocuments.ToChange(KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid()));
+        var stale = EventDocuments.ToChange(KnowledgeEventCopies.Event("Older elsewhere", Noon, heldNewer.Id));
 
         var body = PageOf("cursor-1", hasMore: false, (arriving, 100L), (stale, 101L));
 
@@ -406,6 +407,41 @@ public sealed class KnowledgeEventSyncSessionTests
         Assert.Equal(DateTimeOffset.MinValue, state.Saved[0].PushWatermark);
     }
 
+    /// <summary>A document whose list holds a null element is skipped as unreadable — never thrown
+    /// on — so the rest of the page applies and the cursor moves past it, and the next cycle does
+    /// not pull the same page again.</summary>
+    [Theory]
+    [InlineData("keyDates")]
+    [InlineData("notes")]
+    [InlineData("tasks")]
+    public async Task A_pulled_document_with_a_null_list_element_is_skipped_and_the_cursor_moves_on(string list)
+    {
+        var replication = new InMemoryKnowledgeEventReplication();
+        var state = new InMemoryKnowledgeEventSyncStateStore(Mine(DateTimeOffset.MinValue, null));
+
+        var malformed = WithNullElement(EventDocuments.ToChange(KnowledgeEventCopies.Event("Malformed", Noon)), list);
+        var good = EventDocuments.ToChange(KnowledgeEventCopies.Event("dotNET Friday", Noon));
+
+        var body = PageOf("cursor-1", hasMore: false, (malformed, 100L), (good, 101L));
+
+        using var fixture = Fixture.Create(replication, state, (_, _) => StubHttpMessageHandler.Json(HttpStatusCode.OK, body));
+
+        var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
+
+        var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
+        Assert.Equal(2, summary.Pulled);
+        Assert.Equal(1, summary.Applied);
+        Assert.Null(replication.Event(malformed.Id));
+        Assert.Equal("cursor-1", state.Current.PullCursor);
+    }
+
+    private static KnowledgeEventChange WithNullElement(KnowledgeEventChange change, string list)
+    {
+        var document = System.Text.Json.Nodes.JsonNode.Parse(change.Document.GetRawText())!.AsObject();
+        document[list] = new System.Text.Json.Nodes.JsonArray((System.Text.Json.Nodes.JsonNode?)null);
+        return change with { Document = JsonSerializer.SerializeToElement(document) };
+    }
+
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     private static IReadOnlyList<KnowledgeEventChange> Pushed(string body) =>
@@ -490,8 +526,8 @@ public sealed class KnowledgeEventSyncSessionTests
 
             var session = new KnowledgeEventSyncSession(
                 new KnowledgeEventSyncClient(http),
-                new KnowledgeEventReplicaMerge(replication),
-                replication,
+                new KnowledgeEventReplicaMerge(EventPorts.Over(replication)),
+                EventPorts.Over(replication),
                 state,
                 new InMemoryDeviceCredentialStore(Paired),
                 new FakeTimeProvider(Noon.AddHours(6)),

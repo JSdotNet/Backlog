@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.UI;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory map's reading of a configuration and its edits (local ADR 0079 §2), over
+/// The Factory map's reading of a configuration and its edits (local ADR 0081 §2), over
 /// devbook's default lanes: each lane's steps in run order, the step a loop goes back to, and
 /// every edit held to the factory contract's checker — a gate between two steps, a gate or an
 /// optional block taken out, a kind moved between lanes, Implement and Review together — so an

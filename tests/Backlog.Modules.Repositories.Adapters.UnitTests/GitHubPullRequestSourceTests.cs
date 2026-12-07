@@ -2,7 +2,6 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Adapters.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Repositories.Adapters.UnitTests;

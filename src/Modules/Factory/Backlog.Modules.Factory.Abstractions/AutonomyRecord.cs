@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// How much of a delivery run a repository hands over (local ADR 0079 §3), lowest first, so a
+/// How much of a delivery run a repository hands over (local ADR 0081 §3), lowest first, so a
 /// comparison of two levels is a comparison of autonomy.
 /// </summary>
 public enum AutonomyLevel
@@ -23,7 +23,7 @@ public enum AutonomyLevel
 }
 
 /// <summary>
-/// The limits that stop a repository's factory (local ADR 0079 §1). The two budgets are the
+/// The limits that stop a repository's factory (local ADR 0081 §1). The two budgets are the
 /// person's text — <c>2M tokens</c> — as devbook's factory contract shapes them; null is unset.
 /// </summary>
 /// <param name="DailyBudget">What a day may spend, or null when no budget is set — which keeps
@@ -57,7 +57,7 @@ public sealed record AutonomyLimits(
 
 /// <summary>
 /// The switches that send a change to the person at Factory and Dark although the stand-in
-/// could answer it (local ADR 0079 §1). All on by default.
+/// could answer it (local ADR 0081 §1). All on by default.
 /// </summary>
 /// <param name="ProtectedAreas">A change under a protected path waits for the person.</param>
 /// <param name="DevbookChanges">Every devbook change waits for the person.</param>
@@ -93,7 +93,7 @@ public sealed record AutonomyReviewer(
 }
 
 /// <summary>
-/// A repository's autonomy record (local ADR 0079 §1 and §3): its level, the limits and
+/// A repository's autonomy record (local ADR 0081 §1 and §3): its level, the limits and
 /// switches around it, the reviewer that stands in at Factory and Dark, whether the merge queue
 /// merges at Factory, and the protected paths the protected-areas switch guards.
 /// <para>
@@ -148,7 +148,7 @@ public sealed record AutonomyRecord(
 }
 
 /// <summary>What a repository has to have before a level may be raised to a target (local ADR
-/// 0079 §3).</summary>
+/// 0081 §3).</summary>
 public enum AutonomyPrecondition
 {
     /// <summary>The committed <c>policy["autonomy.ceiling"]</c> allows the target.</summary>
@@ -192,7 +192,7 @@ public sealed record AutonomyPreconditions(
 
 /// <summary>
 /// The facts about a repository that a raise depends on and the record does not hold, read
-/// from its default branch on GitHub (local ADR 0079 §3). Null is a fact that could not be
+/// from its default branch on GitHub (local ADR 0081 §3). Null is a fact that could not be
 /// read.
 /// </summary>
 /// <param name="Ceiling">The committed <c>policy["autonomy.ceiling"]</c> in

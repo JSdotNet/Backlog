@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Sequencing;
 
 /// <summary>
-/// The sequencer's adapters (local ADR 0079 §4): a run survives a new store over the same
+/// The sequencer's adapters (local ADR 0081 §4): a run survives a new store over the same
 /// folder, and the worktree's target branch and change set are read off git — the branch's
 /// upstream, never itself, and both names of a rename, committed or not.
 /// </summary>

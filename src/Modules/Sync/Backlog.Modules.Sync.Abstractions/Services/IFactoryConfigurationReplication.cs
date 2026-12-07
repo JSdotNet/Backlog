@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 
 /// <summary>
 /// The port the factory configuration exchange reads this device's factory records from and
-/// hands other devices' records to (local ADR 0079 §1), as <see cref="IDevbookSubjectReplication"/>
+/// hands other devices' records to (local ADR 0081 §1), as <see cref="IDevbookSubjectReplication"/>
 /// is for a devbook subject's state. The Factory answers it in its adapters: the wire shape is
 /// mapped there, and whether an arriving record can be filed, and whether it replaces the one
 /// this device holds, is the Factory's rule. A draft never leaves the device.

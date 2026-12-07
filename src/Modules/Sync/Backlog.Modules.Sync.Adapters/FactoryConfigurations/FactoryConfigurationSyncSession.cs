@@ -2,7 +2,6 @@ using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -39,7 +38,7 @@ public sealed record FactoryConfigurationSyncSummary(int Pushed, int Pulled, int
 }
 
 /// <summary>
-/// One exchange with the factory configuration replica (local ADR 0079 §1): push what
+/// One exchange with the factory configuration replica (local ADR 0081 §1): push what
 /// this device's Factory store changed, pull what other devices changed.
 /// <see cref="DevbookSubjects.DevbookSubjectSyncSession"/>'s loop over the factory feed —
 /// the watermark rules, the per-page cursor save, the once-only recovery from a

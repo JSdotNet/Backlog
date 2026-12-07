@@ -4,7 +4,6 @@ using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.EditCapture;
 using Backlog.Modules.Sync.Ports;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sync.UnitTests;

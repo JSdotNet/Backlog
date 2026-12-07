@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Factory module's public surface (local ADR 0079) — everything another context or a
+    The Factory module's public surface (local ADR 0081) — everything another context or a
     host is allowed to see:
       FactoryRefusal        a refusal of devbook's factory contract, by its code
       FactoryConfiguration* a repository's record: its valid versions, its draft, the save

@@ -5,7 +5,6 @@ using System.Text;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using ModelContextProtocol.Server;
 

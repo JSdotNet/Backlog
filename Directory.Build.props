@@ -76,6 +76,39 @@
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
   </PropertyGroup>
 
+  <!--
+    The Result union lives in JSdotNet.Domain (local ADR 0079), which every
+    project reaches through Backlog.SharedKernel, so its namespace is a global
+    using rather than a line at the top of most files. A project that does not
+    reach JSdotNet.Domain sets UseJSdotNetDomainResults to false.
+  -->
+  <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
+    <Using Include="JSdotNet.Domain.Results" />
+  </ItemGroup>
+
+  <!--
+    The JSdotNet.Domain analyzers (local ADR 0079) run on the same projects. A
+    package consumer gets them from the package; a project reference carries no
+    analyzer, and none flows through Backlog.SharedKernel, so each project names
+    them. JSDOM001 is an error. Every context has moved to the rules, so JSDOM002
+    and JSDOM003 fail the build too: no WarningsNotAsErrors holds them back from
+    TreatWarningsAsErrors, and the root .editorconfig raises them to error once for
+    src/**.cs. Keep them out of WarningsNotAsErrors: that list outranks an
+    .editorconfig severity, so either diagnostic in it reports as a warning again.
+    The RuleCatalog generator rides along: it writes a catalog only into an
+    assembly that declares a rule, which the proof kit's coverage gate reads.
+  -->
+  <ItemGroup Condition="'$(UseJSdotNetDomainResults)' != 'false'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Analyzers\JSdotNet.Domain.Analyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src\Libraries\JSdotNet.Domain\src\JSdotNet.Domain.Generators\JSdotNet.Domain.Generators.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      PrivateAssets="all" />
+  </ItemGroup>
+
   <PropertyGroup>
     <Company>JSdotNet</Company>
     <Product>Backlog</Product>

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Factory.Adapters.Git;
 public sealed record GitOutput(int ExitCode, string Output);
 
 /// <summary>
-/// What the Factory reads from a run's worktree (local ADR 0079 §1 and §3), through git and the
+/// What the Factory reads from a run's worktree (local ADR 0081 §1 and §3), through git and the
 /// file system: the target branch — the checked-out branch's upstream, the branch Update Base
 /// brought the work level with — the repository's default branch, the paths the change touches,
 /// and the committed ceiling in <c>.devbook/config.json</c>. Every read that fails answers

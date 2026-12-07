@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Abstractions;
 
 /// <summary>
-/// The Factory's feature keys (local ADR 0079 §2). The key's display name, description and
+/// The Factory's feature keys (local ADR 0081 §2). The key's display name, description and
 /// default live with the Shell's catalog that renders it, as every other context's do.
 /// </summary>
 public static class FactoryFeatures

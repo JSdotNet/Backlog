@@ -2,12 +2,11 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Repositories.Adapters.GitHub;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Repositories.Adapters.UnitTests.GitHub;
 
 /// <summary>
-/// Repositories' merge queue support over GitHub (local ADR 0079 §7): a target branch's checks in
+/// Repositories' merge queue support over GitHub (local ADR 0081 §7): a target branch's checks in
 /// the four answers the queue acts on, an outage that turns nothing red, and a revert opened or
 /// refused in words a person reads.
 /// </summary>

@@ -34,7 +34,6 @@ public sealed class NotesScreenTests
         app.WaitForAssertion(() => Assert.Equal(3, app.FindAll("[data-testid='note-row']").Count));
         Assert.Equal("Inbox", app.Find("h1").TextContent);
         Assert.Equal("true", app.Find("[data-testid='inbox-kind-notes']").GetAttribute("aria-pressed"));
-        Assert.Equal("3 items to sort", app.Find("[data-testid='inbox-count']").TextContent);
 
         var rows = app.FindAll("[data-testid='note-row']");
         Assert.Equal(
@@ -64,9 +63,8 @@ public sealed class NotesScreenTests
         app.WaitForAssertion(() => Assert.Equal(2, tasks.Pulls));
         var empty = app.Find("[data-testid='notes-empty']");
         Assert.Contains("No notes yet", empty.TextContent, StringComparison.Ordinal);
-        Assert.Contains("Write one with Note above", empty.TextContent, StringComparison.Ordinal);
-        Assert.Equal("Nothing to sort", app.Find("[data-testid='inbox-count']").TextContent);
-        Assert.NotNull(app.Find("[data-testid='inbox-new-note']"));
+        Assert.Contains("Open the editor from the journal field and choose Note", empty.TextContent, StringComparison.Ordinal);
+        Assert.NotNull(app.Find("[data-testid='inbox-journal-field']"));
     }
 
     [Fact]
@@ -76,7 +74,7 @@ public sealed class NotesScreenTests
         var tasks = new ScriptedTaskService();
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
         var notes = host.Service<NoteViewProjection>();
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenEditor(host, "notes/new?kind=note");
 
         // A new note says nothing about saving until it has something in it.
         Assert.Empty(app.FindAll("[data-testid='note-editor-save']"));
@@ -121,7 +119,7 @@ public sealed class NotesScreenTests
         var clock = new FakeTimeProvider(Now);
         var tasks = new ScriptedTaskService();
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenEditor(host, "notes/new?kind=note");
 
         app.Find("[data-testid='note-editor-title'] input").Input("   ");
         clock.Advance(NotePage.SaveDelay);
@@ -194,7 +192,7 @@ public sealed class NotesScreenTests
         var clock = new FakeTimeProvider(Now);
         var tasks = new ScriptedTaskService();
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenEditor(host, "notes/new?kind=note");
 
         app.Find("[data-testid='note-editor-body'] textarea").Input("Offsite: somewhere reachable by train.");
         app.Find("[data-testid='note-editor-body'] textarea").Blur();
@@ -219,7 +217,7 @@ public sealed class NotesScreenTests
         var tasks = new ScriptedTaskService { State = InboxServiceState.Unreachable };
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
         var notes = host.Service<NoteViewProjection>();
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenEditor(host, "notes/new?kind=note");
 
         app.Find("[data-testid='note-editor-body'] textarea").Input("Written as the train went into the tunnel.");
         clock.Advance(TimeSpan.FromMilliseconds(500));
@@ -244,7 +242,7 @@ public sealed class NotesScreenTests
         var clock = new FakeTimeProvider(Now);
         var tasks = new ScriptedTaskService { State = InboxServiceState.Unreachable };
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenEditor(host, "notes/new?kind=note");
 
         app.Find("[data-testid='note-editor-body'] textarea").Input("Written on the train.");
         clock.Advance(NotePage.SaveDelay);
@@ -279,7 +277,7 @@ public sealed class NotesScreenTests
         var clock = new FakeTimeProvider(Now);
         var tasks = new ScriptedTaskService();
         using var host = ShellHost.Paired(clock: clock, tasks: tasks);
-        var app = OpenEditor(host, "notes/new");
+        var app = OpenEditor(host, "notes/new?kind=note");
 
         host.Picker.Next = AttachmentPick.Of([host.Picker.Text("handout.pdf", "application/pdf", "%PDF-1.4 handout")]);
         app.Find("[data-testid='note-choose-files']").Click();

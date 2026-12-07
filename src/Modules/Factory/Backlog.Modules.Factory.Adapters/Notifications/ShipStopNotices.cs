@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Notifications;
 
 /// <summary>
-/// Tells the person a ship flow stopped (local ADR 0079 §6), as a warning alert on every paired
+/// Tells the person a ship flow stopped (local ADR 0081 §6), as a warning alert on every paired
 /// device, with the pull request one click away: from here the change is theirs to take on. One
 /// per run — a later stop of the same run replaces nothing, because a flow stops once.
 /// </summary>
@@ -45,7 +45,7 @@ public sealed partial class ShipStopNotices(Func<INotifications?> notifications,
                     Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, $"Factory · {pull}")),
                 cancellationToken).ConfigureAwait(false);
 
-            if (result is Backlog.SharedKernel.Results.Error error) NoticeNotRaised(_logger, pull, error.Message);
+            if (result is JSdotNet.Domain.Results.Error error) NoticeNotRaised(_logger, pull, error.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

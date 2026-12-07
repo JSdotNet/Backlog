@@ -5,6 +5,7 @@ using System.Text.Json;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Services;
 
@@ -54,19 +55,57 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
 
     private const int SignatureLength = 64;
 
+    /// <summary>
+    /// An assertion is ES256, from its device, for this service (local ADR 0079;
+    /// <c>.devbook/domain/sync/domain.invariants.md</c>): the header, then the signature, then the
+    /// claims, as the class summary lists them. Every violation reads the same to the caller,
+    /// <c>device.credential_invalid</c>.
+    /// </summary>
+    public static readonly Guard<(string Assertion, DeviceId Device, string PublicKey, DateTimeOffset Now)> AssertionIsEs256FromItsDevice =
+        Rule.Guard<(string Assertion, DeviceId Device, string PublicKey, DateTimeOffset Now)>(
+            "sync.device.assertion-is-es256-from-its-device",
+            candidate => Accepts(candidate.Assertion, candidate.Device, candidate.PublicKey, candidate.Now),
+            "The assertion is not one this device signed with ES256 for this service, now.");
+
     public VerifiedAssertion? Verify(string assertion, DeviceId deviceId, string publicKey)
     {
         ArgumentNullException.ThrowIfNull(publicKey);
 
-        if (string.IsNullOrEmpty(assertion) || assertion.Length > MaxLength)
+        if (!AssertionIsEs256FromItsDevice.Check((assertion, deviceId, publicKey, clock.GetUtcNow())))
         {
             return null;
+        }
+
+        // Only an accepted assertion is read for what the replay check needs; the catch also
+        // covers what a rule-off proof run hands here unchecked.
+        try
+        {
+            using var claims = JsonDocument.Parse(Base64Url.DecodeFromChars(assertion.Split('.')[1]));
+            return claims.RootElement.ValueKind is JsonValueKind.Object
+                && claims.RootElement.TryGetProperty("jti", out var jti)
+                && jti.ValueKind is JsonValueKind.String
+                && jti.GetString() is { Length: > 0 } id
+                && Time(claims.RootElement, "exp") is { } expiresAt
+                    ? new VerifiedAssertion(id, expiresAt + ClockSkew)
+                    : null;
+        }
+        catch (Exception failure) when (failure is FormatException or JsonException or InvalidOperationException or IndexOutOfRangeException or ArgumentOutOfRangeException)
+        {
+            return null;
+        }
+    }
+
+    private static bool Accepts(string assertion, DeviceId deviceId, string publicKey, DateTimeOffset now)
+    {
+        if (string.IsNullOrEmpty(assertion) || assertion.Length > MaxLength)
+        {
+            return false;
         }
 
         var parts = assertion.Split('.');
         if (parts.Length != 3)
         {
-            return null;
+            return false;
         }
 
         try
@@ -74,20 +113,20 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
             using var header = JsonDocument.Parse(Base64Url.DecodeFromChars(parts[0]));
             if (!HeaderAccepted(header.RootElement))
             {
-                return null;
+                return false;
             }
 
             if (!SignedBy(parts, publicKey))
             {
-                return null;
+                return false;
             }
 
             using var claims = JsonDocument.Parse(Base64Url.DecodeFromChars(parts[1]));
-            return Claims(claims.RootElement, deviceId);
+            return ClaimsAccepted(claims.RootElement, deviceId, now);
         }
         catch (Exception failure) when (failure is FormatException or JsonException or InvalidOperationException)
         {
-            return null;
+            return false;
         }
     }
 
@@ -108,7 +147,7 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
             DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
     }
 
-    private VerifiedAssertion? Claims(JsonElement claims, DeviceId deviceId)
+    private static bool ClaimsAccepted(JsonElement claims, DeviceId deviceId, DateTimeOffset now)
     {
         if (claims.ValueKind is not JsonValueKind.Object
             || !NamesDevice(claims, "iss", deviceId)
@@ -116,14 +155,12 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
             || !HasAudience(claims)
             || !claims.TryGetProperty("jti", out var jti)
             || jti.ValueKind is not JsonValueKind.String
-            || jti.GetString() is not { Length: > 0 and <= MaxIdLength } id
+            || jti.GetString() is not { Length: > 0 and <= MaxIdLength }
             || Time(claims, "iat") is not { } issuedAt
             || Time(claims, "exp") is not { } expiresAt)
         {
-            return null;
+            return false;
         }
-
-        var now = clock.GetUtcNow();
 
         // The bounds on iat and the lifetime come first: together they hold exp
         // within minutes of now, so the addition below cannot run past the end of
@@ -132,12 +169,10 @@ public sealed class EcdsaDeviceAssertionVerifier(TimeProvider clock) : IDeviceAs
             || expiresAt <= issuedAt
             || expiresAt - issuedAt > SyncAssertion.MaxLifetime)
         {
-            return null;
+            return false;
         }
 
-        var acceptableUntil = expiresAt + ClockSkew;
-
-        return acceptableUntil <= now ? null : new VerifiedAssertion(id, acceptableUntil);
+        return expiresAt + ClockSkew > now;
     }
 
     /// <summary><c>alg</c> ES256, <c>typ</c> absent or <c>JWT</c>, and no <c>crit</c>:

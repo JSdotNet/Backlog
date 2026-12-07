@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Adapters.Sync;
 
 /// <summary>
 /// Where the factory configuration exchange's wire shape and the Factory's record meet, in both
-/// directions (local ADR 0079 §1).
+/// directions (local ADR 0081 §1).
 /// <para>
 /// A change this device could not file reads as null rather than throwing: one the wire's own
 /// rule refuses, one filed under any id but <see cref="FactoryConfigurationIds.For"/> of its

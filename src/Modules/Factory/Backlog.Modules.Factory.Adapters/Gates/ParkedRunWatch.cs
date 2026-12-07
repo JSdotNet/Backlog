@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Gates;
 
 /// <summary>
-/// Resumes the runs that parked on a fact gate (local ADR 0079 §6): every <see cref="Interval"/> it
+/// Resumes the runs that parked on a fact gate (local ADR 0081 §6): every <see cref="Interval"/> it
 /// asks the sequencer to look again at each parked gate, which clears one whose fact cleared or
 /// whose person said continue, and queues the session that resumes it.
 /// <para>

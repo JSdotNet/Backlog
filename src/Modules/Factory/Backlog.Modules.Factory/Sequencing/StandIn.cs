@@ -24,7 +24,7 @@ public enum StandInOutcome
 public sealed record StandInVerdict(StandInOutcome Outcome, string Reason, string? Provider = null, string? Model = null);
 
 /// <summary>
-/// Who answers Personal Validation at Factory and Dark (local ADR 0079 §5; devbook's engine
+/// Who answers Personal Validation at Factory and Dark (local ADR 0081 §5; devbook's engine
 /// contract, <b>Autonomy</b>): a reviewer on another provider plus every merge check, unless a
 /// switch sends the change to the person. Pure: the facts are its caller's to read.
 /// </summary>

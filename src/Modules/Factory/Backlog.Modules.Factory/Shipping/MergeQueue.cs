@@ -6,7 +6,7 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// Backlog's merge queue (local ADR 0079 §7). No agent merges, at any level: at Dark the queue
+/// Backlog's merge queue (local ADR 0081 §7). No agent merges, at any level: at Dark the queue
 /// merges a watched run's pull request once <c>pr-merge-ready</c> scored its head ready, that
 /// head is the one the stand-in and every merge check cleared, its checks are green and nothing
 /// blocks it — one at a time per target branch, at most the repository's merges a day, through

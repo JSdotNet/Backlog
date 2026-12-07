@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Claims;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Options;
+using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Mcp;
@@ -185,7 +186,8 @@ internal static class RemoteMcpAuthentication
         var store = context.HttpContext.RequestServices.GetRequiredService<IConnectorClientStore>();
         var client = await store.Find(settings.ClientId, context.HttpContext.RequestAborted);
 
-        if (client is not { HasSecret: true } || client.Generation != generation)
+        if (client is not { HasSecret: true }
+            || !ConnectorClient.GenerationOutlivesNothingEarlier.Check((generation, client.Generation)))
         {
             context.Fail("The connector's access was revoked after this token was issued.");
         }

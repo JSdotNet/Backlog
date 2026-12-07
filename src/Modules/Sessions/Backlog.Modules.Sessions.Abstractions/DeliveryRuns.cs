@@ -1,7 +1,10 @@
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Backlog.SharedKernel.Domain;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -150,8 +153,20 @@ public sealed record DeliveryRun(
     /// </summary>
     public DeliveryRunApproval? Approval { get; init; }
 
+    /// <summary>
+    /// A delivery run counts as fired by a schedule only when its trigger says
+    /// <c>scheduled</c>; a run that names no trigger reads as attended
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079).
+    /// <see cref="Scheduled"/> asks it.
+    /// </summary>
+    public static readonly Guard<string?> ARunThatNamesNoTriggerWasAttended =
+        Rule.Guard<string?>(
+            "sessions.session-log.a-run-that-names-no-trigger-was-attended",
+            trigger => string.Equals(trigger, DeliveryRunTriggers.Scheduled, StringComparison.OrdinalIgnoreCase),
+            trigger => trigger is null ? "The run names no trigger, so a person started it." : $"'{trigger}' is not a schedule firing.");
+
     /// <summary>Whether a schedule fired the run rather than a person.</summary>
-    public bool Scheduled => string.Equals(Trigger, DeliveryRunTriggers.Scheduled, StringComparison.OrdinalIgnoreCase);
+    public bool Scheduled => ARunThatNamesNoTriggerWasAttended.Check(Trigger);
 
     /// <summary>
     /// Every dashboard that reported this run, the one whose file is the record
@@ -574,6 +589,27 @@ public static partial class DeliveryRunWorktrees
 /// schedule in that repository; any number on a session's row.</param>
 public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun> Runs) : IValueObject
 {
+    /// <summary>
+    /// A session row's title is the session's sidebar title where its desktop record names
+    /// one, and the session's own display title otherwise
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>, local ADR 0079). The
+    /// effect is the sidebar title taking the display title's place in <see cref="Title"/>.
+    /// </summary>
+    public static readonly Effect ASessionRowIsCalledWhatTheDesktopAppCallsIt =
+        Rule.Effect("sessions.session-log.a-session-row-is-called-what-the-desktop-app-calls-it");
+
+    /// <summary>A row with no session is titled by the schedule that fired its runs or else
+    /// its run's worktree, dated by the run, and placed on the environment that read the run
+    /// file. The effect is the run's title in <see cref="Title"/>; the run's dates and
+    /// environment are read where the session's would be.</summary>
+    public static readonly Effect ARunOnlyRowSpeaksWithItsRunsFacts =
+        Rule.Effect("sessions.session-log.a-run-only-row-speaks-with-its-runs-facts");
+
+    /// <summary>A row with no session reads Finished, so the live view never keeps one. The
+    /// effect is that state, in <see cref="State"/>.</summary>
+    public static readonly Effect ARunOnlyRowIsFinished =
+        Rule.Effect("sessions.session-log.a-run-only-row-is-finished");
+
     /// <summary>A row for a session with no runs on it.</summary>
     public static SessionRow Of(AgentSession session) => new(session, []);
 
@@ -613,7 +649,26 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
     /// gives one (<see cref="AgentSession.DesktopTitle"/>), else the session's title;
     /// for a row of scheduled runs the schedule's name, since each run cut a worktree of
     /// its own and none of those names is the row's; otherwise the run's worktree.</summary>
-    public string Title => Session?.DesktopTitle ?? Session?.Title ?? Schedule ?? First.WorktreeName;
+    public string Title => Session is { } session ? SessionTitle(session) : RunTitle();
+
+    private static string SessionTitle(AgentSession session)
+    {
+        var title = new StrongBox<string>(session.Title);
+        ASessionRowIsCalledWhatTheDesktopAppCallsIt.Apply(title, session.DesktopTitle, static (called, sidebar) =>
+        {
+            if (sidebar is not null) called.Value = sidebar;
+        });
+
+        return title.Value!;
+    }
+
+    private string RunTitle()
+    {
+        var title = new StrongBox<string>(string.Empty);
+        ARunOnlyRowSpeaksWithItsRunsFacts.Apply(title, this, static (called, row) => called.Value = row.Schedule ?? row.First.WorktreeName);
+
+        return title.Value!;
+    }
 
     /// <summary>The session's folder, where there is a session. A run knows only its
     /// worktree key, which is not a path anyone can open.</summary>
@@ -730,7 +785,15 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
 
     /// <summary>The session's state; Finished for a row with no session, for the reason
     /// the type's summary gives.</summary>
-    public AgentSessionState State => Session?.State ?? AgentSessionState.Finished;
+    public AgentSessionState State => Session?.State ?? RunState();
+
+    private static AgentSessionState RunState()
+    {
+        var state = new StrongBox<AgentSessionState>();
+        ARunOnlyRowIsFinished.Apply(state, AgentSessionState.Finished, static (reads, finished) => reads.Value = finished);
+
+        return state.Value;
+    }
 
     /// <summary>Local for a run-only row: a run file is read off this machine's own
     /// disk, and nothing replicates one.</summary>
@@ -826,6 +889,27 @@ public sealed record SessionRow(AgentSession? Session, IReadOnlyList<DeliveryRun
 /// </summary>
 public static class SessionRows
 {
+    // The Run Attachment rules (.devbook/domain/sessions/domain.invariants.md
+    // #run-attachment, local ADR 0079), each applied in Of().
+
+    /// <summary>A run that names the sessions that drove it joins the first of them the
+    /// list holds, and is never attached by its worktree. The effect is that join.</summary>
+    public static readonly Effect ARunThatNamesItsSessionsJoinsByIdentity =
+        Rule.Effect("sessions.run-attachment.a-run-that-names-its-sessions-joins-by-identity");
+
+    /// <summary>A run naming no session joins a session in its worktree only when the
+    /// session's activity window overlaps the run's: asked of each candidate.</summary>
+    public static readonly Guard<(AgentSession Session, DeliveryRun Run)> ARunThatNamesNoSessionJoinsByPlaceAndTime =
+        Rule.Guard<(AgentSession Session, DeliveryRun Run)>(
+            "sessions.run-attachment.a-run-that-names-no-session-joins-by-place-and-time",
+            pair => Overlaps(pair.Session, pair.Run),
+            pair => $"Session '{pair.Session.Id}' was not active while run '{pair.Run.Id}' was open.");
+
+    /// <summary>A run that joins no session becomes a row of its own, or joins its
+    /// schedule's row, and is never left out. The effect is that keeping.</summary>
+    public static readonly Effect ARunThatMatchesNothingIsNeverDropped =
+        Rule.Effect("sessions.run-attachment.a-run-that-matches-nothing-is-never-dropped");
+
     public static IReadOnlyList<SessionRow> Of(IReadOnlyList<AgentSession> sessions, IReadOnlyList<DeliveryRun> runs)
     {
         ArgumentNullException.ThrowIfNull(sessions);
@@ -861,21 +945,28 @@ public static class SessionRows
 
         foreach (var run in runs.OrderByDescending(run => run.UpdatedAt))
         {
-            var owner = run.SessionIds.Select(id => byId.GetValueOrDefault(id)).FirstOrDefault(session => session is not null)
+            var named = new StrongBox<AgentSession?>();
+            ARunThatNamesItsSessionsJoinsByIdentity.Apply(named, (run, byId), static (joined, of) =>
+                joined.Value = of.run.SessionIds.Select(id => of.byId.GetValueOrDefault(id)).FirstOrDefault(session => session is not null));
+
+            var owner = named.Value
                 ?? (run.SessionIds.Count == 0 && bySession.TryGetValue(run.Worktree, out var candidates)
-                    ? candidates.Where(session => Overlaps(session, run)).OrderBy(session => Distance(session, run)).FirstOrDefault()
+                    ? candidates.Where(session => ARunThatNamesNoSessionJoinsByPlaceAndTime.Check((session, run))).OrderBy(session => Distance(session, run)).FirstOrDefault()
                     : null);
 
             if (owner is null)
             {
-                if (run.Scheduled && !string.IsNullOrWhiteSpace(run.Schedule))
+                ARunThatMatchesNothingIsNeverDropped.Apply((alone, scheduled), run, static (kept, stray) =>
                 {
-                    scheduled.Add(run);
-                }
-                else
-                {
-                    alone.Add(new SessionRow(null, [run]));
-                }
+                    if (stray.Scheduled && !string.IsNullOrWhiteSpace(stray.Schedule))
+                    {
+                        kept.scheduled.Add(stray);
+                    }
+                    else
+                    {
+                        kept.alone.Add(new SessionRow(null, [stray]));
+                    }
+                });
 
                 continue;
             }

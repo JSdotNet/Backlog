@@ -11,7 +11,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory tab's screens (local ADR 0079 §2) over the real configuration use case and an
+/// The Factory tab's screens (local ADR 0081 §2) over the real configuration use case and an
 /// in-memory store: the map of the window's repository seeded on first open, the plus that adds
 /// a gate, Implement and Review drawn together, the panel's fields, the Grid's cells, New lane
 /// and the validity chip with its problems — and every edit saved without a Save button, a

@@ -5,7 +5,7 @@ using Backlog.Modules.Factory.Abstractions;
 namespace Backlog.Modules.Factory.Checking;
 
 /// <summary>
-/// The factory contract's checker (local ADR 0079 §1): every refusal
+/// The factory contract's checker (local ADR 0081 §1): every refusal
 /// <c>factory-contract.md</c> lists, each by its code and where it applies, run on every save.
 /// <para>
 /// A configuration that breaks the schema is refused <c>shape</c> alone, because the other

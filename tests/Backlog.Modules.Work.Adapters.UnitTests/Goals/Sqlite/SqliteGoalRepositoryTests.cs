@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
 
-using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
 

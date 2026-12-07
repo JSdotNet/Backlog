@@ -25,6 +25,8 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// <param name="ClaimedBy">The dispatcher holding it, while claimed.</param>
 /// <param name="LeaseEndsAt">When the claim runs out, while claimed.</param>
 /// <param name="AnsweredAt">When the answer was accepted.</param>
+/// <param name="QuestionKind"><c>dialog</c> or <c>prose</c>: a dialog's session is mid-turn on
+/// it, so a host that queues the message ends that turn first (local ADR 0041 §3).</param>
 public sealed record AnswerDeliveryPayload(
     string Kind,
     Guid Id,
@@ -35,7 +37,8 @@ public sealed record AnswerDeliveryPayload(
     string State,
     string? ClaimedBy,
     DateTimeOffset? LeaseEndsAt,
-    DateTimeOffset? AnsweredAt)
+    DateTimeOffset? AnsweredAt,
+    string QuestionKind)
 {
     /// <summary>The <see cref="Kind"/> every delivery carries.</summary>
     public const string DeliveryKind = "delivery";
@@ -59,7 +62,8 @@ public sealed record AnswerDeliveryPayload(
             state is { } known ? SessionRequestPayload.WireName(known) : "none",
             claimed ? question.DeliveryClaimedBy : null,
             claimed ? question.DeliveryLeaseEndsAt : null,
-            question.EndedAt);
+            question.EndedAt,
+            question.Kind == WaitingQuestionKind.Dialog ? "dialog" : "prose");
     }
 }
 

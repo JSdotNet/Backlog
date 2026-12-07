@@ -1,3 +1,5 @@
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.UI.Components.Tasks;
 
 /// <summary>
@@ -79,6 +81,33 @@ public sealed record TaskChainStatus(
 public static class TaskChain
 {
     /// <summary>
+    /// Readiness is derived and never stored: a task is ready exactly when nothing it
+    /// names is still waiting, worked out on every read (local ADR 0079).
+    /// </summary>
+    public static readonly Guard<int> ReadinessIsDerived = Rule.Guard<int>(
+        "work.task.readiness-is-derived",
+        waiting => waiting == 0,
+        waiting => $"{waiting} of the tasks it names are not finished.");
+
+    /// <summary>A ticked task reads done and waits on nothing, whatever it names: only an open task is worked out.</summary>
+    public static readonly Guard<bool> TickedTaskReadsDone = Rule.Guard<bool>(
+        "work.task.ticked-task-reads-done",
+        done => !done,
+        "The task is ticked off, so it reads done.");
+
+    /// <summary>A dependency is satisfied only by a task it names: an id naming no task still blocks.</summary>
+    public static readonly Guard<bool> UnknownDependencyBlocks = Rule.Guard<bool>(
+        "work.task.unknown-dependency-blocks",
+        named => named,
+        "The id names no task, so the step is out of view rather than finished.");
+
+    /// <summary>Every task in a dependency loop, one naming itself included, reads blocked and is flagged.</summary>
+    public static readonly Guard<bool> DependencyLoopBlocks = Rule.Guard<bool>(
+        "work.task.dependency-loop-blocks",
+        inLoop => !inLoop,
+        "The task is in a dependency loop.");
+
+    /// <summary>
     /// Whether anything in this list declares a dependency at all.
     /// <para>
     /// What the list asks before deriving anything. A list nobody chained must
@@ -148,9 +177,9 @@ public static class TaskChain
 
         foreach (var task in tasks)
         {
-            var inCycle = cycled.Contains(task.Id);
+            var inCycle = !DependencyLoopBlocks.Check(cycled.Contains(task.Id));
 
-            if (task.Done)
+            if (!TickedTaskReadsDone.Check(task.Done))
             {
                 statuses.Add(new TaskChainStatus(task.Id, TaskReadiness.Done, [], inCycle));
                 continue;
@@ -163,7 +192,7 @@ public static class TaskChain
                 {
                     if (!row.Done) waiting.Add(new TaskDependency(id, row.Title, drawn.Contains(id)));
                 }
-                else
+                else if (!UnknownDependencyBlocks.Check(false))
                 {
                     waiting.Add(new TaskDependency(id, null));
                 }
@@ -171,7 +200,7 @@ public static class TaskChain
 
             statuses.Add(new TaskChainStatus(
                 task.Id,
-                waiting.Count > 0 ? TaskReadiness.Blocked : TaskReadiness.Ready,
+                ReadinessIsDerived.Check(waiting.Count) ? TaskReadiness.Ready : TaskReadiness.Blocked,
                 waiting,
                 inCycle));
         }

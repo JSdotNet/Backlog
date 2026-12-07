@@ -1,5 +1,6 @@
 using System.Globalization;
 using Backlog.SharedKernel.Domain;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.DomainModels;
 
@@ -102,22 +103,54 @@ public sealed record InboxAttachment : IValueObject
     /// </summary>
     public static InboxAttachment Named(Guid id, string? name, string? contentType, long sizeBytes, string? sha256)
     {
-        if (id == Guid.Empty) throw new ArgumentException("An attachment needs an id.", nameof(id));
-        if (sizeBytes < 0) throw new ArgumentOutOfRangeException(nameof(sizeBytes), "An attachment's size cannot be negative.");
-
         var digest = (sha256 ?? string.Empty).Trim().ToLowerInvariant();
-        if (digest.Length != 64 || !digest.All(char.IsAsciiHexDigit))
-            throw new ArgumentException("An attachment's sha256 must be 64 hex characters.", nameof(sha256));
+        if (UnfetchableFileIsRefused.Enforce((id, sizeBytes, digest)) is Error refused)
+            throw new ArgumentException(refused.Message, nameof(sha256));
+
+        var named = new NamedFile(id, name?.Trim() ?? string.Empty, contentType?.Trim() ?? string.Empty);
+        NamelessFileIsStillAFile.Apply(named, 0, static (file, _) =>
+        {
+            if (file.Name.Length == 0) file.Name = file.Id.ToString("D", CultureInfo.InvariantCulture);
+            if (file.ContentType.Length == 0) file.ContentType = "application/octet-stream";
+        });
 
         return new(
             id,
-            string.IsNullOrWhiteSpace(name) ? id.ToString("D", CultureInfo.InvariantCulture) : name.Trim(),
-            string.IsNullOrWhiteSpace(contentType) ? "application/octet-stream" : contentType.Trim(),
+            named.Name,
+            named.ContentType,
             sizeBytes,
             digest,
             localPath: null,
             downloadedAt: null,
             lastError: null);
+    }
+
+    /// <summary>
+    /// A file named with an empty id, a negative size, or a sha256 that is not 64 hex characters
+    /// is refused: no fetch could ask for it or check the bytes it got back (local ADR 0079).
+    /// </summary>
+    public static readonly Guard<(Guid Id, long SizeBytes, string Sha256)> UnfetchableFileIsRefused =
+        Rule.Guard<(Guid Id, long SizeBytes, string Sha256)>(
+            "inbox.item.unfetchable-file-is-refused",
+            file => file.Id != Guid.Empty
+                && file.SizeBytes >= 0
+                && file.Sha256.Length == 64
+                && file.Sha256.All(char.IsAsciiHexDigit),
+            file => file.Id == Guid.Empty ? "An attachment needs an id."
+                : file.SizeBytes < 0 ? "An attachment's size cannot be negative."
+                : "An attachment's sha256 must be 64 hex characters.");
+
+    /// <summary>A file with a blank name takes its id as its name, and one with a blank content type <c>application/octet-stream</c>.</summary>
+    public static readonly Effect NamelessFileIsStillAFile = Rule.Effect("inbox.item.nameless-file-is-still-a-file");
+
+    /// <summary>The name and type a capture gave a file, while <see cref="Named"/> settles them.</summary>
+    private sealed class NamedFile(Guid id, string name, string contentType)
+    {
+        public Guid Id { get; } = id;
+
+        public string Name { get; set; } = name;
+
+        public string ContentType { get; set; } = contentType;
     }
 
     /// <summary>A stored row, as it was written. No rule, for the reason
@@ -133,9 +166,19 @@ public sealed record InboxAttachment : IValueObject
         string? lastError) =>
         new(id, name, contentType, sizeBytes, sha256, localPath, downloadedAt, lastError);
 
+    // The capture's five members are copied unchanged by every step below; the
+    // local copy and the error are cleared by the aggregate's
+    // InboxItemRules.FileIsHereOrNot, which is what keeps them apart.
+
     internal InboxAttachment Downloaded(string localPath, DateTimeOffset at) =>
-        new(Id, Name, ContentType, SizeBytes, Sha256, localPath, at, lastError: null);
+        new(Id, Name, ContentType, SizeBytes, Sha256, localPath, at, LastError);
 
     internal InboxAttachment Failed(string error) =>
-        new(Id, Name, ContentType, SizeBytes, Sha256, localPath: null, downloadedAt: null, error);
+        new(Id, Name, ContentType, SizeBytes, Sha256, LocalPath, DownloadedAt, error);
+
+    internal InboxAttachment WithoutError() =>
+        new(Id, Name, ContentType, SizeBytes, Sha256, LocalPath, DownloadedAt, lastError: null);
+
+    internal InboxAttachment WithoutLocalCopy() =>
+        new(Id, Name, ContentType, SizeBytes, Sha256, localPath: null, downloadedAt: null, LastError);
 }

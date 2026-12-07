@@ -1,5 +1,4 @@
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Abstractions.Goals.Services;
 

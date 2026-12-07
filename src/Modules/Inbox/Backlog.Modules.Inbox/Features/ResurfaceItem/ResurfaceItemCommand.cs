@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.DomainModels;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.ResurfaceItem;
 
@@ -19,14 +18,7 @@ public sealed class ResurfaceItemCommandHandler(IInboxItemRepository items, Time
         var item = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
         if (item is null) return Result.Failure(InboxErrors.ItemNotFound);
 
-        try
-        {
-            item.Resurface(clock.GetUtcNow());
-        }
-        catch (InvalidInboxTransitionException refused)
-        {
-            return Result.Failure(InboxErrors.InvalidTransition(refused.Message));
-        }
+        if (item.Resurface(clock.GetUtcNow()).AsInvalidTransition() is Error refused) return refused;
 
         await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
 

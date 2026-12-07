@@ -25,7 +25,8 @@ namespace Backlog.Modules.Work.Abstractions.Tasks;
 /// <para>
 /// <b>It is a predicate and nothing more.</b> Nothing here mutates, validates a
 /// caller's intent, or decides what a refusal should do about it —
-/// <c>TaskItem.ChangeStatus</c> throws, the MCP tool answers with the kept status
+/// <c>TaskItem.ChangeStatus</c> refuses with an <c>Error</c> coded
+/// <c>work.task.status-lifecycle</c>, the MCP tool answers with the kept status
 /// and these next steps, and <c>TaskItem.SetStatus</c> walks past the graph
 /// entirely because a person's typed <c>!done</c> is an edit rather than a
 /// transition. Three callers, three reactions, one table.

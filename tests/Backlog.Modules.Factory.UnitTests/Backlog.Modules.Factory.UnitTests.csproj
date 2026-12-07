@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Factory module's suite (local ADR 0079 §1): the checker against devbook's conformance
+    The Factory module's suite (local ADR 0081 §1): the checker against devbook's conformance
     vectors, copied verbatim to tests/Fixtures/factory-conformance/, and the configuration use
     case — versions, drafts, revert and the seed — over an in-memory store. And the Factory tab
     (§2): the map's reading and edits of a configuration, held to the checker, and the tab's

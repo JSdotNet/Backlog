@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.DomainModels;
 /// holds — <see cref="DevbookSubjectChangePrecedence"/>'s rule, for its reason: a push may
 /// never move a document backwards, and an echo carries the device stamp unchanged. A
 /// record is never deleted, so a tie is the same version twice, or two devices that saved in
-/// one tick, and changes nothing (local ADR 0079 §1). Shared by both adapters, so the
+/// one tick, and changes nothing (local ADR 0081 §1). Shared by both adapters, so the
 /// in-memory store the endpoint tests run against and the Cosmos store cannot disagree.
 /// </summary>
 public static class FactoryConfigurationChangePrecedence

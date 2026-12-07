@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Sequencing;
 
 /// <summary>
-/// <c>start_run</c>'s sequencing half (local ADR 0079 §2 and §4): nothing while the
+/// <c>start_run</c>'s sequencing half (local ADR 0081 §2 and §4): nothing while the
 /// <c>factory</c> flag is off, so the run follows the built-in order; with it on, a repository
 /// the registry does not know or a refused start comes back as the refusal, with its code.
 /// </summary>

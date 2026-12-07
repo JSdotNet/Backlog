@@ -8,7 +8,6 @@ using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Observability;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.IdentityModel.JsonWebTokens;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;

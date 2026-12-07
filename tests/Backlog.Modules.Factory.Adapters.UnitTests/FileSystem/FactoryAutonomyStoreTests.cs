@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// The autonomy record on disk (local ADR 0079 §1): one file per repository under
+/// The autonomy record on disk (local ADR 0081 §1): one file per repository under
 /// <c>factory-autonomy</c> in the storage folder, what survives a new store over the same
 /// folder, and a damaged file reading as the default record — never a higher level.
 /// </summary>

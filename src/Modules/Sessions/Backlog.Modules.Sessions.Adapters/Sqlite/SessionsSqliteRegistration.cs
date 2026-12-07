@@ -30,6 +30,7 @@ public static class SessionsSqliteRegistration
                 SqliteWaitingQuestionStore.Schema,
                 SqliteScheduleRegister.Schema,
                 SqliteLoopRegister.Schema,
+                SqliteAgentLimitStore.Schema,
             ]));
 
         // The Claude Code api_request events the /v1/logs endpoint keeps (local ADR 0024).
@@ -57,6 +58,11 @@ public static class SessionsSqliteRegistration
         // (local ADR 0051 §3).
         services.AddSingleton<ILoopRegister>(sp =>
             new RootedSqliteLoopRegister(() => rootDirectory(sp)));
+
+        // What the person set for the orchestrating agents: the daily budget, the per-item
+        // cap, the kill switch and the repositories they resumed (local ADR 0080 §4–§6).
+        services.AddSingleton<IAgentLimitStore>(sp =>
+            new RootedSqliteAgentLimitStore(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
 
         // And what a screen reads the loops through and sets the person's pause, resume or
         // stop with: the register read against the session list, where the host composed one.

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!--
-    The Factory module's UI (local ADR 0079 §2): the Factory tab the desktop shell opens as a
+    The Factory module's UI (local ADR 0081 §2): the Factory tab the desktop shell opens as a
     takeover (FactorySurface, registered by AddFactorySurface behind the `factory` flag), the
     Factory map of the selected repository's lanes, its Grid, and the panel beside them.
     FactoryMap reads and edits the configuration's JSON; FactoryProblems words the contract's

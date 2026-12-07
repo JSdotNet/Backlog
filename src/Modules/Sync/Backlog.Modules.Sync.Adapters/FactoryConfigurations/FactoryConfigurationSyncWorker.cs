@@ -1,7 +1,6 @@
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 
 /// <summary>
-/// The schedule factory configuration replication needs (local ADR 0079 §1): a timer that
+/// The schedule factory configuration replication needs (local ADR 0081 §1): a timer that
 /// runs <see cref="FactoryConfigurationSyncSession.SyncAsync"/> on its own, so a configuration
 /// saved on one desktop reaches the others without anybody opening Settings.
 /// <para>

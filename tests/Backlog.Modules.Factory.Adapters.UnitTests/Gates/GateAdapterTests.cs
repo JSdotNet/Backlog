@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Gates;
 
 /// <summary>
-/// The adapters behind the gates Backlog holds at run time (local ADR 0079 §5 and §6): how each
+/// The adapters behind the gates Backlog holds at run time (local ADR 0081 §5 and §6): how each
 /// fact reads from Work's and Repository Management's published shapes, how a waiting
 /// question's reply maps onto the engine's decisions, what a gate's notification says, and
 /// when a parked run's resume request is queued.

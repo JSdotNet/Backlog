@@ -607,7 +607,7 @@ public sealed class SessionRequestsTests
         Assert.Throws<InvalidOperationException>(() => SessionRequests.BriefFor(entryless));
     }
 
-    // --- ship requests (local ADR 0079 §6) ------------------------------------
+    // --- ship requests (local ADR 0081 §6) ------------------------------------
 
     private static readonly ShipRequestTarget Checks = new("fix-pr-checks", 2280, "0a1b2c3d4e5f");
 

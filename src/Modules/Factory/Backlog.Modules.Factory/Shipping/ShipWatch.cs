@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// The ship flow's watch over one run's pull request (local ADR 0079 §6): from the moment a run
+/// The ship flow's watch over one run's pull request (local ADR 0081 §6): from the moment a run
 /// at Dark opened it ready for review, for at most <see cref="ShipLimits.WatchDays"/> days. Kept
 /// by the Factory beside the run, one file per run — never in the run's own record, which the
 /// sequencer is still writing while Report Back and Summary run.
@@ -72,7 +72,7 @@ public sealed class ShipWatch
     /// <summary>
     /// Whether <c>pr-merge-ready</c> scored <paramref name="head"/> ready: the last time it ran
     /// on that head it reported <c>merge-ready</c>. What the merge queue merges on (local ADR
-    /// 0079 §7).
+    /// 0081 §7).
     /// </summary>
     public bool MergeReadyOn(string? head) =>
         Steps.LastOrDefault(step => step.Block == ShipEvents.Blocks[ShipEvents.Ready] && ShipHeads.Same(step.Head, head)) is { Outcome: ShipEvents.MergeReady };
@@ -114,7 +114,7 @@ public static class ShipEvents
     public const string Comments = "comments";
 
     /// <summary>Nothing blocks a cleared head with green checks that <c>pr-merge-ready</c> has
-    /// not scored yet: the score the merge queue waits on (local ADR 0079 §7).</summary>
+    /// not scored yet: the score the merge queue waits on (local ADR 0081 §7).</summary>
     public const string Ready = "ready";
 
     /// <summary>The outcome by which <c>pr-merge-ready</c> scores a head ready to merge.</summary>
@@ -153,7 +153,7 @@ public static class ShipEvents
 }
 
 /// <summary>
-/// The ship flow's limits (local ADR 0079 §6): rounds per event and the days in all, from the
+/// The ship flow's limits (local ADR 0081 §6): rounds per event and the days in all, from the
 /// pinned configuration's <c>ship</c> section where it sets them. Three rounds on checks, three on
 /// comments — and three on branch updates — and seven days by default; no configuration may
 /// watch longer than seven days.

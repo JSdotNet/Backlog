@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.Adapters.FileSystem;
 
 /// <summary>
 /// Keeps each repository's autonomy record as one JSON file per repository in
-/// <c>factory-autonomy</c> under the storage folder (local ADR 0079 §1), beside the
+/// <c>factory-autonomy</c> under the storage folder (local ADR 0081 §1), beside the
 /// configurations in the Factory's own store. Read once, held under one lock, and each write
 /// rewrites the one file it touched, written beside and moved over. A file that cannot be read
 /// counts as absent: the repository reads its default record — Assisted — so a damaged file can

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 
 /// <summary>
 /// A push may never move a repository's factory record backwards, and an echo is not news
-/// (local ADR 0079 §1): one desktop saves version 2 of the lanes, the other wakes up holding
+/// (local ADR 0081 §1): one desktop saves version 2 of the lanes, the other wakes up holding
 /// the version 1 it pulled the day before and pushes that. The replica keeps the later
 /// record, whole, whichever arrives last.
 /// </summary>

@@ -20,7 +20,6 @@ using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
 using Backlog.Modules.Work.Tasks.Features.SetTaskDue;
 using Backlog.Modules.Work.Tasks.Features.UnlinkTaskFromIssue;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 

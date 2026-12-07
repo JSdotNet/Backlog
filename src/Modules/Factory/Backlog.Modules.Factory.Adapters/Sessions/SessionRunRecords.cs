@@ -6,7 +6,7 @@ namespace Backlog.Modules.Factory.Adapters.Sessions;
 /// <summary>
 /// A run's own record as Sessions keeps it, read and written through the delivery surface's
 /// port: its stages, its kind and its Personal Validation answer — the one the question's four
-/// answers and a desktop decision write (local ADR 0079 §5).
+/// answers and a desktop decision write (local ADR 0081 §5).
 /// </summary>
 public sealed class SessionRunRecords(IDeliverySurfaceLifecycle surface) : IRunRecords
 {

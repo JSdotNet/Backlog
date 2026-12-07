@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.Features.SetDevbookReferences;
 
@@ -51,7 +50,11 @@ public sealed class SetDevbookReferencesCommandHandler(ITaskRepository entries)
         var entry = await entries.GetAsync(command.Id, cancellationToken);
         if (entry is null) return NotFound;
 
-        entry.RequireLoadedAt(command.ExpectedUpdatedAt);
+        _ = entry.RequireLoadedAt(command.ExpectedUpdatedAt) switch
+        {
+            Ok => true,
+            Error => throw new StaleTaskWriteException(entry.Id),
+        };
 
         entry.SetDevbookReferences(references);
 

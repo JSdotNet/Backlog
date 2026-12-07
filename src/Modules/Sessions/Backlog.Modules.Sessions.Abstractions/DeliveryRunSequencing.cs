@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
-/// What pinning a run on a sequencer's configuration answered (local ADR 0079 §1): the pinned
+/// What pinning a run on a sequencer's configuration answered (local ADR 0081 §1): the pinned
 /// version, lane, target branch and level with the run's first step, or the refusal that kept it
 /// from starting on one.
 /// </summary>

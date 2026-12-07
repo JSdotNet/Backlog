@@ -4,12 +4,11 @@ using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.PullFactoryConfigurations;
 using Backlog.Modules.Sync.Features.PushFactoryConfigurations;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
 /// <summary>
-/// The two directions of factory configuration replication (local ADR 0079 §1): a device
+/// The two directions of factory configuration replication (local ADR 0081 §1): a device
 /// pushes the factory records it saved, and pulls what its other devices saved.
 /// <para>
 /// <see cref="DevbookSubjectSyncEndpoints"/>' shape, down to the filter order and the edge

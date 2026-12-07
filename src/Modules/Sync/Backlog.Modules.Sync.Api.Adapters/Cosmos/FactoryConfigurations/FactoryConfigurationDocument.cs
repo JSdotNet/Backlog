@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 /// container: the wire payload — the alias, the kind and every version as it was
 /// sent — plus what the service adds and what Cosmos maintains.
 /// <see cref="DevbookSubjects.DevbookSubjectDocument"/>'s envelope, without a
-/// tombstone or a TTL, because a factory record is never deleted (local ADR 0079 §1).
+/// tombstone or a TTL, because a factory record is never deleted (local ADR 0081 §1).
 /// <para>
 /// <see cref="OwnerId"/> is the partition key; the container is created on
 /// <c>/ownerId</c> in both the AppHost and <c>infra/sync/main.bicep</c>. The

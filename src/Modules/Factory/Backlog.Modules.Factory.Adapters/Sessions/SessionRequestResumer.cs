@@ -4,7 +4,7 @@ using Backlog.Modules.Sessions.Abstractions;
 namespace Backlog.Modules.Factory.Adapters.Sessions;
 
 /// <summary>
-/// Queues the session that resumes a parked run (local ADR 0079 §6, ADR 0038 §1 and §2 as amended
+/// Queues the session that resumes a parked run (local ADR 0081 §6, ADR 0038 §1 and §2 as amended
 /// 2026-12-04): an entry request for the run's pinned entry, so the dispatcher briefs it with the
 /// entry request's own fixed brief and no entry text. Made only when a session request for that
 /// entry started a session before — the click that queued the run covers its resume. The request

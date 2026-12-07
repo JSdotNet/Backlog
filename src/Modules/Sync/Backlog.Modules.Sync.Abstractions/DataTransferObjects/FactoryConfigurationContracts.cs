@@ -2,7 +2,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
 /// <summary>
 /// One valid version of a repository's factory configuration as it crosses the wire (local ADR
-/// 0079 §1): its number, the configuration itself as the JSON text devbook's factory contract
+/// 0081 §1): its number, the configuration itself as the JSON text devbook's factory contract
 /// shapes, who saved it and when, and the version it restored when it was a revert.
 /// <para>
 /// The configuration travels as text rather than as a typed tree: this project sees nothing of
@@ -26,7 +26,7 @@ public sealed record FactoryConfigurationVersionPayload(
 /// <summary>
 /// A repository's factory record as it crosses the wire: which repository, which record kind,
 /// and its valid versions, oldest first. Kind <c>configuration</c> is the lanes; the autonomy
-/// record, a later kind, shares the container under its own id (local ADR 0079 §1).
+/// record, a later kind, shares the container under its own id (local ADR 0081 §1).
 /// <para>
 /// No owner and no device id, for the reason <see cref="TaskChange"/> gives: both come from the
 /// caller's validated token.

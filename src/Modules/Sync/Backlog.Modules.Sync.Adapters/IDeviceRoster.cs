@@ -1,12 +1,11 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
 /// The owner's devices as a desktop sees them on the sync service: which there are, and
 /// revoking one. <see cref="DevicePairingClient"/> answers it; <see cref="PairingSubjects"/>
-/// reads it while a pairing code is open, and <see cref="PairingAnswers"/> revokes through it.
+/// reads it while a pairing code is open, and revokes through it when a pairing question is answered Refuse.
 /// </summary>
 public interface IDeviceRoster
 {

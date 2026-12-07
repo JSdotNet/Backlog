@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Factory.Sequencing;
 
-/// <summary>The fact gates' kinds (local ADR 0079 §5), spelled once.</summary>
+/// <summary>The fact gates' kinds (local ADR 0081 §5), spelled once.</summary>
 public static class FactGates
 {
     /// <summary>Every entry the run's entry depends on is done.</summary>
@@ -45,7 +45,7 @@ public sealed record FactReading(bool Cleared, string Reason)
 }
 
 /// <summary>
-/// Reads the facts the fact gates watch (local ADR 0079 §5) from the contexts that keep them:
+/// Reads the facts the fact gates watch (local ADR 0081 §5) from the contexts that keep them:
 /// Work's dependencies, impediments and iterations, Repository Management's pull-request state.
 /// A fact that cannot be read holds the run — it never clears a gate by accident.
 /// </summary>
@@ -89,7 +89,7 @@ public sealed record GateNotice(
 public sealed record GateReply(string Decision, string? Note);
 
 /// <summary>
-/// How the run's gates reach the person (local ADR 0079 §5): an <c>inform</c> as a notification
+/// How the run's gates reach the person (local ADR 0081 §5): an <c>inform</c> as a notification
 /// that holds nothing (ADR 0039), an <c>ask</c> as a waiting question routed by presence (ADR
 /// 0041), and a fact gate that timed out as a question whether to continue anyway. Every call is
 /// best effort: a notice that cannot be sent never stops the run.
@@ -141,7 +141,7 @@ public sealed class SilentGateNotices : IGateNotices
 }
 
 /// <summary>
-/// Queues the session that resumes a parked run once its fact cleared (local ADR 0079 §6, ADR
+/// Queues the session that resumes a parked run once its fact cleared (local ADR 0081 §6, ADR
 /// 0038 §1 as amended 2026-12-04): an entry request with the entry request's own fixed brief,
 /// made only for an entry a session request started — the click that queued the run covers it.
 /// </summary>

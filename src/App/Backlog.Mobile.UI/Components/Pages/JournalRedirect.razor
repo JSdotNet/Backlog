@@ -1,0 +1,33 @@
+@page "/journal"
+@page "/journal/{DayText}"
+@inject NavigationManager Navigation
+
+@*
+    The old addresses of the Journal tab. The phone has no Journal tab any more: today's
+    journal is written and read at the top of the Inbox, and the phone shows no other
+    day's, so /journal, /journal/days and /journal/{day} all open the Inbox, replacing
+    the address in the history so Back does not land here again. journal?compose=true,
+    which an older widget or a saved link may still open, opens the Inbox with its
+    journal field focused (Inbox.ComposeHref).
+*@
+
+@code {
+    /// <summary>Where every journal address leads, unless it asks to compose.</summary>
+    public const string Target = "inbox";
+
+    /// <summary>A past day, or <c>days</c>: neither has a page of its own now.</summary>
+    [Parameter]
+    public string? DayText { get; set; }
+
+    /// <summary>Set by the widget's old address: open with the journal field focused.</summary>
+    [SupplyParameterFromQuery(Name = "compose")]
+    public bool Compose { get; set; }
+
+    /// <summary>Navigates after a yield rather than inside the first render, so the
+    /// tab bar's links hear the new address as any other navigation and light Inbox.</summary>
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Yield();
+        Navigation.NavigateTo(Compose ? Inbox.ComposeHref : Target, replace: true);
+    }
+}

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Factory.Sequencing;
 
 /// <summary>How long <c>wait_gate</c> holds one call, and how often it looks again.</summary>
 /// <param name="MaxWait">At most this long per call; 50 seconds, as the session-request wait
-/// route holds (local ADR 0079 §4).</param>
+/// route holds (local ADR 0081 §4).</param>
 /// <param name="Poll">How often the answers are read again while waiting.</param>
 /// <param name="ReviewEvery">How often the stand-in reviewer is asked again while its answer
 /// leaves the gate waiting — the draft's checks still running.</param>
@@ -19,7 +19,7 @@ public sealed record SequencerWaitOptions(TimeSpan MaxWait, TimeSpan Poll, TimeS
 }
 
 /// <summary>
-/// Backlog's answer to devbook's <c>delivery.sequencer@1</c> (local ADR 0079): it answers each
+/// Backlog's answer to devbook's <c>delivery.sequencer@1</c> (local ADR 0081): it answers each
 /// repository's configuration, pins what a run starts with, takes every edge, and holds every
 /// gate. The MCP tools are a thin door onto it.
 /// <para>
@@ -163,7 +163,7 @@ public sealed class FactorySequencing(
                 ?? throw new SequencerRefusal("sequencer.no_configuration", $"Backlog holds no factory configuration for {repository}: follow the built-in order.");
 
             // A repository the merge queue paused starts no run until its target reads green
-            // again (local ADR 0079 §7); a run already pinned reattaches above.
+            // again (local ADR 0081 §7); a run already pinned reattaches above.
             if (pauses?.Find(repository) is { } paused)
             {
                 throw new SequencerRefusal(
@@ -880,7 +880,7 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// A person's answer on the run's record, mapped onto the engine's decisions (local ADR 0079
+    /// A person's answer on the run's record, mapped onto the engine's decisions (local ADR 0081
     /// §5): Approve and Approve + follow-up to approve, Revise to revise, Reject to decline. Only
     /// an answer decided since the run reached the gate counts — an earlier round's does not —
     /// and a stand-in's answer the runner echoed onto the record is no person's.

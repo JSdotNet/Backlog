@@ -510,7 +510,7 @@ resource devbookSubjectsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlData
   }
 }
 
-// `factoryConfigurations` — each repository's factory configuration (local ADR 0079 §1),
+// `factoryConfigurations` — each repository's factory configuration (local ADR 0081 §1),
 // one document per repository and record kind, travelling between a person's desktops on the
 // devbookSubjects container's terms: the strictly later write wins whole. No defaultTtl at
 // all: a factory record is never deleted, so there is nothing to expire. The configurations

@@ -5,7 +5,6 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
@@ -155,12 +154,11 @@ public sealed class MyDayPreferencesSyncBetweenDevicesTests : IDisposable
             _http = new HttpClient(replica.For(deviceId)) { BaseAddress = new Uri("https://sync.test") };
             _session = new TaskSyncSession(
                 new TaskSyncClient(_http),
-                new TaskFeedMerge(new TaskReplication(tasks), myDay: Preferences),
-                new TaskReplication(tasks),
+                new TaskFeedMerge(new TaskReplication(tasks, myDay: Preferences)),
+                new TaskReplication(tasks, myDay: Preferences),
                 new FileTaskSyncStateStore(Path.Combine(root, "sync", "task-sync-state.json")),
                 new InMemoryDeviceCredentialStore(new DeviceCredential(Owner, deviceId, $"PC {deviceId:N}", "credential")),
-                Clock,
-                myDay: Preferences);
+                Clock);
         }
 
         public Guid DeviceId { get; }

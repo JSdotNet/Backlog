@@ -4,9 +4,11 @@ The herdr half of the Backlog tooling. Install it under herdr beside
 [`backlog-tools`](../backlog-tools/README.md), the shared plugin, which it declares as a
 dependency; Claude Desktop installs [`backlog-desktop`](../backlog-desktop/README.md) instead.
 
-It is empty for now: no skill, hook or resource. It is the home of the parts that only work in
-herdr — the herdr side of the session-host port local ADR 0038 names — so a herdr counterpart of
-`backlog-desktop`'s `execute-plan` or `dispatch-sessions` lands here, never in `backlog-tools`.
+It holds three skills, [`orchestrator`](#the-orchestrator), [`project-manager`](#the-project-manager) and [`execute-plan`](#execute-plan), beside the herdr layout and mods below
+and the `start-claude.ps1` launcher. It is the home of
+the parts that only work in herdr — the herdr side of the session-host port local ADR 0038 names —
+so a herdr counterpart of `backlog-desktop`'s `execute-plan` or `dispatch-sessions` lands here,
+never in `backlog-tools`.
 
 `docs/rehearsal.md` records how herdr behaves on Windows when it drives a Claude Code session,
 and `docs/herdr-reference/` the command list and API schema of the herdr versions it was
@@ -14,6 +16,176 @@ measured against.
 
 The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code, carrying the
 dependency on `backlog-tools`, and `.github/plugin/plugin.json` for GitHub Copilot.
+
+## A mod's grant on Backlog's listener
+
+A herdr mod reaches the Backlog app's MCP listener with `fetch`, under one grant of its own:
+**Herdr mods**, scope `herdr:mods` (local ADR 0058 §4). The app makes it on its first start, the
+way it makes its Backlog delivery, Question hook, Telemetry and Manager grants, so the person
+allows nothing and `install-herdr.ps1` has no grant step. Revoking it on the Agents card cuts
+every mod off at once; the app never makes it again. Only the app gives `herdr:mods`: the Agents
+card draws it locked, and no agent can ask for it or be granted it.
+
+| The grant may | Through |
+| --- | --- |
+| Read entries | `find_item`, `read_item`, `list_entries` |
+| Read plans and their progress | `get_plan_items`, `get_planned_work` and its alias `get_roadmap` |
+| Read goals | `list_goals` |
+| Read the session queue and the answers waiting delivery | `list_session_requests`, `list_deliveries` |
+| Read session states | `list_sessions` |
+| Read delivery runs and their stages | `list_runs`, `get_run` |
+| Read devbook chapters and their notes | `list_knowledge_contexts`, `list_knowledge_chapters`, `read_knowledge_chapter`, `devbook_list_notes`, `list_annotations` |
+| Read the needs-you list | `list_needs_you`: the open questions |
+| Answer a question | `answer_question`, as this desktop |
+| Start a session for a prompt entry | `start_session` |
+| Post a Devbook note | `devbook_post_note` |
+| Pause or resume dispatching | `set_dispatch_paused` |
+| Read Backlog's limits on the agents: today's budget, the kill switch, the paused repositories | `get_agent_limits` |
+| Stop or release every orchestrating agent | `set_kill_switch` |
+| Resume a repository paused after failed sessions | `resume_repository` |
+| Note a changed line for a session | `POST /change-notes` ([The Changes tab](#the-changes-tab)) |
+
+Every other tool, every route but `/mcp` and `/change-notes`, and `request_access` answer 403.
+`/change-notes` admits `herdr:mods` alone.
+
+**Obtaining a token.** The grant's id is a label, not a secret, recorded in the app's
+`settings.json` — `%LOCALAPPDATA%\Backlog\settings.json`, `Backlog.Debug` for a Debug build —
+as `mcpServer.grants.herdrMods`, beside the listener's `mcpServer.port` (5757 when unset). A mod
+reads both with `fs/promises` and asks the token broker through the headers helper the app
+installs beside that file. A sketch, in herdr's `fs/promises` and `exec` as its `herdr.d.ts`
+types them; check the exact shapes there:
+
+```js
+import * as fs from "fs/promises";
+
+const home = localAppData + "/Backlog"; // Backlog.Debug, and "--debug" below, for a Debug build
+const settings = JSON.parse(await fs.readFile(`${home}/settings.json`, "utf8"));
+const grant = settings.mcpServer.grants.herdrMods;
+const port = settings.mcpServer.port ?? 5757;
+
+const out = await exec("node", [`${home}/hooks/backlog-mcp-headers.mjs`, "--grant", grant]);
+const headers = JSON.parse(out.stdout); // { "Authorization": "Bearer …" }, valid 15 minutes
+```
+
+**Storing it.** Keep the token in the mod's memory only, never in `localStorage`, shared state
+or a file. Fetch a new one before 15 minutes are up and after any 401. Nothing else needs
+storing: the grant id stays in `settings.json`, where the app keeps it.
+
+**Calling.** The listener is stateless MCP over HTTP on loopback; a mod's `fetch` sends no
+browser `Origin`, which the listener accepts. One call is one JSON-RPC request:
+
+```js
+const reply = await fetch(`http://127.0.0.1:${port}/mcp`, {
+  method: "POST",
+  headers: { ...headers, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "list_session_requests", arguments: {} } }),
+});
+```
+
+## The orchestrator
+
+`skills/orchestrator` is the dispatcher of local ADR 0038 for herdr, the counterpart of
+`backlog-desktop`'s `dispatch-sessions`: started by hand as `/loop /backlog-herdr:orchestrator` in a
+pinned herdr tab, it turns each session request the app queues into a herdr tab and hands each
+answer the app accepted back to the tab waiting on it (local ADR 0041). It runs the host-neutral
+dispatch assets of `backlog-tools/resources/dispatch/assets/` from its own copies, which
+`tests/shared-copies.test.mjs` holds byte for byte, with `hooks/backlog-grant.mjs` beside them.
+`assets/herdr-host.mjs` is its adapter for the session-host port; `assets/herdr-call.mjs` runs each
+of the skill's steps, so a brief and an answer go from Backlog to herdr without passing through a
+model turn.
+
+| Port operation | herdr |
+| --- | --- |
+| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `herdr-app do tab.new` with that folder, `argv` running `start-claude.ps1 --session-id <new id> --permission-mode acceptEdits`, and the brief as `task` |
+| Report id | that new id — Claude's transcript id, the one its `link_session` carries |
+| List | `hc ls --json --all`: the sessions started here by transcript id, and the person's own Claude terminals by address |
+| Read state | the terminal's status: `working` working, `blocked` waiting, `idle` or `done` idle; a live terminal that has not reported yet working |
+| Deliver | `hc send`, which waits for a person's unfinished draft and refuses a blocked program |
+
+A `tab.new` terminal has no parent, so stopping the orchestrator never stops a session it
+started — the `--outlive-parent` semantics, without the flag only `hc run` takes. Each start is
+recorded against its request and transcript id in `~/.config/herdr-app/backlog/orchestrator-sessions.json`,
+and its terminal is labelled `claude.session=<id>` and `backlog.request=<id>`, so an answer for
+the transcript id the session linked reaches its tab. `BACKLOG_HERDR_WORKTREES` moves the
+worktree root. Run it or `dispatch-sessions` on a machine, never both: they claim under one
+dispatcher name.
+
+### Inside Backlog's limits
+
+The orchestrator also follows local ADR 0080; `assets/orchestrator-logic.mjs` holds the rules,
+herdr's own beside the shared copies, and `tests/orchestrator-limits.test.mjs` drives each
+against the fake session host. The skill writes its `check_in` answer to a file and hands it to
+every `herdr-call.mjs` step as `--limits <file>`; each step also reads the kill switch and the
+paused repositories again from `list_session_requests`.
+
+| Rule | What the orchestrator does |
+| --- | --- |
+| Kill switch on | `check_in` answers `stop`: the loop ends. A step that finds it on since starts, delivers and routes nothing |
+| Day's budget spent | `dispatch` answers `held` with `all: true`: the rest of the queue waits; no fixer starts |
+| An entry past its cap | That request answers `held`, `all: false`; the next is looked at. A plan request or a fixer has no cap |
+| Repository paused | Its requests and fixers answer `held`; other repositories' start |
+| A session dispatched | Reported against its request with the transcript id — what Backlog's count of failed sessions in a row reads — and recorded with the request's repository |
+| A question passed up | Answered in its inbox file (below) |
+| Each tick | `herdr-call.mjs report`: a few lines, the turn's last message in the orchestrator's own tab |
+
+**Passing a question up.** A project manager writes one file per question to
+`~/.config/herdr-app/backlog/orchestrator-inbox/<id>.json`:
+`{ id, repository, question, about?, entryId?, sessionId?, passedAt }`, `about` one of
+`kill-switch`, `budget`, `cap`, `paused`, `capacity` (else the question's words decide). The
+orchestrator adds `routed` to the same file: `{ to: "project-manager", answer, about, routedAt }`
+when Backlog's own figure settles it, so the project manager answers its session with it, or
+`{ to: "person", reason, about, routedAt }`, so the project manager raises it to the person. The
+project manager deletes the file once it has acted; the orchestrator never sends to a session
+itself.
+
+## The project manager
+
+`skills/project-manager` is local ADR 0080 §2's project manager: one per repository, started as
+`/loop /backlog-herdr:project-manager <owner/name>` from that repository's head row in the
+[Projects](#projects) menu, in a pinned tab in its clone folder. Each tick it reads the
+repository's goals and plans through the `backlog` MCP server and its arc42 chapters 1, 2 and 10,
+then:
+
+| Step | Through |
+| --- | --- |
+| Stops at once while Backlog's kill switch is on; queues nothing while the queue or the repository is paused | `list_session_requests` (`killSwitch`, `paused`, `pausedRepositories`) |
+| Queues the first ready prompt entry of the repository, in rank order, that no open request holds and whose dependencies are all done; the orchestrator starts it | `list_entries`, `read_item` for a dependency elsewhere, `start_session` |
+| Answers a waiting question of one of its sessions that the entry, its plan and the chapters settle; Backlog hands the answer to the session (local ADR 0041 §3) | `list_needs_you`, `answer_question` |
+| Passes a question that crosses projects — the budget, a cap, capacity, a paused repository, another repository Backlog knows — up to the orchestrator as one file in its inbox, in the shape above; next tick it answers the session with the orchestrator's answer, or notifies the person with its reason, and removes the file | `orchestrator-inbox/<id>.json`, `answer_question`, `notify` |
+| Leaves every gate (Personal Validation, approving, merging) and anything else it cannot settle to the person, on the bell (`backlog-notify`) where it already waits | — |
+
+`assets/pm-logic.mjs` decides — the next entry and each question's route — and
+`tests/project-manager.test.mjs` holds the routing; `assets/pm-call.mjs` runs each step and keeps,
+per repository, the questions it has routed on in
+`~/.config/herdr-app/backlog/project-manager/`, so none is weighed twice. It changes no file in a
+repository and never merges.
+
+It calls Backlog through the orchestrator's `manager-call.mjs` under the **Manager** grant. That
+grant's scopes do not reach `list_needs_you`, `answer_question`, `start_session` (`herdr:mods`) or
+`list_sessions` (`runs:write`); the app admits those four to a token of the Manager grant it made
+itself, still holding `sessions:dispatch` (`McpManagerAccess`) — never a person-made or delegated
+grant, a static or a tokenless caller — and answers only an open question a Claude session asked
+about itself through it, never a gate. ADR 0080 §2's grant of its own, bound to
+one repository, is not built: the skill keeps to its repository itself.
+
+## execute-plan
+
+`skills/execute-plan` is `backlog-desktop`'s `execute-plan` for herdr, started by the person as
+`/backlog-herdr:execute-plan +<tag> [branch|stacked]` in the plan's herdr tab. Each prompt entry runs
+as a **child** of that tab's terminal, so the plan session owns its entry sessions:
+
+| | herdr |
+| --- | --- |
+| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --session-id <new id> --permission-mode acceptEdits <brief>` |
+| Tab | labels `herdr.space` (the plan tab's own) and `herdr.tab` (a new one), so the child shows as its own tab under the plan; `backlog.entry` and `claude.session` say which entry and conversation |
+| Wait | `hc wait --children any`, which answers on a child's news — a turn ended, it blocked, failed or exited — instead of polling; herdr also types a note into the plan session when a child blocks, fails or exits |
+| Read, steer | `hc read`, `hc send` (never `--force`: a blocked child waits on the person) |
+| Stop | no `--outlive-parent`: ending the plan session ends every child still running |
+
+The brief, the landing modes and the handoff are `backlog-tools/resources/execute-plan/assets/`'s,
+byte for byte, held by `tests/shared-copies.test.mjs`; `tests/plan-children.test.mjs` drives the
+child start against hc's recorded answers.
 
 ## Install
 
@@ -28,16 +200,17 @@ Not in Claude Desktop: there, install `backlog-desktop`.
 
 ## Pinned mods and layouts
 
-`mods.lock.json` lists every herdr mod and layout the Backlog IDE window uses, each pinned so an
-upstream change never lands unseen. herdr has no mod installer: the person's `install-herdr.ps1`
-reads this file, copies each entry into `~/.config/herdr-app`, replacing only what the file
-names, and runs `herdr-app check` on every mod. Adding or moving a pin is a change to this file.
+`mods.lock.json` lists every herdr mod and layout the Backlog IDE window uses, and the files beside
+them, each pinned so an upstream change never lands unseen. herdr has no mod installer: the
+person's `install-herdr.ps1` reads this file, copies each entry into `~/.config/herdr-app`,
+replacing only what the file names, and runs `herdr-app check` on every mod. Adding or moving a
+pin is a change to this file.
 
-The file is a JSON list, empty until the first mod lands. Each entry:
+The file is a JSON list. Each entry:
 
 | Field | Holds |
 | --- | --- |
-| `kind` | `mod` (a folder, installed as `mods/<name>/`) or `layout` (a `.json` file, installed as `layouts/<name>.json`) |
+| `kind` | `mod` (a folder, installed as `mods/<name>/`), `layout` (a `.json` file, installed as `layouts/<name>.json`) or `file` (one file, installed as `bin/<name>`) |
 | `name` | the folder or file name it is installed under — a plain name, unique per kind |
 | `source` | `github:<owner>/<repo>` for a gallery mod, or `local:<path>` for one of ours, relative to this folder |
 | `path` | `github` only: the mod's folder or the layout's file inside that repository |
@@ -47,8 +220,408 @@ The file is a JSON list, empty until the first mod lands. Each entry:
 [
   { "kind": "mod", "name": "git-diff", "source": "github:<owner>/<repo>", "path": "mods/git-diff", "commit": "<40-character sha>" },
   { "kind": "mod", "name": "backlog-queue", "source": "local:mods/backlog-queue" },
-  { "kind": "layout", "name": "backlog", "source": "local:layouts/backlog.json" }
+  { "kind": "layout", "name": "backlog", "source": "local:layouts/backlog.json" },
+  { "kind": "file", "name": "start-claude.ps1", "source": "local:scripts/start-claude.ps1" }
 ]
 ```
 
 A layout's mods are entries of their own.
+
+A gallery mod that fails on Windows is copied here at its pinned commit under a `backlog-*` name,
+fixed, and pinned as `local:`; its folder keeps the original `LICENSE` (and `NOTICE`, for an
+Apache-2.0 project) and says in `CHANGES.md` where it came from and what changed.
+[`docs/rehearsal.md`](docs/rehearsal.md) records how each pinned gallery mod behaves on Windows.
+
+| Copy | Derived from | Why |
+| --- | --- | --- |
+| `mods/backlog-usage` | Power Tools `agent-usage` at `a611f0b` | Windows paths put every project in "Other folders" and left each worktree a project of its own |
+| `mods/backlog-chat` | Herdr Zoo `claude-chat` at `b5f79d4` | Backlog's header and question card ([The chat](#the-chat)); it worked on Windows as it was |
+| `mods/backlog-changes` | Power Tools `git-diff` at `a611f0b` | The selected session's diff, and notes on its lines a session reads from Backlog ([The Changes tab](#the-changes-tab)) |
+| `mods/backlog-artifacts` | Power Tools `file-editor` at `a611f0b`, its HTML preview alone | The Artifacts tab ([Artifacts](#artifacts)); its `html-preview.py` found no Chrome on Windows, which keeps it off `PATH` |
+
+## The Changes tab
+
+`backlog-changes` is the first tab of the tool panes: Power Tools Git Diff, following the menu's
+selected session (`backlog.selectedSession`) instead of the focused pane. It reads the session's
+folder from its pane, else its terminal row, runs git at that folder's top level, and names the
+repository from its `origin`; nothing selected leaves it empty. Commits, stage and revert are
+upstream's.
+
+A click on a line of the working tree's diff opens a note editor: the line, the side when a split
+row has two, and the note. **Save note** posts it to the listener's `POST /change-notes` under the
+Herdr mods grant, which keeps it as a Backlog note on that file and line — `chapterPath` the
+file's repository path, the line its index, the quoted line in its body — at the repository's
+remark branch. The notes saved in this window list under the diff, per session; **Send to
+session** types one line into the session's terminal (`hc send`) naming the file, the line and
+the note id and saying to read it with `list_annotations` and close it with `resolve_annotation`.
+The note's words travel through Backlog, never the terminal or a clipboard.
+
+| `/change-notes` answers | When |
+| --- | --- |
+| `201` and the saved note | it was kept |
+| `400` | no JSON, no line, a path outside the repository, an empty or over-long note, a side not `new` or `old` |
+| `404` / `409` | a repository Backlog does not know / an archived one |
+| `413` | a body over 64 KB |
+
+The model is `changes.js`, held by `changes.test.mjs`; `CHANGES.md` lists what differs from
+upstream.
+
+## The chat
+
+`backlog-chat` is the Session area's Chat view: Herdr Zoo's `claude-chat` with the design's Chat
+artboard on top. It shows the session picked in the menu (`backlog.selected`) until focus moves to
+another tab, then the focused tab's Claude, as the original does.
+
+| Part | Shows | From |
+| --- | --- | --- |
+| Header | the session's title with its prefix (`RESEARCH`, `PLAN`, …) in the accent colour, then `Claude Code · <space> · <state>` | Backlog's `list_sessions`, else herdr's title; herdr's terminal state, `needs you` while a question waits |
+| Chat / Terminal | the switch between the chat and the tab's terminals | the layout's `views` stack, unchanged |
+| Question for you | the first open question Backlog holds for the session, with its choices and, when it takes them, words | `list_needs_you`, subject `sessions/session/<transcript id>` |
+
+The card answers through `answer_question`, as the bell's card does, so Backlog hands the answer
+to the session's waiting hook (local ADR 0041) and a question answered on the phone or in the
+Backlog app drops off the card on the next read. The chat reads Backlog about every 5 seconds while it
+shows, and not at all while the bell's `backlog.needsYou` lists nothing for the session.
+`mods/backlog-chat/CHANGES.md` lists every change to the original.
+
+## The session sidebar
+
+`backlog-session` stands beside the chat, the design's SessionSidebar artboard: what the session
+shown in the chat is working on, as Claude Desktop shows it beside a session. It follows the
+session picked in the menu (`backlog.selectedSession`), else the focused tab's agent.
+
+| Section | Shows | From |
+| --- | --- | --- |
+| Backlog entry | the entry's title, its type (the metadata line's first token: `prompt`, `task`, …) and its status | the entry the transcript names — its `link_session` call, else a pasted `entry \`<id>\`` marker — read through `read_item` under the Herdr mods grant |
+| Environment | the branch, the worktree the session started in, and its pull request | herdr's pane, else the transcript's `gitBranch` and first `cwd`; the pull request its `link_change` or `gh pr create` named, else one the entry's text links |
+| Tasks | the task list, done, now and to do | the transcript's `update_plan` (the Code tab's plan), `TodoWrite` and `TaskCreate`/`TaskUpdate` calls |
+| Context | how full the context is | the last main-thread reply's tokens over a 200k window — 1M for a `[1m]` model or a context already past 200k; props `{ "contextWindow" }` moves the 200k |
+| Outputs | the artifacts the session published, each a link | the transcript's `Artifact` publishes and the url each answered |
+
+The session is the terminal's `claude.session` label, else the Claude found in its process tree
+(`~/.claude/sessions/<pid>.json`), looked up again each minute so a `/clear` moves it to the new
+transcript. Its transcript under `~/.claude/projects/` is read every 2 seconds while the window
+shows, a new part at a time; the entry is read again every 30 seconds. `mods/backlog-session/session.js`
+folds the transcript, held by `session.test.mjs`. A dev container's Claude is not followed.
+
+## The Devbook tab
+
+`backlog-devbook` is the Devbook tab of the tool panes, the design's Devbook artboard: the devbook
+of the repository the followed session works in — the session picked in the menu
+(`backlog.selectedSession`), else the focused agent; the repository is its folder's GitHub
+`origin`. Everything comes from the Backlog app under the Herdr mods grant, never the disk, so the
+tab shows what the app's Devbook panels show.
+
+| Part | Shows | Through |
+| --- | --- | --- |
+| Search | filters the tree to the chapters whose name or path holds every word | — |
+| Tree | each devbook folder, its subfolders and chapters, each chapter with its open notes | `list_knowledge_chapters`, read again every 30 seconds and after a note is posted |
+| Chapter | the chosen chapter as Markdown, selectable | `read_knowledge_chapter` into `TextView.markdown` |
+| Note box | opens on a selection; Post note sends the selected words quoted, then the note, to the section the selection starts in | `devbook_post_note`, kind `comment` |
+
+A posted note is a default-branch Devbook note, so `handle-remarks` finds it with
+`devbook_list_notes` and answers it there. The Instructions folder, whose root is the whole clone,
+is not listed, and an archived repository takes no note. `mods/backlog-devbook/devbook.js` holds the tree, the section and the note body,
+held by `devbook.test.mjs`.
+
+## Artifacts
+
+`backlog-artifacts` is the tool panes' Artifacts tab, the design's Artifacts artboard: the artifacts
+the session published, each a claude.ai artifact link with its title and type, and a preview of the
+one picked. herdr shows no web page, so the preview is what Power Tools File Editor's HTML preview
+gives a mod instead. It follows the session picked in the menu (`backlog.selectedSession`), else
+the focused tab's agent, and reads its transcript as `backlog-session` does.
+
+| Artifact | Found in the transcript as | Preview |
+| --- | --- | --- |
+| A page published from a local HTML file | an `Artifact` publish with a `.html` `file_path` | a still picture of its first viewport, taken with the desktop's headless Chrome by `html-preview.py` (Python 3.9+, Chrome, Chromium, Brave or Edge); Refresh takes it again |
+| An artifact made from a type | an `Artifact` publish with `type_url`, its type named by the session's quickstart | none: Open in browser |
+| A Claude Doc | a publish from the Docs type, or a Claude Docs connector result naming the doc's `frame` | its Markdown, once the session exported it with `format: "markdown"` |
+
+Open in browser opens the claude.ai page of every artifact. The last one published comes first.
+A still lives in its own folder under the app's `data/backlog-artifacts/` until the tab leaves the
+session or the conversation; the next start removes any an earlier run left. One still is taken at
+a time. `mods/backlog-artifacts/artifacts.js` folds the transcript, held by `artifacts.test.mjs`;
+`CHANGES.md` says what was taken from File Editor.
+
+## The Delivery tab
+
+`backlog-delivery` is the Delivery tab of the tool panes, the design's Delivery artboard: the
+delivery run of the session picked in the menu (`backlog.selectedSession`), else of the focused
+tab's agent, as Backlog's delivery surface records it.
+
+| Shows | From |
+| --- | --- |
+| The run's flow and title, its kind, repository and status | `list_runs` for the terminal's worktree (`git rev-parse --show-toplevel` of its folder, a drive path spelled with backslashes as the surface files it) under the Herdr mods grant: the newest run naming the terminal's `claude.session`, else the newest still open, else the newest |
+| Its stages in order: done (done or skipped), waiting (under way or blocked) and to do, each with how it went | `get_run`, read again every 3 seconds while the window shows, so a stage that moves redraws the tab; the run list is read again every 15 seconds |
+| A highlighted card while Personal Validation waits on the person; its **Validate** focuses the session's terminal | its stage under way or blocked, or a pending decision recorded, with no approval or rejection yet and the run not done or cancelled |
+
+`mods/backlog-delivery/delivery.js` picks the run and reads its stages, held by `delivery.test.mjs`.
+
+## Claude after a reboot
+
+herdr-core brings a kept terminal (`hc run --keep`, `hc keep`; every `tab.new` terminal is kept)
+back after a reboot, a crash or `hc server stop` with the resume command its program announced
+through OSC 7577, or as a shell when it announced none. Claude Code announces none, so start it
+through `scripts/start-claude.ps1`, which `install-herdr.ps1` copies to
+`~/.config/herdr-app/bin/`:
+
+```
+hc run --keep --bg pwsh -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\herdr-app\bin\start-claude.ps1 --permission-mode acceptEdits "<task>"
+```
+
+| The launcher | So that |
+| --- | --- |
+| Starts Claude with `--session-id <new GUID>`, unless the arguments already name or continue a conversation | the conversation has a name to come back to |
+| Announces, before it starts Claude, a resume command that reruns itself in the same folder with `--resume <that id>` and the arguments it was given, minus the prompt | the terminal comes back running Claude on the same conversation, without being handed its first task again; `--continue` would take the folder's most recent conversation, another session's when two share a folder |
+| Drops `--fork-session` from the resume command | a restore does not fork again |
+| Waits for Claude, then withdraws the announcement when Claude ends on its own, a crash included | a session that ended comes back as a shell |
+| Announces nothing outside a herdr-core terminal, or for `--print`, `--no-session-persistence` or `-w`/`--worktree` | it starts Claude and nothing else |
+
+Telling the prompt from an option's value takes a list of Claude's value-less options: an option
+that takes several values keeps only its first in the resume command, and a prompt after a
+value-less option the list lacks is kept as its value.
+
+The report is the one `crates/herdr-core/src/resume/protocol.rs` reads (herdr-core 0.1.23): the
+launcher's own pid, the time, the base64 argv and folder, and a SHA-256 over them and the
+terminal's `OSC7577_TOKEN`. `docs/rehearsal.md` records the run that proved it.
+
+## The Backlog layout
+
+`layouts/backlog.json` is the whole window: the top bar above, then left to right the menu, the
+running session, its session sidebar, the tool panes and the Queue. `layout.switch {"name":"backlog"}` shows it;
+`ctrl-shift-l` cycles back.
+
+| Area | Node id | Shows | Mod |
+| --- | --- | --- | --- |
+| Top bar | `topbar` | the Backlog mark, Claude's weekly limit, today's token budget, the notifications button and Stop all agents | `backlog-topbar` |
+| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `workspace-chrome` (footer) |
+| Session | `session` | the selected or focused agent's chat, or the tab's terminals | `backlog-chat` over a `views` stack |
+| Session details | `session-sidebar` | that session's entry, branch, pull request, tasks, context and artifacts | `backlog-session` |
+| Tool panes | `tools` | a `tool-tabs` stack, a tab each: Changes, the selected session's diff; Devbook, the followed session's repository devbook; Artifacts, what the session published; Delivery, the session's delivery run | `backlog-changes`; `backlog-devbook`; `backlog-artifacts`; `backlog-delivery` |
+| Queue | `queue` | Backlog's queue across every session and repository, and the Dispatch switch | `backlog-queue` |
+
+Each area column has a `backlog-area` header and a hidden 36 px sibling `<id>-rail`. Collapse
+toggles both (`layout.toggle`); the session and tool columns are weights, so they take the width.
+Full screen hides every other area and rail (`layout.hide`) and shows them again on the way out
+(`layout.show`); the session's full screen also zooms the focused pane of a split tab
+(`pane.zoom`); a fixed-width area (Menu, Queue) is given a weight while full screen
+(`layout.resize`) and its width back after. The Queue starts open, unlike the design, so its mod
+starts polling at once and keeps the rail's count current once collapsed.
+
+The tool panes' header draws the `tool-tabs` tabs itself (`backlog-area` with `props.stack`, one tab
+per child `title`, `layout.select` on click): herdr-app 0.1.20 takes a stack's `header` only as an
+object naming a mod, and refuses the whole layout on the `"tabs"` shorthand. `tests/layout.test.mjs`
+holds every `header` in the layout to the fields that version accepts.
+
+`props.scope` on a header says what the area covers (`mods/backlog-area/scope.js`). The Session and
+Session details headers are `"session"`: both carry the same accent underline and name the session they
+show, the menu's pick or else the focused tab's agent, so the details read as that session's. The
+Queue's is `"all"`: an "All sessions" chip, since it lists requests and answers for every session
+in every repository, whichever session is open.
+
+`backlog-queue` reads `list_session_requests` and `list_deliveries` under the Herdr mods grant
+every 5 seconds while the window is visible, and redraws only when they changed: the listener has
+no change feed a mod may reach. It lists the requests still on their way to a session
+(`requested`, `claimed`, `started`) by their entry's title, with the dispatcher holding each claim,
+and the answers not yet delivered with the session each goes to, named from `list_sessions`. Its
+Dispatch switch pauses and resumes the orchestrator's dispatching through `set_dispatch_paused`;
+while paused it lists the repositories the pause holds back, each with Resume. Backlog pauses the
+queue as a whole, so Resume resumes every repository.
+
+Apart from that switch, a repository Backlog paused after three failed sessions in a row (local
+ADR 0080 §5) is listed under *Paused after failures* with its own Resume, through
+`resume_repository`, and its waiting requests read as held; while the kill switch is on (§6) a
+banner says every agent is stopped. Both come in the `list_session_requests` answer
+(`pausedRepositories`, `killSwitch`).
+
+## The Backlog theme
+
+`theme/backlog-theme.js` is the one module every Backlog mod imports for its look: Backlog's dark
+design tokens from the `:root` block of `src/Core/Backlog.UI.Components/wwwroot/components.css` —
+the colours, the Inter, Poppins and Fira Code families, type sizes, weights, spacing, radii and
+border widths, in px at 16px to the rem — the state colours the design draws for working, needs
+you, done and idle, herdr's theme colour names, `palette` (below), and four helpers that style an
+element a mod built and return it: `row`, `badge`, `sectionHeader` and `button`.
+
+```js
+import { row, badge, sectionHeader, state } from "./backlog-theme.js";
+
+sectionHeader(h_flex(), "2 · agents");
+row(h_flex().id("agent-x"), { selected }).child(...).child(badge(div(), { tone: "needsYou" }).child("1"));
+```
+
+| State | Colour | Stylesheet token |
+| --- | --- | --- |
+| working | `#7FD1C1` | `--color-band-2` |
+| needs you (herdr's `blocked`) | `#F0A868` | `--color-band-4` |
+| done | `#72C086` | `--color-success-text` |
+| idle | `#8595AD` | `--color-band-5` |
+
+The module is generated: `node plugins/backlog-herdr/theme/generate.mjs` rewrites it from the
+stylesheet, appending the hand-written `theme/helpers.js`, copies it byte for byte into every
+`local:` mod's folder `mods.lock.json` lists — a herdr mod imports only from its own folder, so each
+imports `./backlog-theme.js` and the copy travels with the mod — and sets the root of
+`layouts/backlog.json` from the same values — `theme` (herdr's dark `graphite`, for its ANSI
+colours), `colors` (every herdr colour name the mods draw with), `font` Fira Code and `ui_font`
+Inter. `--check` exits 1 when the module, a mod's copy or the layout is stale. Edit the
+stylesheet or `helpers.js`, never the module or a copy. `tests/theme.test.mjs` reads the
+stylesheet on its own and holds every token the module exports to the property its `SOURCE`
+names, and the module and layout to what the generator writes; `tests/shared-copies.test.mjs`
+fails on any mod's copy that drifted from `theme/backlog-theme.js`.
+
+Every mod draws from it, Backlog's own and the four vendored ones alike, so each matches its
+artboard in the design. A mod reads its colours as `palette(theme())`: herdr's theme names with
+Backlog's value for each, whatever theme the person picked in herdr (a theme pick overrides the
+layout's `colors`), plus the design's tints herdr has no name for — `strong`, `light`,
+`warning`, `error`, `errorText`, `success`, `successText` and `info`. Words are in Inter, titles
+in Poppins, code and figures in Fira Code. `tests/theme.test.mjs` fails on a local mod whose
+`main.js` does not import the module or that reads `theme()` outside `palette()`. Each vendored
+mod's `CHANGES.md` says what the restyle changed against its original. `mods.lock.json` pins no
+gallery mod; the layout's `pane` and `workspace-chrome` are herdr's own built-ins, drawn in the
+layout's `colors`.
+
+[`docs/backlog-layout.png`](docs/backlog-layout.png) is a `herdr-app shot` of the whole layout,
+taken on herdr-app 0.1.20 from a sandbox home with no Backlog app running.
+
+## The top bar
+
+`backlog-topbar` is the design's TopBar, 48 px above every area. Left to right: the Backlog mark,
+as wide as the menu under it; Claude's weekly limit and today's token budget; on the right the
+notifications button and Stop all agents.
+
+The weekly meter runs Agent Usage's limits step — `collect.mjs --limits` in the installed
+`backlog-usage`, the same light poll its glance makes — every minute while the window is visible,
+and takes the reading the Agent Usage dialog publishes in `backlog-usage.limits` when that one is
+newer. It reads *—* until Claude Code's statusline has written a reading. A click opens the Agent
+Usage dialog.
+
+The budget meter and Stop all agents read `get_agent_limits` every 30 seconds while the window is
+visible (local ADR 0080 §4, §6). The meter is today's uncached spend — the figure
+`list_run_usage` reports — over the daily budget set in Backlog's Settings, *Agent limits*; it
+reads *—* while no budget is set, and turns blocked once the budget is reached. Stop all agents
+sets the kill switch through `set_kill_switch`: the orchestrator and every project manager stop
+at their next check-in, and running sessions finish their turn. While it is on the button reads
+Release agents and clears it.
+
+The notifications button is the needs-you bell below: it shows the count `backlog.needsYou` holds,
+and a click opens `backlog-notify`'s answer card on the first waiting question, Next stepping to
+the others. The top bar runs that bell's poll itself, from byte copies of `backlog-notify`'s
+`needs-you.js` and `backlog-queue`'s `backlog.js` (`tests/shared-copies.test.mjs` holds them), so
+`backlog-notify` serves only as the card in this layout; its `{ "role": "bell" }` stays for a
+layout without the top bar.
+
+## Needs you
+
+The bell — the top bar's notifications button, or `backlog-notify` with props `{ "role": "bell" }`
+— reads `list_needs_you` every 5 seconds: every question
+Backlog holds open for the person — a Claude session's through the question relay (local ADR
+0041), a delivery run's gate, a long-running agent's `ask`. It raises a herdr notification through
+`notify()` for each new one and shows the count on the bell. herdr's toast runs one action when
+clicked: the click is Open, which opens the answer card (`mod.open backlog-notify`); Later is
+letting the toast go, the question staying on the bell. The card answers through
+`answer_question`, as this desktop, so the phone app and the Backlog app see the same question
+answered; its Later closes it and leaves the question open.
+
+The bell publishes what waits in herdr's shared state, for the menu mods' badges:
+
+```js
+shared("backlog.needsYou") // { count, sessions: [transcript id], questions: [{ id, title, session, askedAt }], error }
+```
+
+`sessions` holds each Claude session with an open question once, by the transcript id its
+`link_session` carries and the orchestrator labels its terminal with (`claude.session=<id>`);
+`error` is true while Backlog cannot be read, so a menu keeps its badges rather than clearing
+them.
+
+## The menu column
+
+The menu column is three mods stacked, each installed, updated and restyled on its own: Shaping,
+Agents and Projects. They replace herdr's shipped sidebar (its `spaces` and `agents` lists) and
+share only the session selected in the menu, as herdr shared state `backlog.selectedSession`
+(`{ terminal, tab, from }`); every key they share starts `backlog.`.
+
+### Shaping
+
+`backlog-shaping` is part 1, at the top: one row per session a person marked as shaping work by
+starting its name with `ARTIFACT`, `DESIGN`, `RESEARCH`, `PLAN` or `+PLAN` (a colon, dash or space
+after it), and one per final-check run, which reads `CHECK`. The name is the first of the pane's
+name, the tab's name and the terminal's title that carries a prefix, Claude's spinner left off; a
+final-check run is also known by its argv naming the skill.
+
+| Row | From |
+| --- | --- |
+| Prefix, title | the name, split at the prefix |
+| Dot | herdr's state: needs you (`blocked`, or a question in `backlog.needsYou` for its `claude.session`), working, idle, done |
+| Badge | needs you; the header counts those rows |
+| Order | needs you, working, idle, done; within a state the tab's latest change first |
+
+A click focuses the session (`agent.focus`) and writes it to `backlog.selectedSession`. Long-running
+agents (`backlog.agent`) belong to Agents, and the sessions a plan starts (children of its terminal,
+labelled `backlog.entry`) to Projects, under their project; the `+PLAN` session itself stays here.
+The model is `shaping.js`, held by `shaping.test.mjs`.
+
+### Agents
+
+`backlog-agents` is part 2: one row per long-running agent, each a pinned herdr tab.
+
+| Row | Runs | Tick |
+| --- | --- | --- |
+| Orchestrator | `/loop /backlog-herdr:orchestrator` | 30 min |
+| tend-brain | `/loop /backlog-tools:tend-brain` | 30 min |
+| Goal tracker | `/loop /backlog-tools:track-goals` | 30 min |
+| Assistant | Claude, no loop | — |
+
+A row reads herdr's live data, never Backlog itself: its dot is the agent's herdr state, a
+needs-you badge shows while it is `blocked` on the person or `backlog.needsYou` lists its session
+(the header counts them), and the tick column
+says `now` while it works, else how long ago its last tick started and when the next is due — the
+last working start herdr reported, kept by the mod across window restarts, plus the skill's
+fallback pace (the `/loop` interval is not visible to herdr). A click opens the agent's tab
+(`agent.focus`) and selects it in the menu.
+
+An agent is the live terminal labelled `backlog.agent=<key>`. A row without one offers **Start**:
+`tab.new` named for the agent, focused, in the agent's folder or else the focused space's, running
+Claude through `bin/start-claude.ps1` in `acceptEdits` with `/loop <skill>` as its first message,
+so a reboot brings it back on the same conversation, which it names up front (`--session-id`). The
+mod then labels that tab's terminal `backlog.agent=<key>` and `claude.session=<id>`, and pins it
+(`terminal.pin`) once its agent reports. The palette's **Open the orchestrator** and its siblings
+(`backlog-agents.open-<key>`) do what a click does.
+
+Props: `{ "agents": { "<key>": { "folder", "pace", "skill" } }, "launcher" }` — tend-brain wants
+`folder` set to the Brain folder; `pace` (minutes) matches a `/loop` given an interval.
+
+### Projects
+
+`backlog-projects` is part 3, below Agents: one folding group per repository, each headed by its
+project-manager row, then the sessions working there, ordered as Shaping orders them: needs you,
+working, idle, done.
+
+The head row is the repository's [project manager](#the-project-manager): the live terminal
+labelled `backlog.agent=project-manager`, its group found from its folder. It shows the agent's
+herdr state and the needs-you badge, and a click opens its tab. With none running — or only one
+whose agent stopped, a tab left at its shell that reports no status — the row offers
+**Start**: `tab.new` named `PM <name>` in the clone folder (git's common dir), running Claude
+through `bin/start-claude.ps1` in `acceptEdits` on a conversation named up front, with
+`/loop /backlog-herdr:project-manager <owner/name>` (its `origin`) as its first message; the mod
+labels the terminal `backlog.agent=project-manager`, `backlog.repository=<owner/name>` and
+`claude.session=<id>`, and pins it once its agent reports. A project manager is not listed in
+Agents, and a group with only a project manager still shows.
+
+| Row | Is | Shows |
+| --- | --- | --- |
+| Repository | every session whose folder is in a clone or one of its worktrees, named by the clone's folder (two clones with one folder name share a group) | its name and how many live sessions; folded, a needs-you badge |
+| Session | a live terminal that reports an agent status or carries `claude.session`, not a long-running agent (`backlog.agent`) | its herdr state, its tab's name, the provider, the needs-you badge |
+| Plan | the terminal execute-plan starts its entry sessions under (their `parent`, labelled `backlog.entry`), or one whose tab execute-plan titled `<tag>:execute-plan` or whose launch argv runs `execute-plan +<tag>` | its most urgent session's state, `done / total`, and a bar marked as the plan-based task list marks it: done green, in a session yellow, ready teal |
+| Sub-session | one of the plan's entry sessions, live or finished | its state; a finished one dimmed |
+
+A row reads herdr's live data. Its repository is the one `git rev-parse --git-common-dir` names
+for its folder, read once per folder; until git answers, a worktree folder under
+`…/worktrees/<host>/<repo>/` or `<clone>/.claude/worktrees/` names it. A plan's bar counts its
+entries from `get_plan_items` under the Herdr mods grant every 30 seconds while the window is
+visible (archived entries left out) once the plan's tag is known; without it, or without Backlog,
+it counts the sub-sessions, a finished terminal as done. A click opens
+the session's tab (`agent.focus`, else `tab.select`) and selects it in the menu
+(`backlog.selectedSession`); the chevron folds a group or a plan, kept across window restarts.
+
+Props: `{ "build": "release" | "debug", "launcher" }`, `build` as `backlog-queue` takes it.
