@@ -30,8 +30,7 @@ and the device an answer carries ([History](#history)). The 2026-11-26 amendment
 delivery through the session-host port, is proposed by the `agent-factory` plan and
 not yet built. The 2026-12-07 amendment of §1 to §3 is proposed and built in the same
 pull request: the dialog always opens, the hook no longer holds it, and every answer
-from Backlog comes back as a delivery. The Claude Desktop adapter ends an open dialog;
-the herdr adapter does not yet.
+from Backlog comes back as a delivery.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
 means the local one. It amends ADR 0039's MCP tools and ADR 0038's wait route and
@@ -296,9 +295,6 @@ Negative, and accepted:
 - **The host may ask before an interrupt.** It may ask the person to approve
   interrupting a session the dispatcher did not start. The answer then waits for that
   approval, or until the person answers in the session.
-- **The herdr adapter cannot end a dialog yet.** Its deliver refuses to type into a
-  terminal held by a dialog, so a dialog's answer from Backlog is released and offered
-  again until the person answers in the tab. Before 2026-12-07 the hook carried it.
 - **A CLI session outside any host gets no answer from Backlog.** Its questions are
   notified, but the answer waits until the person answers in the session.
 
