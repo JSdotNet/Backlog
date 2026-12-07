@@ -83,6 +83,10 @@ jobs:
       - name: Test the check
         run: node --test tools/devbook/check-metadata.test.mjs
 
+      # The test-evidence and publish-evidence recipe's map and manifest steps.
+      - name: Test the evidence recipe
+        run: node --test tools/devbook/evidence-run.test.mjs
+
   database:
     name: Build the devbook database
     runs-on: ubuntu-latest

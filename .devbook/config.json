@@ -90,7 +90,8 @@
     }
   },
   "policy": {
-    "qa.ceiling": "full"
+    "qa.ceiling": "full",
+    "testing.level": 1
   },
   "gates": [
     {
