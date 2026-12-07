@@ -1,10 +1,9 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Repositories.Adapters.GitHub;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Repositories.Adapters;
+namespace Backlog.Modules.Repositories.Adapters.Sync;
 
 /// <summary>The GitHub settings replication port's composition, for a head that
 /// composes the GitHub adapter. Repositories answers it because the registry and the

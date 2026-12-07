@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Replication;
@@ -166,7 +167,7 @@ public sealed partial class TaskFeedMerge(
     /// reason they are literals rather than one constant is the reason that
     /// handler gives: the Sync module may not reference the task domain, and this
     /// project seeing the service's implementation would be the reverse leak.</summary>
-    private const string CaptureType = "capture";
+    private const string CaptureType = TaskFeedKinds.Capture;
 
     /// <summary>Where a task goes: Work's answer to the exchange.</summary>
     private readonly ITaskReplication _tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));

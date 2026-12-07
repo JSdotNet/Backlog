@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 
@@ -20,7 +21,7 @@ public static class IterationReplicaDocuments
 {
     /// <summary>The kind token the settings document carries. Persisted on every
     /// replica, so never to be renamed.</summary>
-    public const string SettingsType = "iteration-settings";
+    public const string SettingsType = TaskFeedKinds.IterationSettings;
 
     /// <summary>What the activity log, and any listing of the feed, calls it.</summary>
     public const string Title = "Iteration settings";
@@ -30,7 +31,7 @@ public static class IterationReplicaDocuments
     /// to be changed</b>, for the reason <see cref="MyDayReplicaDocuments.PreferencesId"/>
     /// gives: a build writing the settings under another id would fork them.
     /// </summary>
-    public static readonly Guid SettingsId = Guid.Parse("7c3e1f5a-9d2b-4a6e-b8f0-3e5d7a9c1b36");
+    public static readonly Guid SettingsId = TaskFeedKinds.IterationSettingsId;
 
     private static readonly WholeDocumentKind Kind = new(SettingsType, Title);
 

@@ -4,6 +4,7 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel.Changes;
@@ -50,7 +51,7 @@ public sealed class TaskSyncSession
     /// <summary>The kind token a capture document carries. The same literal
     /// <see cref="TaskFeedMerge"/> reads and the service writes, duplicated
     /// for the reason given there.</summary>
-    private const string CaptureType = "capture";
+    private const string CaptureType = TaskFeedKinds.Capture;
 
     private readonly TaskSyncClient _client;
     private readonly TaskFeedMerge _merge;

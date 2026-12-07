@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -16,7 +17,7 @@ namespace Backlog.Modules.Sync.Adapters;
 public static class RetiredReplicaDocuments
 {
     /// <summary>The kind token a retired sprint series document carries.</summary>
-    public const string SprintSeriesType = "sprint-series";
+    public const string SprintSeriesType = TaskFeedKinds.SprintSeries;
 
     /// <summary>Whether a document is one of the retired kinds. Ordinal, as every token on
     /// the feed is compared.</summary>

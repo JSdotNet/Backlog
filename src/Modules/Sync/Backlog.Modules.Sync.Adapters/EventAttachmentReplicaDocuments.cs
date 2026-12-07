@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -22,7 +23,7 @@ namespace Backlog.Modules.Sync.Adapters;
 public static class EventAttachmentReplicaDocuments
 {
     /// <summary>The kind token an attachment request carries.</summary>
-    public const string RequestType = "event-attachment-request";
+    public const string RequestType = TaskFeedKinds.EventAttachmentRequest;
 
     /// <summary>What the activity log calls a request whose note had no title.</summary>
     public const string UntitledTitle = "Talk note";

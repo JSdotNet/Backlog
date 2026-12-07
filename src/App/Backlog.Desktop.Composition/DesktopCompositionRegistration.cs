@@ -47,6 +47,7 @@ using Backlog.Modules.Inbox.Adapters;
 using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Adapters;
+using Backlog.Modules.Repositories.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;

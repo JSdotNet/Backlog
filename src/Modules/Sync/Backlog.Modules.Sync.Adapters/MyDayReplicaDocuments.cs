@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
@@ -20,7 +21,7 @@ public static class MyDayReplicaDocuments
 {
     /// <summary>The kind token the preferences document carries. Persisted on every
     /// replica, so never to be renamed.</summary>
-    public const string PreferencesType = "my-day-preferences";
+    public const string PreferencesType = TaskFeedKinds.MyDayPreferences;
 
     /// <summary>What the activity log, and any listing of the feed, calls it.</summary>
     public const string Title = "My Day preferences";
@@ -31,7 +32,7 @@ public static class MyDayReplicaDocuments
     /// writing the preferences under another id would fork them: two documents on the
     /// replica, each device taking whichever it pulled last.
     /// </summary>
-    public static readonly Guid PreferencesId = Guid.Parse("4d7a9c2e-5b1f-4e3a-8c6d-2f0e1a3b5c01");
+    public static readonly Guid PreferencesId = TaskFeedKinds.MyDayPreferencesId;
 
     private static readonly WholeDocumentKind Kind = new(PreferencesType, Title);
 

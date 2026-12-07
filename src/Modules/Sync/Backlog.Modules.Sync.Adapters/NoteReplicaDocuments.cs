@@ -1,6 +1,7 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -20,7 +21,7 @@ namespace Backlog.Modules.Sync.Adapters;
 public static class NoteReplicaDocuments
 {
     /// <summary>The kind token a note document carries.</summary>
-    public const string NoteType = InboxEnumMap.NoteKind;
+    public const string NoteType = TaskFeedKinds.Note;
 
     /// <summary>Whether a document is a note's. Ordinal, as every token on the
     /// feed is compared.</summary>

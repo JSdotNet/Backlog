@@ -3,7 +3,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel.Replication;
 
-namespace Backlog.Modules.Repositories.Adapters.GitHub;
+namespace Backlog.Modules.Repositories.Adapters.Sync;
 
 /// <summary>
 /// The published <see cref="IGitHubSettingsReplication"/> port over the settings

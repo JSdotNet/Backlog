@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
@@ -20,14 +21,14 @@ namespace Backlog.Modules.Sync.Adapters;
 public static class StandUpContextReplicaDocuments
 {
     /// <summary>The kind token the stand-up context carries.</summary>
-    public const string ContextType = "stand-up-context";
+    public const string ContextType = TaskFeedKinds.StandUpContext;
 
     /// <summary>What the activity log, and any listing of the feed, calls it.</summary>
     public const string Title = "Stand-up context";
 
     /// <summary>The document's id — the same literal on every device, chosen once and never
     /// to be changed, for the reason <see cref="MyDayReplicaDocuments.PreferencesId"/> gives.</summary>
-    public static readonly Guid ContextId = Guid.Parse("8b3f2d61-7c4e-4a95-b0d8-5e1c9a7f3b02");
+    public static readonly Guid ContextId = TaskFeedKinds.StandUpContextId;
 
     /// <summary>Whether a document is the stand-up context. Ordinal, as every token on the feed is compared.</summary>
     public static bool Is(TaskChange change)
@@ -58,7 +59,7 @@ public static class StandUpContextReplicaDocuments
 public static class ImpedimentEditReplicaDocuments
 {
     /// <summary>The kind token an impediment edit carries.</summary>
-    public const string EditType = "impediment-edit";
+    public const string EditType = TaskFeedKinds.ImpedimentEdit;
 
     /// <summary>What the activity log calls an edit whose title this build could not read.</summary>
     public const string UntitledTitle = "Impediment edit";

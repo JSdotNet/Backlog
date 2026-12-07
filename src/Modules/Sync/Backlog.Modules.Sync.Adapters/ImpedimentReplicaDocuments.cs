@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 
@@ -14,7 +15,7 @@ namespace Backlog.Modules.Sync.Adapters;
 public static class ImpedimentReplicaDocuments
 {
     /// <summary>The kind token an impediment document carries.</summary>
-    public const string ImpedimentType = "impediment";
+    public const string ImpedimentType = TaskFeedKinds.Impediment;
 
     /// <summary>What the activity log calls an impediment whose title this build could not read.</summary>
     public const string UntitledTitle = "Impediment";

@@ -1,4 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 
@@ -19,7 +20,7 @@ namespace Backlog.Modules.Sync.Adapters;
 public static class GoalReplicaDocuments
 {
     /// <summary>The kind token a goal document carries.</summary>
-    public const string GoalType = "goal";
+    public const string GoalType = TaskFeedKinds.Goal;
 
     /// <summary>What the activity log calls a goal whose title this build could not read.</summary>
     public const string UntitledTitle = "Goal";

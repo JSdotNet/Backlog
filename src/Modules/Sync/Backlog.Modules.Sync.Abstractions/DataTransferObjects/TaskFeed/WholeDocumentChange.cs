@@ -1,6 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 /// <summary>
 /// A whole document that is not a task, written as a task-shaped change on the task
@@ -10,10 +8,11 @@ namespace Backlog.Modules.Sync.Adapters;
 /// else. Never a tombstone — a cleared document is an empty one, sent like any other.
 /// <para>
 /// One shape for every such document, so the roadmap's two and the GitHub settings'
-/// two cannot drift apart in what they leave unset.
+/// two cannot drift apart in what they leave unset. Published (local ADR 0078) because
+/// the owner that maps a document and Sync that routes it both write it.
 /// </para>
 /// </summary>
-internal static class WholeDocumentChange
+public static class WholeDocumentChange
 {
     public static TaskChange Of(Guid id, string title, string type, string content, DateTimeOffset updatedAt) =>
         new(id, updatedAt, DeletedAt: null, new TaskPayload(
@@ -52,7 +51,7 @@ internal static class WholeDocumentChange
 /// </summary>
 /// <param name="Type">The kind token. Persisted on every replica, so never renamed.</param>
 /// <param name="Title">The title a document goes under where it carries none of its own.</param>
-internal sealed record WholeDocumentKind(string Type, string Title)
+public sealed record WholeDocumentKind(string Type, string Title)
 {
     /// <summary>Whether a document is of this kind. Ordinal, as every token on the feed is compared.</summary>
     public bool Is(TaskChange change)
@@ -61,9 +60,8 @@ internal sealed record WholeDocumentKind(string Type, string Title)
         return string.Equals(change.Task.Type, Type, StringComparison.Ordinal);
     }
 
-    /// <summary>The key one document's push mark is kept under in
-    /// <see cref="TaskSyncState.DocumentWatermarks"/>: prefixed by the kind token so it
-    /// never meets another kind's marks.</summary>
+    /// <summary>The key one document's push mark is kept under in the client's sync state:
+    /// prefixed by the kind token so it never meets another kind's marks.</summary>
     public string MarkOf(Guid id) => $"{Type}/{id:D}";
 
     /// <summary>The document as a task-shaped change under <paramref name="id"/>, titled by
@@ -72,8 +70,16 @@ internal sealed record WholeDocumentKind(string Type, string Title)
         WholeDocumentChange.Of(id, string.IsNullOrWhiteSpace(title) ? Title : title, Type, content, updatedAt);
 
     /// <summary>The title a pulled document carries, or empty.</summary>
-    public static string TitleOf(TaskChange change) => change.Task.Title ?? string.Empty;
+    public static string TitleOf(TaskChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return change.Task.Title ?? string.Empty;
+    }
 
     /// <summary>The text a pulled document carries verbatim, or empty.</summary>
-    public static string ContentOf(TaskChange change) => change.Task.ContentMd ?? string.Empty;
+    public static string ContentOf(TaskChange change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return change.Task.ContentMd ?? string.Empty;
+    }
 }

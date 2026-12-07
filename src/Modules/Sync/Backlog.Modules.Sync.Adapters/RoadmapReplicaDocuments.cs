@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -20,14 +21,14 @@ public static class RoadmapReplicaDocuments
     /// The plan document's kind token since Tasks and Roadmap Planning merged into Work
     /// (local ADR 0073 §10). Read and written — see <see cref="WrittenPlanType"/>.
     /// </summary>
-    public const string PlanType = "work-plan";
+    public const string PlanType = TaskFeedKinds.Plan;
 
     /// <summary>
     /// The kind token the plan document carried before the rename. Still read: the
     /// replica keeps the copy a device last pushed under it until the plan is next edited,
     /// because a push carrying the same stamp is refused.
     /// </summary>
-    public const string LegacyPlanType = "roadmap-plan";
+    public const string LegacyPlanType = TaskFeedKinds.LegacyPlan;
 
     /// <summary>
     /// The token a push writes, <see cref="PlanType"/>. The rename landed in two steps,
@@ -40,7 +41,7 @@ public static class RoadmapReplicaDocuments
     public const string WrittenPlanType = PlanType;
 
     /// <summary>The kind token the pace document carries.</summary>
-    public const string PaceType = "planning-pace";
+    public const string PaceType = TaskFeedKinds.PlanningPace;
 
     /// <summary>
     /// The plan document's id — the same literal on every device, chosen once and
@@ -49,11 +50,11 @@ public static class RoadmapReplicaDocuments
     /// replica, each device taking whichever it pulled last. The owner partition is
     /// what keeps two people's plans apart, not the id.
     /// </summary>
-    public static readonly Guid PlanId = Guid.Parse("7c1a0b52-3d4e-4f6a-9b8c-0d1e2f3a4b01");
+    public static readonly Guid PlanId = TaskFeedKinds.PlanId;
 
     /// <summary>The pace document's id, on the same terms as <see cref="PlanId"/>:
     /// never to be changed.</summary>
-    public static readonly Guid PaceId = Guid.Parse("7c1a0b52-3d4e-4f6a-9b8c-0d1e2f3a4b02");
+    public static readonly Guid PaceId = TaskFeedKinds.PaceId;
 
     /// <summary>Both documents, in the order a push sends them.</summary>
     public static IReadOnlyList<RoadmapReplicaDocument> All { get; } =
