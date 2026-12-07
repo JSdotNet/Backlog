@@ -1509,6 +1509,38 @@ public sealed partial class GitHubSettingsStore
     }
 
     /// <summary>
+    /// Sets where a repository's published evidence is read from: the ref, and the
+    /// folder inside it. Follows the house rule of no save button.
+    /// <para>
+    /// A shared write, like <see cref="SetPullRequestLabels"/>: the source is in the
+    /// registry row and travels with it. A null ref goes back to devbook's default; an
+    /// empty one turns the evidence source off. <see cref="EvidenceSourceSetting"/>
+    /// says what is refused, and a refused value saves nothing.
+    /// </para>
+    /// </summary>
+    /// <param name="alias">The repository's alias or its <c>owner/name</c>.</param>
+    public string? SetEvidenceSource(string alias, string? evidenceRef, string? prefix)
+    {
+        if (_registryState is RegistryState.Unreadable) return RegistryUnreadable;
+        if (Find(alias) is not { } target) return NotConfigured;
+        if (!EvidenceSourceSetting.TryCleanRef(evidenceRef, out var cleanedRef, out var refusal)) return refusal;
+        if (!EvidenceSourceSetting.TryCleanPrefix(prefix, out var cleanedPrefix, out refusal)) return refusal;
+
+        return Save(new GitHubSettings
+        {
+            Repositories =
+            [
+                .. Current.Repositories.Select(r => IsSame(r, target)
+                    ? r with { EvidenceRef = cleanedRef, EvidencePrefix = cleanedPrefix }
+                    : r)
+            ],
+            ApiEndpoint = Current.ApiEndpoint,
+            ShowRepositoryColours = Current.ShowRepositoryColours,
+            Accounts = [.. Current.Accounts]
+        });
+    }
+
+    /// <summary>
     /// Adds a review folder to a repository (local ADR 0077 §1), spelled as
     /// <see cref="ReviewFolderPath"/> saves it, or says why it is refused and saves
     /// nothing. Follows the house rule of no save button.
@@ -1823,6 +1855,8 @@ public sealed partial class GitHubSettingsStore
             Colour = r.Colour,
             Account = r.Account,
             DevbookBranch = r.DevbookBranch,
+            EvidenceRef = r.EvidenceRef,
+            EvidencePrefix = r.EvidencePrefix,
             PullRequestLabels = r.PullRequestLabels.Count == 0 ? null : [.. r.PullRequestLabels],
             ReviewFolders = r.ReviewFolders.Count == 0 ? null : [.. r.ReviewFolders],
             Archived = r.Archived ? true : null
@@ -2020,6 +2054,8 @@ public sealed partial class GitHubSettingsStore
             Colour = row.Colour,
             Account = row.Account,
             DevbookBranch = row.DevbookBranch,
+            EvidenceRef = row.EvidenceRef,
+            EvidencePrefix = row.EvidencePrefix,
             PullRequestLabels = row.PullRequestLabels is { Count: > 0 } labels ? [.. labels] : null,
             ReviewFolders = row.ReviewFolders is { Count: > 0 } folders ? [.. folders] : null,
             Archived = row.Archived ? true : null
@@ -2061,6 +2097,11 @@ public sealed partial class GitHubSettingsStore
                         // branch a repository's knowledge is read from is true of
                         // the repository, not of this machine.
                         DevbookBranch = identity.DevbookBranch,
+
+                        // Shared beside the branch: where a repository publishes
+                        // its evidence is true of the repository.
+                        EvidenceRef = identity.EvidenceRef,
+                        EvidencePrefix = identity.EvidencePrefix,
 
                         // Shared too: the registry row is where a repository's pull
                         // request label filter lives, so it travels with the row.
@@ -2300,6 +2341,8 @@ public sealed partial class GitHubSettingsStore
                 Colour = CleanColour(repository.Colour),
                 Account = GitHubAccount.NormalizeLogin(repository.Account),
                 DevbookBranch = CleanBranch(repository.DevbookBranch),
+                EvidenceRef = EvidenceSourceSetting.ReadRef(repository.EvidenceRef),
+                EvidencePrefix = EvidenceSourceSetting.ReadPrefix(repository.EvidencePrefix),
                 DevbookFolders = DevbookFolderSetting.Normalize(repository.DevbookFolders),
                 PullRequestLabels = CleanLabels(repository.PullRequestLabels),
                 ReviewFolders = CleanReviewFolders(repository.ReviewFolders)
@@ -2321,6 +2364,12 @@ public sealed partial class GitHubSettingsStore
             DevbookBranch = CleanBranch(repository.DevbookBranch) ?? existing.DevbookBranch,
             UseLocalDevbookFolder = repository.UseLocalDevbookFolder ?? existing.UseLocalDevbookFolder,
             DevbookFolders = DevbookFolderSetting.Normalize(existing.DevbookFolders),
+
+            // Carried for the same reason: the grammar has no evidence source in it,
+            // and a re-typed list would otherwise turn a source somebody switched off
+            // back on. Only SetEvidenceSource changes it.
+            EvidenceRef = existing.EvidenceRef,
+            EvidencePrefix = existing.EvidencePrefix,
 
             // Carried for the same reason: the grammar has no labels in it, and a
             // re-typed list would otherwise clear every repository's filter.
@@ -2372,6 +2421,8 @@ public sealed partial class GitHubSettingsStore
                 Colour = CleanColour(r.Colour),
                 Account = GitHubAccount.NormalizeLogin(r.Account),
                 DevbookBranch = CleanBranch(r.DevbookBranch),
+                EvidenceRef = EvidenceSourceSetting.ReadRef(r.EvidenceRef),
+                EvidencePrefix = EvidenceSourceSetting.ReadPrefix(r.EvidencePrefix),
                 DevbookFolders = DevbookFolderSetting.Normalize(r.DevbookFolders),
                 PullRequestLabels = CleanLabels(r.PullRequestLabels),
                 ReviewFolders = CleanReviewFolders(r.ReviewFolders)
@@ -2500,7 +2551,9 @@ public sealed partial class GitHubSettingsStore
         string? DevbookBranch = null,
         IReadOnlyList<string>? PullRequestLabels = null,
         bool Archived = false,
-        IReadOnlyList<string>? ReviewFolders = null)
+        IReadOnlyList<string>? ReviewFolders = null,
+        string? EvidenceRef = null,
+        string? EvidencePrefix = null)
     {
         public static RegistryRow? From(RegistryRepositoryDto dto) =>
             From(dto.Id, dto.Alias, CleanColour(dto.Colour), dto.Account, dto.DevbookBranch) is { } row
@@ -2508,7 +2561,9 @@ public sealed partial class GitHubSettingsStore
                 {
                     PullRequestLabels = CleanLabels(dto.PullRequestLabels),
                     Archived = dto.Archived is true,
-                    ReviewFolders = CleanReviewFolders(dto.ReviewFolders)
+                    ReviewFolders = CleanReviewFolders(dto.ReviewFolders),
+                    EvidenceRef = EvidenceSourceSetting.ReadRef(dto.EvidenceRef),
+                    EvidencePrefix = EvidenceSourceSetting.ReadPrefix(dto.EvidencePrefix)
                 }
                 : null;
 
@@ -2654,6 +2709,19 @@ public sealed partial class GitHubSettingsStore
         /// reads as the repository's own default branch.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? DevbookBranch { get; set; }
+
+        /// <summary>The ref this repository's evidence is read from. Omitted when
+        /// null — devbook's default — for the reason <see cref="Account"/> is; written
+        /// as an empty string when the source is turned off, which is a choice and so
+        /// has to survive the round trip. A build from before the setting drops it on
+        /// its next write, which local ADR 0021 accepts.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? EvidenceRef { get; set; }
+
+        /// <summary>The folder inside <see cref="EvidenceRef"/> the evidence is read
+        /// under. Omitted when null, the whole ref.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? EvidencePrefix { get; set; }
 
         /// <summary>The labels this repository's pull requests list is narrowed to.
         /// Omitted while empty, for the reason <see cref="Account"/> is: a workspace

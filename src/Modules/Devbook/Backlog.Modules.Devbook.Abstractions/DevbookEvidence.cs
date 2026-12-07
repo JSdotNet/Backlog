@@ -16,16 +16,20 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// <param name="Ref">The branch read, <see cref="DefaultRef"/> unless the repository names another.</param>
 /// <param name="Commit">The evidence commit the index on disk describes.</param>
 /// <param name="RootPath">Where the snapshot's files land on disk.</param>
-/// <param name="Files">Every file the commit holds, repository-relative and
-/// <c>/</c>-separated, whether or not it has been fetched.</param>
+/// <param name="Files">Every file the commit holds under <paramref name="Prefix"/>,
+/// ref-relative and <c>/</c>-separated, whether or not it has been fetched.</param>
+/// <param name="Prefix">The folder inside the ref the repository reads its evidence
+/// under, or empty for the whole ref; <paramref name="Files"/> holds only what is
+/// under it, still at its path in the ref.</param>
 public sealed record DevbookEvidence(
     string RepositoryAlias,
     string Ref,
     string Commit,
     string RootPath,
-    IReadOnlyList<string> Files)
+    IReadOnlyList<string> Files,
+    string Prefix = "")
 {
-    /// <summary>The ref every repository's evidence is read from.</summary>
+    /// <summary>The ref a repository's evidence is read from when it names none.</summary>
     public const string DefaultRef = "evidence/main";
 
     private const string RunFile = "run.json";

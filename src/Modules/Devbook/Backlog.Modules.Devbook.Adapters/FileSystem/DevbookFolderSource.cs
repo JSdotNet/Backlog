@@ -106,15 +106,20 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
     /// <summary>The background fetch running for this repository's evidence ref, or
     /// null. Exposed for tests.</summary>
     public Task? PendingEvidenceFetch(GitHubRepositoryRef repository) =>
-        _evidenceFetch?.InFlight(repository, EvidenceRefOf(repository));
+        EvidenceRefOf(repository) is { } evidenceRef ? _evidenceFetch?.InFlight(repository, evidenceRef) : null;
 
-    /// <summary>The ref a repository's evidence is read from. Every repository reads
-    /// <see cref="DevbookEvidence.DefaultRef"/> today; this is the one place a
-    /// per-repository choice would be read.</summary>
-    internal static string EvidenceRefOf(GitHubRepositoryRef repository)
+    /// <summary>The ref a repository's evidence is read from: the one its settings
+    /// name, <see cref="DevbookEvidence.DefaultRef"/> when they name none, and null
+    /// when they name an empty one — the evidence source turned off.</summary>
+    internal static string? EvidenceRefOf(GitHubRepositoryRef repository)
     {
         ArgumentNullException.ThrowIfNull(repository);
-        return DevbookEvidence.DefaultRef;
+        return repository.EvidenceRef switch
+        {
+            null => DevbookEvidence.DefaultRef,
+            { Length: 0 } => null,
+            var chosen => chosen
+        };
     }
 
     /// <summary>
@@ -136,7 +141,9 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
         if (alias is null || _settings.Current.Find(alias) is not { } repository) return Task.FromResult<DevbookEvidence?>(null);
 
-        var evidenceRef = EvidenceRefOf(repository);
+        // A repository that turned its evidence source off reads as it did before
+        // there was one: no evidence, and GitHub is never asked for it.
+        if (EvidenceRefOf(repository) is not { } evidenceRef) return Task.FromResult<DevbookEvidence?>(null);
 
         // An archived repository is not read from GitHub (local ADR 0029 §4): the
         // evidence it fetched before is served as it is, and none is none.
@@ -150,8 +157,11 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         if (_snapshots!.TryRead(repository, evidenceRef) is not { } snapshot) return null;
 
         var root = _snapshots.SnapshotPath(repository, evidenceRef);
+        var prefix = repository.EvidencePrefix ?? string.Empty;
         if (_lastEvidence is { } cached
             && string.Equals(cached.Root, root, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(cached.Evidence.Ref, evidenceRef, StringComparison.Ordinal)
+            && string.Equals(cached.Evidence.Prefix, prefix, StringComparison.Ordinal)
             && string.Equals(cached.Evidence.Commit, snapshot.Sha, StringComparison.OrdinalIgnoreCase)
             && string.Equals(cached.Evidence.RepositoryAlias, repository.Alias, StringComparison.OrdinalIgnoreCase))
         {
@@ -165,7 +175,8 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
             evidenceRef,
             index.Snapshot.Sha,
             root,
-            [.. index.Entries.Where(entry => !entry.IsDirectory).Select(entry => entry.Path)]);
+            [.. index.Entries.Where(entry => !entry.IsDirectory && Under(entry.Path, prefix)).Select(entry => entry.Path)],
+            prefix);
         _lastEvidence = new LastEvidence(root, evidence);
         return evidence;
     }
@@ -190,6 +201,12 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
 
         await _snapshots.EnsureAsync(repository, evidence.Ref, selection, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>Whether a ref-relative path is inside the evidence prefix; every path
+    /// is inside an empty one.</summary>
+    private static bool Under(string path, string prefix) =>
+        prefix.Length == 0
+        || path.Replace('\\', '/').TrimStart('/').StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The last evidence index read, so every journey of a load and every
     /// reference of a resolve parse it once.</summary>
