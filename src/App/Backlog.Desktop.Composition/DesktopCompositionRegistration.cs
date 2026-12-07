@@ -631,7 +631,7 @@ public static partial class DesktopCompositionRegistration
                 // The keyed local reader: a reading of the plain port's decorators can close
                 // questions, which must not happen in the middle of this publish.
                 () => sp.GetKeyedService<IAgentSessionSource>(SessionsAdapterRegistration.LocalSourceKey),
-                // Only an answer from a device paired now reaches the hook or the Manager; one
+                // Only an answer from a device paired now becomes a delivery for the Manager; one
                 // from a revoked or unknown device is dropped and audited (ADR 0058, Phase 2).
                 sp.GetService<IPairedDevices>,
                 sp.GetService<IMcpAuditLog>);
