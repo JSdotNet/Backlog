@@ -2243,11 +2243,14 @@ h1, h2, h3 {
 /* The list row's repository pill (Badge area), kept to one line. On a plan row it
    takes one width, as the list's picker does, so the status pills after it line up. */
 .plan-sections__row-repo {
+    flex: none;
     justify-content: center;
     width: 7.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.plan-sections__row-repo,
 .plan-waves__repo {
     flex: none;
     max-width: 12rem;
