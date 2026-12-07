@@ -14,6 +14,9 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Events.Adapters.UnitTests" />
+    <!-- Sync/KnowledgeEventWireMap, so the knowledge event exchange's tests build the documents a
+         desktop sends from Events' own replica shapes (local ADR 0078). -->
+    <InternalsVisibleTo Include="Backlog.Modules.Sync.Adapters.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>

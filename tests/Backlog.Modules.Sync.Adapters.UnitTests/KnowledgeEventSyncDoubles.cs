@@ -59,8 +59,8 @@ internal sealed class InMemoryKnowledgeEventSyncStateStore : IKnowledgeEventSync
 /// <summary>
 /// Events' replication port with nothing behind it but two dictionaries, applying the port's
 /// rule the way the module does: a copy is taken only when its stamp is later than the held
-/// one, and kept at that stamp. A copy with a blank title or name reads as unreadable, as the
-/// module's own check would.
+/// one, and kept at that stamp. A copy with a blank title or name, or a null element in one of its
+/// lists, reads as unreadable, as the module's own check would.
 /// </summary>
 internal sealed class InMemoryKnowledgeEventReplication : IKnowledgeEventReplication
 {
@@ -92,7 +92,13 @@ internal sealed class InMemoryKnowledgeEventReplication : IKnowledgeEventReplica
 
     public Task<KnowledgeEventReplicaOutcome> ApplyEventAsync(KnowledgeEventReplicaDto copy, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(copy.Title)) return Task.FromResult(KnowledgeEventReplicaOutcome.Unreadable);
+        if (string.IsNullOrWhiteSpace(copy.Title)
+            || copy.KeyDates.Any(date => date is null)
+            || copy.Notes.Any(note => note is null)
+            || copy.Tasks.Any(task => task is null))
+        {
+            return Task.FromResult(KnowledgeEventReplicaOutcome.Unreadable);
+        }
         if (_events.TryGetValue(copy.Id, out var held) && copy.UpdatedAt <= held.UpdatedAt)
             return Task.FromResult(KnowledgeEventReplicaOutcome.NotLater);
 

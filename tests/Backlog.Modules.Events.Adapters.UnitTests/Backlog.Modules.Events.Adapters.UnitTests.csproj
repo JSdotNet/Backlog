@@ -30,6 +30,8 @@
        Sync/ proves Events' mapping writes them unchanged. -->
   <ItemGroup>
     <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <!-- The module's replica stores in memory, so Sync/ offers a malformed copy to Events' own rule. -->
+    <Compile Include="..\Backlog.Modules.Events.UnitTests\KnowledgeEventReplicationDoubles.cs" Link="Sync\KnowledgeEventReplicationDoubles.cs" />
     <None Include="..\Backlog.Modules.Sync.Adapters.UnitTests\Wire\Fixtures\knowledge-event*.json" Link="Wire\Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

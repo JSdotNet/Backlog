@@ -1,6 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Events.Extensions;
+using Backlog.Modules.Events.UnitTests;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
@@ -70,6 +75,27 @@ public sealed class EventReplicationTests
         Assert.Equal(EventReplicaOutcome.Unreadable, await replication.OfferAsync(area, Cancellation));
         Assert.Equal(EventReplicaOutcome.Unreadable, await replication.OfferAsync(wrongId, Cancellation));
         Assert.Empty(events.Offered);
+    }
+
+    /// <summary>A document whose list holds a null element — <c>"keyDates":[null]</c> — reaches
+    /// Events' own rule, which refuses it, rather than throwing in the mapping: the exchange then
+    /// skips it and moves its cursor on, as before the mapping existed.</summary>
+    [Theory]
+    [InlineData("keyDates")]
+    [InlineData("notes")]
+    [InlineData("tasks")]
+    public async Task A_document_with_a_null_list_element_is_refused_by_events_rule(string list)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton<IKnowledgeEventReplicaStore>(new InMemoryKnowledgeEventReplicaStore());
+        services.AddSingleton<IEventSeriesReplicaStore>(new InMemoryEventSeriesReplicaStore());
+        using var provider = services.AddEventsModule().BuildServiceProvider();
+        var replication = new EventReplication(provider.GetRequiredService<IKnowledgeEventReplication>());
+
+        var outcome = await replication.OfferAsync(WithNullElement(ToChange(Event("Techorama 2026", Noon)), list), Cancellation);
+
+        Assert.Equal(EventReplicaOutcome.Unreadable, outcome);
+        Assert.Empty(await replication.ListChangedSinceAsync(DateTimeOffset.MinValue, Cancellation));
     }
 
     [Fact]
@@ -170,6 +196,15 @@ public sealed class EventReplicationTests
 
     private static KnowledgeEventChange ToChange(Own.KnowledgeEventReplicaDto copy) =>
         Wire.KnowledgeEventDocuments.ToChange(KnowledgeEventWireMap.ToWire(copy));
+
+    /// <summary><paramref name="change"/> with its <paramref name="list"/> holding one null
+    /// element, as a malformed document from another build would.</summary>
+    internal static KnowledgeEventChange WithNullElement(KnowledgeEventChange change, string list)
+    {
+        var document = JsonNode.Parse(change.Document.GetRawText())!.AsObject();
+        document[list] = new JsonArray((JsonNode?)null);
+        return change with { Document = JsonSerializer.SerializeToElement(document) };
+    }
 
     /// <summary>Events' replication port over two lists, with its later-stamp rule.</summary>
     private sealed class HeldEvents : IKnowledgeEventReplication

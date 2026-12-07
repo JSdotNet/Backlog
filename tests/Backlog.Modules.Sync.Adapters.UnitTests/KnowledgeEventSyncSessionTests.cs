@@ -407,6 +407,41 @@ public sealed class KnowledgeEventSyncSessionTests
         Assert.Equal(DateTimeOffset.MinValue, state.Saved[0].PushWatermark);
     }
 
+    /// <summary>A document whose list holds a null element is skipped as unreadable — never thrown
+    /// on — so the rest of the page applies and the cursor moves past it, and the next cycle does
+    /// not pull the same page again.</summary>
+    [Theory]
+    [InlineData("keyDates")]
+    [InlineData("notes")]
+    [InlineData("tasks")]
+    public async Task A_pulled_document_with_a_null_list_element_is_skipped_and_the_cursor_moves_on(string list)
+    {
+        var replication = new InMemoryKnowledgeEventReplication();
+        var state = new InMemoryKnowledgeEventSyncStateStore(Mine(DateTimeOffset.MinValue, null));
+
+        var malformed = WithNullElement(EventDocuments.ToChange(KnowledgeEventCopies.Event("Malformed", Noon)), list);
+        var good = EventDocuments.ToChange(KnowledgeEventCopies.Event("dotNET Friday", Noon));
+
+        var body = PageOf("cursor-1", hasMore: false, (malformed, 100L), (good, 101L));
+
+        using var fixture = Fixture.Create(replication, state, (_, _) => StubHttpMessageHandler.Json(HttpStatusCode.OK, body));
+
+        var result = await fixture.Session.PullAsync(TestContext.Current.CancellationToken);
+
+        var summary = Assert.IsType<Ok<KnowledgeEventSyncSummary>>(result.Value).Value;
+        Assert.Equal(2, summary.Pulled);
+        Assert.Equal(1, summary.Applied);
+        Assert.Null(replication.Event(malformed.Id));
+        Assert.Equal("cursor-1", state.Current.PullCursor);
+    }
+
+    private static KnowledgeEventChange WithNullElement(KnowledgeEventChange change, string list)
+    {
+        var document = System.Text.Json.Nodes.JsonNode.Parse(change.Document.GetRawText())!.AsObject();
+        document[list] = new System.Text.Json.Nodes.JsonArray((System.Text.Json.Nodes.JsonNode?)null);
+        return change with { Document = JsonSerializer.SerializeToElement(document) };
+    }
+
     private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
 
     private static IReadOnlyList<KnowledgeEventChange> Pushed(string body) =>

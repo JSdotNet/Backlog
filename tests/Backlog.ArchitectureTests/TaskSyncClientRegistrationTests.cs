@@ -44,7 +44,7 @@ public class TaskSyncClientRegistrationTests
     private static readonly string[] OwnerHalves = ["AddWorkSync(", "AddInboxSync(", "AddEventsSync("];
 
     [Fact]
-    public void Every_composition_root_that_adds_task_sync_also_registers_a_task_repository()
+    public void Every_composition_root_that_adds_task_sync_also_registers_a_task_repository_and_every_owner_half()
     {
         var files = CompositionRoots().ToList();
 

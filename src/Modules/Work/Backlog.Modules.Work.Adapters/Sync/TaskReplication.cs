@@ -149,7 +149,6 @@ public sealed class TaskReplication : ITaskReplication
         TaskFeedDocument.Goal => _goals is not null,
         TaskFeedDocument.Impediment => _impediments is not null,
         TaskFeedDocument.StandUpContext => _standUpContext is not null,
-        _ => throw new ArgumentOutOfRangeException(nameof(document), document, null),
     };
 
     /// <inheritdoc />
@@ -233,7 +232,6 @@ public sealed class TaskReplication : ITaskReplication
                 ? null
                 : await _impediments.ApplyAsync(ImpedimentReplicaDocuments.ToCopy(change), cancellationToken).ConfigureAwait(false),
             TaskFeedDocument.StandUpContext => ReplicaOutcome.Refused,
-            _ => throw new ArgumentOutOfRangeException(nameof(document), document, null),
         };
 
         if (outcome is not { } answered) return TaskFeedDocumentOutcome.NotKept;

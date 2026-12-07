@@ -8,8 +8,14 @@ namespace Backlog.Modules.Events.Adapters.Sync;
 /// Events' replica shapes to and from the exchange's wire copies (local ADR 0078 §1), field for
 /// field and enum member for member. Every enum is mapped by a switch with no default arm, so a
 /// member added to either side fails the build (CS8509) until it is given its wire token.
+/// <para>
+/// A document read off the wire can hold a null where a list element belongs
+/// (<c>"keyDates":[null]</c>); it is passed through as null, never dereferenced, so Events' own
+/// rule refuses the copy as unreadable and the exchange skips it and moves its cursor on.
+/// Internal: Events' tests and Sync's exchange tests see it through <c>InternalsVisibleTo</c>.
+/// </para>
 /// </summary>
-public static class KnowledgeEventWireMap
+internal static class KnowledgeEventWireMap
 {
     public static Wire.KnowledgeEventReplicaDto ToWire(OwnDto.KnowledgeEventReplicaDto copy)
     {
@@ -55,14 +61,14 @@ public static class KnowledgeEventWireMap
             copy.Venue,
             copy.Online,
             copy.Link,
-            [.. copy.KeyDates.Select(date => new OwnDto.EventKeyDateReplicaDto(date.Date, date.Label))],
+            [.. copy.KeyDates.Select(date => date is null ? null! : new OwnDto.EventKeyDateReplicaDto(date.Date, date.Label))],
             copy.WhatToLearn,
             copy.SeriesId,
-            [.. copy.Notes.Select(note => new OwnDto.EventNoteLinkReplicaDto(ToEvents(note.Kind), note.Reference, note.Title))],
+            [.. copy.Notes.Select(note => note is null ? null! : new OwnDto.EventNoteLinkReplicaDto(ToEvents(note.Kind), note.Reference, note.Title))],
             copy.SkipReason,
             copy.Ticket is { } ticket ? ToEvents(ticket) : null,
             copy.Cost is { } cost ? new OwnDto.EventCostReplicaDto(cost.Amount, cost.Currency) : null,
-            [.. copy.Tasks.Select(task => new OwnDto.EventTaskLinkReplicaDto(task.TaskId, ToEvents(task.Purpose)))],
+            [.. copy.Tasks.Select(task => task is null ? null! : new OwnDto.EventTaskLinkReplicaDto(task.TaskId, ToEvents(task.Purpose)))],
             copy.Verdict,
             copy.UpdatedAt,
             copy.Removed,

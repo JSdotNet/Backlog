@@ -465,20 +465,24 @@ public sealed partial class TaskFeedMerge(
             TaskFeedDocumentOutcome.Echo or TaskFeedDocumentOutcome.Refused => ApplyOutcome.Held,
         };
 
+        // Which line names a document this head keeps no port for; none for the stand-up
+        // context, which never reaches the port. No default arm, so a document Work adds fails
+        // the build until it has its line (CS8509).
         ApplyOutcome NotKept()
         {
-            var (kind, id) = (record.Change.Task.Type, record.Change.Id);
-
-            switch (document)
+            Action<ILogger, string, Guid>? skipped = document switch
             {
-                case TaskFeedDocument.Plan or TaskFeedDocument.Pace: LogSkippedNoRoadmap(_log, kind, id); break;
-                case TaskFeedDocument.MyDayPreferences: LogSkippedNoMyDay(_log, kind, id); break;
-                case TaskFeedDocument.IterationSettings: LogSkippedNoIterationSettings(_log, kind, id); break;
-                case TaskFeedDocument.Goal: LogSkippedNoGoals(_log, kind, id); break;
-                case TaskFeedDocument.Impediment: LogSkippedNoImpediments(_log, kind, id); break;
-                default: return ApplyOutcome.Held;
-            }
+                TaskFeedDocument.Plan or TaskFeedDocument.Pace => LogSkippedNoRoadmap,
+                TaskFeedDocument.MyDayPreferences => LogSkippedNoMyDay,
+                TaskFeedDocument.IterationSettings => LogSkippedNoIterationSettings,
+                TaskFeedDocument.Goal => LogSkippedNoGoals,
+                TaskFeedDocument.Impediment => LogSkippedNoImpediments,
+                TaskFeedDocument.StandUpContext => null,
+            };
 
+            if (skipped is null) return ApplyOutcome.Held;
+
+            skipped(_log, record.Change.Task.Type, record.Change.Id);
             return ApplyOutcome.Unreadable;
         }
 

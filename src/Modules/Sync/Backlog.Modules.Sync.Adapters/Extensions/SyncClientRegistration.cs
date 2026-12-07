@@ -208,8 +208,9 @@ public static class SyncClientRegistration
     /// <c>task-sync</c> feature and on this device being paired, because a person
     /// can have paired devices and still not want their tasks leaving the
     /// machine, and an unpaired device has no owner to replicate under. A head
-    /// that leaves the feature store out fails provider validation rather than
-    /// silently syncing whatever the person switched off.
+    /// that leaves the feature store out fails when the loop is resolved — the
+    /// session's provider validation names it too — rather than silently syncing
+    /// whatever the person switched off.
     /// </para>
     /// </summary>
     public static IServiceCollection AddTaskSyncClient(this IServiceCollection services, Uri baseAddress)
@@ -261,7 +262,19 @@ public static class SyncClientRegistration
         // worker would be a second timer, and two timers are the overlapping
         // cycles its own guard exists to prevent. It takes the provider rather
         // than the session for the reason the two lines above are transient.
-        services.TryAddSingleton<TaskSyncWorker>();
+        // Built by hand so Work's port stays optional to it, as its signals were
+        // before the port: a head whose AddWorkSync has no task store behind it
+        // gets a loop without the local-change notice, not a loop that cannot be
+        // built — the session alone fails, per cycle (OptionalTaskReplication).
+        services.TryAddSingleton(sp => new TaskSyncWorker(
+            sp,
+            sp.GetRequiredService<IAppFeatureSettings>(),
+            sp.GetRequiredService<IDeviceCredentialStore>(),
+            sp.GetRequiredService<ITaskSyncStateStore>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<ILogger<TaskSyncWorker>>(),
+            OptionalTaskReplication(sp),
+            sp.GetService<IGitHubSettingsReplication>()));
 
         // What an owner may ask of the loop (local ADR 0078, decision Q6): Work's roadmap
         // waits for its first pull before its first read (local ADR 0018), answering its own
@@ -271,6 +284,20 @@ public static class SyncClientRegistration
         services.TryAddSingleton<ITaskFeedTrigger>(sp => sp.GetRequiredService<TaskSyncWorker>());
 
         return services;
+    }
+
+    /// <summary>Work's port where this head can build it, or null where it is not registered or
+    /// cannot be built — <c>AddWorkSync</c> composed without the task store its answer needs.</summary>
+    private static ITaskReplication? OptionalTaskReplication(IServiceProvider services)
+    {
+        try
+        {
+            return services.GetService<ITaskReplication>();
+        }
+        catch (InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     /// <summary>
