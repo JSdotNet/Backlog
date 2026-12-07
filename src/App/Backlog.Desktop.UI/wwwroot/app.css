@@ -2138,10 +2138,27 @@ h1, h2, h3 {
     color: var(--color-text-disabled);
 }
 
+.plan-sections__group > .plan-sections__group-title {
+    margin-bottom: var(--spacing-2xs);
+}
+
+/* A plan row is the plain list's row (components.css .task-item): the raised card,
+   its transparent edge lit on hover, the same padding and gaps, so the plan view and
+   the list read as one design. */
 .plan-sections__row-wrap {
     display: flex;
     align-items: center;
-    gap: var(--spacing-xs);
+    gap: var(--spacing-sm);
+    min-width: 0;
+    margin-bottom: var(--spacing-2xs);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.plan-sections__row-wrap:hover {
+    border-color: var(--color-border);
 }
 
 .plan-sections__row {
@@ -2158,6 +2175,21 @@ h1, h2, h3 {
     font: inherit;
     text-align: start;
     cursor: pointer;
+}
+
+/* On a plan row's card: the title over its sub-line, as the list row's title over
+   its meta, the card's own padding around both. */
+.plan-sections__row-wrap > .plan-sections__row {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    min-height: 2rem;
+    padding: 0;
+}
+
+.plan-sections__row-wrap > .plan-sections__row > .plan-sections__row-title {
+    flex: none;
 }
 
 /* Later's lines: the row's shape in the group title's grey, a step smaller, pressed to open the list. */
@@ -2181,7 +2213,7 @@ h1, h2, h3 {
     color: var(--color-text-disabled);
 }
 
-.plan-sections__row:hover,
+.plans-today__plan > .plan-sections__row:hover,
 .plan-sections__later-line:not(:disabled):hover {
     background: var(--color-background-alt);
 }
@@ -2194,43 +2226,51 @@ h1, h2, h3 {
 
 .plan-sections__row-title {
     flex: 1 1 auto;
+    max-width: 100%;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
+.plan-sections__row-wrap > .plan-sections__row > .plan-sections__row-meta {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* The list row's repository pill (Badge area), kept to one line. On a plan row it
+   takes one width, as the list's picker does, so the status pills after it line up. */
+.plan-sections__row-repo {
+    justify-content: center;
+    width: 7.5rem;
+}
+
 .plan-sections__row-repo,
 .plan-waves__repo {
     flex: none;
-    width: fit-content;
     max-width: 12rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 0 var(--spacing-xs);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--border-radius-sm);
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
+}
+
+/* The list row's status pill (Badge status), at least its 7.5rem so the pills line
+   up down a group as the list's do; it grows past that only for the longest queue
+   states, "Queued with plan" and "In plan session", rather than clip them. */
+.plan-sections__row-state,
+.plan-waves__state {
+    flex: none;
+    width: auto;
+    white-space: nowrap;
 }
 
 .plan-sections__row-meta,
-.plan-sections__row-state,
 .plan-sections__folded-done {
     flex: none;
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
-}
-
-/* Done in a plan is filled (interaction-guidelines.md#quiet-rows): the settled
-   tone, so a plan's finished rows stand out from its open ones at a glance. */
-.plan-sections__row-state--done {
-    padding: 0 var(--spacing-xs);
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--border-radius-sm);
-    background: var(--color-success);
-    color: var(--color-success-text);
 }
 
 /* The plan task row's check-off circle, TaskItem's own, kept from shrinking. */
@@ -2238,8 +2278,16 @@ h1, h2, h3 {
     flex: none;
 }
 
+/* The circle's edge wears its status pill's colour, as the list row's does
+   (components.css, the .task-item__check rules read off .badge--status-*). */
+:where(.plan-sections__row-wrap:has(> .badge--status-draft)) > .plan-sections__check { border-color: var(--color-text-secondary); }
+:where(.plan-sections__row-wrap:has(> .badge--status-ready)) > .plan-sections__check { border-color: var(--color-info); }
+:where(.plan-sections__row-wrap:has(> .badge--status-inprogress)) > .plan-sections__check { border-color: var(--color-primary); }
+:where(.plan-sections__row-wrap:has(> .badge--status-blocked)) > .plan-sections__check { border-color: var(--color-error); }
+
 /* Done reads as the list row's done circle: a success edge, the tick inside. */
-.plan-sections__check[aria-checked="true"] {
+.plan-sections__check[aria-checked="true"],
+:where(.plan-sections__row-wrap:has(> .badge--status-done)) > .plan-sections__check {
     border-color: var(--color-success);
 }
 
@@ -2497,7 +2545,7 @@ h1, h2, h3 {
     align-items: flex-start;
     gap: var(--spacing-sm);
     width: 100%;
-    padding: var(--spacing-xs) var(--spacing-2xs);
+    padding: 0;
     border: 0;
     border-radius: var(--border-radius-sm);
     background: transparent;
@@ -2507,7 +2555,6 @@ h1, h2, h3 {
     cursor: pointer;
 }
 
-.plan-waves__card:hover { background: var(--color-background-raised); }
 
 .plan-waves__card:focus-visible {
     outline: var(--border-width-2) solid var(--color-border-focus);
@@ -2517,17 +2564,31 @@ h1, h2, h3 {
 /* The whole card fades, its pull request beside the button included. */
 .plan-waves__card-wrap--waiting { opacity: 0.7; }
 
-/* The card's pull request sits under it, outside the card's button. */
+/* A wave card is the plain list's row card (components.css .task-item); its pull
+   request sits under it, outside the card's button. */
 .plan-waves__card-wrap {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    gap: var(--spacing-2xs);
+    padding: var(--spacing-sm);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-alt);
+}
+
+.plan-waves__card-wrap:hover {
+    border-color: var(--color-border);
+}
+
+/* On the current wave's soft background the cards step up one surface. */
+.plan-waves__wave--current .plan-waves__card-wrap {
+    background: var(--color-background-raised);
 }
 
 .plan-waves__card-wrap > .plan-sections__work {
-    /* Under the title: the card's padding, its 14px state mark, the gap. */
-    padding-inline-start: calc(var(--spacing-2xs) + 14px + var(--spacing-sm));
-    padding-bottom: var(--spacing-2xs);
+    /* Under the title: the 1.25rem state circle and the gap. */
+    padding-inline-start: calc(1.25rem + var(--spacing-sm));
 }
 
 .plan-waves__text {
@@ -2542,34 +2603,43 @@ h1, h2, h3 {
     line-height: 1.35;
 }
 
-.plan-waves__meta,
-.plan-waves__state {
+.plan-waves__meta {
     font-size: var(--font-size-xs);
     color: var(--color-text-secondary);
 }
 
-.plan-waves__state--done { color: var(--color-text-secondary); }
-.plan-waves__state--session { color: var(--color-primary); }
-.plan-waves__state--ready,
-.plan-waves__state--left { color: var(--color-band-2); }
-.plan-waves__state--held { color: var(--color-error-text); }
-
-/* The status mark: a 14px ring in the state's colour. */
-.plan-waves__mark {
-    flex: none;
-    width: 14px;
-    height: 14px;
-    margin-top: 2px;
-    box-sizing: border-box;
-    border-radius: 50%;
-    border: 1.5px solid var(--color-text-disabled);
+/* The list row's pills, on a line of their own under the meta line. The status
+   pill drops the margin it keeps from a title on the list's single line. */
+.plan-waves__pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin-top: var(--spacing-2xs);
 }
 
+.plan-waves__pills > .plan-waves__state {
+    margin-left: 0;
+}
+
+/* The status mark: the list row's 1.25rem circle (components.css .task-item__check),
+   its edge in the status pill's colour; a session's open arc, a hold's fill and a
+   waiting entry's dashes keep what the circle alone has to say. */
+.plan-waves__mark {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    box-sizing: border-box;
+    border-radius: var(--border-radius-full);
+    border: var(--border-width-2) solid var(--color-text-secondary);
+}
+
+/* No tick inside this one, so done takes the success ink rather than the fill. */
 .plan-waves__mark--done { border-color: var(--color-success-text); }
 .plan-waves__mark--session { border-color: var(--color-primary); border-right-color: transparent; }
-.plan-waves__mark--ready { border-color: var(--color-band-2); border-style: dotted; }
-.plan-waves__mark--left { border-color: var(--color-band-2); }
-.plan-waves__mark--held { border-color: var(--color-error-text); background: var(--color-error-text); }
+.plan-waves__mark--ready { border-color: var(--color-info); }
+.plan-waves__mark--left { border-color: var(--color-text-secondary); }
+.plan-waves__mark--held { border-color: var(--color-error); background: var(--color-error); }
 .plan-waves__mark--waiting { border-style: dashed; }
 
 /* The run line: where the plan lands, then its copy and queue. */
