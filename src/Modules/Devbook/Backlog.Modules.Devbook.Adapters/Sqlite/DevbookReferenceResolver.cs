@@ -440,7 +440,10 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
             if (wanted.Count > 0) await _folders.PrepareContentAsync(read.Area.Setting.Key, read.Alias, wanted, cancellationToken).ConfigureAwait(false);
         }
 
-        var run = ScenarioFiles.ReadRun(runFolder);
+        // The evidence ref first: a run published there is the record, and the run
+        // beside the scenarios file is what a repository that publishes none has.
+        var run = await PublishedRunAsync(read.Alias, journey, reads, cancellationToken).ConfigureAwait(false)
+            ?? ScenarioFiles.ReadRun(runFolder);
 
         // A run that names the journey it executed belongs to that journey alone.
         if (run?.Journey is { } ranJourney && !SameJourney(ranJourney, journey))
@@ -451,6 +454,28 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
         var answer = (ScenarioSignature.OfJourney(journey, root, scenarioFolder), run);
         reads.Runs[journey.Address] = answer;
         return answer;
+    }
+
+    /// <summary>The journey's run on the repository's evidence ref, fetched first, or
+    /// null when the ref holds none for it — or holds one of another journey, which
+    /// leaves the chapter's own tree to answer.</summary>
+    private async Task<ScenarioRun?> PublishedRunAsync(
+        string alias,
+        ScenarioJourney journey,
+        ScenarioReads reads,
+        CancellationToken cancellationToken)
+    {
+        if (!reads.Evidence.TryGetValue(alias, out var evidence))
+        {
+            evidence = await _folders.PrepareEvidenceAsync(alias, cancellationToken).ConfigureAwait(false);
+            reads.Evidence[alias] = evidence;
+        }
+
+        if (evidence?.RunFolder(journey.RunFolder) is not { } folder) return null;
+
+        await _folders.PrepareEvidenceFilesAsync(evidence, [Path.Combine(folder, "run.json")], cancellationToken).ConfigureAwait(false);
+        var run = ScenarioFiles.ReadRun(folder);
+        return run?.Journey is { } ranJourney && !SameJourney(ranJourney, journey) ? null : run;
     }
 
     /// <summary>Whether a run's <c>journey</c> names this journey: its anchor, and its
@@ -481,6 +506,9 @@ public sealed class DevbookReferenceResolver(IDevbookFolderSource folders) : IDe
         public Dictionary<string, ScenarioRead?> Pages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         public Dictionary<string, (string Signature, ScenarioRun? Run)> Runs { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Each repository's evidence source, asked once per resolve.</summary>
+        public Dictionary<string, DevbookEvidence?> Evidence { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>The rows the database holds for a page, under either layout's

@@ -44,6 +44,84 @@ public class DevbookFolderSourceBranchTests : IDisposable
         if (pending is not null) await pending;
     }
 
+    // --- The evidence source -----------------------------------------------------
+
+    private const string PublishedRun = "3f9c2e1/journeys/.devbook/domain/work/scenarios/fill-the-backlog/run.json";
+
+    /// <summary>A repository's evidence is the snapshot of <c>evidence/main</c>: the
+    /// first ask starts its index download without waiting on it and answers none,
+    /// the download landing is announced, and the next ask names the evidence commit
+    /// and where each published run sits.</summary>
+    [Fact]
+    public async Task The_evidence_ref_is_fetched_on_demand_and_names_its_commit()
+    {
+        var snapshotPath = Path.Combine(_root, "evidence");
+        var cache = new StubSnapshotCache(snapshotPath, fetched: false, PublishedRun, "3f9c2e1/manifest.json") { FetchGate = new TaskCompletionSource() };
+        var settings = Settings();
+        var source = Source(settings, cache);
+        var announced = 0;
+        source.Changed += () => Interlocked.Increment(ref announced);
+
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        var pending = source.PendingEvidenceFetch(settings.Current.Find("backlog")!);
+        cache.FetchGate!.TrySetResult();
+        if (pending is not null) await pending;
+        var evidence = await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, announced);
+        Assert.NotNull(evidence);
+        Assert.Equal(DevbookEvidence.DefaultRef, evidence.Ref);
+        Assert.Equal("sha-1", evidence.Commit);
+        Assert.Equal(1, cache.Fetches);
+        Assert.Equal(
+            Path.Combine(snapshotPath, "3f9c2e1", "journeys", ".devbook", "domain", "work", "scenarios", "fill-the-backlog"),
+            evidence.RunFolder(".devbook/domain/work/scenarios/fill-the-backlog"));
+
+        // A second ask inside the recheck interval asks GitHub nothing.
+        Assert.NotNull(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        Assert.Equal(1, cache.Fetches);
+    }
+
+    /// <summary>A repository that never published has no evidence and reads as
+    /// before: the failed fetch announces nothing, so no panel reloads for it.</summary>
+    [Fact]
+    public async Task A_repository_without_the_evidence_ref_has_no_evidence()
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false) { Failure = "No branch evidence/main." };
+        var settings = Settings();
+        var source = Source(settings, cache);
+        var announced = 0;
+        source.Changed += () => Interlocked.Increment(ref announced);
+
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        if (source.PendingEvidenceFetch(settings.Current.Find("backlog")!) is { } pending) await pending;
+        Assert.Null(await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+        Assert.Equal(0, announced);
+        Assert.Null(await new DevbookFolderSource(Settings(), Workspace()).PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>An evidence file is fetched when it is not on disk, and nothing
+    /// outside the evidence is ever asked for.</summary>
+    [Fact]
+    public async Task Evidence_files_are_fetched_only_inside_the_evidence_and_only_when_missing()
+    {
+        var snapshotPath = Path.Combine(_root, "evidence");
+        var cache = new StubSnapshotCache(snapshotPath, fetched: true, PublishedRun);
+        var source = Source(Settings(), cache);
+        var evidence = await source.PrepareEvidenceAsync("backlog", TestContext.Current.CancellationToken);
+        Assert.NotNull(evidence);
+        var folder = evidence.RunFolder(".devbook/domain/work/scenarios/fill-the-backlog")!;
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "run.json"), "{}");
+
+        await source.PrepareEvidenceFilesAsync(
+            evidence,
+            [Path.Combine(folder, "run.json"), Path.Combine(folder, "cart.png"), Path.Combine(_root, "elsewhere.png")],
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(["3f9c2e1/journeys/.devbook/domain/work/scenarios/fill-the-backlog/cart.png"], Assert.Single(cache.Selections));
+    }
+
     // --- The default repository (local ADR 0029) ---------------------------------
 
     /// <summary>The devbook-only composition answers an unscoped question for the

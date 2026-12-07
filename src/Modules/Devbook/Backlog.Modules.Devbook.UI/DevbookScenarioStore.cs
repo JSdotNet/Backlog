@@ -91,7 +91,11 @@ public sealed class DevbookScenarioStore
         if (string.IsNullOrWhiteSpace(fullPath)) return null;
         if (_images.TryGetValue(fullPath, out var cached)) return cached;
 
-        if (!ScenarioFiles.Exists(fullPath) && scenario.FromBranch)
+        if (!ScenarioFiles.Exists(fullPath) && scenario.Evidence is { } evidence)
+        {
+            await _source.PrepareEvidenceFilesAsync(evidence, [fullPath], cancellationToken).ConfigureAwait(false);
+        }
+        else if (!ScenarioFiles.Exists(fullPath) && scenario.FromBranch)
         {
             await _source.PrepareContentAsync(".domain", scenario.RepositoryAlias, [AnyDepth(scenario.RepositoryRoot, fullPath)], cancellationToken).ConfigureAwait(false);
         }
@@ -170,14 +174,25 @@ public sealed class DevbookScenarioStore
                 if (wanted.Count > 0) await _source.PrepareContentAsync(".domain", repositoryAlias, wanted).ConfigureAwait(false);
             }
 
+            // The evidence ref is asked first: a run published there is the record, and
+            // the chapter's own tree is what a repository that publishes none still has.
+            var evidence = await _source.PrepareEvidenceAsync(repositoryAlias).ConfigureAwait(false);
+            IReadOnlyDictionary<string, string> published = evidence is null
+                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                : journeys
+                    .Select(entry => (entry.Journey.Address, Folder: evidence.RunFolder(entry.Journey.RunFolder)))
+                    .Where(entry => entry.Folder is not null)
+                    .GroupBy(entry => entry.Address, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(group => group.Key, group => group.First().Folder!, StringComparer.OrdinalIgnoreCase);
+            if (evidence is not null && published.Count > 0)
+            {
+                await _source.PrepareEvidenceFilesAsync(evidence, [.. published.Values.Select(folder => Path.Combine(folder, "run.json"))]).ConfigureAwait(false);
+            }
+
             var scenarios = journeys
                 .Select(entry =>
                 {
-                    var runFolder = RunFolderOf(repositoryRoot, entry.Journey);
-                    var run = ScenarioFiles.ReadRun(runFolder);
-
-                    // A run that names the journey it executed belongs to that journey alone.
-                    if (run?.Journey is { } ranJourney && !SamePath(ranJourney, entry.Journey.Address)) run = null;
+                    var (runFolder, run, fromEvidence) = RunOf(entry.Journey, repositoryRoot, published);
 
                     var signature = ScenarioSignature.OfJourney(entry.Journey, repositoryRoot, scenarioFolder);
                     return new DevbookScenario(
@@ -190,7 +205,8 @@ public sealed class DevbookScenarioStore
                     {
                         RepositoryAlias = repositoryAlias,
                         RepositoryRoot = repositoryRoot,
-                        FromBranch = fromBranch
+                        FromBranch = fromBranch,
+                        Evidence = fromEvidence ? evidence : null
                     };
                 })
                 .OrderBy(scenario => scenario.Journey.Path, StringComparer.OrdinalIgnoreCase)
@@ -199,6 +215,30 @@ public sealed class DevbookScenarioStore
 
             return new DevbookScenarioCatalog(scenarios, register is not null);
         }).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A journey's last run and the folder it was read from: the evidence ref's run
+    /// when it published one for this journey, otherwise the run beside the scenarios
+    /// file. A run that names another journey than this one belongs to that journey
+    /// alone, wherever it was found.
+    /// </summary>
+    private static (string Folder, ScenarioRun? Run, bool FromEvidence) RunOf(
+        ScenarioJourney journey,
+        string repositoryRoot,
+        IReadOnlyDictionary<string, string> published)
+    {
+        if (published.TryGetValue(journey.Address, out var evidenceFolder)
+            && ScenarioFiles.ReadRun(evidenceFolder) is { } publishedRun
+            && (publishedRun.Journey is not { } publishedJourney || SamePath(publishedJourney, journey.Address)))
+        {
+            return (evidenceFolder, publishedRun, true);
+        }
+
+        var runFolder = RunFolderOf(repositoryRoot, journey);
+        var run = ScenarioFiles.ReadRun(runFolder);
+        if (run?.Journey is { } ranJourney && !SamePath(ranJourney, journey.Address)) run = null;
+        return (runFolder, run, false);
     }
 
     /// <summary>A journey's run folder on disk: beside its scenarios file, named for
@@ -283,6 +323,11 @@ public sealed record DevbookScenario(
     /// <summary>Whether the page was read from a branch snapshot, whose files are
     /// fetched only when asked for.</summary>
     public bool FromBranch { get; init; }
+
+    /// <summary>The evidence source the run was read from, or null when it was read
+    /// from the chapter's own tree. Its screenshots are fetched from it when drawn, and
+    /// the source line names its commit.</summary>
+    public DevbookEvidence? Evidence { get; init; }
 
     /// <summary>The file a label's last capture landed in, or null.</summary>
     public string? ShotFile(string label) =>
