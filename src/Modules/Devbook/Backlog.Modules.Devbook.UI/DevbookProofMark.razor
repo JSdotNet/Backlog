@@ -1,0 +1,74 @@
+@using Backlog.Modules.Devbook.Abstractions
+
+@*
+    How far a requirement's or an invariant's proof reached in the last published run:
+    the ladder devbook's test strategy draws — linked · ran · passed · proven — read off
+    the trace table on the repository's evidence source, beside the sync verdict badge.
+
+    The mark is the highest rung the row reached, the whole ladder written out with the
+    rungs past it dimmed, so a reader sees both where the chapter stands and what is
+    left. A test that ran and did not pass reads "ran" in the fault tone; one that was
+    skipped never ran, so it stays "linked", in the alert tone. The flags the trace raised are the tooltip — a failing
+    flag first, the ones the testing level makes block marked so — because they are why
+    the chapter stopped on its rung.
+*@
+<Badge Kind="proof"
+       Slug="@Slug"
+       Title="@Tooltip"
+       CssClass="devbook-proof-mark"
+       TestId="devbook-proof-mark"
+       data-rung="@Rung.ToString().ToLowerInvariant()">
+    @foreach (var (rung, index) in Ladder.Select((rung, index) => (rung, index)))
+    {
+        @if (index > 0)
+        {
+            <span class="devbook-proof-mark__sep" aria-hidden="true"> · </span>
+        }
+        <span class="@($"devbook-proof-mark__rung{(rung <= Rung ? " devbook-proof-mark__rung--reached" : "")}")">@Word(rung)</span>
+    }
+</Badge>
+
+@code {
+    private static readonly DevbookProofRung[] Ladder =
+        [DevbookProofRung.Linked, DevbookProofRung.Ran, DevbookProofRung.Passed, DevbookProofRung.Proven];
+
+    private static readonly string[] Failing = ["failed", "linked test missing", "skipped", "vacuous", "miswired", "inconclusive", "no test linked", "wrong level"];
+
+    /// <summary>The chapter's row of the trace table.</summary>
+    [Parameter, EditorRequired]
+    public DevbookTraceRow Row { get; set; } = default!;
+
+    /// <summary>The table the row came from, for the run it names.</summary>
+    [Parameter]
+    public DevbookTraceTable? Table { get; set; }
+
+    private DevbookProofRung Rung => Row.Rung;
+
+    private string Slug => Rung switch
+    {
+        _ when string.Equals(Row.Result, "skipped", StringComparison.OrdinalIgnoreCase) => "skipped",
+        DevbookProofRung.Ran => "failed",
+        _ => Rung.ToString().ToLowerInvariant()
+    };
+
+    private static string Word(DevbookProofRung rung) => rung.ToString().ToLowerInvariant();
+
+    private string Tooltip
+    {
+        get
+        {
+            var flags = Row.Flags
+                .OrderBy(flag => Array.IndexOf(Failing, flag.Flag) is var at && at < 0 ? int.MaxValue : at)
+                .Select(flag => flag.Blocks ? $"{flag.Flag} (blocks)" : flag.Flag)
+                .ToList();
+            var headline = flags.Count > 0
+                ? string.Join(", ", flags)
+                : Rung is DevbookProofRung.Unlinked ? "no test linked" : $"Proof: {Word(Rung)}";
+            var detail = $"Linked {Levels(Row.Linked)}; result {Row.Result ?? "none"}; proof {Row.Proof ?? "none"}.";
+            var run = Table is null ? "" : $" Trace of {Table.ShortCommit ?? "an unnamed commit"}{(Table.RanAt is { } at ? $", run {at.ToLocalTime():yyyy-MM-dd}" : "")}, testing level {Table.TestingLevel}.";
+            return $"{headline}. {detail}{run}";
+        }
+    }
+
+    private static string Levels(IReadOnlyList<string> levels) => levels.Count == 0 ? "nothing" : string.Join(" · ", levels);
+}
