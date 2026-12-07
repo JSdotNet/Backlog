@@ -1,5 +1,4 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Mobile.UI.Events;
 

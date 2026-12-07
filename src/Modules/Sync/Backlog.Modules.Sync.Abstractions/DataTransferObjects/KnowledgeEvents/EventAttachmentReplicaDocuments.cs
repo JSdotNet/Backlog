@@ -1,10 +1,9 @@
 using System.Text.Json;
 
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 /// <summary>
 /// How an attachment request the phone writes travels on the task feed: one document per
@@ -12,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <c>{requestId, eventId, noteId, noteTitle}</c> as its text
 /// (<c>.devbook/domain/events/domain.md#attachment-request</c>). A command, not a note or an
 /// event: a desktop applies it through Events and then retires it with a tombstone, on the terms
-/// <see cref="ImpedimentEditReplicaDocuments"/> gives an impediment edit (local ADR 0035 §8).
+/// an impediment edit is retired by (<see cref="PhoneRequestTombstone"/>, local ADR 0035 §8).
 /// <para>
 /// The one place its text is written and read (guideline ADR 0014): the phone writes the
 /// document with <see cref="ToChange"/> and the desktop reads it with <see cref="ToRequest"/>.
@@ -83,11 +82,10 @@ public static class EventAttachmentReplicaDocuments
     }
 
     /// <summary>The tombstone that retires <paramref name="change"/>, on
-    /// <see cref="ImpedimentEditReplicaDocuments.Retire"/>'s terms: deleted at
-    /// <paramref name="now"/>, or one tick after its own stamp on a desktop whose clock is
-    /// behind the phone's.</summary>
+    /// <see cref="PhoneRequestTombstone.Of"/>'s terms: deleted at <paramref name="now"/>, or one
+    /// tick after its own stamp on a desktop whose clock is behind the phone's.</summary>
     public static TaskChange Retire(TaskChange change, DateTimeOffset now) =>
-        ImpedimentEditReplicaDocuments.Retire(change, now);
+        PhoneRequestTombstone.Of(change, now);
 
     /// <summary>The document's text, field for field.</summary>
     private sealed record RequestText(Guid RequestId, Guid EventId, Guid NoteId, string? NoteTitle);

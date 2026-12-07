@@ -92,14 +92,8 @@ public static class ImpedimentEditReplicaDocuments
         return GoalsDocuments.ReadEdit(change.Task.ContentMd);
     }
 
-    /// <summary>The tombstone that retires <paramref name="change"/>: the same document,
-    /// deleted at <paramref name="now"/> — or one tick after its own stamp, on a desktop whose
-    /// clock is behind the phone's, so the replica takes it as the later write.</summary>
-    public static TaskChange Retire(TaskChange change, DateTimeOffset now)
-    {
-        ArgumentNullException.ThrowIfNull(change);
-
-        var stamp = now > change.UpdatedAt ? now : change.UpdatedAt.AddTicks(1);
-        return change with { UpdatedAt = stamp, DeletedAt = stamp };
-    }
+    /// <summary>The tombstone that retires <paramref name="change"/>, on
+    /// <see cref="PhoneRequestTombstone.Of"/>'s terms.</summary>
+    public static TaskChange Retire(TaskChange change, DateTimeOffset now) =>
+        PhoneRequestTombstone.Of(change, now);
 }

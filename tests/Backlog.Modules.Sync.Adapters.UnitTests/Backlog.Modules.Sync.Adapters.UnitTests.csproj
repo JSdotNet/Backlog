@@ -6,6 +6,9 @@
     <!-- NoteReplication: the Inbox's answer the task exchange hands captures and notes to,
          composed over the recording Inbox doubles as Work's TaskReplication is over its store. -->
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <!-- EventReplication: Events' answer the knowledge event exchange and the task exchange's
+         attachment requests are handed to, composed over the in-memory Events doubles. -->
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
     <!-- DevbookAnnotationReplication: Devbook's rule the annotation exchange hands a copy to. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />

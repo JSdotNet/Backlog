@@ -33,6 +33,12 @@ internal static class ForwardedPorts
             services.GetRequiredService<IInboxAttachmentSource>().GetType().Assembly.GetName().Name);
         Assert.NotNull(services.GetRequiredService<ISyncAttachmentDownloads>());
 
+        // The knowledge event exchange and the phone's attachment requests go to Events'
+        // answer (local ADR 0078).
+        Assert.Equal(
+            "Backlog.Modules.Events.Adapters",
+            services.GetRequiredService<IEventReplication>().GetType().Assembly.GetName().Name);
+
         // The Brain's watch and the Devbook panes share one refresher: the port is
         // the concrete registration, not a second instance beside it.
         Assert.Same(

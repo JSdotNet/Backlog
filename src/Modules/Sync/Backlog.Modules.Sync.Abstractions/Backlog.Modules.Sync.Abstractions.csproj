@@ -7,7 +7,14 @@
                             TaskFeed/ holds the task feed's kind tokens and
                             constant ids (TaskFeedKinds) and the whole-document
                             shape (WholeDocumentChange), which the owner that
-                            maps a document and Sync that routes it share
+                            maps a document and Sync that routes it share,
+                            and the tombstone a phone request is retired by
+                            (PhoneRequestTombstone); KnowledgeEvents/ holds
+                            the knowledge event documents and the phone's
+                            attachment request as the phone reads them, with
+                            their encoding (KnowledgeEventDocuments,
+                            EventAttachmentReplicaDocuments), which Events'
+                            adapters map Events' own shapes to
       SyncRoutes            where those records are posted to
       SyncClaims            the claim names a device token carries
       PairingCodeFormat     the pairing-code alphabet, shared by the service that
@@ -19,7 +26,8 @@
                             documents to and reads them from (local ADR 0078):
                             ITaskReplication (Work), IGitHubSettingsReplication
                             (Repositories, local ADR 0021), INoteReplication
-                            (Inbox), IAnnotationReplication and
+                            (Inbox), IEventReplication (Events),
+                            IAnnotationReplication and
                             IDevbookSubjectReplication (Devbook); and
                             ISyncAttachmentDownloads, which Sync answers and an
                             owner fetches its files over. Each owner answers its

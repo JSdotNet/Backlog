@@ -33,7 +33,7 @@ public sealed class KnowledgeEventDocumentsTests
     {
         var sent = Placed();
 
-        var read = KnowledgeEventDocuments.ReadEvent(KnowledgeEventDocuments.ToChange(sent));
+        var read = EventDocuments.ReadEvent(EventDocuments.ToChange(sent));
 
         Assert.NotNull(read);
         Assert.Equal("Jaarbeurs", read.Venue);
@@ -45,7 +45,7 @@ public sealed class KnowledgeEventDocumentsTests
     [Fact]
     public void The_place_goes_out_under_its_wire_names()
     {
-        var document = KnowledgeEventDocuments.ToChange(Placed()).Document;
+        var document = EventDocuments.ToChange(Placed()).Document;
 
         var address = document.GetProperty("address");
         Assert.Equal("Jaarbeursplein 6", address.GetProperty("street").GetString());
@@ -68,8 +68,8 @@ public sealed class KnowledgeEventDocumentsTests
             Lookup = lookup,
         };
 
-        var change = KnowledgeEventDocuments.ToChange(sent);
-        var read = KnowledgeEventDocuments.ReadEvent(change);
+        var change = EventDocuments.ToChange(sent);
+        var read = EventDocuments.ReadEvent(change);
 
         Assert.Equal(token, change.Document.GetProperty("lookup").GetString());
         Assert.False(change.Document.TryGetProperty("point", out _));
@@ -84,7 +84,7 @@ public sealed class KnowledgeEventDocumentsTests
     [Fact]
     public void A_venue_alone_sends_no_address_lookup_or_point()
     {
-        var document = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid())).Document;
+        var document = EventDocuments.ToChange(KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid())).Document;
 
         Assert.False(document.TryGetProperty("address", out _));
         Assert.False(document.TryGetProperty("lookup", out _));
@@ -99,7 +99,7 @@ public sealed class KnowledgeEventDocumentsTests
         var id = Guid.NewGuid();
         var change = Change(id, $$"""{"id":"{{id:D}}","title":"Techorama 2025","state":"going","venue":"Kinepolis Antwerp","online":false}""");
 
-        var read = KnowledgeEventDocuments.ReadEvent(change);
+        var read = EventDocuments.ReadEvent(change);
 
         Assert.NotNull(read);
         Assert.Equal("Kinepolis Antwerp", read.Venue);
@@ -119,7 +119,7 @@ public sealed class KnowledgeEventDocumentsTests
         var id = Guid.NewGuid();
         var change = Change(id, $$"""{"id":"{{id:D}}","title":"Techorama 2025","state":"going","address":{"town":"Utrecht"},"lookup":"placed","point":{{point}}}""");
 
-        var read = KnowledgeEventDocuments.ReadEvent(change);
+        var read = EventDocuments.ReadEvent(change);
 
         Assert.Equal(latitude, read!.Point!.Latitude);
         Assert.Equal(longitude, read.Point.Longitude);
@@ -131,7 +131,7 @@ public sealed class KnowledgeEventDocumentsTests
         var id = Guid.NewGuid();
         var change = Change(id, $$"""{"id":"{{id:D}}","title":"Techorama 2025","state":"going","address":{"town":"Utrecht"},"lookup":"geocoded"}""");
 
-        Assert.Null(KnowledgeEventDocuments.ReadEvent(change));
+        Assert.Null(EventDocuments.ReadEvent(change));
     }
 
     private static KnowledgeEventChange Change(Guid id, string json) =>

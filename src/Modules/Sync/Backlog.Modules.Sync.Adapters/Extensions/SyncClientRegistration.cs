@@ -626,8 +626,8 @@ public static class SyncClientRegistration
     /// the replica client, the merge, the exchange and the loop that runs it.
     /// <para>
     /// Opt-in on <see cref="AddDevbookSubjectSyncClient(IServiceCollection, Uri)"/>'s terms: it
-    /// takes Events' <c>IKnowledgeEventReplication</c>, which a head composes with
-    /// <c>AddEventsModule()</c>, and an <see cref="IKnowledgeEventSyncStateStore"/> from
+    /// takes the <see cref="IEventReplication"/> Events answers, which a head
+    /// composes with <c>AddEventsSync()</c> (local ADR 0078), and an <see cref="IKnowledgeEventSyncStateStore"/> from
     /// <see cref="AddKnowledgeEventSyncStore"/>. The loop is a singleton with a timer inside it,
     /// so a head that calls this resolves <see cref="KnowledgeEventSyncWorker"/> once after
     /// <c>Build()</c>.

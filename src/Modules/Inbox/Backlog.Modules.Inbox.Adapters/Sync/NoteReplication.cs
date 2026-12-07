@@ -91,13 +91,15 @@ public sealed class NoteReplication(
         return outbox is null ? Task.CompletedTask : outbox.MarkSentAsync(ids, cancellationToken);
     }
 
+    /// <summary>Member for member, with no default arm, so an outcome the Inbox adds fails the
+    /// build (CS8509) until the exchange is told what it means.</summary>
     private static NoteIntake Of(InboxIntakeOutcome outcome) => outcome switch
     {
         InboxIntakeOutcome.Received => new(NoteIntakeOutcome.Received),
         InboxIntakeOutcome.Withdrawn => new(NoteIntakeOutcome.Withdrawn),
         InboxIntakeOutcome.Updated => new(NoteIntakeOutcome.Updated),
         InboxIntakeOutcome.AlreadyKnown => new(NoteIntakeOutcome.AlreadyKnown),
-        _ => new(NoteIntakeOutcome.Ignored),
+        InboxIntakeOutcome.Ignored => new(NoteIntakeOutcome.Ignored),
     };
 
     /// <summary>The capture as the Inbox wants it: the document's id, title,

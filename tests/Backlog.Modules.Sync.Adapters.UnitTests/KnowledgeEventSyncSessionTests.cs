@@ -9,6 +9,8 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 
+using EventsAreaReplicaDto = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventsAreaReplicaDto;
+
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
@@ -215,8 +217,8 @@ public sealed class KnowledgeEventSyncSessionTests
         var heldNewer = replication.Seed(KnowledgeEventCopies.Event("Edited here later", Noon.AddHours(3)));
         var state = new InMemoryKnowledgeEventSyncStateStore(Mine(DateTimeOffset.MinValue, null));
 
-        var arriving = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid()));
-        var stale = KnowledgeEventDocuments.ToChange(KnowledgeEventCopies.Event("Older elsewhere", Noon, heldNewer.Id));
+        var arriving = EventDocuments.ToChange(KnowledgeEventCopies.Techorama(Noon, Guid.NewGuid()));
+        var stale = EventDocuments.ToChange(KnowledgeEventCopies.Event("Older elsewhere", Noon, heldNewer.Id));
 
         var body = PageOf("cursor-1", hasMore: false, (arriving, 100L), (stale, 101L));
 
@@ -489,8 +491,8 @@ public sealed class KnowledgeEventSyncSessionTests
 
             var session = new KnowledgeEventSyncSession(
                 new KnowledgeEventSyncClient(http),
-                new KnowledgeEventReplicaMerge(replication),
-                replication,
+                new KnowledgeEventReplicaMerge(EventPorts.Over(replication)),
+                EventPorts.Over(replication),
                 state,
                 new InMemoryDeviceCredentialStore(Paired),
                 new FakeTimeProvider(Noon.AddHours(6)),

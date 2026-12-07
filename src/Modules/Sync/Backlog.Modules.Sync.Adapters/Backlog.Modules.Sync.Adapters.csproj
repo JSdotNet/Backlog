@@ -81,12 +81,6 @@
          device issues is a subject a notification can be about, and the pairing client
          that issues it is here, so this is where the pairing's end reaches
          INotifications (.devbook/domain/notifications/context.md). Never the module. -->
-    <!-- Events' published surface (local ADR 0050 §2): the knowledge event exchange reads
-         events and series through IKnowledgeEventReplication and hands other desktops'
-         copies back through it, and the wire shape it serializes, KnowledgeEventReplicaDto,
-         is the one the phone reads. Published surface only, resolved per cycle, so a head
-         without the module composes unchanged. -->
-    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
   </ItemGroup>
 
   <ItemGroup>

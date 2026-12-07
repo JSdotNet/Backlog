@@ -1,10 +1,9 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.SharedKernel;
@@ -136,9 +135,10 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// </para>
 /// <para>
 /// <b>Nor is an attachment request.</b> An <c>event-attachment-request</c> the phone wrote goes
-/// to Events' attachment port (<c>.devbook/domain/events/domain.md#attachment-request</c>) and is
-/// retired like an impediment edit once Events has answered it. A head without the port, or with
-/// the <c>events</c> area off, holds it on the replica for a desktop that applies it.
+/// to Events' replication port (<c>.devbook/domain/events/domain.md#attachment-request</c>) and is
+/// retired like an impediment edit once Events has answered it. A head without the port, or whose
+/// Events answers that it applies none or that the <c>events</c> area is off, holds it on the
+/// replica for a desktop that applies it.
 /// </para>
 /// </summary>
 public sealed partial class TaskFeedMerge(
@@ -155,8 +155,7 @@ public sealed partial class TaskFeedMerge(
     PhoneRequestRetirements? retirements = null,
     TimeProvider? time = null,
     IIterationSettingsReplication? iteration = null,
-    IEventAttachmentRequests? eventAttachments = null,
-    IAppFeatureSettings? features = null)
+    IEventReplication? events = null)
 {
     /// <summary>Where a task goes: Work's answer to the exchange.</summary>
     private readonly ITaskReplication _tasks = tasks ?? throw new ArgumentNullException(nameof(tasks));
@@ -172,8 +171,9 @@ public sealed partial class TaskFeedMerge(
 
     /// <summary>Where a capture or a note goes: the Inbox's answer, which says
     /// <see cref="NoteIntakeOutcome.NotKept"/> on a head without an inbox store; null
-    /// on a head that composes no Inbox half at all. Either way the document stays on
-    /// the replica.</summary>
+    /// on a head that composes no Inbox half at all. Either way the document ends as
+    /// Held — counted neither applied nor skipped, and logged by no line — and stays on
+    /// the replica for a device that keeps it.</summary>
     private readonly INoteReplication? _notes = notes;
 
     /// <summary>Where the My Day preferences go, or null on a head that keeps none — an
@@ -202,13 +202,12 @@ public sealed partial class TaskFeedMerge(
     /// refuses it as stale.</summary>
     private readonly PhoneRequestRetirements? _retirements = retirements;
 
-    /// <summary>Where an attachment request the phone wrote is applied, or null on a head
-    /// without Events, which leaves the request on the replica for one that has it.</summary>
-    private readonly IEventAttachmentRequests? _eventAttachments = eventAttachments;
-
-    /// <summary>The switches the <c>events</c> area answers to. A head that keeps none applies
-    /// no attachment request, since it cannot say the area is on.</summary>
-    private readonly IAppFeatureSettings? _features = features;
+    /// <summary>Where an attachment request the phone wrote is applied: Events' answer, which
+    /// says <see cref="AttachmentRequestOutcome.NotKept"/> on a head that applies none and
+    /// <see cref="AttachmentRequestOutcome.AreaOff"/> while the <c>events</c> area is off; null
+    /// on a head that composes no Events half at all, which leaves the request on the replica
+    /// for one that has it.</summary>
+    private readonly IEventReplication? _events = events;
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -714,15 +713,34 @@ public sealed partial class TaskFeedMerge(
             return ApplyOutcome.Held;
         }
 
-        if (_eventAttachments is null) return ApplyOutcome.Held;
+        if (_events is null) return ApplyOutcome.Held;
 
-        if (_features?.IsEnabled(EventsFeatures.Events) != true)
+        var result = await _events.ApplyAttachmentRequestAsync(record.Change, cancellationToken).ConfigureAwait(false);
+
+        // A switch expression with no default arm, so an outcome Events adds fails the build
+        // until the exchange knows what to do with it (CS8509).
+        return result.Outcome switch
+        {
+            AttachmentRequestOutcome.NotKept => ApplyOutcome.Held,
+            AttachmentRequestOutcome.AreaOff => Deferred(),
+            AttachmentRequestOutcome.Unreadable => LetGo(),
+
+            // The event may reach this desktop on its own feed later: the request is kept and
+            // offered again after each pull (RetryDeferredRequestsAsync).
+            AttachmentRequestOutcome.UnknownEvent => DeferredForTheEvent(),
+            AttachmentRequestOutcome.AlreadyAttached
+                or AttachmentRequestOutcome.Incomplete
+                or AttachmentRequestOutcome.RemovedEvent => RetiredUnattached(),
+            AttachmentRequestOutcome.Attached => Attached(),
+        };
+
+        ApplyOutcome Deferred()
         {
             _retirements?.Defer(record.Change);
             return ApplyOutcome.Held;
         }
 
-        if (EventAttachmentReplicaDocuments.ToRequest(record.Change) is not { } request)
+        ApplyOutcome LetGo()
         {
             LogAttachmentRequestUnreadable(_log, record.Change.Task.Type, record.Change.Id);
 
@@ -732,29 +750,27 @@ public sealed partial class TaskFeedMerge(
             return ApplyOutcome.Unreadable;
         }
 
-        var outcome = await _eventAttachments.ApplyAsync(request, cancellationToken).ConfigureAwait(false);
-
-        // The event may reach this desktop on its own feed later: the request is kept and
-        // offered again after each pull (RetryDeferredRequestsAsync).
-        if (outcome == EventAttachmentOutcome.UnknownEvent)
+        ApplyOutcome DeferredForTheEvent()
         {
-            LogAttachmentRequestDeferred(_log, record.Change.Id, request.EventId);
-
-            _retirements?.Defer(record.Change);
-            return ApplyOutcome.Held;
+            LogAttachmentRequestDeferred(_log, record.Change.Id, result.Request?.EventId ?? Guid.Empty);
+            return Deferred();
         }
 
-        _retirements?.Add(EventAttachmentReplicaDocuments.Retire(record.Change, _time.GetUtcNow()));
-
-        if (outcome != EventAttachmentOutcome.Attached)
+        ApplyOutcome RetiredUnattached()
         {
-            LogAttachmentRequestAttachedNothing(_log, record.Change.Id, outcome);
+            _retirements?.Add(EventAttachmentReplicaDocuments.Retire(record.Change, _time.GetUtcNow()));
+            LogAttachmentRequestAttachedNothing(_log, record.Change.Id, result.Outcome);
 
             return ApplyOutcome.Held;
         }
 
-        Moved(moved, SyncDirection.Received, SyncItemKind.Note, request.NoteId.ToString("D"), record.Change.Task.Title, "attached to an event");
-        return ApplyOutcome.Written;
+        ApplyOutcome Attached()
+        {
+            _retirements?.Add(EventAttachmentReplicaDocuments.Retire(record.Change, _time.GetUtcNow()));
+            Moved(moved, SyncDirection.Received, SyncItemKind.Note, (result.Request?.NoteId ?? Guid.Empty).ToString("D"), record.Change.Task.Title, "attached to an event");
+
+            return ApplyOutcome.Written;
+        }
     }
 
     /// <summary>
@@ -936,7 +952,7 @@ public sealed partial class TaskFeedMerge(
     private static partial void LogAttachmentRequestDeferred(ILogger logger, Guid documentId, Guid eventId);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Attachment request {DocumentId} from the phone attached nothing ({Outcome}).")]
-    private static partial void LogAttachmentRequestAttachedNothing(ILogger logger, Guid documentId, EventAttachmentOutcome outcome);
+    private static partial void LogAttachmentRequestAttachedNothing(ILogger logger, Guid documentId, AttachmentRequestOutcome outcome);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Skipping {Kind} document {DocumentId} from the replica: this head keeps no My Day preferences.")]
     private static partial void LogSkippedNoMyDay(ILogger logger, string kind, Guid documentId);

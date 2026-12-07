@@ -49,6 +49,7 @@ using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Adapters.Sync;
 using Backlog.Modules.Inbox.Adapters.Sync;
+using Backlog.Modules.Events.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
@@ -408,6 +409,9 @@ public static partial class DesktopCompositionRegistration
         // The Inbox's half: captures and notes, and the files they name, behind
         // INoteReplication and over ISyncAttachmentDownloads (local ADR 0078).
         services.AddInboxSync();
+        // Events' half: knowledge events and series, and the phone's attachment requests, behind
+        // IEventReplication (local ADR 0078). Asked by the knowledge event exchange too.
+        services.AddEventsSync();
         // Where the owner signs in to register this desktop as a first device or to
         // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.

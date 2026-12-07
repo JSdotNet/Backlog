@@ -1,10 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
-namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
+namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 
 /// <summary>
 /// The knowledge event feed's opaque document (local ADR 0050 §2), written and read: an
@@ -12,7 +11,8 @@ namespace Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 /// <see cref="EventsAreaReplicaDto"/> switch as the JSON
 /// the sync service stores unread inside a <see cref="KnowledgeEventChange"/>. The one place
 /// the wire shape is serialized (guideline ADR 0014), so the desktop that pushes and the phone
-/// that pulls read it alike.
+/// that pulls read it alike — published here (local ADR 0078 §1) for both, and for Events' adapters
+/// that map Events' own shapes to it.
 /// <para>
 /// camelCase names, and enum values as kebab-case tokens like the feed's own kinds —
 /// <c>"going"</c>, <c>"event-page"</c>, <c>"talk"</c>, <c>"not-bought"</c>. Dates are ISO

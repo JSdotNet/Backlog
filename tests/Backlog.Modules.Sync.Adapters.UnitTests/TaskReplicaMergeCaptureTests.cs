@@ -9,7 +9,9 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// A capture document is not a task. It goes to the Inbox's intake whole, never
 /// to the task store, and how it is counted follows what the intake said —
-/// which is the only thing about a capture the merge is allowed to know.
+/// which is the only thing about a capture the merge is allowed to know. How a
+/// capture's fields reach the intake is the Inbox's mapping, proved in
+/// Inbox.Adapters.UnitTests' <c>CaptureReplicationTests</c> (local ADR 0078).
 /// </summary>
 public sealed class TaskReplicaMergeCaptureTests
 {
@@ -37,79 +39,6 @@ public sealed class TaskReplicaMergeCaptureTests
         Assert.Equal("phone", received.Channel);
         Assert.Equal(Noon, received.CapturedAt);
         Assert.Null(received.WithdrawnAt);
-    }
-
-    /// <summary>The service writes the capture's person among the document's
-    /// tags as <c>@name</c>, because the task shape has no field for one. The
-    /// merge hands it over as the person and the rest as tags, and the body as
-    /// the capture's body — so the intake never sees a person among the tags.</summary>
-    [Fact]
-    public async Task A_captures_person_tag_arrives_as_its_person_and_its_body_as_its_body()
-    {
-        var inbox = new RecordingInboxIntake();
-        var capture = Captures.Change("Ask about the offsite", Noon);
-        capture = capture with { Task = capture.Task with { ContentMd = "Dates, budget.", Tags = ["planning", "@alex", "team"] } };
-
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
-            .ApplyAsync([Captures.Record(capture, Phone, 100)], TestContext.Current.CancellationToken);
-
-        var received = Assert.Single(inbox.Received);
-        Assert.Equal("@alex", received.Person);
-        Assert.Equal(["planning", "team"], received.Tags);
-        Assert.Equal("Dates, budget.", received.BodyMd);
-    }
-
-    /// <summary>The files a capture names travel to the intake as metadata —
-    /// id, name, type, size, digest — and a capture that names none hands over
-    /// none, so every capture from before ADR 0014 reads as it did.</summary>
-    [Fact]
-    public async Task A_captures_files_arrive_as_its_attachments()
-    {
-        var inbox = new RecordingInboxIntake();
-        var capture = Captures.Change("Whiteboard", Noon);
-        var file = new AttachmentMetadata(Guid.NewGuid(), "board.jpg", "image/jpeg", 2048, new string('b', 64));
-        capture = capture with { Task = capture.Task with { Attachments = [file] } };
-        var plain = Captures.Change("No files", Noon);
-
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
-            .ApplyAsync([Captures.Record(capture, Phone, 100), Captures.Record(plain, Phone, 101)], TestContext.Current.CancellationToken);
-
-        var attachment = Assert.Single(inbox.Received[0].Attachments!);
-        Assert.Equal(file.Id, attachment.Id);
-        Assert.Equal("board.jpg", attachment.Name);
-        Assert.Equal("image/jpeg", attachment.ContentType);
-        Assert.Equal(2048, attachment.SizeBytes);
-        Assert.Equal(file.Sha256, attachment.Sha256);
-        Assert.Null(inbox.Received[1].Attachments);
-    }
-
-    /// <summary>A capture from a client that sent neither — every capture before
-    /// this change — arrives with no person, no tags and no body.</summary>
-    [Fact]
-    public async Task A_two_field_capture_arrives_with_no_person_tags_or_body()
-    {
-        var inbox = new RecordingInboxIntake();
-
-        await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
-            .ApplyAsync([Captures.Record(Captures.Change("Call the dentist", Noon), Phone, 100)], TestContext.Current.CancellationToken);
-
-        var received = Assert.Single(inbox.Received);
-        Assert.Null(received.Person);
-        Assert.Empty(received.Tags!);
-        Assert.Null(received.BodyMd);
-    }
-
-    [Fact]
-    public async Task A_tombstoned_capture_carries_its_withdrawal_stamp()
-    {
-        var inbox = new RecordingInboxIntake { Answer = InboxIntakeOutcome.Withdrawn };
-        var capture = Captures.Change("Dismissed on the phone", Noon, deletedAt: Noon.AddMinutes(5));
-
-        var merged = await new TaskFeedMerge(new TaskReplication(new InMemoryTaskStore()), new NoteReplication(inbox))
-            .ApplyAsync([Captures.Record(capture, Phone, 100)], TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, merged.Applied);
-        Assert.Equal(Noon.AddMinutes(5), Assert.Single(inbox.Received).WithdrawnAt);
     }
 
     /// <summary>A capture the Inbox took is in the log as received; one it took
