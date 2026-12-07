@@ -197,6 +197,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         ShowArchivedRepositories = dto?.ShowArchivedRepositories ?? false;
         C4ZoomHintDismissed = dto?.C4ZoomHintDismissed ?? false;
         BrainHiddenShown = dto?.BrainHiddenShown ?? false;
+        FactoryPanelCollapsed = dto?.FactoryPanelCollapsed ?? false;
         BrainLifeLens = string.IsNullOrWhiteSpace(dto?.BrainLifeLens) ? null : dto.BrainLifeLens.Trim();
         BrainJournalSendAt = string.IsNullOrWhiteSpace(dto?.BrainJournalSendAt) ? null : dto.BrainJournalSendAt.Trim();
         RoadmapArchiveOffered = dto?.RoadmapArchiveOffered ?? Empty;
@@ -335,6 +336,11 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     /// §2): off until turned on on this device. Read through the Devbook module's
     /// <c>IBrainShowHidden</c>.</summary>
     public bool BrainHiddenShown { get; private set; }
+
+    /// <summary>Whether the Factory tab's settings panel is collapsed to its rail, so the
+    /// map has the pane's full width (local ADR 0079 §2): expanded until collapsed on this
+    /// device. Read through the Factory module's <c>IFactoryViewPreferences</c>.</summary>
+    public bool FactoryPanelCollapsed { get; private set; }
 
     /// <summary>The Brain's life lens on this device (local ADR 0076 §1), as
     /// stored — <c>work</c> or <c>personal</c> — or null for All, the default.
@@ -584,6 +590,14 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         if (shown == BrainHiddenShown) return false;
 
         BrainHiddenShown = shown;
+        return true;
+    });
+
+    public void SetFactoryPanelCollapsed(bool collapsed) => Update(() =>
+    {
+        if (collapsed == FactoryPanelCollapsed) return false;
+
+        FactoryPanelCollapsed = collapsed;
         return true;
     });
 
@@ -845,6 +859,9 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
                 C4ZoomHintDismissed = C4ZoomHintDismissed ? true : null,
                 // Likewise left out while off, and likewise a stored name.
                 BrainHiddenShown = BrainHiddenShown ? true : null,
+                // Left out while expanded, the default. A stored name: never rename it
+                // without reading the old one.
+                FactoryPanelCollapsed = FactoryPanelCollapsed ? true : null,
                 // Left out on All, the default. A stored name: never rename it
                 // without reading the old one.
                 BrainLifeLens = BrainLifeLens,
@@ -947,6 +964,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
         /// <summary>Written as <c>brainHiddenShown</c>, and only while on.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? BrainHiddenShown { get; init; }
+
+        /// <summary>Written as <c>factoryPanelCollapsed</c>, and only while collapsed.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? FactoryPanelCollapsed { get; init; }
 
         /// <summary>Written as <c>brainLifeLens</c>, and only while not All.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
