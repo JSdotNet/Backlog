@@ -25,6 +25,12 @@ import { fileURLToPath } from 'node:url';
 
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp']);
 
+/** Whether a file is one project's TRX: `dotnet test --solution` also writes a
+ * `merged-*.trx` repeating every project's results, which would count each twice. */
+export function isResultFile(name) {
+  return extname(name).toLowerCase() === '.trx' && !/^merged-/i.test(name);
+}
+
 /** TRX `outcome` as the manifest spells it. */
 export function outcomeOf(trxOutcome) {
   switch (String(trxOutcome ?? '').toLowerCase()) {
@@ -83,13 +89,20 @@ export function selects(selector, name) {
 
 /** Each chapter's `dotnet` selectors: `[{ claim, selector }]`. */
 export function dotnetLinks(graph) {
+  // A chapter appears in every scope that holds it; its links count once.
   const links = [];
+  const seen = new Set();
   for (const scope of Object.values(graph.scopes ?? {})) {
-    for (const node of scope.graph?.nodes ?? []) {
+    for (const element of scope.graph?.elements?.nodes ?? []) {
+      const node = element.data ?? element;
       if (node.type !== 'chapter') continue;
       for (const entry of Array.isArray(node.tests) ? node.tests : node.tests ? [node.tests] : []) {
         const match = /^[^:]+:dotnet:(.+)$/.exec(String(entry).trim());
-        if (match) links.push({ claim: node.id, selector: match[1].trim() });
+        const key = match && `${node.id}\u0000${match[1].trim()}`;
+        if (match && !seen.has(key)) {
+          seen.add(key);
+          links.push({ claim: node.id, selector: match[1].trim() });
+        }
       }
     }
   }
@@ -152,7 +165,7 @@ async function main(args) {
   if (trxFolder) {
     await mkdir(join(runFolder, 'tests'), { recursive: true });
     const seen = new Set();
-    for (const source of await filesUnder(resolve(root, trxFolder), (name) => extname(name).toLowerCase() === '.trx')) {
+    for (const source of await filesUnder(resolve(root, trxFolder), isResultFile)) {
       let name = basename(source);
       for (let n = 2; seen.has(name.toLowerCase()); n++) name = `${basename(source, '.trx')}-${n}.trx`;
       seen.add(name.toLowerCase());

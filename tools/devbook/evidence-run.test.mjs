@@ -8,7 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { dotnetLinks, mapResults, outcomeOf, parseTrx, selects } from './evidence-run.mjs';
+import { dotnetLinks, isResultFile, mapResults, outcomeOf, parseTrx, selects } from './evidence-run.mjs';
 import { validateManifest } from '../../.devbook/_tools/devbook-meta/evidence-manifest.mjs';
 
 const trx = `<?xml version="1.0" encoding="utf-8"?>
@@ -33,6 +33,12 @@ test('a TRX outcome is spelled the manifest way, and anything unknown counts as 
   assert.equal(outcomeOf('Timeout'), 'failed');
 });
 
+test('each project TRX is read, and the merged one repeating them all is not', () => {
+  assert.ok(isResultFile('Backlog.ArchitectureTests_net11.0_x64.trx'));
+  assert.ok(!isResultFile('merged-26c9593e5f549af82210829e8dfe1616.trx'));
+  assert.ok(!isResultFile('results.xml'));
+});
+
 test('a result answers to its testName and to the class and method its definition names', () => {
   const results = parseTrx(trx);
   assert.equal(results.length, 3);
@@ -52,16 +58,20 @@ test('only dotnet links of chapters are read from the graph', () => {
     scopes: {
       '.': {
         graph: {
-          nodes: [
-            { id: 'a.md#x', type: 'chapter', tests: ['unit:dotnet:Shop.Tests.CartTests', 'e2e:playwright:cart.spec.ts'] },
-            { id: 'a.md', type: 'file', tests: ['unit:dotnet:Ignored'] },
-            { id: 'b.md#y', type: 'chapter' },
-          ],
+          elements: {
+            nodes: [
+              { data: { id: 'a.md#x', type: 'chapter', tests: ['unit:dotnet:Shop.Tests.CartTests', 'e2e:playwright:cart.spec.ts'] } },
+              { data: { id: 'a.md', type: 'file', tests: ['unit:dotnet:Ignored'] } },
+              { data: { id: 'b.md#y', type: 'chapter' } },
+            ],
+            edges: [],
+          },
         },
       },
     },
   };
-  assert.deepEqual(dotnetLinks(graph), [{ claim: 'a.md#x', selector: 'Shop.Tests.CartTests' }]);
+  graph.scopes['.devbook/domain'] = graph.scopes['.'];
+  assert.deepEqual(dotnetLinks(graph), [{ claim: 'a.md#x', selector: 'Shop.Tests.CartTests' }], 'a chapter in two scopes counts once');
 });
 
 test('results fold into one item per claim, file and outcome, a failure kept beside a pass, and unanswered links are named', () => {
