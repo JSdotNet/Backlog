@@ -5,6 +5,8 @@ using System.Text.Json;
 
 using Backlog.Modules.Sessions.Abstractions;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
@@ -40,6 +42,27 @@ public static class ClaudeCodeOtlpLogs
 
     /// <summary>The same event as the <c>event.name</c> attribute spells it.</summary>
     private const string ApiRequestAttribute = "api_request";
+
+    /// <summary>
+    /// Of the events Claude Code exports, only <see cref="ApiRequestEvent"/> is kept
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#claude-api-request-log</c>, local ADR
+    /// 0079): asked of each record's body, <c>event_name</c> and <c>event.name</c> attribute.
+    /// </summary>
+    internal static readonly Guard<(string? Body, string? EventName, string? EventNameAttribute)> OnlyTheApiRequestEventIsKept =
+        Rule.Guard<(string? Body, string? EventName, string? EventNameAttribute)>(
+            "sessions.claude-api-request-log.only-the-api-request-event-is-kept",
+            record => string.Equals(record.Body, ApiRequestEvent, StringComparison.Ordinal)
+                      || string.Equals(record.EventName, ApiRequestEvent, StringComparison.Ordinal)
+                      || string.Equals(record.EventNameAttribute, ApiRequestAttribute, StringComparison.Ordinal),
+            record => $"'{record.EventName ?? record.EventNameAttribute ?? record.Body}' is not {ApiRequestEvent}.");
+
+    /// <summary>An event that carries no <c>request_id</c> is dropped on arrival, because it
+    /// could not be told from its own retry: asked of each kept record's id.</summary>
+    internal static readonly Guard<string?> ARequestWithoutARequestIdIsNotKept =
+        Rule.Guard<string?>(
+            "sessions.claude-api-request-log.a-request-without-a-request-id-is-not-kept",
+            requestId => requestId is { Length: > 0 },
+            "The event carries no request_id.");
 
     /// <summary>Reads an OTLP/JSON body. Throws <see cref="FormatException"/> for one
     /// that is not an export request.</summary>
@@ -237,17 +260,14 @@ public static class ClaudeCodeOtlpLogs
     /// does not keep.</summary>
     private static ClaudeApiRequest? ToApiRequest(LogRecord log)
     {
-        var isApiRequest =
-            string.Equals(log.Body, ApiRequestEvent, StringComparison.Ordinal)
-            || string.Equals(log.EventName, ApiRequestEvent, StringComparison.Ordinal)
-            || string.Equals(log.Text("event.name"), ApiRequestAttribute, StringComparison.Ordinal);
+        if (!OnlyTheApiRequestEventIsKept.Check((log.Body, log.EventName, log.Text("event.name")))) return null;
 
-        if (!isApiRequest) return null;
+        var requestId = log.Text("request_id");
 
-        if (log.Text("request_id") is not { Length: > 0 } requestId) return null;
+        if (!ARequestWithoutARequestIdIsNotKept.Check(requestId)) return null;
 
         return new ClaudeApiRequest(
-            requestId,
+            requestId ?? string.Empty,
             log.Text("session.id"),
             Timestamp(log),
             log.Text("model"),

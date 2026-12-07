@@ -5,7 +5,6 @@ using System.Text.Json.Serialization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Devbook.Adapters.Mcp;
 

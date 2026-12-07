@@ -3,7 +3,8 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Plans.DomainModels;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Plans.Features.CompleteItem;
 
@@ -22,6 +23,17 @@ public sealed record CompleteItemCommand(Guid ItemId, DateOnly On);
 public sealed class CompleteItemCommandHandler(IRoadmapPlanRepository plans, RoadmapPlanGate gate, TimeProvider clock)
     : ICommandHandler<CompleteItemCommand, Result<RoadmapItemDto>>
 {
+    /// <summary>
+    /// Work cannot be completed on a day that has not come yet, judged against today on
+    /// this handler's clock (local ADR 0079). A finished bar dated ahead would release what
+    /// waits on it early.
+    /// </summary>
+    public static readonly Guard<(DateOnly On, DateOnly Today)> ACompletionDayIsNotAfterToday =
+        Rule.Guard<(DateOnly On, DateOnly Today)>(
+            "work.plan.a-completion-day-is-not-after-today",
+            day => day.On <= day.Today,
+            day => $"Work cannot be completed on {day.On:d MMM yyyy}: that day has not come yet.");
+
     public async Task<Result<RoadmapItemDto>> Handle(
         CompleteItemCommand command,
         CancellationToken cancellationToken = default)
@@ -29,7 +41,7 @@ public sealed class CompleteItemCommandHandler(IRoadmapPlanRepository plans, Roa
         ArgumentNullException.ThrowIfNull(command);
 
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        if (command.On > today) return Result.Failure<RoadmapItemDto>(RoadmapErrors.CompletedInFuture(command.On));
+        if (ACompletionDayIsNotAfterToday.Enforce((command.On, today)) is Error future) return Result.Failure<RoadmapItemDto>(future);
 
         using var held = await gate.EnterAsync(cancellationToken);
         var plan = await plans.LoadAsync(cancellationToken);

@@ -3,7 +3,6 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Features.RunCapture;
 using Backlog.Modules.Capture.Services;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

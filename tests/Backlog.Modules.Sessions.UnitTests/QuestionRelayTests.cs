@@ -1,6 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Adapters;
-using Backlog.SharedKernel.Results;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
@@ -758,22 +757,22 @@ public sealed class QuestionRelayTests : IDisposable
 
         public void Release() => _gate.TrySetResult();
 
-        public async Task<Backlog.SharedKernel.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
+        public async Task<JSdotNet.Domain.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _attempts);
             _entered.TrySetResult();
             await _gate.Task.WaitAsync(cancellationToken);
-            return Backlog.SharedKernel.Results.Result.Success(Guid.NewGuid());
+            return JSdotNet.Domain.Results.Result.Success(Guid.NewGuid());
         }
 
-        public Task<Backlog.SharedKernel.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success());
+        public Task<JSdotNet.Domain.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success());
 
-        public Task<Backlog.SharedKernel.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success(0));
+        public Task<JSdotNet.Domain.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success(0));
 
-        public Task<Backlog.SharedKernel.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success<NotificationAnswer?>(null));
+        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success<NotificationAnswer?>(null));
     }
 
     // Differs from RecordingNotifications: refuses every publish and counts the attempts.
@@ -781,20 +780,20 @@ public sealed class QuestionRelayTests : IDisposable
     {
         public int Attempts { get; private set; }
 
-        public Task<Backlog.SharedKernel.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
+        public Task<JSdotNet.Domain.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default)
         {
             Attempts++;
-            return Task.FromResult(Backlog.SharedKernel.Results.Result.Failure<Guid>(
-                Backlog.SharedKernel.Results.Error.Unexpected("notifications.not_available", "off")));
+            return Task.FromResult(JSdotNet.Domain.Results.Result.Failure<Guid>(
+                JSdotNet.Domain.Results.Error.Unexpected("notifications.not_available", "off")));
         }
 
-        public Task<Backlog.SharedKernel.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success());
+        public Task<JSdotNet.Domain.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success());
 
-        public Task<Backlog.SharedKernel.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success(0));
+        public Task<JSdotNet.Domain.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success(0));
 
-        public Task<Backlog.SharedKernel.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Backlog.SharedKernel.Results.Result.Success<NotificationAnswer?>(null));
+        public Task<JSdotNet.Domain.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Domain.Results.Result.Success<NotificationAnswer?>(null));
     }
 }

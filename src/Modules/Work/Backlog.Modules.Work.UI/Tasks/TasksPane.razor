@@ -5348,12 +5348,12 @@
                        Calendar's blocks, edited here too. The entry's own field, so it
                        waits for the first save as the Devbook references do. *@
                     <TaskActionGroup Label="Planned hours" TestId="entry-planned-hours">
-                        <PlannedHoursEditor @key="row.Key"
-                                            Blocks="@PlannedHoursOf(row)"
-                                            DefaultDay="@Today"
-                                            Error="@row.PlannedHoursError"
-                                            OnChanged="change => State.SetPlannedHoursAsync(row, change.On, change.Hours)"
-                                            TestId="entry-planned-hours-editor" />
+                        <PlannedHoursField @key="row.Key"
+                                           Blocks="@PlannedHoursOf(row)"
+                                           DefaultDay="@Today"
+                                           RowError="@row.PlannedHoursError"
+                                           Save="(on, hours) => State.SetPlannedHoursAsync(row, on, hours)"
+                                           TestId="entry-planned-hours-editor" />
                     </TaskActionGroup>
                 }
             </Trailing>

@@ -1,4 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Reaches no JSdotNet.Domain, so it takes no global using of its Result namespace. -->
+  <PropertyGroup>
+    <UseJSdotNetDomainResults>false</UseJSdotNetDomainResults>
+  </PropertyGroup>
+
   <!--
     A plain Microsoft.NET.Sdk project since Aspire 17 (org ADR 0002): the AppHost
     behaviour comes from the Aspire.Hosting.AppHost package, which sets IsAspireHost,

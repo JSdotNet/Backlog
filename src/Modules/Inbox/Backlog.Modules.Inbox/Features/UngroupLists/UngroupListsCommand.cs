@@ -1,6 +1,6 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.Features.UngroupLists;
 
@@ -28,8 +28,11 @@ public sealed class UngroupListsCommandHandler(IInboxOrganizerRepository organiz
         // list pointing at a group that no longer exists.
         foreach (var list in lists.Where(list => list.GroupId == command.GroupId).OrderBy(list => list.Order))
         {
-            list.MoveToGroup(null);
-            list.SetOrder(nextOrder++);
+            UngroupingKeepsItsLists.Apply(list, nextOrder++, static (held, order) =>
+            {
+                _ = held.MoveToGroup(null);
+                _ = held.SetOrder(order);
+            });
             await organizer.SaveListAsync(list, cancellationToken).ConfigureAwait(false);
         }
 
@@ -37,4 +40,10 @@ public sealed class UngroupListsCommandHandler(IInboxOrganizerRepository organiz
 
         return Result.Success();
     }
+
+    /// <summary>
+    /// Removing a group never removes a list: its lists move to the top level first (local ADR
+    /// 0079), from the Inbox Group chapter of <c>.devbook/domain/inbox/domain.invariants.md</c>.
+    /// </summary>
+    public static readonly Effect UngroupingKeepsItsLists = Rule.Effect("inbox.group.ungrouping-keeps-its-lists");
 }

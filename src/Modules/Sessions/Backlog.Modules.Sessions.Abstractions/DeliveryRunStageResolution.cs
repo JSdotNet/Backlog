@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Abstractions;
 
@@ -144,9 +147,25 @@ public sealed record DeliveryRunStageExecution(
     /// <summary>Whether the stage ran other than as configured — the ≠ mark.</summary>
     public bool Drifted => Differences.Count > 0 || Fallback is not null;
 
+    /// <summary>
+    /// A mode or agent worked out from what was seen, rather than read from what the run
+    /// recorded, is marked inferred (<c>.devbook/domain/sessions/domain.invariants.md#stage-resolution</c>,
+    /// local ADR 0079). The effect is <see cref="Inferred"/> saying so.
+    /// </summary>
+    public static readonly Effect AnInferredValueSaysItWasInferred =
+        Rule.Effect("sessions.stage-resolution.an-inferred-value-says-it-was-inferred");
+
     /// <summary>Whether a value on the stage was inferred rather than recorded — the ?
     /// mark. The mode is the value inference decides.</summary>
-    public bool Inferred => !ModeRecorded;
+    public bool Inferred
+    {
+        get
+        {
+            var inferred = new StrongBox<bool>();
+            AnInferredValueSaysItWasInferred.Apply(inferred, ModeRecorded, static (marked, recorded) => marked.Value = !recorded);
+            return inferred.Value;
+        }
+    }
 
     /// <summary>The implement ⇄ review round the stage's latest pass worked, as
     /// <see cref="DeliveryRunStage.Round"/> carries it; null where it reported none.</summary>
@@ -185,6 +204,18 @@ public sealed record DeliveryRunStageExecution(
 /// </summary>
 public static partial class DeliveryRunStageResolution
 {
+    /// <summary>
+    /// A stage is compared against its configuration only once it is past pending, and the
+    /// Personal Validation gate never is (<c>.devbook/domain/sessions/domain.invariants.md#stage-resolution</c>,
+    /// local ADR 0079). The guard is asked before any difference is drawn, in
+    /// <see cref="Of"/>.
+    /// </summary>
+    public static readonly Guard<(bool IsGate, string Status)> APendingStageAndTheGateAreNeverCompared =
+        Rule.Guard<(bool IsGate, string Status)>(
+            "sessions.stage-resolution.a-pending-stage-and-the-gate-are-never-compared",
+            stage => !stage.IsGate && !IsPending(stage.Status),
+            stage => stage.IsGate ? "The Personal Validation gate is never compared." : $"A {stage.Status} stage is not compared yet.");
+
     /// <summary>Every stage of the run, resolved, in run order.</summary>
     public static IReadOnlyList<DeliveryRunStageExecution> Of(DeliveryRun run)
     {
@@ -338,7 +369,7 @@ public static partial class DeliveryRunStageResolution
 
         var differences = new List<DeliveryRunStageDifference>();
 
-        if (configured is not null && !isGate && !IsPending(stage.Status))
+        if (configured is not null && APendingStageAndTheGateAreNeverCompared.Check((isGate, stage.Status)))
         {
             if (configured.Agent is not null && !string.Equals(agent, configured.Agent, StringComparison.OrdinalIgnoreCase))
             {

@@ -1,6 +1,6 @@
 using Backlog.Modules.Events.Abstractions;
 using Backlog.SharedKernel.Domain;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Events.DomainModels;
 
@@ -27,11 +27,18 @@ public sealed record EventDate : IValueObject
     /// <summary>The offset from UTC the time is written in, or null.</summary>
     public TimeSpan? UtcOffset { get; }
 
-    /// <summary>An event date. Refused for a time with no offset (<c>event_date.offset_missing</c>);
-    /// an offset with no time is kept, since no rule forbids it.</summary>
+    /// <summary>A time of day carries its UTC offset; an offset with no time is kept.</summary>
+    public static readonly Guard<(TimeOnly? Time, TimeSpan? UtcOffset)> TimeCarriesItsOffset =
+        Rule.Guard<(TimeOnly? Time, TimeSpan? UtcOffset)>(
+            "events.knowledge-event.time-carries-its-offset",
+            moment => moment.Time is null || moment.UtcOffset is not null,
+            "A time of day carries its UTC offset.");
+
+    /// <summary>An event date. Refused for a time with no offset
+    /// (<see cref="TimeCarriesItsOffset"/>); an offset with no time is kept, since no rule forbids it.</summary>
     public static Result<EventDate> Create(DateOnly date, TimeOnly? time, TimeSpan? utcOffset) =>
-        time is not null && utcOffset is null
-            ? EventsErrors.EventDateOffsetMissing()
+        TimeCarriesItsOffset.Enforce((time, utcOffset)) is Error refused
+            ? refused
             : new EventDate(date, time, utcOffset);
 }
 
@@ -70,20 +77,46 @@ public sealed record Place : IValueObject
     /// <summary>An online event's place.</summary>
     public static Place Online { get; } = new(venue: null, isOnline: true, address: null, lookup: null, point: null);
 
-    /// <summary>A venue name alone, trimmed. Refused for a blank one (<c>place.invalid</c>).</summary>
+    private const string Invalid = "A place is a venue or online, never both and never neither.";
+
+    /// <summary>A place is in person, with a venue name or an address or both, or online with no
+    /// venue name: never both and never neither. A blank venue name counts as none.</summary>
+    public static readonly Guard<(string? Venue, bool Online, Address? Address)> VenueOrOnline =
+        Rule.Guard<(string? Venue, bool Online, Address? Address)>(
+            "events.knowledge-event.place-is-venue-or-online",
+            place => place.Online ? place.Venue is null : place.Venue is not null || place.Address is not null,
+            Invalid);
+
+    /// <summary>An online place carries no address, no address lookup and no map point.</summary>
+    public static readonly Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)> OnlineHasNoAddress =
+        Rule.Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)>(
+            "events.knowledge-event.online-place-has-no-address",
+            place => place is (null, null, null),
+            Invalid);
+
+    /// <summary>A place carries an address lookup exactly when it carries an address, and a map
+    /// point exactly when that lookup is Placed.</summary>
+    public static readonly Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)> PointWhenPlaced =
+        Rule.Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)>(
+            "events.knowledge-event.point-when-placed",
+            place => (place.Address is null) == (place.Lookup is null) && (place.Lookup == AddressLookup.Placed) == (place.Point is not null),
+            "A place has an address lookup exactly when it has an address, and a map point exactly when that address is placed.");
+
+    /// <summary>A venue name alone, trimmed. Refused for a blank one (<see cref="VenueOrOnline"/>).</summary>
     public static Result<Place> AtVenue(string venue) => Create(venue, online: false);
 
     /// <summary>A venue name or online, with no address. Refused for both, for neither, and for a
-    /// blank venue name (<c>place.invalid</c>).</summary>
+    /// blank venue name (<see cref="VenueOrOnline"/>).</summary>
     public static Result<Place> Create(string? venue, bool online) =>
         Create(venue, online, address: null, lookup: null, point: null);
 
     /// <summary>
     /// A place, its venue name trimmed and a blank one counted as none. Refused, in this order,
-    /// for an online place with a venue name, an address, a lookup or a point, and for an
-    /// in-person one with neither a venue name nor an address (<c>place.invalid</c>); then for a
-    /// lookup without an address or an address without one, and for a point on a lookup that is
-    /// not Placed or a Placed lookup without one (<c>place.lookup_mismatch</c>).
+    /// for an online place with a venue name and an in-person one with neither a venue name nor
+    /// an address (<see cref="VenueOrOnline"/>), for an online place with an address, a lookup or
+    /// a point (<see cref="OnlineHasNoAddress"/>); then for a lookup without an address or an
+    /// address without one, and for a point on a lookup that is not Placed or a Placed lookup
+    /// without one (<see cref="PointWhenPlaced"/>).
     /// </summary>
     public static Result<Place> Create(string? venue, bool online, Address? address, AddressLookup? lookup, MapPoint? point)
     {
@@ -92,18 +125,14 @@ public sealed record Place : IValueObject
 
         var trimmed = string.IsNullOrWhiteSpace(venue) ? null : venue.Trim();
 
+        if (VenueOrOnline.Enforce((trimmed, online, address)) is Error neither) return neither;
+
         if (online)
         {
-            return trimmed is null && address is null && lookup is null && point is null
-                ? Online
-                : EventsErrors.PlaceInvalid();
+            return OnlineHasNoAddress.Enforce((address, lookup, point)) is Error both ? both : Online;
         }
 
-        if (trimmed is null && address is null) return EventsErrors.PlaceInvalid();
-
-        if ((address is null) != (lookup is null)) return EventsErrors.PlaceLookupMismatch();
-
-        if ((lookup == AddressLookup.Placed) != (point is not null)) return EventsErrors.PlaceLookupMismatch();
+        if (PointWhenPlaced.Enforce((address, lookup, point)) is Error mismatch) return mismatch;
 
         return new Place(trimmed, isOnline: false, address, lookup, point);
     }
@@ -137,15 +166,19 @@ public sealed record Address : IValueObject
 
     public string? Country { get; }
 
+    /// <summary>An address has at least one of street, postcode, town and country that is not blank.</summary>
+    public static readonly Guard<Address> HasAPart = Rule.Guard<Address>(
+        "events.knowledge-event.address-has-a-part",
+        address => address is not { Street: null, Postcode: null, Town: null, Country: null },
+        "An address needs a street, a postcode, a town or a country.");
+
     /// <summary>An address with each part trimmed and a blank part kept as none. Refused when
-    /// every part is blank (<c>address.empty</c>).</summary>
+    /// every part is blank (<see cref="HasAPart"/>).</summary>
     public static Result<Address> Create(string? street, string? postcode, string? town, string? country)
     {
         var address = new Address(Part(street), Part(postcode), Part(town), Part(country));
 
-        return address is { Street: null, Postcode: null, Town: null, Country: null }
-            ? EventsErrors.AddressEmpty()
-            : address;
+        return HasAPart.Enforce(address) is Error refused ? refused : address;
     }
 
     private static string? Part(string? part) => string.IsNullOrWhiteSpace(part) ? null : part.Trim();
@@ -168,13 +201,21 @@ public sealed record MapPoint : IValueObject
 
     public double Longitude { get; }
 
+    /// <summary>A map point's latitude is from -90 to 90 degrees and its longitude from -180 to
+    /// 180, bounds included; a coordinate that is not a number is neither.</summary>
+    public static readonly Guard<(double Latitude, double Longitude)> LiesOnTheGlobe =
+        Rule.Guard<(double Latitude, double Longitude)>(
+            "events.knowledge-event.map-point-lies-on-the-globe",
+            point => point.Latitude is >= -90 and <= 90 && point.Longitude is >= -180 and <= 180,
+            "A map point's latitude is from -90 to 90 degrees and its longitude from -180 to 180.");
+
     /// <summary>A map point. Refused for a latitude outside -90 to 90 or a longitude outside -180 to
     /// 180, bounds included, and for a coordinate that is not a number
-    /// (<c>map_point.out_of_range</c>).</summary>
+    /// (<see cref="LiesOnTheGlobe"/>).</summary>
     public static Result<MapPoint> Create(double latitude, double longitude) =>
-        latitude is >= -90 and <= 90 && longitude is >= -180 and <= 180
-            ? new MapPoint(latitude, longitude)
-            : EventsErrors.MapPointOutOfRange();
+        LiesOnTheGlobe.Enforce((latitude, longitude)) is Error refused
+            ? refused
+            : new MapPoint(latitude, longitude);
 }
 
 /// <summary>
@@ -194,13 +235,19 @@ public sealed record KeyDate : IValueObject
 
     public string Label { get; }
 
+    /// <summary>A key date carries a label that is not empty, kept trimmed.</summary>
+    public static readonly Guard<string> HasALabel = Rule.Guard<string>(
+        "events.knowledge-event.key-date-has-a-label",
+        label => label.Length > 0,
+        "A key date needs a label.");
+
     /// <summary>A key date with its label trimmed. Refused for a blank label
-    /// (<c>key_date.label_missing</c>).</summary>
+    /// (<see cref="HasALabel"/>).</summary>
     public static Result<KeyDate> Create(DateOnly date, string label)
     {
         var trimmed = label?.Trim() ?? string.Empty;
 
-        return trimmed.Length == 0 ? EventsErrors.KeyDateLabelMissing() : new KeyDate(date, trimmed);
+        return HasALabel.Enforce(trimmed) is Error refused ? refused : new KeyDate(date, trimmed);
     }
 }
 
@@ -222,15 +269,22 @@ public sealed record Cost : IValueObject
     /// <summary>The currency code, trimmed and upper-cased, such as <c>EUR</c>.</summary>
     public string Currency { get; }
 
+    /// <summary>A cost's amount is zero or more, and it names its currency. The MCP tool refuses a
+    /// currency with no amount under the same code, through <see cref="EventsErrors.CostInvalid"/>.</summary>
+    public static readonly Guard<(decimal Amount, string Currency)> NotNegativeWithCurrency =
+        Rule.Guard<(decimal Amount, string Currency)>(
+            "events.knowledge-event.cost-not-negative-with-currency",
+            cost => cost.Amount >= 0 && cost.Currency.Length > 0,
+            cost => cost.Amount < 0 ? "A cost is zero or more." : "A cost names its currency.");
+
     /// <summary>A cost with its currency trimmed and upper-cased; no list of currencies is
-    /// checked. Refused for a negative amount and a blank currency (<c>cost.invalid</c>).</summary>
+    /// checked. Refused for a negative amount and a blank currency
+    /// (<see cref="NotNegativeWithCurrency"/>).</summary>
     public static Result<Cost> Create(decimal amount, string currency)
     {
-        if (amount < 0) return EventsErrors.CostInvalid("A cost is zero or more.");
-
         var code = currency?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        return code.Length == 0 ? EventsErrors.CostInvalid("A cost names its currency.") : new Cost(amount, code);
+        return NotNegativeWithCurrency.Enforce((amount, code)) is Error refused ? refused : new Cost(amount, code);
     }
 }
 

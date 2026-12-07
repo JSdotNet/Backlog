@@ -1988,6 +1988,48 @@ public sealed class SessionsPaneTests
     }
 
     /// <summary>The row of one Claude session, by its id.</summary>
+    // --- Rule proofs (local ADR 0079) -------------------------------------------
+    // The pane's two Session View rules, proved where the pane is rendered. Each waits for
+    // what the rule does not decide, then asserts once on what it does, so a knockout
+    // fails on an assertion rather than on a wait that timed out.
+
+    /// <summary>The grouping is handed only what the purpose narrowing kept.</summary>
+    [JSdotNet.Domain.Testing.ProofFact("sessions.session-view.rows-are-narrowed-before-they-are-grouped")]
+    public void Proof_a_purpose_narrowing_leaves_the_grouped_list_two_rows()
+    {
+        using var context = Context(
+        [
+            Sample[0] with { DesktopTitle = "HOLD: waiting" },
+            Sample[1] with { DesktopTitle = "HOLD: also waiting" },
+            Sample[2] with { DesktopTitle = "ARTIFACT: a proposal" }
+        ]);
+
+        var pane = context.Render<SessionsPane>();
+
+        ShowAll(pane);
+
+        pane.WaitForAssertion(() => Assert.Equal(3, pane.FindAll("[data-testid='sessions-row']").Count));
+
+        pane.Find("[data-testid='sessions-purpose-hold']").Click();
+
+        pane.WaitForAssertion(() => Assert.StartsWith("2 of ", pane.Find("[data-testid='sessions-count']").TextContent.Trim()));
+        Assert.Equal(2, pane.FindAll("[data-testid='sessions-row']").Count);
+    }
+
+    /// <summary>A running open row in Open wears its state chip, never the Idle badge.</summary>
+    [JSdotNet.Domain.Testing.ProofFact("sessions.session-view.an-idle-row-still-reads-finished")]
+    public void Proof_a_running_open_row_wears_no_idle_badge()
+    {
+        using var context = Context(OpenSample);
+
+        var pane = context.Render<SessionsPane>();
+
+        ShowOpen(pane);
+
+        pane.WaitForAssertion(() => Assert.NotNull(RowOf(pane, "open-running")));
+        Assert.Null(RowOf(pane, "open-running").QuerySelector("[data-testid='sessions-idle']"));
+    }
+
     private static AngleSharp.Dom.IElement RowOf(IRenderedComponent<SessionsPane> pane, string id) =>
         pane.Find($"[data-testid='sessions-row'][data-row-key='Claude/{id}']");
 

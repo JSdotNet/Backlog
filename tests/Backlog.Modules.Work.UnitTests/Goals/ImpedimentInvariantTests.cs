@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.SharedKernel.Results;
 
 using static Backlog.Modules.Work.UnitTests.Goals.MakeImpediment;
 

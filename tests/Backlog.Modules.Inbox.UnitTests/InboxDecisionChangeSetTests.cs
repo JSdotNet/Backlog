@@ -6,7 +6,6 @@ using Backlog.Modules.Inbox.Features.EditNote;
 using Backlog.Modules.Inbox.Features.ReturnToInbox;
 using Backlog.Modules.Inbox.Features.SetTags;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 

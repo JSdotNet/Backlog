@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.SharedKernel.Domain;
+using Backlog.Modules.Work.Plans.DomainModels.Rules;
+using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Work.Plans.DomainModels;
 
@@ -20,7 +21,7 @@ namespace Backlog.Modules.Work.Plans.DomainModels;
 /// plan, which is the only thing that can see enough to allow them.
 /// </para>
 /// </summary>
-public sealed class RoadmapItem : IEntity
+public sealed class RoadmapItem : Entity<Guid>
 {
     /// <summary>Full constructor, used by <see cref="RoadmapPlan"/> to add an item
     /// and by storage to rehydrate a persisted one. Public for the second reason
@@ -42,8 +43,8 @@ public sealed class RoadmapItem : IEntity
         bool endPinned = false,
         DateOnly? completedOn = null,
         DateOnly? myDayOn = null)
+        : base(id)
     {
-        Id = id;
         Title = title;
         Window = window;
         Priority = priority;
@@ -55,18 +56,15 @@ public sealed class RoadmapItem : IEntity
         // Derived from the title when none was given, so every item — freshly added,
         // rehydrated, or read from a stored plan written before tags existed — always
         // has one. Done here rather than in each caller so the guarantee has a single
-        // home.
-        Tag = tag ?? PlanningTag.From(title);
+        // home: RoadmapPlanRules.EveryItemHasATag.
+        Tag = tag!;
+        if (tag is null) RoadmapPlanRules.EveryItemHasATag.Apply(this, title, static (item, named) => item.Tag = PlanningTag.From(named));
         KnowledgeRefs = knowledgeRefs ?? KnowledgeReferences.Empty;
         PlacedByImport = placedByImport;
         EndPinned = endPinned;
         CompletedOn = completedOn;
         MyDayOn = myDayOn;
     }
-
-    /// <summary>Stable across every reschedule. That is what makes it safe for a
-    /// dependency, or another context, to keep as a foreign id.</summary>
-    public Guid Id { get; }
 
     public string Title { get; private set; }
 
@@ -140,7 +138,7 @@ public sealed class RoadmapItem : IEntity
     /// </para></summary>
     internal void MoveTo(PlannedWindow window, PlanningLane? lane = null)
     {
-        if (window != Window) PlacedByImport = null;
+        if (window != Window) RoadmapPlanRules.AHandMoveHandsTheWindowToThePerson.Apply(this, window, static (item, _) => item.PlacedByImport = null);
         Window = window;
         if (lane is not null) Lane = lane;
     }
@@ -150,7 +148,7 @@ public sealed class RoadmapItem : IEntity
     /// one the importer placed, because a pin is a hand placement either way.</summary>
     internal void PinEnd(PlannedWindow window)
     {
-        PlacedByImport = null;
+        RoadmapPlanRules.AHandMoveHandsTheWindowToThePerson.Apply(this, window, static (item, _) => item.PlacedByImport = null);
         Window = window;
         EndPinned = true;
     }
@@ -161,10 +159,14 @@ public sealed class RoadmapItem : IEntity
 
     /// <summary>Records the day the work was done. Completing a completed item moves the
     /// day: the person's latest word is the one kept.</summary>
-    internal void Complete(DateOnly on) => CompletedOn = on;
+    internal void Complete(DateOnly on)
+    {
+        if (CompletedOn is null) CompletedOn = on;
+        else RoadmapPlanRules.CompletingAgainReplacesTheDay.Apply(this, on, static (item, day) => item.CompletedOn = day);
+    }
 
     /// <summary>Opens the item again. The window stays where it was planned.</summary>
-    internal void Reopen() => CompletedOn = null;
+    internal void Reopen() => RoadmapPlanRules.ReopeningClearsTheDay.Apply(this, 0, static (item, _) => item.CompletedOn = null);
 
     /// <summary>The importer places the window, and records by which rule.</summary>
     internal void PlaceByImport(PlannedWindow window, ImportPlacement placement)

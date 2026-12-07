@@ -68,9 +68,9 @@ public sealed class SqliteRevisionsTests : IDisposable
         var goals = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteGoalRepository(_temp.Path);
         var impediments = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteImpedimentRepository(_temp.Path);
 
-        var goal = ((Backlog.SharedKernel.Results.Ok<Backlog.Modules.Work.Goals.DomainModels.Goal>)
+        var goal = ((JSdotNet.Domain.Results.Ok<Backlog.Modules.Work.Goals.DomainModels.Goal>)
             Backlog.Modules.Work.Goals.DomainModels.Goal.Create(Guid.NewGuid(), "Goal", null, null).Value!).Value;
-        var impediment = ((Backlog.SharedKernel.Results.Ok<Backlog.Modules.Work.Goals.DomainModels.Impediment>)
+        var impediment = ((JSdotNet.Domain.Results.Ok<Backlog.Modules.Work.Goals.DomainModels.Impediment>)
             Backlog.Modules.Work.Goals.DomainModels.Impediment.Raise(Guid.NewGuid(), "Impediment", new DateOnly(2026, 11, 25)).Value!).Value;
 
         var change = ChangeSet.Start(ChangeActor.Person, "planning");

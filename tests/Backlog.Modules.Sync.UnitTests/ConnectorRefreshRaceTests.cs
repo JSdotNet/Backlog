@@ -3,7 +3,6 @@ using Backlog.Modules.Sync.DomainModels;
 using Backlog.Modules.Sync.Features.Connector;
 using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Ports;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.UnitTests;
 

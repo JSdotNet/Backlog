@@ -3,7 +3,6 @@ extern alias DesktopHarness;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.DomainModels;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;

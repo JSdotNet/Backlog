@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.Modules.Work.Tasks.DomainModels;
 using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
 
@@ -281,7 +280,7 @@ public sealed class CompleteLinkedTaskTests
     {
         var task = Seed(Linked());
         _connector.Refusal = "Refused";
-        _connector.DuringCompletion = task.MarkDeleted;
+        _connector.DuringCompletion = () => task.MarkDeleted();
         var writes = _tasks.Writes;
 
         await CompleteAsync(task.Id);

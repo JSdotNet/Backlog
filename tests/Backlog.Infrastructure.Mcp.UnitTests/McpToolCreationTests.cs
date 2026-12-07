@@ -44,6 +44,7 @@ public class McpToolCreationTests
         RoadmapTools.GetPlannedWork,
         RoadmapTools.GetRoadmap,
         DevbookTools.ListKnowledgeContexts,
+        DevbookTools.ListKnowledgeChapters,
         DevbookTools.ReadKnowledgeChapter,
         DevbookTools.ListAnnotations,
         BrainTools.ListBrainReviews,
@@ -60,7 +61,9 @@ public class McpToolCreationTests
         GrantTools.ListAgentRequests,
         GoalTools.ReadIterations,
         SessionRequestTools.ListSessionRequests,
-        SessionRequestTools.ListDeliveries
+        SessionRequestTools.ListDeliveries,
+        NeedsYouTools.ListNeedsYou,
+        AgentLimitTools.GetAgentLimits
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
@@ -140,6 +143,7 @@ public class McpToolCreationTests
         Assert.Equal(
             [
                 EventTools.AddKnowledgeEvent,
+                NeedsYouTools.AnswerQuestion,
                 InboxTools.ArchiveInboxItem,
                 NotificationTools.Ask,
                 GoalTools.AttachToGoal,
@@ -175,12 +179,16 @@ public class McpToolCreationTests
                 ScheduleTools.ReportScheduleRun,
                 AccessTools.RequestAccess,
                 DevbookTools.ResolveAnnotation,
+                AgentLimitTools.ResumeRepository,
                 GrantTools.RevokeAgent,
                 TrackerTools.SetBlocked,
                 TrackerTools.SetDevbookReferences,
+                QueueControlTools.SetDispatchPaused,
                 ImpedimentTools.SetImpedimentState,
+                AgentLimitTools.SetKillSwitch,
                 SurfaceTools.SetRunContext,
                 SurfaceTools.StartRun,
+                EntrySessionTools.StartSession,
                 TrackerTools.Transition,
                 ImpedimentTools.UnlinkFromImpediment,
                 GoalTools.UpdateGoal,
@@ -292,6 +300,7 @@ public class McpToolCreationTests
         Assert.Equal(["repository"], schemas["get_planned_work"]);
         Assert.Equal(["repository"], schemas["get_roadmap"]);
         Assert.Equal(["repository"], schemas["list_knowledge_contexts"]);
+        Assert.Equal(["repository"], schemas["list_knowledge_chapters"]);
         Assert.Equal(["repository", "chapterPath", "review"], schemas["read_knowledge_chapter"]);
         Assert.Equal(["repository", "chapterPath"], schemas["list_annotations"]);
         Assert.Equal(["repository", "note", "sessionId"], schemas["resolve_annotation"]);

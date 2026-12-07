@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>How a cost reads against its usual: the four ways a ratio to the median is
@@ -166,6 +168,19 @@ public sealed record PricedDeliveryRun(DeliveryRun Run, IReadOnlyList<DeliveryRu
 /// </summary>
 public static class DeliveryRunBaselines
 {
+    /// <summary>
+    /// A run is compared only with earlier runs of its own skill that finished and started
+    /// before it, never with itself
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#cost-baseline</c>, local ADR 0079):
+    /// asked of every candidate in <see cref="Earlier"/>, which then keeps the latest
+    /// <see cref="Window"/>.
+    /// </summary>
+    public static readonly Guard<(DeliveryRun Run, DeliveryRun Other)> ARunIsComparedWithTheLatestThirtyFinishedRunsOfItsSkill =
+        Rule.Guard<(DeliveryRun Run, DeliveryRun Other)>(
+            "sessions.cost-baseline.a-run-is-compared-with-the-latest-thirty-finished-runs-of-its-skill",
+            pair => IsEarlierRunOf(pair.Run, pair.Other),
+            pair => $"Run '{pair.Other.Id}' is not a finished earlier run of '{pair.Run.SkillId}'.");
+
     /// <summary>How many earlier runs a median is taken over, at most.</summary>
     public const int Window = 30;
 
@@ -229,22 +244,23 @@ public static class DeliveryRunBaselines
         ArgumentNullException.ThrowIfNull(run);
         ArgumentNullException.ThrowIfNull(catalog);
 
-        var at = run.StartedAt ?? run.UpdatedAt;
-
         return
         [
             .. catalog
-                .Where(other => !ReferenceEquals(other, run)
-                                && !(string.Equals(other.Id, run.Id, StringComparison.Ordinal)
-                                     && string.Equals(other.Dashboard, run.Dashboard, StringComparison.Ordinal)
-                                     && string.Equals(other.Worktree, run.Worktree, StringComparison.Ordinal))
-                                && string.Equals(other.SkillId, run.SkillId, StringComparison.OrdinalIgnoreCase)
-                                && Finished(other.Status)
-                                && (other.StartedAt ?? other.UpdatedAt) < at)
+                .Where(other => ARunIsComparedWithTheLatestThirtyFinishedRunsOfItsSkill.Check((run, other)))
                 .OrderByDescending(other => other.StartedAt ?? other.UpdatedAt)
                 .Take(Window)
         ];
     }
+
+    private static bool IsEarlierRunOf(DeliveryRun run, DeliveryRun other) =>
+        !ReferenceEquals(other, run)
+        && !(string.Equals(other.Id, run.Id, StringComparison.Ordinal)
+             && string.Equals(other.Dashboard, run.Dashboard, StringComparison.Ordinal)
+             && string.Equals(other.Worktree, run.Worktree, StringComparison.Ordinal))
+        && string.Equals(other.SkillId, run.SkillId, StringComparison.OrdinalIgnoreCase)
+        && Finished(other.Status)
+        && (other.StartedAt ?? other.UpdatedAt) < (run.StartedAt ?? run.UpdatedAt);
 
     /// <summary>
     /// The run's costs against its usual.

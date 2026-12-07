@@ -80,7 +80,13 @@ related: [.devbook/domain/work/requirements.goals.md#the-goals-view]
 
 When a goal is expected to land, and whether that is in time. The **landing date** comes from [the goal's done rate over the last four iterations](requirements.goals.md#requirement-a-goal-lands-from-the-done-rate-of-the-last-four-iterations) of the person's chosen [Iteration](domain.md#iteration) length. The open items at that rate give the iterations still needed, and the landing date is the last day of the last of them.
 
-A goal is **At risk** when it [lands after its due date](requirements.goals.md#requirement-a-goal-landing-after-its-due-date-is-at-risk) or, [without one](requirements.goals.md#requirement-a-goal-without-a-due-date-is-at-risk-when-it-lands-after-the-current-iteration), after [next](domain.md#iteration); while [an open impediment holds it back](requirements.goals.md#requirement-an-open-impediment-puts-its-goal-at-risk), even one that reads [Ready to resolve](domain.md#ready-to-resolve); and when it [did no item in the last four iterations](requirements.goals.md#requirement-a-goal-with-no-recent-done-rate-and-open-items-is-at-risk) and still has open items. Otherwise it is **On track**. A goal with no open item is On track unless an open impediment holds it back.
+A goal is **At risk** when:
+
+- it [lands after its due date](requirements.goals.md#requirement-a-goal-landing-after-its-due-date-is-at-risk) or, [without one](requirements.goals.md#requirement-a-goal-without-a-due-date-is-at-risk-when-it-lands-after-the-current-iteration), after [next](domain.md#iteration);
+- [an open impediment holds it back](requirements.goals.md#requirement-an-open-impediment-puts-its-goal-at-risk), even one that reads [Ready to resolve](domain.md#ready-to-resolve);
+- it [did no item in the last four iterations](requirements.goals.md#requirement-a-goal-with-no-recent-done-rate-and-open-items-is-at-risk) and still has open items.
+
+Otherwise it is **On track**. A goal with no open item is On track unless an open impediment holds it back.
 
 ## Goal Assignment
 

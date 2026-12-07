@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Modules.Work.Adapters.Mcp;
@@ -64,9 +65,20 @@ public static class WorkMcpTools
         typeof(RoadmapTools),
         [RoadmapTools.GetPlannedWork, RoadmapTools.GetRoadmap]);
 
+    /// <summary>
+    /// <c>start_session</c>, an entry's Start session action for the herdr mods (local ADR 0058
+    /// §4), behind <c>session-requests</c> — the key that gates the action in the Tasks pane,
+    /// named from Sessions' published surface, which these adapters see. Its scope is
+    /// <c>herdr:mods</c>, its own.
+    /// </summary>
+    public static McpToolGroup EntrySessions { get; } = new(
+        SessionFeatures.SessionRequests,
+        typeof(EntrySessionTools),
+        [EntrySessionTools.StartSession]);
+
     /// <summary>Work's groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [Work, Tracker, Roadmap],
+        [Work, Tracker, Roadmap, EntrySessions],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [TrackerTools.FindItem] = McpScopes.WorkRead,
@@ -87,6 +99,8 @@ public static class WorkMcpTools
             // delivery flow records as it runs.
             [TrackerTools.LinkChange] = McpScopes.RunsWrite,
             [TrackerTools.LinkSession] = McpScopes.RunsWrite,
+
+            [EntrySessionTools.StartSession] = McpScopes.HerdrMods,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -97,5 +111,6 @@ public static class WorkMcpTools
             [TrackerTools.LinkSession] = TaskChanges,
             [TrackerTools.CreateItem] = TaskChanges,
             [TrackerTools.SetDevbookReferences] = TaskChanges,
+            [EntrySessionTools.StartSession] = SessionRequests.PolledNotice,
         });
 }

@@ -211,6 +211,13 @@ public sealed class McpGrantTokens
         // The grant as the audit log names it, so every call it makes says which grant made it.
         result.ClaimsIdentity.AddClaim(new Claim(McpScopePolicies.CallerClaim, McpScopePolicies.GrantCaller(grant)));
 
+        // A grant the app made itself on start, not one a person or an agent made, names itself
+        // so a tool list kept for it alone (McpManagerAccess) can tell it apart.
+        if (!grant.IsDelegated && string.Equals(grant.CreatedBy, McpTokenRetirement.CreatedBy, StringComparison.Ordinal))
+        {
+            result.ClaimsIdentity.AddClaim(new Claim(McpManagerAccess.AppGrantClaim, grant.Name));
+        }
+
         return McpGrantValidation.Valid(grant, new ClaimsPrincipal(result.ClaimsIdentity));
     }
 

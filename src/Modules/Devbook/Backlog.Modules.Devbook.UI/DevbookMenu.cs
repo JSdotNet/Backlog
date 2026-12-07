@@ -54,7 +54,42 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
             folders.Add(await ReadFolderAsync(folder, repositoryAlias, cancellationToken).ConfigureAwait(false));
         }
 
+        // The review folders after the sections, in the order the keys list them.
+        foreach (var key in visibleAreaKeys)
+        {
+            if (!DevbookTabKeys.TryReviewFolder(key, out var path)) continue;
+
+            folders.Add(await ReadReviewFolderAsync(key, path, repositoryAlias, cancellationToken).ConfigureAwait(false));
+        }
+
         return new DevbookMenuTree(folders);
+    }
+
+    /// <summary>
+    /// One review folder's tab (local ADR 0077 §2): the folder listed as it is, its
+    /// subfolders and Markdown files, with none of an area's conventions — no
+    /// outline, no generated titles, no domain units or instruction roots. Listed
+    /// through the folder source by the tab's own key, so it is read from the clone
+    /// or from the devbook branch's snapshot exactly as a section is. Every row's
+    /// path is relative to the review folder.
+    /// </summary>
+    private async Task<DevbookMenuNode> ReadReviewFolderAsync(string tabKey, string path, string? repositoryAlias, CancellationToken cancellationToken)
+    {
+        var location = await source.PrepareListingAsync(tabKey, repositoryAlias, cancellationToken).ConfigureAwait(false);
+
+        if (!location.Available || location.FullPath is null)
+        {
+            return new DevbookMenuNode(tabKey, path, path, DevbookMenuNodeKind.Folder, tabKey, [], false, location.Message);
+        }
+
+        var tree = source.FileTree(location);
+        var fullPath = location.FullPath;
+
+        return await Task.Run(() =>
+        {
+            var children = EnumerateChildren(tree, fullPath, fullPath, tabKey, DevbookMenuOutline.None, cancellationToken, skipDotEntries: true);
+            return new DevbookMenuNode(tabKey, path, path, DevbookMenuNodeKind.Folder, tabKey, children, true);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>What every personal tab key starts with, so a tab of the Brain

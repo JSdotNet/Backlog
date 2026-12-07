@@ -1,0 +1,80 @@
+// An installed plugin reaches no sibling's files, so backlog-herdr ships its own copy of what it
+// shares with backlog-tools. The copies must not drift: each is the backlog-tools file, byte for byte.
+//   node --test plugins/backlog-herdr/tests/shared-copies.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const SHARED = path.join(ROOT, "..", "backlog-tools");
+
+// The dispatcher's host-neutral assets live in backlog-tools/resources/dispatch/assets; the
+// orchestrator skill, their herdr adapter, runs its copies from its own assets folder.
+const DISPATCH = "resources/dispatch/assets";
+const ADAPTER = "skills/orchestrator/assets";
+const OWN = ["herdr-host.mjs", "herdr-call.mjs", "orchestrator-logic.mjs"];
+const dispatchAssets = fs.readdirSync(path.join(SHARED, DISPATCH)).filter((file) => file !== "fake-session-host.mjs");
+
+// The execute-plan brief, landing modes and handoff live in backlog-tools/resources/execute-plan/assets;
+// herdr's execute-plan reads its copies beside its own child-start helper.
+const PLAN = "resources/execute-plan/assets";
+const PLAN_OWN_FOLDER = "skills/execute-plan/assets";
+const PLAN_OWN = ["plan-children.mjs", "children-call.mjs"];
+const planAssets = fs.readdirSync(path.join(SHARED, PLAN));
+
+const copies = [
+  ...planAssets.map((file) => [`${PLAN_OWN_FOLDER}/${file}`, `${PLAN}/${file}`]),
+  // manager-call.mjs and wait-requests.mjs import ../../../hooks/backlog-grant.mjs.
+  ["hooks/backlog-grant.mjs", "hooks/backlog-grant.mjs"],
+  ...dispatchAssets.map((file) => [`${ADAPTER}/${file}`, `${DISPATCH}/${file}`]),
+];
+
+for (const [own, shared] of copies) {
+  test(`${own} is backlog-tools' ${shared}, unchanged`, () => {
+    const mine = fs.readFileSync(path.join(ROOT, own), "utf8").replace(/\r\n/g, "\n");
+    const theirs = fs.readFileSync(path.join(SHARED, shared), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(mine, theirs, `edit plugins/backlog-tools/${shared} and copy it to plugins/backlog-herdr/${own}`);
+  });
+}
+
+// A mod imports only from its own folder, so each mod that calls Backlog carries backlog-queue's
+// client.
+for (const mod of ["backlog-notify", "backlog-chat", "backlog-session", "backlog-changes", "backlog-devbook", "backlog-delivery", "backlog-topbar"]) {
+  test(`mods/${mod}/backlog.js is mods/backlog-queue/backlog.js, unchanged`, () => {
+    const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "backlog.js"), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(read(mod), read("backlog-queue"), `edit mods/backlog-queue/backlog.js and copy it to mods/${mod}/backlog.js`);
+  });
+}
+
+// The chat's question card answers as the bell's card does, and the top bar runs the bell's poll,
+// each from its own copy of the bell's logic.
+for (const mod of ["backlog-chat", "backlog-topbar"]) {
+  test(`mods/${mod}/needs-you.js is mods/backlog-notify/needs-you.js, unchanged`, () => {
+    const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "needs-you.js"), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(read(mod), read("backlog-notify"), `edit mods/backlog-notify/needs-you.js and copy it to mods/${mod}/needs-you.js`);
+  });
+}
+
+// Every mod imports the Backlog theme as ./backlog-theme.js, so each local mod in mods.lock.json
+// carries theme/backlog-theme.js, which theme/generate.mjs writes and copies.
+const localMods = JSON.parse(fs.readFileSync(path.join(ROOT, "mods.lock.json"), "utf8"))
+  .filter((entry) => entry.kind === "mod" && entry.source.startsWith("local:"))
+  .map((entry) => entry.source.slice("local:".length));
+for (const mod of localMods) {
+  test(`${mod}/backlog-theme.js is theme/backlog-theme.js, unchanged`, () => {
+    const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(read(`${mod}/backlog-theme.js`), read("theme/backlog-theme.js"), "run node plugins/backlog-herdr/theme/generate.mjs");
+  });
+}
+
+test("the adapter's assets folder holds every shared dispatch asset and the herdr adapter alone besides", () => {
+  const held = fs.readdirSync(path.join(ROOT, ADAPTER)).sort();
+  assert.deepEqual(held, [...dispatchAssets, ...OWN].sort());
+});
+
+test("execute-plan's assets folder holds every shared plan asset and its child-start helper alone besides", () => {
+  const held = fs.readdirSync(path.join(ROOT, PLAN_OWN_FOLDER)).sort();
+  assert.deepEqual(held, [...planAssets, ...PLAN_OWN].sort());
+});

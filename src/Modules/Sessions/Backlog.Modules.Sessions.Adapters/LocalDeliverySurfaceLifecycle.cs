@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
@@ -6,6 +7,8 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sessions.Adapters;
 
@@ -26,6 +29,61 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </summary>
 internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 {
+    /// <summary>
+    /// Starting a run for a skill that has a run in progress in the same worktree continues
+    /// that run rather than opening a second
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#delivery-run-recording</c>, local ADR
+    /// 0079). The effect is the reattach in <see cref="StartRunAsync"/>; a finished run is
+    /// never one <see cref="LiveRunAsync"/> finds.
+    /// </summary>
+    internal static readonly Effect StartingARunUnderWayReattaches =
+        Rule.Effect("sessions.delivery-run-recording.starting-a-run-under-way-reattaches");
+
+    /// <summary>A session that picks a run back up is appended to the sessions the run
+    /// names, beside the one that started it, and once only. The effect is the append in
+    /// <see cref="WithSession"/>.</summary>
+    internal static readonly Effect APickedUpRunAddsItsSession =
+        Rule.Effect("sessions.delivery-run-recording.a-picked-up-run-adds-its-session");
+
+    /// <summary>An update to a stage index outside the list fixed when the run began is
+    /// refused, never ignored, in <see cref="UpdateStageAsync"/>. The refusal stays the
+    /// <see cref="ArgumentOutOfRangeException"/> on <c>stageIndex</c> the MCP tool and the
+    /// collector relay.</summary>
+    internal static readonly Guard<(int Index, int Count, string RunId)> AStageOutsideTheListIsRefused =
+        Rule.Guard<(int Index, int Count, string RunId)>(
+            "sessions.delivery-run-recording.a-stage-outside-the-list-is-refused",
+            stage => stage.Index >= 0 && stage.Index < stage.Count,
+            stage => $"Run '{stage.RunId}' has {stage.Count} stage(s); there is no stage {stage.Index}.");
+
+    /// <summary>Starting a run with a trigger the delivery engine does not name
+    /// (<see cref="DeliveryRunTriggers.All"/>) is refused, in <see cref="StartRunAsync"/>, as
+    /// the <see cref="ArgumentException"/> on <c>trigger</c> it always was.</summary>
+    internal static readonly Guard<string?> AnUnknownTriggerIsRefused =
+        Rule.Guard<string?>(
+            "sessions.delivery-run-recording.an-unknown-trigger-is-refused",
+            trigger => trigger is null || DeliveryRunTriggers.All.Contains(trigger, StringComparer.Ordinal),
+            trigger => $"'{trigger}' is not a trigger. Use one of: {string.Join(", ", DeliveryRunTriggers.All)}.");
+
+    /// <summary>A run's trigger, schedule and repository are written once: a reattach fills
+    /// in only those an earlier start left out. The guard is asked per field in
+    /// <see cref="WithOrigin"/>, with what the run already records.</summary>
+    internal static readonly Guard<string?> WhatStartedARunIsNeverRewritten =
+        Rule.Guard<string?>(
+            "sessions.delivery-run-recording.what-started-a-run-is-never-rewritten",
+            recorded => recorded is not { Length: > 0 },
+            recorded => $"The run already records '{recorded}'.");
+
+    /// <summary>A run finishes only on <c>done</c>, <c>blocked</c>, <c>parked</c> or
+    /// <c>cancelled</c> (<see cref="DeliveryRunStatuses"/>); any other word is refused in
+    /// <see cref="FinishRunAsync"/>, as the <see cref="ArgumentException"/> on <c>status</c> it
+    /// always was. A start writes <see cref="DeliveryRunStatuses.InProgress"/> and nothing
+    /// else.</summary>
+    internal static readonly Guard<string> ARecordedRunIsWrittenInOneStatusVocabulary =
+        Rule.Guard<string>(
+            "sessions.delivery-run-recording.one-status-vocabulary",
+            DeliveryRunStatuses.IsFinal,
+            status => $"'{status}' is not a status a run can finish on. Use one of: {string.Join(", ", DeliveryRunStatuses.All.Where(DeliveryRunStatuses.IsFinal))}.");
+
     private readonly DeliveryRunStore _store;
     private readonly DeliveryRunReader _reader;
     private readonly ISessionsSurfaceActivator? _shell;
@@ -149,18 +207,22 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ArgumentException.ThrowIfNullOrWhiteSpace(skillId);
         ArgumentNullException.ThrowIfNull(stages);
 
-        if (trigger is not null && !DeliveryRunTriggers.All.Contains(trigger, StringComparer.Ordinal))
+        if (AnUnknownTriggerIsRefused.Enforce(trigger) is Error refused)
         {
-            throw new ArgumentException(
-                $"'{trigger}' is not a trigger. Use one of: {string.Join(", ", DeliveryRunTriggers.All)}.",
-                nameof(trigger));
+            throw new ArgumentException(refused.Message, nameof(trigger));
         }
 
         // Reattach before starting. The engine calls start_run on every session that
         // picks the work back up, and a second file for the same skill in the same
         // worktree would not be a second run — it would be the same run, listed twice,
         // with the stages split between the two.
-        if (await LiveRunAsync(worktree, skillId, cancellationToken).ConfigureAwait(false) is { } resumed)
+        var live = new StrongBox<JsonObject?>();
+        StartingARunUnderWayReattaches.Apply(
+            live,
+            await LiveRunAsync(worktree, skillId, cancellationToken).ConfigureAwait(false),
+            static (reattached, found) => reattached.Value = found);
+
+        if (live.Value is { } resumed)
         {
             var id = Text(resumed, "id")!;
 
@@ -239,9 +301,10 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 
         if (ids.Any(id => string.Equals(id?.GetValue<string>(), sessionId, StringComparison.Ordinal))) return false;
 
-        ids.Add(sessionId);
+        var count = ids.Count;
+        APickedUpRunAddsItsSession.Apply(ids, sessionId, static (named, session) => named.Add(session));
 
-        return true;
+        return ids.Count != count;
     }
 
     /// <summary>
@@ -260,7 +323,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
 
         foreach (var (name, value) in new[] { ("trigger", trigger), ("schedule", schedule), ("repo", repository) })
         {
-            if (string.IsNullOrWhiteSpace(value) || Text(run, name) is { Length: > 0 }) continue;
+            if (string.IsNullOrWhiteSpace(value) || !WhatStartedARunIsNeverRewritten.Check(Text(run, name))) continue;
 
             run[name] = value.Trim();
             changed = true;
@@ -423,12 +486,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // Out of range is refused rather than ignored. A caller that is one stage off
         // is reporting the wrong stage for the rest of the run, and a silent no-op
         // leaves it doing that with a surface that looks merely stalled.
-        if (stageIndex < 0 || stageIndex >= stages.Count)
+        if (AStageOutsideTheListIsRefused.Enforce((stageIndex, stages.Count, runId)) is Error outside)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(stageIndex),
-                stageIndex,
-                $"Run '{runId}' has {stages.Count} stage(s); there is no stage {stageIndex}.");
+            throw new ArgumentOutOfRangeException(nameof(stageIndex), stageIndex, outside.Message);
         }
 
         if (stages[stageIndex] is not JsonObject stage)
@@ -532,11 +592,9 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         JsonObject? quality = null,
         CancellationToken cancellationToken = default)
     {
-        if (!DeliveryRunStatuses.IsFinal(status))
+        if (ARecordedRunIsWrittenInOneStatusVocabulary.Enforce(status) is Error unknown)
         {
-            throw new ArgumentException(
-                $"'{status}' is not a status a run can finish on. Use one of: {string.Join(", ", DeliveryRunStatuses.All.Where(DeliveryRunStatuses.IsFinal))}.",
-                nameof(status));
+            throw new ArgumentException(unknown.Message, nameof(status));
         }
 
         string? repository;

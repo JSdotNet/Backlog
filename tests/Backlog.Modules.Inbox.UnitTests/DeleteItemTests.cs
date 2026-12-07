@@ -5,7 +5,6 @@ using Backlog.Modules.Inbox.DomainModels;
 using Backlog.Modules.Inbox.Features.DeleteItem;
 using Backlog.Modules.Inbox.Features.ReceiveCapture;
 using Backlog.Modules.Inbox.Services;
-using Backlog.SharedKernel.Results;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -173,7 +172,7 @@ public sealed class DeleteItemTests
         Assert.Empty(files.RemovedFolders);
     }
 
-    private static Task<Backlog.SharedKernel.Results.Result> Delete(
+    private static Task<JSdotNet.Domain.Results.Result> Delete(
         InMemoryInboxStore store,
         Guid id,
         FakeAttachmentFiles? files = null) =>

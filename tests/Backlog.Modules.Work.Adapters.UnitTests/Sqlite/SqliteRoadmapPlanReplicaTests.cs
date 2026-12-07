@@ -7,7 +7,6 @@ using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Plans.DomainModels;
 
-using Backlog.SharedKernel.Results;
 using Microsoft.Data.Sqlite;
 
 namespace Backlog.Modules.Work.Adapters.UnitTests.Sqlite;

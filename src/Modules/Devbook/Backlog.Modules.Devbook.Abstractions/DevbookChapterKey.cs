@@ -179,6 +179,67 @@ public static class DevbookChapterKey
     }
 
     /// <summary>
+    /// The one name this chapter has on every device, in a repository that also
+    /// lists review folders (local ADR 0077 §3) — the one rule every key of a
+    /// review folder's file goes through: the remark stores, the record state and
+    /// the MCP tools.
+    /// <list type="number">
+    /// <item>Already spelled against a conventional folder: that name, as
+    /// <see cref="Canonical(string?, IReadOnlyList{DevbookFolderSetting}?)"/> keeps it.</item>
+    /// <item>A section's <em>configured</em> folder holds the file — its effective
+    /// path, its devbook default or its root-layout folder: the section's key.</item>
+    /// <item>A review folder holds it: the path itself, the folder spelled as the
+    /// registry lists it.</item>
+    /// <item>Otherwise the two-argument reading, undotted alias fallback included.</item>
+    /// </list>
+    /// So a root review folder named <c>design</c> keys its <c>design/brief.md</c> as
+    /// itself rather than as <c>.design/brief.md</c>, while a section moved inside a
+    /// review folder (<c>docs/arch</c> in <c>docs</c>) keeps its files from either
+    /// tab. Idempotent for the same reason the two-argument form is: an answer
+    /// either begins with a conventional folder or is one the same steps give
+    /// back unchanged.
+    /// </summary>
+    public static string Canonical(string? chapterPath, IReadOnlyList<DevbookFolderSetting>? folders, IReadOnlyCollection<string>? reviewFolders)
+    {
+        if (reviewFolders is not { Count: > 0 }) return Canonical(chapterPath, folders);
+
+        var normalized = FoldShortAgentsFolder(Normalize(chapterPath));
+        if (normalized.Length == 0 || IsUnderAConventionalFolder(normalized)) return normalized;
+
+        foreach (var (prefix, areaKey) in ConfiguredFolders(folders))
+        {
+            if (!StartsWithSegment(normalized, prefix)) continue;
+
+            return conventionalWithin(areaKey, normalized[(prefix.Length + 1)..]);
+        }
+
+        foreach (var reviewFolder in reviewFolders.OrderByDescending(folder => folder.Length))
+        {
+            if (ReviewFolderPath.Within(reviewFolder, normalized) is not { Length: > 0 } within) continue;
+
+            return $"{reviewFolder.Replace('\\', '/').Trim().Trim('/')}/{within}";
+        }
+
+        return Canonical(normalized, folders);
+
+        static string conventionalWithin(string areaKey, string within) =>
+            DefaultFolderPaths.TryGetValue(areaKey, out var conventional) ? $"{conventional}/{within}" : within;
+    }
+
+    /// <summary>The folders each section actually reads from, longest first: its
+    /// effective path, its devbook default and its root-layout folder — never the
+    /// undotted alias, which is the fallback a review folder outranks.</summary>
+    private static IEnumerable<(string Prefix, string AreaKey)> ConfiguredFolders(IReadOnlyList<DevbookFolderSetting>? folders) =>
+        DevbookFolderSetting.Normalize(folders)
+            .Where(folder => DefaultFolderPaths.ContainsKey(NormalizeAreaKey(folder.Key)))
+            .SelectMany(folder => new[] { folder.EffectivePath, folder.DefaultRelativePath, folder.LegacyRelativePath }
+                .Select(path => Normalize(path).TrimEnd('/'))
+                .Where(path => path.Length > 0 && !Path.IsPathRooted(path))
+                .Select(path => (Prefix: path, AreaKey: NormalizeAreaKey(folder.Key))))
+            .OrderByDescending(candidate => candidate.Prefix.Length)
+            .ThenBy(candidate => candidate.AreaKey, StringComparer.Ordinal);
+
+    /// <summary>
     /// Whether this path is already spelled against an area's conventional
     /// folder, and so is already the name every device knows the chapter by.
     /// <para>

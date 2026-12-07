@@ -1,6 +1,5 @@
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Inbox.Features.RenameList;
 
@@ -29,7 +28,7 @@ public sealed class RenameListCommandHandler(IInboxOrganizerRepository organizer
             && string.Equals(sibling.Name, name, StringComparison.OrdinalIgnoreCase));
         if (taken) return Result.Failure(InboxErrors.ListDuplicateName);
 
-        list.Rename(name);
+        if (list.Rename(name) is Error) return Result.Failure(InboxErrors.ListNeedsName);
 
         await organizer.SaveListAsync(list, cancellationToken).ConfigureAwait(false);
 

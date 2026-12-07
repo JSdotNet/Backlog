@@ -14,7 +14,6 @@
 @using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion
 @using TaskIssueReference = Backlog.Modules.Work.Abstractions.Tasks.Services.TaskIssueReference
 @using Backlog.SharedKernel
-@using Backlog.SharedKernel.Results
 @inject IServiceProvider Services
 @inject IJSRuntime JS
 @implements IDisposable
@@ -884,7 +883,7 @@
             Publish(result switch
             {
                 // Qualified: this component's own Ok is a check-state constant.
-                global::Backlog.SharedKernel.Results.Ok => ToastMessage.Info(done, "pull-requests-act-done"),
+                global::JSdotNet.Domain.Results.Ok => ToastMessage.Info(done, "pull-requests-act-done"),
                 Error error => ToastMessage.Error(error.Message, "pull-requests-act-failed"),
             });
 

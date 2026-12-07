@@ -205,6 +205,23 @@ public sealed class WeeklyUsageTests
         Assert.Null(usage.ShareOfSession(null, requests));
     }
 
+    /// <summary>The week reported a cost, but none of it is this session's: still no share,
+    /// not a share of zero.</summary>
+    [Fact]
+    public void A_session_that_reported_nothing_in_a_week_that_did_has_no_share()
+    {
+        var requests = new[]
+        {
+            Request("someone-else", Now.AddHours(-2), 5_000_000, session: "session-other"),
+            Request("unpriced", Now.AddHours(-1), null)
+        };
+
+        var usage = WeeklyUsage.Of(requests, [], Now);
+
+        Assert.True(usage.TotalUsdMicros > 0);
+        Assert.Null(usage.ShareOfSession(Owner, requests));
+    }
+
     [Fact]
     public void A_run_shows_the_share_of_the_requests_its_stages_claim()
     {

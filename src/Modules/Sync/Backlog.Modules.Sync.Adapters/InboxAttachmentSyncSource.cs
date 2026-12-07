@@ -1,6 +1,5 @@
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Adapters;
 

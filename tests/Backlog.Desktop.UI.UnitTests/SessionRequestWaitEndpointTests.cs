@@ -33,6 +33,84 @@ public class SessionRequestWaitEndpointTests
         Assert.Equal(TimeSpan.FromSeconds(50), SessionRequestWaitEndpoint.Hold);
     }
 
+    /// <summary>Backlog's limits (local ADR 0080 §5): a request in a paused repository is not
+    /// handed out, and the next one in queue order that nothing holds is.</summary>
+    [Fact]
+    public async Task A_request_the_limits_hold_is_passed_over_for_the_next_one_they_do_not()
+    {
+        var queue = new InMemorySessionRequestStore();
+        var now = DateTimeOffset.UtcNow;
+        queue.Add(Entry(Guid.NewGuid(), now - TimeSpan.FromMinutes(5)));
+        var other = queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Other", @"D:\Repos\Other", now));
+        var limits = new HeldLimits(AgentLimitSettings.None, [new PausedRepository("JSdotNet/Backlog", 3, now)]);
+
+        var reply = await SessionRequestWaitEndpoint.WaitAsync(queue, Features(on: true), TimeProvider.System, TestContext.Current.CancellationToken, limits: limits);
+
+        Assert.Equal(200, reply.StatusCode);
+        using var json = JsonDocument.Parse(reply.Body);
+        Assert.Equal(other.Id, json.RootElement.GetProperty("id").GetGuid());
+    }
+
+    /// <summary>The kill switch (local ADR 0080 §6) holds every request: the call is held and
+    /// answered <c>204</c>, so a dispatcher is never sent to a claim that would be refused.</summary>
+    [Fact]
+    public async Task Nothing_is_handed_out_while_the_kill_switch_is_on()
+    {
+        var queue = new InMemorySessionRequestStore();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        queue.Add(Entry(Guid.NewGuid(), clock.GetUtcNow()));
+        var limits = new HeldLimits(AgentLimitSettings.None with { KillSwitch = true }, []);
+
+        var waiting = SessionRequestWaitEndpoint.WaitAsync(queue, Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold, limits: limits);
+
+        Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
+    }
+
+    /// <summary>Limits that cannot be read hand out nothing (local ADR 0080 §6): the kill switch
+    /// is among them, so the wait fails closed and keeps the failure for the log.</summary>
+    [Fact]
+    public async Task Nothing_is_handed_out_while_the_limits_cannot_be_read()
+    {
+        var queue = new InMemorySessionRequestStore();
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        queue.Add(Entry(Guid.NewGuid(), clock.GetUtcNow()));
+
+        var waiting = SessionRequestWaitEndpoint.WaitAsync(queue, Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold, limits: new UnreadableLimits());
+        var reply = await AdvanceUntilAnsweredAsync(waiting, clock);
+
+        Assert.Equal(204, reply.StatusCode);
+        Assert.NotNull(reply.Failure);
+    }
+
+    /// <summary>The kill switch stops deliveries too (local ADR 0080 §6: the agents deliver nothing).</summary>
+    [Fact]
+    public async Task No_answer_delivery_is_handed_out_while_the_kill_switch_is_on()
+    {
+        var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+        var questions = new HeldWaitingQuestions();
+        questions.AddPendingDelivery("cli-1", "Which database?", "Postgres", clock.GetUtcNow());
+        var sessions = new StubSessionSource(StubSessionSource.Claude("cli-1", "local_1"));
+        var limits = new HeldLimits(AgentLimitSettings.None with { KillSwitch = true }, []);
+
+        var waiting = SessionRequestWaitEndpoint.WaitAsync(
+            new InMemorySessionRequestStore(), Features(on: true), clock, TestContext.Current.CancellationToken, ShortHold,
+            questions: questions, sessions: sessions, limits: limits);
+
+        Assert.Equal(204, (await AdvanceUntilAnsweredAsync(waiting, clock)).StatusCode);
+    }
+
+    private sealed class UnreadableLimits : IAgentLimitsReader
+    {
+        public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromException<AgentLimitsReading>(new InvalidOperationException("The database is locked."));
+    }
+
+    private sealed class HeldLimits(AgentLimitSettings settings, IReadOnlyList<PausedRepository> paused) : IAgentLimitsReader
+    {
+        public Task<AgentLimitsReading> ReadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new AgentLimitsReading(settings, null, new Dictionary<Guid, long>(), paused, DateOnly.FromDateTime(DateTime.UtcNow)));
+    }
+
     [Fact]
     public async Task A_waiting_request_is_answered_at_once_oldest_first_as_json_with_its_brief()
     {

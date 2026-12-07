@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.DomainModels;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
@@ -16,6 +17,18 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// </summary>
 internal static class TaskEntryFields
 {
+    /// <summary>
+    /// A text save that moves My Day drops the slot carried along: an agenda time is kept
+    /// unless the save changes the My Day date and leaves <c>at:</c> and <c>for:</c> as the
+    /// task held them, which makes them the old day's slot rather than the person's
+    /// (local ADR 0079).
+    /// </summary>
+    public static readonly Guard<(DateOnly? HeldDay, DateOnly? SavedDay, AgendaTime? HeldSlot, AgendaTime? SavedSlot)> MyDayMoveDropsCarriedSlot =
+        Rule.Guard<(DateOnly? HeldDay, DateOnly? SavedDay, AgendaTime? HeldSlot, AgendaTime? SavedSlot)>(
+            "work.task.my-day-move-drops-carried-slot",
+            save => save.HeldDay == save.SavedDay || save.SavedSlot != save.HeldSlot,
+            "The slot on the line is the old day's, carried along unedited.");
+
     /// <summary>The local calendar date a status change is made on, which the
     /// aggregate stamps as <see cref="TaskItem.StartedOn"/> on the first move into
     /// progress. Read here, once for the module's saves, so the aggregate itself
@@ -125,7 +138,7 @@ internal static class TaskEntryFields
         // a new one. A slot typed or edited in the same save is the person's, and
         // stays — which is also what a fresh entry's text always is.
         var agendaTime = parsed.AgendaTime;
-        if (entry.InMyDayOn != parsed.InMyDayOn && agendaTime == entry.AgendaTime) agendaTime = null;
+        if (!MyDayMoveDropsCarriedSlot.Check((entry.InMyDayOn, parsed.InMyDayOn, entry.AgendaTime, agendaTime))) agendaTime = null;
 
         entry.SetInMyDayOn(parsed.InMyDayOn);
         entry.SetAgendaTime(agendaTime);
@@ -164,7 +177,11 @@ internal static class TaskEntryFields
         // a token that is gone leave a stale estimate behind. The aggregate refuses
         // a negative, but the parser never hands one up — an unreadable value
         // arrives here as null.
-        entry.SetEffort(parsed.Effort);
+        _ = entry.SetEffort(parsed.Effort) switch
+        {
+            Ok => true,
+            Error refused => throw new InvalidOperationException($"The parser handed up an effort the task refuses: {refused}"),
+        };
 
         // `repo:` and `id:` round-trip the same way every other named token
         // does — general grammar, not Import-specific, per ADR 0007: an entry

@@ -180,6 +180,66 @@ public sealed class DevbookChapterKeyTests
     }
 
     /// <summary>
+    /// A review folder that holds a section's configured folder (local ADR 0077 §3):
+    /// a file the section also reads keys under the section's conventional folder
+    /// from either tab, so a remark left in one shows in the other; any other file in
+    /// the review folder keys as its repository path.
+    /// </summary>
+    [Fact]
+    public void A_review_folders_file_keys_under_the_section_that_also_reads_it()
+    {
+        var folders = Arc42At("defaults/arc42");
+
+        Assert.Equal(".arc42/adr/0001-tokens.md", DevbookChapterKey.Canonical("defaults/arc42/adr/0001-tokens.md", folders));
+        Assert.Equal(".arc42/adr/0001-tokens.md", DevbookChapterKey.Canonical(".arc42/adr/0001-tokens.md", folders));
+        Assert.Equal("defaults/guides/setup.md", DevbookChapterKey.Canonical("defaults/guides/setup.md", folders));
+        Assert.Equal("defaults/guides/setup.md", DevbookChapterKey.Canonical(@"defaults\guides\setup.md", Conventional()));
+    }
+
+    /// <summary>
+    /// A root review folder named like a section's alias (local ADR 0077 §3): the
+    /// section wins only when its configured folder holds the file, so with the
+    /// sections under <c>.devbook/</c> a file in review folder <c>design</c> keys as
+    /// itself, never as <c>.design/…</c>. Without the review folder listed, the
+    /// alias reading is unchanged.
+    /// </summary>
+    [Theory]
+    [InlineData("design", "design/brief.md", "design/brief.md")]
+    [InlineData("design", @"design\tdr\0001-x.md", "design/tdr/0001-x.md")]
+    [InlineData("arc42", "arc42/adr/0001-x.md", "arc42/adr/0001-x.md")]
+    [InlineData("arc42", "./arc42/08-concepts.md#a", "arc42/08-concepts.md")]
+    public void A_review_folder_named_like_a_sections_alias_keys_as_itself(string reviewFolder, string path, string expected)
+    {
+        var key = DevbookChapterKey.Canonical(path, Conventional(), [reviewFolder]);
+
+        Assert.Equal(expected, key);
+        Assert.Equal(key, DevbookChapterKey.Canonical(key, Conventional(), [reviewFolder]));
+        Assert.Equal("." + expected, DevbookChapterKey.Canonical(path, Conventional(), []));
+    }
+
+    /// <summary>A section's configured folder inside a review folder claims its own
+    /// files from either tab; the rest of the review folder keys as itself.</summary>
+    [Fact]
+    public void A_section_inside_a_review_folder_keys_its_files_from_either_tab()
+    {
+        var folders = Arc42At("docs/arch");
+        string[] review = ["docs"];
+
+        Assert.Equal(".arc42/tdr/0001-x.md", DevbookChapterKey.Canonical("docs/arch/tdr/0001-x.md", folders, review));
+        Assert.Equal(".arc42/tdr/0001-x.md", DevbookChapterKey.Canonical(".arc42/tdr/0001-x.md", folders, review));
+        Assert.Equal("docs/guide.md", DevbookChapterKey.Canonical("docs/guide.md", folders, review));
+        Assert.Equal("docs/arch-notes/x.md", DevbookChapterKey.Canonical("docs/arch-notes/x.md", folders, review));
+    }
+
+    /// <summary>A review folder spelled differently in the registry than by the
+    /// caller keys under the registry's spelling, so every device agrees.</summary>
+    [Fact]
+    public void A_review_folders_file_keys_under_the_registrys_spelling()
+    {
+        Assert.Equal("Defaults/guide.md", DevbookChapterKey.Canonical("defaults/guide.md", Conventional(), ["Defaults/"]));
+    }
+
+    /// <summary>
     /// Two areas can both claim a path once somebody points one configured folder
     /// inside another configured folder, and only the longer claim is right. The
     /// areas never compete like this inside one area's own prefix list, which is

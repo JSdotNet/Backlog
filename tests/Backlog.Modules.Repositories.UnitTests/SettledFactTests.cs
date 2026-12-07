@@ -3,7 +3,6 @@ using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Repositories.Services;
 using Backlog.Modules.Repositories.UnitTests.Fakes;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.Time.Testing;
 using static Backlog.Modules.Repositories.UnitTests.Fakes.Statuses;
 

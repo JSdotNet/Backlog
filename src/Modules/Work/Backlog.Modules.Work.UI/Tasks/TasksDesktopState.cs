@@ -5,7 +5,6 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
-using Backlog.SharedKernel.Results;
 
 using System.Globalization;
 
@@ -984,12 +983,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         ArgumentNullException.ThrowIfNull(row);
 
-        if (PlanEntryState.PlanTagOf(row) is not { } tag) return null;
-
-        var bare = PlanQueueOffer.Bare(tag);
-
-        return RoadmapTags.Any(planned => string.Equals(PlanQueueOffer.Bare(planned), bare, StringComparison.OrdinalIgnoreCase))
-            ? tag
+        return PlanEntryState.PlanTagOf(row) is { } tag
+            ? SessionStartRules.QueuedOnlyWithPlan([tag], RoadmapTags)
             : null;
     }
 
@@ -4672,11 +4667,16 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// A row the store has not seen has nowhere to keep them, so this does nothing for
     /// one; nor does it for a read-only row.
     /// </para>
+    /// <para>
+    /// Answers the module's refusal, so the editor's planned-hours form can put it on the
+    /// field whose rule it names (local ADR 0079); anything that wrote nothing — a row with
+    /// nowhere to keep hours, a change to what the day already holds — answers success.
+    /// </para>
     /// </summary>
-    public async Task SetPlannedHoursAsync(EntryRow row, DateOnly on, decimal? hours)
+    public async Task<Result> SetPlannedHoursAsync(EntryRow row, DateOnly on, decimal? hours)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.IsReadOnly || row.Id is not { } id) return;
+        if (row.IsReadOnly || row.Id is not { } id) return Result.Success();
 
         try
         {
@@ -4687,15 +4687,15 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
         catch (OperationCanceledException)
         {
-            return;
+            return Result.Success();
         }
 
         try
         {
             var current = _entries.TryGetValue(id, out var known) ? known.PlannedHours : row.PlannedHours;
-            if (PlannedHoursMerge.WithDay(current, on, hours) is not { } next) return;
+            if (PlannedHoursMerge.WithDay(current, on, hours) is not { } next) return Result.Success();
 
-            await SavePlannedHoursAsync(row, id, next);
+            return await SavePlannedHoursAsync(row, id, next);
         }
         finally
         {
@@ -4703,7 +4703,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
     }
 
-    private async Task SavePlannedHoursAsync(EntryRow row, Guid id, IReadOnlyList<PlannedHoursDto> blocks)
+    private async Task<Result> SavePlannedHoursAsync(EntryRow row, Guid id, IReadOnlyList<PlannedHoursDto> blocks)
     {
         SetSaveState(AppSaveState.Saving);
 
@@ -4714,21 +4714,24 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         }
         catch (OperationCanceledException) when (_untilDisposed.IsCancellationRequested)
         {
-            return;
+            return Result.Success();
         }
         catch (Exception)
         {
-            RefusePlannedHours(row, "Couldn't save the planned hours.");
-            return;
+            // The same sentence on the field as on the row: an exception's own text is not
+            // something to put in front of a person.
+            const string Message = "Couldn't save the planned hours.";
+            RefusePlannedHours(row, Message);
+            return Result.Failure(Error.Unexpected("entry.save_failed", Message));
         }
 
-        await (saved switch
+        return saved switch
         {
             Ok<TaskItemDto>(var entry) => Saved(entry),
             Error error => Refused(error),
-        });
+        };
 
-        Task Saved(TaskItemDto entry)
+        Result Saved(TaskItemDto entry)
         {
             _entries[entry.Id] = entry;
 
@@ -4741,13 +4744,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             SetSaveState(AppSaveState.Saved);
             FlashSaved(row);
             Changed?.Invoke();
-            return Task.CompletedTask;
+            return Result.Success();
         }
 
-        Task Refused(Error error)
+        Result Refused(Error error)
         {
             RefusePlannedHours(row, error.Message);
-            return Task.CompletedTask;
+            return error;
         }
     }
 

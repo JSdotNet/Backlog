@@ -4,7 +4,6 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals.Features.ListImpediments;
 using Backlog.Modules.Work.Goals.Features.TrackImpediment;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Work.Goals.Services;
 

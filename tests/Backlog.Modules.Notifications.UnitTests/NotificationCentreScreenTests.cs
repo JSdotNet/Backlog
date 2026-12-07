@@ -2,7 +2,6 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Services;
 using Backlog.Modules.Notifications.UI;
 using Backlog.SharedKernel;
-using Backlog.SharedKernel.Results;
 
 using Bunit;
 

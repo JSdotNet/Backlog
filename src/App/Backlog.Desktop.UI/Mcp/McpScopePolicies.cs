@@ -58,13 +58,14 @@ public static class McpScopePolicies
 
     /// <summary>The <c>BACKLOG_MCP_TOKEN</c> escape hatch (local ADR 0058, Phase 1): a dev or CI
     /// run's static token, accepted only where a debug setting switched it on. Every grantable
-    /// scope but <see cref="McpScopes.TelemetryWrite"/> and <see cref="McpScopes.AgentsGrant"/>:
-    /// it stands in for no particular agent, yet it is a static secret, so a leaked one neither
-    /// feeds the logs route nor makes grants. Audited as <see cref="McpAudit.SharedTokenCaller"/>,
-    /// the name the retired shared token had.</summary>
+    /// scope but <see cref="McpScopes.TelemetryWrite"/>, <see cref="McpScopes.AgentsGrant"/> and
+    /// <see cref="McpScopes.HerdrMods"/>: it stands in for no particular agent, yet it is a static
+    /// secret, so a leaked one neither feeds the logs route, makes grants nor answers the person's
+    /// questions. Audited as <see cref="McpAudit.SharedTokenCaller"/>, the name the retired shared
+    /// token had.</summary>
     public static ClaimsPrincipal SharedTokenCaller { get; } = Static(
         McpAudit.SharedTokenCaller,
-        McpScopes.Grantable.Where(scope => scope is not McpScopes.TelemetryWrite and not McpScopes.AgentsGrant));
+        McpScopes.Grantable.Where(scope => scope is not McpScopes.TelemetryWrite and not McpScopes.AgentsGrant and not McpScopes.HerdrMods));
 
     /// <summary>The web harness's caller, which presents nothing: every grantable scope, since
     /// the harness keeps no auth (ADR 0058) and its tools are QA's.</summary>
@@ -127,7 +128,8 @@ public static class McpScopePolicies
     /// route <see cref="McpScopes.TelemetryWrite"/>, the hook telemetry route
     /// <see cref="McpScopes.RunsWrite"/>, the schedule-run report route
     /// <see cref="McpScopes.RunsWrite"/> too, the wait route <see cref="McpScopes.SessionsDispatch"/>,
-    /// the hook script <see cref="McpScopes.NotifyAsk"/>, <c>/mcp</c> <see cref="Caller"/>, and
+    /// the hook script <see cref="McpScopes.NotifyAsk"/>, the Changes mod's note route
+    /// <see cref="McpScopes.HerdrMods"/>, <c>/mcp</c> <see cref="Caller"/>, and
     /// any other path <see cref="Fallback"/>. A path matches itself or its trailing-slash
     /// spelling, without regard to case, as ASP.NET routes it.
     /// </summary>
@@ -143,6 +145,7 @@ public static class McpScopePolicies
         if (Is(ScheduleRunReportEndpoint.RoutePath)) return PolicyName(McpScopes.RunsWrite);
         if (Is(SessionRequestWaitEndpoint.RoutePath)) return PolicyName(McpScopes.SessionsDispatch);
         if (Is(AskBacklogHook.RoutePath)) return PolicyName(McpScopes.NotifyAsk);
+        if (Is(ChangeNoteEndpoint.RoutePath)) return PolicyName(McpScopes.HerdrMods);
 
         return Fallback;
     }
@@ -155,9 +158,11 @@ public static class McpScopePolicies
         AuthorizeToolAsync(authorization, user, toolName, arguments: null);
 
     /// <summary>Whether <paramref name="user"/> may call <paramref name="toolName"/> with
-    /// <paramref name="arguments"/>: the tool's own policy, and the policy of the scope an argument
-    /// needs beyond it (<see cref="McpToolScopes.ArgumentScopeOf"/>) — <c>images</c> on
-    /// <c>notify</c> or <c>ask</c> needs <see cref="McpScopes.RunsWrite"/> (local ADR 0039 §8).</summary>
+    /// <paramref name="arguments"/>: the tool's own policy — or, for a herdr mods grant, a tool
+    /// <see cref="McpModAccess"/> admits, and for a Manager grant one <see cref="McpManagerAccess"/>
+    /// admits — and then the policy of the scope an argument needs
+    /// beyond it (<see cref="McpToolScopes.ArgumentScopeOf"/>) — <c>images</c> on <c>notify</c>
+    /// or <c>ask</c> needs <see cref="McpScopes.RunsWrite"/> (local ADR 0039 §8).</summary>
     public static async Task<bool> AuthorizeToolAsync(
         IAuthorizationService authorization,
         ClaimsPrincipal? user,
@@ -168,8 +173,13 @@ public static class McpScopePolicies
 
         if (NeedsGrantToken(user, toolName)) return false;
 
-        var result = await authorization.AuthorizeAsync(user ?? Anonymous(), ToolPolicy(toolName)).ConfigureAwait(false);
-        if (!result.Succeeded) return false;
+        // A herdr mods grant passes its tool list, and a Manager grant its three tools, in place
+        // of the tool's own policy, never in place of the scope an argument needs beyond it.
+        if (!McpModAccess.Admits(user, toolName) && !McpManagerAccess.Admits(user, toolName))
+        {
+            var result = await authorization.AuthorizeAsync(user ?? Anonymous(), ToolPolicy(toolName)).ConfigureAwait(false);
+            if (!result.Succeeded) return false;
+        }
 
         if (McpToolScopes.ArgumentScopeOf(toolName, arguments) is not { Scope: var extra }) return true;
 

@@ -11,7 +11,7 @@ and its code in the direction Backlog keeps, and one that keeps a person's goals
 
 What only works in Claude Desktop — `execute-plan`, `dispatch-sessions`, the scheduled-run report
 hooks and the plan-progress pane — is in [`backlog-desktop`](../backlog-desktop/README.md); what only
-works in herdr will be in [`backlog-herdr`](../backlog-herdr/README.md). The parts moved out are
+works in herdr — its `orchestrator` and `execute-plan` — is in [`backlog-herdr`](../backlog-herdr/README.md). The parts moved out are
 the ones `grep -rlE "start_session|ccd_|send_message|wake_when_done|local_"` listed here, with what
 they import. **Install** below says which to install where.
 
@@ -286,6 +286,13 @@ records each call; `tests/dispatcher.test.mjs` drives the steps against it, and
 `dispatch-sessions` is the Claude Desktop adapter: it runs byte-identical copies of these files
 from its own `assets/`, which its `tests/shared-copies.test.mjs` holds equal, so edit them here
 and copy them there.
+
+`resources/execute-plan/assets/` holds what both hosts' `execute-plan` read: `item-brief.md`, the
+brief each entry session runs; `landing-modes.md`, the modes, branch names and merges; and
+`handoff.md`, the names and the handoff to another repository. `backlog-desktop`'s and
+`backlog-herdr`'s `execute-plan` each read byte-identical copies from their own
+`skills/execute-plan/assets/`, held equal by each plugin's `tests/shared-copies.test.mjs`: edit them
+here and copy them to both.
 
 ### The devbook sweep routine
 

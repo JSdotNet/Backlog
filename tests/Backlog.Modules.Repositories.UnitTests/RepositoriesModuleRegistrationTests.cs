@@ -2,7 +2,6 @@ using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.UnitTests.Fakes;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using static Backlog.Modules.Repositories.UnitTests.Fakes.Statuses;

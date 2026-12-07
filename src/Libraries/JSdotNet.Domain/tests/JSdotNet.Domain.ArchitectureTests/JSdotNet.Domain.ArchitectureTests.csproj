@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- No project references on purpose: these tests read the folder's build files,
+       and keep it movable as is (local ADR 0079 §1). -->
+
+</Project>

@@ -16,7 +16,6 @@ using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.SharedKernel.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -158,14 +157,14 @@ public sealed class CreatePlanUndoAcrossRoadmapTests : IDisposable
         return Assert.IsType<Ok<IReadOnlyList<Guid>>>(imported.Value).Value;
     }
 
-    private async Task<Backlog.SharedKernel.Results.Result> UndoAsync(IReadOnlyList<Guid> taskIds)
+    private async Task<JSdotNet.Domain.Results.Result> UndoAsync(IReadOnlyList<Guid> taskIds)
     {
         using var scope = _provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<IInboxBacklogTarget>()
             .DeleteRoutedPlanAsync(taskIds, LaidOut, TestContext.Current.CancellationToken);
     }
 
-    private async Task WithPlanningAsync<T>(Func<IRoadmapPlanning, Task<Backlog.SharedKernel.Results.Result<T>>> edit)
+    private async Task WithPlanningAsync<T>(Func<IRoadmapPlanning, Task<JSdotNet.Domain.Results.Result<T>>> edit)
     {
         using var scope = _provider.CreateScope();
         var edited = await edit(scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>());

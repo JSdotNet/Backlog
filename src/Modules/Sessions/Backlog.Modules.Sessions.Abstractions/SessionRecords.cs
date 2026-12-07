@@ -1,3 +1,7 @@
+using System.Runtime.CompilerServices;
+
+using JSdotNet.Domain.Rules;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -93,12 +97,30 @@ public interface ISessionRecordPublisher
 /// </summary>
 public static class AgentSessionRecords
 {
+    /// <summary>
+    /// A reading amends a session record and takes nothing from it: a value it lacks keeps
+    /// the recorded one, activity before its first instant stays, and limit hits and human
+    /// turns are a union (<c>.devbook/domain/sessions/domain.invariants.md#session-log</c>,
+    /// local ADR 0079). The effect is the record held under the reading in
+    /// <see cref="Amend"/>; without it the reading would replace the record whole.
+    /// </summary>
+    public static readonly Effect ASessionRecordIsAddedToAndNeverTakenFrom =
+        Rule.Effect("sessions.session-log.a-session-record-is-added-to-and-never-taken-from");
+
     public static AgentSessionRecord Amend(AgentSessionRecord? stored, AgentSessionRecord reading)
     {
         ArgumentNullException.ThrowIfNull(reading);
 
         if (stored is null) return reading;
 
+        var amended = new StrongBox<AgentSessionRecord>(reading);
+        ASessionRecordIsAddedToAndNeverTakenFrom.Apply(amended, stored, static (record, held) => record.Value = Into(held, record.Value!));
+
+        return amended.Value!;
+    }
+
+    private static AgentSessionRecord Into(AgentSessionRecord stored, AgentSessionRecord reading)
+    {
         var held = stored.Session;
         var now = reading.Session;
 

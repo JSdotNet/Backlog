@@ -2,7 +2,6 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Repositories.Adapters.GitHub;
 

@@ -6,7 +6,7 @@ using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Features.EditCapture;
 using Backlog.Modules.Sync.Features.ListInbox;
 using Backlog.SharedKernel.Handlers;
-using Backlog.SharedKernel.Results;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
@@ -23,6 +23,19 @@ namespace Backlog.Modules.Sync.Api.Endpoints;
 /// </summary>
 internal static class InboxEndpoints
 {
+    /// <summary>
+    /// The capture's person travels as the one <c>@name</c> tag on its document
+    /// (<c>.devbook/domain/inbox/domain.invariants.md</c>, local ADR 0079): the handler writes it
+    /// there, and this edge refuses every sent tag that reads as a person, so the desktop's
+    /// <c>TaskFeedMerge.ToCapture</c> reads the one sigil it finds as the person. A refusal is
+    /// answered with <see cref="SyncErrorCodes.CaptureInvalid"/>, the code the phone and the
+    /// extension already read.
+    /// </summary>
+    internal static readonly Guard<string> PersonTravelsAsItsOneNameTag = Rule.Guard<string>(
+        "inbox.item.person-travels-as-its-one-name-tag",
+        tag => !tag.Trim().TrimStart('#').TrimStart().StartsWith('@'),
+        tag => $"'{tag.Trim()}' names a person, and a person is not a tag; send it as the person.");
+
     internal static IEndpointRouteBuilder MapInboxEndpoints(this IEndpointRouteBuilder sync)
     {
         var inbox = sync.MapGroup(string.Empty)
@@ -245,7 +258,7 @@ internal static class InboxEndpoints
             // The person travels among the document's tags as @name, and the
             // desktop reads the sigil as "a person" — so a person sent as a tag
             // would arrive as one. It has a field of its own.
-            if (tag.Trim().TrimStart('#').TrimStart().StartsWith('@'))
+            if (!PersonTravelsAsItsOneNameTag.Check(tag))
                 return Invalid($"'{tag.Trim()}' names a person, and a person is not a tag; send it as the person.");
         }
 

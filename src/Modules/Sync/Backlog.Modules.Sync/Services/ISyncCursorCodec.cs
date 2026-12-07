@@ -1,5 +1,4 @@
 using Backlog.Modules.Sync.DomainModels;
-using Backlog.SharedKernel.Results;
 
 namespace Backlog.Modules.Sync.Services;
 
