@@ -183,7 +183,7 @@ Every note in a lens folder takes the folder's life unless its own `life` field 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#people]
 ```
 
 See every note of one kind together, wherever it is filed. `CONVENTIONS.md` declares [collections](domain.md#collection) in a `## Collections` table: a name, a note `type`, and whether it is dated. Each is a tab after a divider that follows the area tabs, listing every note whose `type` it names. A list-valued `type` (`type: [book, recipe]`) joins every collection one of its values names. A dated collection lists newest first. A collection moves no file.
@@ -288,6 +288,32 @@ The Meetings tab is the view itself, with no chapter tree beside it:
 New meeting names the file `meeting YYYY-MM-DD.md`, by its date. It writes it into a subfolder of the inbox area named after the customer's slug, such as `_inbox/amsterdam/`, or into the inbox area itself when no customer is given. A name already taken gets the next free one, `meeting YYYY-MM-DD-2.md`, as filing does, so no file is ever overwritten. The title is the note's heading, and the date, customer and life fill the template's `date`, `customer` and `life`.
 
 The view reads only: no file changes through it but the one New meeting writes.
+
+## People
+
+```meta
+type: feature
+depends-on: [.devbook/domain/brain/features.md#collections]
+related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#person-note, .devbook/domain/brain/features.md#meetings, .devbook/domain/brain/features.md#atlas-edges, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#people-view]
+```
+
+See everyone the person keeps a note on, per organisation, with the meetings they were in and the notes that name them. A [person note](domain.md#person-note) is a note of `type: person`, filed anywhere, and the People collection lists them all. Only a person note makes a card: no name is taken from a meeting's `attendees`.
+
+The People tab is the view itself, with no chapter tree beside it. Its header reads **People** and carries **Add person**.
+
+- A **Search** box narrows the cards to the people whose name, organisation or role holds the text typed, whatever its case.
+- The cards are grouped by `organisation`, one organisation whatever its case or spacing. The groups list in alphabetical order, each with its count, then *No organisation* for the notes without one. Within a group, the cards list by name. With no card it says *No people match*.
+- A card shows the person's initials, their name, as the [clarify queue](#clarify-queue) titles a row, their `role`, a *Work* or *Personal* pill from their [life](domain.md#life), none when they have none, and *met 3 Dec* from the newest meeting they attended, else nothing.
+- Selecting a card shows the person's initials, name, and role · organisation. **Met · N** lists the [meeting notes](domain.md#meeting-note) whose `attendees` name the person, newest first by `date`, each by its title and long date. **Mentioned in · N** lists the Brain notes that link to the person note, read from the Brain's database as the [atlas](#atlas-edges) reads links. Each row opens its note in the pane. Then the file path. The first card is selected when the tab opens.
+- An attendee names the person when it matches the person's name whatever its case or spacing. A meeting without a readable `date` lists last under Met and gives no *met* date.
+- The [life lens](#life-lens) narrows the cards, the group counts, each card's *met* date, Met and Mentioned in to the notes of that life.
+- **Add person** asks for a name, a role, an organisation and a life, the lens's life by default and *work* under All. It writes the note from the Brain's `_templates/person.md`, or the shipped fields when there is none: `type: person`, `role`, `organisation` and `life`.
+
+Add person names the file `<slug>.md` after the name, and writes it into the people area: the one named People, under whatever folder `CONVENTIONS.md` declares it, or a `people` folder. A Brain with no people area gets the note in the inbox area instead. A name already taken gets the next free one, `<slug>-2.md`, so no file is ever overwritten. The name is the note's heading.
+
+A person note or a meeting note under a deeper ignored folder, such as `archive/processed`, stays out of the view until **Show hidden** brings it back, as in every collection ([Collections](#collections)). Mentioned in never lists one, because the Brain's database leaves hidden folders out.
+
+The view reads only: no file changes through it but the one Add person writes.
 
 ## Journal
 

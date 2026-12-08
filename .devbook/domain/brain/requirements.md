@@ -2286,3 +2286,169 @@ The system SHALL write New meeting's title, date, customer and life as a new not
 - **When** the reader adds a meeting *Follow-up* for Amsterdam dated today, 8 December 2026
 - **Then** it is written to `_inbox/amsterdam/meeting 2026-12-08-2.md`, headed `# Follow-up` with `customer: Amsterdam`
 - **And** the first file is unchanged, and the new meeting lists under To process
+
+## People view
+
+```meta
+type: requirements
+related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#person-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+```
+
+### Requirement: The People tab opens on the first card
+
+```meta
+type: requirement
+```
+
+The system SHALL show the People tab with no chapter tree, headed **People** with **Add person**, a card for each note of `type: person` and for no other name, and the first card selected when it opens.
+
+#### Scenario: Only person notes make cards
+
+- **Given** person notes for Anna de Vries in `people/` and Bo Li in `Work/projects/`, and a meeting note whose `attendees` also name Carl Smit
+- **When** the reader opens the People tab
+- **Then** it shows two cards, Anna de Vries and Bo Li, and none for Carl Smit
+- **And** the first card is selected
+
+### Requirement: The search matches name, organisation or role
+
+```meta
+type: requirement
+```
+
+The system SHALL narrow the cards to the people whose name, organisation or role holds the text typed in Search, whatever its case.
+
+#### Scenario: Searching a role
+
+- **Given** Anna de Vries with `role: Architect` and Bo Li with `role: Product owner`
+- **When** the reader types *architect*
+- **Then** only Anna de Vries's card is shown
+
+#### Scenario: Nobody matches
+
+- **Given** the same two people
+- **When** the reader types *zz*
+- **Then** the view shows no card and says *No people match*
+
+### Requirement: The cards are grouped by organisation
+
+```meta
+type: requirement
+```
+
+The system SHALL group the cards by `organisation`, one organisation whatever its case or spacing, the groups in alphabetical order each with its count and *No organisation* last, and the cards within a group by name.
+
+#### Scenario: Two organisations and none
+
+- **Given** Bo Li and Anna de Vries with `organisation: Gemeente Amsterdam`, Carl Smit with `organisation: ACME`, and Dirk Jansen with no organisation
+- **When** the reader opens the People tab
+- **Then** the groups read ACME 1, Gemeente Amsterdam 2 and *No organisation* 1, in that order
+- **And** Gemeente Amsterdam lists Anna de Vries before Bo Li
+
+### Requirement: A card shows the person and when they were last met
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/domain.md#life]
+```
+
+The system SHALL show on each card the person's initials, their name as the clarify queue titles a row, their `role`, a *Work* or *Personal* pill from their life or none without one, and *met d MMM* from the newest meeting note whose `attendees` name them, or nothing when none does.
+
+#### Scenario: Met twice
+
+- **Given** a person note `# Anna de Vries` with `role: Architect` and `life: work`, named in meetings dated 2026-11-20 and 2026-12-03
+- **When** the reader opens the People tab
+- **Then** her card reads AV, Anna de Vries, Architect, *Work* and *met 3 Dec*
+
+#### Scenario: Never met
+
+- **Given** a person note `# Dirk Jansen` with no `life`, named in no meeting's `attendees`
+- **When** the reader opens the People tab
+- **Then** his card shows no life pill and no *met* date
+
+### Requirement: Met lists the meetings that name the person
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/domain.md#meeting-note]
+```
+
+The system SHALL list under **Met · N**, for the selected person, every meeting note whose `attendees` hold the person's name whatever its case or spacing, newest first by `date` with a note lacking a readable `date` last, each by its title and long date and opening that meeting note in the pane.
+
+#### Scenario: A name spelled differently
+
+- **Given** Anna de Vries, and meetings dated 2026-12-03 with `attendees: [anna  de vries]` and 2026-11-20 with `attendees: [Anna de Vries]`
+- **When** the reader selects her card
+- **Then** **Met · 2** lists the meeting of 3 December 2026 before that of 20 November 2026
+
+#### Scenario: Opening a meeting
+
+- **Given** Anna de Vries selected, with a meeting *Kick-off* under Met
+- **When** the reader picks *Kick-off*
+- **Then** the pane opens that meeting note
+
+### Requirement: Mentioned in lists the notes that link to the person
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#atlas-edges]
+```
+
+The system SHALL list under **Mentioned in · N**, for the selected person, the Brain notes that link to the person note, read from the Brain's database as the atlas reads links, each opening that note in the pane, and then show the person note's file path.
+
+#### Scenario: A project note names her
+
+- **Given** `projects/portal.md` links to `people/anna-de-vries.md`, and no other note does
+- **When** the reader selects Anna de Vries
+- **Then** **Mentioned in · 1** lists the portal note, followed by the path `people/anna-de-vries.md`
+
+### Requirement: The life lens narrows the people
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#life-lens]
+```
+
+The system SHALL, while *Work* or *Personal* is chosen, show and count only the people of that [life](domain.md#life), and take each card's *met* date, Met and Mentioned in from the notes of that life alone.
+
+#### Scenario: Personal
+
+- **Given** Anna de Vries with `life: work`, Eva Bakker with `life: personal`, and Eva named in one work and one personal meeting
+- **When** the reader picks *Personal*
+- **Then** only Eva's card shows, under a group counting 1
+- **And** her **Met · 1** lists the personal meeting alone
+
+### Requirement: Add person writes into the people area from the template
+
+```meta
+type: requirement
+```
+
+The system SHALL write Add person's name, role, organisation and life as a new note `<slug>.md`, headed by the name, into the people area, or into the inbox area when the Brain has none, from the Brain's `_templates/person.md`, else the shipped fields `type: person`, `role`, `organisation` and `life`, SHALL take the next free name `<slug>-2.md` when the name is taken, and SHALL never overwrite a file.
+
+#### Scenario: A name already taken
+
+- **Given** the PARA set, and `people/anna-de-vries.md` exists
+- **When** the reader adds Anna de Vries, Architect, Gemeente Amsterdam, under All
+- **Then** it is written to `people/anna-de-vries-2.md`, headed `# Anna de Vries` with `life: work`
+- **And** the first file is unchanged
+
+#### Scenario: No people area
+
+- **Given** `CONVENTIONS.md` declares the areas Inbox (`_inbox`) and Projects (`projects`) alone, and no `_templates/person.md`
+- **When** the reader adds Bo Li under *Personal*
+- **Then** it is written to `_inbox/bo-li.md` with `type: person` and `life: personal`
+
+### Requirement: A hidden person or meeting stays out until Show hidden
+
+```meta
+type: requirement
+related: [.devbook/domain/brain/features.md#collections]
+```
+
+The system SHALL leave a person note or a meeting note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the cards, the *met* dates and Met until Show hidden is on.
+
+#### Scenario: A processed original
+
+- **Given** `archive/processed` listed under `## Ignore`, a meeting naming Anna de Vries filed in `areas/`, and its original in `archive/processed/`
+- **When** the reader selects Anna de Vries, then turns Show hidden on
+- **Then** **Met** shows 1, then 2
