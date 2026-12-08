@@ -16,7 +16,10 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// Five of the seven operations of <c>devbook.decision@1</c>: two on state — read a
 /// subject's workflow state, set a proposal back to draft — answered over
 /// Backlog's own subject store, and the three on review notes — list them at an
-/// address, post one, resolve one — answered over its remark store.
+/// address, post one, resolve one — answered over its remark store. Beside them
+/// one of Backlog's own, named in the contract's style:
+/// <c>devbook_remove_resolved_notes</c>, which removes the resolved notes at an
+/// address at once, as the panels' "Remove resolved" does.
 /// <para>
 /// <b>The decisions are the person's (local ADR 0058 §7).</b> <c>devbook_approve</c>
 /// and <c>devbook_accept</c> are not served: an agent holding the MCP token could
@@ -87,6 +90,7 @@ public sealed class DecisionTools(
     internal const string ListNotes = "devbook_list_notes";
     internal const string PostNote = "devbook_post_note";
     internal const string ResolveNote = "devbook_resolve_note";
+    internal const string RemoveResolvedNotes = "devbook_remove_resolved_notes";
 
     /// <summary>The one state <see cref="SetStateOf"/> sets.</summary>
     private const string Draft = "draft";
@@ -104,7 +108,7 @@ public sealed class DecisionTools(
     /// is: the Devbook is not switchable.
     /// <para>
     /// A group of its own
-    /// rather than five more tools on <see cref="DevbookTools"/> because they are
+    /// rather than six more tools on <see cref="DevbookTools"/> because they are
     /// another contract — that class reads chapters and a reader's notes, these
     /// answer <c>devbook.decision@1</c>, whose names and shapes are devbook's.
     /// </para>
@@ -117,7 +121,7 @@ public sealed class DecisionTools(
     internal static McpToolGroup Group { get; } = new(
         FeatureKey: null,
         typeof(DecisionTools),
-        [GetState, SetState, ListNotes, PostNote, ResolveNote]);
+        [GetState, SetState, ListNotes, PostNote, ResolveNote, RemoveResolvedNotes]);
 
     private const string RepositoryDescription =
         "The repository in owner/name form, e.g. JSdotNet/Backlog. The Brain (" + PersonalScope.Value
@@ -210,16 +214,8 @@ public sealed class DecisionTools(
         string address)
     {
         var scope = Scope(repository, writes: false);
-        var (path, slug) = Address(address);
-        var chapter = Chapter(scope.Alias, path);
-        var section = slug is null ? null : $"{chapter.Path}#{slug}";
 
-        return new DevbookNotesPayload(
-        [
-            .. ChapterReading.Notes(annotations, scope.Alias, path, branch: null)
-                .Select(note => DevbookNotePayload.Of(note, chapter.AddressOf(note.BlockIndex)))
-                .Where(note => section is null || string.Equals(note.Address, section, StringComparison.OrdinalIgnoreCase))
-        ]);
+        return new DevbookNotesPayload([.. NotesAt(scope, address).Select(held => DevbookNotePayload.Of(held.Note, held.Address))]);
     }
 
     // Not idempotent: each call is a note of its own, or one more reply line in
@@ -326,6 +322,55 @@ public sealed class DecisionTools(
         if (!note.Resolved) annotations.SetResolved(note.Id, resolved: true);
 
         return Answer(scope, annotations.Find(note.Id) ?? note with { Resolved = true });
+    }
+
+    // Destructive: a removed note is a tombstone, gone from every panel. Idempotent:
+    // a second call finds nothing resolved left and answers no ids. Only resolved
+    // notes go, and the removal joins the caller's change set, so a restore brings
+    // them back (local ADR 0071).
+    [McpServerTool(
+        Name = RemoveResolvedNotes,
+        Title = "Remove the resolved review notes at a devbook address",
+        ReadOnly = false,
+        Idempotent = true,
+        Destructive = true,
+        OpenWorld = false)]
+    [Description(
+        "Removes every resolved review note Backlog keeps at one chapter address on the default branch and "
+        + "answers { removed }, the removed notes' ids; [] when none is resolved. A <path> "
+        + "removes the chapter's resolved notes, a <path>#<slug> only those in that section, as devbook_list_notes "
+        + "filters them. An open note, a draft and a note on a named branch are never removed. Refused for an "
+        + "archived repository.")]
+    public DevbookRemovedNotesPayload RemoveResolvedNotesOn(
+        [Description(RepositoryDescription)]
+        string repository,
+        [Description(AddressDescription)]
+        string address,
+        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
+        string? sessionId = null)
+    {
+        var scope = Scope(repository, writes: true);
+        var held = NotesAt(scope, address).Select(note => note.Note).ToList();
+
+        return new DevbookRemovedNotesPayload(
+            [.. DevbookResolvedRemarks.Remove(annotations, held).Select(id => id.ToString())]);
+    }
+
+    /// <summary>
+    /// The notes the default branch keeps at an address, each with the address
+    /// its block lies in: every note on the chapter for a <c>&lt;path&gt;</c>,
+    /// those in that section for a <c>&lt;path&gt;#&lt;slug&gt;</c>. The one
+    /// reading of an address the note tools that take one share.
+    /// </summary>
+    private IEnumerable<(DevbookAnnotation Note, string Address)> NotesAt(TasksRepositoryRef scope, string address)
+    {
+        var (path, slug) = Address(address);
+        var chapter = Chapter(scope.Alias, path);
+        var section = slug is null ? null : $"{chapter.Path}#{slug}";
+
+        return ChapterReading.Notes(annotations, scope.Alias, path, branch: null)
+            .Select(note => (Note: note, Address: chapter.AddressOf(note.BlockIndex)))
+            .Where(held => section is null || string.Equals(held.Address, section, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>

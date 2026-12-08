@@ -27,7 +27,29 @@
     </div>
 }
 
+@* Inline, outside the view's own box: the header tops the remarks, which follow
+   their blocks. Only drawn with a remark to count — or right after Remove
+   resolved took the last ones, see _emptiedDocument — so a view with none
+   renders exactly what it always did. *@
+@if (DrawsRemarksHeader && !DrawsMargin)
+{
+    @RenderRemarksHeader()
+}
+
 <div class="@ViewClass" data-md-margin="@(DrawsMargin ? _marginNotesId : null)">
+@* In the margin the header is the remark column's: the view's first row, with
+   the header in the column's track and nothing in the document's, so the count,
+   Remove resolved and its confirm wrap within the column's width and never run
+   across the prose. Not a .md-block-row: the margin script walks it as it walks
+   any other child, and the stacks below start under it. *@
+@if (DrawsRemarksHeader && DrawsMargin)
+{
+    <div class="md-remarks-row">
+        <div class="md-remarks-row__notes">
+            @RenderRemarksHeader()
+        </div>
+    </div>
+}
 @foreach (var (block, index) in Blocks.Select((block, index) => (block, index)))
 {
     @* A `meta` fence describes the heading it sits under, so where it can be it
@@ -561,8 +583,8 @@
 
     /// <summary>What the orphan group says under its label. A group holding any
     /// remark names the reader's ways out — but only those the view offers: Resolve
-    /// when a host listens for it and some orphan is still open (a resolved one
-    /// offers Reopen), Delete when a host listens for it, a new remark when the
+    /// when a host listens for it and some orphan is still open (a resolved one's
+    /// toggle reopens it), Delete when a host listens for it, a new remark when the
     /// reader can add one. An archived chapter binds none, and then the group says
     /// only what happened. A group of proposals alone has only Accept and Reject on
     /// each card, which say themselves.</summary>
@@ -585,7 +607,7 @@
 
     /// <summary>A hint's first sentence, then the ways out the view offers.
     /// <paramref name="open"/> is whether anything it speaks of is unresolved —
-    /// a resolved card offers Reopen, not Resolve.</summary>
+    /// a resolved card's toggle reopens it, so it is not offered as Resolve.</summary>
     private string WaysOut(string happened, bool open, string target)
     {
         const string LeaveNew = "leave a new remark where it belongs now";
@@ -894,10 +916,6 @@
                                     {
                                         <span class="md-comment__when">@comment.Timestamp</span>
                                     }
-                                    @if (comment.Resolved)
-                                    {
-                                        <span class="md-comment__resolved">Resolved</span>
-                                    }
                                 </p>
                             }
 
@@ -941,6 +959,8 @@
                                    chapter's identical link goes. See RemarkBody. *@
                                 <p class="md-comment__body">@RemarkBody(comment.Body)</p>
 
+                                @RenderReplies(comment)
+
                                 @* A resolution proposal renders inside the
                                    comment it answers rather than against the
                                    block, because that is what it is about — the
@@ -958,11 +978,17 @@
                                     }
                                     @if (OnResolveComment.HasDelegate)
                                     {
+                                        @* One toggle, its state on aria-pressed: the
+                                           word says what the remark is, the press
+                                           turns it the other way. The glyph is
+                                           decoration; the word carries it. *@
                                         <button type="button"
-                                                class="md-comment__action"
+                                                class="md-comment__toggle"
+                                                aria-pressed="@(comment.Resolved ? "true" : "false")"
                                                 data-testid="@($"markdown-comment-resolve-{comment.Id}")"
                                                 @onclick="() => OnResolveComment.InvokeAsync(comment.Id)">
-                                            @(comment.Resolved ? "Reopen" : "Resolve")
+                                            <span class="md-comment__toggle-glyph" aria-hidden="true">@(comment.Resolved ? "✓" : "○")</span>
+                                            @(comment.Resolved ? "Resolved" : "Resolve")
                                         </button>
                                     }
                                     @if (OnResolveCommentWithAi.HasDelegate)
@@ -1017,6 +1043,195 @@
                 </ul>
             }
         </text>;
+
+    /// <summary>A remark's replies, oldest first, each a tile under the note: who,
+    /// when, and what they said. The time reads as the host formatted it; the
+    /// stored instant stays on <c>datetime</c> and the full one on the title, so
+    /// the raw value is never the text a reader sees.</summary>
+    private RenderFragment RenderReplies(MarkdownComment comment) =>
+        @<text>
+            @if (comment.Replies is { Count: > 0 } replies)
+            {
+                <ol class="md-comment__replies" aria-label="Replies">
+                    @foreach (var (reply, position) in replies.Select((reply, position) => (reply, position)))
+                    {
+                        <li class="md-comment__reply" data-testid="@($"markdown-comment-reply-{comment.Id}-{position}")">
+                            <p class="md-comment__reply-head">
+                                <svg class="md-comment__reply-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor"
+                                     stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                    <circle cx="8" cy="5.5" r="2.75" />
+                                    <path d="M2.75 13.75a5.25 5.25 0 0 1 10.5 0" />
+                                </svg>
+                                @if (!string.IsNullOrWhiteSpace(reply.Author))
+                                {
+                                    <span class="md-comment__author"
+                                          title="@(MarkdownCommentAuthor.IsSlug(reply.Author) ? reply.Author : null)">@MarkdownCommentAuthor.Display(reply.Author)</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(reply.DateTime))
+                                {
+                                    <time class="md-comment__when"
+                                          datetime="@reply.DateTime"
+                                          title="@(reply.Title ?? reply.When)">@(reply.When ?? reply.DateTime)</time>
+                                }
+                            </p>
+                            <p class="md-comment__body md-comment__reply-body">@RemarkBody(reply.Body)</p>
+                        </li>
+                    }
+                </ol>
+            }
+        </text>;
+
+    /// <summary>The remarks the header counts: those with something said. A draft
+    /// nobody has typed into yet is not a remark.</summary>
+    private IReadOnlyList<MarkdownComment> SaidRemarks =>
+        [.. Comments.Where(comment => !string.IsNullOrWhiteSpace(comment.Body))];
+
+    /// <summary>"N remarks · M resolved", singular when a count is one.</summary>
+    private static string RemarkCount(int remarks, int resolved) =>
+        $"{remarks} {(remarks == 1 ? "remark" : "remarks")} · {resolved} resolved";
+
+    /// <summary>Whether the reader is being asked to confirm Remove resolved.</summary>
+    private bool _confirmingRemoveResolved;
+
+    /// <summary>The confirm replaces the button focus was on, and the button
+    /// replaces the confirm, so focus is handed to what took its place — Cancel on
+    /// opening, Remove resolved on cancelling, and the count on removing, since
+    /// nothing resolved is left to offer the button for. Consumed once, as
+    /// <see cref="_focusEditor"/> is; nothing traps it.</summary>
+    private ElementReference _removeResolvedButton;
+    private ElementReference _removeResolvedCancel;
+    private ElementReference _remarksCount;
+    private bool _focusRemoveResolved;
+    private bool _focusRemoveResolvedCancel;
+    private bool _focusRemarksCount;
+
+    /// <summary>The remarks the open confirm was asked about. A confirm is a
+    /// question about those remarks: when the view is handed others — another
+    /// chapter in a reused view — or none of them is resolved any more, the
+    /// question is withdrawn rather than left one press from removing remarks
+    /// the reader never asked about.</summary>
+    private string[]? _confirmedRemarkIds;
+
+    /// <summary>The document a Remove resolved emptied of remarks, by its source and
+    /// blocks. Removing the last resolved remarks would otherwise take the header —
+    /// and the count focus is handed to — with them, dropping focus to the body;
+    /// the count stays, at none, until the view is handed another document or a
+    /// remark again.</summary>
+    private (string? Source, IReadOnlyList<MdBlock> Blocks)? _emptiedDocument;
+
+    private bool KeepsEmptiedHeader =>
+        _emptiedDocument is { } emptied
+        && emptied.Source == Source
+        && (Source is not null || ReferenceEquals(emptied.Blocks, Blocks));
+
+    private bool DrawsRemarksHeader =>
+        SaidRemarks.Count > 0 || (OnRemoveResolvedComments.HasDelegate && KeepsEmptiedHeader);
+
+    private void ForgetEmptiedHeader()
+    {
+        if (_emptiedDocument is not null && (SaidRemarks.Count > 0 || !KeepsEmptiedHeader))
+        {
+            _emptiedDocument = null;
+        }
+    }
+
+    private string[] RemarkIds() => [.. Comments.Select(comment => comment.Id)];
+
+    private void WithdrawStaleRemoveResolved()
+    {
+        if (!_confirmingRemoveResolved) return;
+
+        if (_confirmedRemarkIds is null || !RemarkIds().SequenceEqual(_confirmedRemarkIds) || !SaidRemarks.Any(comment => comment.Resolved))
+        {
+            _confirmingRemoveResolved = false;
+            _confirmedRemarkIds = null;
+        }
+    }
+
+    private void AskToRemoveResolved()
+    {
+        _confirmingRemoveResolved = true;
+        _confirmedRemarkIds = RemarkIds();
+        _focusRemoveResolvedCancel = true;
+    }
+
+    private void CancelRemoveResolved()
+    {
+        _confirmingRemoveResolved = false;
+        _focusRemoveResolved = true;
+    }
+
+    /// <summary>One press, one callback: the host decides which remarks go, the
+    /// view only asked whether.</summary>
+    private async Task RemoveResolvedAsync()
+    {
+        _confirmingRemoveResolved = false;
+        _focusRemarksCount = true;
+        _emptiedDocument = (Source, Blocks);
+        await OnRemoveResolvedComments.InvokeAsync();
+    }
+
+    /// <summary>The header above the remarks: how many, how many resolved, and —
+    /// when a host listens and any are resolved — the way to remove those, behind
+    /// a confirm drawn in its place rather than a dialog.</summary>
+    private RenderFragment RenderRemarksHeader() =>
+        @<text>
+            @{
+                var said = SaidRemarks;
+                var resolved = said.Count(comment => comment.Resolved);
+                var canRemove = resolved > 0 && OnRemoveResolvedComments.HasDelegate;
+            }
+            @if (DrawsRemarksHeader)
+            {
+                <div class="md-remarks-header" data-testid="markdown-remarks-header">
+                    @* Focusable from script alone, and only where Remove resolved can
+                       hand focus here; a view without that listener draws the plain line. *@
+                    @if (OnRemoveResolvedComments.HasDelegate)
+                    {
+                        <p class="md-remarks-header__count" tabindex="-1" data-testid="markdown-remarks-count" @ref="_remarksCount">@RemarkCount(said.Count, resolved)</p>
+                    }
+                    else
+                    {
+                        <p class="md-remarks-header__count" data-testid="markdown-remarks-count">@RemarkCount(said.Count, resolved)</p>
+                    }
+                    @if (canRemove && _confirmingRemoveResolved)
+                    {
+                        <div class="md-remarks-header__confirm" role="group" aria-labelledby="@_removeResolvedQuestionId">
+                            <p class="md-remarks-header__question" id="@_removeResolvedQuestionId">@($"Remove {resolved} resolved {(resolved == 1 ? "remark" : "remarks")} on this chapter? This can't be undone.")</p>
+                            <button type="button"
+                                    class="md-remarks-header__cancel"
+                                    data-testid="markdown-remove-resolved-cancel"
+                                    @ref="_removeResolvedCancel"
+                                    @onclick="CancelRemoveResolved">Cancel</button>
+                            <button type="button"
+                                    class="md-remarks-header__remove md-remarks-header__remove--confirm"
+                                    data-testid="markdown-remove-resolved-confirm"
+                                    @onclick="RemoveResolvedAsync">Remove</button>
+                        </div>
+                    }
+                    else if (canRemove)
+                    {
+                        <button type="button"
+                                class="md-remarks-header__remove"
+                                data-testid="markdown-remove-resolved"
+                                @ref="_removeResolvedButton"
+                                @onclick="AskToRemoveResolved">
+                            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor"
+                                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M2.75 4.25h10.5" />
+                                <path d="M6.25 4.25V3a.75.75 0 0 1 .75-.75h2a.75.75 0 0 1 .75.75v1.25" />
+                                <path d="M4.25 4.25 4.9 13a.75.75 0 0 0 .75.7h4.7a.75.75 0 0 0 .75-.7l.65-8.75" />
+                                <path d="M6.75 7v4" />
+                                <path d="M9.25 7v4" />
+                            </svg>
+                            @($"Remove resolved ({resolved})")
+                        </button>
+                    }
+                </div>
+            }
+        </text>;
+
+    private readonly string _removeResolvedQuestionId = $"md-remove-resolved-{Guid.NewGuid():N}";
 }
 
 @code {
@@ -1085,6 +1300,13 @@
     /// Cancel rather than saved — see <see cref="CancelEditAsync"/>.</summary>
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }
+
+    /// <summary>Raised once when a reader confirms "Remove resolved" in the
+    /// remarks header. The host removes the resolved remarks it holds for this
+    /// view — which, and under which branch, is its business. Without it the
+    /// header only counts.</summary>
+    [Parameter]
+    public EventCallback OnRemoveResolvedComments { get; set; }
 
     /// <summary>Where the remarks are drawn: under each block, or in a column
     /// beside the body.</summary>
@@ -1295,6 +1517,8 @@
         }
 
         BeginEditingNewDraft();
+        WithdrawStaleRemoveResolved();
+        ForgetEmptiedHeader();
     }
 
     /// <summary>
@@ -1352,6 +1576,21 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await SyncMarginNotesAsync();
+
+        if (_focusRemoveResolvedCancel || _focusRemoveResolved || _focusRemarksCount)
+        {
+            var target = _focusRemoveResolvedCancel ? _removeResolvedCancel
+                : _focusRemoveResolved ? _removeResolvedButton
+                : _remarksCount;
+            _focusRemoveResolvedCancel = _focusRemoveResolved = _focusRemarksCount = false;
+
+            // The element may have gone again already — the last resolved remark
+            // reopened while the confirm was up. Nothing to hand focus to then.
+            if (target.Context is not null)
+            {
+                try { await target.FocusAsync(); } catch (JSException) { }
+            }
+        }
 
         if (!_focusEditor) return;
 

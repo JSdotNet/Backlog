@@ -47,6 +47,10 @@ namespace Backlog.UI.Components.Markdown;
 /// otherwise looks for the block that does — which is what keeps a comment on
 /// its own passage when the chapter is edited above it. Null leaves the comment
 /// anchored by index alone.</param>
+/// <param name="Replies">The replies below it, oldest first — a thread, already
+/// read out of however the host stores it. <paramref name="Body"/> is then the
+/// note's own text alone, and editing it never touches these: the host re-folds
+/// them under the new text. Null or empty draws no thread.</param>
 public sealed record MarkdownComment(
     string Id,
     int BlockIndex,
@@ -54,7 +58,26 @@ public sealed record MarkdownComment(
     string? Author = null,
     string? Timestamp = null,
     bool Resolved = false,
-    string? BlockHash = null);
+    string? BlockHash = null,
+    IReadOnlyList<MarkdownCommentReply>? Replies = null);
+
+/// <summary>
+/// One reply under a <see cref="MarkdownComment"/>, formatted by the host the way
+/// the comment's own timestamp is.
+/// </summary>
+/// <param name="Author">Who replied, as it should read — "You", a name, or a
+/// tool's slug, which the view reads as a name the way it reads a comment's.</param>
+/// <param name="Body">What they said: inline Markdown, line breaks kept.</param>
+/// <param name="DateTime">When, machine-readable — the ISO 8601 value as stored,
+/// worn as the <c>&lt;time&gt;</c> element's <c>datetime</c>. Null draws no time.</param>
+/// <param name="When">When, as a reader reads it — never the raw ISO string.</param>
+/// <param name="Title">The full instant, shown on hover.</param>
+public sealed record MarkdownCommentReply(
+    string? Author,
+    string Body,
+    string? DateTime = null,
+    string? When = null,
+    string? Title = null);
 
 /// <summary>Where a read view draws the remarks against its blocks.</summary>
 public enum MarkdownCommentLayout

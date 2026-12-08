@@ -210,6 +210,7 @@
                           OnResolveComment="@Remarks.Resolve"
                           OnEditComment="@Remarks.Edit"
                           OnDeleteComment="@Remarks.Delete"
+                          OnRemoveResolvedComments="@Remarks.RemoveResolved"
                           CanEdit="@(EditOffered && _chapter.Chapter is { CanEdit: true })"
                           Editing="@(EditOffered && _editing && _chapter.Chapter is { CanEdit: true })"
                           EditingChanged="OnEditingChangedAsync"
@@ -273,7 +274,7 @@
     /// <summary>The remark controls the read view is bound to: none while
     /// archived.</summary>
     private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(
-        this, RepositoryArchived, AddChapterComment, ResolveChapterComment, EditChapterComment, DeleteChapterComment);
+        this, RepositoryArchived, AddChapterComment, ResolveChapterComment, EditChapterComment, DeleteChapterComment, RemoveResolvedChapterComments);
 
     /// <summary>The open chapter's sync scope, cascaded to the records the file
     /// view draws; rebuilt with every read of the chapter.</summary>
@@ -1047,11 +1048,24 @@
         RefreshChapterComments();
     }
 
+    /// <summary>The view edits the note's own text; the replies folded below it
+    /// are re-folded under the new text, so an edit never drops the thread.</summary>
     private void EditChapterComment(MarkdownComment edited)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
+        if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, edited.Body);
+        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshChapterComments();
+    }
+
+    /// <summary>Every resolved remark on the open chapter, in this panel's branch,
+    /// removed at once — each a tombstone, as a single delete is.</summary>
+    private void RemoveResolvedChapterComments()
+    {
+        if (RepositoryArchived || _chapterDocument is not { } document) return;
+
+        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, document.Path, RemarkBranch));
         RefreshChapterComments();
     }
 

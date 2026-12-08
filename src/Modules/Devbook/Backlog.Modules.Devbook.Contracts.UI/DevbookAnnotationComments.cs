@@ -1,3 +1,4 @@
+using System.Globalization;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.UI.Components.Markdown;
 
@@ -17,6 +18,12 @@ namespace Backlog.Desktop.UI.Devbook;
 /// view, which is the division <see cref="MarkdownComment"/> asks for. A tool's
 /// slug author (<c>claude/chapter-review</c>) is passed through unchanged: the view
 /// reads it as a name, keeping the slug on its title (<c>MarkdownCommentAuthor</c>).
+/// </para>
+/// <para>
+/// A stored body holding folded replies is split here, through
+/// <see cref="DevbookNoteReplies.Split"/> — the one reader of that shape — so the
+/// view draws the note's own text and a thread, and never parses the fold. Each
+/// reply's author reads by the same "You" rule as the note's.
 /// </para>
 /// </summary>
 public static class DevbookAnnotationComments
@@ -41,14 +48,57 @@ public static class DevbookAnnotationComments
     public static Guid? AnnotationId(string commentId) =>
         Guid.TryParseExact(commentId, "D", out var id) ? id : null;
 
-    private static MarkdownComment Comment(DevbookAnnotation annotation, DateTimeOffset now) => new(
-        annotation.Id.ToString("D"),
-        annotation.BlockIndex,
-        annotation.Body,
-        DevbookLocalAuthor.Display(annotation.Author),
-        Ago(annotation.CreatedAt, now),
-        annotation.Resolved,
-        annotation.BlockHash);
+    private static MarkdownComment Comment(DevbookAnnotation annotation, DateTimeOffset now)
+    {
+        var (note, replies) = DevbookNoteReplies.Split(annotation.Body);
+
+        return new(
+            annotation.Id.ToString("D"),
+            annotation.BlockIndex,
+            note,
+            DevbookLocalAuthor.Display(annotation.Author),
+            Ago(annotation.CreatedAt, now),
+            annotation.Resolved,
+            annotation.BlockHash,
+            [.. replies.Select(Reply)]);
+    }
+
+    /// <summary>One folded reply as the view draws it: the stored ISO value kept
+    /// for <c>datetime</c>, read as a local time — or as a date, when that is all
+    /// it holds — with the full instant on the title.</summary>
+    private static MarkdownCommentReply Reply(DevbookNoteReply reply)
+    {
+        ArgumentNullException.ThrowIfNull(reply);
+
+        var (when, title) = Readable(reply.At);
+
+        return new MarkdownCommentReply(DevbookLocalAuthor.Display(reply.By), reply.Body, reply.At, when, title);
+    }
+
+    /// <summary>An ISO 8601 date or instant as a reader reads it, and its full
+    /// form. A date alone stays a date — no time zone moves it. An instant with no
+    /// offset is read as UTC, which is what the fold's writers stamp. A value that
+    /// does not parse is shown as it was stored rather than dropped.</summary>
+    private static (string When, string Title) Readable(string at)
+    {
+        var value = at.Trim();
+
+        if (!value.Contains('T', StringComparison.Ordinal)
+            && DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+        {
+            return (date.ToString("d MMM yyyy", CultureInfo.InvariantCulture), date.ToString("d MMMM yyyy", CultureInfo.InvariantCulture));
+        }
+
+        if (DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var instant))
+        {
+            var local = instant.ToLocalTime();
+
+            return (local.ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture),
+                    local.ToString("d MMMM yyyy, HH:mm:ss 'UTC'zzz", CultureInfo.InvariantCulture));
+        }
+
+        return (value, value);
+    }
 
     /// <summary>"just now" up to a minute, then minutes, hours and days, then
     /// the date — coarse on purpose, because a remark's age is context rather
@@ -62,7 +112,7 @@ public static class DevbookAnnotationComments
         if (elapsed < TimeSpan.FromDays(1)) return Plural((int)elapsed.TotalHours, "hour");
         if (elapsed < TimeSpan.FromDays(30)) return Plural((int)elapsed.TotalDays, "day");
 
-        return at.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        return at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture);
     }
 
     private static string Plural(int count, string unit) =>

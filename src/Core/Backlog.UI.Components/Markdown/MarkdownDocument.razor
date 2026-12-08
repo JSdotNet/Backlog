@@ -81,7 +81,8 @@
                           Comments="@Comments"
                           OnAddComment="OnAddComment"
                           OnResolveComment="OnResolveComment"
-                          OnDeleteComment="OnDeleteComment" />
+                          OnDeleteComment="OnDeleteComment"
+                          OnRemoveResolvedComments="OnRemoveResolvedComments" />
         </div>
     }
 </div>
@@ -210,6 +211,12 @@
     /// it, a draft abandoned that way is left behind as an empty remark.</summary>
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }
+
+    /// <summary>Raised once when a reader confirms "Remove resolved" in the
+    /// remarks header — see <c>MarkdownView.OnRemoveResolvedComments</c>. Without
+    /// it the header only counts.</summary>
+    [Parameter]
+    public EventCallback OnRemoveResolvedComments { get; set; }
 
     /// <summary>Whether a fenced <c>meta</c> block is read as the knowledge record
     /// it is, forwarded to the read view so a chapter's status is drawn beside its

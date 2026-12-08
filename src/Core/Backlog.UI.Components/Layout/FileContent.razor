@@ -202,7 +202,8 @@
                           OnAddComment="@OnAddComment"
                           OnResolveComment="@OnResolveComment"
                           OnEditComment="@OnEditComment"
-                          OnDeleteComment="@OnDeleteComment" />
+                          OnDeleteComment="@OnDeleteComment"
+                          OnRemoveResolvedComments="@OnRemoveResolvedComments" />
         }
         else
         {
@@ -412,6 +413,12 @@
     /// outright. Without it a remark can be resolved but never taken away.</summary>
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }
+
+    /// <summary>Raised once when a reader confirms "Remove resolved" in the
+    /// remarks header — see <c>MarkdownView.OnRemoveResolvedComments</c>. Without
+    /// it the header only counts.</summary>
+    [Parameter]
+    public EventCallback OnRemoveResolvedComments { get; set; }
 
     /// <summary>Take the full height the host gives the pane, and scroll inside
     /// it. For a file that lives in a pane or a column, where how tall it gets is

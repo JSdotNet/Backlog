@@ -39,6 +39,7 @@
                   OnResolveComment="@Remarks.Resolve"
                   OnEditComment="@Remarks.Edit"
                   OnDeleteComment="@Remarks.Delete"
+                  OnRemoveResolvedComments="@Remarks.RemoveResolved"
                   CanEdit="false" />
     }
     else
@@ -98,7 +99,7 @@
         : "Pick a file in this review folder to read it";
 
     /// <summary>No remark control while the repository is archived (local ADR 0029 §4).</summary>
-    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, DeleteRemark);
+    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, DeleteRemark, RemoveResolvedRemarks);
 
     protected override void OnInitialized()
     {
@@ -263,11 +264,22 @@
         RefreshRemarks();
     }
 
+    /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
     private void EditRemark(MarkdownComment edited)
     {
         if (_archived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
+        if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, edited.Body);
+        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshRemarks();
+    }
+
+    /// <summary>Every resolved remark on the open record, in this panel's branch.</summary>
+    private void RemoveResolvedRemarks()
+    {
+        if (_archived || _content is not { } content) return;
+
+        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, content.Path, _branch));
         RefreshRemarks();
     }
 

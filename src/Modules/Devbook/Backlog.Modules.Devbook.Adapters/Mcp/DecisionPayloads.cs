@@ -264,6 +264,11 @@ public sealed record DevbookNotePayload(
 public sealed record DevbookNotesPayload(
     [property: JsonPropertyName("notes")] IReadOnlyList<DevbookNotePayload> Notes);
 
+/// <summary><c>devbook_remove_resolved_notes</c>' answer: <c>{ removed }</c>, the
+/// ids of the notes it removed, empty when none was resolved.</summary>
+public sealed record DevbookRemovedNotesPayload(
+    [property: JsonPropertyName("removed")] IReadOnlyList<string> Removed);
+
 /// <summary>
 /// What <c>devbook_post_note</c> and <c>devbook_resolve_note</c> answer: the note,
 /// or <c>{ refused, message }</c>.

@@ -72,6 +72,7 @@
                       OnResolveComment="@Remarks.Resolve"
                       OnEditComment="@Remarks.Edit"
                       OnDeleteComment="@Remarks.Delete"
+                      OnRemoveResolvedComments="@Remarks.RemoveResolved"
                       CanEdit="@(EditOffered && _chapter.Chapter is { CanEdit: true })"
                       Editing="@(EditOffered && _editing && _chapter.Chapter is { CanEdit: true })"
                       EditingChanged="OnEditingChangedAsync"
@@ -174,7 +175,7 @@
     private string? RemarkBranch => _view?.Branch;
 
     private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(
-        this, RepositoryArchived, AddComment, ResolveComment, EditComment, DeleteComment);
+        this, RepositoryArchived, AddComment, ResolveComment, EditComment, DeleteComment, RemoveResolvedComments);
 
     protected override void OnInitialized()
     {
@@ -510,11 +511,22 @@
         RefreshComments();
     }
 
+    /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
     private void EditComment(MarkdownComment edited)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
+        if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, edited.Body);
+        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshComments();
+    }
+
+    /// <summary>Every resolved remark on the shown file, in this view's branch.</summary>
+    private void RemoveResolvedComments()
+    {
+        if (_shownPath is null || RepositoryArchived) return;
+
+        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, DocumentPath, RemarkBranch));
         RefreshComments();
     }
 
