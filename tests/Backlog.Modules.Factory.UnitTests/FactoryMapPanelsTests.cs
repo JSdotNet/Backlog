@@ -178,6 +178,19 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Contains("3 rounds", cut.WaitForElement("[data-testid='factory-ship-checks']").TextContent, StringComparison.Ordinal);
     }
 
+    /// <summary>At Factory with auto-merge on the Merge band names the queue as the merger and
+    /// says what still comes back to the person: the ship flow that fixes it is Dark's.</summary>
+    [Fact]
+    public void At_factory_with_auto_merge_the_merge_band_names_the_queue_and_what_comes_back()
+    {
+        _autonomyStore.Update(Repository, _ => AutonomyRecord.Default(Repository) with { Level = AutonomyLevel.Factory, AutoMerge = true });
+
+        var merge = RenderTab().WaitForElement("[data-testid='factory-merge']").TextContent;
+
+        Assert.Contains("Merge queue", merge, StringComparison.Ordinal);
+        Assert.Contains("comes back to you", merge, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_ship_reaction_limit_is_saved_into_the_configuration()
     {

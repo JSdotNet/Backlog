@@ -46,6 +46,15 @@ public static class AutonomyLevels
         level <= ceiling ? level : ceiling;
 
     /// <summary>
+    /// Whether Backlog's merge queue merges at <paramref name="level"/> (local ADR 0081 §7): at
+    /// Dark, and at Factory once the person switches the record's auto-merge on. The caller
+    /// passes a run's effective level and the switch as the record holds it now, so lowering the
+    /// level or switching auto-merge off stops the next merge alike.
+    /// </summary>
+    public static bool QueueMerges(AutonomyLevel level, bool autoMerge) =>
+        level == AutonomyLevel.Dark || (level == AutonomyLevel.Factory && autoMerge);
+
+    /// <summary>
     /// The ceiling <c>.devbook/config.json</c>'s text commits: <c>policy["autonomy.ceiling"]</c>.
     /// A missing file (null), a file that is not a JSON object, no <c>policy</c>, no key, or a
     /// value devbook's checker would refuse all read <see cref="DefaultCeiling"/> — never

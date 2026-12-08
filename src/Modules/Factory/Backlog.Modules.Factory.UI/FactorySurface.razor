@@ -888,7 +888,7 @@
                     <strong>@(queue ? "Merge queue" : "Merge")</strong>
                     <span class="factory-merge__note">
                         @(queue
-                            ? "Ready pull requests merge through the queue, inside the limits. The ship flow takes over at Dark."
+                            ? "Once pr-merge-ready scores a ready pull request, the queue merges it, inside the limits. A failing check, a conflict, a comment or a push comes back to you: the ship flow fixes those at Dark."
                             : "Ready pull requests wait on GitHub. The ship flow takes over at Dark.")
                     </span>
                 </section>

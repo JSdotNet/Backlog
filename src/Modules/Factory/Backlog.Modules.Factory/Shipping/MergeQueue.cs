@@ -6,8 +6,9 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// Backlog's merge queue (local ADR 0081 §7). No agent merges, at any level: at Dark the queue
-/// merges a watched run's pull request once <c>pr-merge-ready</c> scored its head ready, that
+/// Backlog's merge queue (local ADR 0081 §7). No agent merges, at any level: at Dark, and at
+/// Factory once the person switches auto-merge on (<see cref="AutonomyLevels.QueueMerges"/>), the
+/// queue merges a watched run's pull request once <c>pr-merge-ready</c> scored its head ready, that
 /// head is the one the stand-in and every merge check cleared, its checks are green and nothing
 /// blocks it — one at a time per target branch, at most the repository's merges a day, through
 /// Repositories' merge command and so the repository's own merge method.
@@ -102,7 +103,10 @@ public sealed class MergeQueue(
     private async Task MergeAsync(SequencerRun run, List<QueuedMerge> merges, CancellationToken cancellationToken)
     {
         if (watches.Find(run.RunId) is not { IsWatching: true, Pending: null } watch) return;
-        if (EffectiveLevel(run) < AutonomyLevel.Dark) return;
+
+        // The switch is read at each look, as the level is: turning auto-merge off at Factory
+        // stops the next merge the way lowering the level does.
+        if (!AutonomyLevels.QueueMerges(EffectiveLevel(run), autonomy.Get(run.RepositoryAlias).AutoMerge)) return;
         if (store.Find(run.Repository) is not null) return;
         if (merges.Any(merge => merge.RunId == run.RunId)) return;
         if ((run.TargetBranch ?? run.DefaultBranch) is not { Length: > 0 } target) return;

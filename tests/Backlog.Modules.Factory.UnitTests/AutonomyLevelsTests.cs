@@ -47,6 +47,20 @@ public sealed class AutonomyLevelsTests
         Assert.Equal(expected, AutonomyLevels.Effective(level, ceiling));
     }
 
+    /// <summary>The merge queue merges at Dark, and at Factory once the person switches
+    /// auto-merge on (local ADR 0081 §7); below Factory never, whatever the switch says.</summary>
+    [Theory]
+    [InlineData(AutonomyLevel.Dark, false, true)]
+    [InlineData(AutonomyLevel.Dark, true, true)]
+    [InlineData(AutonomyLevel.Factory, true, true)]
+    [InlineData(AutonomyLevel.Factory, false, false)]
+    [InlineData(AutonomyLevel.Assisted, true, false)]
+    [InlineData(AutonomyLevel.Manual, true, false)]
+    public void The_queue_merges_at_dark_and_at_factory_with_auto_merge_on(AutonomyLevel level, bool autoMerge, bool merges)
+    {
+        Assert.Equal(merges, AutonomyLevels.QueueMerges(level, autoMerge));
+    }
+
     [Theory]
     [InlineData(AutonomyLevel.Manual, "manual")]
     [InlineData(AutonomyLevel.Assisted, "assisted")]

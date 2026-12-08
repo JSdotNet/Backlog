@@ -397,6 +397,94 @@ public sealed class ShipFlowTests
         Assert.Empty(_notices.Stops);
     }
 
+    /// <summary>At Factory with auto-merge on the watch runs so the queue has a cleared head and
+    /// its score: it queues <c>pr-merge-ready</c> on a cleared head with green checks.</summary>
+    [Fact]
+    public async Task At_factory_with_auto_merge_on_a_cleared_green_head_is_scored_for_the_queue()
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        RunAt(level: "factory");
+        _pulls.Pull = Open(Head, green: true);
+
+        await _flow.TickAsync(Cancellation);
+
+        Assert.Equal(new ShipRequest(Repository, Entry, "pr-merge-ready", 42, Head), Assert.Single(_queue.Queued));
+        Assert.Equal(Head, Watch.ClearedHead);
+        Assert.True(Watch.IsWatching);
+    }
+
+    [Fact]
+    public async Task At_factory_without_auto_merge_a_run_is_not_watched()
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = false };
+        RunAt(level: "factory");
+        _pulls.Pull = Open(Head, green: true);
+
+        await _flow.TickAsync(Cancellation);
+
+        Assert.Null(_watches.Find("run-1"));
+        Assert.Empty(_queue.Queued);
+    }
+
+    /// <summary>At Factory the ship flow fixes nothing — that is Dark's: a failing check, a
+    /// branch behind or in conflict, or a trusted comment stops the watch and asks the
+    /// person, queuing no session.</summary>
+    [Theory]
+    [InlineData("checks")]
+    [InlineData("branch")]
+    [InlineData("comments")]
+    public async Task At_factory_with_auto_merge_an_event_stops_the_watch_and_asks_the_person(string @event)
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        RunAt(level: "factory");
+        await _flow.TickAsync(Cancellation);
+
+        _pulls.Pull = Open(Head, failing: @event == "checks", conflicts: @event == "branch");
+        if (@event == "comments") _pulls.CommentAt = _time.GetUtcNow().AddMinutes(1);
+        _time.Advance(TimeSpan.FromMinutes(3));
+        await _flow.TickAsync(Cancellation);
+
+        Assert.Empty(_queue.Queued);
+        Assert.False(Watch.IsWatching);
+        Assert.Contains("At Factory the ship flow fixes nothing", Watch.Stopped, StringComparison.Ordinal);
+        Assert.Equal(Watch.Stopped, Assert.Single(_notices.Stops).Reason);
+    }
+
+    [Fact]
+    public async Task At_factory_with_auto_merge_a_push_stops_the_watch_and_asks_no_reviewer()
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        RunAt(level: "factory");
+        await _flow.TickAsync(Cancellation);
+
+        _reviewer.Answer = new StandInReview(true, "other", "model", null, ChecksGreen: true);
+        _pulls.Pull = Open(Pushed, green: true);
+        await _flow.TickAsync(Cancellation);
+
+        Assert.Equal(0, _reviewer.Asked);
+        Assert.Equal(Head, Watch.ClearedHead);
+        Assert.Empty(_queue.Queued);
+        Assert.False(Watch.IsWatching);
+        Assert.Single(_notices.Stops);
+    }
+
+    [Fact]
+    public async Task Switching_auto_merge_off_stops_a_running_watch_at_factory_without_a_notice()
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        RunAt(level: "factory");
+        await _flow.TickAsync(Cancellation);
+        Assert.True(Watch.IsWatching);
+
+        _autonomy.Record = _autonomy.Record with { AutoMerge = false };
+        _pulls.Pull = Open(Head, failing: true);
+        await _flow.TickAsync(Cancellation);
+
+        Assert.False(Watch.IsWatching);
+        Assert.Empty(_queue.Queued);
+        Assert.Empty(_notices.Stops);
+    }
+
     [Fact]
     public void The_limits_default_to_three_rounds_and_seven_days_and_never_watch_longer()
     {

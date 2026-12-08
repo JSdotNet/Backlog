@@ -27,8 +27,8 @@ level change are built on this desktop (item `autonomy-record`); the record does
 yet. §4's tools and the sequencer behind them are built, with §5's Personal Validation and
 `approval` rows and the stand-in at Factory and Dark (item `sequencer-tools`). §2's Factory map is built behind the same flag (item `factory-map`): the map and Grid of the selected repository's lanes, the step, lane and gate panel, New lane and the validity chip, every edit auto-saved; and its Autonomy panel with the level previewed on the map, the Show for target preview, the ship flow band at Dark and the four figures (item `factory-map-panels`); the Needs you strip that item also built is dropped from §2, and removed from the code (PR #2321); and the settings panel collapses to a rail so the map takes the full width (PR #2336). §5's notification
 and fact gates and §6's resume request are built (item `run-gates`), §6's ship request
-(item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`); the work in the
-lanes, the surface, and §7's merge queue at Factory are not yet built. It answers devbook's decision
+(item `ship-sessions`), and §7's merge queue at Dark (item `merge-queue`) and at Factory with
+auto-merge on; the work in the lanes and the surface are not yet built. It answers devbook's decision
 `JSdotNet/devbook:.devbook/arc42/adr/sequencer.md`, merged in JSdotNet/devbook#445, and the
 contract that decision ships, `plugins/delivery-backlog/resources/factory-contract.md`. It
 amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are local.
@@ -217,6 +217,11 @@ merge. It merges one at a time per target branch, only onto a target whose check
 through Repository Management's merge command and so the repository's own merge method, inside
 the repository's limits: merges per day, open pull requests and failures in a row.
 
+At Factory the ship flow's watch runs only so the queue has a cleared, scored head: a failing
+check, a branch behind or in conflict, a trusted comment or a push queues no session there — fixing
+them is Dark's — but stops the watch and comes to the person. Switching auto-merge off stops the
+next merge as lowering the level does.
+
 After each merge the queue watches the target branch's checks for two hours. When they turn red
 it opens a pull request reverting the newest merge into that branch, merges it once its own
 checks pass, and pauses the repository. A paused repository starts no run and merges nothing
@@ -284,6 +289,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | §7 built at Factory: one predicate, `AutonomyLevels.QueueMerges`, says the queue merges at an effective Dark and at an effective Factory while the record's `autoMerge` is on, read at every look, so switching it off stops the next merge as lowering does. The ship flow watches wherever the queue merges, because the queue merges only the head the watch cleared and `pr-merge-ready` scored; at Factory it queues only the `ready` event, and a failing check, a branch behind or in conflict, a trusted comment or a push stops the watch with the ship flow's notice rather than queuing a session. Auto-merge off, or a level below Factory, stops a running watch without a notice. The Factory map's Merge band at Factory with auto-merge says what still comes back to the person. | §7 named Factory with auto-merge on, and nothing read the switch. Plan `factory-configuration`'s final gaps. |
 | 2026-12-07 | Renumbered from 0079 to 0081, with every citation of it. Main took 0079 for named domain rules and 0080 for the orchestrator and project managers while plan `factory-configuration` ran. | Two decisions cannot share a number. |
 | 2026-12-07 | §2's settings panel collapses: Hide settings panel folds it to a 2.75rem Show settings panel rail and the map takes the full width; selecting a step, lane, gate, ship step or Grid row, or pressing Autonomy, reopens it, the tab's first selection on opening a repository does not; each device remembers the choice as `factoryPanelCollapsed` in the shell's navigation file, expanded by default, as the Calendar keeps its own (`IFactoryViewPreferences`, PR #2336). | The person asked for the full width for the diagram: the map needs it, and a fixed panel took it. Plan `factory-configuration`. |
 | 2026-12-06 | §2's Factory map drops the Needs you strip: open notifications — missed scheduled runs, Personal Validation waits — stay in the notification centre alone. The four figures stay on the map. The strip is removed from the code: the map no longer reads the repository's open notifications (PR #2321). | The strip was about running processes, not the configuration the map edits; it duplicated the notification centre; and with many open notifications it pushed the map off the first screen. Plan `factory-configuration`. |

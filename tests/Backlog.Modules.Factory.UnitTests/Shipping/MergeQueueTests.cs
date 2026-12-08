@@ -134,6 +134,39 @@ public sealed class MergeQueueTests
         Assert.Empty(_acts.Merged);
     }
 
+    /// <summary>At Factory the queue merges once the person switches auto-merge on, read from the
+    /// record at each look; the run's level is still the lower of pinned and current.</summary>
+    [Theory]
+    [InlineData("factory", AutonomyLevel.Factory, true, true)]
+    [InlineData("dark", AutonomyLevel.Factory, true, true)]
+    [InlineData("factory", AutonomyLevel.Dark, true, true)]
+    [InlineData("factory", AutonomyLevel.Factory, false, false)]
+    [InlineData("assisted", AutonomyLevel.Factory, true, false)]
+    [InlineData("factory", AutonomyLevel.Assisted, true, false)]
+    public async Task At_factory_the_queue_merges_only_with_auto_merge_on(string pinned, AutonomyLevel level, bool autoMerge, bool merges)
+    {
+        _autonomy.Record = _autonomy.Record with { Level = level, AutoMerge = autoMerge };
+        Ready(level: pinned);
+
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal(merges ? [42] : [], _acts.Merged);
+    }
+
+    [Fact]
+    public async Task Switching_auto_merge_off_stops_the_next_merge()
+    {
+        _autonomy.Record = _autonomy.Record with { Level = AutonomyLevel.Factory, AutoMerge = true };
+        Ready(41, target: "a", level: "factory");
+        await _queue.TickAsync(Cancellation);
+
+        _autonomy.Record = _autonomy.Record with { AutoMerge = false };
+        Ready(42, target: "b", level: "factory");
+        await _queue.TickAsync(Cancellation);
+
+        Assert.Equal([41], _acts.Merged);
+    }
+
     [Fact]
     public async Task At_most_the_repositorys_merges_a_day_and_the_rest_wait_for_tomorrow()
     {
