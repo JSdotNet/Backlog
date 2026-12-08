@@ -129,10 +129,18 @@ public static class DevbookInlineTargets
         {
             // The author's own wording wherever they wrote any: a link brings words
             // chosen to read in the sentence, and printing the path over them would
-            // lose what they were saying. A code span is its own path, and there is
-            // nothing else it could say.
-            var label = string.Equals(target, text, StringComparison.Ordinal) ? null : text;
-            return Link(reference, label, hrefFor?.Invoke(reference), onNavigate);
+            // lose what they were saying. A code span is its own path, and so is a
+            // link whose words are its target: neither brings words of its own, so
+            // it reads as the chapter's name, with the path on the tooltip a
+            // reader can still check. Only when it can be followed, though — an
+            // inert reference has no tooltip to hover onto, and a name would hide
+            // the one thing a reader could look up.
+            var href = hrefFor?.Invoke(reference);
+            var followable = !string.IsNullOrWhiteSpace(href) || onNavigate.HasDelegate;
+            var label = !string.Equals(target, text, StringComparison.Ordinal) ? text
+                : followable ? reference.Name
+                : null;
+            return Link(reference, label, href, onNavigate);
         }
 
         if (kind is not MarkdownInlineKind.Link || LinkSchemes.NamesScheme(target)) return null;

@@ -20,6 +20,16 @@
 // Worktree on, the branch: `git -C <clone> worktree add -b <branch> <root>/<repository>/<slug>`
 // first, `<root>` being BACKLOG_HERDR_WORKTREES or else D:/worktrees/herdr.
 //
+// Attachments: files dropped anywhere on the view, files copied in Explorer and a clipboard image
+// pasted into the box (Ctrl+V finding no text) show as chips above it, each with its ×. A copied or
+// dropped file is referenced where it is; a clipboard image is saved by PowerShell as
+// %TEMP%\backlog-herdr\<conversation id>\paste-<n>.png, the id the start will use, since the tab
+// does not exist yet (./attachments.js). Start sends the text and then a `[Image: …]` or `[File: …]`
+// line per attachment as the first message; attachments alone may start a session, its name and
+// branch then the defaults. Removing a saved image's chip deletes it. Every minute the view deletes
+// the folders under %TEMP%\backlog-herdr that no tab, conversation or pending start names any more
+// (attachmentFolders), a folder only on its second stale pass: a closed tab's pastes go with it.
+//
 // The box has the chat's composer helpers (./composer.js, ./skills.js and ./commands.js, backlog-chat's
 // files byte for byte): a "/" at a word start opens the / menu over Claude's commands and the skills
 // found on disk for the chosen folder (a new session has no transcript to list them), read off
@@ -37,15 +47,16 @@
 
 import { div } from "gpui-kit";
 import { v_flex, h_flex, Popover, ScrollHandle, Textarea, TextareaState } from "gpui-base";
-import { readdir } from "fs/promises";
-import { appHome, checking, exec, home, layout, pickFiles, pickFolder, props, readTextFile, run, setShared, shared, spaces, terminals, theme, window as app } from "herdr";
+import { readdir, rmdir, unlink } from "fs/promises";
+import { appHome, checking, exec, home, layout, machines, pickFiles, pickFolder, props, readTextFile, run, setShared, shared, spaces, terminals, theme, window as app } from "herdr";
 import { fonts, palette } from "./backlog-theme.js";
 import { BacklogClient } from "./backlog.js";
+import { ROOT_FOLDER, attachmentsFrom, clipboardResult, clipboardScript, composeMessage, sweep, withAttachments, withoutAttachment } from "./attachments.js";
 import COMMANDS from "./commands.js";
 import { fileRef, insertAt, matchSlash, pluginRows, pluginSkills, plusMenu, sameSlash, slashAt } from "./composer.js";
 import { discoverSkills } from "./skills.js";
 import {
-  AGENT_LABEL, DEFAULT, DEFAULT_PERMISSION_MODE, EFFORTS, MODELS, PENDING_STARTS, PERMISSION_MODES, SESSION_LABEL,
+  AGENT_LABEL, attachmentFolders, DEFAULT, DEFAULT_PERMISSION_MODE, EFFORTS, MODELS, PENDING_STARTS, PERMISSION_MODES, SESSION_LABEL,
   addPendingStart, branchFrom, cloneFolderOf, defaultFolder, effortLabel, folderChoices, modeDescription, modeLabel, modelLabel, newTranscriptId,
   projectChoices, rememberFolder, repositoryOf, sessionNameFrom, slashed, spaceAfter, startArguments, worktreePlan, worktreeRoot,
 } from "./sessions.js";
@@ -61,6 +72,10 @@ const RESOLVE_MS = 5_000;
 // Backlog's repositories are read again this often while the view shows; a failed read too.
 const REPOSITORIES_MS = 60_000;
 const LEAVE = "backlog_sessions_leave";
+// The folders of closed tabs' pasted images are looked for this often.
+const SWEEP_MS = 60_000;
+// A note under the box (a paste that found nothing) shows this long.
+const NOTE_MS = 6_000;
 // The / menu's keys, bound while it shows (see init), and how many rows it shows before scrolling.
 const MENU = "backlog_sessions_menu_";
 const MENU_ROWS = 8;
@@ -116,11 +131,19 @@ export default class NewSessionView {
     this.worktree = true;
     this.starting = false;
     this.error = null;
+    // The files the first message attaches, and a short note about the last paste.
+    this.attached = [];
+    this.note = null;
+    // The conversation the next start makes: a pasted image is saved under its id.
+    this.drafting = newTranscriptId();
+    // The sweep's state: %TEMP% once read (null when it cannot be), the folders stale last pass.
+    this.temp = undefined;
+    this.suspects = [];
     // The dropdown open on a chip: "folder", "model", "mode" or null.
     this.drop = null;
     // The branch an empty first message gets, drawn once so the hint does not change per frame.
     this.spareBranch = branchFrom("");
-    this.task = TextareaState.new({ placeholder: "Describe a task or ask a question  (Enter starts, Shift+Enter: new line)" });
+    this.task = TextareaState.new({ placeholder: "Describe a task or ask a question  (Enter starts, Shift+Enter: new line; paste or drop files to attach)" });
     this.task.set_auto_grow(2, 10);
     // The / menu: the "/word" being typed (composer.js slashAt) or null, the highlighted row, and
     // whether Esc closed it for this word.
@@ -159,6 +182,8 @@ export default class NewSessionView {
       if (pick) { this.complete(pick[0]); return cx.notify(); }
       this.start(cx);
     });
+    // A paste with no text: files copied in Explorer, or an image.
+    this.task.on("paste_other", (_e, cx) => this.pasteOther(cx));
     // The box binds ↑ ↓ Tab Esc ← → Home End itself, and those run before any key handler around
     // it, so the / menu's keys are bindings under a deeper context (backlog-chat's ChatSlash
     // trick): the box's wrapper is "BacklogSlash" while the menu shows, and the box inside it
@@ -185,6 +210,7 @@ export default class NewSessionView {
       // The live folders are listed only while Backlog's repositories are not.
       if (!projectChoices({ repositories: this.repositories })) for (const f of this.liveFolders()) this.resolve(f, cx);
     });
+    cx.timer.every(SWEEP_MS, (cx) => cx.spawn(async () => { await this.sweepAttachments().catch(() => {}); }));
   }
 
   // Backlog's repositories, for the project select. A failure keeps the folders herdr knows.
@@ -412,6 +438,69 @@ export default class NewSessionView {
     return worktreeRoot(out?.code === 0 ? out.stdout : null);
   }
 
+  // ---- attachments
+
+  attach(list, cx) {
+    this.attached = withAttachments(this.attached, list, { windows: windows() });
+    this.error = null;
+    cx.notify();
+  }
+
+  // Removing a saved image's chip deletes the image; a file of the person's own stays.
+  detach(a, cx) {
+    this.attached = withoutAttachment(this.attached, a.path, { windows: windows() });
+    if (a.saved) cx.spawn(async () => { await unlink(a.path).catch(() => {}); });
+    cx.notify();
+  }
+
+  showNote(text, cx) {
+    this.note = text;
+    cx.notify();
+    cx.timer.after(NOTE_MS, (cx) => { if (this.note === text) { this.note = null; cx.notify(); } });
+  }
+
+  // The clipboard is read with .NET (PowerShell -STA): copied files, else an image saved as a PNG.
+  pasteOther(cx) {
+    // As a drop: what arrives while a start runs would miss its first message.
+    if (this.starting) return;
+    if (!windows()) return this.showNote("Pasting files and images needs Windows; drop them instead.", cx);
+    const drafting = this.drafting;
+    cx.spawn(async (cx) => {
+      const r = await exec("powershell", ["-NoProfile", "-STA", "-Command", clipboardScript(drafting)], { timeout: 30_000 })
+        .catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+      const got = r.code === 0 ? clipboardResult(r.stdout) : null;
+      if (got?.image) this.attach(attachmentsFrom([got.image], { saved: true }), cx);
+      else if (got?.files.length) this.attach(attachmentsFrom(got.files), cx);
+      else if (r.code === 3 || got) this.showNote("Nothing to attach on the clipboard.", cx);
+      else this.showNote(`Couldn't read the clipboard: ${String(r.stderr || `exit ${r.code}`).trim().slice(0, 200)}`, cx);
+    });
+  }
+
+  // Deletes the folders of pasted images no tab, conversation or start names any more. Only while
+  // herdr knows this computer's tabs: before its layout is read, every folder would look stale.
+  async sweepAttachments() {
+    if (!windows()) return;
+    const local = (machines() ?? []).find((m) => m.name === null);
+    if ((local && local.layout !== "ready") || spaces().length === 0) return;
+    if (this.temp === undefined) {
+      // $env:TEMP, as clipboardScript saves under it (GetTempPath may answer TMP instead).
+      const out = await exec("powershell", ["-NoProfile", "-Command", "$env:TEMP"], { timeout: 10_000 }).catch(() => null);
+      this.temp = out?.code === 0 ? slashed(out.stdout) || null : null;
+    }
+    if (!this.temp) return;
+    const root = `${this.temp}/${ROOT_FOLDER}`;
+    const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+    const names = entries.filter((e) => e.isDirectory()).map((e) => e.name);
+    const keep = attachmentFolders({ spaces: spaces(), terminals: terminals(), pending: shared(PENDING_STARTS), drafting: this.drafting });
+    const { remove, suspects } = sweep(names, keep, this.suspects);
+    this.suspects = suspects;
+    for (const name of remove) {
+      const folder = `${root}/${name}`;
+      for (const file of await readdir(folder).catch(() => [])) await unlink(`${folder}/${file}`).catch(() => {});
+      await rmdir(folder).catch(() => {});
+    }
+  }
+
   branch(text) {
     return text.trim() ? branchFrom(text) : this.spareBranch;
   }
@@ -420,7 +509,9 @@ export default class NewSessionView {
     if (this.starting) return;
     const text = this.task.value().trim();
     if (!this.folder) { this.error = "Choose where Claude works first."; cx.notify(); return; }
-    if (!text) { this.error = "Describe the task first."; cx.notify(); return; }
+    if (!text && this.attached.length === 0) { this.error = "Describe the task or attach a file first."; cx.notify(); return; }
+    const attached = this.attached;
+    const transcriptId = this.drafting;
     this.starting = true;
     this.error = null;
     this.drop = null;
@@ -435,11 +526,10 @@ export default class NewSessionView {
           if (made.code !== 0) throw new Error((made.stderr || made.stdout || "git worktree add failed.").trim());
           folder = plan.folder;
         }
-        const transcriptId = newTranscriptId();
         const launcher = props()?.launcher ?? `${appHome()}/bin/start-claude.ps1`;
         const args = startArguments({
           folder, name: sessionNameFrom(text), permissionMode: this.mode, model: this.model, effort: this.effort,
-          task: text, launcher, transcriptId, addDirs: this.addDirs,
+          task: composeMessage(text, attached), launcher, transcriptId, addDirs: this.addDirs,
         });
         const before = new Set(spaces().flatMap((s) => (s.tabs ?? []).map((t) => t.id)));
         run("tab.new", args);
@@ -452,6 +542,10 @@ export default class NewSessionView {
         }
         // Ready for the next one; the person lands in this one's chat.
         this.task.set_value("");
+        // The files went with the message; a saved image stays until its tab closes. One attached
+        // while the start ran (a paste already on its way) stays for the next.
+        this.attached = this.attached.filter((a) => !attached.includes(a));
+        this.drafting = newTranscriptId();
         this.typed = "";
         this.slash = null;
         this.addDirs = [];
@@ -521,6 +615,20 @@ export default class NewSessionView {
       .on_click((_e, cx) => { onPick(); this.drop = null; this.task.focus(); cx.notify(); })
       .child(div().w(12).flex_none().text_color(t.accent).child(on ? "✓" : ""))
       .child(label);
+  }
+
+  // An attachment above the box: its kind, its name (the path on hover) and ×.
+  attachmentChip(t, a, i) {
+    return h_flex().id(`attachment-${i}`).flex_none().max_w(260).gap(6).pl(8).pr(4).h(26).items_center().rounded(7)
+      .border(1).border_color(t.border).bg(t.background).text_size(12).text_color(t.foreground)
+      .tooltip(a.path)
+      .child(div().flex_none().text_color(t.muted).child(a.kind === "image" ? "🖼" : "📄"))
+      .child(div().min_w(0).truncate().child(a.name))
+      .child(div().id(`attachment-x-${i}`).flex_none().w(18).h(18).rounded(4).flex().items_center().justify_center()
+        .text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
+        .tooltip("Remove")
+        .on_click((_e, cx) => this.detach(a, cx))
+        .child("×"));
   }
 
   // A permission mode as Claude Code's picker shows one: its name over one line saying what it allows.
@@ -668,6 +776,9 @@ export default class NewSessionView {
       .track_focus(this.handle)
       .on_action(LEAVE, () => this.leave())
       .on_key_down((e) => { if (e.key === "escape") this.leave(); })
+      // Files dropped anywhere on the view attach to the first message. herdr reports no drag
+      // hovering a mod, so there is no highlight while dragging; the chips show what landed.
+      .on_drop((e, cx) => { if (!this.starting) this.attach(attachmentsFrom(e?.paths ?? []), cx); })
       .size_full()
       .min_h(0)
       .bg(t.background)
@@ -679,10 +790,13 @@ export default class NewSessionView {
       .child(v_flex().flex_none().gap(6).px(16).pb(14)
         .when(Boolean(this.error), (el) => el.child(div().px(4).text_size(12).text_color(t.errorText).child(this.error)))
         .when(this.starting, (el) => el.child(div().px(4).text_size(12).text_color(t.muted).child("Starting…")))
+        .when(Boolean(this.note), (el) => el.child(div().px(4).text_size(12).text_color(t.muted).child(this.note)))
         .when(Boolean(menu), (el) => el.child(menu))
         .when(this.addDirs.length > 0, (el) => el.child(h_flex().flex_wrap().gap(6).items_center()
           .child(div().text_size(11.5).text_color(t.dim).child("Also works in"))
           .children(this.addDirs.map((f) => this.dirChip(t, f)))))
+        .when(this.attached.length > 0, (el) => el.child(h_flex().flex_wrap().gap(6)
+          .children(this.attached.map((a, i) => this.attachmentChip(t, a, i)))))
         .child(h_flex().id("new-session-box").gap(6).items_end().p(6).rounded(8).bg(t.chrome).border(1).border_color(t.input)
           .when(Boolean(menu), (el) => el.key_context("BacklogSlash"))
           .on_action(`${MENU}down`, (_e, cx) => this.menuKey("down", cx))
