@@ -56,6 +56,30 @@ public sealed class FactoryConfigurationSyncSessionTests
         Assert.Equal(Noon.AddHours(1), state.Current.PushWatermark);
     }
 
+    /// <summary>The autonomy record goes out in the same push as the lanes, as one version (local
+    /// ADR 0081 §1); one the service would refuse — two versions — is left out like any other.</summary>
+    [Fact]
+    public async Task The_autonomy_record_travels_in_the_same_push_and_a_malformed_one_is_left_out()
+    {
+        var factory = new InMemoryFactoryConfigurationReplication();
+        factory.Seed(FactoryRecords.Change(Noon.AddMinutes(1)));
+        var autonomy = factory.Seed(FactoryRecords.Change(Noon.AddMinutes(2), kind: FactoryConfigurationRecordLimits.AutonomyKind) with { Id = Guid.CreateVersion7() });
+        factory.Seed(FactoryRecords.Change(Noon.AddMinutes(3), versions: 2, repository: "JSdotNet/Devbook", kind: FactoryConfigurationRecordLimits.AutonomyKind));
+        var state = new InMemoryFactoryConfigurationSyncStateStore(Mine(Noon, null));
+
+        using var fixture = Fixture.Create(factory, state, AsTheServiceAnswers);
+
+        var summary = Assert.IsType<Ok<FactoryConfigurationSyncSummary>>((await fixture.Session.PushAsync(TestContext.Current.CancellationToken)).Value).Value;
+
+        Assert.Equal(2, summary.Pushed);
+        Assert.Equal(1, summary.Skipped);
+        var sent = Pushed(Assert.Single(fixture.Bodies));
+        Assert.Equal(
+            [FactoryConfigurationRecordLimits.ConfigurationKind, FactoryConfigurationRecordLimits.AutonomyKind],
+            sent.Select(change => change.Configuration.Kind).ToArray());
+        Assert.Equal(autonomy.Id, sent[1].Id);
+    }
+
     /// <summary>A record may weigh more than a megabyte, so a push goes in batches of
     /// <see cref="FactoryConfigurationSyncSession.PushBatchSize"/>, under the service's cap,
     /// and the watermark moves per accepted batch.</summary>
