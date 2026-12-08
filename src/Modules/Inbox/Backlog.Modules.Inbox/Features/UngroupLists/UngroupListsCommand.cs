@@ -28,6 +28,8 @@ public sealed class UngroupListsCommandHandler(IInboxOrganizerRepository organiz
         // list pointing at a group that no longer exists.
         foreach (var list in lists.Where(list => list.GroupId == command.GroupId).OrderBy(list => list.Order))
         {
+            // Effect.Apply takes an Action, so the change cannot hand a Result
+            // back; neither move refuses anything, so there is none to lose.
             UngroupingKeepsItsLists.Apply(list, nextOrder++, static (held, order) =>
             {
                 _ = held.MoveToGroup(null);
