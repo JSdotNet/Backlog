@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// <summary>
 /// The controls above the Tasks list beside the plan rail, which were the retired Flat
 /// view's, and the rail's Without plan (local ADR 0072 §2, §3;
-/// <c>.devbook/domain/work/requirements.md#plans-view</c>): the open entries in no plan,
+/// <c>.devbook/domain/work/requirements.task.md#plans-view</c>): the open entries in no plan,
 /// under quiet text tabs, and Select → new plan with its one line of text actions while
 /// rows are picked.
 /// </summary>

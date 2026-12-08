@@ -115,7 +115,7 @@ public sealed record PlanSectionsView(
 
 /// <summary>
 /// The Plans view's main column (local ADR 0072 §3;
-/// <c>.devbook/domain/work/requirements.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
+/// <c>.devbook/domain/work/requirements.task.md#requirement-the-selected-plan-reads-as-now-next-and-later</c>):
 /// the selected plan read as Now, Next and Later. Pure, over the plan entry states the
 /// Tasks state already derives.
 /// </summary>
