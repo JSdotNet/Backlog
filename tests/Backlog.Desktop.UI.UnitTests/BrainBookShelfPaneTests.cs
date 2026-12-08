@@ -142,7 +142,7 @@ public sealed class BrainBookShelfPaneTests
         Assert.Equal(["The Final Empire", "The Way of Kings", "Words of Radiance"], Titles(component));
 
         await component.ClickAsync("[data-testid='brain-books-series-the-stormlight-archive']");
-        component.WaitForAssertion(() => Assert.Equal(["The Way of Kings", "Words of Radiance"], Titles(component)));
+        component.WaitForAssertion(() => Assert.Equal(["The Way of Kings", "Words of Radiance"], CoverTitles(component, "brain-books-run-read")));
 
         await component.ClickAsync("[data-testid='brain-books-author-all']");
         await component.ClickAsync("[data-testid='brain-books-series-standalone']");
@@ -151,6 +151,41 @@ public sealed class BrainBookShelfPaneTests
         await component.ClickAsync("[data-testid='brain-books-series-all']");
         await component.InputAsync("[data-testid='brain-books-search'] input", "expanse");
         component.WaitForAssertion(() => Assert.Equal(["Leviathan Wakes"], Titles(component)));
+    }
+
+    [Fact]
+    public async Task A_series_shows_what_is_read_then_the_books_that_follow_in_order()
+    {
+        await using var harness = Series();
+        var component = OpenShelf(harness);
+
+        await component.ClickAsync("[data-testid='brain-books-series-saga']");
+        component.WaitForAssertion(() =>
+            Assert.Equal(["Saga One", "Saga Two", "Saga Five"], CoverTitles(component, "brain-books-run-read")));
+
+        Assert.Equal(["Saga Three", "Saga Four", "Saga Six"], CoverTitles(component, "brain-books-run-to-read"));
+        Assert.Equal("· read 3 of 6", Text(component, "brain-books-run-count"));
+        Assert.Equal(["Read 2026-01", "Read 2026-09", "Read 2026-05"], component.FindAll("[data-testid='brain-books-run-month']").Select(month => month.TextContent.Trim()));
+        var next = Assert.Single(component.FindAll("[data-testid='brain-books-run-next']"));
+        Assert.Contains("Saga Three", next.ParentElement!.TextContent, StringComparison.Ordinal);
+
+        await component.ClickAsync("[data-testid='brain-books-series-all']");
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll("[data-testid='brain-books-run']")));
+    }
+
+    [Fact]
+    public async Task The_selected_books_series_line_opens_its_run()
+    {
+        await using var harness = Series();
+        var component = OpenShelf(harness);
+
+        await component.ClickAsync("[data-testid='brain-books-tile-resources-books-saga-3-md']");
+        component.WaitForAssertion(() => Assert.Equal("Saga Three", Text(component, "brain-books-detail-title")));
+
+        await component.ClickAsync("[data-testid='brain-books-detail-series']");
+        component.WaitForAssertion(() =>
+            Assert.Equal(["Saga Three", "Saga Four", "Saga Six"], CoverTitles(component, "brain-books-run-to-read")));
+        Assert.Equal("Saga Three", Text(component, "brain-books-detail-title"));
     }
 
     [Fact]

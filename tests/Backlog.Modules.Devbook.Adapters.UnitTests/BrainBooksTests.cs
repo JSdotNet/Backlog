@@ -307,6 +307,39 @@ public sealed class BrainBooksTests
     }
 
     [Fact]
+    public void A_series_run_is_its_read_books_then_the_rest_in_series_order()
+    {
+        var books = new[]
+        {
+            Wish("B6", "Saga", "6"),
+            Read("B5", "Saga", "5", "2026-05"),
+            Wish("B3", "saga ", "3"),
+            Read("B1", "Saga", "1", "2026-01"),
+            Wish("B4", "Saga", "4"),
+            Read("B2", "Saga", "2", "2026-02"),
+            Wish("Other", "Else", "1"),
+            Wish("Alone", null, null),
+        };
+
+        var run = BrainBooks.SeriesRun(books, "SAGA");
+
+        Assert.Equal(["B1", "B2", "B5"], run.Read.Select(book => book.Title));
+        Assert.Equal(["B3", "B4", "B6"], run.ToRead.Select(book => book.Title));
+        Assert.Equal("B3", run.Next?.Title);
+        Assert.Equal(new BrainSeriesProgress(3, 6), run.Progress);
+    }
+
+    [Fact]
+    public void A_series_read_to_the_end_has_no_next_book()
+    {
+        var run = BrainBooks.SeriesRun([Read("One", "Saga", "1"), Read("Two", "Saga", "2")], "Saga");
+
+        Assert.Empty(run.ToRead);
+        Assert.Null(run.Next);
+        Assert.Equal("read 2 of 2", run.Progress.ToString());
+    }
+
+    [Fact]
     public void A_title_always_gets_the_same_cover_tone()
     {
         Assert.Equal(BrainBooks.CoverTone("Dune"), BrainBooks.CoverTone("Dune"));
