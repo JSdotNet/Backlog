@@ -29,3 +29,36 @@ public sealed record AgentModelUsage(
     long OutputTokens,
     long CacheCreationInputTokens,
     long CacheReadInputTokens);
+
+/// <summary>
+/// How full a session's context was, as its own transcript reports it: the last answer's
+/// input, cache read and cache creation tokens — everything the model was sent for it —
+/// the largest that sum got, and how often the context was compacted.
+/// <para>
+/// Tokens only. The transcript states no window limit, no auto-compact threshold and no
+/// split by category, and the log never fills a gap the agent left, so none is guessed
+/// here (<c>.devbook/domain/sessions/domain.invariants.md#invariant-the-log-never-fills-a-gap</c>).
+/// </para>
+/// <para>
+/// Local-only: read off this machine's transcript, not on ADR 0005's sync whitelist, and
+/// kept by no session record, so a recorded or replicated session has none.
+/// </para>
+/// </summary>
+/// <param name="CurrentTokens">The context now: the last main-chain answer's, or — where a
+/// compaction came after it — the size the compaction states it left, null where it states
+/// none. Never the size before the compaction.</param>
+/// <param name="PeakTokens">The largest context any main-chain answer reported.</param>
+public sealed record AgentSessionContext(long? CurrentTokens, long PeakTokens)
+{
+    /// <summary>How many times the context was compacted; zero where the transcript
+    /// records no compaction.</summary>
+    public int Compactions { get; init; }
+
+    /// <summary>What triggered the last compaction — <c>auto</c> or <c>manual</c> — or null
+    /// where there was none or it named none.</summary>
+    public string? LastCompactionTrigger { get; init; }
+
+    /// <summary>The context's size just before the last compaction, or null where there
+    /// was none or it stated none.</summary>
+    public long? LastCompactionPreTokens { get; init; }
+}

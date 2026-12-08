@@ -114,7 +114,37 @@ public class TranscriptFactsCacheTests : IDisposable
         cache.Write(Transcript, 64_000, WrittenAt, new TranscriptFacts(@"D:\Repos\Backlog", "main", 17));
 
         var path = OnlyEntry();
-        File.WriteAllText(path, File.ReadAllText(path).Replace("\"version\": 2", "\"version\": 0", StringComparison.Ordinal));
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\"version\": 3", "\"version\": 0", StringComparison.Ordinal));
+
+        Assert.Null(cache.TryRead(Transcript, 64_000, WrittenAt));
+    }
+
+    /// <summary>The context reading comes back as it was written, and a transcript with
+    /// none comes back with none.</summary>
+    [Fact]
+    public void The_context_reading_survives_the_round_trip()
+    {
+        var cache = Cache();
+        const string none = @"C:\Users\someone\.claude\projects\D--Repos-Backlog\none.jsonl";
+        var reading = new AgentSessionContext(106_800, 240_000) { Compactions = 2, LastCompactionTrigger = "auto", LastCompactionPreTokens = 235_302 };
+
+        cache.Write(Transcript, 64_000, WrittenAt, new TranscriptFacts(@"D:\Repos\Backlog", "main", 17) { Context = reading });
+        cache.Write(none, 10, WrittenAt, new TranscriptFacts(@"D:\Repos\Backlog", "main", 1));
+
+        Assert.Equal(reading, cache.TryRead(Transcript, 64_000, WrittenAt)!.Context);
+        Assert.Null(cache.TryRead(none, 10, WrittenAt)!.Context);
+    }
+
+    /// <summary>An entry written before the context reading existed is a miss, so it is
+    /// read again rather than shown without one.</summary>
+    [Fact]
+    public void An_entry_written_before_the_context_reading_is_a_miss()
+    {
+        var cache = Cache();
+        cache.Write(Transcript, 64_000, WrittenAt, new TranscriptFacts(@"D:\Repos\Backlog", "main", 17));
+
+        var path = OnlyEntry();
+        File.WriteAllText(path, File.ReadAllText(path).Replace("\"version\": 3", "\"version\": 2", StringComparison.Ordinal));
 
         Assert.Null(cache.TryRead(Transcript, 64_000, WrittenAt));
     }

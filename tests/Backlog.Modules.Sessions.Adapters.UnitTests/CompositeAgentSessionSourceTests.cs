@@ -173,6 +173,31 @@ public sealed class CompositeAgentSessionSourceTests
             catalog.Sessions.Select(session => $"{session.Id} {session.Archived} {session.ScheduledTask} {session.DesktopTitle} {session.DesktopSessionId} {session.ParentDesktopTitle}"));
     }
 
+    /// <summary>The context reading is this machine's reading of its own transcript: a Local
+    /// answer keeps it, a Recorded or Replicated one never carries it.</summary>
+    [Fact]
+    public async Task Only_a_local_answer_carries_the_context_reading()
+    {
+        var reading = new AgentSessionContext(1_000, 2_000) { Compactions = 1 };
+        var composite = new CompositeAgentSessionSource(
+        [
+            new StubSource(new AgentSessionCatalog([Session("local") with { Context = reading }], [], 1)),
+            new StubSource(new AgentSessionCatalog(
+                [
+                    Session("recorded") with { Origin = AgentSessionOrigin.Recorded, Context = reading },
+                    Session("replicated") with { Origin = AgentSessionOrigin.Replicated, Context = reading }
+                ],
+                [],
+                2))
+        ]);
+
+        var catalog = await composite.GetSessionsAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(reading, Assert.Single(catalog.Sessions, session => session.Id == "local").Context);
+        Assert.Null(Assert.Single(catalog.Sessions, session => session.Id == "recorded").Context);
+        Assert.Null(Assert.Single(catalog.Sessions, session => session.Id == "replicated").Context);
+    }
+
     /// <summary>The local reading's count of open sessions listed past its cap reaches
     /// the merged catalog, so the surface can still say what the list holds.</summary>
     [Fact]

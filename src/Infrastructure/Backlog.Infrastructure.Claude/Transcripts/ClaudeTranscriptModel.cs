@@ -69,6 +69,29 @@ public sealed record ClaudeModelUsage(
     long CacheReadInputTokens);
 
 /// <summary>
+/// How full the session's context was, as its own main-chain assistant messages report it:
+/// each message's <c>input_tokens + cache_read_input_tokens + cache_creation_input_tokens</c>,
+/// counted once at its last usage.
+/// </summary>
+/// <param name="CurrentTokens">The context now: the last main-chain message's sum, or —
+/// where a compaction came after it — the size that compaction's <c>postTokens</c> states,
+/// null where it states none.</param>
+/// <param name="PeakTokens">The largest such sum any main-chain message reported.</param>
+public sealed record ClaudeContextReading(long? CurrentTokens, long PeakTokens)
+{
+    /// <summary>How many <c>compact_boundary</c> lines the main chain holds.</summary>
+    public int Compactions { get; init; }
+
+    /// <summary>The last compaction's <c>compactMetadata.trigger</c> — <c>auto</c> or
+    /// <c>manual</c> — or null where there was none or it named none.</summary>
+    public string? LastCompactionTrigger { get; init; }
+
+    /// <summary>The last compaction's <c>compactMetadata.preTokens</c>, or null where there
+    /// was none or it stated none.</summary>
+    public long? LastCompactionPreTokens { get; init; }
+}
+
+/// <summary>
 /// What a Claude transcript states about its session: the folder and branch it ran in,
 /// the turns the person took (null when there is nothing to count), its entry point, the
 /// pull requests it linked and the tokens it spent per model.
@@ -83,4 +106,8 @@ public sealed record ClaudeTranscriptFacts(string Folder, string? Branch, int? T
 
     /// <summary>The tokens per model, by model name.</summary>
     public IReadOnlyList<ClaudeModelUsage> ModelUsage { get; init; } = [];
+
+    /// <summary>How full the session's context was, or null where no main-chain message
+    /// reported usage or the read was cut short.</summary>
+    public ClaudeContextReading? Context { get; init; }
 }

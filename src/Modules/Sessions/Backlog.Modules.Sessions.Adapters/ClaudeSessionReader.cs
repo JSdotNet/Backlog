@@ -502,7 +502,8 @@ internal sealed class ClaudeSessionReader
         {
             Entrypoint = facts.Entrypoint,
             PullRequests = facts.Turns is null && facts.PullRequests.Count == 0 && facts.ModelUsage.Count == 0 ? null : facts.PullRequests,
-            ModelUsage = facts.Turns is null && facts.PullRequests.Count == 0 && facts.ModelUsage.Count == 0 ? null : facts.ModelUsage
+            ModelUsage = facts.Turns is null && facts.PullRequests.Count == 0 && facts.ModelUsage.Count == 0 ? null : facts.ModelUsage,
+            Context = facts.Context
         };
 
     /// <summary>

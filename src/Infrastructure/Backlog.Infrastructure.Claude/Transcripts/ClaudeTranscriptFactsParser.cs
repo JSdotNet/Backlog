@@ -81,7 +81,8 @@ public sealed class ClaudeTranscriptFactsParser
         {
             Entrypoint = _work.Entrypoint,
             PullRequests = _work.PullRequests,
-            ModelUsage = _work.ModelUsage
+            ModelUsage = _work.ModelUsage,
+            Context = _work.Context
         };
 
     /// <summary>
@@ -91,7 +92,8 @@ public sealed class ClaudeTranscriptFactsParser
     /// ninety is not a nearly-right number, it is a wrong one with nothing on the row
     /// to say so, and a reader comparing two sessions would be comparing one real count
     /// against one lost race. The folder and branch are kept because they are complete
-    /// or absent, never half-read.
+    /// or absent, never half-read. The context reading is left out on the same terms as
+    /// the count: the last message seen so far is not the session's last.
     /// </para>
     /// </summary>
     public ClaudeTranscriptFacts Interrupted() =>

@@ -484,7 +484,8 @@ public sealed class TranscriptFactsMemoryTests : IDisposable
         session.TurnCount,
         session.Entrypoint,
         session.PullRequests is null ? "null" : string.Join(", ", session.PullRequests),
-        session.ModelUsage is null ? "null" : string.Join(", ", session.ModelUsage));
+        session.ModelUsage is null ? "null" : string.Join(", ", session.ModelUsage),
+        session.Context is null ? "null" : session.Context.ToString());
 
     private static string Header(string folder = "Backlog", string branch = "main") =>
         $$"""{"type":"user","cwd":"D:\\Repos\\{{folder}}","gitBranch":"{{branch}}","message":{"role":"user","content":"the first prompt""" + "\"}}";

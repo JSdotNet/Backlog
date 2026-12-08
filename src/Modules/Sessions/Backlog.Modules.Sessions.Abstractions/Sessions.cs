@@ -303,6 +303,19 @@ public sealed record AgentSession(
     public IReadOnlyList<AgentModelUsage>? ModelUsage { get; init; }
 
     /// <summary>
+    /// How full the session's context was — the last answer's, the peak, and the
+    /// compactions — or null where the reader cannot say: Copilot records no usage, a
+    /// transcript with no main-chain answer has nothing to read, and a pass cut short
+    /// reads nothing. Never a reading of zero standing in for none.
+    /// <para>
+    /// Local-only on the same terms as <see cref="Archived"/>: read off this machine's
+    /// transcript, not on ADR 0005's sync whitelist, and kept by no session record, so a
+    /// recorded or replicated answer carries none.
+    /// </para>
+    /// </summary>
+    public AgentSessionContext? Context { get; init; }
+
+    /// <summary>
     /// Whether the Claude desktop app has archived this session: <c>false</c> where its
     /// session store holds a record that says the session is still in its sidebar,
     /// <c>true</c> where the record says it was archived, and null where there is no

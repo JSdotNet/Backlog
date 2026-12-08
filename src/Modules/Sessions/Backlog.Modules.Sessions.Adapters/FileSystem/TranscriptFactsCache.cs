@@ -33,7 +33,9 @@ public sealed class TranscriptFactsCache(Func<string> cacheRoot) : ITranscriptFa
 
     // 2 added the entrypoint, the pull requests and the per-model usage: a version-1 entry
     // would say the session linked nothing and spent nothing, which nothing established.
-    private const int Version = 2;
+    // 3 added the context reading: a version-2 entry would show no Context fact for a
+    // session whose transcript has one.
+    private const int Version = 3;
 
     private const string FolderName = "facts";
 
@@ -64,7 +66,15 @@ public sealed class TranscriptFactsCache(Func<string> cacheRoot) : ITranscriptFa
             {
                 Entrypoint = stored.Entrypoint,
                 PullRequests = [.. stored.PullRequests.Select(pr => new AgentPullRequest(pr.Repository, pr.Number, pr.Url, pr.LinkedAt))],
-                ModelUsage = [.. stored.ModelUsage.Select(model => new AgentModelUsage(model.Model, model.InputTokens, model.OutputTokens, model.CacheCreationInputTokens, model.CacheReadInputTokens))]
+                ModelUsage = [.. stored.ModelUsage.Select(model => new AgentModelUsage(model.Model, model.InputTokens, model.OutputTokens, model.CacheCreationInputTokens, model.CacheReadInputTokens))],
+                Context = stored.Context is { } context
+                    ? new AgentSessionContext(context.CurrentTokens, context.PeakTokens)
+                    {
+                        Compactions = context.Compactions,
+                        LastCompactionTrigger = context.LastCompactionTrigger,
+                        LastCompactionPreTokens = context.LastCompactionPreTokens
+                    }
+                    : null
             };
         }
         catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
@@ -104,7 +114,17 @@ public sealed class TranscriptFactsCache(Func<string> cacheRoot) : ITranscriptFa
                         OutputTokens = model.OutputTokens,
                         CacheCreationInputTokens = model.CacheCreationInputTokens,
                         CacheReadInputTokens = model.CacheReadInputTokens
-                    })]
+                    })],
+                    Context = facts.Context is { } context
+                        ? new StoredContext
+                        {
+                            CurrentTokens = context.CurrentTokens,
+                            PeakTokens = context.PeakTokens,
+                            Compactions = context.Compactions,
+                            LastCompactionTrigger = context.LastCompactionTrigger,
+                            LastCompactionPreTokens = context.LastCompactionPreTokens
+                        }
+                        : null
                 },
                 JsonOptions));
         }
@@ -152,6 +172,21 @@ public sealed class TranscriptFactsCache(Func<string> cacheRoot) : ITranscriptFa
         public StoredPullRequest[] PullRequests { get; init; } = [];
 
         public StoredModelUsage[] ModelUsage { get; init; } = [];
+
+        public StoredContext? Context { get; init; }
+    }
+
+    private sealed record StoredContext
+    {
+        public long? CurrentTokens { get; init; }
+
+        public long PeakTokens { get; init; }
+
+        public int Compactions { get; init; }
+
+        public string? LastCompactionTrigger { get; init; }
+
+        public long? LastCompactionPreTokens { get; init; }
     }
 
     private sealed record StoredPullRequest

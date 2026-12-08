@@ -131,6 +131,24 @@ public sealed class AgentSessionRecordStoreTests : IDisposable
         Assert.Equal(record.Session.Title, read.Session.Title);
     }
 
+    /// <summary>The context reading is made again on every read of the transcript, and a
+    /// record keeps no copy of it.</summary>
+    [Fact]
+    public void A_record_keeps_no_context_reading()
+    {
+        var store = Store();
+        var record = Record("s-1");
+
+        store.Save([record with { Session = record.Session with { Context = new AgentSessionContext(106_801, 240_002) { Compactions = 3, LastCompactionTrigger = "manual", LastCompactionPreTokens = 235_303 } } }]);
+
+        var json = File.ReadAllText(Assert.Single(Directory.GetFiles(_root, "*.json")));
+        Assert.DoesNotContain("106801", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("235303", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("compaction", json, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Null(Assert.Single(store.All()).Session.Context);
+    }
+
     /// <summary>A record is written no earlier than anything folded into it, so a file last
     /// written before the bound holds nothing after it: the bounded read leaves it unread.</summary>
     [Fact]

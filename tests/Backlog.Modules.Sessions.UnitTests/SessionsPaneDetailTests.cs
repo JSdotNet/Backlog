@@ -536,6 +536,83 @@ public sealed class SessionsPaneDetailTests
         });
     }
 
+    /// <summary>A session whose transcript was read for its context shows it in tokens, now
+    /// and at its peak, after the output — words, never a meter or a share of a limit
+    /// nothing recorded.</summary>
+    [Fact]
+    public void A_read_context_is_a_fact_in_tokens_now_and_at_its_peak()
+    {
+        using var context = Context([Claude with { Context = new AgentSessionContext(106_800, 240_000) }], []);
+
+        var pane = context.Render<SessionsPane>();
+
+        pane.WaitForAssertion(() =>
+        {
+            var fact = pane.Find("[data-testid='sessions-fact-context']");
+
+            Assert.Equal("106.8K now · peak 240.0K", fact.TextContent.Trim());
+            Assert.False(fact.HasAttribute("title"));
+            Assert.Empty(fact.QuerySelectorAll("[role='meter']"));
+            Assert.DoesNotContain("%", fact.TextContent, StringComparison.Ordinal);
+
+            var facts = pane.FindAll("[data-testid='sessions-facts'] > .sessions-fact > dt").Select(term => term.TextContent.Trim()).ToList();
+            Assert.Equal(facts.IndexOf("Output") + 1, facts.IndexOf("Context"));
+        });
+    }
+
+    /// <summary>A context compacted along the way says how often, and the tooltip names the
+    /// last compaction's trigger and the size it was compacted from.</summary>
+    [Fact]
+    public void A_compacted_context_says_how_often_and_names_the_last_one()
+    {
+        using var context = Context(
+            [Claude with { Context = new AgentSessionContext(27_386, 235_302) { Compactions = 2, LastCompactionTrigger = "auto", LastCompactionPreTokens = 235_302 } }],
+            []);
+
+        var pane = context.Render<SessionsPane>();
+
+        pane.WaitForAssertion(() =>
+        {
+            var fact = pane.Find("[data-testid='sessions-fact-context']");
+
+            Assert.Equal("27.4K now · peak 235.3K · compacted 2×", fact.TextContent.Trim());
+            Assert.Equal("Last compaction (auto) at 235.3K tokens", fact.GetAttribute("title"));
+        });
+    }
+
+    /// <summary>A compaction that stated no size after it leaves the context now unknown:
+    /// the fact gives the peak and the compaction, and no "now" figure — never a zero.</summary>
+    [Fact]
+    public void An_unknown_context_now_is_left_out_of_the_fact()
+    {
+        using var context = Context(
+            [Claude with { Context = new AgentSessionContext(null, 230_010) { Compactions = 1, LastCompactionTrigger = "manual", LastCompactionPreTokens = 230_010 } }],
+            []);
+
+        var pane = context.Render<SessionsPane>();
+
+        pane.WaitForAssertion(() =>
+            Assert.Equal("peak 230.0K · compacted 1×", pane.Find("[data-testid='sessions-fact-context']").TextContent.Trim()));
+    }
+
+    /// <summary>No context reading is no fact at all — a Copilot session, a Claude session
+    /// with no usage — never a zero. That a recorded or replicated answer carries no reading
+    /// is the source's guarantee (<c>CompositeAgentSessionSourceTests</c>).</summary>
+    [Theory]
+    [InlineData("copilot")]
+    [InlineData("no-usage")]
+    public void A_session_with_no_context_reading_shows_no_context_fact(string which)
+    {
+        var session = which == "copilot" ? Copilot : Claude;
+
+        using var context = Context([session], []);
+
+        var pane = context.Render<SessionsPane>();
+
+        pane.WaitForAssertion(() => Assert.NotNull(pane.Find("[data-testid='sessions-fact-output']")));
+        Assert.Empty(pane.FindAll("[data-testid='sessions-fact-context']"));
+    }
+
     [Fact]
     public void A_refresh_reads_the_prices_again_and_works_the_cost_out_anew()
     {

@@ -23,6 +23,10 @@ public sealed record TranscriptFacts(string Folder, string? Branch, int? Turns)
     /// <summary>The tokens the session spent per model. Empty where it answered nothing
     /// with a real model.</summary>
     public IReadOnlyList<AgentModelUsage> ModelUsage { get; init; } = [];
+
+    /// <summary>How full the session's context was, or null where no main-chain answer
+    /// reported usage — never a reading of zero.</summary>
+    public AgentSessionContext? Context { get; init; }
 }
 
 /// <summary>

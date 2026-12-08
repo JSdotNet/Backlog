@@ -1022,6 +1022,35 @@ public sealed class AgentSessionSourceTests : IDisposable
         var session = Assert.Single((await ReadAsync()).Sessions);
 
         Assert.Null(session.TurnCount);
+        Assert.Null(session.Context);
+    }
+
+    /// <summary>A Claude transcript with main-chain usage gives the session its context
+    /// reading — the last answer's input, cache read and cache creation, the peak and the
+    /// compactions — and one with no usage gives none, never a reading of zero.</summary>
+    [Fact]
+    public async Task A_claude_transcript_with_usage_gives_the_session_its_context_reading()
+    {
+        GivenClaudeTranscriptOf(
+            "D--Repos-Backlog",
+            "used",
+            Noon.AddHours(-2),
+            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","message":{"role":"user","content":"a prompt"}}""",
+            """{"type":"assistant","isSidechain":false,"message":{"id":"m1","model":"claude-opus-5-5","usage":{"input_tokens":10,"output_tokens":1,"cache_creation_input_tokens":500,"cache_read_input_tokens":200000}}}""",
+            """{"type":"system","isSidechain":false,"subtype":"compact_boundary","compactMetadata":{"trigger":"auto","preTokens":200510,"postTokens":20000}}""",
+            """{"type":"assistant","isSidechain":false,"message":{"id":"m2","model":"claude-opus-5-5","usage":{"input_tokens":5,"output_tokens":1,"cache_creation_input_tokens":100,"cache_read_input_tokens":20000}}}""");
+        GivenClaudeTranscriptOf(
+            "D--Repos-Backlog",
+            "unused",
+            Noon.AddHours(-3),
+            """{"type":"user","cwd":"D:\\Repos\\Backlog","gitBranch":"main","message":{"role":"user","content":"a prompt"}}""");
+
+        var catalog = await ReadAsync();
+
+        Assert.Equal(
+            new AgentSessionContext(20_105, 200_510) { Compactions = 1, LastCompactionTrigger = "auto", LastCompactionPreTokens = 200_510 },
+            Assert.Single(catalog.Sessions, session => session.Id == "used").Context);
+        Assert.Null(Assert.Single(catalog.Sessions, session => session.Id == "unused").Context);
     }
 
     /// <summary>
@@ -1121,6 +1150,7 @@ public sealed class AgentSessionSourceTests : IDisposable
         Assert.Null(past.Entrypoint);
         Assert.Null(past.PullRequests);
         Assert.Null(past.ModelUsage);
+        Assert.Null(past.Context);
     }
 
     /// <summary>The depth is a property of a reading and not a third shape: either

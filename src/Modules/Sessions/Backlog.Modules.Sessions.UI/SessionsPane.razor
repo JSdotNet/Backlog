@@ -821,6 +821,16 @@ else
                     <dt>Output</dt>
                     <dd data-testid="sessions-fact-output" title="@TokensTitle(row.Session?.ModelUsage)">@TokensCell(row.Session?.ModelUsage, row.OutputTokens)</dd>
                 </div>
+                @* How full the session's context was, in tokens only: the transcript
+                   states no window limit, so there is no meter and no share. Left out
+                   where nothing was read — a Copilot or replicated row, no usage. *@
+                @if (row.Session?.Context is { } context)
+                {
+                    <div class="sessions-fact">
+                        <dt>Context</dt>
+                        <dd data-testid="sessions-fact-context" title="@ContextTitle(context)">@ContextLabel(context)</dd>
+                    </div>
+                }
                 @* What the session cost: Claude Code's reported figure, or estimated
                    from its runs' tokens at the Settings prices and marked so. With
                    neither there is no fact at all — a zero nobody measured would
@@ -2390,6 +2400,26 @@ else
             : output is { } tokens
                 ? $"{MetricFormat.Compact(tokens)} out"
                 : Missing;
+
+    /// <summary>The context now and its peak, and how often it was compacted where it
+    /// was: "106.8K now · peak 240.0K · compacted 2×". A size now nothing stated — a
+    /// compaction that named none — is left out rather than shown as zero.</summary>
+    internal static string ContextLabel(AgentSessionContext context) =>
+        (context.CurrentTokens is { } now ? $"{MetricFormat.Compact(now)} now · " : "")
+        + $"peak {MetricFormat.Compact(context.PeakTokens)}"
+        + (context.Compactions > 0 ? $" · compacted {context.Compactions}×" : "");
+
+    /// <summary>What the last compaction was — its trigger and the size before it, each
+    /// where recorded — or null where the context was never compacted.</summary>
+    internal static string? ContextTitle(AgentSessionContext context)
+    {
+        if (context.Compactions == 0) return null;
+
+        var trigger = string.IsNullOrWhiteSpace(context.LastCompactionTrigger) ? "" : $" ({context.LastCompactionTrigger})";
+        var size = context.LastCompactionPreTokens is { } pre ? $" at {MetricFormat.Compact(pre)} tokens" : "";
+
+        return $"Last compaction{trigger}{size}";
+    }
 
     /// <summary>The row's output tokens, compactly, or an em dash.</summary>
     internal static string OutputLabel(long? output) =>

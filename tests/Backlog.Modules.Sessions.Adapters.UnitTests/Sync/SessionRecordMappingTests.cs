@@ -30,6 +30,23 @@ public sealed class SessionRecordMappingTests
         Assert.Equal(JsonSerializer.Serialize(plain), JsonSerializer.Serialize(stamped));
     }
 
+    /// <summary>The context reading is this machine's reading of its own transcript and never
+    /// travels: a session carrying one maps to the same record as one without.</summary>
+    [Fact]
+    public void The_context_reading_never_reaches_the_mapped_record()
+    {
+        var session = AgentSessions.Local();
+        var aliases = new StubSessionRepositoryAliases();
+
+        var plain = SessionRecordMapping.ToRecord(session, aliases, activity: null);
+        var read = SessionRecordMapping.ToRecord(
+            session with { Context = new AgentSessionContext(106_800, 240_000) { Compactions = 2, LastCompactionTrigger = "auto", LastCompactionPreTokens = 235_302 } },
+            aliases,
+            activity: null);
+
+        Assert.Equal(JsonSerializer.Serialize(plain), JsonSerializer.Serialize(read));
+    }
+
     /// <summary>A record from another machine holds what that machine resolved
     /// — there is no folder here to resolve it from again — and an older record
     /// without the field reads as unresolved rather than failing.</summary>

@@ -155,6 +155,14 @@ internal sealed class ClaudeFactsFold : ILineFold<ClaudeFactsFold>
                     usage.OutputTokens,
                     usage.CacheCreationInputTokens,
                     usage.CacheReadInputTokens))
-            ]
+            ],
+            Context = facts.Context is { } context
+                ? new AgentSessionContext(context.CurrentTokens, context.PeakTokens)
+                {
+                    Compactions = context.Compactions,
+                    LastCompactionTrigger = context.LastCompactionTrigger,
+                    LastCompactionPreTokens = context.LastCompactionPreTokens
+                }
+                : null
         };
 }

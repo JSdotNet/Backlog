@@ -68,8 +68,9 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
         Rule.Effect("sessions.session-log.duplicates-collapse-before-counting");
 
     /// <summary>A session's archived flag, scheduled task and sidebar title are never carried
-    /// by a Recorded or Replicated answer. The effect is <see cref="LocalFactsOnly"/> clearing
-    /// them from every answer but a Local one.</summary>
+    /// by a Recorded or Replicated answer, and neither is its transcript context reading
+    /// (<see cref="AgentSession.Context"/>), which no record keeps either. The effect is
+    /// <see cref="LocalFactsOnly"/> clearing them from every answer but a Local one.</summary>
     internal static readonly Effect TheDesktopRecordsFactsNeverTravel =
         Rule.Effect("sessions.session-log.the-desktop-records-facts-never-travel");
 
@@ -165,7 +166,8 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
     /// answer that carried one would be carrying something no record could have told it.
     /// Cleared here, where every source's answer passes, so unknown stays null and never
     /// reads as open. <see cref="AgentSession.Herdr"/> is herdr's reading of this machine's
-    /// terminals, and is cleared on the same terms.
+    /// terminals, and is cleared on the same terms, as is <see cref="AgentSession.Context"/>,
+    /// a reading of this machine's own transcript that no record keeps.
     /// </summary>
     private static AgentSession LocalFactsOnly(AgentSession session)
     {
@@ -174,12 +176,12 @@ internal sealed class CompositeAgentSessionSource : IAgentSessionSource
         {
             if (read.Origin is AgentSessionOrigin.Local
                 || (read.Archived is null && read.ScheduledTask is null && read.DesktopTitle is null && read.DesktopSessionId is null
-                    && read.ParentDesktopTitle is null && read.Herdr is null))
+                    && read.ParentDesktopTitle is null && read.Herdr is null && read.Context is null))
             {
                 return;
             }
 
-            answer.Value = read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null, Herdr = null };
+            answer.Value = read with { Archived = null, ScheduledTask = null, DesktopTitle = null, DesktopSessionId = null, ParentDesktopTitle = null, Herdr = null, Context = null };
         });
 
         return answered.Value!;
