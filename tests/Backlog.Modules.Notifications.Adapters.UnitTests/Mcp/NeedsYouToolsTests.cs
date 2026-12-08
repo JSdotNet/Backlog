@@ -54,6 +54,27 @@ public sealed class NeedsYouToolsTests
     }
 
     [Fact]
+    public async Task A_question_carries_its_evidence_severity_and_origin_for_the_answer_card()
+    {
+        var question = Question("Merge it?", Noon) with
+        {
+            Severity = NotificationSeverity.Warning,
+            BodyMarkdown = "## Evidence\n\nThe build is green.",
+            Origin = new NotificationOrigin("Claude Code", "maatschappelijke-pas"),
+        };
+        var plain = Question("Which name?", Noon.AddHours(-1));
+
+        var payload = await new NeedsYouTools(new FakeCentre(question, plain)).ListNeedsYouAsync(Cancellation);
+
+        var first = payload.Questions[0];
+        Assert.Equal("## Evidence\n\nThe build is green.", first.BodyMarkdown);
+        Assert.Equal("warning", first.Severity);
+        Assert.Equal(new NeedsYouOriginPayload("Claude Code", "maatschappelijke-pas"), first.Origin);
+        Assert.Equal("info", payload.Questions[1].Severity);
+        Assert.Null(payload.Questions[1].Origin);
+    }
+
+    [Fact]
     public async Task An_answer_is_handed_to_the_centre_as_given_and_answers_what_it_accepted()
     {
         var question = Question("Which name?", Noon);
