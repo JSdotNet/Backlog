@@ -57,11 +57,14 @@ public class ContinuousIntegrationWorkflowTests
     /// The jobs whose timeout differs from their workflow's row: the pull request
     /// run's serial .NET build and test takes up to 28 minutes when green, so 30
     /// cancelled passing runs in their post-steps; the evidence run builds and tests
-    /// the same suite and then maps and publishes it.
+    /// the same suite and then maps and publishes it. The herdr plugin's check is a
+    /// Node parse and test pass that finishes in under a minute, so 10 stops a hung
+    /// test long before the workflow default would.
     /// </summary>
     private static readonly Dictionary<(string Workflow, string Job), int> ExpectedJobTimeoutMinutes = new()
     {
         [(PullRequestWorkflow, "dotnet")] = 45,
+        [(PullRequestWorkflow, "herdr")] = 10,
         [("evidence.yml", "nightly")] = 45,
     };
 
@@ -687,13 +690,16 @@ public class ContinuousIntegrationWorkflowTests
     /// skipped required check reports success, and a gate that skipped on failure
     /// would merge untested code green. A change only to the plugin skips them too,
     /// except the .NET job: it is the plugin's check, running just the tests that
-    /// read the plugin, so it runs on <c>scope == 'plugin'</c> as well.
+    /// read the plugin, so it runs on <c>scope == 'plugin'</c> as well. The herdr
+    /// plugin's check has its own answer, <c>herdr</c>, skipped on the same explicit
+    /// <c>'false'</c> rule: only when no changed file is one its tests read.
     /// </summary>
     [Fact]
     public void The_pull_request_build_jobs_skip_only_on_a_devbook_or_plugin_only_change()
     {
         const string Gate = "${{ !cancelled() && needs.changes.outputs.code != 'false' }}";
         const string DotnetGate = "${{ !cancelled() && (needs.changes.outputs.code != 'false' || needs.changes.outputs.scope == 'plugin') }}";
+        const string HerdrGate = "${{ !cancelled() && needs.changes.outputs.herdr != 'false' }}";
         var jobs = Jobs(File.ReadAllLines(WorkflowPath(PullRequestWorkflow)));
 
         var detect = Assert.Single(jobs, job => job.Name == "changes");
@@ -703,7 +709,9 @@ public class ContinuousIntegrationWorkflowTests
         Assert.All(builds, job =>
         {
             Assert.Equal("changes", JobKey(job, "needs"));
-            Assert.Equal(job.Name == "dotnet" ? DotnetGate : Gate, JobKey(job, "if"));
+            Assert.Equal(
+                job.Name switch { "dotnet" => DotnetGate, "herdr" => HerdrGate, _ => Gate },
+                JobKey(job, "if"));
         });
 
         var detection = string.Join('\n', detect.Lines);
@@ -711,6 +719,8 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("code=false", detection, StringComparison.Ordinal);
         Assert.Contains("'^(\\.devbook/|plugins/|\\.claude-plugin/|CLAUDE\\.md$)'", detection, StringComparison.Ordinal);
         Assert.Contains("scope=plugin", detection, StringComparison.Ordinal);
+        Assert.Contains("herdr=false", detection, StringComparison.Ordinal);
+        Assert.Contains("plugins/backlog-herdr/", detection, StringComparison.Ordinal);
     }
 
     [Fact]
