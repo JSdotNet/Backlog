@@ -142,7 +142,7 @@ public sealed class ValidationQuestionScreenshotTests : IDisposable
 
         Assert.Equal(6, listed.Count);
         Assert.True(Encoding.UTF8.GetByteCount(pushed) <= NotificationAttachments.BodyBytes);
-        Assert.EndsWith("*The handoff was truncated to fit; the full text is on the run's Personal Validation stage.*", pushed, StringComparison.Ordinal);
+        Assert.EndsWith("*This was truncated to fit; the full text is on the run's stages at the desktop.*", pushed, StringComparison.Ordinal);
         Assert.All(listed, image => Assert.Contains(NotificationAttachments.LinkFor(image.Id), pushed, StringComparison.Ordinal));
     }
 

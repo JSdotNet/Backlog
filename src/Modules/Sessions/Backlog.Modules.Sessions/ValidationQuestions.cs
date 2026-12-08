@@ -11,7 +11,9 @@ namespace Backlog.Modules.Sessions;
 
 /// <summary>
 /// The question Sessions asks when a delivery run reaches Personal Validation, titled
-/// "&lt;run&gt; · Approve or revise", with the gate's handoff as its body and the choices
+/// "&lt;run&gt; · Approve or revise", with the gate's handoff as its body — after the Ready
+/// stage's output and a line per earlier stage that reported one, since a handoff is often
+/// only a status line and the evidence sits on those stages — and the choices
 /// Approve, Approve + follow-up and Revise, and a quiet Dismiss that withdraws the question
 /// and records nothing
 /// (<c>.devbook/domain/notifications/requirements.md#requirement-a-run-at-personal-validation-asks-to-be-approved</c>).
@@ -28,7 +30,7 @@ namespace Backlog.Modules.Sessions;
 /// is back to pending after a rejection — and only once the earlier question is settled. It
 /// asks on its first report that passes links or handoff text, once: the stage still holds
 /// an earlier attempt's links and output, so only what the call itself passes counts, and
-/// only that reaches the body.
+/// only that of the gate reaches the body; the stages before the gate add what they recorded.
 /// </para>
 /// <para>
 /// A decision the desktop recorded after the question was asked wins over a late answer:
@@ -54,7 +56,7 @@ internal static partial class ValidationQuestions
     /// cut to fit here.</summary>
     internal const int MaxBodyBytes = NotificationText.MaxBodyBytes;
 
-    private const string TruncatedLine = "*The handoff was truncated to fit; the full text is on the run's Personal Validation stage.*";
+    private const string TruncatedLine = "*This was truncated to fit; the full text is on the run's stages at the desktop.*";
 
     private const string ApprovedNote = "Approved from a Backlog notification.";
     private const string RejectedNote = "Rejected from a Backlog notification.";
@@ -311,8 +313,31 @@ internal static partial class ValidationQuestions
         // under delivery 1.35.0 there is none yet, and the copy then says so.
         var pulls = links.Where(link => ReviewLinks.Classify(link.Url) is ReviewLinkKind.PullRequest).ToList();
         if (pulls.Count == 0) pulls = [.. RunPullRequests.Of(run).Select(pull => pull.Link)];
+        var earlier = EarlierStages(run);
+
         // The phone opens no loopback or file address, so those stay on the run's own panel.
-        var review = links.Where(link => ReviewLinks.Classify(link.Url) is ReviewLinkKind.Web).ToList();
+        // The gate's own links first, then those the stages before it recorded, each address once.
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var review = links
+            .Concat(earlier.SelectMany(StageLinks))
+            .Where(link => ReviewLinks.Classify(link.Url) is ReviewLinkKind.Web && seen.Add(link.Url!))
+            .ToList();
+
+        // A Ready stage back to pending after a revise round still holds the earlier attempt's
+        // output, so only one that reported this attempt's outcome counts.
+        var ready = earlier.FirstOrDefault(IsReady) is { } readyStage
+            && Reported(Text(readyStage, "status"))
+            && Text(readyStage, "output") is { } said
+            && !string.IsNullOrWhiteSpace(said)
+            ? Cap(said.Trim(), MaxReadyBytes)
+            : null;
+
+        var digest = earlier
+            .Where(stage => !IsReady(stage) && Reported(Text(stage, "status")) && !string.IsNullOrWhiteSpace(Text(stage, "output")))
+            .Select(stage => Cap(
+                string.Create(CultureInfo.InvariantCulture, $"- **{OneLine(Text(stage, "name"))}** · {Text(stage, "status")}: {OneLine(Text(stage, "output"))}"),
+                MaxStageLineBytes))
+            .ToList();
 
         var images = Images(run, worktree);
 
@@ -328,7 +353,7 @@ internal static partial class ValidationQuestions
                 : "The run reached Personal Validation. Your answer is recorded on the run; the pull request is still opened at the desktop.",
             // Cut with room for the image lines the exchange puts ahead of it, so a cut handoff
             // still ends with the line that says so on every device.
-            Body(handoff, pulls, review, NotificationImage.ReferenceBytes(images)),
+            Body(handoff, pulls, review, ready, digest, NotificationImage.ReferenceBytes(images)),
             new AnswerSpec(
                 [
                     new AnswerChoice(SessionNotificationSubjects.ApproveChoice, "Approve", AnswerChoiceStyle.Primary),
@@ -448,11 +473,61 @@ internal static partial class ValidationQuestions
         }
     }
 
+    /// <summary>The Ready section's bound, in UTF-8 bytes: room enough for its open items, and
+    /// short of the body's bound, so a long Ready output never pushes the handoff out.</summary>
+    internal const int MaxReadyBytes = 8 * 1024;
+
+    /// <summary>One stage line's bound, in UTF-8 bytes.</summary>
+    internal const int MaxStageLineBytes = 600;
+
+    /// <summary>The stages before the gate, in run order — the gate's own attempt and what
+    /// follows it say nothing yet about this one. Empty without a gate.</summary>
+    private static List<JsonObject> EarlierStages(JsonObject run)
+    {
+        var stages = (run["stages"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var gate = stages.FindIndex(stage => DeliveryRunStageResolution.IsGate(Text(stage, "name")));
+
+        return gate < 0 ? [] : stages[..gate];
+    }
+
+    /// <summary>The Ready stage, which a flow runs just before the gate to list what the person
+    /// should look at; no stage-name constant names it, so it is read by name.</summary>
+    private static bool IsReady(JsonObject stage) =>
+        string.Equals(Text(stage, "name")?.Trim(), "Ready", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a stage reported how it ended: done, skipped (its reason in the output)
+    /// or blocked. A pending or running stage has nothing to say yet.</summary>
+    private static bool Reported(string? status) =>
+        status is DeliveryStageStatuses.Done or DeliveryStageStatuses.Skipped or DeliveryStageStatuses.Blocked;
+
+    private static IEnumerable<DeliveryStageLink> StageLinks(JsonObject stage) =>
+        (stage["links"] as JsonArray ?? [])
+            .OfType<JsonObject>()
+            .Select(link => new DeliveryStageLink(Text(link, "label"), Text(link, "url"), Text(link, "description")));
+
+    /// <summary>The text when it fits <paramref name="bound"/> bytes; otherwise cut on a
+    /// character boundary and ended with "…" within them.</summary>
+    private static string Cap(string text, int bound)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        if (bytes.Length <= bound) return text;
+
+        const string ellipsis = "…";
+        var room = bound - Encoding.UTF8.GetByteCount(ellipsis);
+        while (room > 0 && (bytes[room] & 0xC0) == 0x80) room--;
+
+        return Encoding.UTF8.GetString(bytes, 0, room).TrimEnd() + ellipsis;
+    }
+
     /// <summary>
-    /// The handoff as Markdown: the pull request first, where there is one, so it is what a
+    /// The question as Markdown: the pull request first, where there is one, so it is what a
     /// phone shows before anything else; then the review links any device can open (label,
-    /// address, description), under a heading only when there is one; and the handoff text, its
-    /// labelled paragraphs laid out as lists (<see cref="HandoffText"/>) — cut to
+    /// address, description) — the gate's, then those earlier stages recorded — under a heading
+    /// only when there is one; then the evidence the gate's handoff often only points at: the
+    /// Ready stage's output under <c>## Ready</c> (cut to <see cref="MaxReadyBytes"/>), and one
+    /// line per earlier stage that reported an outcome with output under <c>## Stages</c>, each
+    /// cut to <see cref="MaxStageLineBytes"/>; and last the handoff text, its labelled
+    /// paragraphs laid out as lists (<see cref="HandoffText"/>). The whole is cut to
     /// <see cref="MaxBodyBytes"/>, ending with a line that says so, when it is longer.
     /// The title, the summary and the origin already say which run, where, and what an answer
     /// does, and the buttons name the answers, so the body repeats none of it.
@@ -461,6 +536,8 @@ internal static partial class ValidationQuestions
         string? handoff,
         IReadOnlyList<DeliveryStageLink> pulls,
         IReadOnlyList<DeliveryStageLink> links,
+        string? ready,
+        IReadOnlyList<string> stages,
         int headroom = 0)
     {
         var body = new StringBuilder();
@@ -480,6 +557,19 @@ internal static partial class ValidationQuestions
             {
                 AppendLink(body, link, string.IsNullOrWhiteSpace(link.Label) ? link.Url! : OneLine(link.Label));
             }
+        }
+
+        if (ready is not null)
+        {
+            if (body.Length > 0) body.Append('\n');
+            body.Append("## Ready\n\n").Append(ready).Append('\n');
+        }
+
+        if (stages.Count > 0)
+        {
+            if (body.Length > 0) body.Append('\n');
+            body.Append("## Stages\n\n");
+            foreach (var line in stages) body.Append(line).Append('\n');
         }
 
         if (handoff is not null)
