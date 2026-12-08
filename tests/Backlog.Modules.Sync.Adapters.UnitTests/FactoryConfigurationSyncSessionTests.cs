@@ -56,28 +56,73 @@ public sealed class FactoryConfigurationSyncSessionTests
         Assert.Equal(Noon.AddHours(1), state.Current.PushWatermark);
     }
 
-    /// <summary>The autonomy record goes out in the same push as the lanes, as one version (local
-    /// ADR 0081 §1); one the service would refuse — two versions — is left out like any other.</summary>
+    /// <summary>The autonomy records go out after the lanes, in a batch of their own under
+    /// their own watermark (local ADR 0081 §1); one the service would refuse — two versions — is
+    /// left out like any other.</summary>
     [Fact]
-    public async Task The_autonomy_record_travels_in_the_same_push_and_a_malformed_one_is_left_out()
+    public async Task The_autonomy_record_follows_the_lanes_in_its_own_batch_and_a_malformed_one_is_left_out()
     {
         var factory = new InMemoryFactoryConfigurationReplication();
         factory.Seed(FactoryRecords.Change(Noon.AddMinutes(1)));
         var autonomy = factory.Seed(FactoryRecords.Change(Noon.AddMinutes(2), kind: FactoryConfigurationRecordLimits.AutonomyKind) with { Id = Guid.CreateVersion7() });
         factory.Seed(FactoryRecords.Change(Noon.AddMinutes(3), versions: 2, repository: "JSdotNet/Devbook", kind: FactoryConfigurationRecordLimits.AutonomyKind));
+        factory.Seed(FactoryRecords.Change(Noon.AddMinutes(4), repository: "JSdotNet/Other"));
         var state = new InMemoryFactoryConfigurationSyncStateStore(Mine(Noon, null));
 
         using var fixture = Fixture.Create(factory, state, AsTheServiceAnswers);
 
         var summary = Assert.IsType<Ok<FactoryConfigurationSyncSummary>>((await fixture.Session.PushAsync(TestContext.Current.CancellationToken)).Value).Value;
 
-        Assert.Equal(2, summary.Pushed);
+        Assert.Equal(3, summary.Pushed);
         Assert.Equal(1, summary.Skipped);
-        var sent = Pushed(Assert.Single(fixture.Bodies));
-        Assert.Equal(
-            [FactoryConfigurationRecordLimits.ConfigurationKind, FactoryConfigurationRecordLimits.AutonomyKind],
-            sent.Select(change => change.Configuration.Kind).ToArray());
-        Assert.Equal(autonomy.Id, sent[1].Id);
+        Assert.False(summary.AutonomyNotYetServed);
+        Assert.Equal(2, fixture.Bodies.Count);
+        Assert.All(Pushed(fixture.Bodies[0]), change => Assert.Equal(FactoryConfigurationRecordLimits.ConfigurationKind, change.Configuration.Kind));
+        Assert.Equal(autonomy.Id, Assert.Single(Pushed(fixture.Bodies[1])).Id);
+        Assert.Equal(Noon.AddMinutes(4), state.Current.PushWatermark);
+        Assert.Equal(Noon.AddMinutes(3), state.Current.AutonomyPushWatermark);
+    }
+
+    /// <summary>A service older than kind <c>autonomy</c> refuses the autonomy batch as invalid.
+    /// The lanes still travel, the pull still runs, and the autonomy records wait with their
+    /// watermark unmoved — the next exchange offers them again.</summary>
+    [Fact]
+    public async Task A_service_that_predates_the_autonomy_kind_holds_it_back_and_the_exchange_goes_on()
+    {
+        var factory = new InMemoryFactoryConfigurationReplication();
+        factory.Seed(FactoryRecords.Change(Noon.AddMinutes(1)));
+        factory.Seed(FactoryRecords.Change(Noon.AddMinutes(2), kind: FactoryConfigurationRecordLimits.AutonomyKind) with { Id = Guid.CreateVersion7() });
+        factory.Seed(FactoryRecords.Change(Noon.AddMinutes(3), repository: "JSdotNet/Devbook"));
+        var state = new InMemoryFactoryConfigurationSyncStateStore(Mine(Noon, null));
+
+        using var fixture = Fixture.Create(factory, state, AsAnOlderServiceAnswers);
+
+        var summary = Assert.IsType<Ok<FactoryConfigurationSyncSummary>>((await fixture.Session.SyncAsync(TestContext.Current.CancellationToken)).Value).Value;
+
+        Assert.Equal(2, summary.Pushed);
+        Assert.True(summary.AutonomyNotYetServed);
+        Assert.Equal([HttpMethod.Post, HttpMethod.Post, HttpMethod.Get], fixture.Handler.Requests.Select(request => request.Method).ToArray());
+        Assert.Equal(Noon.AddMinutes(3), state.Current.PushWatermark);
+        Assert.Equal(DateTimeOffset.MinValue, state.Current.AutonomyPushWatermark);
+        Assert.Equal("cursor-1", state.Current.PullCursor);
+
+        await fixture.Session.PushAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(FactoryConfigurationRecordLimits.AutonomyKind, Assert.Single(Pushed(fixture.Bodies[^1])).Configuration.Kind);
+    }
+
+    /// <summary>The service before kind <c>autonomy</c>: the shared rule knew one kind, and a
+    /// batch carrying another was refused whole as invalid.</summary>
+    private static HttpResponseMessage AsAnOlderServiceAnswers(HttpRequestMessage request, int index)
+    {
+        if (request.Method == HttpMethod.Post
+            && Pushed(request.Content!.ReadAsStringAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult())
+                .Any(change => change.Configuration.Kind != FactoryConfigurationRecordLimits.ConfigurationKind))
+        {
+            return StubHttpMessageHandler.Problem(HttpStatusCode.BadRequest, SyncErrorCodes.FactoryConfigurationInvalid, "A factory record's kind is configuration, spelled in lower case.");
+        }
+
+        return AsTheServiceAnswers(request, index);
     }
 
     /// <summary>A record may weigh more than a megabyte, so a push goes in batches of

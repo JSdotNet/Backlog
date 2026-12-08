@@ -1173,7 +1173,9 @@ A device pushes a batch with `POST` and pulls the owner's feed from a cursor wit
 (local ADR 0050). A desktop that meets a bare 404 on
 `/api/sync/devbook-subjects`, `/api/sync/knowledge-events` or
 `/api/sync/factory-configurations` takes it for a service not yet deployed with the route.
-It asks again on its next cycle (local ADR 0044 §7).
+It asks again on its next cycle (local ADR 0044 §7). A service whose factory route predates the
+autonomy record refuses that kind as invalid; the desktop holds its autonomy records back under
+their own watermark and sends them once the service is updated (local ADR 0081 §1).
 
 Captures have no container of their own. A capture is a document kind in the
 `tasks` container, and the module writes it through `ITaskReplica` (local ADR

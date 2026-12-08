@@ -7,12 +7,21 @@ namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 /// accepted and never to "now", a null cursor means "from the beginning", and
 /// the owner and device the progress was recorded under make a device that
 /// registers again start this feed over.
+/// <para>
+/// The autonomy records keep their own push watermark,
+/// <see cref="AutonomyPushWatermark"/>: they go after the configurations, in batches
+/// of their own, and a service older than kind <c>autonomy</c> refuses them, so they
+/// wait without holding the configurations back (local ADR 0081 §1). A file
+/// written before it reads <see cref="DateTimeOffset.MinValue"/>, and every autonomy
+/// record is offered once.
+/// </para>
 /// </summary>
 public sealed record FactoryConfigurationSyncState(
     DateTimeOffset PushWatermark,
     string? PullCursor,
     Guid? OwnerId = null,
-    Guid? DeviceId = null);
+    Guid? DeviceId = null,
+    DateTimeOffset AutonomyPushWatermark = default);
 
 /// <summary>
 /// Where this device keeps its factory configuration replication progress between
