@@ -810,7 +810,14 @@ public static class C4LayoutEngine
 
             // The control points pull straight out of the side the edge left, which is
             // what gives the curve its direction rather than a lazy diagonal bow.
-            var vertical = Math.Abs(y2 - y1) >= Math.Abs(x2 - x1);
+            //
+            // Which sides those are is the test Anchors made, between the centres —
+            // not the distance between the anchors it returned. The two disagree for a
+            // band beside the system: further right than below centre to centre, so it
+            // is joined side to side, but further below than right once the widths are
+            // taken off, and a pull worked out from that ran the line down onto the
+            // band's left edge with its arrowhead pointing at the floor.
+            var vertical = Stacked(from, to);
             var pull = vertical ? Math.Abs(y2 - y1) * 0.45 : Math.Abs(x2 - x1) * 0.45;
 
             var c1x = vertical ? x1 : x1 + Math.Sign(x2 - x1) * pull;
@@ -827,7 +834,27 @@ public static class C4LayoutEngine
             // taken on faith. A detour is only an improvement if it is clear itself,
             // and going over the top can just as easily land on something as going
             // straight through did.
-            if (Crosses(x1, y1, c1x, c1y, c2x, c2y, x2, y2, obstacles))
+            //
+            // The sides that face each other across the other axis come before any of
+            // that. A card low in a column beside the system is further below it than
+            // right of it, so its anchors are the system's bottom and the card's top:
+            // the curve either ran down the column through the cards above it, and every
+            // detour ends on a top or bottom edge too, or it missed them and still put
+            // the arrowhead sideways onto the card's top — or onto a band's top, between
+            // two of its cards — rather than on the side that faces the line's source.
+            //
+            // Only a top or bottom anchor gives way to a clear facing side unasked. An
+            // edge already on facing sides keeps them unless its curve hits something.
+            var crosses = Crosses(x1, y1, c1x, c1y, c2x, c2y, x2, y2, obstacles);
+
+            if ((vertical || crosses)
+                && Facing(from, to) is { } taken
+                && !Crosses(taken.X1, taken.Y1, taken.C1X, taken.C1Y, taken.C2X, taken.C2Y, taken.X2, taken.Y2, obstacles))
+            {
+                (x1, y1, c1x, c1y, c2x, c2y, x2, y2) =
+                    (taken.X1, taken.Y1, taken.C1X, taken.C1Y, taken.C2X, taken.C2Y, taken.X2, taken.Y2);
+            }
+            else if (crosses)
             {
                 var clear = false;
 
@@ -1290,6 +1317,14 @@ public static class C4LayoutEngine
                 && y > node.Y && y < node.Y + node.Height);
     }
 
+    /// <summary>Whether two cards are joined top and bottom rather than side to side:
+    /// further apart vertically than horizontally, centre to centre. The one test the
+    /// anchors, the pull and the facing sides all read, so a line cannot leave by one
+    /// pair of sides and bend as though it used the other.</summary>
+    private static bool Stacked(C4PlacedNode from, C4PlacedNode to) =>
+        Math.Abs(to.Y + to.Height / 2 - (from.Y + from.Height / 2))
+            >= Math.Abs(to.X + to.Width / 2 - (from.X + from.Width / 2));
+
     /// <summary>The two points an edge runs between: the facing sides of the cards,
     /// so a line never starts inside the box it leaves.</summary>
     private static (double X1, double Y1, double X2, double Y2) Anchors(C4PlacedNode from, C4PlacedNode to)
@@ -1299,7 +1334,7 @@ public static class C4LayoutEngine
         var toCx = to.X + to.Width / 2;
         var toCy = to.Y + to.Height / 2;
 
-        if (Math.Abs(toCy - fromCy) >= Math.Abs(toCx - fromCx))
+        if (Stacked(from, to))
         {
             return toCy > fromCy
                 ? (fromCx, from.Y + from.Height, toCx, to.Y)
@@ -1309,6 +1344,45 @@ public static class C4LayoutEngine
         return toCx > fromCx
             ? (from.X + from.Width, fromCy, to.X, toCy)
             : (from.X, fromCy, to.X + to.Width, toCy);
+    }
+
+    /// <summary>
+    /// The curve between the sides <see cref="Anchors"/> did not pick: left and right
+    /// where it chose top and bottom, and the other way round, with the control points
+    /// pulled straight out of those sides.
+    /// <para>
+    /// Only where the two cards lie wholly apart on that axis. A card directly below
+    /// another has no left side facing it, and a line that reached one would have to
+    /// double back past its own source to get there.
+    /// </para>
+    /// </summary>
+    private static EdgePath? Facing(C4PlacedNode from, C4PlacedNode to)
+    {
+        var fromCx = from.X + from.Width / 2;
+        var fromCy = from.Y + from.Height / 2;
+        var toCx = to.X + to.Width / 2;
+        var toCy = to.Y + to.Height / 2;
+
+        if (Stacked(from, to))
+        {
+            double x1, x2;
+            if (to.X >= from.X + from.Width) (x1, x2) = (from.X + from.Width, to.X);
+            else if (to.X + to.Width <= from.X) (x1, x2) = (from.X, to.X + to.Width);
+            else return null;
+
+            var pull = (x2 - x1) * 0.45;
+            return new EdgePath(x1, fromCy, x1 + pull, fromCy, x2 - pull, toCy, x2, toCy);
+        }
+        else
+        {
+            double y1, y2;
+            if (to.Y >= from.Y + from.Height) (y1, y2) = (from.Y + from.Height, to.Y);
+            else if (to.Y + to.Height <= from.Y) (y1, y2) = (from.Y, to.Y + to.Height);
+            else return null;
+
+            var pull = (y2 - y1) * 0.45;
+            return new EdgePath(fromCx, y1, fromCx, y1 + pull, toCx, y2 - pull, toCx, y2);
+        }
     }
 
     private static bool IsExternal(C4Workspace workspace, C4View view, string elementId)
