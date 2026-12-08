@@ -148,6 +148,32 @@ public sealed class FactoryMapPanelsTests : IDisposable
         Assert.Equal(AutonomyLevel.Assisted, _autonomy.Get(Repository).Level);
     }
 
+    /// <summary>A higher level another device holds is shown on one line and never applied
+    /// here (local ADR 0081 §1 and §3).</summary>
+    [Fact]
+    public void A_higher_level_on_another_device_is_shown_and_not_applied()
+    {
+        _autonomyStore.Update(Repository, _ => AutonomyRecord.Default(Repository) with { OtherDeviceLevel = AutonomyLevel.Dark, By = "Laptop" });
+
+        var cut = OpenAutonomy(RenderTab());
+
+        Assert.Equal(
+            "Dark on another device. This desktop stays at Assisted until you raise it here.",
+            cut.WaitForElement("[data-testid='factory-other-device-level']").TextContent.Trim());
+        Assert.Contains("Assisted", cut.Find("[data-testid='factory-autonomy']").TextContent, StringComparison.Ordinal);
+        Assert.Equal(AutonomyLevel.Assisted, _autonomy.Get(Repository).Level);
+    }
+
+    [Fact]
+    public void A_level_this_desktop_already_holds_is_not_shown_as_another_devices()
+    {
+        _autonomyStore.Update(Repository, _ => AutonomyRecord.Default(Repository) with { Level = AutonomyLevel.Manual, OtherDeviceLevel = AutonomyLevel.Manual, By = "Laptop" });
+
+        var cut = OpenAutonomy(RenderTab());
+
+        Assert.Empty(cut.FindAll("[data-testid='factory-other-device-level']"));
+    }
+
     [Fact]
     public void Lower_takes_effect_without_windows_hello()
     {
@@ -358,6 +384,8 @@ public sealed class FactoryMapPanelsTests : IDisposable
             _records[key] = next;
             return next;
         }
+
+        public IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark) => [];
     }
 
     private sealed class FakeFacts : IAutonomyRepositoryFactsSource

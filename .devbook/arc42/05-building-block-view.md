@@ -1150,9 +1150,9 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
 - `Backlog.Modules.Sync.Api` wires the module to HTTP, JWT-bearer authentication,
   and the owner-scoping filter.
 - `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0074 §2). Under `Cosmos/` it implements the replica ports against the
-  `tasks`, `sessions`, `annotations`, `devbookSubjects`, `knowledgeEvents`,
+  `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`,
   `notifications` and `notificationReplies` containers (local ADRs 0005, 0011,
-  0039, 0044 and 0050). It
+  0039, 0044, 0050 and 0081). It
   serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0058 §2, §8). `AddCosmosReplicas` registers them all.
 - `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0074 §1). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
 - Under `BlobStorage/`, `Backlog.Modules.Sync.Api.Adapters` implements `IAttachmentStore`
@@ -1164,14 +1164,15 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
   phone and sends a data-only push to the owner's tag. It sends with the hub's
   `sync-send` rule and keeps installations with `sync-manage`.
 
-The API head serves sessions, annotations, devbook subject state and knowledge
-events as one route each: `/api/sync/sessions`, `/api/sync/annotations`,
-`/api/sync/devbook-subjects` and `/api/sync/knowledge-events`.
+The API head serves sessions, annotations, devbook subject state, knowledge
+events and factory records as one route each: `/api/sync/sessions`, `/api/sync/annotations`,
+`/api/sync/devbook-subjects`, `/api/sync/knowledge-events` and
+`/api/sync/factory-configurations`.
 A device pushes a batch with `POST` and pulls the owner's feed from a cursor with
 `GET`, as it does on `/api/sync/tasks`. The phone only pulls knowledge events
 (local ADR 0050). A desktop that meets a bare 404 on
-`/api/sync/devbook-subjects` or `/api/sync/knowledge-events` takes it for a
-service not yet deployed with the route.
+`/api/sync/devbook-subjects`, `/api/sync/knowledge-events` or
+`/api/sync/factory-configurations` takes it for a service not yet deployed with the route.
 It asks again on its next cycle (local ADR 0044 §7).
 
 Captures have no container of their own. A capture is a document kind in the
@@ -1193,7 +1194,7 @@ addressed to it and deletes each once processed. A desktop asks
 hands its FCM token to `PUT /api/sync/notifications/push`, which answers whether
 the service registered it.
 
-The Cosmos database holds eleven containers: `tasks`, `sessions`, `annotations`, `devbookSubjects`, `knowledgeEvents`, `notifications` and `notificationReplies` partitioned on the owner, and `devices`, `pairingCodes`, `connectorCredentials` and `assertionReplays` on their own id.
+The Cosmos database holds twelve containers: `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`, `notifications` and `notificationReplies` partitioned on the owner, and `devices`, `pairingCodes`, `connectorCredentials` and `assertionReplays` on their own id.
 
 The blob store stages an upload as uncommitted blocks. It commits them only once
 the handler has checked the size and digest, so a refused upload never becomes a

@@ -314,6 +314,29 @@ public sealed class FactoryAutonomyTests
         Assert.Equal(AutonomyLevel.Manual, _autonomy.Get(Repository).Level);
     }
 
+    /// <summary>When a person last set the level is what a replica's lower is weighed against
+    /// (local ADR 0081 §1): the person's raise and lower stamp it, a settings save does not.</summary>
+    [Fact]
+    public async Task A_level_change_stamps_when_the_person_set_it_and_a_settings_save_does_not()
+    {
+        Assert.Equal(DateTimeOffset.MinValue, _autonomy.Get(Repository).LevelSetAt);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _autonomy.Lower(Repository, AutonomyLevel.Manual, "Job");
+        var lowered = _time.GetUtcNow();
+        Assert.Equal(lowered, _autonomy.Get(Repository).LevelSetAt);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        ReadyForFactory();
+        Assert.Equal(lowered, _autonomy.Get(Repository).LevelSetAt);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _facts.Answer = AllMet;
+        var raised = await _autonomy.RaiseAsync(Repository, "Job", Cancellation);
+        Assert.Equal(_time.GetUtcNow(), raised.Record.LevelSetAt);
+        Assert.Equal(raised.Record.UpdatedAt, raised.Record.LevelSetAt);
+    }
+
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {
         private readonly Dictionary<string, AutonomyRecord> _records = new(StringComparer.Ordinal);
@@ -333,6 +356,9 @@ public sealed class FactoryAutonomyTests
             Writes++;
             return next;
         }
+
+        public IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark) =>
+            [.. _records.Values.Where(record => record.UpdatedAt > watermark).OrderBy(record => record.UpdatedAt)];
     }
 
     private sealed class FakeFacts : IAutonomyRepositoryFactsSource

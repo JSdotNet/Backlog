@@ -69,12 +69,13 @@ depends-on: [.devbook/domain/sync/features.md#pairing-a-device]
 ```
 
 Each paired device pushes what changed on it and pulls what changed elsewhere, in
-the background. It carries four feeds:
+the background. It carries these feeds:
 
 - tasks and the kinds that ride with them;
 - session records;
 - Devbook remarks;
-- the state of devbook subjects.
+- the state of devbook subjects;
+- each repository's factory configuration and autonomy record.
 
 Each device keeps its own store as the
 canonical copy. The replica between them is a courier, and working offline costs

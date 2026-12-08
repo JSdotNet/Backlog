@@ -156,9 +156,11 @@ device therefore echoes every document it pulled, once, on its next push. Withou
 the rule that echo would replace what the replica learned in between: a
 tombstone would come back as the live copy, and an edit would revert.
 
-There are three copies of the rule: `TaskChangePrecedence` for the task feed,
-`AnnotationChangePrecedence` for the annotation feed, and
-`DevbookSubjectChangePrecedence` for the devbook subject feed. The change records
+There are four copies of the rule: `TaskChangePrecedence` for the task feed,
+`AnnotationChangePrecedence` for the annotation feed,
+`DevbookSubjectChangePrecedence` for the devbook subject feed, and
+`FactoryConfigurationChangePrecedence` for the factory feed, which compares the stamp alone as
+the devbook subject copy does (local ADR 0081 §1). The change records
 share a shape and not a type, and the rule is four lines (local ADRs 0011 and
 0044). The devbook subject copy
 [compares the stamp alone](domain.invariants.md#invariant-a-devbook-subjects-later-stamp-wins-alone). Both replica adapters of a feed, the
@@ -286,6 +288,7 @@ It is the partition each stored document and file carries:
 - a session record;
 - an annotation;
 - a devbook subject state;
+- a factory record: a repository's configuration or its autonomy record;
 - an attachment.
 
 ### Device key

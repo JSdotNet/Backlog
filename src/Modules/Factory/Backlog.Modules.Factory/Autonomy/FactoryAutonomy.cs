@@ -16,7 +16,9 @@ namespace Backlog.Modules.Factory.Autonomy;
 /// and only a confirmation writes.</item>
 /// <item>Lowering goes to any lower level at once, with no confirmation.</item>
 /// </list>
-/// Who changed the record is the caller's label; when is this class's clock.
+/// Who changed the record is the caller's label; when is this class's clock. A raise and a lower
+/// stamp <see cref="AutonomyRecord.LevelSetAt"/> as well, which a replica's lower is weighed
+/// against (<see cref="AutonomyReplicas"/>); a settings save does not.
 /// </summary>
 public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
 {
@@ -183,7 +185,8 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
                 return null;
             }
 
-            return current with { Level = target, By = by, UpdatedAt = Stamp(current) };
+            var stamp = Stamp(current);
+            return current with { Level = target, LevelSetAt = stamp, By = by, UpdatedAt = stamp };
         }) ?? Get(repositoryAlias);
 
         return new AutonomyChangeResult(outcome, record, preconditions);
@@ -206,7 +209,8 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
                 return null;
             }
 
-            return current with { Level = target, By = by, UpdatedAt = Stamp(current) };
+            var stamp = Stamp(current);
+            return current with { Level = target, LevelSetAt = stamp, By = by, UpdatedAt = stamp };
         }) ?? Get(repositoryAlias);
 
         return new AutonomyChangeResult(outcome, record);
@@ -228,6 +232,16 @@ public sealed class FactoryAutonomy : IFactoryAutonomy, IAutonomyLevelChanges
         && a.Reviewer == b.Reviewer
         && a.AutoMerge == b.AutoMerge
         && a.ProtectedPaths.SequenceEqual(b.ProtectedPaths, StringComparer.Ordinal);
+
+    /// <summary>Every setting of <paramref name="record"/> outside what devbook's factory
+    /// contract's autonomy shape allows — what a record another device sent is held to before it
+    /// is taken.</summary>
+    public static IReadOnlyList<string> Problems(AutonomyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        return Problems(record.Limits, record.Switches, record.Reviewer, record.ProtectedPaths);
+    }
 
     /// <summary>Every value outside what devbook's factory contract's autonomy shape
     /// allows.</summary>

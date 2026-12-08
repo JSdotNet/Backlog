@@ -1483,6 +1483,10 @@
                 }
             </ButtonGroup>
             <p class="factory-panel__hint">This repository is at @current.@(shown != record.Level ? $" The map previews {FactoryAutonomyText.Name(shown)}." : string.Empty)</p>
+            @if (FactoryAutonomyText.Elsewhere(record) is { } elsewhere)
+            {
+                <p class="factory-panel__hint" data-testid="factory-other-device-level">@elsewhere</p>
+            }
             <dl class="factory-panel__handover" data-testid="factory-handover">
                 <dt>Starts work</dt><dd>@handover.Starts</dd>
                 <dt>Personal Validation</dt><dd>@handover.Answers</dd>

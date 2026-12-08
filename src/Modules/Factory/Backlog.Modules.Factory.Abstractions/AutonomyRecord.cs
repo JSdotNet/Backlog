@@ -100,6 +100,13 @@ public sealed record AutonomyReviewer(
 /// No MCP tool, import or sync pull writes <see cref="Level"/>: only the person's click in the
 /// desktop app raises it, with Windows Hello, through <see cref="IAutonomyLevelChanges"/>.
 /// </para>
+/// <para>
+/// The record replicates between the owner's devices (local ADR 0081 §1). The settings follow
+/// whole-record last-write-wins on <see cref="UpdatedAt"/>; the level does not. A level a pull
+/// brings in applies only when it is lower and a person set it later than
+/// <see cref="LevelSetAt"/>; a higher one is kept as <see cref="OtherDeviceLevel"/> and shown,
+/// never applied, and never sent on.
+/// </para>
 /// </summary>
 /// <param name="Id">The record's id, <see cref="FactoryConfigurationIds.For"/> of its alias and
 /// <see cref="FactoryConfigurationIds.AutonomyKind"/>.</param>
@@ -115,6 +122,12 @@ public sealed record AutonomyReviewer(
 /// <param name="By">Who last changed the record, or null for the default no one saved.</param>
 /// <param name="UpdatedAt">When it last changed; <see cref="DateTimeOffset.MinValue"/> for the
 /// default.</param>
+/// <param name="LevelSetAt">When a person's click last set <see cref="Level"/>, on this device or
+/// on the one whose lower this device took; <see cref="DateTimeOffset.MinValue"/> for a level
+/// nobody set, and for a record saved before the record replicated.</param>
+/// <param name="OtherDeviceLevel">The level the last record pulled from another device held,
+/// when it was higher than this desktop's: shown, never applied, never pushed. Null when no
+/// other device was seen higher.</param>
 public sealed record AutonomyRecord(
     Guid Id,
     string RepositoryAlias,
@@ -125,7 +138,9 @@ public sealed record AutonomyRecord(
     bool AutoMerge,
     IReadOnlyList<string> ProtectedPaths,
     string? By,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset LevelSetAt = default,
+    AutonomyLevel? OtherDeviceLevel = null)
 {
     /// <summary>The level a repository has before anyone changes it.</summary>
     public const AutonomyLevel DefaultLevel = AutonomyLevel.Assisted;

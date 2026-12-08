@@ -197,6 +197,8 @@ public sealed class FactoryPanelCollapseTests : IDisposable
             _records[key] = next;
             return next;
         }
+
+        public IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark) => [];
     }
 
     private sealed class FakeFacts : IAutonomyRepositoryFactsSource

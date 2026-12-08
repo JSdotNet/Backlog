@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
 using Microsoft.Extensions.Time.Testing;
@@ -571,6 +572,37 @@ public sealed class FactorySequencingTests
         AtLevel(AutonomyLevel.Assisted);
         await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, null, Cancellation);
         AtLevel(AutonomyLevel.Factory);
+        Assert.Equal("assisted", _runs.Find("run-2")!.Level);
+    }
+
+    /// <summary>A lower level another device set later, merged in by replication, reaches a run
+    /// in flight at its next gate as a lower made here does; a higher one pulled in never
+    /// reaches a run, in flight or next (local ADR 0081 §1 and §3).</summary>
+    [Fact]
+    public async Task A_level_pulled_from_another_device_lowers_a_run_at_its_next_gate_and_never_raises_one()
+    {
+        var raisedAt = _time.GetUtcNow();
+        _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = AutonomyLevel.Factory, LevelSetAt = raisedAt, UpdatedAt = raisedAt, By = "Desk" };
+        _workspace.StackConfig = DarkCeiling;
+        _reviewer.Answer = new StandInReview(true, "openai", "gpt-6", null, ChecksGreen: true);
+        await WalkToValidationAsync();
+
+        var loweredAt = raisedAt.AddMinutes(5);
+        _autonomy.Record = AutonomyReplicas.Merge(
+            _autonomy.Record,
+            _autonomy.Record with { Level = AutonomyLevel.Assisted, LevelSetAt = loweredAt, UpdatedAt = loweredAt, By = "Laptop" })!;
+
+        Assert.Equal(AutonomyLevel.Assisted, _autonomy.Record.Level);
+        Assert.True((await _sequencing.WaitGateAsync("run-1", "personal-validation", Cancellation))["pending"]!.GetValue<bool>());
+        Assert.Equal(0, _reviewer.Asked);
+
+        var darkAt = loweredAt.AddMinutes(5);
+        _autonomy.Record = AutonomyReplicas.Merge(
+            _autonomy.Record,
+            _autonomy.Record with { Level = AutonomyLevel.Dark, LevelSetAt = darkAt, UpdatedAt = darkAt, By = "Laptop" })!;
+        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, null, Cancellation);
+
+        Assert.Equal(AutonomyLevel.Dark, _autonomy.Record.OtherDeviceLevel);
         Assert.Equal("assisted", _runs.Find("run-2")!.Level);
     }
 
