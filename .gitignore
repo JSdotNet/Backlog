@@ -110,3 +110,7 @@ build/.local/
 # The type declarations Claude Code lays beside a plugin of function hooks when it loads one
 # from this checkout (backlog-desktop's plan-progress pane), regenerated per release.
 plugins/*/.claude-plugin/types/
+
+# Journey runs are published to the evidence ref, never committed (.agents/skills/publish-evidence.md).
+.devbook/domain/**/scenarios/*/
+.devbook/domain/**/scenarios.*/*/

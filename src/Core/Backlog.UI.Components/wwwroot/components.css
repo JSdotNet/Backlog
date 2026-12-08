@@ -4731,6 +4731,49 @@ button.brain-note-chip__label:focus-visible {
     color: var(--color-text-secondary);
 }
 
+/* --- Devbook proof marks -------------------------------------------------
+   How far a requirement's or invariant's proof reached in the last published
+   run, read off devbook's trace table: the ladder linked · ran · passed · proven,
+   the rungs reached set heavier than the rest. On the same tone scale as the sync
+   verdicts beside it: proven and passed are settled, a skipped run is alert, a
+   failed one fault, a test only linked is quiet, and a rule chapter that links
+   nothing is outlined, archived, like a word outside the vocabulary. */
+.badge--proof {
+    gap: var(--spacing-xs);
+    border: var(--border-width) solid transparent;
+}
+
+.badge--proof-proven,
+.badge--proof-passed {
+    background: var(--color-success);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+.badge--proof-skipped {
+    background: var(--color-warning);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+.badge--proof-failed {
+    background: var(--color-error);
+    border-color: var(--color-border-strong);
+    color: var(--color-text-primary);
+}
+
+.badge--proof-linked { background: var(--color-background-raised); color: var(--color-text-secondary); }
+
+.badge--proof-unlinked {
+    background: transparent;
+    border-color: var(--color-border-strong);
+    color: var(--color-text-secondary);
+}
+
+.devbook-proof-mark__rung { font-weight: var(--font-weight-normal); }
+
+.devbook-proof-mark__rung--reached { font-weight: var(--font-weight-semibold); }
+
 /* What started a run, where it was not a person: quiet and outlined, because
    it is information about the run rather than something to act on. */
 .badge--trigger {

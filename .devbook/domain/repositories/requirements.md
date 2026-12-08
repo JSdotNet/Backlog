@@ -425,6 +425,114 @@ The system SHALL carry whether a repository is archived to every paired device w
 - **When** the person archives `budgetbeheer` on the first
 - **Then** after the next sync the second device reads `budgetbeheer` as archived
 
+## Evidence source
+
+```meta
+type: requirements
+related: [.devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+```
+
+> Where a repository's published evidence is read from: a branch and the folder
+> inside it, set on the repository's card in Settings.
+
+### Requirement: The evidence branch defaults to evidence/main
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.A_repository_nobody_configured_shows_the_default_ref, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_evidence_ref_is_fetched_on_demand_and_names_its_commit]
+```
+
+The system SHALL read a repository's evidence from `evidence/main` until the person names another branch.
+
+#### Scenario: A repository nobody configured
+
+- **Given** `backlog` has no evidence source set
+- **When** the person opens its card in Settings
+- **Then** the evidence branch reads `evidence/main`, and the viewers read the runs published there
+
+### Requirement: The viewers read the named branch and folder
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_repository_that_names_an_evidence_ref_is_read_from_it, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_prefix_reads_only_the_runs_under_it, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_changed_source_is_read_at_the_next_ask, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.Leaving_the_fields_saves_the_ref_and_the_folder]
+```
+
+The system SHALL read a repository's journey runs, trace table and stage screenshots only from the evidence branch it names, under the folder it names when it names one, from the next read after the setting changes.
+
+#### Scenario: A folder inside the branch
+
+- **Given** `backlog`'s evidence branch holds runs under `main/` and under `branches/claude-x/`
+- **When** the person sets the evidence folder to `main`
+- **Then** the Devbook viewer reads only the runs under `main/`
+
+### Requirement: An empty evidence branch turns the source off
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_empty_evidence_ref_turns_the_source_off, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.Emptying_the_ref_turns_the_source_off_and_the_default_typed_out_is_no_choice, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.An_empty_ref_is_kept_as_empty_and_turns_the_source_off]
+```
+
+The system SHALL read no published evidence for a repository whose evidence branch is empty, and SHALL not ask GitHub for it.
+
+#### Scenario: Turning the source off
+
+- **Given** `backlog` reads its runs from `evidence/main`
+- **When** the person empties its evidence branch
+- **Then** the Devbook viewer reads only the runs committed beside the chapters, and no evidence fetch is made
+
+### Requirement: A branch or folder git would not take is refused
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.A_ref_or_prefix_git_would_not_take_is_refused_and_nothing_saved, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsEvidenceSourceTests.A_ref_git_would_not_take_is_refused_under_the_field_and_nothing_saved]
+```
+
+The system SHALL refuse an evidence branch with a space, a leading dash or a `..`, and a folder that climbs out of the branch, say why under the field, and save neither.
+
+#### Scenario: A branch with a space
+
+- **Given** `backlog` reads its runs from `evidence/main`
+- **When** the person types `evidence main` and leaves the field
+- **Then** the field says it is not a branch name git would take, and `evidence/main` is still read
+
+### Requirement: The evidence source travels to a paired device
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.The_source_travels_to_a_paired_device_in_the_registry_document, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.EvidenceSourceSettingsTests.Every_other_mutator_keeps_the_source]
+```
+
+The system SHALL carry a repository's evidence source to every paired device with the repository registry, and SHALL keep it through every other change to the repository's settings.
+
+#### Scenario: Set on one device
+
+- **Given** two paired devices both register `backlog`
+- **When** the person turns `backlog`'s evidence source off on the first
+- **Then** after the next sync the second device reads no published evidence for `backlog`
+
+### Requirement: A pull request with published evidence wears the evidence chip
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_a_published_manifest_is_found_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence]
+```
+
+The system SHALL show an Evidence chip on a pull request's row only when the repository's evidence source holds a manifest under `branches/<branch>/`, the branch's slashes as dashes, and SHALL draw that branch's latest published frames in the pull request's detail, failures first and at most six.
+
+#### Scenario: A branch that published a run
+
+- **Given** `backlog`'s evidence branch holds `branches/claude-guest-checkout/3f9c2e1/manifest.json` listing a failed frame and a passed one
+- **When** the pull request from `claude/guest-checkout` is listed and picked
+- **Then** its row wears the Evidence chip and its detail shows the failed frame first, then the passed one
+
+#### Scenario: A branch that published nothing
+
+- **Given** `backlog`'s evidence branch holds no folder for `claude/other`
+- **When** the pull request from `claude/other` is listed
+- **Then** its row wears no Evidence chip and its detail shows no evidence
+
 ## Pull request status
 
 ```meta

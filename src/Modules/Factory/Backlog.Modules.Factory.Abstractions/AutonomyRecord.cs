@@ -100,6 +100,13 @@ public sealed record AutonomyReviewer(
 /// No MCP tool, import or sync pull writes <see cref="Level"/>: only the person's click in the
 /// desktop app raises it, with Windows Hello, through <see cref="IAutonomyLevelChanges"/>.
 /// </para>
+/// <para>
+/// The record replicates between the owner's devices (local ADR 0081 §1). The settings follow
+/// whole-record last-write-wins on <see cref="UpdatedAt"/>; the level does not. A level a pull
+/// brings in applies only when it is lower and a person set it later than
+/// <see cref="LevelSetAt"/>; a higher one is kept as <see cref="OtherDeviceLevel"/> and shown,
+/// never applied, and never sent on.
+/// </para>
 /// </summary>
 /// <param name="Id">The record's id, <see cref="FactoryConfigurationIds.For"/> of its alias and
 /// <see cref="FactoryConfigurationIds.AutonomyKind"/>.</param>
@@ -115,6 +122,15 @@ public sealed record AutonomyReviewer(
 /// <param name="By">Who last changed the record, or null for the default no one saved.</param>
 /// <param name="UpdatedAt">When it last changed; <see cref="DateTimeOffset.MinValue"/> for the
 /// default.</param>
+/// <param name="LevelSetAt">When a person's click last set <see cref="Level"/>, on this device or
+/// on the one whose lower this device took; <see cref="DateTimeOffset.MinValue"/> for a level
+/// nobody set, and for a record saved before the record replicated.</param>
+/// <param name="OtherDeviceLevel">The level another device holds, as the newest level-setting
+/// any pulled record carried: shown when higher than this desktop's, never applied, never
+/// pushed. Null when no pulled record carried a level set after this desktop's.</param>
+/// <param name="OtherDeviceLevelSetAt">When a person set <see cref="OtherDeviceLevel"/> on the
+/// device that holds it, so a newer setting replaces it and an older one does not; null with
+/// it.</param>
 public sealed record AutonomyRecord(
     Guid Id,
     string RepositoryAlias,
@@ -125,8 +141,20 @@ public sealed record AutonomyRecord(
     bool AutoMerge,
     IReadOnlyList<string> ProtectedPaths,
     string? By,
-    DateTimeOffset UpdatedAt)
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset LevelSetAt = default,
+    AutonomyLevel? OtherDeviceLevel = null,
+    DateTimeOffset? OtherDeviceLevelSetAt = null)
 {
+    /// <summary>The level another device holds above <paramref name="record"/>'s own, to show,
+    /// or null. Static, so it is no member the record's JSON carries.</summary>
+    public static AutonomyLevel? HigherElsewhere(AutonomyRecord record)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+
+        return record.OtherDeviceLevel is { } other && other > record.Level ? other : null;
+    }
+
     /// <summary>The level a repository has before anyone changes it.</summary>
     public const AutonomyLevel DefaultLevel = AutonomyLevel.Assisted;
 

@@ -49,15 +49,14 @@ public sealed class SequencerTools(FactorySequencing sequencing, SequencerReposi
         "The factory configuration Backlog keeps for a repository (delivery.sequencer@1): { configuration, version, start, "
         + "entry, lanes, ship, autonomy: { level, switches } } — the shared start, each lane with its flow, kinds and steps, "
         + "and the autonomy level and switches that apply — or { none: true } when Backlog holds none, on which the run "
-        + "follows the built-in order. Read-only: nothing here changes a level.")]
+        + "follows the built-in order. The configuration is per repository, so an entry never changes the answer. "
+        + "Read-only: nothing here changes a level.")]
     public JsonObject ReadConfiguration(
         [Description("The repository, as owner/name.")]
-        string repository,
-        [Description("Optional, as the operation defines it. The Backlog entry the run will work, as a GUID; the configuration is per repository, so it changes nothing yet.")]
-        Guid? entryId = null)
+        string repository)
     {
-        _ = entryId;
-
+        // The operation's optional entryId is not declared: the configuration is per repository
+        // (local ADR 0081 §4), and an argument the schema does not name is left unbound.
         if (repositories.Resolve(repository) is not { } resolved) return new JsonObject { ["none"] = true };
 
         return sequencing.GetConfiguration(resolved.Alias) ?? new JsonObject { ["none"] = true };

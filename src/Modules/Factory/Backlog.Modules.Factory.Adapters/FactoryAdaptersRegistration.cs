@@ -89,6 +89,12 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IDeliverySurfaceLifecycle>()));
         services.TryAddSingleton<IRunResumer>(sp => new SessionRequestResumer(() => sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, FactoryGateAnswers>());
+        // The open pull requests limit's count (§7), through Repositories' surface; a host without
+        // it counts nothing, and no run starts at Factory or Dark there.
+        services.TryAddSingleton<IOpenPullRequestCount>(sp =>
+            sp.GetService<IPullRequests>() is { } pullRequests
+                ? new RepositoryOpenPullRequestCount(pullRequests)
+                : new UnreadableOpenPullRequestCount());
         services.TryAddSingleton(sp => new FactorySequencing(
             sp.GetRequiredService<IFactoryConfigurations>(),
             sp.GetRequiredService<IFactoryAutonomy>(),
@@ -101,7 +107,9 @@ public static class FactoryAdaptersRegistration
             gateFacts: sp.GetRequiredService<IGateFacts>(),
             notices: sp.GetRequiredService<IGateNotices>(),
             resumer: sp.GetRequiredService<IRunResumer>(),
-            pauses: sp.GetService<IRepositoryPauses>()));
+            pauses: sp.GetService<IRepositoryPauses>(),
+            openPullRequests: sp.GetRequiredService<IOpenPullRequestCount>(),
+            pauseNotices: sp.GetService<IMergeQueueNotices>()));
         services.TryAddSingleton(sp => new ParkedRunWatch(
             sp.GetRequiredService<FactorySequencing>(),
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(FactoryFeatures.Factory) == true,
@@ -155,6 +163,12 @@ public static class FactoryAdaptersRegistration
         services.TryAddSingleton(sp => new MergeQueueStore(rootDirectory(sp)));
         services.TryAddSingleton<IMergeQueueStore>(sp => sp.GetRequiredService<MergeQueueStore>());
         services.TryAddSingleton<IRepositoryPauses>(sp => sp.GetRequiredService<MergeQueueStore>());
+        // The map's view of a pause and the person's Resume (§7), by the registry's alias.
+        services.TryAddSingleton<IFactoryPauses>(sp => new FactoryPauses(
+            sp.GetRequiredService<IRepositoryPauses>(),
+            sp.GetRequiredService<IMergeQueueNotices>(),
+            alias => sp.GetRequiredService<SequencerRepositories>().Resolve(alias)?.FullName,
+            sp.GetService<TimeProvider>()));
         services.TryAddSingleton<IMergeQueueActs>(sp => new RepositoryMergeQueueActs(
             sp.GetRequiredService<IPullRequests>(),
             sp.GetRequiredService<IBranchChecks>(),

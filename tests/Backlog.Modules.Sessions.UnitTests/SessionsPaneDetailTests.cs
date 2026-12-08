@@ -80,7 +80,7 @@ public sealed class SessionsPaneDetailTests
     /// <summary>Every row offers Changes for its own session, without picking it first;
     /// pressing it opens that session's changes and leaves the selection where it was.</summary>
     [Fact]
-    public void Each_rows_changes_action_opens_that_sessions_changes_without_selecting_it()
+    public async Task Each_rows_changes_action_opens_that_sessions_changes_without_selecting_it()
     {
         using var context = Context([Claude, Copilot], []);
         string? opened = null;
@@ -91,7 +91,10 @@ public sealed class SessionsPaneDetailTests
         pane.WaitForAssertion(() => Assert.Equal(2, pane.FindAll("[data-testid='sessions-row-changes']").Count));
         Assert.Equal(["true", "false"], pane.FindAll("[data-testid='sessions-row']").Select(row => row.GetAttribute("aria-pressed")));
 
-        pane.FindAll("[data-testid='sessions-row-changes']")[1].Click();
+        // Found and pressed in one turn of the renderer: the pane is still landing the
+        // renders of its other reads, and a button found before one of them names a
+        // handler that render replaced, so the press was lost (RaceSafeTestHelpers).
+        await pane.ClickAsync("[data-testid='sessions-row-changes'][aria-label='Changes made in JSdotNet/Backlog']");
 
         Assert.Equal(Copilot.Id, opened);
         Assert.Equal(["true", "false"], pane.FindAll("[data-testid='sessions-row']").Select(row => row.GetAttribute("aria-pressed")));

@@ -35,6 +35,11 @@ public sealed record FactoryConfigurationSyncSummary(int Pushed, int Pulled, int
     /// deployed service is updated by hand and lags — and nothing moved, so the
     /// next cycle after it is updated sends everything.</summary>
     public bool NotYetServed { get; init; }
+
+    /// <summary>The sync service refused this device's autonomy records as a kind
+    /// it does not know: it is older than this client. They wait, their watermark
+    /// unmoved, while the configurations and the pull go on (local ADR 0081 §1).</summary>
+    public bool AutonomyNotYetServed { get; init; }
 }
 
 /// <summary>
@@ -120,16 +125,85 @@ public sealed partial class FactoryConfigurationSyncSession
     /// and named in a warning, and the watermark moves past it: none of its
     /// faults mends without a new version, and saving one stamps it past the
     /// watermark again.
+    /// <para>
+    /// The configurations go first, under <see cref="FactoryConfigurationSyncState.PushWatermark"/>.
+    /// The autonomy records follow in batches of their own, under
+    /// <see cref="FactoryConfigurationSyncState.AutonomyPushWatermark"/>: a service
+    /// older than kind <c>autonomy</c> refuses such a batch as invalid, and that
+    /// refusal holds the autonomy records back — their watermark stays, so they go
+    /// once the service knows the kind — without failing the exchange, so the
+    /// configurations still travel and the pull still runs.
+    /// </para>
     /// </summary>
     public async Task<Result<FactoryConfigurationSyncSummary>> PushAsync(CancellationToken cancellationToken = default)
     {
         ReconcileIdentity();
 
-        var pending = _replication.ListChangedSince(_state.Current.PushWatermark);
-        var pushed = 0;
-        var refused = 0;
-        var skipped = 0;
+        var state = _state.Current;
+        var since = state.PushWatermark < state.AutonomyPushWatermark ? state.PushWatermark : state.AutonomyPushWatermark;
+        var changed = _replication.ListChangedSince(since);
+        var counts = new PushCounts();
 
+        var configurations = changed.Where(change => !IsAutonomy(change) && change.UpdatedAt > state.PushWatermark).ToList();
+        var autonomy = changed.Where(change => IsAutonomy(change) && change.UpdatedAt > state.AutonomyPushWatermark).ToList();
+
+        if (await PushInBatchesAsync(
+            configurations,
+            (current, advanced) => current with { PushWatermark = advanced },
+            holdsBack: false,
+            counts,
+            cancellationToken).ConfigureAwait(false) is { } failed)
+        {
+            return failed;
+        }
+
+        if (await PushInBatchesAsync(
+            autonomy,
+            (current, advanced) => current with { AutonomyPushWatermark = advanced },
+            holdsBack: true,
+            counts,
+            cancellationToken).ConfigureAwait(false) is { } autonomyFailed)
+        {
+            return autonomyFailed;
+        }
+
+        return Result.Success(new FactoryConfigurationSyncSummary(counts.Pushed, 0, 0, _time.GetUtcNow())
+        {
+            Refused = counts.Refused,
+            Skipped = counts.Skipped,
+            AutonomyNotYetServed = counts.HeldBack,
+        });
+    }
+
+    private static bool IsAutonomy(FactoryConfigurationChange change) =>
+        string.Equals(change.Configuration?.Kind, FactoryConfigurationRecordLimits.AutonomyKind, StringComparison.Ordinal);
+
+    /// <summary>What one push counted across both kinds.</summary>
+    private sealed class PushCounts
+    {
+        public int Pushed { get; set; }
+
+        public int Refused { get; set; }
+
+        public int Skipped { get; set; }
+
+        public bool HeldBack { get; set; }
+    }
+
+    /// <summary>
+    /// Pushes <paramref name="pending"/> in batches, moving the watermark
+    /// <paramref name="advance"/> names per accepted batch. Answers the failure that
+    /// ends the exchange, or null. With <paramref name="holdsBack"/>, a batch the
+    /// service refuses as invalid — a service that predates the kind — stops this
+    /// kind's push with its watermark where it was, and is no failure.
+    /// </summary>
+    private async Task<Error?> PushInBatchesAsync(
+        IReadOnlyList<FactoryConfigurationChange> pending,
+        Func<FactoryConfigurationSyncState, DateTimeOffset, FactoryConfigurationSyncState> advance,
+        bool holdsBack,
+        PushCounts counts,
+        CancellationToken cancellationToken)
+    {
         for (var start = 0; start < pending.Count; start += PushBatchSize)
         {
             var batch = pending.Skip(start).Take(PushBatchSize).ToList();
@@ -141,7 +215,7 @@ public sealed partial class FactoryConfigurationSyncSession
                 {
                     LogConfigurationLeftOutOfPush(_log, change.Id, Describe(change.Configuration), reason);
 
-                    skipped++;
+                    counts.Skipped++;
                     continue;
                 }
 
@@ -151,30 +225,41 @@ public sealed partial class FactoryConfigurationSyncSession
             if (changes.Count > 0)
             {
                 var response = await _client.PushAsync(changes, cancellationToken).ConfigureAwait(false);
-                Error? failure = response switch
-                {
-                    Ok<PushFactoryConfigurationsResponse>(var answer) => Counted(answer),
-                    Error error => error,
-                };
-                if (failure is { } failed) return failed;
-            }
 
-            // Null once the batch is counted, so the push goes on.
-            Error? Counted(PushFactoryConfigurationsResponse answer)
-            {
-                pushed += answer.Accepted;
-                refused += Math.Max(0, changes.Count - answer.Accepted);
-                return null;
+                if (response is Ok<PushFactoryConfigurationsResponse>(var answer))
+                {
+                    counts.Pushed += answer.Accepted;
+                    counts.Refused += Math.Max(0, changes.Count - answer.Accepted);
+                }
+                else if (response is Error error)
+                {
+                    if (!holdsBack || error.Type != ErrorType.Validation || !string.Equals(error.Code, SyncErrorCodes.FactoryConfigurationInvalid, StringComparison.Ordinal))
+                    {
+                        return error;
+                    }
+
+                    if (Interlocked.Exchange(ref s_autonomyHeldBackLogged, 1) == 0)
+                    {
+                        LogAutonomyHeldBack(_log, error.Code);
+                    }
+
+                    counts.HeldBack = true;
+                    return null;
+                }
             }
 
             if (ReplicaRoutes.WatermarkAfter(batch, final: start + batch.Count >= pending.Count, change => change.UpdatedAt) is { } advanced)
             {
-                _state.Save(_state.Current with { PushWatermark = advanced });
+                _state.Save(advance(_state.Current, advanced));
             }
         }
 
-        return Result.Success(new FactoryConfigurationSyncSummary(pushed, 0, 0, _time.GetUtcNow()) { Refused = refused, Skipped = skipped });
+        return null;
     }
+
+    /// <summary>Whether this process has said, once, that the service refused the
+    /// autonomy records — a warning every five minutes would bury the rest of the log.</summary>
+    private static int s_autonomyHeldBackLogged;
 
     /// <summary>
     /// Reads the owner's feed to its end, applying each page and saving the
@@ -268,6 +353,7 @@ public sealed partial class FactoryConfigurationSyncSession
                 {
                     Refused = pushSummary.Refused,
                     Skipped = pushSummary.Skipped,
+                    AutonomyNotYetServed = pushSummary.AutonomyNotYetServed,
                 }),
                 Error error => NotYetOr(error),
             };
@@ -303,6 +389,12 @@ public sealed partial class FactoryConfigurationSyncSession
         Message = "Leaving factory configuration {ConfigurationId} ({Record}) out of the push, because the sync service "
             + "would refuse it and every record sent beside it. {Reason}")]
     private static partial void LogConfigurationLeftOutOfPush(ILogger logger, Guid configurationId, string record, string reason);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "The sync service refused this device's autonomy records ({Code}); it predates them. They wait, "
+            + "and go once the service is updated; the factory configurations still sync.")]
+    private static partial void LogAutonomyHeldBack(ILogger logger, string code);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "The sync service has no factory configuration route yet ({Code}); nothing was exchanged.")]
     private static partial void LogRouteNotYetServed(ILogger logger, string code);

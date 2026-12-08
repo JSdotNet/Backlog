@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
 using Microsoft.Extensions.Time.Testing;
@@ -30,6 +31,9 @@ public sealed class FactorySequencingTests
     private readonly FakeRunRecords _records = new();
     private readonly FakeEntries _entries = new();
     private readonly FakeReviewer _reviewer = new();
+    private readonly InMemoryPauses _pauses = new();
+    private readonly FakeOpenPullRequests _openPullRequests = new() { Count = 0 };
+    private readonly FakePauseNotices _pauseNotices = new();
     private readonly FactorySequencing _sequencing;
 
     public FactorySequencingTests()
@@ -37,7 +41,10 @@ public sealed class FactorySequencingTests
         _configurations.Hold(Alias, WithEntry(SequencerFixtures.DefaultLanes), version: 3);
         _sequencing = new FactorySequencing(
             _configurations, _autonomy, _runs, _workspace, _records, _entries, _reviewer, _time,
-            new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)));
+            new SequencerWaitOptions(TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(1)),
+            pauses: _pauses,
+            openPullRequests: _openPullRequests,
+            pauseNotices: _pauseNotices);
     }
 
     private static string WithEntry(string configuration)
@@ -74,25 +81,258 @@ public sealed class FactorySequencingTests
     public async Task A_repository_the_merge_queue_paused_starts_no_run_but_a_pinned_run_reattaches()
     {
         await StartAsync("run-1");
-        var pauses = new Pauses();
-        var sequencing = new FactorySequencing(
-            _configurations, _autonomy, _runs, _workspace, _records, _entries, _reviewer, _time, pauses: pauses);
-        pauses.Paused = new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow());
+        _pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
 
-        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() =>
-            sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, Entry, Cancellation));
-        var reattached = await sequencing.StartAsync(Worktree, "run-1", Repository, Alias, Alias, Entry, Cancellation);
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync("run-2"));
+        var reattached = await StartAsync("run-1");
 
         Assert.Equal("sequencer.repository_paused", refusal.Code);
         Assert.Contains("main turned red.", refusal.Message, StringComparison.Ordinal);
+        Assert.Contains("green again", refusal.Message, StringComparison.Ordinal);
         Assert.True(reattached["resumed"]!.GetValue<bool>());
     }
 
-    private sealed class Pauses : IRepositoryPauses
-    {
-        public RepositoryPause? Paused { get; set; }
+    // ------------------------------------------------------------------ the limits (§7)
 
-        public RepositoryPause? Find(string repository) => Paused;
+    /// <summary>At Factory and Dark no run starts while the repository's open pull requests are
+    /// at their limit, nor while the count cannot be read.</summary>
+    [Theory]
+    [InlineData(4, null)]
+    [InlineData(5, "at its limit of 5")]
+    [InlineData(7, "at its limit of 5")]
+    [InlineData(null, "could not count")]
+    public async Task At_factory_start_run_refuses_at_the_open_pull_requests_limit_or_an_unread_count(int? open, string? refused)
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+        _openPullRequests.Count = open;
+
+        if (refused is null)
+        {
+            Assert.Equal("factory", (await StartAsync())["level"]!.GetValue<string>());
+            return;
+        }
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync());
+
+        Assert.Equal("sequencer.open_pull_requests", refusal.Code);
+        Assert.Contains(refused, refusal.Message, StringComparison.Ordinal);
+        Assert.Null(_runs.Find("run-1"));
+    }
+
+    /// <summary>The limit counts, beside the open pull requests, the repository's runs at
+    /// Factory or Dark under way that have not opened theirs yet, so parallel starts cannot all
+    /// pass it; a run that opened its pull request, finished, or stopped blocked no longer adds.</summary>
+    [Fact]
+    public async Task At_factory_runs_under_way_without_a_pull_request_count_toward_the_limit()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+        _openPullRequests.Count = 3;
+
+        await StartAsync("run-1");
+        await StartAsync("run-2");
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync("run-3"));
+        Assert.Equal("sequencer.open_pull_requests", refusal.Code);
+        Assert.Contains("2 runs under way", refusal.Message, StringComparison.Ordinal);
+
+        var opened = _runs.Find("run-1")!;
+        opened.PhaseOutcomes["phase-create-pr"] = "opened";
+        _runs.Save(opened);
+        _openPullRequests.Count = 4;
+        await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync("run-3"));
+
+        var blocked = _runs.Find("run-2")!;
+        blocked.BlockedAt = _time.GetUtcNow();
+        _runs.Save(blocked);
+
+        Assert.Equal("factory", (await StartAsync("run-3"))["level"]!.GetValue<string>());
+    }
+
+    /// <summary>Below Factory the person drives every run: the count is not even read.</summary>
+    [Fact]
+    public async Task Below_factory_the_open_pull_requests_are_not_counted()
+    {
+        AtLevel(AutonomyLevel.Dark);
+        _openPullRequests.Count = null;
+
+        Assert.Equal("assisted", (await StartAsync())["level"]!.GetValue<string>());
+        Assert.Equal(0, _openPullRequests.Asked);
+    }
+
+    [Fact]
+    public async Task A_pinned_run_reattaches_at_the_open_pull_requests_limit()
+    {
+        AtLevel(AutonomyLevel.Dark);
+        _workspace.StackConfig = DarkCeiling;
+        await StartAsync();
+        _openPullRequests.Count = 9;
+
+        Assert.True((await StartAsync())["resumed"]!.GetValue<bool>());
+    }
+
+    /// <summary>Runs <paramref name="runId"/> from its start to a blocked report at Scope.</summary>
+    private async Task BlockAsync(string runId)
+    {
+        await StartAsync(runId);
+        await _sequencing.CompleteStepAsync(runId, "update-base", "updated", null, null, Cancellation);
+        await _sequencing.CompleteStepAsync(runId, "scope", SequencerSteps.Blocked, "It could not go on.", null, Cancellation);
+        _time.Advance(TimeSpan.FromMinutes(1));
+    }
+
+    /// <summary>At Factory and Dark the third run in a row that stops blocked pauses the
+    /// repository with a critical notice; no run starts until the person resumes it.</summary>
+    [Fact]
+    public async Task At_factory_the_limits_failures_in_a_row_pause_the_repository_until_the_person_resumes_it()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+
+        await BlockAsync("run-1");
+        await BlockAsync("run-2");
+        Assert.Null(_pauses.Find(Repository));
+
+        await BlockAsync("run-3");
+
+        var pause = _pauses.Find(Repository)!;
+        Assert.Equal(PauseCause.FailuresInARow, pause.Cause);
+        Assert.Equal(pause, Assert.Single(_pauseNotices.FailuresPaused));
+        Assert.Equal(AutonomyLevel.Factory, _autonomy.Record.Level);
+
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync("run-4"));
+        Assert.Equal("sequencer.repository_paused", refusal.Code);
+        Assert.Contains("resumes it on the Factory map", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_failures_limit_is_the_records()
+    {
+        _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = AutonomyLevel.Dark, Limits = new AutonomyLimits(PauseAfterFailures: 1) };
+        _workspace.StackConfig = DarkCeiling;
+
+        await BlockAsync("run-1");
+
+        Assert.NotNull(_pauses.Find(Repository));
+    }
+
+    [Fact]
+    public async Task Below_factory_failures_in_a_row_pause_nothing()
+    {
+        AtLevel(AutonomyLevel.Dark);
+
+        foreach (var runId in new[] { "run-1", "run-2", "run-3", "run-4" }) await BlockAsync(runId);
+
+        Assert.Null(_pauses.Find(Repository));
+        Assert.Empty(_pauseNotices.FailuresPaused);
+    }
+
+    /// <summary>A run that ended done between two failures breaks the row.</summary>
+    [Fact]
+    public async Task A_run_that_finished_breaks_the_row()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+        await BlockAsync("run-1");
+        await BlockAsync("run-2");
+
+        var done = _runs.Find("run-2")!;
+        done.Done = true;
+        done.DoneAt = _time.GetUtcNow();
+        _runs.Save(done);
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        await BlockAsync("run-3");
+        await BlockAsync("run-4");
+
+        Assert.Null(_pauses.Find(Repository));
+
+        await BlockAsync("run-5");
+
+        Assert.NotNull(_pauses.Find(Repository));
+    }
+
+    /// <summary>A run that reported blocked and then moved on is no failure.</summary>
+    [Fact]
+    public async Task A_blocked_run_that_moved_on_is_no_failure()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+        await StartAsync("run-1");
+        await _sequencing.CompleteStepAsync("run-1", "update-base", SequencerSteps.Blocked, null, null, Cancellation);
+        Assert.NotNull(_runs.Find("run-1")!.BlockedAt);
+
+        await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
+
+        Assert.Null(_runs.Find("run-1")!.BlockedAt);
+        Assert.Null(_runs.Find("run-1")!.EndedAt);
+    }
+
+    /// <summary>The failures before the repository's last resume no longer count.</summary>
+    [Fact]
+    public async Task Only_failures_after_the_last_resume_count()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+        await BlockAsync("run-1");
+        await BlockAsync("run-2");
+        await BlockAsync("run-3");
+        _pauses.Resume(Repository, PauseCause.FailuresInARow, _time.GetUtcNow());
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        await BlockAsync("run-4");
+        await BlockAsync("run-5");
+
+        Assert.Null(_pauses.Find(Repository));
+
+        await BlockAsync("run-6");
+
+        Assert.NotNull(_pauses.Find(Repository));
+    }
+
+    /// <summary>Failures in a row on a repository a red target paused pause it for the failures
+    /// too: the red target's pause goes beneath, so the person's Resume leaves it until the target
+    /// is green.</summary>
+    [Fact]
+    public async Task A_failure_pauses_over_a_red_targets_pause_and_keeps_it_beneath()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _autonomy.Record = _autonomy.Record with { Limits = new AutonomyLimits(PauseAfterFailures: 1) };
+        _workspace.StackConfig = DarkCeiling;
+        await StartAsync("run-1");
+        _pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
+
+        await _sequencing.CompleteStepAsync("run-1", "update-base", SequencerSteps.Blocked, null, null, Cancellation);
+
+        var pause = _pauses.Find(Repository)!;
+        Assert.Equal(PauseCause.FailuresInARow, pause.Cause);
+        Assert.Equal(PauseCause.TargetRed, pause.Beneath!.Cause);
+        Assert.Single(_pauseNotices.FailuresPaused);
+
+        _pauses.Resume(Repository, PauseCause.FailuresInARow, _time.GetUtcNow());
+
+        Assert.Equal(PauseCause.TargetRed, _pauses.Find(Repository)!.Cause);
+    }
+
+    /// <summary>Runs pinned below Factory never count toward the failures in a row: the person
+    /// drove them. They neither add to the row nor break it.</summary>
+    [Fact]
+    public async Task Runs_pinned_below_factory_do_not_count_toward_the_failures_in_a_row()
+    {
+        _workspace.StackConfig = DarkCeiling;
+        AtLevel(AutonomyLevel.Assisted);
+        await BlockAsync("run-1");
+        await BlockAsync("run-2");
+        AtLevel(AutonomyLevel.Factory);
+
+        await BlockAsync("run-3");
+        await BlockAsync("run-4");
+
+        Assert.Null(_pauses.Find(Repository));
+
+        await BlockAsync("run-5");
+
+        Assert.Equal(PauseCause.FailuresInARow, _pauses.Find(Repository)!.Cause);
+        Assert.Contains("last 3 runs", _pauses.Find(Repository)!.Reason, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -390,6 +630,39 @@ public sealed class FactorySequencingTests
         AtLevel(AutonomyLevel.Assisted);
         await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, null, Cancellation);
         AtLevel(AutonomyLevel.Factory);
+        Assert.Equal("assisted", _runs.Find("run-2")!.Level);
+    }
+
+    /// <summary>A lower level another device set later, merged in by replication, reaches a run
+    /// in flight at its next gate as a lower made here does; a higher one pulled in never
+    /// reaches a run, in flight or next (local ADR 0081 §1 and §3).</summary>
+    [Fact]
+    public async Task A_level_pulled_from_another_device_lowers_a_run_at_its_next_gate_and_never_raises_one()
+    {
+        var raisedAt = _time.GetUtcNow();
+        _autonomy.Record = AutonomyRecord.Default(Alias) with { Level = AutonomyLevel.Factory, LevelSetAt = raisedAt, UpdatedAt = raisedAt, By = "Desk" };
+        _workspace.StackConfig = DarkCeiling;
+        _reviewer.Answer = new StandInReview(true, "openai", "gpt-6", null, ChecksGreen: true);
+        await WalkToValidationAsync();
+
+        var loweredAt = raisedAt.AddMinutes(5);
+        _autonomy.Record = AutonomyReplicas.Merge(
+            _autonomy.Record,
+            _autonomy.Record with { Level = AutonomyLevel.Assisted, LevelSetAt = loweredAt, UpdatedAt = loweredAt, By = "Laptop" },
+            _time.GetUtcNow())!;
+
+        Assert.Equal(AutonomyLevel.Assisted, _autonomy.Record.Level);
+        Assert.True((await _sequencing.WaitGateAsync("run-1", "personal-validation", Cancellation))["pending"]!.GetValue<bool>());
+        Assert.Equal(0, _reviewer.Asked);
+
+        var darkAt = loweredAt.AddMinutes(5);
+        _autonomy.Record = AutonomyReplicas.Merge(
+            _autonomy.Record,
+            _autonomy.Record with { Level = AutonomyLevel.Dark, LevelSetAt = darkAt, UpdatedAt = darkAt, By = "Laptop" },
+            _time.GetUtcNow())!;
+        await _sequencing.StartAsync(Worktree, "run-2", Repository, Alias, Alias, null, Cancellation);
+
+        Assert.Equal(AutonomyLevel.Dark, _autonomy.Record.OtherDeviceLevel);
         Assert.Equal("assisted", _runs.Find("run-2")!.Level);
     }
 

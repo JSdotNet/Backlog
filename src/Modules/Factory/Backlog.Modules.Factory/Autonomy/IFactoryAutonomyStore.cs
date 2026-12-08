@@ -18,6 +18,10 @@ public interface IFactoryAutonomyStore
     /// then stands.
     /// </summary>
     AutonomyRecord? Update(string repositoryAlias, Func<AutonomyRecord?, AutonomyRecord?> change);
+
+    /// <summary>Every record that changed after <paramref name="watermark"/>, oldest first — what
+    /// the factory exchange's push sends (local ADR 0081 §1).</summary>
+    IReadOnlyList<AutonomyRecord> ListChangedSince(DateTimeOffset watermark);
 }
 
 /// <summary>

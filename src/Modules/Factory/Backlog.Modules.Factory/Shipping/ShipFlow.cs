@@ -17,6 +17,12 @@ namespace Backlog.Modules.Factory.Shipping;
 /// spent — three rounds on checks, three on comments, three on branch updates, seven days in all
 /// — or a block cannot go on, the flow stops and a notice asks the person.
 /// <para>
+/// At Factory with auto-merge on (§7) the watch runs too, because the merge queue merges only a
+/// head it cleared and scored, but it only clears and scores: an event or a push queues no
+/// session — Dark is Factory plus the ship flow — and stops the watch with a notice, so the
+/// person takes the pull request.
+/// </para>
+/// <para>
 /// It never merges: what it leaves for the merge queue is <see cref="ShipWatch.ClearedHead"/>, the
 /// head the reviewer and every merge check passed, once <c>pr-merge-ready</c> scored it ready —
 /// the <see cref="ShipEvents.Ready"/> event asks for that score when nothing else blocks.
@@ -52,10 +58,11 @@ public sealed partial class ShipFlow(
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>
-    /// One look over every sequenced run: starts a watch on a run at Dark whose pull request is
-    /// open for review, and takes each watch one step — an event queued, a limit spent, a push
-    /// sent back through the reviewer, or the pull request ended. A run that fails to read is
-    /// left for the next look.
+    /// One look over every sequenced run: starts a watch on a run whose pull request is open for
+    /// review where the merge queue merges — at Dark, or at Factory with auto-merge on — and
+    /// takes each watch one step: an event queued, a limit spent, a push sent back through the
+    /// reviewer, a stop at Factory, or the pull request ended. A run that fails to read is left
+    /// for the next look.
     /// </summary>
     public async Task TickAsync(CancellationToken cancellationToken = default)
     {
@@ -215,19 +222,26 @@ public sealed partial class ShipFlow(
 
         if (watch is { IsWatching: false }) return;
 
-        // At the other levels the run ends at ready for review, and merging is the person's; a
-        // level lowered since stops a watch already running, without a notice — the person set it.
-        if (EffectiveLevel(run) < AutonomyLevel.Dark)
+        // The watch runs wherever the merge queue merges, since the queue merges only a head
+        // the watch cleared and scored (local ADR 0081 §7). Elsewhere the run ends at ready for
+        // review and merging is the person's; a level lowered since, or auto-merge switched off,
+        // stops a watch already running without a notice — the person set it.
+        var level = EffectiveLevel(run);
+        if (!AutonomyLevels.QueueMerges(level, autonomy.Get(run.RepositoryAlias).AutoMerge))
         {
             if (watch is not null)
             {
-                watch.Stopped = "The repository is no longer at Dark, so merging is the person's.";
+                watch.Stopped = "The repository is no longer at Dark, nor at Factory with auto-merge on, so merging is the person's.";
                 watch.StoppedAt = now;
                 watches.Save(watch);
             }
 
             return;
         }
+
+        // Dark is Factory plus the ship flow: only there do events and pushes queue a session
+        // that fixes them. At Factory the watch only clears and scores.
+        var fixes = level == AutonomyLevel.Dark;
 
         if (watch is null)
         {
@@ -295,8 +309,21 @@ public sealed partial class ShipFlow(
             watch.Pending = null;
         }
 
+        // At Factory a push is nobody's to review again: the person takes the pull request.
+        if (!fixes && !ShipHeads.Same(watch.ClearedHead, pull.Head))
+        {
+            await StopAsync(watch, $"A push moved {watch.Repository}#{watch.PullRequest} past the head the stand-in cleared. {AtFactory}", now, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         if (await EventAsync(watch, pull, cancellationToken).ConfigureAwait(false) is { } found)
         {
+            if (!fixes)
+            {
+                await StopAsync(watch, $"{Happened(found.Event)} on {watch.Repository}#{watch.PullRequest}. {AtFactory}", now, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
             await QueueAsync(run, watch, limits, found.Event, pull.Head, found.CommentAt, now, cancellationToken).ConfigureAwait(false);
             return;
         }
@@ -494,6 +521,19 @@ public sealed partial class ShipFlow(
         var colon = step.LastIndexOf(':');
         return (colon >= 0 ? step[(colon + 1)..] : step).Trim();
     }
+
+    /// <summary>What a stop at Factory tells the person: the queue merges there, but nothing
+    /// fixes a pull request — that is Dark's ship flow.</summary>
+    private const string AtFactory = "At Factory the ship flow fixes nothing, so the pull request comes to the person.";
+
+    /// <summary>An event, as the person reads what happened.</summary>
+    private static string Happened(string @event) => @event switch
+    {
+        ShipEvents.Checks => "A check failed",
+        ShipEvents.Branch => "The branch fell behind its base or conflicts with it",
+        ShipEvents.Comments => "Someone the repository trusts commented",
+        _ => $"A {ShipEvents.Label(@event)} event came",
+    };
 
     private static string HandledKey(string @event, string head) => $"{@event}@{head.ToLowerInvariant()}";
 

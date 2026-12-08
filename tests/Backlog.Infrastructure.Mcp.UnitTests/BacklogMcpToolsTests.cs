@@ -153,6 +153,9 @@ public class BacklogMcpToolsTests
                 // Events: add a knowledge event as the pane's Add does (local ADR 0050).
                 "add_knowledge_event",
 
+                // Backlog's repositories, for the herdr New session view (local ADR 0058 §4).
+                "list_repositories",
+
                 // The surface windows (local ADR 0043 §7).
                 "open_window",
 
@@ -244,6 +247,7 @@ public class BacklogMcpToolsTests
                 BacklogMcpTools.Impediments,
                 BacklogMcpTools.Goals,
                 BacklogMcpTools.Inbox,
+                BacklogMcpTools.Repositories,
                 BacklogMcpTools.Windows,
                 AccessTools.Group,
                 GrantTools.Group

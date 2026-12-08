@@ -291,7 +291,7 @@ old name a grant, a token or a request still carries reads as its new one.
 
 *Built 2026-11-12 by entry 8 (`scope-policies`).* ADR 0012 §1 records how. The table is
 per tool, not per group, because a flag's group can hold reads and writes. Tools the table
-leaves out are placed so: `list_devbook_references` is `work:read`, and
+leaves out are placed so: `list_devbook_references` and `list_repositories` are `work:read`, and
 `set_devbook_references`, `create_goal`, `update_goal` and the impediment tools are
 `work:write`. `list_knowledge_contexts` is `devbook:read` and `list_sessions` is
 `runs:write`. `inbox:capture` is `capture_to_inbox` alone, served on the desktop
@@ -304,7 +304,7 @@ calls the listener with `fetch` under one grant, **Herdr mods**, which the app m
 its other four and records as `mcpServer.grants.herdrMods`. It holds `herdr:mods` alone, and that
 scope is the one exception to one scope per tool: besides the four tools that require it, it admits
 a fixed list of reads — entries, plans, goals, the session queue and its deliveries, sessions,
-delivery runs, devbook chapters and notes — and `devbook_post_note`, and nothing else, no route but
+delivery runs, devbook chapters and notes, and Backlog's repositories — and `devbook_post_note`, and nothing else, no route but
 `/mcp` and no `request_access`. It is never delegated, never opened to a call with no token, and
 not held by the `BACKLOG_MCP_TOKEN` escape hatch. A diff-line annotation route a later entry adds
 requires it too. Only the app gives the scope: the Agents card draws it locked, and an agent can
@@ -595,6 +595,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-08 | §4: a read-only `list_repositories` tool answers each configured repository's owner/name, alias, local clone folder and whether it is archived, never a token or account. It is `work:read`, and on the Herdr mods grant's fixed list of reads. | The herdr IDE's New session view offers Backlog's repositories as its project select. Flow-code run `run-mxdzrfhv-7hqzcs`, PR #2347. |
 | 2026-12-04 | §3 and §4: local ADR 0081 §4's `factory:sequence` row is built. The delivery grant gains it once on the next start; it is non-delegable and locked on the Unauthenticated row, since `decide_gate` records a person's answer. | Plan `factory-configuration`, item `sequencer-tools`. |
 | 2026-12-04 | §4: the Manager grant the app makes on start — not a Manager-role grant a person or an agent makes, which `sessions:dispatch` alone would admit — also calls `list_needs_you`, `list_sessions` and `start_session`, and `answer_question` for an open question a Claude session asked about itself (source `sessions`, subject `sessions/session/<id>`), never a delivery run's gate, a pairing or another context's question. A grant token for an app-made grant carries its name as a claim. | Local ADR 0080 §2–§3's project manager queues and answers under the Manager grant until a grant can be bound to one repository. Plan `herdr-ide` entry 24. |
 | 2026-12-03 | §4 and §7: the `herdr:mods` scope and the Herdr mods grant the app makes on start. The grant admits four tools of its own — the needs-you list, answering a question as this desktop, Start session and the dispatch pause — and a fixed list of reads and `devbook_post_note`, nothing wider. | herdr mods read and answer through the listener. Plan `herdr-ide` entry 4. |

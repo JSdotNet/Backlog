@@ -25,15 +25,17 @@ public sealed record FactoryConfigurationVersionPayload(
 
 /// <summary>
 /// A repository's factory record as it crosses the wire: which repository, which record kind,
-/// and its valid versions, oldest first. Kind <c>configuration</c> is the lanes; the autonomy
-/// record, a later kind, shares the container under its own id (local ADR 0081 §1).
+/// and its valid versions, oldest first. Kind <c>configuration</c> is the lanes. Kind
+/// <c>autonomy</c> is the autonomy record, under its own id in the same container: one version
+/// whose configuration text is the record as JSON, so this project still sees nothing of its
+/// shape (local ADR 0081 §1).
 /// <para>
 /// No owner and no device id, for the reason <see cref="TaskChange"/> gives: both come from the
 /// caller's validated token.
 /// </para>
 /// </summary>
 /// <param name="RepositoryAlias">The repository, as its registry alias.</param>
-/// <param name="Kind">The record kind: <c>configuration</c>.</param>
+/// <param name="Kind">The record kind: <c>configuration</c> or <c>autonomy</c>.</param>
 /// <param name="Versions">Every valid version this device keeps, oldest first.</param>
 public sealed record FactoryConfigurationPayload(
     string RepositoryAlias,

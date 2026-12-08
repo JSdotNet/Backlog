@@ -13,9 +13,12 @@ namespace Backlog.Modules.Factory.Adapters.Mcp;
 /// </summary>
 public static class FactoryMcpTools
 {
-    /// <summary>What a sequencer write names as its notice: no page shows a sequenced run yet.</summary>
-    public const string NoFactoryPageYet =
-        "None raised: no page shows a sequenced run yet - the Factory map is a separate change";
+    /// <summary>What a sequencer write names as its notice: none is raised. The sequencer's own
+    /// place in a run is read by no page; the run itself shows in the Sessions pane, whose list is
+    /// read on request, and in the Factory map's figures, read when the map opens its
+    /// repository.</summary>
+    public const string SequencedRunNotice =
+        "None raised: a sequenced run shows in the Sessions pane (its list is read on request) and in the Factory map's figures (read when the map opens its repository)";
 
     /// <summary>The sequencer tools, behind <c>factory</c>. Their arguments are read against the
     /// tool's own schema before the SDK binds them, as the surface's are: a flow loses its place
@@ -34,8 +37,8 @@ public static class FactoryMcpTools
         SequencerTools.All.ToDictionary(tool => tool, _ => McpScopes.FactorySequence, StringComparer.OrdinalIgnoreCase),
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [SequencerTools.CompleteStep] = NoFactoryPageYet,
-            [SequencerTools.WaitGate] = NoFactoryPageYet,
-            [SequencerTools.DecideGate] = NoFactoryPageYet,
+            [SequencerTools.CompleteStep] = SequencedRunNotice,
+            [SequencerTools.WaitGate] = SequencedRunNotice,
+            [SequencerTools.DecideGate] = SequencedRunNotice,
         });
 }

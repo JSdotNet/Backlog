@@ -164,6 +164,56 @@ measured, rather than show them as zero.
 - **When** the person reads the run's line and opens its fold
 - **Then** the stage count is shown and no token, tool-call or context figure is shown
 
+## Scenario evidence from a verify stage
+
+```meta
+type: requirements
+related: [.devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-stage]
+```
+
+### Requirement: A published manifest draws the stage's screenshots
+
+```meta
+type: requirement
+related: [.devbook/domain/repositories/requirements.md#evidence-source]
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
+```
+
+The system SHALL draw a verify stage's screenshots from the repository's evidence branch, through the published manifest the stage names, and never from the worktree the run ran in.
+
+#### Scenario: A finished run whose worktree is gone
+
+- **Given** a finished run whose Verify stage names `evidence/main:3f9c2e1/manifest.json`, and whose worktree has been removed
+- **When** the person opens the stage's panel
+- **Then** the stage's screenshots are drawn from the evidence branch under *From evidence @e1e2e3e on evidence/main*
+
+#### Scenario: The evidence branch is still being fetched
+
+- **Given** a run whose Verify stage names a manifest, in a repository whose evidence branch has not been fetched yet
+- **When** the person opens the stage's panel, closes it, and opens it again after the fetch landed
+- **Then** the first opening lists the file names, and the second draws the pictures
+
+### Requirement: Without a published manifest the stage names its files
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
+```
+
+The system SHALL list a verify stage's screenshots by file name when the stage names no published manifest, or names one the evidence branch does not hold, and SHALL read no picture from outside the evidence.
+
+#### Scenario: A stage that names only worktree paths
+
+- **Given** a run whose Verify stage sent five screenshots as worktree paths and no manifest
+- **When** the person opens the stage's panel
+- **Then** the five screenshots are listed by file name, and the evidence branch is not asked for
+
+#### Scenario: A manifest item that climbs out of the evidence
+
+- **Given** a published manifest one of whose items names `../../secrets.png`
+- **When** the person opens the stage's panel
+- **Then** that item is not drawn
+
 ## What a run cost, reported by the session itself
 
 ```meta

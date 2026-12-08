@@ -6,8 +6,9 @@ using Backlog.Modules.Factory.Sequencing;
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// Backlog's merge queue (local ADR 0081 §7). No agent merges, at any level: at Dark the queue
-/// merges a watched run's pull request once <c>pr-merge-ready</c> scored its head ready, that
+/// Backlog's merge queue (local ADR 0081 §7). No agent merges, at any level: at Dark, and at
+/// Factory once the person switches auto-merge on (<see cref="AutonomyLevels.QueueMerges"/>), the
+/// queue merges a watched run's pull request once <c>pr-merge-ready</c> scored its head ready, that
 /// head is the one the stand-in and every merge check cleared, its checks are green and nothing
 /// blocks it — one at a time per target branch, at most the repository's merges a day, through
 /// Repositories' merge command and so the repository's own merge method.
@@ -16,7 +17,8 @@ namespace Backlog.Modules.Factory.Shipping;
 /// turn red it opens a pull request reverting that merge, merges it once its own checks pass, and
 /// pauses the repository: nothing merges there and no run starts until the target reads green
 /// again. The spot-check share of its merges is set aside for the person as a question with
-/// Looks right and Revert.
+/// Looks right and Revert. A repository its runs paused for failures in a row merges nothing
+/// either, until the person resumes it.
 /// </para>
 /// </summary>
 public sealed class MergeQueue(
@@ -102,7 +104,10 @@ public sealed class MergeQueue(
     private async Task MergeAsync(SequencerRun run, List<QueuedMerge> merges, CancellationToken cancellationToken)
     {
         if (watches.Find(run.RunId) is not { IsWatching: true, Pending: null } watch) return;
-        if (EffectiveLevel(run) < AutonomyLevel.Dark) return;
+
+        // The switch is read at each look, as the level is: turning auto-merge off at Factory
+        // stops the next merge the way lowering the level does.
+        if (!AutonomyLevels.QueueMerges(EffectiveLevel(run), autonomy.Get(run.RepositoryAlias).AutoMerge)) return;
         if (store.Find(run.Repository) is not null) return;
         if (merges.Any(merge => merge.RunId == run.RunId)) return;
         if ((run.TargetBranch ?? run.DefaultBranch) is not { Length: > 0 } target) return;
@@ -181,7 +186,10 @@ public sealed class MergeQueue(
                 merge.TargetRedAt = now;
                 merge.WatchEnded = true;
                 var reason = $"The checks on {merge.Target} turned red within {WatchFor.TotalHours.ToString(CultureInfo.InvariantCulture)} hours of merging {merge.Repository}#{merge.PullRequest}.";
+                // Landed on a failures pause, the red target's pause goes beneath it, so the
+                // person's Resume still comes first (local ADR 0081 §7).
                 store.Pause(new RepositoryPause(merge.Repository, merge.Target, merge.PullRequest, reason, now));
+                var held = store.Find(merge.Repository)?.Cause ?? PauseCause.TargetRed;
                 if (merge.RevertReason is null) await RevertAsync(merge, reason, cancellationToken).ConfigureAwait(false);
                 store.Save(merge);
 
@@ -192,7 +200,7 @@ public sealed class MergeQueue(
                 }
 
                 store.Save(merge);
-                await notices.PausedAsync(NoticeOf(merge), Told(merge, reason), cancellationToken).ConfigureAwait(false);
+                await notices.PausedAsync(NoticeOf(merge), Told(merge, reason), held, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -253,13 +261,17 @@ public sealed class MergeQueue(
         merge.RevertEnded = "merged";
     }
 
-    /// <summary>Lifts the pause once the target branch reads green again.</summary>
+    /// <summary>Lifts a red target's pause once the target branch reads green again. A pause for
+    /// failures in a row is the person's to lift, never the queue's.</summary>
     private async Task LiftAsync(RepositoryPause pause, CancellationToken cancellationToken)
     {
+        if (pause.Cause != PauseCause.TargetRed) return;
         if (await acts.ReadTargetAsync(pause.Repository, pause.Target, cancellationToken).ConfigureAwait(false) != TargetChecks.Green) return;
 
-        store.Resume(pause.Repository);
-        await notices.ResumedAsync(pause, cancellationToken).ConfigureAwait(false);
+        // Lifted only while it is still a red target's: a failures pause that landed on it since
+        // keeps it beneath, and the person's Resume is what lifts that one.
+        if (store.Resume(pause.Repository, PauseCause.TargetRed, _clock.GetUtcNow()) is not { } lifted) return;
+        await notices.ResumedAsync(lifted, cancellationToken).ConfigureAwait(false);
     }
 
     private bool IsNewestOnTarget(QueuedMerge merge) =>

@@ -91,6 +91,26 @@
             <Alert Message="@_failure" TestId="factory-save-failed" />
         }
 
+        @if (_pause is { } pause)
+        {
+            @* A pause stops the repository's factory (local ADR 0081 §7). One after failures in a
+               row is the person's to lift, in one click: resuming changes no level, so no
+               Windows Hello. A red target's lifts on its own once the target is green. *@
+            <Alert Message="@(pause.ResumedByPerson
+                                ? $"Paused: {pause.Reason} No run starts and nothing merges until you resume it. Resuming changes no level."
+                                : $"Paused: {pause.Reason} No run starts and nothing merges until its target branch is green again.")"
+                   Role="status"
+                   ActionLabel="@(pause.ResumedByPerson && !_resuming ? "Resume" : null)"
+                   OnAction="@ResumeAsync"
+                   ActionTestId="factory-resume"
+                   TestId="factory-paused" />
+        }
+
+        @if (_resumeNote is { } note)
+        {
+            <Alert Message="@note" Role="status" TestId="factory-resume-note" />
+        }
+
         @* The panel collapses to a rail at the body's right edge so the map has the full width
            (local ADR 0081 §2). Collapsed, the aside stays in the DOM, hidden, so every
            aria-controls naming it still resolves. *@
@@ -224,11 +244,21 @@
     // The four figures, read through the host.
     private FactoryFigures _figures = FactoryFigures.Unknown;
 
+    // The repository's pause (local ADR 0081 §7), and the person's Resume while it runs.
+    private IFactoryPauses? Pauses;
+    private FactoryPause? _pause;
+
+    /// <summary>What the person's last Resume did when it did not simply lift the pause, or
+    /// null.</summary>
+    private string? _resumeNote;
+    private bool _resuming;
+
     protected override void OnInitialized()
     {
         Configurations = Services.GetService<IFactoryConfigurations>();
         Autonomy = Services.GetService<IFactoryAutonomy>();
         LevelChanges = Services.GetService<IAutonomyLevelChanges>();
+        Pauses = Services.GetService<IFactoryPauses>();
         _wiring = Services.GetService<FactorySurfaceWiring>();
         _viewPreferences = Services.GetService<IFactoryViewPreferences>();
         _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
@@ -272,6 +302,8 @@
         _autonomyDrafts.Clear();
         _autonomyErrors.Clear();
         _figures = FactoryFigures.Unknown;
+        _pause = null;
+        _resumeNote = null;
         if (_alias is null || Configurations is null) return;
 
         var configurations = Configurations;
@@ -279,12 +311,14 @@
         var by = Author;
         var record = await Task.Run(() => configurations.Open(alias2, by));
         var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.Get(alias2)) : null;
+        var pause = Pauses is { } pauses ? await Task.Run(() => pauses.Find(alias2)) : null;
 
         // Another repository was picked while these were read: its own pass draws it.
         if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
 
         _record = record;
         _autonomy = autonomyRecord;
+        _pause = pause;
         _working = _record.Draft?.Configuration ?? _record.Live.Configuration;
         _refusals = _record.Draft?.Refusals ?? [];
         _map = FactoryMap.TryParse(_working);
@@ -888,7 +922,7 @@
                     <strong>@(queue ? "Merge queue" : "Merge")</strong>
                     <span class="factory-merge__note">
                         @(queue
-                            ? "Ready pull requests merge through the queue, inside the limits. The ship flow takes over at Dark."
+                            ? "Once pr-merge-ready scores a ready pull request, the queue merges it, inside the limits. A failing check, a conflict, a comment or a push comes back to you: the ship flow fixes those at Dark."
                             : "Ready pull requests wait on GitHub. The ship flow takes over at Dark.")
                     </span>
                 </section>
@@ -1459,6 +1493,10 @@
                 }
             </ButtonGroup>
             <p class="factory-panel__hint">This repository is at @current.@(shown != record.Level ? $" The map previews {FactoryAutonomyText.Name(shown)}." : string.Empty)</p>
+            @if (FactoryAutonomyText.Elsewhere(record) is { } elsewhere)
+            {
+                <p class="factory-panel__hint" data-testid="factory-other-device-level">@elsewhere</p>
+            }
             <dl class="factory-panel__handover" data-testid="factory-handover">
                 <dt>Starts work</dt><dd>@handover.Starts</dd>
                 <dt>Personal Validation</dt><dd>@handover.Answers</dd>
@@ -1592,6 +1630,37 @@
 
         _fieldErrors.Remove(key);
         ApplyTyped(_map.SetShipBudget(step.Id, rounds));
+    }
+
+    // ------------------------------------------------- pause
+
+    /// <summary>The person's one-click Resume of a pause after failures in a row: the pause is
+    /// read again afterwards, so a pause that lifted meanwhile or changed cause draws as it
+    /// stands.</summary>
+    private async Task ResumeAsync()
+    {
+        if (_alias is not { } alias || Pauses is not { } pauses || _resuming) return;
+
+        _resuming = true;
+        try
+        {
+            var resumed = await pauses.ResumeAsync(alias, CancellationToken.None);
+            var pause = await Task.Run(() => pauses.Find(alias));
+            if (alias != _alias) return;
+
+            _pause = pause;
+            _resumeNote = (resumed, pause) switch
+            {
+                (false, null) => "Nothing to resume: the pause had already lifted.",
+                (false, _) => "Nothing resumed: the pause is now a red target's, which lifts once the branch is green again.",
+                (true, { }) => "Resumed from the failures in a row. A red target's pause stays until the branch is green again.",
+                _ => null,
+            };
+        }
+        finally
+        {
+            _resuming = false;
+        }
     }
 
     // ------------------------------------------------- figures

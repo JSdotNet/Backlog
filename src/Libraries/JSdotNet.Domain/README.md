@@ -97,7 +97,9 @@ effect proof is never reported MISWIRED.
 
 Each rule-off case also records its verdict in `TestResults/rule-proofs.json` in its test
 project's output folder, rewritten whole as each case finishes: one row per rule id with the
-worst verdict its proving tests reached, and each test's name, verdict and duration. A rule-off
+worst verdict its proving tests reached — BROKEN, then VACUOUS, then MISWIRED, then
+INCONCLUSIVE, the order devbook's `proof` procedure takes — and each test's name, verdict and
+duration. A rule-off
 case's duration covers both its runs, and the cases run one at a time, so `ruleOffSeconds` is
 what the proofs add to a test run. Backlog's pull request workflow merges these files into a
 table on the job summary and keeps them as the `rule-proofs` artifact.

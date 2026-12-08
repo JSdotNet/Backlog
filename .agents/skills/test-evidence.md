@@ -12,32 +12,32 @@ wrapper's goal and the manifest shape in `.devbook/_tools/devbook-meta/evidence-
 
 ## Run
 
-<!-- This seed runs .NET tests. Replace the command for another runner, then delete this comment. -->
-
 ```bash
-dotnet test --logger "trx" --results-directory .wip/evidence/tests
+dotnet test --solution Backlog.WithoutAppHeads.slnf --configuration Release --results-directory .wip/evidence/tests --report-trx
 ```
 
-One TRX file per test project lands under `.wip/evidence/tests/`. A build error is no result:
-say so and return no items. For a new test's failing run — red first, before the code that
-makes it pass — run only that test into its own folder:
-
-```bash
-dotnet test --filter "FullyQualifiedName~<test>" --logger "trx;LogFileName=red.trx" --results-directory .wip/evidence/red
-```
+One TRX file per test project lands under `.wip/evidence/tests/`; the MAUI heads are left out, as
+in `.github/workflows/nightly-tests.yml`. A build error is no result: say so and return no
+items. For a new test's failing run — red first, before the code that makes it pass — run only
+that test project, filtered to the test, into `.wip/evidence/red/`.
 
 ## Map
 
-Every chapter's `tests` field lists `<level>:<runner>:<selector>` links; read them from the
-graph `node .devbook/_tools/devbook-meta/build.mjs --print` writes to standard output, which
-carries each chapter's address and `tests` and writes nothing. For each
-`dotnet` link, match its selector against each TRX `UnitTestResult`: a selector names a test
-when it equals the result's fully qualified `testName` or is a namespace or class prefix of it
-followed by a dot. A test no link names is reported once, never given a claim.
+```bash
+node tools/devbook/evidence-run.mjs --trx .wip/evidence/tests --out .wip/evidence/publish/<short-sha>
+```
+
+It reads every chapter's `tests` links from `build.mjs --print`, matches each `dotnet` selector
+against each TRX result — equal to its fully qualified name, or a namespace or class prefix of it
+followed by a dot — copies the TRX files to `tests/` and writes the items into the run's
+`manifest.json`, one item per chapter, TRX file and outcome — a failure is never folded into a
+pass. The links no result answered are printed, one per line; the level each claim is proved at
+is its link's, which the trace reads from the chapter.
 
 ## Return
 
-One manifest item per matched result, paths relative to the worktree root:
+One manifest item per chapter, TRX file and outcome its matched results give, paths relative to
+the run folder:
 
 | Field | Value |
 | --- | --- |
@@ -46,6 +46,7 @@ One manifest item per matched result, paths relative to the worktree root:
 | `path` | the TRX file the result is in |
 | `outcome` | TRX `Passed` → `passed`, `Failed` or `Error` → `failed`, `NotExecuted` → `skipped` |
 
-Beside the items, say per claim the level its link names. Then list every `tests` link no
+Beside the items, say per claim the level its link names — the chapter's `tests` entry, which the
+trace reads too. Then list every `tests` link no
 result answered — a link to a test that did not run or does not exist — one line each. Never
 write a chapter, and never drop a failed result.

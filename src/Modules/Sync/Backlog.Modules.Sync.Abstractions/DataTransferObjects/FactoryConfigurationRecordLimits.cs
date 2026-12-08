@@ -11,11 +11,19 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 /// bytes each. The Factory's store keeps no more versions than that, dropping the oldest, and refuses
 /// a longer configuration before it saves one.
 /// </para>
+/// <para>
+/// The autonomy record shares the container and these bounds: it travels as exactly one
+/// version, never a revert, whose text is the record as JSON. The service reads no further
+/// into it than into a configuration (local ADR 0081 §1).
+/// </para>
 /// </summary>
 public static class FactoryConfigurationRecordLimits
 {
-    /// <summary>The one record kind this build writes: the lanes.</summary>
+    /// <summary>The record kind of the lanes.</summary>
     public const string ConfigurationKind = "configuration";
+
+    /// <summary>The record kind of the autonomy record: one version, the record as JSON.</summary>
+    public const string AutonomyKind = "autonomy";
 
     /// <summary>The longest repository alias, as for a remark.</summary>
     public const int RepositoryAliasLength = AnnotationRecordLimits.RepositoryAliasLength;
@@ -37,7 +45,7 @@ public static class FactoryConfigurationRecordLimits
     public const int MaxVersions = 40;
 
     /// <summary>The record kinds the wire knows.</summary>
-    public static IReadOnlyList<string> Kinds { get; } = [ConfigurationKind];
+    public static IReadOnlyList<string> Kinds { get; } = [ConfigurationKind, AutonomyKind];
 
     /// <summary>
     /// Why the service would refuse <paramref name="change"/>, or null when it would store it.
@@ -67,7 +75,7 @@ public static class FactoryConfigurationRecordLimits
 
         if (!Kinds.Contains(record.Kind, StringComparer.Ordinal))
         {
-            return "A factory record's kind is configuration, spelled in lower case.";
+            return "A factory record's kind is configuration or autonomy, spelled in lower case.";
         }
 
         if (record.Versions is null || record.Versions.Count == 0)
@@ -78,6 +86,11 @@ public static class FactoryConfigurationRecordLimits
         if (record.Versions.Count > MaxVersions)
         {
             return $"A factory configuration carries at most {MaxVersions} versions; this one carried {record.Versions.Count}.";
+        }
+
+        if (record.Kind == AutonomyKind && (record.Versions.Count != 1 || record.Versions[0]?.RevertedFrom is not null))
+        {
+            return "An autonomy record travels as one version, never a revert.";
         }
 
         var previous = 0;

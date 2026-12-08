@@ -230,12 +230,12 @@ Enforced at: `ReplyRules.OwnerOnlyQuestionTakesOwnersReply` (`notifications.repl
 ```meta
 type: invariant
 rule: notifications.reply.comes-from-the-same-owner
-tests: [unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.Rules.NotificationReplyRuleProofs.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
+tests: [unit:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Rules.NotificationReplicationRuleProofs.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, unit:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Sync.NotificationSyncReplicationTests.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
 ```
 
 A reply, an acknowledgement included, is accepted only from a device under the same owner as the notification (`reply.foreign_owner`). The sync service checks it first, and the owner instance checks it again.
 
-Enforced at: the sync reply endpoint, and `NotificationSyncSession.ReplyComesFromTheSameOwner` (`notifications.reply.comes-from-the-same-owner`), in the owner desktop's notification exchange before `Accept()`, which refuses with `reply.foreign_owner`
+Enforced at: the sync reply endpoint, and `NotificationReplication.ReplyComesFromTheSameOwner` (`notifications.reply.comes-from-the-same-owner`), in `NotificationReplication.CheckOwner()`, which the owner desktop's notification exchange asks before `Accept()` and which refuses with `reply.foreign_owner`
 
 The sync service stores a reply only in its poster's own partition, against a notification found there. The owner's exchange rejects a reply whose stamped account differs from its own before `Accept()`, which then checks that the reply is addressed to this owner instance (`reply.wrong_instance`).
 

@@ -222,6 +222,12 @@ public static class SessionsAdapterRegistration
                 sp.GetService<TimeProvider>(),
                 sp.GetService<IDeliveryRunChangeSignal>()));
 
+        // A finished run's screenshots, read through the evidence manifest a stage names
+        // on the repository's evidence ref, so they outlive the worktree. GetService:
+        // a host without the Devbook folder source keeps the file names.
+        services.TryAddSingleton<IDeliveryRunEvidence>(sp =>
+            new DeliveryRunEvidenceFrames(sp.GetService<IDevbookFolderSource>()));
+
         // And the measured half of the same runs: the hook events a session forwards,
         // attributed to the run it is driving. A singleton because it carries each
         // session's transcript cursors from one event to the next.

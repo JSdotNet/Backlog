@@ -247,9 +247,14 @@ first of never run, stale and failed that any journey is, and reads passed only
 when every journey passed. How the dot and its legend are drawn is
 [Devbook Status Marks](../../design/interaction-guidelines.md#devbook-status-marks). The legend shows only while the repository has a journey, and never for a Brain.
 
-Each journey's run is committed beside its scenarios file, at
-`<scenarios file without .md>/<journey>/run.json`. The app reads all three run
-versions:
+A journey's run and its screenshots are read from the repository's
+[evidence source](../repositories/features.md#repository-devbook-folder-settings)
+first, the branch its test runs are published to, and fetched from it only when a run or a screenshot is shown, so
+opening the pane never waits on GitHub. Only when that branch holds no run for the
+journey, or the repository has none, is the run committed beside the scenarios file
+read, at `<scenarios file without .md>/<journey>/run.json`
+([requirements](requirements.md#requirement-a-journeys-run-is-read-from-the-evidence-branch-first)).
+The app reads all three run versions:
 
 - version 3 names the journey;
 - version 2 names the journey page it ran before journeys moved into scenarios files;
@@ -282,7 +287,8 @@ screenshot from the last run of the journey that holds the label. The file is na
 by its path inside the domain folder, such as `work/scenarios.md`, and a label is
 unique in its file. Inside the scenarios file itself, `shot:<label>` is enough. A
 source line under the image names the journey, the part, the run's state and the
-time of the capture, and two such images in one paragraph sit side by side.
+time of the capture, and ends on the evidence branch's commit, *evidence @e1e2e3e*,
+when the run came from there. Two such images in one paragraph sit side by side.
 
 The image reports what went wrong:
 
@@ -365,6 +371,12 @@ Each verdict also keeps the unit's sync direction as the sweep resolved it, and
 where it was inherited from. The dashboard's
 [Drift at a glance](../insights/features.md#drift-at-a-glance) part reads the
 same verdicts a unit at a time and groups them by that direction.
+
+Beside the badge, a requirement or an invariant shows how far its proof reached
+in the last published run: linked, ran, passed, proven. The mark reads the trace
+table devbook's check writes beside a run's evidence, from the repository's
+[evidence source](../repositories/features.md#repository-devbook-folder-settings). Its tooltip names the flags the trace raised, a failing one
+first. A repository whose evidence holds no trace table shows no mark.
 
 ### A devbook that stays current
 

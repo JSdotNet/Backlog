@@ -6297,6 +6297,57 @@ a.pull-request-detail-checks__name:hover {
     font-size: var(--font-size-sm);
 }
 
+/* The evidence chip sits after the verdict, which already takes the free space. */
+.pull-requests-row__evidence {
+    flex: none;
+}
+
+/* A branch's published frames: a strip of glances, each captioned with what it
+   proves, a failed one marked by its border as well as its caption's word. */
+.pull-request-evidence__source {
+    margin: 0 0 var(--spacing-2xs);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.pull-request-evidence {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.pull-request-evidence__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.pull-request-evidence__frame {
+    display: block;
+    max-width: 100%;
+    max-height: 12rem;
+    object-fit: contain;
+    object-position: left top;
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-sm);
+}
+
+.pull-request-evidence__item--failed .pull-request-evidence__frame {
+    border-color: var(--color-error);
+}
+
+.pull-request-evidence__caption {
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* The main view is the workspace's one grid item: the Devbook that once split
    the row with it takes the screen as a surface of its own (local ADR 0022,
    amendment of 2026-10-15), so there is no pane row to lay out here.

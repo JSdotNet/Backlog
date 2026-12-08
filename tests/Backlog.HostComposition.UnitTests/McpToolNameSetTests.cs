@@ -58,6 +58,9 @@ public class McpToolNameSetTests
         // Factory: the sequencer, behind the factory flag (start_run is the surface's).
         "get_configuration", "next_step", "complete_step", "wait_gate", "decide_gate",
 
+        // Repositories: Backlog's repositories, for the herdr New session view.
+        "list_repositories",
+
         // Inbox and Events.
         "list_inbox_items", "read_inbox_item", "archive_inbox_item", "capture_to_inbox",
         "add_knowledge_event",

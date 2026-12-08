@@ -2,7 +2,7 @@ namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
 /// The ship flow's watch over one run's pull request (local ADR 0081 §6): from the moment a run
-/// at Dark opened it ready for review, for at most <see cref="ShipLimits.WatchDays"/> days. Kept
+/// at Dark — or at Factory with auto-merge on (§7) — opened it ready for review, for at most <see cref="ShipLimits.WatchDays"/> days. Kept
 /// by the Factory beside the run, one file per run — never in the run's own record, which the
 /// sequencer is still writing while Report Back and Summary run.
 /// </summary>

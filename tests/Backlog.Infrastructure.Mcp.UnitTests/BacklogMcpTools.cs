@@ -22,6 +22,7 @@ internal static class BacklogMcpTools
         GoalsMcpTools.Tools,
         InboxMcpTools.Tools,
         EventsMcpTools.Tools,
+        RepositoriesMcpTools.Tools,
     ]);
 
     public static IReadOnlyList<McpToolGroup> Groups => Catalog.Groups;
@@ -59,6 +60,8 @@ internal static class BacklogMcpTools
     public static McpToolGroup Inbox => InboxMcpTools.Inbox;
 
     public static McpToolGroup Events => EventsMcpTools.Events;
+
+    public static McpToolGroup Repositories => RepositoriesMcpTools.Repositories;
 
     public static McpToolGroup Windows => ChannelMcpTools.Windows;
 

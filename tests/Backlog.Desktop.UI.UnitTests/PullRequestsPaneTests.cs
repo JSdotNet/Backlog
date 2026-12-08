@@ -2776,6 +2776,102 @@ public sealed class PullRequestsPaneTests : IDisposable
         return pane;
     }
 
+    // --- Published evidence -----------------------------------------------------------
+
+    /// <summary>A row whose branch has a published manifest wears the evidence chip, and
+    /// picking it draws the manifest's frames in the detail; a row without one wears
+    /// none.</summary>
+    [Fact]
+    public void A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames()
+    {
+        var client = new StubClient()
+            .Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1, updated: Noon.AddHours(-2)))
+            .Lists("JSdotNet/Almanac", Pull("JSdotNet/Almanac", 2, updated: Noon.AddHours(-1)));
+        using var context = Context(client);
+        var evidence = new StubBranchEvidence(("JSdotNet/Almanac", "feature-2"));
+        context.Services.AddSingleton<IDeliveryRunEvidence>(evidence);
+
+        var pane = context.Render<PullRequestsPane>();
+
+        pane.WaitForAssertion(() =>
+        {
+            var rows = pane.FindAll("[data-testid='pull-request-row']");
+            Assert.Equal(2, rows.Count);
+            Assert.NotNull(rows[0].QuerySelector("[data-testid='pull-request-evidence-chip']"));
+            Assert.Null(rows[1].QuerySelector("[data-testid='pull-request-evidence-chip']"));
+        });
+
+        pane.WaitForAssertion(() =>
+        {
+            var section = Detail(pane).QuerySelector("[data-testid='pull-request-evidence']");
+            Assert.NotNull(section);
+            Assert.Equal("From evidence @abc1234 on evidence/main", section.QuerySelector("[data-testid='pull-request-evidence-source']")!.TextContent.Trim());
+            var frames = section.QuerySelectorAll("[data-testid='pull-request-evidence-frame']");
+            Assert.Equal(2, frames.Length);
+            Assert.Equal("data:image/png;base64,AA==", frames[0].GetAttribute("src"));
+            Assert.Contains("failed", frames[0].GetAttribute("alt"), StringComparison.Ordinal);
+        });
+
+        Assert.Contains(("JSdotNet/Backlog", "feature-1"), evidence.Probed);
+        Assert.Equal([("JSdotNet/Almanac", "feature-2")], evidence.Read);
+
+        // The other row has no manifest, so its detail has no evidence section.
+        pane.FindAll("[data-testid='pull-request-row']")[1].Click();
+        pane.WaitForAssertion(() =>
+        {
+            Assert.Equal("JSdotNet/Backlog#1", Detail(pane).GetAttribute("data-pull-request"));
+            Assert.Null(Detail(pane).QuerySelector("[data-testid='pull-request-evidence']"));
+        });
+    }
+
+    /// <summary>A host that registered no manifest reader draws no chip.</summary>
+    [Fact]
+    public void Without_a_manifest_reader_no_row_wears_the_chip()
+    {
+        using var context = Context(new StubClient().Lists("JSdotNet/Backlog", Pull("JSdotNet/Backlog", 1)));
+
+        var pane = context.Render<PullRequestsPane>();
+
+        pane.WaitForAssertion(() => Assert.Single(pane.FindAll("[data-testid='pull-request-row']")));
+        Assert.Empty(pane.FindAll("[data-testid='pull-request-evidence-chip']"));
+        Assert.Empty(pane.FindAll("[data-testid='pull-request-evidence']"));
+    }
+
+    /// <summary>A manifest reader that knows the branches it was given, each with a failed
+    /// frame and a passed one, and records what it was asked.</summary>
+    private sealed class StubBranchEvidence(params (string Repository, string Branch)[] published) : IDeliveryRunEvidence
+    {
+        public System.Collections.Concurrent.ConcurrentBag<(string, string)> Probed { get; } = [];
+
+        public List<(string, string)> Read { get; } = [];
+
+        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default) =>
+            Task.FromResult<DeliveryStageFrames?>(null);
+
+        public Task<DeliveryBranchEvidence?> BranchEvidenceAsync(string repository, string branch, CancellationToken cancellationToken = default)
+        {
+            Probed.Add((repository, branch));
+            return Task.FromResult(Knows(repository, branch)
+                ? new DeliveryBranchEvidence("evidence/main", "abc1234def", [$"branches/{branch}/abc1234/manifest.json"])
+                : null);
+        }
+
+        public Task<DeliveryBranchFrames?> BranchFramesAsync(string repository, string branch, CancellationToken cancellationToken = default)
+        {
+            lock (Read) Read.Add((repository, branch));
+            return Task.FromResult(Knows(repository, branch)
+                ? new DeliveryBranchFrames("evidence/main", "abc1234def", $"branches/{branch}/abc1234/manifest.json", null,
+                [
+                    new DeliveryEvidenceFrame("capture/02-fail.png", "ordering.checkout.guest-pays", null, "failed", "data:image/png;base64,AA=="),
+                    new DeliveryEvidenceFrame("capture/01-cart.png", "ordering.checkout.guest-pays", "before", "passed", "data:image/png;base64,AQ==")
+                ])
+                : null);
+        }
+
+        private bool Knows(string repository, string branch) =>
+            published.Any(item => string.Equals(item.Repository, repository, StringComparison.OrdinalIgnoreCase) && item.Branch == branch);
+    }
+
     private static List<string?> RowKeys(IRenderedComponent<PullRequestsPane> pane) =>
         [.. pane.FindAll("[data-testid='pull-request-row']").Select(row => row.GetAttribute("data-pull-request"))];
 

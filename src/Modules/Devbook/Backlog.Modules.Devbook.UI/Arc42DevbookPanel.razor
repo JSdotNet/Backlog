@@ -198,7 +198,7 @@
                           RenderDevbookMetadataFields="false"
                           DevbookFolder="DevbookFolder.Arc42"
                           DevbookDocumentPath="@SurfacePath(DocumentPath(_selected))"
-                          ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Folders, RepositoryAlias, DocumentPath(_selected))"
+                          ChapterAdornment="@DevbookSyncAdornment.For(_syncVerdicts, Folders, RepositoryAlias, DocumentPath(_selected), _traces?.Peek(RepositoryAlias))"
                           ChapterInsert="@ChapterC4Views()"
                           CanEditDevbookStatus="false"
                           ShowDevbookStatus="@StatusShown"
@@ -474,6 +474,9 @@
         // draws the chapters without them.
         _syncVerdicts = Services.GetService<IDevbookSyncVerdicts>();
         if (_syncVerdicts is not null) _syncVerdicts.Changed += OnSyncVerdictsChanged;
+        // A published trace table arriving redraws the proof marks the way a sweep's verdicts redraw the badges.
+        _traces = Services.GetService<DevbookTraceStore>();
+        if (_traces is not null) _traces.Changed += OnSyncVerdictsChanged;
 
         // Optional too: a host with no scope offers Edit and shows status as the
         // viewer always did — DevbookScope.EditOfferedBy states the rule.
@@ -481,6 +484,7 @@
     }
 
     private IDevbookSyncVerdicts? _syncVerdicts;
+    private DevbookTraceStore? _traces;
 
     /// <summary>Whether Edit is offered and status shown, as Devbook answers.</summary>
     private DevbookViewerSwitches _switches = null!;
@@ -1639,6 +1643,7 @@
         _subjects.Changed -= OnSubjectsChanged;
         _directions.Changed -= OnDirectionsChanged;
         if (_syncVerdicts is not null) _syncVerdicts.Changed -= OnSyncVerdictsChanged;
+        if (_traces is not null) _traces.Changed -= OnSyncVerdictsChanged;
         _switches?.Dispose();
     }
 }

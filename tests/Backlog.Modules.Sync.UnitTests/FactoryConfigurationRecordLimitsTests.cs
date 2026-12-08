@@ -58,6 +58,9 @@ public class FactoryConfigurationRecordLimitsTests
     [InlineData("blank repository alias")]
     [InlineData("unknown kind")]
     [InlineData("kind in another case")]
+    [InlineData("autonomy kind in another case")]
+    [InlineData("autonomy record of two versions")]
+    [InlineData("autonomy record as a revert")]
     [InlineData("no versions")]
     [InlineData("null versions")]
     [InlineData("too many versions")]
@@ -80,7 +83,10 @@ public class FactoryConfigurationRecordLimitsTests
             "no record" => new FactoryConfigurationChange(Id, Noon, null!),
             "empty id" => Change(id: Guid.Empty),
             "blank repository alias" => Change(alias: " "),
-            "unknown kind" => Change(kind: "autonomy"),
+            "unknown kind" => Change(kind: "lanes"),
+            "autonomy kind in another case" => Change(kind: "Autonomy"),
+            "autonomy record of two versions" => Change([Version(1), Version(2)], kind: FactoryConfigurationRecordLimits.AutonomyKind),
+            "autonomy record as a revert" => Change([Version(2, revertedFrom: 1)], kind: FactoryConfigurationRecordLimits.AutonomyKind),
             "kind in another case" => Change(kind: "Configuration"),
             "no versions" => Change([]),
             "null versions" => new FactoryConfigurationChange(Id, Noon, new FactoryConfigurationPayload("JSdotNet/Backlog", "configuration", null!)),
@@ -117,8 +123,17 @@ public class FactoryConfigurationRecordLimitsTests
     }
 
     [Fact]
-    public void Configuration_is_the_one_kind_the_wire_knows()
+    public void The_wire_knows_the_lanes_and_the_autonomy_record()
     {
-        Assert.Equal(["configuration"], FactoryConfigurationRecordLimits.Kinds);
+        Assert.Equal(["configuration", "autonomy"], FactoryConfigurationRecordLimits.Kinds);
+    }
+
+    /// <summary>The autonomy record travels as one version whose text is the record as JSON
+    /// (local ADR 0081 §1), held to the same alias, size and by bounds as a configuration.</summary>
+    [Fact]
+    public void An_autonomy_record_of_one_version_is_stored()
+    {
+        Assert.Null(FactoryConfigurationRecordLimits.WhyRefused(
+            Change([Version(1, """{"level":"assisted"}""")], kind: FactoryConfigurationRecordLimits.AutonomyKind)));
     }
 }

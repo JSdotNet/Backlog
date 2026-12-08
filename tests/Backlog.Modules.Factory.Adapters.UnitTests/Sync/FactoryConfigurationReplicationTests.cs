@@ -29,7 +29,7 @@ public sealed class FactoryConfigurationReplicationTests : IDisposable
     {
         _store = new FactoryConfigurationStore(_temp.Path);
         _configurations = new FactoryConfigurations(_store, _time);
-        _replication = new FactoryConfigurationReplication(_store);
+        _replication = new FactoryConfigurationReplication(_store, new FactoryAutonomyStore(_temp.Path));
     }
 
     public void Dispose() => _temp.Dispose();
