@@ -237,17 +237,24 @@ public sealed class C4DynamicPlaybackTests : IDisposable
     }
 
     [Fact]
-    public void Two_quick_play_presses_are_a_play_and_a_pause()
+    public async Task Two_quick_play_presses_are_a_play_and_a_pause()
     {
-        // 200 ms a step: at 20 ms a loaded machine walked to the last step between the
-        // two presses, so the second press played again rather than pausing.
         var explorer = RenderOnDynamic(TimeSpan.FromMilliseconds(200));
 
-        Press(explorer, "c4-dynamic-play");
-        Press(explorer, "c4-dynamic-play");
+        // Both presses in one turn of the renderer, which is what makes them quick: the
+        // walk moves only through the renderer's dispatcher, so no step lands between
+        // them however long the machine takes. Pressed apart on the test thread, a loaded
+        // machine walked to the last step between the two — at 20 ms a step and at
+        // 200 ms alike — and the second press played again rather than pausing.
+        await explorer.InvokeAsync(() =>
+        {
+            Press(explorer, "c4-dynamic-play");
+            Press(explorer, "c4-dynamic-play");
+        });
         var stoppedOn = explorer.Instance.CurrentStep;
 
         Assert.False(explorer.Instance.Playing);
+        Assert.Equal(1, stoppedOn);
         AssertWalkStaysOn(explorer, stoppedOn, TimeSpan.FromMilliseconds(200));
     }
 
