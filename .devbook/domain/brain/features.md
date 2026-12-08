@@ -311,7 +311,7 @@ The People tab is the view itself, with no chapter tree beside it. Its header re
 
 Add person names the file `<slug>.md` after the name, and writes it into the people area: the one named People, under whatever folder `CONVENTIONS.md` declares it, or a `people` folder. A Brain with no people area gets the note in the inbox area instead. A name already taken gets the next free one, `<slug>-2.md`, so no file is ever overwritten. The name is the note's heading.
 
-A person note or a meeting note under a deeper ignored folder, such as `archive/processed`, stays out of the view until **Show hidden** brings it back, as in every collection ([Collections](#collections)). Mentioned in never lists one, because the Brain's database leaves hidden folders out.
+A person note or a meeting note under a deeper ignored folder, such as `archive/processed`, stays out of the view until **Show hidden** brings it back, as in every collection ([Collections](#collections)). Mentioned in never lists one, whatever Show hidden says: the Brain's database holds links from a deeper ignored folder, and the view leaves them out.
 
 The view reads only: no file changes through it but the one Add person writes.
 

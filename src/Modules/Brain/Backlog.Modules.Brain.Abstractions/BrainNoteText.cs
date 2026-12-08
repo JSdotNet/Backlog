@@ -70,6 +70,13 @@ public static partial class BrainNoteText
         return line.Length == 0 ? null : line;
     }
 
+    /// <summary>A name as every grouping and match reads it: one line, runs of
+    /// spaces made one, lower case — so <c>Amsterdam</c> and <c>amsterdam </c>, or
+    /// <c>Anna de Vries</c> and <c>anna  de vries</c>, are one. Null for none. A
+    /// meeting's customer, a person's organisation and an attendee all compare by it.</summary>
+    public static string? NameKey(string? name) =>
+        TitleOf(name)?.ToLower(System.Globalization.CultureInfo.InvariantCulture);
+
     /// <summary>
     /// The whole note: <paramref name="title"/> as its heading, the <c>meta</c>
     /// block, and <paramref name="bodyMd"/> guarded by <see cref="GuardBody"/>.

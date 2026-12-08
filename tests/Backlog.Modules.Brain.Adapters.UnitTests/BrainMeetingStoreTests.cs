@@ -81,6 +81,23 @@ public sealed class BrainMeetingStoreTests : IDisposable
         Assert.False(meetings.Single(meeting => meeting.Path.StartsWith("areas/", StringComparison.Ordinal)).Hidden);
     }
 
+    /// <summary>The deeper ignored folders are walked as well as asked of the
+    /// database, so a processed original is found — hidden, for Show hidden to bring
+    /// back under Processed — before any database is built.</summary>
+    [Fact]
+    public async Task A_processed_original_is_found_hidden_without_the_database()
+    {
+        Write("CONVENTIONS.md", "# Conventions\n\n## Ignore\n\n- `_templates`\n- `archive/processed`\n");
+        Write("archive/processed/meeting 2026-12-01.md", Meeting("Kick-off", "2026-12-01"));
+        Write("archive/processed/capture.md", "# A capture\n\nNo type at all.\n");
+
+        var meeting = Assert.Single(await Store().ReadAsync(Ct));
+
+        Assert.Equal("archive/processed/meeting 2026-12-01.md", meeting.Path);
+        Assert.Equal(BrainMeetingState.Processed, meeting.State);
+        Assert.True(meeting.Hidden);
+    }
+
     [Fact]
     public async Task A_brain_that_is_not_set_up_has_no_meetings_and_refuses_new_meeting()
     {

@@ -430,9 +430,9 @@ internal static class StorybookIndex
             // component of its own: the pane is a module's and cannot render here.
             new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
 
-            // The four Brain tabs that draw a whole surface of their own (local ADR
+            // The five Brain tabs that draw a whole surface of their own (local ADR
             // 0076), after the pane whose tab strip opens them: the inbox's clarify
-            // queue, the books shelf, the meetings and the journal, the phone's Journal pages with
+            // queue, the books shelf, the meetings, the people and the journal, the phone's Journal pages with
             // it. Each is a module's or the phone app's view and cannot render here,
             // so each is drawn from library parts only — Badge, SearchBox, AppButton,
             // ButtonGroup, ToggleButton, Checkbox, RadioGroup, DataTable, TextField,
@@ -446,6 +446,7 @@ internal static class StorybookIndex
             // Brain meetings draws WeekSpark for its strip, which Stand-up above
             // introduces, beside the parts the shelf's comment names.
             new("devbook/brain-meetings", "Brain meetings", "The Brain's Meetings tab: To process, Processed and All with their counts, the Customer list, the Last 12 weeks strip, the list by month, the meeting picked with its attendees and action lines, Process meeting, and New meeting."),
+            new("devbook/brain-people", "Brain people", "The Brain's People tab: Search, the cards grouped by organisation with their counts, each card's initials, role, life and last met date, the person picked with Met and Mentioned in, and Add person."),
             new("devbook/brain-journal", "Journal", "The journal on the desktop and the phone: the Journal tab on today, the Ctrl+J quick-jot, and the phone's today and past-days pages."),
 
             // Last in the chapter, after the Brain pages: like Brain in the pane it

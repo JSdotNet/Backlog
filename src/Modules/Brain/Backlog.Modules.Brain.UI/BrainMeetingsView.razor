@@ -183,7 +183,7 @@
             <RadioGroup TValue="string"
                         Options="@Lives"
                         @bind-Value="_newLife"
-                        OptionLabel="@LifeLabel"
+                        OptionLabel="@BrainLife.Label"
                         AriaLabel="Life"
                         OptionTestId="@(life => $"brain-meetings-new-{life}")"
                         TestId="brain-meetings-new-life" />
@@ -424,7 +424,7 @@
 
     private static string DetailLine(BrainMeeting meeting)
     {
-        var date = meeting.Date?.ToString("dddd d MMMM yyyy", CultureInfo.InvariantCulture) ?? BrainMeetings.NoDate;
+        var date = BrainMeetings.LongDate(meeting.Date);
         return meeting.Customer is { } customer ? $"{date} · {customer}" : date;
     }
 
@@ -456,8 +456,6 @@
 
     private static string CustomerSlug(string key) =>
         key.Length == 0 ? "all" : key == NoCustomerKey ? "none" : BrainNoteText.FileStemFor(key);
-
-    private static string LifeLabel(string life) => life == BrainLife.Personal ? "Personal" : "Work";
 
     private DateOnly? ParsedDate =>
         DateOnly.TryParseExact(_newDate?.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;

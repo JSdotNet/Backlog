@@ -152,6 +152,11 @@ public sealed record DevbookPaneModeTab(
     /// tab the mode draws whole can hand a note to another tab. Null where the pane
     /// offers no such move.</summary>
     public Func<string, string, Task>? OpenNoteAsync { get; init; }
+
+    /// <summary>Shows a file outside every tab, as <see cref="DevbookPaneModeContext.OpenFileAsync"/>
+    /// does — for a note no tab lists, or one only a tab the mode draws whole lists.
+    /// Null where the pane offers no such view.</summary>
+    public Func<string, Task>? OpenFileAsync { get; init; }
 }
 
 /// <summary>Why <see cref="IDevbookPaneMode.RenderStatus"/> is asked.</summary>
