@@ -153,14 +153,16 @@ public interface IRepositoryPauses
 
     /// <summary>
     /// Lifts the repository's pause only when its cause is <paramref name="cause"/>, in one step
-    /// with that check, and records <paramref name="at"/> as its last resume. A pause kept beneath
-    /// the one lifted stays in force. Answers the pause lifted, or null when the repository was
-    /// not paused for that cause and nothing changed.
+    /// with that check. Lifting a failures pause — the person's Resume — records
+    /// <paramref name="at"/> as the last resume the failures in a row count from; a red target
+    /// lifting on its own records none. A pause kept beneath the one lifted stays in force.
+    /// Answers the pause lifted, or null when the repository was not paused for that cause and
+    /// nothing changed.
     /// </summary>
     RepositoryPause? Resume(string repository, PauseCause cause, DateTimeOffset at);
 
-    /// <summary>When the repository last resumed from a pause, or null when it never did: the
-    /// failures in a row count only runs that ended after it.</summary>
+    /// <summary>When the person last resumed the repository from a failures pause, or null when
+    /// they never did: the failures in a row count only runs that ended after it.</summary>
     DateTimeOffset? LastResumedAt(string repository);
 }
 

@@ -301,10 +301,11 @@ public sealed class MergeQueueTests
         Assert.Equal([41, 900, 42], _acts.Merged);
     }
 
-    /// <summary>A green target lifts only the pause a red target set, and records when the
-    /// repository resumed; a pause for failures in a row is the person's to lift.</summary>
+    /// <summary>A green target lifts only the pause a red target set, and records no resume the
+    /// failures in a row would count from — only the person's Resume does; a pause for failures
+    /// in a row is the person's to lift.</summary>
     [Fact]
-    public async Task A_green_target_lifts_a_red_targets_pause_and_records_the_resume_but_never_a_failures_pause()
+    public async Task A_green_target_lifts_a_red_targets_pause_but_never_a_failures_pause_and_records_no_resume()
     {
         _store.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
         _store.Pause(new RepositoryPause("JSdotNet/Other", "main", 0, "Three runs stopped blocked.", _time.GetUtcNow(), PauseCause.FailuresInARow));
@@ -313,7 +314,7 @@ public sealed class MergeQueueTests
         await _queue.TickAsync(Cancellation);
 
         Assert.Null(_store.Find(Repository));
-        Assert.Equal(_time.GetUtcNow(), _store.LastResumedAt(Repository));
+        Assert.Null(_store.LastResumedAt(Repository));
         Assert.NotNull(_store.Find("JSdotNet/Other"));
         Assert.Null(_store.LastResumedAt("JSdotNet/Other"));
         Assert.Equal(Repository, Assert.Single(_notices.Resumed).Repository);

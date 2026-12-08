@@ -90,7 +90,9 @@ public sealed class MergeQueueStore : IMergeQueueStore
             var pause = Read<RepositoryPause>(path);
             if (pause is null || pause.Cause != cause) return null;
 
-            Write(Resumed, Key(repository), new RepositoryResume(repository.Trim(), at));
+            // Only the person's Resume of a failures pause starts the count of failures afresh;
+            // a red target lifting on its own leaves it standing.
+            if (cause == PauseCause.FailuresInARow) Write(Resumed, Key(repository), new RepositoryResume(repository.Trim(), at));
             if (pause.Beneath is { } beneath) Write(Paused, Key(repository), beneath);
             else if (File.Exists(path)) File.Delete(path);
 

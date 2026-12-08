@@ -43,7 +43,8 @@ public sealed class MergeQueueAdapterTests : IDisposable
 
         Assert.Null(first.Find("JSdotNet/Example"));
         Assert.Empty(first.Pauses());
-        Assert.Equal(at.AddHours(1), first.LastResumedAt("jsdotnet/example"));
+        // A red target lifting on its own is no resume the failures in a row count from.
+        Assert.Null(first.LastResumedAt("jsdotnet/example"));
         Assert.Null(first.LastResumedAt("JSdotnet/Other"));
     }
 
@@ -93,6 +94,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
 
         Assert.NotNull(store.Resume("JSdotNet/Example", PauseCause.TargetRed, at.AddHours(2)));
         Assert.Null(store.Find("JSdotNet/Example"));
+        Assert.Equal(at.AddHours(1), store.LastResumedAt("JSdotNet/Example"));
         Assert.Null(store.Resume("JSdotNet/Unpaused", PauseCause.TargetRed, at));
     }
 

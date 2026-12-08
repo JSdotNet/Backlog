@@ -142,7 +142,7 @@ internal sealed class InMemoryPauses : IRepositoryPauses
         if (pause.Beneath is { } beneath) _pauses[repository] = beneath;
         else _pauses.Remove(repository);
 
-        _resumes[repository] = at;
+        if (cause == PauseCause.FailuresInARow) _resumes[repository] = at;
         return pause;
     }
 
