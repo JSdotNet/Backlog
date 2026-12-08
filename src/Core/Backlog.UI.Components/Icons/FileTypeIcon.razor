@@ -1,0 +1,177 @@
+@*
+    A page with its corner folded, and on it what kind of file it is: code
+    brackets, braces, lines of text, a picture, a cog, a prompt — or nothing.
+
+    Drawn here rather than fetched, for the reason ChevronUpIcon gives, in Lucide's
+    idiom on the terms `.devbook/design/typography-and-layout.md#iconography` allows:
+    an outline on the 24x24 grid, stroked at 2, round caps and joins, filled nowhere.
+    Lucide's `file`, `file-code`, `file-json`, `file-text`, `file-image`, `file-cog`
+    and `file-terminal`.
+
+    One component rather than seven because the caller knows a file name, not a
+    glyph: the extension picks the drawing (KindFor), so every tree that lists files
+    draws the same shape for the same kind. Monochrome like every other glyph — the
+    shape says the kind, and a row spends its colour on selection and status.
+*@
+
+<svg class="@ClassValue"
+     viewBox="0 0 24 24"
+     width="@Size"
+     height="@Size"
+     fill="none"
+     stroke="currentColor"
+     stroke-width="2"
+     stroke-linecap="round"
+     stroke-linejoin="round"
+     aria-hidden="true"
+     focusable="false"
+     data-testid="@TestId"
+     data-file-type="@KindName"
+     @attributes="AdditionalAttributes">@Shapes</svg>
+
+@* The shapes are written by the builder below rather than as markup in an
+   if-chain: Razor keeps the whitespace between elements inside a code block,
+   and it would join the text of the row the glyph sits in. *@
+
+@code {
+    private static readonly Dictionary<string, FileTypeKind> KindsByExtension = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".cs"] = FileTypeKind.Code,
+        [".csx"] = FileTypeKind.Code,
+        [".razor"] = FileTypeKind.Code,
+        [".js"] = FileTypeKind.Code,
+        [".mjs"] = FileTypeKind.Code,
+        [".ts"] = FileTypeKind.Code,
+        [".tsx"] = FileTypeKind.Code,
+        [".css"] = FileTypeKind.Code,
+        [".html"] = FileTypeKind.Code,
+        [".json"] = FileTypeKind.Json,
+        [".md"] = FileTypeKind.Text,
+        [".mdx"] = FileTypeKind.Text,
+        [".txt"] = FileTypeKind.Text,
+        [".svg"] = FileTypeKind.Image,
+        [".png"] = FileTypeKind.Image,
+        [".jpg"] = FileTypeKind.Image,
+        [".jpeg"] = FileTypeKind.Image,
+        [".gif"] = FileTypeKind.Image,
+        [".webp"] = FileTypeKind.Image,
+        [".bmp"] = FileTypeKind.Image,
+        [".ico"] = FileTypeKind.Image,
+        [".yml"] = FileTypeKind.Config,
+        [".yaml"] = FileTypeKind.Config,
+        [".toml"] = FileTypeKind.Config,
+        [".config"] = FileTypeKind.Config,
+        [".xml"] = FileTypeKind.Config,
+        [".csproj"] = FileTypeKind.Config,
+        [".props"] = FileTypeKind.Config,
+        [".targets"] = FileTypeKind.Config,
+        [".slnx"] = FileTypeKind.Config,
+        [".ps1"] = FileTypeKind.Terminal,
+        [".sh"] = FileTypeKind.Terminal,
+        [".cmd"] = FileTypeKind.Terminal,
+    };
+
+    /// <summary>The file the glyph stands for: a name, a relative path, or a bare
+    /// extension with or without its dot. Null or unknown draws the plain page.</summary>
+    [Parameter]
+    public string? FileName { get; set; }
+
+    /// <summary>Edge length, written straight onto <c>width</c> and <c>height</c>;
+    /// see <see cref="ChevronUpIcon.Size"/> for the scale it is drawn on.</summary>
+    [Parameter]
+    public string Size { get; set; } = "16";
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)]
+    public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+
+    /// <summary>
+    /// Which drawing a file gets, from its extension alone, case-insensitive. The
+    /// name is read, never the label a host shows: a chapter titled "Building
+    /// block view" is still a Markdown file. A name with no dot is taken as a bare
+    /// extension, so <c>"json"</c> and <c>".json"</c> answer the same.
+    /// </summary>
+    public static FileTypeKind KindFor(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)) return FileTypeKind.File;
+
+        var name = fileName.Trim();
+        var extension = System.IO.Path.GetExtension(name);
+        if (string.IsNullOrEmpty(extension)) extension = "." + name;
+
+        return KindsByExtension.TryGetValue(extension, out var kind) ? kind : FileTypeKind.File;
+    }
+
+    // The page, then its folded corner — every drawing but the cog's starts so.
+    private static readonly Shape[] Page =
+    [
+        Shape.Path("M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"),
+        Shape.Path("M14 2v4a2 2 0 0 0 2 2h4")
+    ];
+
+    private static readonly Dictionary<FileTypeKind, Shape[]> Drawings = new()
+    {
+        [FileTypeKind.File] = Page,
+        // A pair of angle brackets.
+        [FileTypeKind.Code] = [.. Page, Shape.Path("m10 13-2 2 2 2"), Shape.Path("m14 17 2-2-2-2")],
+        // A pair of braces.
+        [FileTypeKind.Json] =
+        [
+            .. Page,
+            Shape.Path("M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"),
+            Shape.Path("M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1")
+        ],
+        // Three lines of text, the first one short.
+        [FileTypeKind.Text] = [.. Page, Shape.Path("M10 9H8"), Shape.Path("M16 13H8"), Shape.Path("M16 17H8")],
+        // A sun over a hill.
+        [FileTypeKind.Image] = [.. Page, Shape.Circle("10", "12", "2"), Shape.Path("m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22")],
+        // The page broken open at its lower left, where a cog — its hub, then its
+        // eight teeth — sits over it.
+        [FileTypeKind.Config] =
+        [
+            Shape.Path("M14 2v4a2 2 0 0 0 2 2h4"),
+            Shape.Path("M4.677 21.5a2 2 0 0 0 1.313.5H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2.5"),
+            Shape.Circle("6", "14", "3"),
+            Shape.Path("m2.305 15.53.923-.382"),
+            Shape.Path("m3.228 12.852-.924-.383"),
+            Shape.Path("m4.852 11.228-.383-.923"),
+            Shape.Path("m4.852 16.772-.383.924"),
+            Shape.Path("m7.148 11.228.383-.923"),
+            Shape.Path("m7.53 17.696-.382-.924"),
+            Shape.Path("m8.772 12.852.923-.383"),
+            Shape.Path("m8.772 15.148.923.383")
+        ],
+        // A prompt and a cursor.
+        [FileTypeKind.Terminal] = [.. Page, Shape.Path("m8 16 2-2-2-2"), Shape.Path("M12 18h4")]
+    };
+
+    private FileTypeKind Kind => KindFor(FileName);
+
+    private RenderFragment Shapes => builder =>
+    {
+        foreach (var shape in Drawings[Kind])
+        {
+            builder.OpenElement(0, shape.Element);
+            foreach (var (name, value) in shape.Attributes) builder.AddAttribute(1, name, value);
+            builder.CloseElement();
+        }
+    };
+
+    /// <summary>One outline element: its tag and the geometry it carries, never
+    /// a fill or a stroke of its own.</summary>
+    private sealed record Shape(string Element, (string Name, string Value)[] Attributes)
+    {
+        public static Shape Path(string d) => new("path", [("d", d)]);
+
+        public static Shape Circle(string cx, string cy, string r) => new("circle", [("cx", cx), ("cy", cy), ("r", r)]);
+    }
+
+    private string KindName => Kind.ToString().ToLowerInvariant();
+
+    private string ClassValue => string.IsNullOrWhiteSpace(CssClass) ? "file-type-icon" : $"file-type-icon {CssClass}";
+}
