@@ -993,3 +993,65 @@ The system SHALL close every Open notification about a subject when the context 
 - **Given** an Open validation question about a run whose pull request's state cannot be read
 - **When** Desktop A next looks
 - **Then** the question stays open, and the following look tries again
+
+### Requirement: The person clears older notifications through an agent
+
+```meta
+type: requirement
+related: [.devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#4-scopes-decide-who-may-call-a-tool-that-is-switched-on, .devbook/domain/sessions/domain.md#question-relay]
+tests: [seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.An_alert_older_than_the_cutoff_is_acknowledged_and_a_newer_one_is_untouched, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.The_cutoff_defaults_to_seven_days, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_question_is_skipped_unless_questions_are_included, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.An_included_question_is_closed_on_the_person_s_request, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.An_included_question_closes_with_the_reason_the_call_gives, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_question_a_live_session_still_waits_on_is_skipped_even_when_included, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_question_whose_waiting_question_has_ended_is_closed, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_run_s_personal_validation_question_is_skipped_even_when_included, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_factory_run_gate_question_is_skipped_even_when_included, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.An_alert_about_a_run_gate_is_still_acknowledged, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_cutoff_under_one_day_is_refused_and_nothing_changes, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_notification_settled_after_the_list_was_read_counts_as_skipped, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.The_answer_names_each_settled_notification_oldest_first, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.A_second_call_settles_nothing_new, seam:dotnet:Backlog.Modules.Notifications.Adapters.UnitTests.Mcp.ClearToolsTests.Without_a_centre_or_snapshots_the_tool_refuses_as_not_available, integration:dotnet:Backlog.HostComposition.UnitTests.ClearToolsGateSubjectTests.The_factory_gate_subject_clear_notifications_skips_is_the_one_the_factory_publishes_under, integration:dotnet:Backlog.HostComposition.UnitTests.McpStepUpTests.A_confirmed_admin_tool_runs_after_the_prompt, integration:dotnet:Backlog.HostComposition.UnitTests.McpStepUpTests.A_cancelled_prompt_refuses_the_admin_tool, integration:dotnet:Backlog.HostComposition.UnitTests.McpStepUpTests.An_unavailable_prompt_refuses_the_admin_tool, integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.A_grant_without_work_admin_is_refused_clear_notifications]
+```
+
+The system SHALL let an agent, on the person's request and with Windows Hello confirming each call, settle the Open notifications its owner desktop holds that were published more than a cutoff of 1 to 3650 days ago, 7 by default. It SHALL dismiss each such alert as the person's own Dismiss does, close a question only when the call includes questions, and leave open any question a live session or a run's gate still waits on.
+
+#### Scenario: An alert older than the cutoff is acknowledged and a newer one is untouched
+
+- **Given** Desktop A owns an Open alert published ten days ago and one published yesterday
+- **When** an agent calls `clear_notifications` with no cutoff, and the person confirms it with Windows Hello
+- **Then** the older alert is Acknowledged from Desktop A on every device, the newer one stays Open, and the answer lists the older one as `acknowledged`
+
+#### Scenario: A question is skipped unless questions are included
+
+- **Given** an Open question published ten days ago, about work that is finished
+- **When** the agent clears without including questions
+- **Then** the question stays Open, and the answer lists it as skipped with `question_not_included`
+
+#### Scenario: An included question is closed on the person's request
+
+- **Given** the same question
+- **When** the agent clears with questions included
+- **Then** the question closes with the reason "Cleared on the person's request", or the reason the call gives, and a reply sent afterwards is rejected as closed
+
+#### Scenario: A question a live session still waits on is skipped even when included
+
+- **Given** an Open question the Sessions relay published for a session whose waiting question is still open
+- **When** the agent clears with questions included
+- **Then** the question stays Open, and the answer lists it as skipped with `waiting_in_session`
+
+#### Scenario: A run's gate question
+
+- **Given** an Open Personal Validation question about a run, or a Factory gate's question
+- **When** the agent clears with questions included
+- **Then** the question stays Open and is listed as skipped with `gate_question`, while an alert that a gate passed is still dismissed
+
+#### Scenario: A notification settled after the list was read counts as skipped
+
+- **Given** an old alert listed for clearing
+- **When** the person dismisses it on the phone before the agent's clear reaches it
+- **Then** the answer lists it as skipped with `already_settled`, and the call does not fail
+
+#### Scenario: A cutoff out of range is refused and nothing changes
+
+- **When** the agent asks to clear what is older than 0 days, or 3651
+- **Then** the call is refused as `notifications.cutoff_invalid`, and nothing changes
+
+#### Scenario: A cancelled prompt refuses the admin tool
+
+- **Given** an agent whose grant holds `work:admin`
+- **When** the person cancels the Windows Hello prompt, or it is not available on this desktop
+- **Then** the call is refused, and nothing changes
+
+#### Scenario: A grant without work admin is refused clear notifications
+
+- **When** an agent whose grant holds `notify:ask` and `work:write`, but not `work:admin`, calls `clear_notifications`
+- **Then** the call is refused before anything is read or settled

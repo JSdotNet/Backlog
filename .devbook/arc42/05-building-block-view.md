@@ -321,7 +321,7 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, NeedsYouTools, ClearTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
     Composed["Two contexts each\nTrackerTools (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
   end
 

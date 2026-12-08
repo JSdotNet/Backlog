@@ -29,6 +29,7 @@ public class McpToolNameSetTests
         "list_change_sets", "propose_restore",
         "notify", "ask", "get_answer", "close",
         "list_needs_you", "answer_question",
+        "clear_notifications",
 
         // Devbook: chapters and notes, the Brain's capture and reviews, the decision
         // operations and the sync directions.

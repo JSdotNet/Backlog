@@ -22,6 +22,9 @@ notification between devices is Sync's. The mobile app runs the same module.
 - **The ports:** `INotifications`, which every context raises a notification through,
   `INotificationAnswerHandler` and the other interfaces in
   `Backlog.Modules.Notifications.Abstractions`.
+- **The MCP tool groups** in `Backlog.Modules.Notifications.Adapters/Mcp`, declared by
+  `NotificationsMcpTools`: `NotificationTools`, `NeedsYouTools`, `ClearTools`
+  (`clear_notifications`, under `work:admin`) and the change journal's `ChangeTools`.
 
 ## Structure
 
