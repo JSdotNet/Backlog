@@ -368,6 +368,46 @@ public class BrainConventionsTests : IDisposable
         Assert.Empty(BrainConventions.Hidden(_temp.Combine("absent")));
     }
 
+    /// <summary>The person's Brain again: no <c>CONVENTIONS.md</c>, and its note
+    /// templates in <c>_templates</c>. Templates are the Brain's setup, so they
+    /// are no tab but a hidden folder, as the shipped convention's Ignore makes
+    /// them.</summary>
+    [Fact]
+    public void Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area()
+    {
+        File.WriteAllText(Write("_templates/meeting-note.md"), "# Meeting\n");
+        File.WriteAllText(Write("people/sanne.md"), "# Sanne\n");
+
+        Assert.DoesNotContain("_templates", BrainConventions.Read(_temp.Path).Select(area => area.Folder));
+        Assert.Contains("people", BrainConventions.Read(_temp.Path).Select(area => area.Folder));
+        Assert.Equal(["_templates"], BrainConventions.Hidden(_temp.Path).Select(area => area.Folder));
+        Assert.Equal(["_templates"], BrainConventions.ReadIgnored(_temp.Path));
+        Assert.DoesNotContain("_templates", BrainConventions.ReadLayout(_temp.Path).Areas.Select(tab => tab.Area.Folder));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("## Areas\n\n- `work`\n")]
+    public void No_ignore_section_ignores_the_templates_folder(string? markdown)
+    {
+        Assert.Equal(["_templates"], BrainConventions.IgnoredOrDefault(markdown));
+    }
+
+    /// <summary>An Ignore section the person wrote is theirs, even an empty one:
+    /// it says nothing is ignored, so the templates folder is an area again.</summary>
+    [Fact]
+    public void A_written_ignore_section_replaces_the_default()
+    {
+        Assert.Empty(BrainConventions.IgnoredOrDefault("## Ignore\n"));
+        Assert.Equal(["scratch"], BrainConventions.IgnoredOrDefault("## Ignore\n\n- `scratch`\n"));
+
+        File.WriteAllText(Write(BrainConventions.FileName), "## Areas\n\n- `_inbox`\n\n## Ignore\n");
+        File.WriteAllText(Write("_templates/meeting-note.md"), "# Meeting\n");
+
+        Assert.Equal(["_inbox", "_templates"], BrainConventions.Read(_temp.Path).Select(area => area.Folder));
+    }
+
     private string Write(string relativePath)
     {
         var path = _temp.Combine(relativePath.Replace('/', Path.DirectorySeparatorChar));

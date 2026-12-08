@@ -210,7 +210,7 @@ public static partial class BrainNoteText
     /// <c>inbox</c> — or the PARA inbox, <c>_inbox</c>, when they name none.
     /// <para>
     /// The PARA inbox is no fallback while <paramref name="ignored"/> lists it
-    /// (<see cref="BrainConventions.Ignored"/>): an ignored folder has no tab and is
+    /// (<see cref="BrainConventions.ReadIgnored"/>): an ignored folder has no tab and is
     /// not indexed, so a capture there would vanish from view. The first area takes
     /// it then, and with no area at all the PARA inbox still does.
     /// </para>

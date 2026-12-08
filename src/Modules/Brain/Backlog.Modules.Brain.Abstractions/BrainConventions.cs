@@ -125,6 +125,12 @@ public static partial class BrainConventions
     /// <summary>The heading the folders that are never areas are listed under.</summary>
     public const string IgnoreHeading = "Ignore";
 
+    /// <summary>The folders a Brain ignores while its <c>CONVENTIONS.md</c> has no
+    /// <c>Ignore</c> section, or there is no file: the note templates' folder,
+    /// which is the Brain's setup and never a tab — what the shipped convention's
+    /// <c>Ignore</c> lists (<see cref="IgnoredOrDefault"/>).</summary>
+    public static IReadOnlyList<string> DefaultIgnored { get; } = ["_templates"];
+
     /// <summary>The heading the lens folders are listed under (local ADR 0076 §2).</summary>
     public const string LensHeading = "Lens";
 
@@ -167,7 +173,7 @@ public static partial class BrainConventions
         if (string.IsNullOrWhiteSpace(brainRoot)) return Para;
 
         var markdown = ReadConventions(brainRoot);
-        return Resolve(Declared(markdown), Ignored(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
+        return Resolve(Declared(markdown), IgnoredOrDefault(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
     }
 
     /// <summary>
@@ -249,10 +255,11 @@ public static partial class BrainConventions
     }
 
     /// <summary>The folders the <c>CONVENTIONS.md</c> of the Brain at
-    /// <paramref name="brainRoot"/> lists under <c>Ignore</c> (<see cref="Ignored"/>):
-    /// one read of that file, no listing. Empty while there is none. Never throws.</summary>
+    /// <paramref name="brainRoot"/> lists under <c>Ignore</c>, or
+    /// <see cref="DefaultIgnored"/> without that section (<see cref="IgnoredOrDefault"/>):
+    /// one read of that file, no listing. Empty while no folder is given. Never throws.</summary>
     public static IReadOnlyList<string> ReadIgnored(string? brainRoot) =>
-        string.IsNullOrWhiteSpace(brainRoot) ? [] : Ignored(ReadConventions(brainRoot));
+        string.IsNullOrWhiteSpace(brainRoot) ? [] : IgnoredOrDefault(ReadConventions(brainRoot));
 
     /// <summary>
     /// The folders of the Brain at <paramref name="brainRoot"/> that <b>Show
@@ -264,7 +271,7 @@ public static partial class BrainConventions
     {
         if (string.IsNullOrWhiteSpace(brainRoot)) return [];
 
-        return Hidden(Ignored(ReadConventions(brainRoot)), TopFolders(brainRoot));
+        return Hidden(IgnoredOrDefault(ReadConventions(brainRoot)), TopFolders(brainRoot));
     }
 
     /// <summary>
@@ -348,6 +355,15 @@ public static partial class BrainConventions
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         return [.. Section(markdown, IgnoreHeading).Select(candidate => candidate.Folder).Where(folder => IsAreaFolder(folder) && seen.Add(folder))];
     }
+
+    /// <summary>
+    /// The folders the Brain ignores: what <paramref name="markdown"/>'s
+    /// <c>Ignore</c> section lists (<see cref="Ignored"/>), even nothing, or
+    /// <see cref="DefaultIgnored"/> when it has no such section — a missing file
+    /// included. A section the person wrote is theirs, an empty one too.
+    /// </summary>
+    public static IReadOnlyList<string> IgnoredOrDefault(string? markdown) =>
+        HasSection(markdown, IgnoreHeading) ? Ignored(markdown) : DefaultIgnored;
 
     /// <summary>
     /// The deeper folders <paramref name="markdown"/> lists under <c>Ignore</c> —
@@ -473,7 +489,7 @@ public static partial class BrainConventions
 
         var markdown = ReadConventions(brainRoot);
         var declared = Declared(markdown);
-        var areas = Resolve(declared, Ignored(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
+        var areas = Resolve(declared, IgnoredOrDefault(markdown), TopFolders(brainRoot), folder => HoldsNote(System.IO.Path.Combine(brainRoot, folder)));
 
         // A Brain on the PARA set gets the default collections with it; one that
         // declares its own areas has the collections it declares, none until it
