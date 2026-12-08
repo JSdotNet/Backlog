@@ -811,6 +811,7 @@
           "Backlog.Modules.Notifications.Adapters": "[1.0.0, )",
           "Backlog.Modules.Notifications.UI": "[1.0.0, )",
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Adapters": "[1.0.0, )",
           "Backlog.Modules.Sessions.UI": "[1.0.0, )",
@@ -1327,6 +1328,7 @@
         "dependencies": {
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Modules.Repositories.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )"
         }
