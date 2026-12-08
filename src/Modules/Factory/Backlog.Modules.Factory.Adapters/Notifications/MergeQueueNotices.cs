@@ -109,7 +109,7 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
     }
 
     /// <inheritdoc />
-    public async Task PausedAsync(MergeNotice merge, string reason, CancellationToken cancellationToken = default)
+    public async Task PausedAsync(MergeNotice merge, string reason, PauseCause held, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(merge);
 
@@ -122,7 +122,9 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
                 NotificationSeverity.Critical,
                 NotificationText.Cut($"{merge.Target} turned red: {merge.Repository} paused", 80),
                 NotificationText.Cut(reason, 180),
-                $"{reason}\n\n**{merge.Repository}** is paused: the merge queue merges nothing there and no run starts until `{merge.Target}` is green again. Its autonomy level is unchanged.",
+                held == PauseCause.FailuresInARow
+                    ? $"{reason}\n\n**{merge.Repository}** stays paused for failures in a row: the merge queue merges nothing there and no run starts until you resume it on the Factory map, and then until `{merge.Target}` is green again. Its autonomy level is unchanged."
+                    : $"{reason}\n\n**{merge.Repository}** is paused: the merge queue merges nothing there and no run starts until `{merge.Target}` is green again. Its autonomy level is unchanged.",
                 DeepLink: Link(merge),
                 Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, $"Factory · {pull}")),
             pull,

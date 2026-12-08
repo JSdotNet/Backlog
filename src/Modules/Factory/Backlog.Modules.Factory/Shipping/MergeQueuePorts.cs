@@ -107,7 +107,35 @@ public sealed record RepositoryPause(
     int PullRequest,
     string Reason,
     DateTimeOffset PausedAt,
-    PauseCause Cause = PauseCause.TargetRed);
+    PauseCause Cause = PauseCause.TargetRed)
+{
+    /// <summary>A red target's pause that arrived while this failures pause was in force, kept
+    /// beneath it: the person's Resume lifts the failures pause and leaves this one, which lifts
+    /// once its target reads green. Null for none, and always null on a red target's pause.</summary>
+    public RepositoryPause? Beneath { get; init; }
+
+    /// <summary>
+    /// The pause in force once <paramref name="arriving"/> lands on <paramref name="existing"/>.
+    /// A failures pause is the person's to lift, so nothing the queue does replaces it: a red
+    /// target's pause arriving under one is kept beneath it, and a failures pause arriving on a
+    /// red target's takes that one beneath it. Two pauses of one cause: the later wins, keeping
+    /// what was beneath.
+    /// </summary>
+    public static RepositoryPause Over(RepositoryPause? existing, RepositoryPause arriving)
+    {
+        ArgumentNullException.ThrowIfNull(arriving);
+
+        if (existing is null) return arriving with { Beneath = null };
+
+        return (existing.Cause, arriving.Cause) switch
+        {
+            (PauseCause.FailuresInARow, PauseCause.TargetRed) => existing with { Beneath = arriving with { Beneath = null } },
+            (PauseCause.TargetRed, PauseCause.FailuresInARow) => arriving with { Beneath = existing with { Beneath = null } },
+            (PauseCause.FailuresInARow, PauseCause.FailuresInARow) => arriving with { Beneath = existing.Beneath },
+            _ => arriving with { Beneath = null },
+        };
+    }
+}
 
 /// <summary>The repositories the Factory paused, for the sequencer's <c>start_run</c>, the merge
 /// queue and the person's Resume.</summary>
@@ -119,12 +147,17 @@ public interface IRepositoryPauses
     /// <summary>Every pause in force.</summary>
     IReadOnlyList<RepositoryPause> Pauses();
 
-    /// <summary>Pauses the repository, replacing any pause it had.</summary>
+    /// <summary>Pauses the repository, as <see cref="RepositoryPause.Over"/> lands the pause on
+    /// any it had — so a red target's pause never replaces a failures pause.</summary>
     void Pause(RepositoryPause pause);
 
-    /// <summary>Lifts the repository's pause and records <paramref name="at"/> as its last
-    /// resume.</summary>
-    void Resume(string repository, DateTimeOffset at);
+    /// <summary>
+    /// Lifts the repository's pause only when its cause is <paramref name="cause"/>, in one step
+    /// with that check, and records <paramref name="at"/> as its last resume. A pause kept beneath
+    /// the one lifted stays in force. Answers the pause lifted, or null when the repository was
+    /// not paused for that cause and nothing changed.
+    /// </summary>
+    RepositoryPause? Resume(string repository, PauseCause cause, DateTimeOffset at);
 
     /// <summary>When the repository last resumed from a pause, or null when it never did: the
     /// failures in a row count only runs that ended after it.</summary>
@@ -209,8 +242,9 @@ public interface IMergeQueueNotices
     Task CloseSpotCheckAsync(string handle, string reason, CancellationToken cancellationToken = default);
 
     /// <summary>Tells the person a merge turned its target red, what was reverted, and that the
-    /// repository is paused.</summary>
-    Task PausedAsync(MergeNotice merge, string reason, CancellationToken cancellationToken = default);
+    /// repository is paused — <paramref name="held"/> being the cause of the pause now in force,
+    /// a failures pause when the red target's went beneath one.</summary>
+    Task PausedAsync(MergeNotice merge, string reason, PauseCause held, CancellationToken cancellationToken = default);
 
     /// <summary>Tells the person the repository paused because its runs failed as many times in a
     /// row as its limit, and that it stays paused until they resume it.</summary>
@@ -234,7 +268,7 @@ public sealed class NoMergeQueueNotices : IMergeQueueNotices
     public Task CloseSpotCheckAsync(string handle, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc />
-    public Task PausedAsync(MergeNotice merge, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task PausedAsync(MergeNotice merge, string reason, PauseCause held, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     /// <inheritdoc />
     public Task FailuresPausedAsync(RepositoryPause pause, CancellationToken cancellationToken = default) => Task.CompletedTask;

@@ -39,7 +39,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
         Assert.Equal("main turned red.", second.Find("jsdotnet/example")!.Reason);
         Assert.Single(second.Pauses());
 
-        second.Resume("JSdotNet/Example", at.AddHours(1));
+        Assert.NotNull(second.Resume("JSdotNet/Example", PauseCause.TargetRed, at.AddHours(1)));
 
         Assert.Null(first.Find("JSdotNet/Example"));
         Assert.Empty(first.Pauses());
@@ -65,6 +65,35 @@ public sealed class MergeQueueAdapterTests : IDisposable
 
         Assert.Equal(PauseCause.FailuresInARow, new MergeQueueStore(() => _root).Find("JSdotNet/Example")!.Cause);
         Assert.Equal(PauseCause.TargetRed, new MergeQueueStore(() => _root).Find("JSdotNet/Older")!.Cause);
+    }
+
+    /// <summary>A red target's pause never replaces a failures pause: it is kept beneath it,
+    /// across a new store, and a resume lifts a pause only when it has the cause asked for — in
+    /// the same step as that check (local ADR 0081 §7).</summary>
+    [Fact]
+    public void A_failures_pause_keeps_a_red_targets_beneath_it_and_resume_lifts_only_the_cause_asked_for()
+    {
+        var at = new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
+        var store = new MergeQueueStore(() => _root);
+        store.Pause(new RepositoryPause("JSdotNet/Example", "main", 0, "Its last 3 runs stopped blocked.", at, PauseCause.FailuresInARow));
+        store.Pause(new RepositoryPause("JSdotNet/Example", "main", 41, "main turned red.", at.AddMinutes(1)));
+
+        var reread = new MergeQueueStore(() => _root);
+        var held = reread.Find("JSdotNet/Example")!;
+        Assert.Equal(PauseCause.FailuresInARow, held.Cause);
+        Assert.Equal("main turned red.", held.Beneath!.Reason);
+
+        Assert.Null(reread.Resume("JSdotNet/Example", PauseCause.TargetRed, at.AddHours(1)));
+        Assert.Null(reread.LastResumedAt("JSdotNet/Example"));
+        Assert.Equal(PauseCause.FailuresInARow, reread.Find("JSdotNet/Example")!.Cause);
+
+        Assert.Equal(PauseCause.FailuresInARow, reread.Resume("JSdotNet/Example", PauseCause.FailuresInARow, at.AddHours(1))!.Cause);
+        Assert.Equal(PauseCause.TargetRed, store.Find("JSdotNet/Example")!.Cause);
+        Assert.Equal(at.AddHours(1), store.LastResumedAt("JSdotNet/Example"));
+
+        Assert.NotNull(store.Resume("JSdotNet/Example", PauseCause.TargetRed, at.AddHours(2)));
+        Assert.Null(store.Find("JSdotNet/Example"));
+        Assert.Null(store.Resume("JSdotNet/Unpaused", PauseCause.TargetRed, at));
     }
 
     [Fact]
@@ -93,12 +122,16 @@ public sealed class MergeQueueAdapterTests : IDisposable
         var notifications = new AnsweringNotifications();
         var notices = new MergeQueueNotices(() => notifications);
 
-        await notices.PausedAsync(new MergeNotice("JSdotNet/Example", 41, null, "main", "run-41"), "main turned red.", Cancellation);
+        var merge = new MergeNotice("JSdotNet/Example", 41, null, "main", "run-41");
+        await notices.PausedAsync(merge, "main turned red.", PauseCause.TargetRed, Cancellation);
+        await notices.PausedAsync(merge, "main turned red.", PauseCause.FailuresInARow, Cancellation);
 
-        var draft = Assert.Single(notifications.Published);
+        Assert.Equal(2, notifications.Published.Count);
+        var draft = notifications.Published[0];
         Assert.Equal(NotificationKind.Alert, draft.Kind);
         Assert.Equal(NotificationSeverity.Critical, draft.Severity);
-        Assert.Contains("paused", draft.BodyMarkdown, StringComparison.Ordinal);
+        Assert.Contains("until `main` is green again", draft.BodyMarkdown, StringComparison.Ordinal);
+        Assert.Contains("until you resume it on the Factory map", notifications.Published[1].BodyMarkdown, StringComparison.Ordinal);
     }
 
     [Fact]

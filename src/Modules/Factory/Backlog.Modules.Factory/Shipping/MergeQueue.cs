@@ -186,7 +186,10 @@ public sealed class MergeQueue(
                 merge.TargetRedAt = now;
                 merge.WatchEnded = true;
                 var reason = $"The checks on {merge.Target} turned red within {WatchFor.TotalHours.ToString(CultureInfo.InvariantCulture)} hours of merging {merge.Repository}#{merge.PullRequest}.";
+                // Landed on a failures pause, the red target's pause goes beneath it, so the
+                // person's Resume still comes first (local ADR 0081 §7).
                 store.Pause(new RepositoryPause(merge.Repository, merge.Target, merge.PullRequest, reason, now));
+                var held = store.Find(merge.Repository)?.Cause ?? PauseCause.TargetRed;
                 if (merge.RevertReason is null) await RevertAsync(merge, reason, cancellationToken).ConfigureAwait(false);
                 store.Save(merge);
 
@@ -197,7 +200,7 @@ public sealed class MergeQueue(
                 }
 
                 store.Save(merge);
-                await notices.PausedAsync(NoticeOf(merge), Told(merge, reason), cancellationToken).ConfigureAwait(false);
+                await notices.PausedAsync(NoticeOf(merge), Told(merge, reason), held, cancellationToken).ConfigureAwait(false);
                 return;
             }
 
@@ -265,8 +268,10 @@ public sealed class MergeQueue(
         if (pause.Cause != PauseCause.TargetRed) return;
         if (await acts.ReadTargetAsync(pause.Repository, pause.Target, cancellationToken).ConfigureAwait(false) != TargetChecks.Green) return;
 
-        store.Resume(pause.Repository, _clock.GetUtcNow());
-        await notices.ResumedAsync(pause, cancellationToken).ConfigureAwait(false);
+        // Lifted only while it is still a red target's: a failures pause that landed on it since
+        // keeps it beneath, and the person's Resume is what lifts that one.
+        if (store.Resume(pause.Repository, PauseCause.TargetRed, _clock.GetUtcNow()) is not { } lifted) return;
+        await notices.ResumedAsync(lifted, cancellationToken).ConfigureAwait(false);
     }
 
     private bool IsNewestOnTarget(QueuedMerge merge) =>

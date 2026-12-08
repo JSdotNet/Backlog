@@ -59,6 +59,24 @@ public sealed class FactoryPausesTests
         Assert.Empty(_notices.Resumed);
     }
 
+    /// <summary>The person's Resume lifts the failures pause only: a red target's pause kept
+    /// beneath it stays in force, shown as one the person cannot resume.</summary>
+    [Fact]
+    public async Task Resume_leaves_a_red_targets_pause_kept_beneath_the_failures_pause()
+    {
+        _pauses.Pause(new RepositoryPause(Repository, "main", 0, "Its last 3 runs stopped blocked.", _time.GetUtcNow(), PauseCause.FailuresInARow));
+        _pauses.Pause(new RepositoryPause(Repository, "main", 41, "main turned red.", _time.GetUtcNow()));
+
+        Assert.True(_factory.Find(Alias)!.ResumedByPerson);
+        Assert.True(await _factory.ResumeAsync(Alias, Cancellation));
+
+        var left = _factory.Find(Alias)!;
+        Assert.False(left.ResumedByPerson);
+        Assert.Equal("main turned red.", left.Reason);
+        Assert.False(await _factory.ResumeAsync(Alias, Cancellation));
+        Assert.Equal(PauseCause.FailuresInARow, Assert.Single(_notices.Resumed).Cause);
+    }
+
     [Fact]
     public async Task A_repository_that_runs_or_is_unknown_has_no_pause_and_nothing_to_resume()
     {

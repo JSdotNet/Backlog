@@ -133,12 +133,17 @@ internal sealed class InMemoryPauses : IRepositoryPauses
 
     public IReadOnlyList<RepositoryPause> Pauses() => [.. _pauses.Values];
 
-    public void Pause(RepositoryPause pause) => _pauses[pause.Repository] = pause;
+    public void Pause(RepositoryPause pause) => _pauses[pause.Repository] = RepositoryPause.Over(_pauses.GetValueOrDefault(pause.Repository), pause);
 
-    public void Resume(string repository, DateTimeOffset at)
+    public RepositoryPause? Resume(string repository, PauseCause cause, DateTimeOffset at)
     {
-        _pauses.Remove(repository);
+        if (_pauses.GetValueOrDefault(repository) is not { } pause || pause.Cause != cause) return null;
+
+        if (pause.Beneath is { } beneath) _pauses[repository] = beneath;
+        else _pauses.Remove(repository);
+
         _resumes[repository] = at;
+        return pause;
     }
 
     public DateTimeOffset? LastResumedAt(string repository) => _resumes.TryGetValue(repository, out var at) ? at : null;
@@ -172,7 +177,7 @@ internal sealed class FakePauseNotices : IMergeQueueNotices
 
     public Task CloseSpotCheckAsync(string handle, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-    public Task PausedAsync(MergeNotice merge, string reason, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    public Task PausedAsync(MergeNotice merge, string reason, PauseCause held, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
     public Task FailuresPausedAsync(RepositoryPause pause, CancellationToken cancellationToken = default)
     {

@@ -120,6 +120,35 @@ public sealed class FactorySequencingTests
         Assert.Null(_runs.Find("run-1"));
     }
 
+    /// <summary>The limit counts, beside the open pull requests, the repository's runs at
+    /// Factory or Dark under way that have not opened theirs yet, so parallel starts cannot all
+    /// pass it; a run that opened its pull request, finished, or stopped blocked no longer adds.</summary>
+    [Fact]
+    public async Task At_factory_runs_under_way_without_a_pull_request_count_toward_the_limit()
+    {
+        AtLevel(AutonomyLevel.Factory);
+        _workspace.StackConfig = DarkCeiling;
+        _openPullRequests.Count = 3;
+
+        await StartAsync("run-1");
+        await StartAsync("run-2");
+        var refusal = await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync("run-3"));
+        Assert.Equal("sequencer.open_pull_requests", refusal.Code);
+        Assert.Contains("2 runs under way", refusal.Message, StringComparison.Ordinal);
+
+        var opened = _runs.Find("run-1")!;
+        opened.PhaseOutcomes["phase-create-pr"] = "opened";
+        _runs.Save(opened);
+        _openPullRequests.Count = 4;
+        await Assert.ThrowsAsync<SequencerRefusal>(() => StartAsync("run-3"));
+
+        var blocked = _runs.Find("run-2")!;
+        blocked.BlockedAt = _time.GetUtcNow();
+        _runs.Save(blocked);
+
+        Assert.Equal("factory", (await StartAsync("run-3"))["level"]!.GetValue<string>());
+    }
+
     /// <summary>Below Factory the person drives every run: the count is not even read.</summary>
     [Fact]
     public async Task Below_factory_the_open_pull_requests_are_not_counted()
@@ -247,7 +276,7 @@ public sealed class FactorySequencingTests
         await BlockAsync("run-1");
         await BlockAsync("run-2");
         await BlockAsync("run-3");
-        _pauses.Resume(Repository, _time.GetUtcNow());
+        _pauses.Resume(Repository, PauseCause.FailuresInARow, _time.GetUtcNow());
         _time.Advance(TimeSpan.FromMinutes(1));
 
         await BlockAsync("run-4");
@@ -260,10 +289,11 @@ public sealed class FactorySequencingTests
         Assert.NotNull(_pauses.Find(Repository));
     }
 
-    /// <summary>A repository a red target paused keeps that pause: a failure does not replace
-    /// it with one only the person lifts.</summary>
+    /// <summary>Failures in a row on a repository a red target paused pause it for the failures
+    /// too: the red target's pause goes beneath, so the person's Resume leaves it until the target
+    /// is green.</summary>
     [Fact]
-    public async Task A_failure_keeps_a_red_targets_pause()
+    public async Task A_failure_pauses_over_a_red_targets_pause_and_keeps_it_beneath()
     {
         AtLevel(AutonomyLevel.Factory);
         _autonomy.Record = _autonomy.Record with { Limits = new AutonomyLimits(PauseAfterFailures: 1) };
@@ -273,8 +303,36 @@ public sealed class FactorySequencingTests
 
         await _sequencing.CompleteStepAsync("run-1", "update-base", SequencerSteps.Blocked, null, null, Cancellation);
 
+        var pause = _pauses.Find(Repository)!;
+        Assert.Equal(PauseCause.FailuresInARow, pause.Cause);
+        Assert.Equal(PauseCause.TargetRed, pause.Beneath!.Cause);
+        Assert.Single(_pauseNotices.FailuresPaused);
+
+        _pauses.Resume(Repository, PauseCause.FailuresInARow, _time.GetUtcNow());
+
         Assert.Equal(PauseCause.TargetRed, _pauses.Find(Repository)!.Cause);
-        Assert.Empty(_pauseNotices.FailuresPaused);
+    }
+
+    /// <summary>Runs pinned below Factory never count toward the failures in a row: the person
+    /// drove them. They neither add to the row nor break it.</summary>
+    [Fact]
+    public async Task Runs_pinned_below_factory_do_not_count_toward_the_failures_in_a_row()
+    {
+        _workspace.StackConfig = DarkCeiling;
+        AtLevel(AutonomyLevel.Assisted);
+        await BlockAsync("run-1");
+        await BlockAsync("run-2");
+        AtLevel(AutonomyLevel.Factory);
+
+        await BlockAsync("run-3");
+        await BlockAsync("run-4");
+
+        Assert.Null(_pauses.Find(Repository));
+
+        await BlockAsync("run-5");
+
+        Assert.Equal(PauseCause.FailuresInARow, _pauses.Find(Repository)!.Cause);
+        Assert.Contains("last 3 runs", _pauses.Find(Repository)!.Reason, StringComparison.Ordinal);
     }
 
     [Fact]

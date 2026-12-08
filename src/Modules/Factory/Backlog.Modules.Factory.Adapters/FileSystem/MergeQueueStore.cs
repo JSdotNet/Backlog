@@ -72,19 +72,29 @@ public sealed class MergeQueueStore : IMergeQueueStore
     public void Pause(RepositoryPause pause)
     {
         ArgumentNullException.ThrowIfNull(pause);
-        lock (_gate) Write(Paused, Key(pause.Repository), pause);
+        lock (_gate)
+        {
+            var existing = Read<RepositoryPause>(PathFor(Paused, Key(pause.Repository)));
+            Write(Paused, Key(pause.Repository), RepositoryPause.Over(existing, pause));
+        }
     }
 
     /// <inheritdoc />
-    public void Resume(string repository, DateTimeOffset at)
+    public RepositoryPause? Resume(string repository, PauseCause cause, DateTimeOffset at)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
 
         lock (_gate)
         {
-            Write(Resumed, Key(repository), new RepositoryResume(repository.Trim(), at));
             var path = PathFor(Paused, Key(repository));
-            if (File.Exists(path)) File.Delete(path);
+            var pause = Read<RepositoryPause>(path);
+            if (pause is null || pause.Cause != cause) return null;
+
+            Write(Resumed, Key(repository), new RepositoryResume(repository.Trim(), at));
+            if (pause.Beneath is { } beneath) Write(Paused, Key(repository), beneath);
+            else if (File.Exists(path)) File.Delete(path);
+
+            return pause;
         }
     }
 

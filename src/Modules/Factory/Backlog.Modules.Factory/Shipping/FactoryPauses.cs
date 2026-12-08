@@ -34,13 +34,13 @@ public sealed class FactoryPauses(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
+        // The check and the lift are one step in the store, so a red target's pause that lands
+        // between them is never lifted by the person's click.
         if (repositoryOf(repositoryAlias) is not { } repository
-            || pauses.Find(repository) is not { Cause: PauseCause.FailuresInARow } pause)
+            || pauses.Resume(repository, PauseCause.FailuresInARow, _clock.GetUtcNow()) is not { } pause)
         {
             return false;
         }
-
-        pauses.Resume(repository, _clock.GetUtcNow());
 
         try
         {

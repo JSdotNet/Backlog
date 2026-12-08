@@ -539,7 +539,7 @@ public sealed class ShipFlowTests
         await flow.TickAsync(Cancellation);
         Assert.Empty(_queue.Queued);
 
-        pauses.Resume(Repository, _time.GetUtcNow());
+        pauses.Resume(Repository, PauseCause.TargetRed, _time.GetUtcNow());
         await flow.TickAsync(Cancellation);
 
         Assert.Equal("pr-merge-ready", Assert.Single(_queue.Queued).Block);

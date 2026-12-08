@@ -158,6 +158,19 @@ public sealed class FactorySequencing(
         ArgumentException.ThrowIfNullOrWhiteSpace(runId);
         ArgumentException.ThrowIfNullOrWhiteSpace(repositoryAlias);
 
+        // The level and the open pull requests are read before the sequencer's lock: the count is
+        // a GitHub call, and a slow one must never hold every other run's call. A run already
+        // pinned reads neither.
+        var ceiling = AutonomyLevel.Assisted;
+        var level = AutonomyLevel.Assisted;
+        int? open = null;
+        if (runs.Find(runId) is null)
+        {
+            ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
+            level = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            if (level >= AutonomyLevel.Factory) open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
+        }
+
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -185,11 +198,11 @@ public sealed class FactorySequencing(
                         : $"{repository} is paused: {paused.Reason} No run starts until {paused.Target} is green again.");
             }
 
-            var ceiling = AutonomyLevels.ReadCeiling(await workspace.ReadStackConfigAsync(worktree, cancellationToken).ConfigureAwait(false));
-            var held = autonomy.Get(repositoryAlias);
-            var level = AutonomyLevels.Effective(held.Level, ceiling);
+            // A level lowered while the count was read applies; a raised one waits for the next run.
+            var now = AutonomyLevels.Effective(autonomy.Get(repositoryAlias).Level, ceiling);
+            if (now < level) level = now;
 
-            if (level >= AutonomyLevel.Factory) await RequireRoomForPullRequestAsync(repository, level, held.Limits.OpenPullRequests, cancellationToken).ConfigureAwait(false);
+            if (level >= AutonomyLevel.Factory) RequireRoomForPullRequest(repository, level, open, autonomy.Get(repositoryAlias).Limits.OpenPullRequests);
             var branches = await workspace.ReadBranchesAsync(worktree, cancellationToken).ConfigureAwait(false);
 
             var run = new SequencerRun
@@ -218,26 +231,32 @@ public sealed class FactorySequencing(
     }
 
     /// <summary>
-    /// The open pull requests limit (§7): at Factory and Dark no run starts while the repository
-    /// has as many pull requests open as its limit — a merge only lowers the count, so the limit
-    /// is held here — nor while the count cannot be read.
+    /// The open pull requests limit (§7): at Factory and Dark no run starts while the repository's
+    /// open pull requests, and its runs at Factory or Dark still under way that have not opened
+    /// theirs yet, are as many as its limit — a merge only lowers the count, so the limit is held
+    /// here — nor while the count cannot be read. Called under the sequencer's lock, so two
+    /// starts cannot both take the last place.
     /// </summary>
-    private async Task RequireRoomForPullRequestAsync(string repository, AutonomyLevel level, int limit, CancellationToken cancellationToken)
+    private void RequireRoomForPullRequest(string repository, AutonomyLevel level, int? open, int limit)
     {
-        var open = await BestEffortAsync(() => _openPullRequests.CountAsync(repository, cancellationToken)).ConfigureAwait(false);
-
-        if (open is not { } count)
+        if (open is not { } opened)
         {
             throw new SequencerRefusal(
                 "sequencer.open_pull_requests",
                 $"Backlog could not count the pull requests open on {repository}, so no run starts at {AutonomyLevels.Name(level)}: a count that could not be read counts as at the limit.");
         }
 
-        if (count >= limit)
+        var coming = runs.List().Count(run => SameRepository(run.Repository, repository)
+            && !run.Done
+            && run.BlockedAt is null
+            && EffectiveLevel(run) >= AutonomyLevel.Factory
+            && !(run.PhaseOutcomes.TryGetValue("phase-create-pr", out var created) && created == "opened"));
+
+        if (opened + coming >= limit)
         {
             throw new SequencerRefusal(
                 "sequencer.open_pull_requests",
-                $"{repository} has {count} pull requests open, at its limit of {limit}: no run starts at {AutonomyLevels.Name(level)} until one merges or closes.");
+                $"{repository} has {opened} pull requests open and {coming} runs under way that will open one, at its limit of {limit}: no run starts at {AutonomyLevels.Name(level)} until one merges or closes.");
         }
     }
 
@@ -338,20 +357,25 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// The failures in a row limit (§7): when a run at an effective Factory or Dark reports
-    /// <c>blocked</c> and the repository's runs that ended since its last resume, newest first,
-    /// end in as many blocked runs as its limit, the repository pauses until the person resumes
-    /// it. A repository already paused keeps its pause. Answers the pause it set, or null.
+    /// <c>blocked</c> and the repository's runs pinned at Factory or Dark that ended since its last
+    /// resume, newest first, end in as many blocked runs as its limit, the repository pauses
+    /// until the person resumes it. Runs pinned below Factory never count: the person drove them.
+    /// A failures pause already in force stays; a red target's goes beneath the new one. Answers
+    /// the pause it set, or null.
     /// </summary>
     private RepositoryPause? PauseOnFailures(SequencerRun run)
     {
-        if (pauses is null || EffectiveLevel(run) < AutonomyLevel.Factory || pauses.Find(run.Repository) is not null) return null;
+        // A failures pause already in force stays as it is; a red target's is kept beneath the
+        // new one, so the person's Resume still leaves it until the target is green.
+        if (pauses is null || EffectiveLevel(run) < AutonomyLevel.Factory || pauses.Find(run.Repository) is { Cause: PauseCause.FailuresInARow }) return null;
 
         var limit = autonomy.Get(run.RepositoryAlias).Limits.PauseAfterFailures;
         var since = pauses.LastResumedAt(run.Repository);
         var failures = runs.List()
-            .Where(other => string.Equals(other.Repository.Trim(), run.Repository.Trim(), StringComparison.OrdinalIgnoreCase)
+            .Where(other => SameRepository(other.Repository, run.Repository)
                 && other.EndedAt is { } ended
-                && (since is null || ended > since))
+                && (since is null || ended > since)
+                && (AutonomyLevels.Parse(other.Level) ?? AutonomyLevels.DefaultCeiling) >= AutonomyLevel.Factory)
             .OrderByDescending(other => other.EndedAt)
             .TakeWhile(other => !other.Done && other.BlockedAt is not null)
             .Count();
@@ -908,6 +932,8 @@ public sealed class FactorySequencing(
     }
 
     private static string ReviewKey(SequencerRun run) => $"{run.RunId}@{run.GateReachedAt:O}";
+
+    private static bool SameRepository(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The run's level at this gate: the pinned one, or the repository's own when the
     /// person has lowered it since — a run never gains autonomy in flight.</summary>
