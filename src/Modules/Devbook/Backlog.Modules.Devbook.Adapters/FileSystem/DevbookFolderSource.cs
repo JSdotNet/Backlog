@@ -90,18 +90,29 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
             // so open panels read the new runs.
             _evidenceFetch = new DevbookSnapshotAutoFetch(snapshots, NotifyContentChanged, time, recheckInterval);
 
+            // A feature branch's evidence ref is rationed the same way but announces
+            // nothing: its one reader waits on the first fetch and draws the answer,
+            // and a pull request list probing N branches must not reload every open
+            // Devbook panel N times.
+            _branchEvidenceFetch = new DevbookSnapshotAutoFetch(snapshots, static () => { }, time, recheckInterval);
+
             // A settings change may be the very thing a remembered failure was
             // about — a token added, a branch re-pointed — so the memory goes
             // with it and the next resolve asks again rather than waiting out
             // the interval to notice.
             _settings.Changed += _autoFetch.Forget;
             _settings.Changed += _evidenceFetch.Forget;
+            _settings.Changed += _branchEvidenceFetch.Forget;
         }
     }
 
     /// <summary>What keeps each repository's evidence ref (<see cref="DevbookEvidence"/>)
     /// present and current; present exactly when <see cref="_snapshots"/> is.</summary>
     private readonly DevbookSnapshotAutoFetch? _evidenceFetch;
+
+    /// <summary>What keeps each feature branch's evidence ref present and current,
+    /// silently; present exactly when <see cref="_snapshots"/> is.</summary>
+    private readonly DevbookSnapshotAutoFetch? _branchEvidenceFetch;
 
     /// <summary>The background fetch running for this repository's evidence ref, or
     /// null. Exposed for tests.</summary>
@@ -149,23 +160,58 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         // evidence it fetched before is served as it is, and none is none.
         if (!repository.Archived) _evidenceFetch.Ensure(repository, evidenceRef, hasSnapshot: true);
 
-        return Task.FromResult(EvidenceOnDisk(repository, evidenceRef));
+        return Task.FromResult(EvidenceOnDisk(repository, evidenceRef, repository.EvidencePrefix ?? string.Empty));
     }
 
-    private DevbookEvidence? EvidenceOnDisk(GitHubRepositoryRef repository, string evidenceRef)
+    public async Task<DevbookEvidence?> PrepareBranchEvidenceAsync(string? repositoryAlias, string evidenceRef, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(evidenceRef);
+
+        if (_snapshots is null || _branchEvidenceFetch is null) return null;
+
+        var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
+        if (alias is null || _settings.Current.Find(alias) is not { } repository) return null;
+
+        // One spelling of the ref for the comparison, the fetch and the cache alike.
+        var branchRef = evidenceRef.Trim();
+
+        // The source turned off is off for every branch; the configured ref is the
+        // default branch's evidence, never a feature branch's.
+        if (EvidenceRefOf(repository) is not { } configured
+            || string.Equals(configured, branchRef, StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (!repository.Archived)
+        {
+            // With nothing on disk the caller — a list asking off its render — waits
+            // on the one index download instead of answering none until somebody
+            // refreshes; a miss is remembered by the fetch for its interval, so the
+            // next ask waits on nothing.
+            var hasSnapshot = _snapshots.TryRead(repository, branchRef) is not null;
+            _branchEvidenceFetch.Ensure(repository, branchRef, hasSnapshot: true);
+            if (!hasSnapshot && _branchEvidenceFetch.InFlight(repository, branchRef) is { } pending)
+            {
+                await pending.WaitAsync(cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        // Read whole: the configured evidence folder is the default branch's.
+        return EvidenceOnDisk(repository, branchRef, string.Empty);
+    }
+
+    private DevbookEvidence? EvidenceOnDisk(GitHubRepositoryRef repository, string evidenceRef, string prefix)
     {
         if (_snapshots!.TryRead(repository, evidenceRef) is not { } snapshot) return null;
 
         var root = _snapshots.SnapshotPath(repository, evidenceRef);
-        var prefix = repository.EvidencePrefix ?? string.Empty;
-        if (_lastEvidence is { } cached
-            && string.Equals(cached.Root, root, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(cached.Evidence.Ref, evidenceRef, StringComparison.Ordinal)
-            && string.Equals(cached.Evidence.Prefix, prefix, StringComparison.Ordinal)
-            && string.Equals(cached.Evidence.Commit, snapshot.Sha, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(cached.Evidence.RepositoryAlias, repository.Alias, StringComparison.OrdinalIgnoreCase))
+        var key = $"{repository.Alias}\n{evidenceRef}\n{root}";
+        if (_lastEvidence.TryGetValue(key, out var cached)
+            && string.Equals(cached.Prefix, prefix, StringComparison.Ordinal)
+            && string.Equals(cached.Commit, snapshot.Sha, StringComparison.OrdinalIgnoreCase))
         {
-            return cached.Evidence;
+            return cached;
         }
 
         if (_snapshots.TryReadIndex(repository, evidenceRef) is not { } index) return null;
@@ -177,7 +223,7 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
             root,
             [.. index.Entries.Where(entry => !entry.IsDirectory && Under(entry.Path, prefix)).Select(entry => entry.Path)],
             prefix);
-        _lastEvidence = new LastEvidence(root, evidence);
+        _lastEvidence[key] = evidence;
         return evidence;
     }
 
@@ -208,12 +254,10 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         prefix.Length == 0
         || path.Replace('\\', '/').TrimStart('/').StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The last evidence index read, so every journey of a load and every
-    /// reference of a resolve parse it once.</summary>
-    private volatile LastEvidence? _lastEvidence;
-
-    /// <summary>A reference, so parallel loads swap it whole rather than tear it.</summary>
-    private sealed record LastEvidence(string Root, DevbookEvidence Evidence);
+    /// <summary>The last evidence index read per ref — the configured one and each
+    /// branch's — so every journey of a load, every reference of a resolve and every
+    /// render of a pull request list parse it once per commit.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, DevbookEvidence> _lastEvidence = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The background fetch running for this repository's branch, or
     /// null. Exposed for tests, which otherwise have nothing to await.</summary>

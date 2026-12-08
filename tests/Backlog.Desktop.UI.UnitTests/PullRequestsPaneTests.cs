@@ -2805,7 +2805,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         {
             var section = Detail(pane).QuerySelector("[data-testid='pull-request-evidence']");
             Assert.NotNull(section);
-            Assert.Equal("From evidence @abc1234 on evidence/main", section.QuerySelector("[data-testid='pull-request-evidence-source']")!.TextContent.Trim());
+            Assert.Equal("From evidence @abc1234 on evidence/feature-2", section.QuerySelector("[data-testid='pull-request-evidence-source']")!.TextContent.Trim());
             var frames = section.QuerySelectorAll("[data-testid='pull-request-evidence-frame']");
             Assert.Equal(2, frames.Length);
             Assert.Equal("data:image/png;base64,AA==", frames[0].GetAttribute("src"));
@@ -2852,7 +2852,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         {
             Probed.Add((repository, branch));
             return Task.FromResult(Knows(repository, branch)
-                ? new DeliveryBranchEvidence("evidence/main", "abc1234def", [$"branches/{branch}/abc1234/manifest.json"])
+                ? new DeliveryBranchEvidence($"evidence/{branch}", "abc1234def", ["abc1234/manifest.json"])
                 : null);
         }
 
@@ -2860,7 +2860,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         {
             lock (Read) Read.Add((repository, branch));
             return Task.FromResult(Knows(repository, branch)
-                ? new DeliveryBranchFrames("evidence/main", "abc1234def", $"branches/{branch}/abc1234/manifest.json", null,
+                ? new DeliveryBranchFrames($"evidence/{branch}", "abc1234def", "abc1234/manifest.json", null,
                 [
                     new DeliveryEvidenceFrame("capture/02-fail.png", "ordering.checkout.guest-pays", null, "failed", "data:image/png;base64,AA=="),
                     new DeliveryEvidenceFrame("capture/01-cart.png", "ordering.checkout.guest-pays", "before", "passed", "data:image/png;base64,AQ==")

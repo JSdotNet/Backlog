@@ -7,7 +7,9 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <summary>
 /// Resolves a stage's screenshots through the evidence manifest it names, on the
 /// repository's evidence ref, read through the Devbook folder source that already
-/// fetches that ref for the Devbook viewer (<see cref="IDevbookFolderSource.PrepareEvidenceAsync"/>).
+/// fetches that ref for the Devbook viewer (<see cref="IDevbookFolderSource.PrepareEvidenceAsync"/>);
+/// a branch's published runs are read from that branch's own ref,
+/// <c>evidence/&lt;branch-slug&gt;</c> (<see cref="IDevbookFolderSource.PrepareBranchEvidenceAsync"/>).
 /// <para>
 /// The manifest is devbook's: <c>items</c>, each with a <c>path</c> relative to the
 /// manifest's own folder, and optionally the <c>source</c> path the file was captured
@@ -86,13 +88,9 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
         ArgumentException.ThrowIfNullOrWhiteSpace(branch);
 
-        if (_folders is null) return null;
+        if (await PublishedAsync(repository, branch, cancellationToken).ConfigureAwait(false) is not { } published) return null;
 
-        var evidence = await _folders.PrepareEvidenceAsync(repository, cancellationToken).ConfigureAwait(false);
-        if (evidence is null) return null;
-
-        var manifests = BranchManifests(evidence, branch);
-        return manifests.Count == 0 ? null : new DeliveryBranchEvidence(evidence.Ref, evidence.Commit, manifests);
+        return new DeliveryBranchEvidence(published.Evidence.Ref, published.Evidence.Commit, published.Manifests);
     }
 
     public async Task<DeliveryBranchFrames?> BranchFramesAsync(string repository, string branch, CancellationToken cancellationToken = default)
@@ -100,12 +98,10 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
         ArgumentException.ThrowIfNullOrWhiteSpace(branch);
 
-        if (_folders is null) return null;
+        if (_folders is null || await PublishedAsync(repository, branch, cancellationToken).ConfigureAwait(false) is not { } published) return null;
 
-        var evidence = await _folders.PrepareEvidenceAsync(repository, cancellationToken).ConfigureAwait(false);
-        if (evidence is null) return null;
-
-        var files = BranchManifests(evidence, branch)
+        var (evidence, manifests) = published;
+        var files = manifests
             .Select(path => (Path: path, Full: Path.GetFullPath(Path.Combine(evidence.RootPath, path.Replace('/', Path.DirectorySeparatorChar)))))
             .Where(manifest => evidence.Relative(manifest.Full) is not null)
             .ToList();
@@ -114,7 +110,7 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
         await _folders.PrepareEvidenceFilesAsync(evidence, [.. files.Select(manifest => manifest.Full)], cancellationToken).ConfigureAwait(false);
 
         // The latest run the branch published: a manifest that names another branch —
-        // two branches can share a folder name — is not this one's.
+        // two branches can share a slug, so an evidence ref — is not this one's.
         (string Path, string Full, BranchManifest Manifest)? latest = null;
         foreach (var (path, full) in files)
         {
@@ -157,42 +153,66 @@ internal sealed class DeliveryRunEvidenceFrames : IDeliveryRunEvidence
     }
 
     /// <summary>
-    /// The manifests the evidence holds for a branch: <c>manifest.json</c> one folder
-    /// below a <c>branches/&lt;slug&gt;/</c> folder whose name is the branch's slug,
-    /// ref-relative and <c>/</c>-separated.
+    /// The branch's evidence ref and the manifests on it: the first of
+    /// <see cref="BranchEvidenceRefs"/> that holds any. Null where none does, so a
+    /// repository whose evidence source is off, or a branch that never published, has none.
     /// </summary>
-    internal static IReadOnlyList<string> BranchManifests(DevbookEvidence evidence, string branch) =>
+    private async Task<(DevbookEvidence Evidence, IReadOnlyList<string> Manifests)?> PublishedAsync(string repository, string branch, CancellationToken cancellationToken)
+    {
+        if (_folders is null) return null;
+
+        foreach (var evidenceRef in BranchEvidenceRefs(branch))
+        {
+            var evidence = await _folders.PrepareBranchEvidenceAsync(repository, evidenceRef, cancellationToken).ConfigureAwait(false);
+            if (evidence is null) continue;
+
+            var manifests = BranchManifests(evidence);
+            if (manifests.Count > 0) return (evidence, manifests);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// The manifests a branch's evidence ref holds: <c>&lt;short-sha&gt;/manifest.json</c>
+    /// at its root, one per published run, ref-relative and <c>/</c>-separated.
+    /// </summary>
+    internal static IReadOnlyList<string> BranchManifests(DevbookEvidence evidence) =>
     [
         .. evidence.Files
             .Select(Normalize)
-            .Where(path =>
-            {
-                var segments = path.Split('/');
-                var at = segments.Length - 4;
-                return at >= 0
-                    && string.Equals(segments[^1], DeliveryEvidenceManifestRef.FileName, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(segments[at], BranchesFolder, StringComparison.OrdinalIgnoreCase)
-                    && IsBranchFolder(segments[at + 1], branch);
-            })
+            .Where(path => path.Split('/') is [{ Length: > 0 }, var file]
+                && string.Equals(file, DeliveryEvidenceManifestRef.FileName, StringComparison.OrdinalIgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase)
     ];
 
     /// <summary>
-    /// Whether a <c>branches/</c> folder is the branch's. Devbook names no one slug, so
-    /// both spellings a publish recipe writes are read: the branch with its slashes as
-    /// dashes, and the branch lower-cased with every run of other characters a dash.
+    /// The refs a branch's evidence may be published to, <c>evidence/&lt;slug&gt;</c>. The
+    /// slug <c>publish-evidence</c> and <c>evidence.yml</c> write comes first: the branch
+    /// lower-cased, every run of characters other than <c>a-z0-9</c> one dash. A recipe
+    /// that only turned the slashes into dashes is read second, where that differs other
+    /// than in case: a ref's snapshot, its fetch memory and its folder on a Windows disk
+    /// are all keyed without case, so two refs that differ only in case cannot be read
+    /// apart here, and the canonical one is the one devbook writes.
     /// </summary>
-    internal static bool IsBranchFolder(string folder, string branch)
+    internal static IReadOnlyList<string> BranchEvidenceRefs(string branch)
     {
+        ArgumentNullException.ThrowIfNull(branch);
+
         var trimmed = branch.Trim();
-        return string.Equals(folder, trimmed.Replace('/', '-'), StringComparison.OrdinalIgnoreCase)
-            || string.Equals(folder, Slug(trimmed), StringComparison.OrdinalIgnoreCase);
+        var canonical = System.Text.RegularExpressions.Regex.Replace(trimmed.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+        var dashed = trimmed.Replace('/', '-').Trim('-');
+
+        return
+        [
+            .. new[] { canonical, dashed }
+                .Where(slug => slug.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(slug => $"{EvidenceRefPrefix}{slug}")
+        ];
     }
 
-    private const string BranchesFolder = "branches";
-
-    private static string Slug(string branch) =>
-        System.Text.RegularExpressions.Regex.Replace(branch.ToLowerInvariant(), "[^a-z0-9]+", "-").Trim('-');
+    private const string EvidenceRefPrefix = "evidence/";
 
     private static async Task<string?> ReadTextAsync(string file, CancellationToken cancellationToken)
     {

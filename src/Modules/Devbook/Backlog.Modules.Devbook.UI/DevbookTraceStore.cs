@@ -25,7 +25,6 @@ public sealed class DevbookTraceStore
 
     private readonly IDevbookFolderSource _source;
     private readonly TimeProvider _time;
-    private const string BranchesFolder = "branches";
 
     private static readonly string[] DefaultBranches = ["main", "master"];
 
@@ -121,12 +120,11 @@ public sealed class DevbookTraceStore
         var evidence = await _source.PrepareEvidenceAsync(repositoryAlias, cancellationToken).ConfigureAwait(false);
         if (evidence is null) return null;
 
-        // A run published for another branch is that branch's proof, never the default
-        // branch's: devbook's layout keeps those under `branches/`.
+        // The configured ref is the default branch's: a feature branch publishes to its
+        // own `evidence/<branch-slug>` ref, which this store never reads.
         var files = evidence.Files
             .Select(file => file.Replace('\\', '/').Trim('/'))
             .Where(file => string.Equals(Path.GetFileName(file), DevbookTraceTable.FileName, StringComparison.OrdinalIgnoreCase))
-            .Where(file => !file.Split('/').Contains(BranchesFolder, StringComparer.OrdinalIgnoreCase))
             .Select(file => Path.GetFullPath(Path.Combine(evidence.RootPath, file.Replace('/', Path.DirectorySeparatorChar))))
             .Where(full => evidence.Relative(full) is not null)
             .Distinct(StringComparer.OrdinalIgnoreCase)

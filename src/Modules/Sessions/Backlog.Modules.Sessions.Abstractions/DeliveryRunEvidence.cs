@@ -24,11 +24,13 @@ public interface IDeliveryRunEvidence
     Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The manifests published for a branch — devbook's layout keeps a branch's runs
-    /// under <c>branches/&lt;branch-slug&gt;/&lt;short-sha&gt;/manifest.json</c> on the
-    /// evidence ref — read from the ref's index alone, nothing downloaded; null where the
-    /// repository has no evidence ref or the ref holds no manifest for the branch. What a
-    /// pull request row asks before it shows its evidence chip.
+    /// The manifests published for a branch — devbook's layout gives a feature branch its
+    /// own orphan ref, <c>evidence/&lt;branch-slug&gt;</c>, one
+    /// <c>&lt;short-sha&gt;/manifest.json</c> per run at its root — read from that ref's
+    /// index alone, nothing downloaded; null where the repository's evidence source is
+    /// off, the branch has no such ref, or the ref holds no manifest. The repository's
+    /// configured evidence ref and folder are the default branch's and never read here.
+    /// What a pull request row asks before it shows its evidence chip.
     /// </summary>
     /// <param name="repository">The repository, as <c>owner/name</c> or its alias.</param>
     /// <param name="branch">The branch as git names it, <c>claude/guest-checkout</c>.</param>
@@ -45,8 +47,8 @@ public interface IDeliveryRunEvidence
         Task.FromResult<DeliveryBranchFrames?>(null);
 }
 
-/// <summary>A branch's published manifests, as the evidence ref's index lists them.</summary>
-/// <param name="Ref">The evidence ref.</param>
+/// <summary>A branch's published manifests, as its evidence ref's index lists them.</summary>
+/// <param name="Ref">The branch's evidence ref, <c>evidence/&lt;branch-slug&gt;</c>.</param>
 /// <param name="Commit">The evidence commit the index describes.</param>
 /// <param name="Manifests">Each manifest's path on the ref, one per published run.</param>
 public sealed record DeliveryBranchEvidence(string Ref, string Commit, IReadOnlyList<string> Manifests)

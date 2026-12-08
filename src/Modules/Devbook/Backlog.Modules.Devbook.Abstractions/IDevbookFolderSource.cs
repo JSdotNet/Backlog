@@ -134,6 +134,25 @@ public interface IDevbookFolderSource
         Task.FromResult<DevbookEvidence?>(null);
 
     /// <summary>
+    /// A feature branch's evidence ref — devbook's <c>evidence/&lt;branch-slug&gt;</c>, one
+    /// <c>&lt;short-sha&gt;/</c> folder per published run — with its index current, or null
+    /// when the ref does not exist, the repository's evidence source is off, the repository
+    /// is not configured, or <paramref name="evidenceRef"/> is the repository's own evidence
+    /// ref, which is the default branch's.
+    /// <para>
+    /// Read whole: the evidence ref and folder a repository configures are the default
+    /// branch's alone. Fetched and rationed per ref like <see cref="PrepareEvidenceAsync"/>,
+    /// a missing ref remembered for the recheck interval, so a list that asks for every
+    /// row's branch costs GitHub one request per branch per interval. The first ask of a
+    /// ref with nothing on disk waits on that one index download — the caller asks off its
+    /// render — and every later ask answers from disk. A default rather than abstract, for
+    /// the reason <see cref="PrepareEvidenceAsync"/> gives.
+    /// </para>
+    /// </summary>
+    Task<DevbookEvidence?> PrepareBranchEvidenceAsync(string? repositoryAlias, string evidenceRef, CancellationToken cancellationToken = default) =>
+        Task.FromResult<DevbookEvidence?>(null);
+
+    /// <summary>
     /// Puts the named files of an evidence source on disk at its commit's version —
     /// a run's <c>run.json</c> before it is read, a screenshot before it is drawn.
     /// Full paths outside the evidence are ignored; a failure leaves what was on disk.
