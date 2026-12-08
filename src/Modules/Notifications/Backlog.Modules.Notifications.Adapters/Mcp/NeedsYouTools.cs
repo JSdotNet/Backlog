@@ -34,8 +34,8 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null)
 
     [McpServerTool(Name = ListNeedsYou, Title = "List the questions waiting on the person", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description(
-        "Every open question waiting on the person in the Backlog app, newest first: its id, title, summary, the "
-        + "context that asked it, what it is about, when it was asked, and how it may be answered - its choices "
+        "Every open question waiting on the person in the Backlog app, newest first: its id, title, summary, "
+        + "its Markdown body (the evidence the asker gave), severity, where it came from, the context that asked it, what it is about, when it was asked, and how it may be answered - its choices "
         + "with their ids and labels, whether several may be picked, and whether it takes text or a note. "
         + "Answer one with answer_question. Read-only.")]
     public async Task<NeedsYouListPayload> ListNeedsYouAsync(CancellationToken cancellationToken = default)
@@ -87,6 +87,10 @@ public sealed record NeedsYouListPayload(IReadOnlyList<NeedsYouPayload> Question
 /// <param name="Id">The id <c>answer_question</c> takes.</param>
 /// <param name="Title">Its one-line title.</param>
 /// <param name="Summary">Its summary.</param>
+/// <param name="BodyMarkdown">Its Markdown body: the evidence the asker gave, or empty. Sent whatever
+/// <c>IsPrivate</c> says, as the summary already is: both callers act for the owner on this desktop.</param>
+/// <param name="Severity">Info, warning or critical, in lower case.</param>
+/// <param name="Origin">Where it came from, in words a person reads, or null.</param>
 /// <param name="SourceContext">The context that asked it.</param>
 /// <param name="Subject">What it is about, or null.</param>
 /// <param name="CreatedAt">When it was asked.</param>
@@ -95,6 +99,9 @@ public sealed record NeedsYouPayload(
     Guid Id,
     string Title,
     string Summary,
+    string BodyMarkdown,
+    string Severity,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NeedsYouOriginPayload? Origin,
     string SourceContext,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NeedsYouSubjectPayload? Subject,
     DateTimeOffset CreatedAt,
@@ -105,11 +112,21 @@ public sealed record NeedsYouPayload(
             view.Id,
             view.Title,
             view.Summary,
+            view.BodyMarkdown,
+            view.Severity.ToString().ToLowerInvariant(),
+            view.Origin is { } origin ? new NeedsYouOriginPayload(origin.System, origin.Place) : null,
             view.Source.Context,
             view.Subject is { } subject ? new NeedsYouSubjectPayload(subject.Context, subject.Type, subject.Id) : null,
             view.CreatedAt,
             view.AnswerSpec is { } spec ? NeedsYouAnswerSpecPayload.From(spec) : null);
 }
+
+/// <summary>Where a question came from, as the phone's card shows it.</summary>
+/// <param name="System">The system that asked — "Claude Code", "Backlog".</param>
+/// <param name="Place">Where in it — a repository, a session — or null.</param>
+public sealed record NeedsYouOriginPayload(
+    string System,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Place);
 
 /// <summary>What a question is about.</summary>
 /// <param name="Context">The context that owns the subject.</param>
