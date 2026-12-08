@@ -641,8 +641,9 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
     /// has always sorted them.
     ///
     /// <para>A directory the convention has no entry for keeps that sort alone —
-    /// which is <c>arc42</c>, whose numbered chapters sequence themselves and whose
-    /// two record folders belong at 09.5 and 11.5, and anything below a bounded
+    /// which is <c>arc42</c>, whose numbered chapters sequence themselves, whose
+    /// <c>building-blocks</c> folder belongs at 05.5 and whose two record folders
+    /// belong at 09.5 and 11.5, and anything below a bounded
     /// context. That is rung five of ADR 0004's ladder: no convention has to read
     /// exactly as it did before there was one. A <c>_reading-order.json</c> is
     /// never read (local ADR 0016).</para>
@@ -766,8 +767,11 @@ public sealed partial class DevbookMenu(IDevbookFolderSource source)
                 return "00-" + DocumentDevbookFolder.Ai.RootDocument;
             }
 
+            // arc42's unnumbered folders each carry the detail behind one numbered
+            // chapter, so each reads straight after that chapter.
             if (string.Equals(areaKey, "arc42", StringComparison.OrdinalIgnoreCase))
             {
+                if (string.Equals(node.Path, "building-blocks", StringComparison.OrdinalIgnoreCase)) return "05.5-building-blocks";
                 if (string.Equals(node.Path, "adr", StringComparison.OrdinalIgnoreCase)) return "09.5-adr";
                 if (string.Equals(node.Path, "tdr", StringComparison.OrdinalIgnoreCase)) return "11.5-tdr";
             }

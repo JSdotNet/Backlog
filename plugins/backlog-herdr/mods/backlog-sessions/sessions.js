@@ -6,6 +6,8 @@
 // A mod reaches no sibling's files once installed, so what this shares with backlog-projects
 // (repositoryOf, cloneFolderOf, newTranscriptId) and backlog-shaping (its prefix rule) is copied.
 
+import { folderName } from "./attachments.js";
+
 // The labels the menu column reads: a long-running agent (backlog-agents, and a repository's
 // project manager in backlog-projects) and a Claude conversation.
 export const AGENT_LABEL = "backlog.agent";
@@ -206,11 +208,21 @@ const pick = (value, list, what) => {
   return value;
 };
 
+// An added folder as `--add-dir` takes it: slashed like the start folder, and absolute — a drive
+// (`D:/…`), a UNC share (`//server/…`) or a POSIX root — since the launcher starts Claude in a
+// different folder a relative path would read against. Throws on anything else.
+function addedFolder(p) {
+  const at = typeof p === "string" ? slashed(p) : "";
+  if (!/^(?:[A-Za-z]:\/|\/)/.test(at)) throw new Error(`An added folder must be an absolute path: ${p}`);
+  return at;
+}
+
 // The tab.new arguments a New session runs: a tab in the folder, focused, running Claude through
 // the start-claude.ps1 launcher on a conversation named up front, so a reboot resumes it, with
-// `--permission-mode` and, when set, `--model` and `--effort`. A name or a first message only when
-// given. Throws on a value Claude would not take, rather than passing it on.
-export function startArguments({ folder, name, permissionMode, model, effort, task, launcher, transcriptId, shell = "pwsh" }) {
+// `--permission-mode` and, when set, `--model`, `--effort` and one `--add-dir` per added folder. A
+// name or a first message only when given. Throws on a value Claude would not take, rather than
+// passing it on.
+export function startArguments({ folder, name, permissionMode, model, effort, task, launcher, transcriptId, addDirs, shell = "pwsh" }) {
   const at = slashed(folder);
   if (!at) throw new Error("Choose a folder to start in.");
   if (!launcher) throw new Error("No launcher is known to start Claude with.");
@@ -222,6 +234,7 @@ export function startArguments({ folder, name, permissionMode, model, effort, ta
   const argv = [shell, "-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launcher, "--session-id", transcriptId, "--permission-mode", mode];
   if (m) argv.push("--model", m);
   if (e) argv.push("--effort", e);
+  for (const dir of addDirs ?? []) argv.push("--add-dir", addedFolder(dir));
   const title = String(name ?? "").trim();
   const first = String(task ?? "").trim();
   return { ...(title ? { name: title } : {}), folder: at, argv, ...(first ? { task: first } : {}), focus: true };
@@ -240,6 +253,20 @@ export function addPendingStart(value, start) {
   };
   const list = (Array.isArray(value) ? value : []).filter((s) => s && typeof s === "object" && s.transcriptId && s.transcriptId !== entry.transcriptId);
   return [...list, entry];
+}
+
+// The folder names under %TEMP%\backlog-herdr still in use (./attachments.js): every tab's (the
+// chat saves a pasted image under its tab), every conversation a terminal is labelled with, every
+// start not yet claimed, and the one New session is drafting (a start saves under its conversation
+// id, as the tab does not exist yet). A folder named by none of them belongs to a closed tab.
+export function attachmentFolders({ spaces = [], terminals = [], pending = [], drafting = null } = {}) {
+  const ids = [];
+  for (const s of Array.isArray(spaces) ? spaces : []) for (const t of Array.isArray(s?.tabs) ? s.tabs : []) ids.push(t?.id);
+  for (const t of Array.isArray(terminals) ? terminals : []) ids.push(labelsOf(t)[SESSION_LABEL]);
+  for (const p of Array.isArray(pending) ? pending : []) ids.push(p?.transcriptId);
+  ids.push(drafting);
+  const safe = (id) => { try { return folderName(id); } catch { return null; } };
+  return new Set(ids.filter((id) => typeof id === "string" && id).map(safe).filter(Boolean));
 }
 
 // A random version-4 UUID, the shape Claude's --session-id takes.
@@ -358,4 +385,13 @@ export const effortLabel = (effort) => (effort === "xhigh" ? "Extra high" : capi
 export function modelLabel(model, effort) {
   const m = !model || model === DEFAULT ? "Default model" : capital(model);
   return !effort || effort === DEFAULT ? m : `${m} · ${effortLabel(effort)}`;
+}
+
+// Leaves a space after an insert into the box (composer.js insertAt's { text, caret }), so the next
+// word typed does not run into a file reference or a skill's name: the caret steps over a space
+// that follows, and otherwise one is put in — before a line break too, so the caret stays on the
+// insert's line.
+export function spaceAfter({ text, caret }) {
+  if (text[caret] === " ") return { text, caret: caret + 1 };
+  return { text: `${text.slice(0, caret)} ${text.slice(caret)}`, caret: caret + 1 };
 }

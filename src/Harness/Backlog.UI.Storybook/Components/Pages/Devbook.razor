@@ -342,7 +342,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
         version: "10.0"
         depends-on: [".devbook/tech/shared.md#net-runtime", ".devbook/tech/shared.md#c-language"]
         related: [".devbook/arc42/04-solution-strategy.md#thin-cloud-rich-desktop"]
-        implements: [.devbook/domain/work/features.md#owning-a-stored-plan]
+        implements: [.devbook/domain/work/features.plan.md#owning-a-stored-plan]
         feature-flag: [inbox-pane, inbox-filters]
         aliases: [TaskItem, backlog_entry_id, backlog_item_id]
         alternatives: ["Azure Functions", "Controller-based ASP.NET Core"]
@@ -377,7 +377,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
     /// relations.</summary>
     private const string RoadmapBlock = """
         status: ready
-        implements: [.devbook/domain/work/features.md#owning-a-stored-plan]
+        implements: [.devbook/domain/work/features.plan.md#owning-a-stored-plan]
         related: [.devbook/domain/repositories/features.md#environment-quick-access]
         """;
 
@@ -446,7 +446,7 @@ The blocks here are written by hand; on the pane the chapter parser makes them. 
             + "technology chapter uses it to point at the shared runtime it sits on."),
 
         new("implements", "references", ".backlog",
-            "implements: [.devbook/domain/work/features.md#owning-a-stored-plan]",
+            "implements: [.devbook/domain/work/features.plan.md#owning-a-stored-plan]",
             "What a backlog item delivers, addressed into .domain. This is the field that ties a work "
             + "item to the feature it exists for."),
 

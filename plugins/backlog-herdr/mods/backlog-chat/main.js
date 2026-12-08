@@ -12,10 +12,10 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, TextView, TextareaState, Textarea, InputState, Input, Popover,
   SliderState, Slider, SliderTrack, SliderIndicator, SliderThumb } from "gpui-base";
-import { readFile, readdir, exists, writeFile } from "fs/promises";
+import { readFile, readdir, exists, writeFile, unlink } from "fs/promises";
 import os from "os";
 import { Buffer } from "buffer";
-import { agents, terminals, panes, focused, props, layout, hc, exec, home, run, theme, settings, watchFolder, shared, setShared, openOverlay, appHome, readTextFile, writeTextFile, fonts, checking, window as app } from "herdr";
+import { agents, terminals, panes, focused, props, layout, hc, exec, home, run, theme, settings, watchFolder, shared, setShared, openOverlay, appHome, readTextFile, writeTextFile, fonts, checking, pickFiles, pickFolder, window as app } from "herdr";
 // Backlog's look (../../theme): herdr's own `fonts()` keeps its name, so the theme's families come in as backlogFonts.
 import { design, fonts as backlogFonts, message as messageStyle, palette } from "./backlog-theme.js";
 import COMMANDS from "./commands.js";
@@ -24,6 +24,9 @@ import { BacklogClient } from "./backlog.js";
 import { SHARED as NEEDS_YOU, answerArgs, without } from "./needs-you.js";
 import { SELECTED, followed, titleParts, subtitle, sessionTitle, questionsFor, bellSaysNone } from "./session.js";
 import { cleanScreen, promptGone } from "./screen.js";
+import { slashAt, sameSlash, parseSkillListing, matchSlash, plusMenu, pluginRows, pluginSkills, insertAt, fileRef } from "./composer.js";
+import { discoverSkills } from "./skills.js";
+import { attachmentsFrom, clipboardResult, clipboardScript, composeMessage, containerTarget, dockerCopyArgs, withAttachments, withoutAttachment } from "./attachments.js";
 
 // Backlog's open questions are read at most this often while the chat shows; after a failure (the
 // app closed, the grant revoked) it backs off. Titles change rarely.
@@ -284,6 +287,15 @@ const OPENS = new Set(["add-dir", "agents", "artifacts", "color", "config", "con
   "hooks", "ide", "keybindings", "list-agents", "login", "logout", "mcp", "memory", "mobile", "model", "output-style",
   "permissions", "plugin", "powerup", "radio", "rate-limit-options", "release-notes", "remote-control", "resume",
   "rewind", "skills", "status", "statusline", "tasks", "theme", "tui", "usage", "workflows"]);
+// The / menu shows this many rows at a time; ↑ ↓ scroll the window over the whole match list.
+const MENU_ROWS = 8;
+// skills.js's file system: this machine's, a missing file null and a missing folder empty.
+const DISK = {
+  readText: (path) => readFile(path, "utf8").catch(() => null),
+  readdir: (path) => readdir(path).catch(() => []),
+};
+// A folder's skills found on disk are read again after this long (the "+" menu reads them on open).
+const DISK_MS = 60_000;
 
 // The header's model / effort bar (see pick), as Claude's /model list names them; the alias is
 // how settings.json's "model" names the default. Read off Claude 2.1.318, 2026-11-05. The
@@ -334,20 +346,6 @@ function caretAfter(was, now) {
   return now.length - b;
 }
 
-// The "/word" the caret is in, if the "/" starts the box or follows a space or line break:
-// { text, start (the "/"), end, q (what's after the "/") }, else null.
-function slashAt(text, caret) {
-  let start = caret;
-  while (start > 0 && /[\w:-]/.test(text[start - 1])) start--;
-  if (text[start - 1] !== "/") return null;
-  start--;
-  if (start > 0 && !/\s/.test(text[start - 1])) return null;
-  let end = caret;
-  while (end < text.length && /[\w:-]/.test(text[end])) end++;
-  return { text, start, end, q: text.slice(start + 1, end) };
-}
-
-const sameSlash = (a, b) => Boolean(a && b) && a.start === b.start && a.q === b.q;
 // The tool that starts a sub-agent ("Task" in older Claude Codes). Its rows are cards that open
 // the sub-agent's own conversation, read from <session>/subagents/agent-<id>.jsonl.
 const AGENT_TOOLS = new Set(["Agent", "Task"]);
@@ -816,13 +814,17 @@ export default class ClaudeChat extends View {
     this.open = new Set();
     // Earlier turns whose work was clicked open, as "<address>:<index of its first item>".
     this.unfolded = new Set();
-    // Images pasted for a dev container's Claude: their paths in the container, by agent address,
-    // sent with the next message (see pasteIntoContainer).
-    this.pasted = new Map();
+    // The files the next message attaches, by agent address (./attachments.js): dropped on the chat,
+    // copied in Explorer and pasted, or a clipboard image saved as a PNG (see pasteOther).
+    this.attached = new Map();
     this.box = TextareaState.new({ placeholder: "Message Claude…  (Enter sends, Shift+Enter: new line)" });
     this.box.set_auto_grow(1, 8);
     this.keyboard = cx.focus_handle();
-    this.typed = ""; this.menuAt = 0; this.menuOff = false;
+    this.typed = ""; this.menuAt = 0; this.menuTop = 0; this.menuOff = false;
+    // The skills on disk for each folder a session runs in: { at, plugins, skills } (see readDisk).
+    this.disk = new Map();
+    // The "+" menu: null (closed), "root", "plugins" or { plugin: name } (that plugin's skills).
+    this.plus = null;
     // The "/word" being typed, anywhere in the box (see slashAt), or null.
     this.slash = null;
     // The right-click menu over the log: { x, y (in the log), text (the message under the pointer),
@@ -839,7 +841,7 @@ export default class ClaudeChat extends View {
       // for submit to use; complete() drops the newline.
       if (had && this.typed === was.slice(0, had.end) + "\n" + was.slice(had.end)) return;
       this.slash = slashAt(this.typed, caretAfter(was, this.typed));
-      if (!sameSlash(had, this.slash)) { this.menuAt = 0; this.menuOff = false; }
+      if (!sameSlash(had, this.slash)) { this.menuAt = 0; this.menuTop = 0; this.menuOff = false; }
       if (had || this.slash) cx.notify();
     });
     // Enter has already put its newline in; Shift+Enter keeps it. With the / menu open,
@@ -852,7 +854,7 @@ export default class ClaudeChat extends View {
       if (pick) this.box.set_value(`/${pick[0]}${this.slash.text.slice(this.slash.end)}`);
       this.send(cx);
     });
-    this.box.on("paste_other", (_e, cx) => this.pasteImage(cx));
+    this.box.on("paste_other", (_e, cx) => this.pasteOther(cx));
     // The / menu's keys. The box binds ↑ ↓ Tab Esc ← → Home End itself (input::MoveUp,
     // IndentInline, …): those actions run before any key handler around it and stop the key,
     // so an on_key_down on the composer never saw them. Bindings of our own under a deeper
@@ -909,6 +911,8 @@ export default class ClaudeChat extends View {
     this.items = kept.items ?? []; this.tools = kept.tools ?? new Map(); this.skills = kept.skills ?? new Map();
     // subs: each sub-agent by the id of the tool call that started it; trail: the ones opened.
     this.subs = kept.subs ?? new Map(); this.trail = [];
+    // The "+" menu is the shown session's: another session closes it.
+    this.plus = null;
     this.looked = kept.looked ?? 0; this.stale = Boolean(kept.file); this.lastReply = kept.lastReply ?? null;
     // The model as the transcript last named it (a reply's, or /model's output), and the effort
     // /effort last set: { level, model } (the model it was set on).
@@ -1457,6 +1461,8 @@ export default class ClaudeChat extends View {
       cx.spawn(async () => { try { await this.warm(); await this.scanOthers(); this.publish(); } finally { this.warming = false; } });
     }
     this.shareFill();
+    // The skills on disk for the shown session's folder, for the / and "+" menus.
+    this.readDisk(cx);
     // Claude's own settings, for the effort a session starts on (see effortNow), every 30 s.
     if (Date.now() - (this.claudeSettingsAt ?? 0) > 30000) {
       this.claudeSettingsAt = Date.now();
@@ -1778,22 +1784,76 @@ export default class ClaudeChat extends View {
     into.items.push({ kind: "user", text, before });
   }
 
-  // The session's skills ("- name: what it does" lines), for the / menu.
+  // The session's skills, for the / menu: its skill_listing's "- name: what it does" lines and
+  // the "- name" lines that came without a description (most plugin skills), names as listed.
   learnSkills(content) {
-    for (const line of String(content ?? "").split("\n")) {
-      const m = /^- ([\w:-]+): (.*)/.exec(line);
-      if (m) this.skills.set(m[1], m[2]);
-    }
+    for (const [name, about] of parseSkillListing(content)) this.skills.set(name, about);
   }
 
-  // The / menu: Claude's commands and this session's skills matching what's typed after "/",
-  // names that start with it first.
+  // The skills on disk for the shown session's folder, read off the UI thread and kept per
+  // folder for DISK_MS; `fresh` reads again now (the "+" menu opening). Not in a dev container,
+  // whose Claude sees its own folders, and not while herdr-app check loads the mod.
+  readDisk(cx, fresh = false) {
+    const folder = this.session?.cwd;
+    if (checking() || this.where?.container || !folder) return;
+    const kept = this.disk.get(folder);
+    if (kept?.busy || (!fresh && kept && Date.now() - kept.at < DISK_MS)) return;
+    this.disk.set(folder, { ...(kept ?? { plugins: [], skills: [] }), at: Date.now(), busy: true });
+    cx.spawn(async (cx) => {
+      let found = null;
+      try { found = await discoverSkills({ home: home(), folder, fs: DISK }); } catch {}
+      const now = this.disk.get(folder);
+      this.disk.set(folder, { ...(found ?? { plugins: now?.plugins ?? [], skills: now?.skills ?? [] }), at: Date.now(), busy: false });
+      cx.notify();
+    });
+  }
+
+  // The shown session's skills on disk, { plugins, skills }; empty in a dev container.
+  diskNow() {
+    const kept = !this.where?.container && this.session?.cwd ? this.disk.get(this.session.cwd) : null;
+    return { plugins: kept?.plugins ?? [], skills: kept?.skills ?? [] };
+  }
+
+  // The plugins the "+" menu drills into: those on disk, else the listing's namespaced skills
+  // grouped by plugin (a dev container's Claude, read only through its transcript).
+  plusPlugins() {
+    const { plugins } = this.diskNow();
+    if (plugins.length) return plugins;
+    const grouped = new Map();
+    for (const [name, description] of this.skills) {
+      const plugin = name.slice(0, Math.max(0, name.indexOf(":")));
+      if (!plugin) continue;
+      if (!grouped.has(plugin)) grouped.set(plugin, []);
+      grouped.get(plugin).push({ name, description });
+    }
+    return [...grouped].map(([name, skills]) => ({ name, skills }));
+  }
+
+  // The / menu: Claude's commands and this session's skills matching what's typed after "/"
+  // (matchSlash ranks them). The listing's names win; the skills on disk give a listed skill
+  // with no description its own, and stand in for the listing until the transcript has one.
   matches() {
     if (!this.slash || this.menuOff) return [];
-    const q = this.slash.q.toLowerCase();
-    const known = new Set(COMMANDS.map(([name]) => name));
-    const all = [...COMMANDS, ...[...this.skills].filter(([name]) => !known.has(name))];
-    return [...all.filter(([n]) => n.startsWith(q)), ...all.filter(([n]) => !n.startsWith(q) && n.includes(q))].slice(0, 8);
+    const { plugins, skills } = this.diskNow();
+    const disk = [...skills, ...plugins.flatMap((p) => p.skills)].map((s) => [s.name, s.description ?? ""]);
+    const about = new Map(disk);
+    const listed = this.skills.size
+      ? [...this.skills].map(([name, text]) => [name, text || about.get(name) || ""])
+      : disk;
+    const list = matchSlash(this.slash.q, [...COMMANDS, ...listed]);
+    // The list can shrink under the highlight while the menu is open (the listing replacing
+    // the disk set, a fresh disk read, a session switch): keep the row Tab and Enter act on real.
+    if (this.menuAt >= list.length) { this.menuAt = Math.max(0, list.length - 1); this.menuTop = Math.min(this.menuTop, this.menuAt); }
+    return list;
+  }
+
+  // The window of MENU_ROWS rows over `length` matches that keeps the highlighted one in view.
+  menuWindow(length) {
+    const last = Math.max(0, length - MENU_ROWS);
+    if (this.menuAt < this.menuTop) this.menuTop = this.menuAt;
+    else if (this.menuAt >= this.menuTop + MENU_ROWS) this.menuTop = this.menuAt - MENU_ROWS + 1;
+    this.menuTop = Math.max(0, Math.min(this.menuTop, last));
+    return this.menuTop;
   }
 
   // Puts the picked name in place of the "/word" being typed (Enter's newline dropped), with
@@ -1844,19 +1904,22 @@ export default class ClaudeChat extends View {
 
   send(cx) {
     const text = this.box.value().trim();
-    if (!this.address || (!text && !this.imageCount(this.address))) return;
+    if (!this.address || (!text && !this.imageCount(this.address) && !this.attachedTo(this.address).length)) return;
     const address = this.address;
+    // A file still on its way into the container would miss the message.
+    if (this.copying) return this.note("Still copying an attachment into the container…", cx);
     this.box.set_value("");
     this.typed = "";
     this.slash = null;
     // While Claude asks, what's typed is the "Type something" answer.
     if (text && ask.typeAnswer(this, text, cx)) { cx.timer.after(600, (cx) => this.tick(cx)); return cx.notify(); }
     this.images = 0;
-    // A dev container's pasted images go as their paths in the container, after the text.
-    const files = this.where?.container ? (this.pasted.get(address) ?? []) : [];
-    this.pasted.delete(address);
-    const message = [text, ...files.map((f) => `[Image: ${f}]`)].filter(Boolean).join("\n");
-    // Pasted images are already in Claude's prompt: Enter alone sends them.
+    // The attachments go as a line each after the text: `[Image: <path>]` or `[File: <path>]`, in a
+    // dev container the path of its copy there. Queued while Claude works, they stay with the text.
+    const files = this.attachedTo(address);
+    this.attached.delete(address);
+    const message = composeMessage(text, files);
+    // Images pasted with the paste key (off Windows) are already in Claude's prompt: Enter alone sends them.
     // Done too: Herdr keeps an agent "done" while the Chat is in front, and a box left open after
     // a turn (the "Teach auto mode" offer, 2026-11-10) took the message and its Enter.
     const idle = !["working", "blocked"].includes(this.target()?.status);
@@ -1866,6 +1929,8 @@ export default class ClaudeChat extends View {
     cx.spawn(async (cx) => {
       if (idle && !(await this.leaveMenu(address, cx))) {
         if (this.address === address && !this.box.value()) { this.box.set_value(text); this.typed = text; }
+        // Back in front of any attached meanwhile, each path once.
+        if (files.length) this.attached.set(address, withAttachments(files, this.attachedTo(address), { windows: /^win/.test(os.platform()) }));
         return this.note("Claude's terminal has a box open that Esc didn't close: answer it there first.", cx);
       }
       await hc(message ? ["send", address, message] : ["keys", address, "enter"]);
@@ -1879,76 +1944,233 @@ export default class ClaudeChat extends View {
     const list = this.matches();
     if (!list.length) return null;
     const opens = (name) => OPENS.has(name);
+    const top = this.menuWindow(list.length);
+    const shown = list.slice(top, top + MENU_ROWS);
+    const more = list.length > MENU_ROWS ? ` · ${this.menuAt + 1} of ${list.length}` : "";
     return v_flex().p(4).rounded(8).bg(t.popover).border(1).border_color(t.border)
-      .children(list.map(([name, about], i) => h_flex().id(`cmd-${name}`).gap(10).px(8).py(4).rounded(6).items_center()
+      .children(shown.map(([name, about], k) => [name, about, top + k]).map(([name, about, i]) => h_flex().id(`cmd-${name}`).gap(10).px(8).py(4).rounded(6).items_center()
         .cursor_pointer().when(i === this.menuAt, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => { this.complete(name); cx.notify(); })
         .child(div().w(170).flex_none().truncate().text_color(t.foreground).child(`/${name}`))
         .child(div().flex_1().min_w(0).truncate().text_size(px(12)).text_color(t.dim).child(about))
         .when(opens(name), (el) => el.child(div().flex_none().text_size(px(10)).text_color(t.dim).child("opens in Terminal")))))
       .child(div().px(8).pt(4).text_size(px(10)).text_color(t.dim)
-        .child(this.slash.start > 0 ? "Enter, Tab or click fills in · ↑↓ · Esc" : "Enter runs · Tab or click fills in · ↑↓ · Esc"));
+        .child((this.slash.start > 0 ? "Enter, Tab or click fills in · ↑↓ · Esc" : "Enter runs · Tab or click fills in · ↑↓ · Esc") + more));
   }
 
-  // A paste with no text (an image): Claude reads the clipboard itself on its paste-image key
-  // (Alt+V on Windows, Ctrl+V elsewhere) and puts "[Image #n]" in its prompt, ahead of what
-  // we send. Typing "[Image #n]" ourselves would only send the words.
-  pasteImage(cx) {
+  // --- The "+" menu ----------------------------------------------------------------------------
+
+  // Puts text in the box at the caret (insertAt), the caret after it, and focus back in the box.
+  // A `spaced` insert (a file reference) gets a space after it at the end of the box, so the
+  // next word typed doesn't run into the path.
+  insert(text, cx, spaced = false) {
+    const value = this.box.value();
+    const caret = Math.min(this.box.selected_range()?.end ?? value.length, value.length);
+    let next = insertAt(value, caret, text);
+    if (spaced && next.caret === next.text.length) next = { text: `${next.text} `, caret: next.caret + 1 };
+    this.box.set_value(next.text);
+    this.box.set_selected_range({ start: next.caret, end: next.caret });
+    this.typed = next.text;
+    // "/" opens the / menu on the empty word; a filled-in skill or a path leaves it closed.
+    this.slash = text === "/" ? slashAt(next.text, next.caret) : null;
+    this.menuAt = 0; this.menuTop = 0; this.menuOff = false;
+    this.box.focus();
+    cx.notify();
+  }
+
+  // A "+" menu pick (see plusMenu): files as "@" references at the caret, a folder as /add-dir
+  // sent to Claude (it asks in its own terminal), "/" to open the / menu, or the Plugins list.
+  plusPick(id, cx) {
+    if (id === "plugins") { this.plus = "plugins"; return cx.notify(); }
+    this.plus = null;
+    if (id === "slash") return this.insert("/", cx);
+    if (id === "files") {
+      const address = this.address;
+      cx.spawn(async (cx) => {
+        let files = null;
+        try { files = await pickFiles({ prompt: "Add", multiple: true }); } catch { return this.note("The file picker didn't open.", cx); }
+        // Another session shown by now: its draft is not the one the files were picked for.
+        if (files?.length && this.address === address) this.insert(files.map(fileRef).join(" "), cx, true);
+      });
+    } else if (id === "folder") {
+      const address = this.address;
+      cx.spawn(async (cx) => {
+        let folder = null;
+        try { folder = await pickFolder({ prompt: "Add" }); } catch { return this.note("The folder picker didn't open.", cx); }
+        if (folder && address) await this.addDir(address, folder, cx);
+      });
+    }
+    cx.notify();
+  }
+
+  // Adds a working folder to the session the way Claude Desktop does: /add-dir, which Claude
+  // confirms in its own terminal (add-dir is in OPENS), so the chat flips there.
+  async addDir(address, folder, cx) {
+    const agent = agents().find((a) => a.address === address);
+    if (["working", "blocked"].includes(agent?.status)) return this.note("Add a folder once Claude has stopped.", cx);
+    if (!(await this.leaveMenu(address, cx))) return this.note("Claude's terminal has a box open that Esc didn't close: answer it there first.", cx);
+    await hc(["send", address, `/add-dir ${folder}`]);
+    this.toTerminal(address);
+  }
+
+  // The "+" button left of the box and its popover: the four items, then Plugins, then a
+  // plugin's skills, each list after the first with a back row.
+  plusButton(t) {
+    const open = Boolean(this.plus);
+    const plugins = this.plusPlugins();
+    const row = (id, label, onClick, { enabled = true, why = "", dim = false } = {}) => h_flex().id(`plus-${id}`).gap(8).px(8).h(26)
+      .items_center().rounded(5).text_size(px(12.5))
+      .when(enabled, (el) => el.cursor_pointer().text_color(dim ? t.dim : t.foreground).hover((s) => s.bg(t.hover)).on_click((_e, cx) => onClick(cx)))
+      .when(!enabled, (el) => el.text_color(t.dim))
+      .when(Boolean(why), (el) => el.tooltip(why))
+      .child(div().flex_1().min_w(0).truncate().child(label));
+    const head = (text) => div().px(8).pt(4).pb(2).text_size(px(10.5)).text_color(t.dim).truncate().child(text);
+    let rows;
+    if (this.plus && typeof this.plus === "object") {
+      const drill = pluginSkills(plugins, this.plus.plugin);
+      rows = [row("back", `‹ ${drill?.back ?? "Plugins"}`, (cx) => { this.plus = "plugins"; cx.notify(); }, { dim: true }),
+        head(drill?.title ?? this.plus.plugin),
+        ...(drill?.skills ?? []).map((s) => row(`skill-${s.name}`, `/${s.name}`, (cx) => { this.plus = null; this.insert(s.fill.trimEnd(), cx, true); },
+          { why: s.description }))];
+    } else if (this.plus === "plugins") {
+      rows = [row("back", "‹ Back", (cx) => { this.plus = "root"; cx.notify(); }, { dim: true }), head("Plugins"),
+        ...pluginRows(plugins).map((p) => row(`plugin-${p.name}`, p.label, (cx) => { this.plus = { plugin: p.name }; cx.notify(); }))];
+    } else {
+      rows = plusMenu({ container: Boolean(this.where?.container), plugins })
+        .map((item) => row(item.id, item.label, (cx) => this.plusPick(item.id, cx), item));
+    }
+    const trigger = div().id("plus-trigger").flex_none().size(28).flex().items_center().justify_center().rounded(7)
+      .border(1).border_color(open ? t.accent : t.border).bg(t.background).cursor_pointer()
+      .text_size(px(16)).text_color(open ? t.foreground : t.muted)
+      .hover((s) => s.text_color(t.foreground).border_color(t.input))
+      .tooltip("Add files, a folder, a slash command or a plugin's skill")
+      .child("+");
+    return Popover.new("plus").anchor("bottom_left")
+      .open(open)
+      .on_open_change((o, cx) => {
+        this.plus = o ? "root" : null;
+        if (o) this.readDisk(cx, true);
+        cx.notify();
+      })
+      .trigger(trigger)
+      .content(v_flex().id("plus-list").w(280).max_h(360).overflow_y_scroll().p(4).gap(1).mb(6).rounded(8).bg(t.popover).border(1).border_color(t.border)
+        .children(rows));
+  }
+
+  // A paste with no text: files copied in Explorer, or an image. On Windows the clipboard is read
+  // with .NET (PowerShell -STA): copied files attach where they are, an image is saved as
+  // %TEMP%\backlog-herdr\<tab id>\paste-<n>.png and attaches as that file, deleted when the tab
+  // closes (backlog-sessions sweeps the folder). Elsewhere a local Claude reads the clipboard
+  // itself on its paste-image key (Ctrl+V) and puts "[Image #n]" in its prompt, ahead of what we
+  // send; typing "[Image #n]" ourselves would only send the words.
+  pasteOther(cx) {
     if (!this.address) return;
     const address = this.address;
-    if (this.where?.container) return this.pasteIntoContainer(address, this.where, cx);
-    // The paste key would go to a box open on Claude's screen, not its prompt.
-    if (this.screen && this.target()?.status !== "blocked") return this.note("Close the box in Claude's terminal first", cx);
-    this.images = (this.images ?? 0) + 1;
-    cx.spawn(async () => { await hc(["keys", address, /^win/.test(os.platform()) ? "alt+v" : "ctrl+v"]); });
-    cx.notify();
-  }
-
-  // A dev container's Claude runs on Linux with no clipboard (no X or Wayland, no xclip), so its
-  // paste key finds nothing. Instead the clipboard image is saved here as a PNG, copied into the
-  // container with `docker cp`, and its path goes with the next message (the way Herdr pastes an
-  // image into a terminal on another machine). That Claude runs with bypassPermissions, so it
-  // reads /tmp without asking. Windows only (the clipboard is read with .NET).
-  pasteIntoContainer(address, where, cx) {
-    if (!/^win/.test(os.platform())) { this.pasteNote = "Pasting images into a dev container needs Windows"; return cx.notify(); }
-    const name = `herdr-paste-${newUuid()}.png`;
-    this.pasteNote = "Copying the image into the container…";
-    cx.notify();
+    const where = this.where;
+    if (!/^win/.test(os.platform())) {
+      if (where?.container) return this.note("Pasting into a dev container needs Windows; drop the file instead", cx);
+      // The paste key would go to a box open on Claude's screen, not its prompt.
+      if (this.screen && this.target()?.status !== "blocked") return this.note("Close the box in Claude's terminal first", cx);
+      this.images = (this.images ?? 0) + 1;
+      cx.spawn(async () => { await hc(["keys", address, "ctrl+v"]); });
+      return cx.notify();
+    }
+    let script;
+    try { script = clipboardScript(agents().find((a) => a.address === address)?.tab); }
+    catch { return this.note("Couldn't find this session's tab to save the image under", cx); }
     cx.spawn(async (cx) => {
-      // The clipboard's image, else the first image file copied in Explorer. Exit 3 = no image.
-      const r = await exec("powershell", ["-NoProfile", "-STA", "-Command",
-        "$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Windows.Forms, System.Drawing; " +
-        `$p = Join-Path $env:TEMP '${name}'; $img = [Windows.Forms.Clipboard]::GetImage(); ` +
-        "if (-not $img) { $f = [Windows.Forms.Clipboard]::GetFileDropList() | Where-Object { $_ -match '\\.(png|jpe?g|gif|webp|bmp)$' } | Select-Object -First 1; " +
-        "if (-not $f) { exit 3 }; $img = [Drawing.Image]::FromFile($f) }; " +
-        "$img.Save($p, [Drawing.Imaging.ImageFormat]::Png); $img.Dispose(); " +
-        `docker cp $p '${where.container}:/tmp/${name}'; $c = $LASTEXITCODE; Remove-Item $p; exit $c`])
-        .catch((e) => ({ code: -1, stderr: String(e) }));
-      if (r.code === 0) {
-        this.pasted.set(address, [...(this.pasted.get(address) ?? []), `/tmp/${name}`]);
-        this.pasteNote = null;
-      } else {
-        this.pasteNote = r.code === 3 ? "No image on the clipboard" : `Couldn't copy the image: ${(r.stderr || `exit ${r.code}`).trim().slice(0, 200)}`;
-        cx.timer.after(6000, (cx) => { this.pasteNote = null; cx.notify(); });
-      }
-      cx.notify();
+      const r = await exec("powershell", ["-NoProfile", "-STA", "-Command", script], { timeout: 30_000 })
+        .catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+      const got = r.code === 0 ? clipboardResult(r.stdout) : null;
+      if (got?.image) await this.attach(address, where, attachmentsFrom([got.image], { saved: true }), cx);
+      else if (got?.files.length) await this.attach(address, where, attachmentsFrom(got.files), cx);
+      else if (r.code === 3 || got) this.note("Nothing to attach on the clipboard", cx);
+      else this.note(`Couldn't read the clipboard: ${String(r.stderr || `exit ${r.code}`).trim().slice(0, 200)}`, cx);
     });
   }
 
-  // How many images wait to go with the next message: in Claude's prompt, or (dev container)
-  // as files we hold.
-  imageCount(address) {
-    return this.where?.container ? (this.pasted.get(address)?.length ?? 0) : (this.images ?? 0);
+  // Files dropped on the chat attach to the next message.
+  dropFiles(paths, cx) {
+    const list = attachmentsFrom(paths);
+    if (!this.address || !list.length) return;
+    const address = this.address;
+    const where = this.where;
+    cx.spawn(async (cx) => { await this.attach(address, where, list, cx); });
   }
 
-  // Esc twice empties Claude's prompt, images and all (not while it's working: Esc stops it).
-  // A dev container's images were never in its prompt: just forget them.
+  // A dev container's Claude runs on Linux and cannot see this computer's files: each one is
+  // copied to its /tmp with `docker cp` (no shell between), and that path goes with the message.
+  // That Claude runs with bypassPermissions, so it reads /tmp without asking.
+  async attach(address, where, list, cx) {
+    let ready = list;
+    if (where?.container) {
+      const copying = "Copying into the container…";
+      this.copying = (this.copying ?? 0) + 1;
+      this.pasteNote = copying;
+      cx.notify();
+      ready = [];
+      // The count always comes down again, or every later send would wait on it.
+      try {
+        for (const a of list) {
+          const target = containerTarget(a.path, newUuid().slice(0, 8));
+          const r = await Promise.resolve()
+            .then(() => exec("docker", dockerCopyArgs(a.path, where.container, target), { timeout: 120_000 }))
+            .catch((e) => ({ code: -1, stderr: String(e?.message ?? e) }));
+          if (r.code === 0) ready.push({ ...a, target });
+          else this.note(`Couldn't copy ${a.name} into the container: ${String(r.stderr || `exit ${r.code}`).trim().slice(0, 200)}`, cx);
+        }
+      } finally {
+        this.copying -= 1;
+        if (this.pasteNote === copying) this.pasteNote = null;
+      }
+    }
+    this.attached.set(address, withAttachments(this.attachedTo(address), ready, { windows: /^win/.test(os.platform()) }));
+    cx.notify();
+  }
+
+  attachedTo(address) {
+    return this.attached.get(address) ?? [];
+  }
+
+  // Removing an attachment before it is sent deletes a clipboard image saved for it.
+  detach(address, a, cx) {
+    const left = withoutAttachment(this.attachedTo(address), a.path, { windows: /^win/.test(os.platform()) });
+    if (left.length) this.attached.set(address, left); else this.attached.delete(address);
+    if (a.saved) cx.spawn(async () => { await unlink(a.path).catch(() => {}); });
+    cx.notify();
+  }
+
+  // How many images wait in Claude's prompt (pasted with its paste key, off Windows).
+  imageCount(_address) {
+    return this.images ?? 0;
+  }
+
+  // Remove: drops every attachment (deleting the saved images), and Esc twice empties Claude's
+  // prompt of images pasted into it (not while it's working: Esc stops it).
   dropImages(cx) {
     const address = this.address;
-    if (this.where?.container) { this.pasted.delete(address); return cx.notify(); }
-    this.images = 0;
-    cx.spawn(async () => { await hc(["keys", address, "esc", "esc"]); });
+    const saved = this.attachedTo(address).filter((a) => a.saved);
+    this.attached.delete(address);
+    if (saved.length) cx.spawn(async () => { for (const a of saved) await unlink(a.path).catch(() => {}); });
+    if (this.images) {
+      this.images = 0;
+      cx.spawn(async () => { await hc(["keys", address, "esc", "esc"]); });
+    }
     cx.notify();
+  }
+
+  // An attachment over the box: its kind, its name (the path on hover) and ×.
+  attachmentChip(t, address, a, i) {
+    return h_flex().id(`attachment-${i}`).flex_none().max_w(260).gap(6).pl(8).pr(4).py(2).items_center().rounded(6)
+      .bg(t.raised).text_color(t.foreground)
+      .tooltip(a.target ? `${a.path} → ${a.target}` : a.path)
+      .child(div().flex_none().text_color(t.muted).child(a.kind === "image" ? "🖼" : "📄"))
+      .child(div().min_w(0).truncate().child(a.name))
+      .child(div().id(`attachment-x-${i}`).flex_none().px(4).rounded(4).text_color(t.dim).cursor_pointer()
+        .hover((st) => st.bg(t.hover).text_color(t.foreground))
+        .tooltip("Remove")
+        .on_click((_e, cx) => this.detach(address, a, cx))
+        .child("×"));
   }
 
   // A copy of this conversation in a new tab of the same space: `claude --resume <id> --fork-session`
@@ -3015,6 +3237,7 @@ export default class ClaudeChat extends View {
     // Backlog answers it, so the card that answers through Backlog is the one to show.
     const status = this.backlogCard(t) ?? this.status(t, agent);
     const images = this.imageCount(agent.address);
+    const attached = this.attachedTo(agent.address);
     const menu = this.menu(t);
     this.settlePick();
     if (hidden > 0) rows.unshift(h_flex().w_full().justify_center().child(
@@ -3023,6 +3246,9 @@ export default class ClaudeChat extends View {
     // Ctrl+F from anywhere in the chat (the box, the search box) opens the search, or goes back to it.
     return root.id("chat-root").track_focus(this.rootKeys)
       .on_size_change((s, cx) => { if (s.height !== this.rootH) { this.rootH = s.height; cx.notify(); } })
+      // Files dropped on the chat attach to the next message (not on a sub-agent's read-only view).
+      // herdr reports no drag hovering a mod, so nothing lights up while dragging.
+      .on_drop((e, cx) => { if (!sub) this.dropFiles(e?.paths ?? [], cx); })
       .on_key_down((e, cx) => {
         if (e.keystroke === "escape" && agent.status === "working" && !this.stuck && !menu) { cx.stop_propagation(); this.stop(cx); return; }
         if (!["ctrl-f", "cmd-f"].includes(e.keystroke)) return;
@@ -3054,12 +3280,14 @@ export default class ClaudeChat extends View {
         .when(Boolean(status), (el) => el.child(status))
         .when(Boolean(this.pasteNote), (el) => el.child(div().px(4).text_size(px(12)).text_color(t.muted).child(this.pasteNote)))
         .when(Boolean(this.pickNote), (el) => el.child(div().px(4).text_size(px(12)).text_color(t.accent).child(this.pickNote)))
-        .when(images > 0, (el) => el.child(h_flex().gap(8).items_center().px(4).text_size(px(12)).text_color(t.muted)
-          .child(div().px(8).py(2).rounded(6).bg(t.raised).text_color(t.foreground)
-            .child(images === 1 ? "🖼 1 image" : `🖼 ${images} images`))
+        .when(images > 0 || attached.length > 0, (el) => el.child(h_flex().flex_wrap().gap(8).items_center().px(4).text_size(px(12)).text_color(t.muted)
+          .children(attached.map((a, i) => this.attachmentChip(t, agent.address, a, i)))
+          .when(images > 0, (el) => el.child(div().px(8).py(2).rounded(6).bg(t.raised).text_color(t.foreground)
+            .child(images === 1 ? "🖼 1 image" : `🖼 ${images} images`)))
           .child(div().flex_1().min_w(0).truncate().child(this.where?.container
-            ? "copied into the container, sent with your message" : "in Claude's prompt, sent with your message"))
-          .when(Boolean(this.where?.container) || agent.status !== "working", (el) => el.child(this.button(t, "drop-images", "Remove", (_e, cx) => this.dropImages(cx))))))
+            ? "copied into the container, sent with your message" : images > 0 ? "in Claude's prompt, sent with your message" : "sent with your message"))
+          // Esc empties Claude's prompt of pasted images, and while it works Esc stops it.
+          .when(images === 0 || agent.status !== "working", (el) => el.child(this.button(t, "drop-images", attached.length + images > 1 ? "Remove all" : "Remove", (_e, cx) => this.dropImages(cx))))))
         .when(Boolean(menu), (el) => el.child(menu))
         // While the menu is open, ↑ ↓ Tab Esc are its keys (bound in init); ← → Home End close
         // it (the caret would leave the word with no change event), and the next press moves.
@@ -3074,6 +3302,7 @@ export default class ClaudeChat extends View {
           .on_action("claude_chat_menu_close", (_e, cx) => this.menuKey("close", cx))
           .on_action("claude_chat_menu_leave", (_e, cx) => this.menuKey("leave", cx))
           .gap(6).items_end()
+          .child(h_flex().flex_none().pb(4).child(this.plusButton(t)))
           .child(div().flex_1().min_w(0).p(6).rounded(8).bg(t.background).border(1).border_color(t.input)
             .child(Textarea.new(this.box)))
           .child(h_flex().flex_none().gap(6).pb(4).child(this.dropdown(t, agent)))));

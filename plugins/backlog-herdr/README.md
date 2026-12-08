@@ -240,7 +240,10 @@ The file is a JSON list. Each entry:
 ]
 ```
 
-A layout's mods are entries of their own.
+A layout's mods are entries of their own. Every `mods/` folder is a `local:mods/<name>` entry with a
+`mod.json` that parses, held by `tests/install-mods.test.mjs`. The `herdr` job of
+`.github/workflows/pull-request.yml` runs it on every pull request touching this plugin, beside a
+module parse of every `.js` and `.mjs` here and every `*.test.mjs`.
 
 A gallery mod that fails on Windows is copied here at its pinned commit under a `backlog-*` name,
 fixed, and pinned as `local:`; its folder keeps the original `LICENSE` (and `NOTICE`, for an
@@ -253,6 +256,7 @@ Apache-2.0 project) and says in `CHANGES.md` where it came from and what changed
 | `mods/backlog-chat` | Herdr Zoo `claude-chat` at `b5f79d4` | Backlog's header and question card ([The chat](#the-chat)); it worked on Windows as it was |
 | `mods/backlog-changes` | Power Tools `git-diff` at `a611f0b` | The selected session's diff, and notes on its lines a session reads from Backlog ([The Changes tab](#the-changes-tab)) |
 | `mods/backlog-artifacts` | Power Tools `file-editor` at `a611f0b`, its HTML preview alone | The Artifacts tab ([Artifacts](#artifacts)); its `html-preview.py` found no Chrome on Windows, which keeps it off `PATH` |
+| `mods/backlog-sessions`, its `commands.js`, `composer.js` and the / menu in `view.js` alone | Herdr Zoo `claude-chat` at `b5f79d4`, by way of `mods/backlog-chat` | The New session box's / menu ([New session](#new-session)); the rest of the mod is Backlog's own |
 
 ## The Changes tab
 
@@ -297,6 +301,52 @@ The card answers through `answer_question`, as the bell's card does, so Backlog 
 to the session's waiting hook (local ADR 0041) and a question answered on the phone or in the
 Backlog app drops off the card on the next read. The chat reads Backlog about every 5 seconds while it
 shows, and not at all while the bell's `backlog.needsYou` lists nothing for the session.
+
+Files go with a message as attachments, shown as chips over the box, each with its **×**, and a
+**Remove** that drops them all:
+
+| You | Attaches |
+| --- | --- |
+| drop files on the chat (not on a sub-agent's view) | each file, where it is |
+| Ctrl+V with files copied in Explorer | each copied file, where it is |
+| Ctrl+V with an image on the clipboard | the image, saved as `%TEMP%\backlog-herdr\<tab id>\paste-<n>.png` |
+
+Each goes to Claude as a line after the text, `[Image: <path>]` or `[File: <path>]`, and stays with
+the text when the message waits in Claude's queue. A dev container's Claude gets each file
+`docker cp`-ed into its `/tmp` and that path instead. Claude may ask to read a file outside its
+working folder. Removing a saved image before it is sent deletes it; the rest of a tab's folder goes
+once the tab is closed (New session's sweep, below). The clipboard is read with .NET through
+PowerShell, so pasting needs Windows; elsewhere a local Claude still takes an image on its own paste
+key, and dropping works everywhere. herdr tells a mod nothing while a file is dragged over it, so
+the chat does not light up until the drop. The logic is `attachments.js`, a byte copy of
+`backlog-sessions`' (`tests/shared-copies.test.mjs`), held by `attachments.test.mjs` there.
+
+A `/` at the start of the box or after a space opens the / menu: Claude's commands, then every
+skill the transcript's skill listing names, a plugin's as `plugin:skill` (`backlog-tools:catch-up`)
+and those listed without a description too. The skills on disk for the session's folder give a
+listed skill with no description its own and stand in until the transcript has a listing; the
+listing's names win. The menu ranks an exact name or the part after the colon first, so
+`/catch-up` finds `backlog-tools:catch-up`, then names starting with what's typed, then the part
+after the colon starting with it, then names containing it. It shows 8 rows and ↑ ↓ scroll
+through every match; Tab or a click fills the name in with a space after it, and so does Enter
+further into the message, but Enter on a `/` that starts the box runs the highlighted entry at
+once, as Claude's own menu does. Esc closes it.
+
+The **+** left of the box opens a menu:
+
+| Item | Does |
+| --- | --- |
+| Add files or photos | herdr's file picker; each file goes in at the caret as an `@` reference, quoted when its path has a space |
+| Add folder | herdr's folder picker, then sends `/add-dir <folder>`, which Claude confirms in its terminal |
+| Slash commands | puts a `/` at the caret and opens the / menu |
+| Plugins | each enabled plugin with its skill count; one picked lists its skills, each list with a back row, and a skill picked puts `/plugin:skill ` in the box |
+
+In a dev container session Add files and Add folder are off, their tooltip saying why: the
+container cannot see this machine's files, and the skills on disk are not read. Whenever no
+plugin was found on disk, a dev container always, Plugins groups the listing's namespaced skills
+instead; it is off while neither has one. The composer's model is
+`composer.js` and the disk discovery `skills.js`, held by `composer.test.mjs` and
+`skills.test.mjs`; `backlog-sessions` holds a byte-for-byte copy of each.
 `mods/backlog-chat/CHANGES.md` lists every change to the original.
 
 ## The Activity pane
@@ -707,12 +757,15 @@ The model is `shaping.js`, held by `shaping.test.mjs`.
 
 `backlog-agents` is part 2: one row per long-running agent, each a pinned herdr tab.
 
-| Row | Runs | Tick |
-| --- | --- | --- |
-| Orchestrator | `/loop /backlog-herdr:orchestrator` | 30 min |
-| tend-brain | `/loop /backlog-tools:tend-brain` | 30 min |
-| Goal tracker | `/loop /backlog-tools:track-goals` | 30 min |
-| Assistant | Claude, no loop | — |
+| Row | Glyph | Runs | Tick |
+| --- | --- | --- | --- |
+| Orchestrator | network | `/loop /backlog-herdr:orchestrator` | 30 min |
+| tend-brain | brain | `/loop /backlog-tools:tend-brain` | 30 min |
+| Goal tracker | target | `/loop /backlog-tools:track-goals` | 30 min |
+| Assistant | chat bubble | Claude, no loop | — |
+
+Each row carries its agent's own glyph (`icon` in `agents.js`, an SVG beside the mod) after the dot,
+coloured as its title: muted while the row offers Start.
 
 A row reads herdr's live data, never Backlog itself: its dot is the agent's herdr state, a
 needs-you badge shows while it is `blocked` on the person or `backlog.needsYou` lists its session
@@ -749,9 +802,9 @@ project-manager row, then the sessions working there, ordered as Shaping orders 
 working, idle, done.
 
 The head row is the repository's [project manager](#the-project-manager): the live terminal
-labelled `backlog.agent=project-manager`, its group found from its folder. It shows the agent's
-herdr state and the needs-you badge, and a click opens its tab. With none running — or only one
-whose agent stopped, a tab left at its shell that reports no status — the row offers
+labelled `backlog.agent=project-manager`, its group found from its folder. It shows a clipboard
+glyph (`clipboard.svg`), coloured as its title, the agent's herdr state and the needs-you badge,
+and a click opens its tab. With none running — or only one whose agent stopped, a tab left at its shell that reports no status — the row offers
 **Start**: `tab.new` named `PM <name>` in the clone folder (git's common dir), running Claude
 through `bin/start-claude.ps1` under the long-running agents' profile ([Launch
 settings](#launch-settings)) on a conversation named up front, with
@@ -802,9 +855,18 @@ the chips, each with a small dropdown of its own:
 | Chip | Offers | Becomes |
 | --- | --- | --- |
 | Folder | the same folders, and Browse… | `tab.new.folder`; nothing starts without one |
-| Worktree | for a folder inside a clone | `git -C <clone> worktree add -b <branch> <root>/<repo>/<slug>` first, the branch `claude/` and the message's first words (else `claude/session-<hex>`), `<root>` being `BACKLOG_HERDR_WORKTREES` or else `D:/worktrees/herdr`; a git failure shows above the box and starts nothing |
+| Worktree | for a folder inside a clone; on until the person unticks it, kept across starts and folders | `git -C <clone> worktree add -b <branch> <root>/<repo>/<slug>` first, the branch `claude/` and the message's first words (else `claude/session-<hex>`), `<root>` being `BACKLOG_HERDR_WORKTREES` or else `D:/worktrees/herdr`; a git failure shows above the box and starts nothing |
 | Model · effort | Default, Opus, Fable, Sonnet, Haiku; Default, Low, Medium, High, Extra high, Max | `--model <alias>`, `--effort`; Default adds neither |
 | Permission mode | Auto, Accept edits (default), Manual, Plan, Don't ask — most permission to least, each with Claude Code's one-line description | `--permission-mode`; never `bypassPermissions`, which the launcher refuses |
+
+Files dropped anywhere on the view, files copied in Explorer and a clipboard image pasted into the
+box attach to the first message as in the chat: chips over the box, each a line after the text. A
+pasted image is saved under the new conversation's id, `%TEMP%\backlog-herdr\<id>\paste-<n>.png`, as
+the tab does not exist yet; a paste with nothing to attach says so and starts nothing. Attachments
+alone may start a session. They clear once it started, and stay when the start fails. Every minute
+the view deletes each folder under `%TEMP%\backlog-herdr` that no tab, labelled conversation or pending
+start names, on its second stale pass and only once herdr has read this computer's tabs, so a closed
+tab's images go with it.
 
 The box's text is the first message (`tab.new.task`), and its first words name the tab — a Shaping
 prefix it starts with (`PLAN: …`) kept, so the session lists in Shaping. Start runs `tab.new` in the
@@ -815,7 +877,32 @@ terminal — the one whose launch argv names that id — `claude.session=<id>`, 
 and selects it in the menu, so it appears in Projects (or Shaping) and the Session area follows it;
 one not found within 30 seconds is dropped with an error line under Projects. A value Claude would
 not take is refused before anything starts. The model is `sessions.js`, held by
-`sessions.test.mjs`.
+`sessions.test.mjs`, and the attachments' is `attachments.js`, held by `attachments.test.mjs`.
+
+The box has the chat's / menu and **+** menu ([The chat](#the-chat)), from copies of its
+`composer.js`, `skills.js` and `commands.js`. A new session has no transcript to list its skills,
+so the / menu offers Claude's commands and the skills Claude Code would offer in the chosen folder,
+found on disk:
+
+- each enabled plugin's skills as `plugin:skill`, from `~/.claude/plugins/installed_plugins.json`
+  (a project-scope install only for its own folder) and the `enabledPlugins` of
+  `~/.claude/settings.json`, then the folder's `.claude/settings.json` and
+  `.claude/settings.local.json`, a plugin counting when the last of those to name it says `true`;
+  each read from
+  `<installPath>/skills/*/SKILL.md`, or the folders its `.claude-plugin/plugin.json` names;
+- `~/.claude/skills/*/SKILL.md` and the folder's `.claude/skills/*/SKILL.md` by bare name.
+
+A skill whose frontmatter says `user-invocable: false` is left out; its description is the
+frontmatter's. Claude's built-in and claude.ai skills are on no disk, so they are not offered.
+The folder is read off the UI thread, again when the folder changes or **+** opens, and never
+while `herdr-app check` loads the mod. The menu ranks and scrolls as the chat's does, but Enter
+always fills the name in, since nothing runs until the session starts; Esc closes it, and a second
+Esc leaves the view.
+
+On the **+** menu, Add files or photos and Slash commands do what they do in the chat, and Plugins
+drills into the same folder's plugins. Add folder takes herdr's folder picker and puts the folder
+as a removable chip above the box; Start passes each as `--add-dir <folder>`, which
+`start-claude.ps1` hands on to Claude.
 
 ### The session menu
 

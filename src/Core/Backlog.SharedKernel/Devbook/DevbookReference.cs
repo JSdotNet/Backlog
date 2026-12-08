@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
@@ -10,7 +12,7 @@ namespace Backlog.SharedKernel.Devbook;
 /// comment marker. A parser that treated it as one would truncate every chapter
 /// reference in the repository to its file.</para>
 /// </summary>
-public sealed record DevbookReference
+public sealed partial record DevbookReference
 {
     private DevbookReference(string raw, string path, string? slug)
     {
@@ -55,6 +57,63 @@ public sealed record DevbookReference
     public string Label => Slug is null
         ? StripExtension(FileName)
         : Slug.Replace('-', ' ');
+
+    /// <summary>
+    /// The reference in words, for prose: the file's name and, for a chapter, its
+    /// section — <c>12-glossary.md#terms</c> reads "Glossary › Terms". Where
+    /// <see cref="Label"/> answers with the chapter alone, which is enough in a
+    /// metadata strip that already sits under the file, a sentence needs to say
+    /// which file as well.
+    ///
+    /// <para>The ordering number a devbook file name opens with is how the folder
+    /// sorts, not what the file is called, so it goes; a file that is nothing but
+    /// its number keeps it rather than reading as nothing. The full path stays on
+    /// <see cref="Raw"/> for the tooltip.</para>
+    /// </summary>
+    public string Name
+    {
+        get
+        {
+            var stem = KindFileOwner() ?? StripExtension(FileName);
+            var file = Words(OrderingPrefix().Replace(stem, string.Empty));
+            if (file.Length == 0) file = stem;
+
+            return Slug is { Length: > 0 } slug ? $"{file} › {Words(slug)}" : file;
+        }
+    }
+
+    [GeneratedRegex(@"^\d+(?:\.\d+)*[-_. ]+", RegexOptions.CultureInvariant)]
+    private static partial Regex OrderingPrefix();
+
+    /// <summary>File names that say what kind of file this is rather than what it
+    /// is about: every bounded context keeps a <c>domain.md</c>, so two references
+    /// to two contexts would read the same.</summary>
+    private static readonly string[] KindFiles = ["domain", "index", "readme"];
+
+    /// <summary>The folder a kind file belongs to, when it sits in one below its
+    /// devbook folder's root; <see langword="null"/> otherwise, so the file keeps
+    /// its own name — a root <c>domain.md</c> is the folder's own.</summary>
+    private string? KindFileOwner()
+    {
+        if (!KindFiles.Contains(StripExtension(FileName), StringComparer.OrdinalIgnoreCase)) return null;
+
+        var segments = Path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (segments.Length < 3) return null;
+
+        var owner = segments[^2];
+        var above = segments[^3];
+        return owner.StartsWith('.') || string.Equals(above, ".devbook", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : owner;
+    }
+
+    /// <summary>A file or slug spelling read back as words: separators become
+    /// spaces and the first letter is raised, the rest left as written.</summary>
+    private static string Words(string spelling)
+    {
+        var words = string.Join(' ', spelling.Split(['-', '_', ' '], StringSplitOptions.RemoveEmptyEntries));
+        return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
+    }
 
     /// <summary>
     /// Reads a reference, or returns <see langword="null"/> when there is nothing

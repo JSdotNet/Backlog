@@ -1,14 +1,14 @@
 # ADR 0007: Import reuses the entry text grammar; a plan is multi-task entry text
 
 ```meta
-related: [".devbook/domain/work/features.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.md#repository-resolution-on-import", ".devbook/domain/work/features.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
+related: [".devbook/domain/work/features.task.md#import", ".devbook/domain/work/domain.task.md#task", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/domain/work/features.task.md#repository-resolution-on-import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.taskStore, backlog.cloud]
 ```
 
 ## Status
 
-Accepted and built. Written before Import (`.devbook/domain/work/features.md#import`)
+Accepted and built. Written before Import (`.devbook/domain/work/features.task.md#import`)
 existed, to fix the format and the persistence path before the feature slice was
 written, so the implementation had one decision to follow rather than one to
 make up as it went. Validated end to end in the desktop harness on 2026-09-24,
@@ -85,7 +85,7 @@ creates/updates Tasks from the result. One grammar, not two.**
 An uploaded `.md` file and a paste feed the identical parse path: a file read is
 only a way of getting the string a paste already produces, so there is no second
 code path for the two to drift along. What the person sees is
-[Import](../../domain/work/features.md#import).
+[Import](../../domain/work/features.task.md#import).
 
 ### Multiple entries per document: no new splitting rule
 
@@ -132,14 +132,14 @@ Repository Management's existing registration capability
 unknown name, and gains no say over what a registered repository holds. The
 token itself is unchanged everywhere else. The rule as the person meets it, and
 the dialog's batch-wide target repository, are
-[Repository resolution on import](../../domain/work/features.md#repository-resolution-on-import).
+[Repository resolution on import](../../domain/work/features.task.md#repository-resolution-on-import).
 
 ### Plan identity and tagging: the shared `#tag` is the plan id, nothing else
 
 There is no separate "plan id" field or wrapper document. A plan's identity is
 whichever `#tag` every entry in the pasted document happens to share — an
 ordinary tag sigil, filed the same way an entry is
-[filed against a roadmap tag](../../domain/work/features.md#filing-a-task-against-a-roadmap-tag).
+[filed against a roadmap tag](../../domain/work/features.task.md#filing-a-task-against-a-roadmap-tag).
 `import_plan_id` is populated from that shared tag; `import_item_id` is
 populated from each entry's own `id:` token. Both are read off tokens the
 grammar already carries — nothing new is parsed to produce them.
@@ -157,7 +157,7 @@ to refuse the entries it describes.
 
 Bringing in a later version of an already-imported plan replaces that plan
 rather than adding to it, per
-`.devbook/domain/work/features.md#re-importing-an-updated-plan`. Before anything is
+`.devbook/domain/work/features.task.md#re-importing-an-updated-plan`. Before anything is
 written, Import clears the previous version: every stored entry whose
 `import_plan_id` is this plan's shared tag and whose status is `draft` or
 `ready` is deleted — tombstoned, which is what deletion is here (ADR 0003), so
@@ -170,7 +170,7 @@ parsed segment matched on `import_plan_id` (the shared tag) and `import_item_id`
 (`id:`):
 
 What a re-import does to each task, by its status, is Work's rule:
-[Re-importing an updated plan](../../domain/work/features.md#re-importing-an-updated-plan).
+[Re-importing an updated plan](../../domain/work/features.task.md#re-importing-an-updated-plan).
 The architectural part is that clearing is by tombstone through the one task
 store, so the replacement syncs, and that matching reads only the two
 provenance fields.
@@ -217,7 +217,7 @@ Where what is built departs from what is written above:
   (ADR 0013) shares none, so an entry carrying exactly one `+` plan tag takes
   that tag instead, and clear-then-write runs once per plan the document names.
   The rule is
-  [An entry's one plan tag is its plan when the document shares none](../../domain/work/requirements.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none);
+  [An entry's one plan tag is its plan when the document shares none](../../domain/work/requirements.task.md#requirement-an-entrys-one-plan-tag-is-its-plan-when-the-document-shares-none);
   found by the validation run named in [Status](#status).
 
 ## Consequences
@@ -234,7 +234,7 @@ Positive:
   job is entirely its own orchestration on top.
 - A hand-typed entry and an imported one are indistinguishable once created —
   same table, same fields, same sub-item shape — which is exactly what
-  `.devbook/domain/work/features.md#import` states as the point ("Import builds
+  `.devbook/domain/work/features.task.md#import` states as the point ("Import builds
   nothing that entry creation does not already offer").
 - Re-import is keyed on two already-modelled fields, with no new index shape
   beyond what querying entries by tag/id already needs, and its correctness does
@@ -273,12 +273,12 @@ Neutral:
   ordinary entry dependency are the same fact, read the same way by
   `.devbook/domain/work/domain.task.md#readiness`. Nothing about "what's next in this
   plan" is a plan-specific query; it is the existing readiness/repository
-  grouping `.devbook/domain/work/features.md#import` already points at.
+  grouping `.devbook/domain/work/features.task.md#import` already points at.
 - `repo:` auto-registration is scoped to Import by the feature, not by the
   token — the same `repo:` token used in ordinary editing stays strict
   everywhere else. A future feature wanting the same leniency would need its
   own stated exception, the same way Import's is stated in
-  `.devbook/domain/work/features.md#repository-resolution-on-import`, rather than
+  `.devbook/domain/work/features.task.md#repository-resolution-on-import`, rather than
   inheriting Import's behavior implicitly.
 
 ## History

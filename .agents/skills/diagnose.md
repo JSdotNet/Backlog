@@ -71,9 +71,9 @@ against a Debug build instead.
      contains the code in question.
    - Only one process can hold port 9222.
 2. `GET http://localhost:9222/json/list` names the page and its `webSocketDebuggerUrl`.
-3. Playwright MCP cannot attach to it. Write a scratchpad Node script (Node 22 has a global
-   `WebSocket`) that sends `Runtime.evaluate` over that URL, and read the DOM and state of
-   the pane the person is actually looking at.
+3. Write a scratchpad Node script (Node 22 has a global `WebSocket`) that sends
+   `Runtime.evaluate` over that URL, and read the DOM and state of the pane the person is
+   actually looking at. A Playwright session opens its own browser and never sees that pane.
 4. Read first. Drive the app (click, type, change a setting) only when reading cannot answer
    the question. Driving it changes the person's real data.
 

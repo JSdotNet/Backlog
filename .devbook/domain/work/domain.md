@@ -22,7 +22,7 @@ alias, so a portfolio-wide plan reads as one [band](#band) per repository.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/06-runtime-view.md#task-to-github-issue, .devbook/domain/work/requirements.md#projection]
+related: [.devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/06-runtime-view.md#task-to-github-issue, .devbook/domain/work/requirements.task.md#projection]
 aliases: [ProjectionRef]
 ```
 
@@ -33,12 +33,12 @@ a single aggregate mutation.
 
 What ships is a push the person asks for. A task is pushed to its target
 repository as one GitHub issue, and the issue's reference is kept on the task; see
-[Issue projection and state read-back](features.md#issue-projection-and-state-read-back).
+[Issue projection and state read-back](features.task.md#issue-projection-and-state-read-back).
 
 The intended design is an event-triggered policy, or process manager, that
 reacts to `TaskProjected` and
 `TaskCompleted`; its promises are in
-[the Projection requirements](requirements.md#projection). Neither event is
+[the Projection requirements](requirements.task.md#projection). Neither event is
 emitted yet; see [Occurrence Spawning](#occurrence-spawning) for why this context
 publishes none.
 
@@ -57,7 +57,7 @@ can be taken off again, and the task holds what unlinking does:
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskcompleted, .devbook/domain/work/domain.md#occurrencespawned, .devbook/domain/work/requirements.md#recurring-tasks]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskcompleted, .devbook/domain/work/domain.md#occurrencespawned, .devbook/domain/work/requirements.task.md#recurring-tasks]
 ```
 
 **Recurring task occurrences**
@@ -75,7 +75,7 @@ flowchart TD
 
 - Completion is the [tick](domain.md#completed), the save that sets
   `completed_on` from unset, not the status reaching `done`:
-  [the tick spawns the next occurrence](requirements.md#requirement-the-tick-spawns-the-next-occurrence).
+  [the tick spawns the next occurrence](requirements.task.md#requirement-the-tick-spawns-the-next-occurrence).
 - The finished occurrence stays in place and the next is a separate aggregate.
   The link between them, `recurrence_source_id`, is provenance, not ownership.
 - The spawn is a synchronous step inside the save (solid arrow). The dashed arrow is the event that would tell Insights.
@@ -87,7 +87,7 @@ flowchart TD
 Creates the next occurrence of a repeating task. When a save ticks off a task
 that carries a `Recurrence`, it creates a new `Task` whose `due_on` is the next date that recurrence
 produces. Its promises are in
-[the Recurring tasks requirements](requirements.md#recurring-tasks).
+[the Recurring tasks requirements](requirements.task.md#recurring-tasks).
 
 It is a service because producing the next occurrence creates a second
 aggregate instance, which an aggregate cannot do to itself.
@@ -121,29 +121,29 @@ Everything about the occurrence rather than the repeat starts fresh:
   `attachment` are all empty.
 
 That the next occurrence
-[carries the repeat and starts the occurrence fresh](requirements.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh)
+[carries the repeat and starts the occurrence fresh](requirements.task.md#requirement-the-next-occurrence-carries-the-repeat-and-starts-the-occurrence-fresh)
 is a requirement. A repeating task accumulates one completed task per occurrence, the
-cost of keeping the record. [Archive and lifecycle](features.md#archive-and-lifecycle) bounds it:
+cost of keeping the record. [Archive and lifecycle](features.task.md#archive-and-lifecycle) bounds it:
 completed occurrences archive out of default views.
 
 Two use cases run it. The desktop's own save runs it when the save ticks the
 task off. The replica merge runs it when a pulled copy ticks off a
 task the desktop held unticked. That is how a tick made on the phone or on
 another desktop gets its successor.
-[A task that arrives ticked spawns nothing](requirements.md#requirement-a-task-that-arrives-ticked-spawns-nothing),
+[A task that arrives ticked spawns nothing](requirements.task.md#requirement-a-task-that-arrives-ticked-spawns-nothing),
 as a task created ticked spawns nothing: it records something done.
 
-[An occurrence has at most one successor](requirements.md#requirement-an-occurrence-has-at-most-one-successor).
+[An occurrence has at most one successor](requirements.task.md#requirement-an-occurrence-has-at-most-one-successor).
 The successor's id is derived from the id of the occurrence it follows, so every
 desktop spawns the same task and the replica keeps one copy.
 Nothing is created when a task with that id already exists,
 live or deleted. Deleting the successor is how the person stops that repeat, so
-[a deleted successor is not spawned again](requirements.md#requirement-a-deleted-successor-is-not-spawned-again).
+[a deleted successor is not spawned again](requirements.task.md#requirement-a-deleted-successor-is-not-spawned-again).
 A successor spawned before its id was derived carries a random id. An
 occurrence ticked before that change can therefore still gain a second successor
 if it is unticked and ticked again.
 
-[Unticking leaves the successor in place](requirements.md#requirement-unticking-leaves-the-successor-in-place):
+[Unticking leaves the successor in place](requirements.task.md#requirement-unticking-leaves-the-successor-in-place):
 unticking clears `completed_on` and nothing else, and the successor is
 a separate task.
 
@@ -457,7 +457,7 @@ and on every reschedule that actually moves a date.
 ```meta
 type: domain-service
 aliases: [in_my_day_on, myday, InMyDay, MyDay]
-related: [.devbook/domain/work/domain.invariants.md#my-day, .devbook/domain/work/features.md#my-day, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work]
+related: [.devbook/domain/work/domain.invariants.md#my-day, .devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work]
 ```
 
 The set of tasks and plans a person picked to work on today, and the one rule that
@@ -478,7 +478,7 @@ with a later date is never in today's My Day.
 
 A plan is finished, for the rule, on the day the last entry it gathers is ticked
 off; a plan that gathers none stays open.
-[A plan tag with no Roadmap Item gets one](requirements.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day),
+[A plan tag with no Roadmap Item gets one](requirements.task.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day),
 with the tag as its title, for the person to place.
 [The date never moves the plan's window](domain.invariants.md#invariant-putting-a-plan-on-my-day-never-moves-its-window).
 
@@ -544,7 +544,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [EntryKind]
-related: [.devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/features.md#import, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md, .devbook/domain/work/requirements.md#import]
+related: [.devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md, .devbook/domain/work/requirements.task.md#import]
 ```
 
 Which thing a piece of entry text describes: a task, or a roadmap item. It is
@@ -556,7 +556,7 @@ read off the same bare type word as `Task Type` and held beside it:
   has no row for it.
 
 Import is the path for the plan kind.
-[The text save refuses a plan entry](requirements.md#requirement-the-text-save-refuses-a-plan-entry)
+[The text save refuses a plan entry](requirements.task.md#requirement-the-text-save-refuses-a-plan-entry)
 and routing from the Inbox leaves one out, rather than storing a task whose type
 word the model cannot hold.
 
@@ -565,17 +565,17 @@ word the model cannot hold.
 ```meta
 type: term
 aliases: [completed_on, tick, ticked off, checkbox]
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/requirements.md#archive-and-lifecycle]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/requirements.task.md#archive-and-lifecycle]
 ```
 
 A task the person has ticked off their list, recorded as `completed_on`, the
 day it happened. It is independent of `Task Status`, and the
-[Archive and lifecycle requirements](requirements.md#archive-and-lifecycle)
+[Archive and lifecycle requirements](requirements.task.md#archive-and-lifecycle)
 keep the two apart:
 
-- [ticking a finished task keeps its status](requirements.md#requirement-ticking-a-finished-task-keeps-its-status);
-- [reaching done through the status picker does not tick](requirements.md#requirement-reaching-done-through-the-status-picker-does-not-tick);
-- [unticking clears only the tick](requirements.md#requirement-unticking-clears-only-the-tick).
+- [ticking a finished task keeps its status](requirements.task.md#requirement-ticking-a-finished-task-keeps-its-status);
+- [reaching done through the status picker does not tick](requirements.task.md#requirement-reaching-done-through-the-status-picker-does-not-tick);
+- [unticking clears only the tick](requirements.task.md#requirement-unticking-clears-only-the-tick).
 
 `done` and `archived` say the work is over; the tick says the person has dealt
 with the task. Finished work can therefore sit on the open list until they have
@@ -602,7 +602,7 @@ took.
 ```meta
 type: term
 aliases: [area]
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/brain/domain.md#para-category, .devbook/domain/work/features.md#next-actions]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/brain/domain.md#para-category, .devbook/domain/work/features.task.md#next-actions]
 ```
 
 A self-chosen grouping the person files a task under, in whatever vocabulary they
@@ -632,15 +632,15 @@ It is not an [Impediment](domain.impediment.md#impediment): an Impediment
 holds back a goal and has its own lifecycle, and a waiting-for
 creates none. The Inbox's **Waiting for** decision makes a task with one.
 Decided in local ADR 0054. The task stores it and the Tasks pane's
-[Waiting slice](features.md#waiting-for-someone) lists it. The
-[Next actions slice](features.md#next-actions) leaves it out.
+[Waiting slice](features.task.md#waiting-for-someone) lists it. The
+[Next actions slice](features.task.md#next-actions) leaves it out.
 
 ### Context
 
 ```meta
 type: term
 aliases: [context tag]
-related: [.devbook/domain/work/domain.md#area, .devbook/design/content-editing.md#structured-metadata-sigils, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/features.md#next-actions]
+related: [.devbook/domain/work/domain.md#area, .devbook/design/content-editing.md#structured-metadata-sigils, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/features.task.md#next-actions]
 ```
 
 Where or with what a task can be done, in GTD's sense: at the computer, on the
@@ -650,7 +650,7 @@ is stored as the tag `@pc`, as a person tag on the title is, so an `@carol` on
 the title reads as a context too. It is a convention on tags, not a field, and a
 person who uses no contexts sees nothing of it. It is not an [Area](#area),
 which files the task, nor the bare `@` token of the metadata line. Decided in
-local ADR 0054. The [Next actions slice](features.md#next-actions) groups by it.
+local ADR 0054. The [Next actions slice](features.task.md#next-actions) groups by it.
 
 ### Due Date
 
@@ -760,7 +760,7 @@ measurement of time or an inference, and the total never sets any task's value.
 ```meta
 type: term
 aliases: [Roadmap planning, Roadmap view]
-related: [.devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/features.md#reading-and-rescheduling-on-a-timeline]
+related: [.devbook/domain/work/domain.plan.md#plan, .devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline]
 ```
 
 The timeline the [Plan](domain.plan.md#plan) is read and rescheduled on. The plan
@@ -773,7 +773,7 @@ id and read its progress, and it never writes to it.
 ```meta
 type: term
 aliases: [machine, PC]
-related: [.devbook/domain/work/features.md#multi-device-sync, .devbook/domain/sync/features.md#pairing-a-device, .devbook/domain/sync/domain.md#owner, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sync/features.md#pairing-a-device, .devbook/domain/sync/domain.md#owner, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
 ```
 
 One machine holding the person's backlog. A device is not a user and not an
@@ -791,17 +791,17 @@ with, are the [Sync](../sync/context.md) context's: see
 
 ```meta
 type: term
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.md#multi-device-sync, .devbook/domain/work/features.md#restoring-deleted-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/work/features.task.md#restoring-deleted-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 ```
 
 A deleted task that is kept rather than removed, marked by its `deleted_at`.
-[A sync never makes a Linked Task deleted on its own again](requirements.md#requirement-a-deleted-linked-task-is-never-made-again),
+[A sync never makes a Linked Task deleted on its own again](requirements.task.md#requirement-a-deleted-linked-task-is-never-made-again),
 so deleting one task is how a person says they do not want it back.
 
 Deleting the tasks a disconnected [Connected Target](#connected-target) left
 behind does not say that. Each of those tombstones is marked as deleted with
 its source, and
-[a sync of the target connected again restores it](requirements.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it).
+[a sync of the target connected again restores it](requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it).
 A restored task is live again and stamped later than its tombstone, so the
 restore reaches the other devices the way the deletion did.
 
@@ -816,7 +816,7 @@ it survives only far enough for the other devices to learn that it went.
 ```meta
 type: term
 aliases: [linked tasks, external task, synced task]
-related: [.devbook/domain/work/domain.task.md#source-ref, .devbook/domain/work/domain.md#task-connector, .devbook/domain/work/features.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md, .devbook/domain/work/requirements.md#linked-tasks]
+related: [.devbook/domain/work/domain.task.md#source-ref, .devbook/domain/work/domain.md#task-connector, .devbook/domain/work/features.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md, .devbook/domain/work/requirements.task.md#linked-tasks]
 ```
 
 A [Task](domain.task.md#task) that carries a [Source Ref](domain.task.md#source-ref): it stands for an open
@@ -825,19 +825,19 @@ arrives directly, with no Inbox step, whoever the item is assigned to.
 
 The source speaks for three of its fields: the title, the status and the
 assignee. Each sync applies what it says on the terms the
-[Linked tasks requirements](requirements.md#linked-tasks) set.
-[The assignee follows the source](requirements.md#requirement-the-assignee-follows-the-source),
-and [the title follows it until the person renames the task](requirements.md#requirement-the-title-follows-the-source-until-the-person-renames-it).
-[The status follows the source's state moves](requirements.md#requirement-the-status-follows-the-sources-state-moves)
+[Linked tasks requirements](requirements.task.md#linked-tasks) set.
+[The assignee follows the source](requirements.task.md#requirement-the-assignee-follows-the-source),
+and [the title follows it until the person renames the task](requirements.task.md#requirement-the-title-follows-the-source-until-the-person-renames-it).
+[The status follows the source's state moves](requirements.task.md#requirement-the-status-follows-the-sources-state-moves)
 through the item's [Source State](#source-state), read through its
 [Connected Target](#connected-target)'s status map. A task the person finished
-[stays done](requirements.md#requirement-a-task-finished-here-stays-done), and
+[stays done](requirements.task.md#requirement-a-task-finished-here-stays-done), and
 the mismatch is flagged. Backlog owns every other field, and
-[what arrives with an item is copied once](requirements.md#requirement-what-arrives-with-an-item-is-copied-once).
+[what arrives with an item is copied once](requirements.task.md#requirement-what-arrives-with-an-item-is-copied-once).
 
 Its id is derived from the connector id and the item's external id, so
-[two devices make one task for one item](requirements.md#requirement-two-devices-make-one-task-for-one-item).
-[An item that leaves the source archives its task](requirements.md#requirement-an-item-that-leaves-the-source-archives-its-task)
+[two devices make one task for one item](requirements.task.md#requirement-two-devices-make-one-task-for-one-item).
+[An item that leaves the source archives its task](requirements.task.md#requirement-an-item-that-leaves-the-source-archives-its-task)
 with a flag rather than deleting it.
 
 "Linked" means linked to a source. A Roadmap Item that names a task by
@@ -895,7 +895,7 @@ descriptors.
 ```meta
 type: term
 aliases: [connected repository, connected product, target]
-related: [.devbook/domain/work/domain.md#task-connector, .devbook/domain/work/domain.md#source-state, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#task-connector, .devbook/domain/work/domain.md#source-state, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 ```
 
 One GitHub repository or one spec-manager product a person has connected. It
@@ -923,9 +923,9 @@ next sync still asks from there, and the next success clears it.
 It never holds credentials. Disconnecting a target keeps its tasks. The person
 can later delete the tasks a disconnected target left behind, which makes each
 one a [Tombstone](#tombstone) marked as deleted with its source, which
-[the next sync of the target connected again restores](requirements.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it). A connected target
+[the next sync of the target connected again restores](requirements.task.md#requirement-reconnecting-a-target-restores-the-tasks-deleted-with-it). A connected target
 with deleted tasks can also
-[restore every one of them](requirements.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target),
+[restore every one of them](requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target),
 the ones deleted one by one included.
 
 ### Source State
@@ -933,7 +933,7 @@ the ones deleted one by one included.
 ```meta
 type: term
 aliases: [normalised state, SourceState]
-related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 ```
 
 An item's state at its source, normalised by its connector to one of four
@@ -947,7 +947,7 @@ connector:
 | `Done` | `done` |
 | `Dropped` | `archived` |
 
-[The sync reaches that status along the lifecycle's own edges](requirements.md#requirement-the-sync-walks-the-status-along-the-lifecycle),
+[The sync reaches that status along the lifecycle's own edges](requirements.task.md#requirement-the-sync-walks-the-status-along-the-lifecycle),
 so a closed issue walks its task through `in_progress` to `done`. The source's own status name is
 kept beside it, for display and for the status map.
 
@@ -957,7 +957,7 @@ connector only normalises. It exists because normalising can lose a difference
 the person needs: a spec-manager product with no status flagged as work
 normalises every status after its first to `Active`. What the map changes, and
 what it never touches, are the
-[Linked tasks requirements](requirements.md#linked-tasks).
+[Linked tasks requirements](requirements.task.md#linked-tasks).
 
 ### Roadmap Node
 
@@ -975,13 +975,13 @@ care which, and a shared base type would imply a lifecycle they do not share.
 ```meta
 type: term
 aliases: [repository part, part of a plan]
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/features.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.md#roadmap-item-gathering, .devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week]
 ```
 
 The work a [Roadmap Item](domain.plan.md#roadmap-item) gathered that is filed in one
 repository. An item's effort is laid out one part per repository, each at the
 reader's pace for that repository. Each part
-[counts the full effort of its own tasks and of the shared tasks it carries](requirements.md#requirement-each-repository-draws-its-own-part-at-its-own-pace).
+[counts the full effort of its own tasks and of the shared tasks it carries](requirements.plan.md#requirement-each-repository-draws-its-own-part-at-its-own-pace).
 A part is finished when every task it counts is done. When the work hands over to
 another repository and back, that repository has one part per phase.
 
@@ -989,7 +989,7 @@ A part waits on the parts holding the tasks its own tasks wait on, as
 [Roadmap Item Gathering](#roadmap-item-gathering) carries them. The item's window
 runs from the earliest part start to the latest part end and is what the item
 stores. Parts are worked out on every reading and never stored. See
-[Placing a plan in time](features.md#placing-a-plan-in-time) for where a part
+[Placing a plan in time](features.plan.md#placing-a-plan-in-time) for where a part
 starts and how it is drawn.
 
 ### Band
@@ -997,7 +997,7 @@ starts and how it is drawn.
 ```meta
 type: term
 aliases: [band, repository band]
-related: [.devbook/domain/work/domain.plan.md#planning-lane, .devbook/domain/work/domain.md#repository-scope-resolution, .devbook/domain/work/features.md#reading-the-plan-by-repository, .devbook/domain/work/features.md#telling-one-project-from-another-at-a-glance]
+related: [.devbook/domain/work/domain.plan.md#planning-lane, .devbook/domain/work/domain.md#repository-scope-resolution, .devbook/domain/work/features.plan.md#reading-the-plan-by-repository, .devbook/domain/work/features.plan.md#telling-one-project-from-another-at-a-glance]
 ```
 
 One horizontal section of the roadmap's timeline. Each configured repository has
@@ -1009,14 +1009,14 @@ The last band holds work under no repository, or under a repository nobody
 configured. It takes no colour, shows no name, and carries the default pace. The
 plan's milestones share a band at the top, which takes no colour either. Below it,
 while a goal is set, the Goals band holds a row per goal
-([The Goals band](features.md#the-goals-band)).
+([The Goals band](features.plan.md#the-goals-band)).
 
 ### Own Task
 
 ```meta
 type: term
 aliases: [own task, own work]
-related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/domain.md#shared-task, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.md#requirement-each-repository-draws-its-own-part-at-its-own-pace]
+related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/domain.md#shared-task, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.plan.md#requirement-each-repository-draws-its-own-part-at-its-own-pace]
 ```
 
 A [Task](domain.task.md#task) a plan gathered that is filed under one
@@ -1029,12 +1029,12 @@ finished, unless it is where the plan's open [shared tasks](#shared-task) are le
 ```meta
 type: term
 aliases: [shared task]
-related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/domain.md#own-task, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.md#requirement-a-shared-task-counts-where-own-work-is-still-open]
+related: [.devbook/domain/work/domain.md#part, .devbook/domain/work/domain.md#own-task, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.plan.md#requirement-a-shared-task-counts-where-own-work-is-still-open]
 ```
 
 A [Task](domain.task.md#task) a plan gathered that is filed under several
 repositories, such as a sign-off every repository in a rollout takes part in. It
-[counts where own work is still open](requirements.md#requirement-a-shared-task-counts-where-own-work-is-still-open),
+[counts where own work is still open](requirements.plan.md#requirement-a-shared-task-counts-where-own-work-is-still-open),
 measured by each band's [own tasks](#own-task), so it keeps no band open whose own
 work is done while another of its bands still has own work open.
 
@@ -1043,13 +1043,13 @@ work is done while another of its bands still has own work open.
 ```meta
 type: term
 aliases: [head, day head, week head]
-related: [.devbook/domain/work/features.md#reading-the-near-term-closely, .devbook/domain/work/features.md#blocking-and-unblocking-a-day, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/domain.md#actual-hours]
+related: [.devbook/domain/work/features.plan.md#reading-the-near-term-closely, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/domain.md#day-override, .devbook/domain/work/domain.md#actual-hours]
 ```
 
 The heading of one column on the roadmap's time axis: a day, a week, a month or a
 quarter. A day or week head carries an hours figure, and a day head is a button
 that blocks or unblocks its date as a [day override](#day-override). See
-[Reading the near term closely](features.md#reading-the-near-term-closely).
+[Reading the near term closely](features.plan.md#reading-the-near-term-closely).
 
 ### Plan Sigil
 
@@ -1082,10 +1082,10 @@ The [day overrides](#day-override) sit on top of it, set from a
 overrides both travel with the pace.
 
 A plan reads the working week for two things. An effort-sized Planned
-Window [counts its hours forward](requirements.md#requirement-an-effort-window-counts-the-overrides)
+Window [counts its hours forward](requirements.plan.md#requirement-an-effort-window-counts-the-overrides)
 from its start, dates and overrides included. A **week** of the pace is the
 weekly pattern's total hours whatever the overrides, as
-[a measured pace](requirements.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)
+[a measured pace](requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)
 counts it. A day not worked, or one whose end is not after its start, adds no
 hours (ADR 0019).
 
@@ -1094,7 +1094,7 @@ hours (ADR 0019).
 ```meta
 type: term
 aliases: [day override, overrides, blocked day, blocked date, unblocked day, vacation day, holiday]
-related: [.devbook/domain/work/domain.md#working-week, .devbook/domain/work/features.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.md#setting-days-off-in-a-list, .devbook/domain/work/requirements.md#blocking-and-unblocking-a-day, .devbook/domain/work/requirements.md#setting-days-off-in-a-list, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#working-week, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.plan.md#setting-days-off-in-a-list, .devbook/domain/work/requirements.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/requirements.plan.md#setting-days-off-in-a-list, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
 ```
 
 One calendar date that the person works differently from their weekly pattern. A
@@ -1106,10 +1106,10 @@ weekday.
 
 An override exists only while it differs from the pattern: a date that matches
 its weekday again
-[holds none](requirements.md#requirement-returning-to-the-pattern-removes-the-override).
+[holds none](requirements.plan.md#requirement-returning-to-the-pattern-removes-the-override).
 A weekend in the pattern is a day off, not an override; the word is kept for the
 dates that break the pattern (ADR 0019). That is why
-[a range of days off blocks only the worked dates](requirements.md#requirement-a-range-of-days-off-blocks-only-the-worked-dates).
+[a range of days off blocks only the worked dates](requirements.plan.md#requirement-a-range-of-days-off-blocks-only-the-worked-dates).
 
 The person sets an override by pressing a date's [column head](#column-head) or
 in the Days off dialog, which also lists them all. Both write the same override.
@@ -1119,7 +1119,7 @@ in the Days off dialog, which also lists them all. Both write the same override.
 ```meta
 type: term
 aliases: [actual hours, actual]
-related: [.devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/features.md#reading-the-near-term-closely, .devbook/domain/work/requirements.md#reading-the-near-term-closely, .devbook/domain/work/dependencies.md, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/features.plan.md#reading-the-near-term-closely, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/domain/work/dependencies.md, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
 ```
 
 How long the person worked on one working day. A working day runs from 04:00
@@ -1127,10 +1127,10 @@ local on its date to 04:00 the next morning, so an evening that goes on past
 midnight counts on the date it began. Actual hours are the union of the person's
 [working stretches](#working-stretch) over every session on every paired machine.
 How they are counted, across sessions, across 04:00 and up to now, is
-[a requirement](requirements.md#requirement-actual-hours-count-the-persons-working-stretches).
+[a requirement](requirements.plan.md#requirement-actual-hours-count-the-persons-working-stretches).
 
 Only time the person was there counts, so
-[only a human turn makes a stretch](requirements.md#requirement-only-the-persons-turns-make-a-stretch).
+[only a human turn makes a stretch](requirements.plan.md#requirement-only-the-persons-turns-make-a-stretch).
 Subagents, scheduled sweeps and automated sessions add nothing, and neither does
 a Copilot session, whose transcript does not record who made a turn. The owner
 decided this on 2026-10-03, after agent-active time had counted 13.1 hours on one
@@ -1138,7 +1138,7 @@ day, most of them overnight subagents.
 
 Actual hours are presentation only: they move no bar and change no pace. A begun
 [column head](#column-head) shows them, per
-[Reading the near term closely](features.md#reading-the-near-term-closely). The
+[Reading the near term closely](features.plan.md#reading-the-near-term-closely). The
 dashboard's [Hours worked](../insights/features.md#hours-worked) part
 splits the same hours by [office hours](../insights/domain.md#office-hours).
 They come from [Sessions](dependencies.md), never from tasks, because a task
@@ -1149,14 +1149,14 @@ records only the dates it started and finished.
 ```meta
 type: term
 aliases: [working stretch, stretch of work]
-related: [.devbook/domain/work/domain.md#actual-hours, .devbook/domain/sessions/domain.md#human-turn, .devbook/domain/work/requirements.md#reading-the-near-term-closely, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#actual-hours, .devbook/domain/sessions/domain.md#human-turn, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
 ```
 
 A span of time in one session during which the person was working. Each of its
 [human turns](../sessions/domain.md#human-turn) comes less than 30 minutes after
 the stretch so far ended, which is when the agent finished answering. A later
 turn starts a new stretch
-([scenarios](requirements.md#requirement-actual-hours-count-the-persons-working-stretches)).
+([scenarios](requirements.plan.md#requirement-actual-hours-count-the-persons-working-stretches)).
 The gap runs from the end of the answer, not the previous turn, because reading
 the answer is work (the owner's decision of 2026-10-05).
 
@@ -1188,7 +1188,7 @@ because a contradiction is a date problem and a cycle is not a plan.
 ```meta
 type: term
 aliases: [plus label, plan label, +label]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.md#linked-task, .devbook/domain/work/requirements.md#requirement-only-the-first-plan-label-files-the-task, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.md#linked-task, .devbook/domain/work/requirements.task.md#requirement-only-the-first-plan-label-files-the-task, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 ```
 
 A label on a GitHub issue or a spec-manager item whose name starts with a plus
@@ -1198,21 +1198,21 @@ hyphens. Any other label becomes a general tag and means nothing to the roadmap.
 
 A task counts in one plan only, so no effort is counted twice: when an item
 carries several source labels,
-[only the first files the task](requirements.md#requirement-only-the-first-plan-label-files-the-task).
+[only the first files the task](requirements.task.md#requirement-only-the-first-plan-label-files-the-task).
 
 ### Promote to Plan
 
 ```meta
 type: term
 aliases: [promote, Promote to plan]
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/features.md#promote-to-plan, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/features.task.md#promote-to-plan, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
 ```
 
 A dropped action that was never built. It was to turn one linked task into a
 [Roadmap Item](domain.plan.md#roadmap-item) through `IRoadmapPlanIntake`, the port Import
 uses. No linked task calls that port. A linked task reaches the roadmap only
 through its [Source Label](#source-label), which files it under a tag the
-person places from the [shelf](features.md#laying-out-a-plan-whose-tasks-arrived-first).
+person places from the [shelf](features.plan.md#laying-out-a-plan-whose-tasks-arrived-first).
 
 ### Delivered
 

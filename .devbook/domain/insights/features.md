@@ -518,7 +518,7 @@ The issues are read from each repository's list of open issues labelled `devbook
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.md#placing-a-plan-in-time, .devbook/domain/work/features.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch]
 tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.An_item_in_two_repositories_says_the_pace_of_each_part_it_was_projected_at, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_finished_bar_ends_where_its_work_landed_not_at_its_planned_end, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsTasksTabTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewBoardTests.The_points_tile_counts_overdue_items_as_behind_as_their_chips_do]
 ```
 
@@ -548,7 +548,7 @@ flowchart TD
 
 A plan placed by hand or by its due date is projected one
 [part](../work/domain.md#part) at a time, the same parts
-[Placing a plan in time](../work/features.md#placing-a-plan-in-time) lays out:
+[Placing a plan in time](../work/features.plan.md#placing-a-plan-in-time) lays out:
 
 ```mermaid
 flowchart TD
@@ -568,7 +568,7 @@ An unestimated task counts nothing here, because the part reports it as unestima
 ```meta
 type: sub-feature
 feature-flag: .devbook/domain/work/context.md#ai-assistant
-related: [.devbook/domain/work/features.md#ai-assistance-over-the-visible-backlog, .devbook/domain/insights/requirements.md#asking-ai-about-a-part, .devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/domain/work/features.task.md#ai-assistance-over-the-visible-backlog, .devbook/domain/insights/requirements.md#asking-ai-about-a-part, .devbook/arc42/05-building-block-view.md#desktop-app]
 tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPartFrameTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsAiContentSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_dashboard_parts_ask_ai_opens_the_panel_on_the_dashboard_with_a_question_naming_the_part]
 ```
 

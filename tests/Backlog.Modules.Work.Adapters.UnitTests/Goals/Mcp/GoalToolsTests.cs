@@ -281,7 +281,7 @@ public sealed class GoalToolsTests
 
         var failure = await Assert.ThrowsAsync<McpException>(() => Tools(goals).CreateAsync(" ", Due, null, cancellationToken: Cancellation));
 
-        Assert.StartsWith("work.goal_without_title", failure.Message, StringComparison.Ordinal);
+        Assert.StartsWith("work.goal.has-a-title", failure.Message, StringComparison.Ordinal);
         Assert.Empty(goals.Stored);
     }
 
@@ -337,8 +337,8 @@ public sealed class GoalToolsTests
     }
 
     [Theory]
-    [InlineData(" ", null, "work.goal_without_title")]
-    [InlineData(null, "two\nlines", "work.outcome_not_one_line")]
+    [InlineData(" ", null, "work.goal.has-a-title")]
+    [InlineData(null, "two\nlines", "work.goal.outcome-is-one-line")]
     public async Task A_refused_update_reaches_the_client_with_its_code(string? title, string? outcome, string code)
     {
         var goals = new FakeGoals();
@@ -445,7 +445,7 @@ public sealed class GoalToolsTests
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             Tools(goals).AttachAsync(goal, taskId: task, cancellationToken: Cancellation));
 
-        Assert.StartsWith("work.item_in_other_goal", failure.Message, StringComparison.Ordinal);
+        Assert.StartsWith("work.goal.item-belongs-to-one-goal", failure.Message, StringComparison.Ordinal);
         Assert.Contains("Schuldregeling aansluiten", failure.Message, StringComparison.Ordinal);
         Assert.Single(goals.Find(other).Attachments);
     }

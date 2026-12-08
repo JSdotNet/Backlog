@@ -74,6 +74,23 @@ for (const mod of ["backlog-chat", "backlog-topbar"]) {
   });
 }
 
+// The chat's composer attaches files as New session does, from its own copy of the logic
+// (held by mods/backlog-sessions/attachments.test.mjs).
+test("mods/backlog-chat/attachments.js is mods/backlog-sessions/attachments.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "attachments.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-chat"), read("backlog-sessions"), "edit mods/backlog-sessions/attachments.js and copy it to mods/backlog-chat/attachments.js");
+});
+
+// The New session box offers the chat's / and "+" menus from its own copies of the chat's
+// composer helpers, skill discovery and Claude's command list, and so carries Herdr Zoo's licence
+// and notice as the chat does.
+for (const file of ["composer.js", "skills.js", "commands.js", "LICENSE", "NOTICE"]) {
+  test(`mods/backlog-sessions/${file} is mods/backlog-chat/${file}, unchanged`, () => {
+    const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, file), "utf8").replace(/\r\n/g, "\n");
+    assert.equal(read("backlog-sessions"), read("backlog-chat"), `edit mods/backlog-chat/${file} and copy it to mods/backlog-sessions/${file}`);
+  });
+}
+
 // Every mod imports the Backlog theme as ./backlog-theme.js, so each local mod in mods.lock.json
 // carries theme/backlog-theme.js, which theme/generate.mjs writes and copies.
 const localMods = JSON.parse(fs.readFileSync(path.join(ROOT, "mods.lock.json"), "utf8"))

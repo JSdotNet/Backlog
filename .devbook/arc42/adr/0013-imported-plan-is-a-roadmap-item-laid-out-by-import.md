@@ -1,14 +1,14 @@
 # ADR 0013: An imported plan is one Roadmap Item; a `plan` entry is the same grammar, and the importer places it
 
 ```meta
-related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.md#laying-out-imported-plans", ".devbook/domain/work/features.md#placing-a-plan-in-time", ".devbook/domain/work/features.md#forecasting-work-in-flight", ".devbook/domain/work/features.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.md#import", ".devbook/domain/work/features.md#re-importing-an-updated-plan", ".devbook/domain/work/features.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.md#requirement-the-text-save-refuses-a-plan-entry"]
+related: [".devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0019-roadmap-counts-the-working-week.md", ".devbook/arc42/adr/guidelines/0014-persistence-and-repository-boundaries.md", ".devbook/domain/work/domain.plan.md#roadmap-item", ".devbook/domain/work/domain.md#roadmap-item-gathering", ".devbook/domain/work/features.plan.md#laying-out-imported-plans", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#forecasting-work-in-flight", ".devbook/domain/work/features.plan.md#sequencing-work-into-tracks", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.task.md#import", ".devbook/domain/work/features.task.md#re-importing-an-updated-plan", ".devbook/domain/work/features.task.md#effort-registration", ".devbook/design/content-editing.md#structured-metadata-sigils", ".devbook/design/content-editing.md#scheduling-and-dependency-tokens", ".devbook/domain/work/features.plan.md#reading-a-plans-steps-inside-its-item", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry"]
 c4: [backlog.desktop.work]
 ```
 
 ## Status
 
 On 2026-12-03 the placement, re-import, keep-up and drawing rules moved to Work's
-[Laying out imported plans](../../domain/work/features.md#laying-out-imported-plans)
+[Laying out imported plans](../../domain/work/features.plan.md#laying-out-imported-plans)
 sub-features; this local record keeps the architecture only. The Deviations
 below are kept as the dated record of how the decision moved.
 
@@ -19,7 +19,7 @@ amendments made when the rulings were confirmed — in
 
 - **A cycle refuses the whole import**, rather than dropping the one edge and
   creating the item anyway. The roadmap already refuses an edit rather than
-  half-applying it (`.devbook/domain/work/features.md#refusing-an-edit-rather-than-half-applying-it`),
+  half-applying it (`.devbook/domain/work/features.plan.md#refusing-an-edit-rather-than-half-applying-it`),
   and an import is one edit.
 - **A tag more than one item carries updates the first of them by creation
   order**, and reports the ambiguity, rather than updating none.
@@ -64,7 +64,7 @@ roadmap*. Today a person imports a plan, gets its tasks, and then — if they wa
 to see it in time — creates a Roadmap Item by hand, types its tag to match, and
 guesses a window. The item then gathers the tasks and totals their effort, but
 shows nothing of how the plan is going or which step is where. The
-[tracks idea](../../domain/work/features.md#sequencing-work-into-tracks)
+[tracks idea](../../domain/work/features.plan.md#sequencing-work-into-tracks)
 asked the larger question — whether a roadmap should be dated at all, or ordered
 by chains and sized by effort — and left it open. Two of its open questions are
 answered here, one of its claims is wrong and is corrected here, and the rest
@@ -187,7 +187,7 @@ that half-applies an import, which the roadmap refuses for every other edit.)*
 
 **A `plan` entry never becomes a Task.** Only Import may act on one; every other
 path that turns entry text into a task refuses it
-([The text save refuses a plan entry](../../domain/work/requirements.md#requirement-the-text-save-refuses-a-plan-entry)),
+([The text save refuses a plan entry](../../domain/work/requirements.task.md#requirement-the-text-save-refuses-a-plan-entry)),
 because the canonical rewrite would otherwise drop a type word the task model
 does not have.
 
@@ -242,7 +242,7 @@ being *told* by a person's command is how every edit reaches it.
 
 **Both orders work** — roadmap document first, tasks first through the shelf, or
 a task-only document laid out at once on request — and all three are one
-command: [Laying out a plan whose tasks arrived first](../../domain/work/features.md#laying-out-a-plan-whose-tasks-arrived-first).
+command: [Laying out a plan whose tasks arrived first](../../domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first).
 
 ### 4. The importer places the window; velocity is the reader's
 
@@ -250,7 +250,7 @@ The importer computes the window: the start from the item's predecessors, the
 end from `due:` or from gathered effort and the person's pace, counted through
 the working week (local ADR 0019). The plan still invents no estimate: the
 effort is the tasks' own and the pace is the person's. The rule is Work's,
-[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time).
+[Placing a plan in time](../../domain/work/features.plan.md#placing-a-plan-in-time).
 
 **Velocity** is a workspace-level setting, *story points per day*, default `1`,
 kept with the other workspace settings (`.devbook/arc42/08-crosscutting-concepts.md`:
@@ -312,7 +312,7 @@ What an import, a re-import, a pace change and the daily keep-up may change on
 an item — re-placing only a window still `placed_by_import`, never deleting an
 item, laying out an item under several repositories one derived part per
 repository — is Work's rule, stated in
-[Placing a plan in time](../../domain/work/features.md#placing-a-plan-in-time). The architectural parts
+[Placing a plan in time](../../domain/work/features.plan.md#placing-a-plan-in-time). The architectural parts
 stay here: `placed_by_import` is the one stored field; parts are derived on every
 projection and draw and never stored; a projection that changes nothing writes
 nothing; and each window it moves is written through the same path as any
@@ -322,7 +322,7 @@ re-placement, with `RoadmapItemScheduled` carrying the previous window.
 
 An item can be drawn as the steps it gathers; the drawing rules — order, widths,
 colours, the progress fill — are
-[Reading a plan's steps inside its item](../../domain/work/features.md#reading-a-plans-steps-inside-its-item).
+[Reading a plan's steps inside its item](../../domain/work/features.plan.md#reading-a-plans-steps-inside-its-item).
 
 **Progress is read from Tasks and never stored.** `IRoadmapItemRollup` returns
 each gathered task's key, title, effort, status, `depends_on` and creation order
@@ -353,7 +353,7 @@ that implement it know what they are changing:
 - `.devbook/domain/work/dependencies.md` says Roadmap subscribes to nothing and lists
   no inbound edge from Tasks. It still subscribes to nothing; it gains an
   inbound *command* edge, and the note is reworded.
-- `.devbook/domain/work/features.md#sequencing-work-into-tracks` claims Tasks models
+- `.devbook/domain/work/features.plan.md#sequencing-work-into-tracks` claims Tasks models
   no dependency. It does, `after:`, since ADR 0007; the claim is corrected.
 - ADR 0007 speaks of the shared `#tag`. Its addendum points here for the `+`
   spelling; its decisions are unchanged.

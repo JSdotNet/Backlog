@@ -5,7 +5,7 @@ namespace Backlog.Mobile.UI.UnitTests;
 /// <summary>
 /// The Today screen's order on its own: one open list, the timed tasks first by their
 /// start and the rest after them in My Day order, then the ticked tasks under Done
-/// today (<c>.devbook/domain/work/features.md#my-day</c>).
+/// today (<c>.devbook/domain/work/features.task.md#my-day</c>).
 /// </summary>
 public sealed class TodayPlanTests
 {
