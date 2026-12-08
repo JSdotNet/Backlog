@@ -147,6 +147,7 @@
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
     <!-- Also the Events map's key (local ADR 0061 §4): the Settings page that keeps it
          takes AzureMaps/'s store, as the AI page takes Azure Foundry's. -->
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />

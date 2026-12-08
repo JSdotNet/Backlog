@@ -36,6 +36,7 @@ card draws it locked, and no agent can ask for it or be granted it.
 | Read delivery runs and their stages | `list_runs`, `get_run` |
 | Read devbook chapters and their notes | `list_knowledge_contexts`, `list_knowledge_chapters`, `read_knowledge_chapter`, `devbook_list_notes`, `list_annotations` |
 | Read the needs-you list | `list_needs_you`: the open questions |
+| Read Backlog's repositories: owner/name, alias, clone folder, archived — never a token | `list_repositories` |
 | Answer a question | `answer_question`, as this desktop |
 | Start a session for a prompt entry | `start_session` |
 | Post a Devbook note | `devbook_post_note` |
@@ -450,8 +451,8 @@ running session, its Activity pane, the tool panes and the Queue. `layout.switch
 | Area | Node id | Shows | Mod |
 | --- | --- | --- | --- |
 | Top bar | `topbar` | the window's title bar: the Backlog mark, Claude's weekly limit, today's token budget, the notifications button, Stop all agents and, on Windows and Linux, the window buttons | `backlog-topbar` |
-| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository, over a one-row footer: Add machine with the Settings button beside it | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-area` (`props.footer`) |
-| Session | `session` | the selected or focused agent's chat, or the tab's terminals | `backlog-chat` over a `views` stack |
+| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository; New session and the session menu, over a one-row footer: Add machine with the Settings button beside it | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-sessions` (the session menu popup), `backlog-area` (`props.footer`) |
+| Session | `session` | the selected or focused agent's chat, or the tab's terminals, or New session | `backlog-chat`, the tab, and `backlog-sessions` (New session) in a `views` stack |
 | Activity | `session-sidebar` | that session's entry, branch, pull request, tasks, context and artifacts | `backlog-session` |
 | Tool panes | `tools` | a `tool-tabs` stack, a tab each: Changes, the selected session's diff; Devbook, the followed session's repository devbook; Artifacts, what the session published; Delivery, the session's delivery run | `backlog-changes`; `backlog-devbook`; `backlog-artifacts`; `backlog-delivery` |
 | Queue | `queue` | Backlog's queue across every session and repository, and the Dispatch switch | `backlog-queue` |
@@ -460,8 +461,8 @@ Each area column has a `backlog-area` header and a hidden 36 px sibling `<id>-ra
 names no area — its content already does — so `props.label` is the rail's text and the buttons'
 tooltips. Collapse toggles both (`layout.toggle`); the session and tool columns are weights, so they take the width.
 Full screen hides every other area and rail (`layout.hide`) and shows them again on the way out
-(`layout.show`); Activity and the Queue have none (`props.full: false`). The session's full screen also zooms the focused pane of a split tab
-(`pane.zoom`); a fixed-width area (the Menu) is given a weight while full screen
+(`layout.show`); The Menu, Activity and the Queue have none (`props.full: false`); the Menu's header draws New session and Collapse (`newSession`, `mods/backlog-area/buttons.js`), New session showing the Session area's `new` view. The session's full screen also zooms the focused pane of a split tab
+(`pane.zoom`); a fixed-width area is given a weight while full screen
 (`layout.resize`) and its width back after. The Queue starts open, unlike the design, so its mod
 starts polling at once and keeps the rail's count current once collapsed.
 
@@ -618,7 +619,10 @@ them.
 The menu column is three mods stacked, each installed, updated and restyled on its own: Shaping,
 Agents and Projects. They replace herdr's shipped sidebar (its `spaces` and `agents` lists) and
 share only the session selected in the menu, as herdr shared state `backlog.selectedSession`
-(`{ terminal, tab, from }`); every key they share starts `backlog.`.
+(`{ terminal, tab, from }`), and the rows marked unread, as `backlog.unread`; every key they share
+starts `backlog.`. A fourth, `backlog-sessions`, draws in none of them: it is the [New
+session](#new-session) view the Menu header's + shows in the Session area, and the [session
+menu](#the-session-menu) they open.
 
 ### Shaping
 
@@ -710,3 +714,55 @@ the session's tab (`agent.focus`, else `tab.select`) and selects it in the menu
 (`backlog.selectedSession`); the chevron folds a group or a plan, kept across window restarts.
 
 Props: `{ "build": "release" | "debug", "launcher" }`, `build` as `backlog-queue` takes it.
+
+### New session
+
+New session is a view of the Session area, Claude Desktop's New session screen, not a dialog: the
+`views` stack's third child, `new`, drawn by `backlog-sessions` (`props.view: "new"`). The Menu
+header's **+** expands the Session area and selects it (`layout.select { stack: "views", child:
+"new" }`). The palette's **New session** (group Backlog) does the same through `backlog-area`'s own
+command, `backlog-area.new-session`, which the first header or rail shown runs. While it shows,
+the Session header reads *New session* and draws no third tab beside Chat and Terminal; Esc, Chat or
+Terminal in that header, or picking a session in Shaping, Agents or Projects leaves it for the chat.
+It asks git about new folders only while it shows. It starts a person's own Claude session, outside Backlog's
+queue.
+
+In the middle, a little above it, the project select lists Backlog's repositories (`list_repositories`,
+by alias with owner/name beside, the archived ones and those with no clone folder left out), then the
+recent folders that are not a repository's clone, then **Browse…** (herdr's `pickFolder`); the chosen
+one is checked, and the last folder used is chosen while it is offered, else the first repository.
+When Backlog cannot be read, or offers no repository with a clone, the clone of every repository a
+live session works in (git's common dir), the live sessions' folders and the recent starts stand in. At the bottom, where the chat's composer sits,
+one box — *Describe a task or ask a question*, Enter starts, Shift+Enter a new line — and under it
+the chips, each with a small dropdown of its own:
+
+| Chip | Offers | Becomes |
+| --- | --- | --- |
+| Folder | the same folders, and Browse… | `tab.new.folder`; nothing starts without one |
+| Worktree | for a folder inside a clone | `git -C <clone> worktree add -b <branch> <root>/<repo>/<slug>` first, the branch `claude/` and the message's first words (else `claude/session-<hex>`), `<root>` being `BACKLOG_HERDR_WORKTREES` or else `D:/worktrees/herdr`; a git failure shows above the box and starts nothing |
+| Model · effort | Default, Opus, Fable, Sonnet, Haiku; Default, Low, Medium, High, Extra high, Max | `--model <alias>`, `--effort`; Default adds neither |
+| Permission mode | Accept edits (default), Plan, Auto, Manual, Don't ask | `--permission-mode`; never `bypassPermissions`, which the launcher refuses |
+
+The box's text is the first message (`tab.new.task`), and its first words name the tab — a Shaping
+prefix it starts with (`PLAN: …`) kept, so the session lists in Shaping. Start runs `tab.new` in the
+focused space, focused, running `bin/start-claude.ps1 --session-id <new id>` with those flags, so a
+reboot resumes it on the same conversation, hands the start on as `backlog.pendingStarts` and turns
+the Session area to Chat, where the new session is. `backlog-projects` labels the new tab's
+terminal — the one whose launch argv names that id — `claude.session=<id>`, never `backlog.agent`,
+and selects it in the menu, so it appears in Projects (or Shaping) and the Session area follows it;
+one not found within 30 seconds is dropped with an error line under Projects. A value Claude would
+not take is refused before anything starts. The model is `sessions.js`, held by
+`sessions.test.mjs`.
+
+### The session menu
+
+A right-click on a Projects session, plan or sub-session row, or on a Shaping row, opens
+`backlog-sessions` as a popup at the pointer. The Agents rows, a project manager's row and any
+terminal labelled `backlog.agent` open none.
+
+| Item | Does |
+| --- | --- |
+| Rename | `tab.rename { id }`; herdr asks for the name |
+| Move to Shaping › | Projects session rows only, not a plan or its sub-sessions (Shaping never lists those): `PLAN`, `ARTIFACT`, `DESIGN` or `RESEARCH`, renaming the tab `<PREFIX>: <name>` so Shaping lists it |
+| Mark as unread / Mark as read | the row's terminal address in `backlog.unread`, herdr shared state and the marks' only copy; Projects and Shaping draw an accent dot, and opening the row clears it |
+| Archive | `tab.close { id }`; herdr asks first, and the transcript stays on disk to resume |

@@ -20,9 +20,10 @@
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { agents, layout, panes, focused, props, run, shared, setShared, spaces, theme, updates } from "herdr";
+import { agents, checking, layout, nextCommand, panes, focused, props, run, shared, setShared, spaces, theme, updates } from "herdr";
 import { badge, fonts, palette } from "./backlog-theme.js";
-import { SELECTED, followedSessionName } from "./scope.js";
+import { SELECTED, followedSessionName, sessionHeaderName, sessionHeaderTip } from "./scope.js";
+import { NEW_SESSION_COMMAND, NEW_SESSION_VIEW, commandCopy, headerButtons } from "./buttons.js";
 
 export const AREAS = ["sidebar", "session", "session-sidebar", "tools", "queue"];
 // The area shown full screen: { area, shown: [ids hidden on the way in], zoomed: pane | null }.
@@ -48,6 +49,12 @@ function find(node, id) {
 const tree = () => layout();
 const exists = (id) => find(tree(), id) !== null;
 const hidden = (id) => find(tree(), id)?.hidden === true;
+
+// Shows backlog-sessions' New session view in the Session area, expanding the area first.
+export function openNewSession() {
+  expand("session");
+  run("layout.select", { ...NEW_SESSION_VIEW });
+}
 
 export function collapse(area) {
   if (!hidden(area)) run("layout.toggle", { id: area });
@@ -92,6 +99,21 @@ function leaveFull() {
 }
 
 export default class Area extends View {
+  // The palette's New session (mod.json): every shown copy hears it, and only the first header or
+  // rail shown (./buttons.js commandCopy) runs it.
+  init(_props, cx) {
+    if (checking()) return;
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const command = await nextCommand();
+        const { area, rail: isRail } = props() ?? {};
+        const mine = area ? `${area}-${isRail ? "rail" : "head"}` : null;
+        if (command === NEW_SESSION_COMMAND && mine && commandCopy(tree()) === mine) openNewSession();
+        cx.notify();
+      }
+    });
+  }
+
   button(t, id, icon, label, onClick, color) {
     return div()
       .id(id)
@@ -174,7 +196,7 @@ export default class Area extends View {
 
   render() {
     const t = palette(theme());
-    const { area, label = area ?? "", rail: isRail, stack, scope, full: canFull = true, footer } = props() ?? {};
+    const { area, label = area ?? "", rail: isRail, stack, scope, full: fullScreen, newSession, footer } = props() ?? {};
     if (footer) return this.footerView(t);
     if (!area) return div();
     if (isRail) return this.railView(t, area, label);
@@ -198,7 +220,10 @@ export default class Area extends View {
     const ofSession = scope === "session";
     const here = ofSession ? focused() : null;
     const tabName = here ? spaces().flatMap((s) => s.tabs ?? []).find((tb) => tb.id === here.tab)?.name ?? null : null;
-    const sessionName = ofSession ? followedSessionName(shared(SELECTED), here?.agent, agents(), tabName) : null;
+    const followed = ofSession ? followedSessionName(shared(SELECTED), here?.agent, agents(), tabName) : null;
+    // The Session area's own header says New session while that view shows (Activity
+    // keeps naming the session it shows).
+    const sessionName = area === "session" ? sessionHeaderName(views?.active, followed) : followed;
 
     return h_flex()
       .id(`head-${area}`)
@@ -212,16 +237,23 @@ export default class Area extends View {
       .when(ofSession, (el) => el.border_b_2().border_color(t.accent))
       .child(h_flex().flex_1().min_w(0).gap(6).items_center()
         .when(Boolean(sessionName), (el) => el.child(div().id(`scope-${area}`).min_w(0).truncate().text_size(11)
-          .text_color(t.foreground).tooltip(`Shows the session ${sessionName}`).child(sessionName)))
+          .text_color(t.foreground).tooltip(sessionHeaderTip(area === "session" ? views?.active : null, sessionName)).child(sessionName)))
         .when(shown.length > 0, (el) => el.child(h_flex().gap(2).text_size(11)
           .children(shown.map((c) => tab(tabs, stack, c.id, c.title ?? c.id))))))
       .when(Boolean(views), (el) => el.child(h_flex().gap(2).text_size(11)
         .child(view(VIEWS.chat, "Chat"))
         .child(view(VIEWS.terminal, "Terminal"))))
       .when(area === "queue", (el) => { const sw = this.dispatchSwitch(t); return sw ? el.child(sw) : el; })
-      .when(canFull !== false, (el) => el.child(this.button(t, `full-${area}`, isFull ? "unfull" : "full",
+      .children(headerButtons({ full: fullScreen, newSession, isFull }).map((b) => this.headerButton(t, b, area, label, isFull)));
+  }
+
+  headerButton(t, kind, area, label, isFull) {
+    if (kind === "new") return this.button(t, `new-session-${area}`, "new", "New session", () => openNewSession());
+    if (kind === "full") {
+      return this.button(t, `full-${area}`, isFull ? "unfull" : "full",
         `${isFull ? "Exit full screen" : "Full screen"}: ${label}`,
-        () => (isFull ? leaveFull() : (leaveFull(), enterFull(area))))))
-      .when(!isFull, (el) => el.child(this.button(t, `collapse-${area}`, "rail", `Collapse ${label}`, () => collapse(area))));
+        () => (isFull ? leaveFull() : (leaveFull(), enterFull(area))));
+    }
+    return this.button(t, `collapse-${area}`, "rail", `Collapse ${label}`, () => collapse(area));
   }
 }

@@ -147,6 +147,7 @@ public sealed class McpScopeGateTests
 
         Assert.Contains("find_item", names);
         Assert.Contains("list_entries", names);
+        Assert.Contains("list_repositories", names);
         Assert.DoesNotContain("comment", names);
         Assert.DoesNotContain("delete_goal", names);
         Assert.DoesNotContain("devbook_get_state", names);

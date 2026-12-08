@@ -9,6 +9,8 @@
       Sync/    GitHubSettingsReplication, the answer to Sync's GitHub settings
                replication port (local ADR 0021) over that store, since the
                registry and the accounts are this context's (local ADR 0078)
+      Mcp/     RepositoryTools (list_repositories) and the group the MCP channel
+               composes (local ADR 0058 §4)
     RepositoriesAdaptersRegistration is the one call the composition roots make;
     a host that syncs adds AddRepositoriesSync() beside it.
   -->
@@ -32,6 +34,14 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters.UnitTests" />
+  </ItemGroup>
+
+  <!-- The context's MCP tool group (local ADR 0074 §2): Backlog.Infrastructure.Mcp holds the
+       group shape and the gating; the composed-catalog checks in
+       Backlog.Infrastructure.Mcp.UnitTests read the tool name. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 
 </Project>

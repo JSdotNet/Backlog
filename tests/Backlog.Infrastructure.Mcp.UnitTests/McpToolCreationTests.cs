@@ -63,7 +63,8 @@ public class McpToolCreationTests
         SessionRequestTools.ListSessionRequests,
         SessionRequestTools.ListDeliveries,
         NeedsYouTools.ListNeedsYou,
-        AgentLimitTools.GetAgentLimits
+        AgentLimitTools.GetAgentLimits,
+        RepositoryTools.ListRepositoriesName
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,
@@ -290,6 +291,7 @@ public class McpToolCreationTests
             schemas["add_knowledge_event"]);
         Assert.Equal(["title"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "add_knowledge_event")));
         Assert.Equal(["id", "repository"], schemas["list_devbook_references"]);
+        Assert.Empty(schemas["list_repositories"]);
 
         // find_item requires none of its arguments at the schema level, on
         // purpose: "exactly one of these three" is not something a JSON schema
