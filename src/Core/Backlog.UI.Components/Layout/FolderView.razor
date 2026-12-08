@@ -212,6 +212,7 @@
     private string RowClass(TreeNode node) => string.Join(' ', new[]
     {
         "folder-tree__item",
+        node.Kind == TreeNodeKind.Folder ? "folder-tree__item--folder" : null,
         IsSelected(node) ? "folder-tree__item--active" : null,
         node.Available ? null : "folder-tree__item--unavailable"
     }.Where(part => part is not null));

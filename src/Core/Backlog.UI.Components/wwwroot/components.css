@@ -3380,12 +3380,16 @@ button.brain-note-chip__label:focus-visible {
     padding: var(--spacing-xs) var(--spacing-sm);
 }
 
+/* No gap between rows: each row's own padding is what separates it, so a column
+   reads as one list rather than a stack of buttons. Positioned so a nested
+   group can draw its indent guide down its own height. */
 .devbook-menu,
 .folder-tree,
 .folder-tree__children,
 .devbook-menu__children {
+    position: relative;
     display: grid;
-    gap: var(--spacing-2xs);
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -3418,36 +3422,37 @@ button.brain-note-chip__label:focus-visible {
     padding-left: calc(var(--spacing-sm) + (var(--folder-tree-depth, 0) * var(--spacing-md)));
 }
 
+/* Hover, selection and focus are three paints, never one
+   (.devbook/design/interaction-guidelines.md#focus-and-selection). They once
+   shared a primary fill and a primary border, so with the pointer anywhere in
+   the list the row under it looked as chosen as the row actually picked.
+
+   Hover is a neutral fill — a different hue from selection, not a lighter one —
+   and draws no border. */
 .devbook-menu__item:hover,
-.devbook-menu__item:focus-visible,
-.devbook-menu__item--active,
-.folder-tree__item:hover,
-.folder-tree__item:focus-visible,
-.folder-tree__item--active {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+.folder-tree__item:hover {
+    background: color-mix(in srgb, var(--color-background-raised) 72%, transparent);
     color: var(--color-text-primary);
 }
 
-/* Nor are the active row and the hovered row, and until this rule they were
-   drawn identically — the same fill, the same border colour, the same ink. In a
-   tree that stands still that is survivable, because only one row is ever
-   chosen. In one being clicked through it is not: while the pointer sits
-   anywhere in the list, the row under it is indistinguishable from the row you
-   actually picked, and a multi-select tree becomes a list where the only record
-   of your choices is somewhere else on the page.
-
-   Twice the fill and a solid bar down the edge. The bar is an inset shadow
-   rather than a wider border because a border would move the label a pixel every
-   time a row was chosen. */
+/* Selection: the focus-colour border the chapter asks of a selected list item,
+   the primary fill and a solid bar down the edge. The bar is an inset shadow
+   rather than a wider border because a border would move the label a pixel
+   every time a row was chosen. Named with :hover as well, because the hover
+   rule outranks the bare modifier and would otherwise repaint a chosen row as
+   merely pointed at. */
 .devbook-menu__item--active,
-.folder-tree__item--active {
+.devbook-menu__item--active:hover,
+.folder-tree__item--active,
+.folder-tree__item--active:hover {
+    border-color: var(--color-border-focus);
     background: color-mix(in srgb, var(--color-primary) 28%, transparent);
     box-shadow: inset 3px 0 0 var(--color-primary);
+    color: var(--color-text-primary);
 }
 
-/* The active row and the focused row are not the same row, so the fill cannot
-   speak for both. */
+/* Focus is the outline alone, with no fill of its own: a focused row that is
+   also chosen keeps the chosen paint through its class. */
 .devbook-menu__item:focus-visible,
 .folder-tree__item:focus-visible {
     outline: var(--border-width-2) solid var(--color-border-focus);
@@ -3474,12 +3479,63 @@ button.brain-note-chip__label:focus-visible {
     color: var(--color-text-secondary);
 }
 
+/* The chevron is drawn pointing up; the tree reads it as a disclosure, so it
+   turns a quarter right while folded and half round, down, while open. Keyed
+   off the row's own aria-expanded, so the glyph holds no state. */
+.devbook-menu__chevron,
+.folder-tree__chevron {
+    flex: none;
+    transform: rotate(90deg);
+    transition: transform var(--transition-fast);
+}
+
+.devbook-menu__item[aria-expanded="true"] .devbook-menu__chevron,
+.folder-tree__item[aria-expanded="true"] .folder-tree__chevron {
+    transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .devbook-menu__chevron,
+    .folder-tree__chevron {
+        transition: none;
+    }
+}
+
+/* The indent guide: one faint line down a nested group, under the centre of its
+   parent row's twisty column — the row's border, its padding, its indent, and
+   half the 1rem column. TreeView writes the parent's depth on the group under
+   its own prefix's name, and a group only ever carries one of the two, so one
+   rule reads whichever is there. It takes no space, so no row moves for it; it
+   paints over the child rows' fills, a faint line between the accent bar and
+   the label. */
+.devbook-menu__children::before,
+.folder-tree__children::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--border-width) + var(--spacing-sm) + (var(--devbook-menu-depth, var(--folder-tree-depth, 0)) * var(--spacing-md)) + 0.5rem);
+    width: var(--border-width);
+    background: var(--color-border);
+    pointer-events: none;
+}
+
 .devbook-menu__label,
 .folder-tree__label {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* A folder reads as a folder at rest, where a chapter or file stays secondary
+   until it is pointed at or chosen. The twisty says it too, so weight is never
+   the only signal (.devbook/design/accessibility.md). Not on a folder that
+   cannot be opened: its secondary ink is half of saying so. */
+.devbook-menu__item--folder:not(:disabled):not(.devbook-menu__item--unavailable) .devbook-menu__label,
+.folder-tree__item--folder:not(:disabled):not(.folder-tree__item--unavailable) .folder-tree__label {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-semibold);
 }
 
 /* A row's leading mark. A fixed column like the twisty rather than a shrinking

@@ -167,6 +167,24 @@ public sealed class FolderViewTests
     }
 
     [Fact]
+    public void A_folder_row_is_marked_as_a_folder_and_a_file_row_is_not()
+    {
+        // The stylesheet sets a folder's label apart by this hook alone.
+        using var context = new BunitContext();
+
+        var view = Render(context, p => p
+            .Add(v => v.Name, ".arc42")
+            .Add(v => v.Entries, Tree));
+
+        var rows = view.FindAll(".folder-tree__item");
+        var folder = rows.Single(b => b.TextContent.Contains("ADR", StringComparison.Ordinal));
+        var file = rows.Single(b => b.TextContent.Contains("Index", StringComparison.Ordinal));
+
+        Assert.Contains("folder-tree__item--folder", folder.ClassList);
+        Assert.DoesNotContain("folder-tree__item--folder", file.ClassList);
+    }
+
+    [Fact]
     public void A_files_size_rides_on_its_label()
     {
         // The tree indents, so a right-hand column would sit a different
