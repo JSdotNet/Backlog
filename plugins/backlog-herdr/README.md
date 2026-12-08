@@ -97,7 +97,7 @@ model turn.
 
 | Port operation | herdr |
 | --- | --- |
-| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `herdr-app do tab.new` with that folder, `argv` running `start-claude.ps1 --session-id <new id> --permission-mode acceptEdits`, and the brief as `task` |
+| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `herdr-app do tab.new` with that folder, `argv` running `start-claude.ps1 --session-id <new id>` with the entry-session profile's flags ([Launch settings](#launch-settings); `--permission-mode acceptEdits` when none is set), and the brief as `task` |
 | Report id | that new id — Claude's transcript id, the one its `link_session` carries |
 | List | `hc ls --json --all`: the sessions started here by transcript id, and the person's own Claude terminals by address |
 | Read state | the terminal's status: `working` working, `blocked` waiting, `idle` or `done` idle; a live terminal that has not reported yet working |
@@ -177,7 +177,7 @@ as a **child** of that tab's terminal, so the plan session owns its entry sessio
 
 | | herdr |
 | --- | --- |
-| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --session-id <new id> --permission-mode acceptEdits <brief>` |
+| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --session-id <new id>`, the entry-session profile's flags ([Launch settings](#launch-settings); `--permission-mode acceptEdits` when none is set) and `<brief>` |
 | Tab | labels `herdr.space` (the plan tab's own) and `herdr.tab` (a new one), so the child shows as its own tab under the plan; `backlog.entry` and `claude.session` say which entry and conversation |
 | Wait | `hc wait --children any`, which answers on a child's news — a turn ended, it blocked, failed or exited — instead of polling; herdr also types a note into the plan session when a child blocks, fails or exits |
 | Read, steer | `hc read`, `hc send` (never `--force`: a blocked child waits on the person) |
@@ -284,9 +284,10 @@ Backlog app drops off the card on the next read. The chat reads Backlog about ev
 shows, and not at all while the bell's `backlog.needsYou` lists nothing for the session.
 `mods/backlog-chat/CHANGES.md` lists every change to the original.
 
-## The session sidebar
+## The Activity pane
 
-`backlog-session` stands beside the chat, the design's SessionSidebar artboard: what the session
+`backlog-session` is the Activity pane beside the chat, the design's SessionSidebar artboard, named as
+Claude Desktop names its side panel: what the session
 shown in the chat is working on, as Claude Desktop shows it beside a session. It follows the
 session picked in the menu (`backlog.selectedSession`), else the focused tab's agent.
 
@@ -295,7 +296,7 @@ session picked in the menu (`backlog.selectedSession`), else the focused tab's a
 | Backlog entry | the entry's title, its type (the metadata line's first token: `prompt`, `task`, …) and its status | the entry the transcript names — its `link_session` call, else a pasted `entry \`<id>\`` marker — read through `read_item` under the Herdr mods grant |
 | Environment | the branch, the worktree the session started in, and its pull request | herdr's pane, else the transcript's `gitBranch` and first `cwd`; the pull request its `link_change` or `gh pr create` named, else one the entry's text links |
 | Tasks | the task list, done, now and to do | the transcript's `update_plan` (the Code tab's plan), `TodoWrite` and `TaskCreate`/`TaskUpdate` calls |
-| Context | how full the context is | the last main-thread reply's tokens over a 200k window — 1M for a `[1m]` model or a context already past 200k; props `{ "contextWindow" }` moves the 200k |
+| Context | as Claude Desktop's Context view: "N% used", used / window and the auto-compact point, a stacked bar, a row per category — System tools, MCP tools, Messages, Memory files, System prompt, Skills, MCP server instructions, Custom agents — then the autocompact buffer and free space; MCP tools, Memory files, Skills and Custom agents open in place to their names; the deferred tools' counts on a "Not in context" line; the compactions so far | see below |
 | Outputs | the artifacts the session published, each a link | the transcript's `Artifact` publishes and the url each answered |
 
 The session is the terminal's `claude.session` label, else the Claude found in its process tree
@@ -303,6 +304,30 @@ The session is the terminal's `claude.session` label, else the Claude found in i
 transcript. Its transcript under `~/.claude/projects/` is read every 2 seconds while the window
 shows, a new part at a time; the entry is read again every 30 seconds. `mods/backlog-session/session.js`
 folds the transcript, held by `session.test.mjs`. A dev container's Claude is not followed.
+
+The Context section reads the main thread only; a sub-agent's request and reply never count.
+
+- **Used** is exact: the input, cache-read and cache-creation tokens of the last main-thread reply,
+  without its output, or what the last compaction kept.
+- **The window** is the auto-compact window, as Desktop shows it; the model's own window and where the
+  figure came from are in its tooltip. The first of these answers: props `{ "contextWindow" }`; the
+  settings — `modelSettings["<model>"].autoCompactWindow`, then `autoCompactWindow`, capped at the
+  model window, and `env.CLAUDE_CODE_DISABLE_1M_CONTEXT` for 200K — in the session folder's
+  `.claude/settings.local.json` and `.claude/settings.json`, then `~/.claude/settings.json`, read
+  once a minute; the last auto compaction made under the current model, its `preTokens` plus the
+  33K buffer snapped to 200K, 400K or 1M (one with no recorded model never past the model window,
+  one under this very model raising it, as a `[1m]` session whose id lacks the suffix does); else auto, 400K for a model
+  with a native 1M window or a `[1m]` id and 200K for the rest. A context already past the auto
+  window moves it a tier up. Only the layout and settings read "Set"; the rest read "Auto". A
+  `--autocompact` flag, a launch environment variable or managed settings are never read: a
+  compaction only lets the mod infer the nearest of those three tiers, not the exact value set.
+- **The categories** (≈) are counted from characters — the latest main-thread `api-request-shape`'s
+  system prompt and loaded tools, and the `instructions`, `skill_listing`, `mcp_instructions_delta`
+  and `agent_listing_delta` attachments — and scaled down so they never exceed the first request's
+  measured tokens; Messages is the rest. The counts are exact. A line the transcript lacks drops its
+  row; without a request shape the section shows the total alone.
+- **Deferred tools** are counts only, from `deferred_tools_delta`: the transcript names them, never
+  their size.
 
 ## The Devbook tab
 
@@ -377,6 +402,8 @@ hc run --keep --bg pwsh -NoProfile -ExecutionPolicy Bypass -File $HOME\.config\h
 | Drops `--fork-session` from the resume command | a restore does not fork again |
 | Waits for Claude, then withdraws the announcement when Claude ends on its own, a crash included | a session that ended comes back as a shell |
 | Announces nothing outside a herdr-core terminal, or for `--print`, `--no-session-persistence` or `-w`/`--worktree` | it starts Claude and nothing else |
+| Refuses, with exit code 2, `--dangerously-skip-permissions`, `--allow-dangerously-skip-permissions`, a `--permission-mode` of `bypassPermissions` (either spelling, any case), and a `--settings` value, inline JSON or a file, whose `permissions.defaultMode` is `bypassPermissions` once parsed as JSON (a `\u`-escaped spelling included); a `--settings` value it cannot check (unreadable, not JSON, or a `--settings=<path>` PowerShell splits at the drive colon) is refused too. A prompt or any other argument may name `bypassPermissions` | no launch it is handed asks Claude Code for `bypassPermissions`; settings Claude Code loads from elsewhere (the person's own settings files) are outside what it checks |
+| Keeps `--permission-mode`, `--settings` and `--add-dir` with their values in the resume command | a restored session runs under the profile it was started with |
 
 Telling the prompt from an option's value takes a list of Claude's value-less options: an option
 that takes several values keeps only its first in the resume command, and a prompt after a
@@ -386,26 +413,55 @@ The report is the one `crates/herdr-core/src/resume/protocol.rs` reads (herdr-co
 launcher's own pid, the time, the base64 argv and folder, and a SHA-256 over them and the
 terminal's `OSC7577_TOKEN`. `docs/rehearsal.md` records the run that proved it.
 
+The launcher answers no dialog Claude Code shows and records no workspace trust for it.
+`tests/start-claude.test.mjs` runs it in PowerShell 7 to hold the refusal and the resume
+command's flags.
+
+## Launch settings
+
+The **Backlog agents settings** dialog (the gear on the Agents header, or the palette) holds what
+each start launches with, in `<herdr app home>/backlog/agent-settings.json`. Every launch site
+reads it through its own copy of `mods/backlog-agents/agent-settings.js`, held byte for byte by
+`tests/shared-copies.test.mjs`. A change applies to the next start.
+
+| Setting | For | Launches with |
+| --- | --- | --- |
+| Folder, chosen with the folder picker | each of the four long-running agents | its tab's folder. Never the home folder, where Claude Code asks for workspace trust on every start: a chosen folder asks once at most |
+| Permission mode: Accept edits, Auto or Don't ask | the long-running agents and project managers; separately, the entry sessions the orchestrator and execute-plan start in their worktrees | `--permission-mode acceptEdits`, `auto` or `dontAsk`; `acceptEdits` when nothing is set. `bypassPermissions` is never offered, a stored one reads as `acceptEdits`, and the launcher refuses it |
+| Read installed plugin files without asking, off by default | the same two profiles | `--settings <herdr app home>/backlog/plugin-cache-read.json`, a file allowing `Read(~/.claude/plugins/cache/**)` and nothing else, so a skill reads its plugin's files with the file-read tool without a prompt |
+
+The switch is a settings file rather than `--add-dir`: an added folder the workspace trust does not
+cover raises a trust dialog of its own, and under `acceptEdits` it would let edits into the cache.
+Every skill of this repository's plugins reads its own version from `plugin.json` by its absolute
+path with the file-read tool, never a shell command. The cache is outside the working folder, so
+without the switch that read may still ask, once per session; with the switch on it does not.
+
+The herdr app home is `$HERDR_APP_HOME` when set, else `~/.config/herdr-app`, for the dialog and
+the orchestrator's and execute-plan's starts alike. A start whose plugin-cache file cannot be
+written launches without the switch and says so, in the Agents or Projects part or on the step's
+stderr; it never fails the step.
+
 ## The Backlog layout
 
 `layouts/backlog.json` is the whole window: the top bar above, then left to right the menu, the
-running session, its session sidebar, the tool panes and the Queue. `layout.switch {"name":"backlog"}` shows it;
+running session, its Activity pane, the tool panes and the Queue. `layout.switch {"name":"backlog"}` shows it;
 `ctrl-shift-l` cycles back.
 
 | Area | Node id | Shows | Mod |
 | --- | --- | --- | --- |
-| Top bar | `topbar` | the Backlog mark, Claude's weekly limit, today's token budget, the notifications button and Stop all agents | `backlog-topbar` |
-| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `workspace-chrome` (footer) |
+| Top bar | `topbar` | the window's title bar: the Backlog mark, Claude's weekly limit, today's token budget, the notifications button, Stop all agents and, on Windows and Linux, the window buttons | `backlog-topbar` |
+| Menu | `sidebar` | shaping sessions, the long-running agents, then the sessions by repository, over a one-row footer: Add machine with the Settings button beside it | `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-area` (`props.footer`) |
 | Session | `session` | the selected or focused agent's chat, or the tab's terminals | `backlog-chat` over a `views` stack |
-| Session details | `session-sidebar` | that session's entry, branch, pull request, tasks, context and artifacts | `backlog-session` |
+| Activity | `session-sidebar` | that session's entry, branch, pull request, tasks, context and artifacts | `backlog-session` |
 | Tool panes | `tools` | a `tool-tabs` stack, a tab each: Changes, the selected session's diff; Devbook, the followed session's repository devbook; Artifacts, what the session published; Delivery, the session's delivery run | `backlog-changes`; `backlog-devbook`; `backlog-artifacts`; `backlog-delivery` |
 | Queue | `queue` | Backlog's queue across every session and repository, and the Dispatch switch | `backlog-queue` |
 
-Each area column has a `backlog-area` header and a hidden 36 px sibling `<id>-rail`. Collapse
-toggles both (`layout.toggle`); the session and tool columns are weights, so they take the width.
+Each area column has a `backlog-area` header and a hidden 36 px sibling `<id>-rail`. The header
+names no area — its content already does — so `props.label` is the rail's text and the buttons'
+tooltips. Collapse toggles both (`layout.toggle`); the session and tool columns are weights, so they take the width.
 Full screen hides every other area and rail (`layout.hide`) and shows them again on the way out
-(`layout.show`); Session details has none (`props.full: false`). The session's full screen also zooms the focused pane of a split tab
-(`pane.zoom`); a fixed-width area (Menu, Queue) is given a weight while full screen
+(`layout.show`); Activity and the Queue have none (`props.full: false`). The session's full screen also zooms the focused pane of a split tab
+(`pane.zoom`); a fixed-width area (the Menu) is given a weight while full screen
 (`layout.resize`) and its width back after. The Queue starts open, unlike the design, so its mod
 starts polling at once and keeps the rail's count current once collapsed.
 
@@ -415,10 +471,11 @@ object naming a mod, and refuses the whole layout on the `"tabs"` shorthand. `te
 holds every `header` in the layout to the fields that version accepts.
 
 `props.scope` on a header says what the area covers (`mods/backlog-area/scope.js`). The Session and
-Session details headers are `"session"`: both carry the same accent underline and name the session they
-show, the menu's pick or else the focused tab's agent, so the details read as that session's. The
-Queue's is `"all"`: an "All sessions" chip, since it lists requests and answers for every session
-in every repository, whichever session is open.
+Activity headers are `"session"`: both carry the same accent underline and name the session they
+show, the menu's pick or else the focused tab's agent, so the Activity pane reads as that session's. The
+Queue's header carries the Dispatch switch: `backlog-area` draws it from what `backlog-queue`
+publishes (`backlog.queue`) and hands a click back as `backlog.queue.dispatch`, which
+`backlog-queue` carries out, since only it talks to Backlog. The tool panes' tabs sit on the left.
 
 `backlog-queue` reads `list_session_requests` and `list_deliveries` under the Herdr mods grant
 every 5 seconds while the window is visible, and redraws only when they changed: the listener has
@@ -444,14 +501,21 @@ banner says every agent is stopped. Both come in the `list_session_requests` ans
 design tokens from the `:root` block of `src/Core/Backlog.UI.Components/wwwroot/components.css` —
 the colours, the Inter, Poppins and Fira Code families, type sizes, weights, spacing, radii and
 border widths, in px at 16px to the rem — the state colours the design draws for working, needs
-you, done and idle, herdr's theme colour names, `palette` (below), and four helpers that style an
-element a mod built and return it: `row`, `badge`, `sectionHeader` and `button`.
+you, done and idle, herdr's theme colour names, `palette` (below), and five helpers that style an
+element a mod built and return it: `row`, `badge`, `sectionHeader`, `button` and `message`.
+
+`message` is every inline error, warning or info line a mod shows: a bordered strip on the tone's
+surface, led by a round marker whose glyph says the tone (✕ error, ! warning, i info), so the tone
+never rests on colour alone. The helpers build no element, so the mod passes its own `div()` as
+`marker`, then adds the text and any action. `messageTone(tone)` returns the tone's `surface`,
+`ink` and `glyph`; any other tone is an error.
 
 ```js
-import { row, badge, sectionHeader, state } from "./backlog-theme.js";
+import { row, badge, sectionHeader, message, state } from "./backlog-theme.js";
 
 sectionHeader(h_flex(), "2 · agents");
 row(h_flex().id("agent-x"), { selected }).child(...).child(badge(div(), { tone: "needsYou" }).child("1"));
+message(h_flex().mx(8), { tone: "warning", marker: div() }).child(div().flex_1().min_w(0).child(text));
 ```
 
 | State | Colour | Stylesheet token |
@@ -493,6 +557,15 @@ taken on herdr-app 0.1.20 from a sandbox home with no Backlog app running.
 as wide as the menu under it; Claude's weekly limit and today's token budget; on the right the
 notifications button and Stop all agents.
 
+The bar is also the window's title bar. The layout sets `"titlebar": "none"` on its root, so herdr
+draws no system title bar, and `"window_drag": true` on `topbar`. Dragging the brand or the empty
+space between the meters and the actions moves the window, and a double-click there maximises or
+restores it. The meters, the bell, Stop all agents and the window buttons take their own press, so
+none of them starts a drag. On Windows and Linux, where herdr's `window().buttons` is true,
+minimise, maximise — restore once maximised — and close sit flush at the right end, each the bar's
+full 48 px high and 46 px wide; close turns the error colour on hover. On macOS the system's traffic
+lights stay, at the root's `traffic_lights`, and the brand leaves them room inside the menu's width.
+
 The weekly meter runs Agent Usage's limits step — `collect.mjs --limits` in the installed
 `backlog-usage`, the same light poll its glance makes — every minute while the window is visible,
 and takes the reading the Agent Usage dialog publishes in `backlog-usage.limits` when that one is
@@ -508,8 +581,8 @@ at their next check-in, and running sessions finish their turn. While it is on t
 Release agents and clears it.
 
 The notifications button is the needs-you bell below: it shows the count `backlog.needsYou` holds,
-and a click opens `backlog-notify`'s answer card on the first waiting question, Next stepping to
-the others. The top bar runs that bell's poll itself, from byte copies of `backlog-notify`'s
+and a click opens `backlog-notify`'s answer card on the first waiting question, Previous and Next
+stepping through the others. The top bar runs that bell's poll itself, from byte copies of `backlog-notify`'s
 `needs-you.js` and `backlog-queue`'s `backlog.js` (`tests/shared-copies.test.mjs` holds them), so
 `backlog-notify` serves only as the card in this layout; its `{ "role": "bell" }` stays for a
 layout without the top bar.
@@ -522,8 +595,11 @@ Backlog holds open for the person — a Claude session's through the question re
 0041), a delivery run's gate, a long-running agent's `ask`. It raises a herdr notification through
 `notify()` for each new one and shows the count on the bell. herdr's toast runs one action when
 clicked: the click is Open, which opens the answer card (`mod.open backlog-notify`); Later is
-letting the toast go, the question staying on the bell. The card answers through
-`answer_question`, as this desktop, so the phone app and the Backlog app see the same question
+letting the toast go, the question staying on the bell. The card (760 by 680) is the phone's card: on top the
+phone's pager row — Previous, *n / total* with a dot per question, Next — then its meta line — the
+kind and severity as glyphs, where the question came from and its age — then the whole title, the
+summary and the question's Markdown body, the evidence the asker gave, scrolling above the answers.
+It answers through `answer_question`, as this desktop, so the phone app and the Backlog app see the same question
 answered; its Later closes it and leaves the question open.
 
 The bell publishes what waits in herdr's shared state, for the menu mods' badges:
@@ -584,15 +660,20 @@ fallback pace (the `/loop` interval is not visible to herdr). A click opens the 
 (`agent.focus`) and selects it in the menu.
 
 An agent is the live terminal labelled `backlog.agent=<key>`. A row without one offers **Start**:
-`tab.new` named for the agent, focused, in the agent's folder or else the focused space's, running
-Claude through `bin/start-claude.ps1` in `acceptEdits` with `/loop <skill>` as its first message,
+`tab.new` named for the agent, focused, in the agent's folder ([Launch settings](#launch-settings)),
+running Claude through `bin/start-claude.ps1` under the long-running agents' profile with
+`/loop <skill>` as its first message,
 so a reboot brings it back on the same conversation, which it names up front (`--session-id`). The
 mod then labels that tab's terminal `backlog.agent=<key>` and `claude.session=<id>`, and pins it
 (`terminal.pin`) once its agent reports. The palette's **Open the orchestrator** and its siblings
-(`backlog-agents.open-<key>`) do what a click does.
+(`backlog-agents.open-<key>`) do what a click does. An agent with no folder, or only the home
+folder, starts nowhere else: Start opens the folder picker first and keeps the folder chosen;
+cancelling starts nothing. The gear on the header, and the palette's **Backlog agents settings**,
+open the settings dialog.
 
-Props: `{ "agents": { "<key>": { "folder", "pace", "skill" } }, "launcher" }` — tend-brain wants
-`folder` set to the Brain folder; `pace` (minutes) matches a `/loop` given an interval.
+Props: `{ "agents": { "<key>": { "folder", "pace", "skill" } }, "launcher" }` — a `folder` serves only
+while the settings dialog sets none for that agent; `pace` (minutes) matches a `/loop` given an
+interval.
 
 ### Projects
 
@@ -605,7 +686,8 @@ labelled `backlog.agent=project-manager`, its group found from its folder. It sh
 herdr state and the needs-you badge, and a click opens its tab. With none running — or only one
 whose agent stopped, a tab left at its shell that reports no status — the row offers
 **Start**: `tab.new` named `PM <name>` in the clone folder (git's common dir), running Claude
-through `bin/start-claude.ps1` in `acceptEdits` on a conversation named up front, with
+through `bin/start-claude.ps1` under the long-running agents' profile ([Launch
+settings](#launch-settings)) on a conversation named up front, with
 `/loop /backlog-herdr:project-manager <owner/name>` (its `origin`) as its first message; the mod
 labels the terminal `backlog.agent=project-manager`, `backlog.repository=<owner/name>` and
 `claude.session=<id>`, and pins it once its agent reports. A project manager is not listed in

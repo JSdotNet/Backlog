@@ -5,7 +5,7 @@ description: 'Report what the delivery runs on this machine cost over a window, 
 
 # Weekly cost analysis
 
-Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled.
+Open the reply with `backlog-tools@<version>`, `version` read from `../../.claude-plugin/plugin.json`, not recalled: read by its absolute path with the file-read tool, not a shell command.
 
 Reads only what the `backlog` MCP server measured and never estimates. Without a `backlog`
 server in the live tool list, or with no run in the window, the report says so and stops.
