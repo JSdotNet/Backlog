@@ -63,9 +63,13 @@ public sealed partial class ReadAJourneysPublishedEvidenceJourney
             await run.StepAsync("When the reader opens the devbook context's scenarios file in the Domain view", () => OpenDevbookFileAsync(desktop, "Scenarios"));
             await run.StepAsync("Then the journey shows the published run's outcome for each part", async () =>
             {
+                // The published run is the one at the branch's head: a run read from
+                // an older fetch names its own commit until the pane fetches again.
                 var outcomes = ScenarioPage(desktop).GetByTestId("devbook-scenario-part-outcome");
                 await Expect(outcomes).ToHaveCountAsync(4);
-                await Expect(ScenarioPage(desktop)).Not.ToHaveAttributeAsync("data-state", "never-run", new() { Timeout = 60_000 });
+                await Expect(desktop.DevbookPane.GetByTestId("devbook-scenario-shot-source").First)
+                    .ToHaveTextAsync(new Regex($"evidence @{published.Commit[..7]}$"), new() { Timeout = 120_000 });
+                await Expect(ScenarioPage(desktop)).Not.ToHaveAttributeAsync("data-state", "never-run");
                 foreach (var outcome in await outcomes.AllAsync())
                     await Expect(outcome).Not.ToHaveTextAsync("Never run");
             });
