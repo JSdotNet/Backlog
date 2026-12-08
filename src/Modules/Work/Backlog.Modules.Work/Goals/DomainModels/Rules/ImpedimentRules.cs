@@ -10,8 +10,9 @@ namespace Backlog.Modules.Work.Goals.DomainModels.Rules;
 /// it; the rule a <see cref="HeldBackItem"/> holds is declared on that type, and the Stand-up
 /// Reading's on <see cref="HeldBackItems"/>.
 /// <para>
-/// A refusal keeps the error code the module has always published (<see cref="GoalsErrors"/>):
-/// the MCP tools and the skills that call them match on it.
+/// A refusal answers through <see cref="GoalsErrors"/> with the rule's id as its code, and the
+/// error type and message the module has always published: the MCP tools and the skills that
+/// call them match on the id.
 /// </para>
 /// </summary>
 public static class ImpedimentRules

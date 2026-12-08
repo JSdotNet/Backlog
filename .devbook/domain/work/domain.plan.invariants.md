@@ -136,6 +136,7 @@ Enforced at: `Prioritise()`
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.TheTaskPriority_HasNoWayIntoThePlan
 ```
 
 A Task's own priority never changes an item's Planning Priority.
@@ -196,7 +197,7 @@ Enforced at: `PlanningLane.ABlankLaneIsTheDefaultLane` (`work.plan.a-blank-lane-
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.PlanningPriority_IsThePlansOwn_AndDoesNotTouchTheLinkedEntry
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.ATaskLink_IsABareId_KeptAsGiven_EvenWhenItNamesNoTask
 ```
 
 A Task Link is a foreign id, and the plan never reads through it to decide anything about itself.
@@ -269,6 +270,7 @@ Enforced at: `AddItem()` and `UpdateItem()` never compare a tag with the other i
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.AKnowledgeRef_DecidesNothingAboutThePlan, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanTaggingTests.ABrainNoteAddress_IsKeptAsWritten_OnAddAndOnUpdate]
 ```
 
 The plan never reads through a Knowledge Ref to decide anything about itself.
@@ -279,6 +281,7 @@ Enforced at: constructor (`KnowledgeReferences`, which holds strings nothing in 
 
 ```meta
 type: invariant
+tests: [unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.ADanglingTaskLinkAndAMissingKnowledgeRef_AreKeptAsWritten, unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanTaggingTests.KnowledgeReferencesAreTrimmedAndDeduplicated_OnAdd]
 ```
 
 A Task Link or a Knowledge Ref may name something that no longer exists, and neither is validated or repaired.
@@ -289,6 +292,7 @@ Enforced at: constructor (`RoadmapItem.TaskId` is a bare `Guid?`, and `Knowledge
 
 ```meta
 type: invariant
+tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.PlanLinkTests.APartOfThePlan_ChangesOnlyThroughThePlan
 ```
 
 Items, milestones and dependencies change only through the plan.

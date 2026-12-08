@@ -159,7 +159,7 @@ public sealed class TaskRuleProofs
 
         var removed = task.RemoveProjectionRef(new ProjectionRef("jsdotnet/backlog", " 42 ", "Issue"));
 
-        Assert.True(removed);
+        Assert.IsType<Ok>(removed.Value);
         Assert.Equal("43", Assert.Single(task.ProjectionRefs).ExternalId);
     }
 
@@ -173,7 +173,7 @@ public sealed class TaskRuleProofs
 
         var removed = task.RemoveProjectionRef(new ProjectionRef("JSdotNet/Backlog", "7", "issue"));
 
-        Assert.False(removed);
+        Assert.Equal("work.task.unlink-of-nothing-changes-nothing", Assert.IsType<Error>(removed.Value).Code);
         Assert.Equal(stamp, task.UpdatedAt);
     }
 

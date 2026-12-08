@@ -65,8 +65,8 @@ public sealed class Goal : AggregateRoot<Guid>
     public long OrderKey => GoalOrder.Key(Rank, CreatedAt);
 
     /// <summary>A new goal holding nothing, with or without a due date. Refused without a
-    /// title (<c>work.goal_without_title</c>), or with an outcome that is not one line
-    /// (<c>work.outcome_not_one_line</c>).</summary>
+    /// title (<c>work.goal.has-a-title</c>), or with an outcome that is not one line
+    /// (<c>work.goal.outcome-is-one-line</c>).</summary>
     public static Result<Goal> Create(
         Guid id,
         string? title,
@@ -252,7 +252,7 @@ public sealed class GoalAttachment : IEquatable<GoalAttachment>, IValueObject
             : new GoalAttachment(GoalAttachmentKind.Task, null, taskId, null, null, attachedOn);
 
     /// <summary>A pull request by its repository and a number above zero; refused
-    /// otherwise (<c>work.pull_request_without_repository</c>) — a bare number names a
+    /// otherwise (<c>work.goal.pull-request-names-its-repository</c>) — a bare number names a
     /// different pull request in every repository.</summary>
     public static Result<GoalAttachment> ForPullRequest(string? repository, int? number, DateOnly attachedOn)
     {

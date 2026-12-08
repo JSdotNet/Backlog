@@ -100,12 +100,12 @@ tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsT
 Let an agent keep the goals its work is for. Behind the always-on Tasks key, beside the [impediment tools](#impediments-for-agents), an agent works with goals through MCP tools:
 
 - `list_goals` reads every goal with its title, outcome and due date, what it holds, its progress and its forecast: the standing, the day it is expected to land and the day it is due, as the [Goals view](#the-goals-view) draws them;
-- `create_goal` sets one with a title, an optional outcome and an optional due date, and refuses one without a title (`work.goal_without_title`);
+- `create_goal` sets one with a title, an optional outcome and an optional due date, and refuses one without a title (`work.goal.has-a-title`);
 - `update_goal` changes the fields it is given and keeps the rest;
 - `delete_goal` deletes one and frees what it held;
 - `attach_to_goal` and `detach_from_goal` attach or detach one plan by its tag, one task by its id, or one pull request by its repository and number.
 
-An agent attaches no session: a session attaches on the desktop alone (local [ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)). An item another goal holds is refused, naming that goal (`work.item_in_other_goal`), unless the agent asks to move it. Then it leaves that goal and joins this one, as **Attach** in the picker moves it.
+An agent attaches no session: a session attaches on the desktop alone (local [ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md)). An item another goal holds is refused, naming that goal (`work.goal.item-belongs-to-one-goal`), unless the agent asks to move it. Then it leaves that goal and joins this one, as **Attach** in the picker moves it.
 
 ## Choosing the iteration
 
